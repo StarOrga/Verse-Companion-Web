@@ -447,16 +447,20 @@ describe('cooler units (590230e3, F1d)', () => {
   });
   const col = (s: ReturnType<typeof computePowerSheet>, key: string) => s.groups.find((g) => g.key === key)!;
 
-  // The 4.10 extract: coolers state what they generate, no consumer states
-  // what it draws — that is a gap, not a cold ship ("Kühllast 0 / 68").
-  it('reports the cooling load as a gap when coolers generate but nothing reports a draw', () => {
+  // The 4.10 extract: coolers state what they generate, consumers state an
+  // explicit 0 coolant draw. The load is derived from the power segments the
+  // consumers run on (one coolant unit per segment, as in game).
+  it('derives the cooling load from allocated power segments when no consumer states a draw', () => {
     const generateOnly = computePowerSheet({ occupants: [cooler2] });
     expect(generateOnly.coolant.total).toBe(20);
-    expect(generateOnly.coolant.used).toBeNull();
-    expect(generateOnly.coolant.percent).toBeNull();
-    expect(generateOnly.facts.find((f) => f.key === 'coolant')!.value).toBeNull();
-    // …and says why: the draw is missing, not the coolers.
-    expect(generateOnly.facts.find((f) => f.key === 'coolant')!.gapKey).toBe('codex.energy.gap.noCoolantDraw');
+    expect(generateOnly.coolant.used).toBe(0);
+    expect(generateOnly.coolant.percent).toBe(0);
+    // a radar on 4 segments next to the 20-unit cooler: 4 / 20 = 20 %
+    const radar = occ({ section: 'radar', componentKind: 'Radar', resource: { 'power.consumeSegments': 4 } });
+    const s = computePowerSheet({ occupants: [reactor, cooler2, radar] });
+    expect(s.coolant.used).toBe(4);
+    expect(s.coolant.percent).toBe(20);
+    expect(s.facts.find((f) => f.key === 'coolant')!.value).toBe(20);
   });
 
   it('renders one column per installed cooler, in hardpoint order, after the seven groups', () => {

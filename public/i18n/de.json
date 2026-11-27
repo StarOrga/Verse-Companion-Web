@@ -2105,7 +2105,7 @@
         "ir": "Deine Wärmesignatur. Steigt mit der Kühllast und mit allem, was Energie zieht. Wer wenig IR hat, wird später auf Wärme-Sensoren erfasst.",
         "em": "Summe aller aktiven Bauteile. Schilde und Kühler sind die größten Posten — schaltest du eine Gruppe ab, fällt ihr Anteil weg. Was ein Bauteil abstrahlt, steht in den Spieldateien; Energiewaffen tragen dort 0.",
         "crossSection": "Wie groß du auf dem Radar erscheinst. Kommt aus dem Rumpf, nicht aus der Ausrüstung — kein Loadout ändert ihn.",
-        "coolingLoad": "Wie viel der Kühlleistung gerade gebraucht wird — gerechnet wie im Spiel: 100 % ist genau die Leistung der eingeschalteten Kühler, mit der Energie, die sie bekommen. 30 % heißt 70 % Luft, 130 % heißt 30 % zu wenig: Das Schiff läuft heiß und die IR-Signatur schießt hoch. Am sparsamsten knapp unter 100 %."
+        "coolingLoad": "Wie viel der Kühlleistung gerade gebraucht wird. 100 % ist genau das, was die eingeschalteten Kühler mit ihrer Energie liefern; jedes Energiesegment, das ein Bauteil zieht, braucht ein Segment Kühlung. 30 % heißt 70 % Luft, 130 % heißt 30 % zu viel: Das Schiff überhitzt und die IR-Signatur steigt."
       },
       "fact": {
         "ir": "IR",

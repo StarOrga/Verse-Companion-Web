@@ -269,10 +269,13 @@ describe('cut honesty (R9)', () => {
       cutGroups: ['weapons'],
       previous: before,
     });
-    // the repeaters have EM 0 / IR 0 and no coolant — only the reactor's EM
-    // moves, because it follows the consumed load (#967 EM model).
+    // the repeaters have EM 0 / IR 0 — the reactor's EM moves, because it
+    // follows the consumed load (#967 EM model), and so does the cooling load,
+    // which charges one coolant unit per powered segment (F4b).
     expect(after.facts.find((f) => f.key === 'em')!.delta).toBeLessThan(0);
-    for (const key of ['ir', 'coolant', 'crossSection'] as const) {
+    const coolantDelta = after.facts.find((f) => f.key === 'coolant')!.delta;
+    if (coolantDelta !== null) expect(coolantDelta).toBeLessThan(0);
+    for (const key of ['ir', 'crossSection'] as const) {
       expect(after.facts.find((f) => f.key === key)!.delta, key).toBeNull();
     }
   });
