@@ -218,7 +218,7 @@ export function groupByCategory(
                     @if (e.announced) { <em class="soon">{{ 'codex.landing.codex.announced' | translate }}</em> }
                     @if (e.isNew) { <em class="upd fresh">{{ 'codex.landing.codex.new' | translate }}</em> }
                     @if (e.updated) { <em class="upd">{{ 'codex.landing.codex.updated' | translate }}</em> }
-                    @if (e.onTable) { <span class="here">{{ 'codex.landing.codex.onTable' | translate }}</span> }
+                    @if (e.onTable) { <span class="here sc-sr-only">{{ 'codex.landing.codex.onTable' | translate }}</span> }
                   </a>
                   <a class="go" [routerLink]="e.route"
                      [attr.aria-label]="'codex.landing.codex.openPage' | translate: { name: e.name }"
