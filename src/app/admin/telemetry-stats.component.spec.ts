@@ -7,7 +7,7 @@ import { FeedbackComposerSeedService } from '../feedback/feedback-composer-seed.
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { FakeCall, FakeResult, fakeSupabase } from '../testing/fake-supabase';
 import { TelemetryStatsComponent } from './telemetry-stats.component';
-import { mergeRefresh, seenAge, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
+import { CLAUDE_BILLING_URL, mergeRefresh, seenAge, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
 
 const P = 'https://eu.posthog.com/project/7';
 const FB = (title: string) => ({ title, body: `${title}\n\nProblem\n\nPostHog: ${P}/x` });
@@ -120,6 +120,17 @@ describe('TelemetryStatsComponent', () => {
     const { el } = await mount(answerWith(ATTENTION));
     expect(el.querySelector('[data-card="ai"] [data-budget]')).toBeNull();
     expect(el.querySelector('[data-card="ai"] .bar')).toBeNull();
+  });
+
+  it('links the Claude billing page on the AI card only, as a new-tab anchor (#421)', async () => {
+    const { el } = await mount(answerWith(ATTENTION));
+    const a = el.querySelector(`[data-card="ai"] .cta a[href="${CLAUDE_BILLING_URL}"]`) as HTMLAnchorElement;
+    expect(a).not.toBeNull();
+    expect(a.textContent).toContain('telemetry.link.claudeBilling');
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toBe('noopener noreferrer');
+    expect(el.querySelectorAll(`a[href="${CLAUDE_BILLING_URL}"]`).length).toBe(1);
+    expect(el.querySelector('[data-card="ai"] .cta a[href$="/llm-observability"]')).not.toBeNull();
   });
 
   it('shows what is left of the AI budget, the forecast warning and the used bar (#421)', async () => {

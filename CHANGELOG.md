@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
 
+## [0.303.1] - 2026-11-29
+
+### Added
+- Admin telemetry: the AI cost card links the Claude billing page for the current credit balance (#421)
+
 ## [0.303.0] - 2026-11-29
 
 ### Added

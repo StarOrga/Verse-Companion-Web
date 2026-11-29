@@ -5772,6 +5772,7 @@
       "desktopCalm": "No desktop data in the last 7 days."
     },
     "link": {
+      "claudeBilling": "Claude credit balance ↗",
       "billing": "Billing ↗",
       "errorTracking": "Errors in PostHog ↗",
       "serviceHealth": "Services in PostHog ↗",
