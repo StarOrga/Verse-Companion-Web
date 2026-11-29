@@ -90,6 +90,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       @if (loadError(); as e) {
         <div class="err">
           <strong>{{ 'admin.tokens.errorTitle' | translate }}:</strong> {{ e | translate }}
+          <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.tokens.retry' | translate }}</button>
         </div>
       }
 
@@ -317,6 +318,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       border: 1px solid var(--sc-danger);
       color: var(--sc-danger);
       border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 40px; }
 

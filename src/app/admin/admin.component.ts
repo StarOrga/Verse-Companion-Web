@@ -495,6 +495,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       @if (errorMsg()) {
         <div class="err">
           <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ errorMsg()! | translate }}
+          <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.retry' | translate }}</button>
         </div>
       }
       @if (allowlistErrorMsg()) {
@@ -742,6 +743,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       border: 1px solid var(--sc-danger);
       color: var(--sc-danger);
       border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 40px; }
 

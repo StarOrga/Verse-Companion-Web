@@ -4403,6 +4403,7 @@
     }
   },
   "admin": {
+    "retry": "Try again",
     "title": "Admin · User Management",
     "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
     "lastAdmin": "Last admin",
@@ -4497,6 +4498,7 @@
       }
     },
     "tokens": {
+      "retry": "Try again",
       "navLink": "Integrations",
       "docsLink": "API documentation ↗",
       "title": "Integrations",
