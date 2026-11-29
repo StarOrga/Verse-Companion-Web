@@ -1604,6 +1604,8 @@ td.error, span.error { background: none; border: none; padding: 0; margin: 0; }
 }
 .done-hero h1 { margin: 0; }
 .done-summary { color: var(--sc-fg-1); font-size: var(--fs-md); margin: 12px 0 0; }
+/* Run summary chips: wrap instead of the bundle-details strip's horizontal scroll. */
+.done-counts { flex-wrap: wrap; overflow: visible; margin: 12px 0 0; padding: 0; }
 .done-countdown {
   display: flex;
   align-items: center;
