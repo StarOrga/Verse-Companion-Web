@@ -5357,8 +5357,10 @@ export class CodexDetailComponent implements OnInit {
       carried,
       (cn) => {
         const hit = resolved.get(cn);
+        // The occupant's own attachType tells a turret's MFD (`Display`) from a part (#450).
+        const attachType = (this.loadoutPayloads().get(cn)?.payload as { attachType?: string | null } | undefined)?.attachType ?? null;
         return hit
-          ? { kind: hit.kind, size: hit.size, displayName: cleanLocaleValue(hit.nameLocalized) }
+          ? { kind: hit.kind, size: hit.size, displayName: cleanLocaleValue(hit.nameLocalized), attachType }
           : undefined;
       },
       (portName) => this.humanizePort(portName),

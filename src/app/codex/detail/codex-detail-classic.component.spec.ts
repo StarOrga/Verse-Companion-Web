@@ -138,6 +138,8 @@ describe('CodexDetailClassicComponent (frozen Klassisch, ship hardpoints fold)',
       remove: { imports: [CodexPortListComponent] },
       add: { imports: [PortListStub] },
     });
+    // The override recompiles a component with @defer blocks: their
+    // dependencies resolve asynchronously, so createComponent must wait.
     await TestBed.compileComponents();
     fixture = TestBed.createComponent(CodexDetailClassicComponent);
     fixture.componentRef.setInput('ctx', shipCtx());
