@@ -4224,6 +4224,7 @@
   },
   "settings": {
     "title": "Settings",
+    "subtitle": "Account, language, appearance and privacy in one place.",
     "toc": {
       "label": "Sections"
     },

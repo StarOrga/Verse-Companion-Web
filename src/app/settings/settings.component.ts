@@ -40,6 +40,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { BetaService } from '../core/beta.service';
 import { PAGE_MOTION_STYLES } from '../shared/page-motion/page-motion.styles';
 import { translateTick } from '../shared/section-rail/translate-tick';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { SectionRailComponent, SectionRailGo, SectionRailItem } from '../shared/section-rail/section-rail.component';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { memberSince } from './member-since';
@@ -94,12 +95,12 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'sc-settings',
   standalone: true,
-  imports: [ScActionDirective, PasswordFormComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent],
+  imports: [ScActionDirective, PasswordFormComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page" [class.pm-on]="shellOn()">
       <div class="pm-scrim" aria-hidden="true"></div>
-      <h1 class="pm-scan">{{ 'settings.title' | translate }}</h1>
+      <sc-page-header class="pm-scan" [title]="'settings.title' | translate" [subtitle]="'settings.subtitle' | translate" />
 
       <div class="layout">
         <!-- Section rail (feedback af058ca4 follow-up; camera world: the HQ-style icon rail at the screen edge, the same
@@ -508,7 +509,6 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
        af058ca4). It now fills the same width and spends it on a two-column
        card grid instead of stretching label/value rows across 1280px. */
     .page { display: flex; flex-direction: column; gap: 20px; }
-    h1 { margin: 0; }
 
     /* The section rail hangs on the screen edge (shared sc-section-rail, like HQ), so the cards own the whole frame: title and
        cards start at the same left edge, no column is left over from the old text menu (camera world M2). Past 1024px the
@@ -796,7 +796,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
     /* rounds/05 d5-pb-minor: rail 0.2 s, title 0.45 s, cards from 0.7 s. The shell reveal no longer moves <main>,
        so the fixed rail starts on its own beat instead of waiting for the reveal to end. */
     .pm-on sc-section-rail { --pm-delay: 200ms; }
-    .pm-on h1 { --pm-delay: 450ms; }
+    .pm-on sc-page-header { --pm-delay: 450ms; }
     .pm-on .group-title { animation: pm-fade 420ms ease-out calc(620ms + var(--pm-g, 0) * 110ms) backwards; }
     .pm-on .grid > * {
       animation: pm-rise 560ms var(--pm-ease) calc(700ms + (var(--pm-g, 0) + var(--pm-c, 0)) * var(--pm-step)) backwards;

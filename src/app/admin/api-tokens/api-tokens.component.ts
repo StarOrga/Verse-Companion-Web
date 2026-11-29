@@ -12,6 +12,8 @@ import {
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import {
   API_TOKEN_SCOPES,
@@ -34,16 +36,11 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
 @Component({
   selector: 'sc-api-tokens',
   standalone: true,
-  imports: [ScDatePipe, TranslatePipe, ScPopupComponent, ScActionDirective],
+  imports: [ScDatePipe, TranslatePipe, ScPopupComponent, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <header class="head">
-        <div>
-          <h1>{{ 'admin.tokens.title' | translate }}</h1>
-          <p class="hint">{{ 'admin.tokens.subtitle' | translate }}</p>
-        </div>
-      </header>
+      <sc-page-header [crumbs]="crumbs" [title]="'admin.tokens.title' | translate" [subtitle]="'admin.tokens.subtitle' | translate" />
 
       <!--
         App connections. There is NO link between this account and the desktop
@@ -465,6 +462,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
   `],
 })
 export class ApiTokensComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly svc = inject(ApiTokensService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(ScConfirmService);
