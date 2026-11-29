@@ -78,6 +78,12 @@ export interface LayoutChild {
   /** Raw (un-humanized) engine type strings the sub-port declares. */
   rawTypes: string[];
   /**
+   * False when the game locks this sub-port (`uneditable`, e.g. a PDC turret's
+   * gun): the row reads like a part of a fixed block — stats, no swap (#450).
+   * Absent = swappable whenever its block is.
+   */
+  swappable?: boolean;
+  /**
    * The carried item's own identity and numbers, resolved exactly like a
    * top-level slot's. The gun inside a gimbal IS the weapon on this ship, so
    * the concept gives it a full row — maker, class, grade, damage channel and
@@ -832,14 +838,15 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                                            (picked)="onRowMenu($event, row, kid)" />
                             }
                             <!-- #1311: the gun in a mount swaps on its own, with
-                                 the picker filtered to what fits the mount. -->
-                            @if (sec.configurable) {
+                                 the picker filtered to what fits the mount —
+                                 unless the game locks its port (#450). -->
+                            @if (sec.configurable && kid.swappable !== false) {
                               <button type="button" class="slot-swap-action kid-swap-action"
                                       (click)="openChild(row, kid, true)" (pointerdown)="warmChild(row, kid)" (focus)="warmChild(row, kid)"
                                       [attr.aria-label]="'codex.swap.open' | translate"
                                       [scTooltip]="'codex.swap.open' | translate" scTooltipTier="label">⇄</button>
                             }
-                          } @else if (kid.rawTypes.length > 0 && sec.configurable) {
+                          } @else if (kid.rawTypes.length > 0 && sec.configurable && kid.swappable !== false) {
                             <!-- An unfitted sub-slot we know the accepted engine
                                  type(s) for is still a real choice (Falle 3). -->
                             <button type="button" class="kid-btn linked open-bay"
@@ -1630,8 +1637,10 @@ export class CodexHardpointLayoutComponent {
       child,
       rawPorts: this.childRawPorts(row, child),
     };
-    // A known accepted type opens the picker for an unfitted seat too (Falle 3).
-    (configurable && (child.className || child.rawTypes.length > 0) ? this.swapRequested : this.inspected).emit(
+    // A known accepted type opens the picker for an unfitted seat too (Falle 3);
+    // a sub-port the game locks opens the stat sheet, like a fixed block (#450).
+    const swappable = configurable && child.swappable !== false;
+    (swappable && (child.className || child.rawTypes.length > 0) ? this.swapRequested : this.inspected).emit(
       target,
     );
   }
@@ -1667,7 +1676,7 @@ export class CodexHardpointLayoutComponent {
 
   /** Press / focus on a sub-slot's swap button: start its picker list now (see warmSlot). */
   warmChild(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): void {
-    if (!kid.className && kid.rawTypes.length === 0) return;
+    if (kid.swappable === false || (!kid.className && kid.rawTypes.length === 0)) return;
     this.swapSource.prefetch({ installed: kid.className, types: kid.rawTypes, size: kid.size });
     this.swapWarm.emit({ slot: row.slot, count: row.count * kid.count, child: kid, rawPorts: this.childRawPorts(row, kid) });
   }

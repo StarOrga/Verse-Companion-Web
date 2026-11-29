@@ -304,3 +304,67 @@ describe('carriedSlots', () => {
     expect(carriedSlots([], new Map(), resolve, humanize)).toEqual([]);
   });
 });
+
+// Feedback #450 — the shape AEGS_Idris_M's manned turrets have on LIVE 4.10.3:
+// two gimbals next to the gunner's two MFDs and the radar screen. The turret
+// ITEM's own port definitions are not in the catalog, so its sub-ports arrive
+// undeclared; only the occupant's attachType (MFD → `Display`) or, for the
+// radar screen the catalog does not know, its names say what it is.
+describe('carriedSlots — a manned turret with screens (#450)', () => {
+  const TURRET: LoadoutEntry = {
+    itemPortName: 'hardpoint_left_turret',
+    entityClassName: 'AEGS_Idris_SCItem_Turret_Upper_Front_Left',
+    entries: [
+      { itemPortName: 'hardpoint_weapon_left', entityClassName: 'Mount_Gimbal_S5', entries: [{ itemPortName: 'hardpoint_class_2', entityClassName: 'KLWE_LaserRepeater_S5' }] },
+      { itemPortName: 'hardpoint_weapon_right', entityClassName: 'Mount_Gimbal_S5', entries: [{ itemPortName: 'hardpoint_class_2', entityClassName: 'KLWE_LaserRepeater_S5' }] },
+      { itemPortName: 'Screen_Right_Top', entityClassName: 'Vehicle_Screen_MFD' },
+      { itemPortName: 'Screen_Left_Top', entityClassName: 'Vehicle_Screen_MFD' },
+      { itemPortName: 'Screen_Radar', entityClassName: 'Radar_Display_Screen_Template' },
+    ],
+  };
+  const CATALOG: Record<string, CarriedEntity> = {
+    Mount_Gimbal_S5: { kind: 'weapon', size: 5, displayName: 'Gimbal Mount', attachType: 'Turret' },
+    Vehicle_Screen_MFD: { kind: 'item', size: 1, displayName: 'Vehicle Screen MFD', attachType: 'Display' },
+  };
+  const resolve = (cn: string): CarriedEntity | undefined => CATALOG[cn];
+  const humanize = (p: string | null): string => p ?? '—';
+
+  it('lists the gimbals and drops the MFDs and the radar screen', () => {
+    const slots = carriedSlots(null, carriedByPort(TURRET), resolve, humanize);
+    expect(slots.map((s) => s.className)).toEqual(['Mount_Gimbal_S5']);
+    expect(slots[0].count).toBe(2);
+    expect(slots[0].swappable).toBe(true);
+  });
+
+  it('drops a declared Display sub-port too, and keeps the weapon port beside it', () => {
+    const ports: ItemPort[] = [
+      { portName: 'hardpoint_weapon_left', minSize: 5, maxSize: 5, types: ['Turret'], flags: [] },
+      { portName: 'Screen_Right_Top', minSize: 1, maxSize: 1, types: ['Display'], flags: ['uneditable'] },
+    ];
+    const slots = carriedSlots(ports, carriedByPort(TURRET), resolve, humanize);
+    expect(slots.some((s) => s.className === 'Vehicle_Screen_MFD')).toBe(false);
+    expect(slots.some((s) => s.className === 'Radar_Display_Screen_Template')).toBe(false);
+    expect(slots.filter((s) => s.className === 'Mount_Gimbal_S5').reduce((n, s) => n + s.count, 0)).toBe(2);
+  });
+
+  it('keeps a gun on a locked port but marks it not swappable (Idris PDC)', () => {
+    const slots = carriedSlots(
+      [{ portName: 'hardpoint_class_2', minSize: 1, maxSize: 1, types: ['WeaponGun'], flags: ['uneditable'] }],
+      new Map([['hardpoint_class_2', 'BEHR_LaserRepeater_PDC_S1']]),
+      () => ({ kind: 'weapon', size: 1, displayName: 'PDC', attachType: 'WeaponGun' }),
+      humanize,
+    );
+    expect(slots.length).toBe(1);
+    expect(slots[0].swappable).toBe(false);
+  });
+
+  it('reads `$uneditable` as no lock — turret guns a pilot does change carry it', () => {
+    const slots = carriedSlots(
+      [{ portName: 'turret_left', minSize: 4, maxSize: 4, types: ['WeaponGun', 'Turret'], flags: ['$uneditable'] }],
+      new Map([['turret_left', 'Mount_Gimbal_S5']]),
+      resolve,
+      humanize,
+    );
+    expect(slots[0].swappable).toBe(true);
+  });
+});
