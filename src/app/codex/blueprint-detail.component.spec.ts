@@ -485,3 +485,21 @@ describe('BlueprintDetailComponent — Material ×N', () => {
     expect(wished.get('material:Riccite')).toBe(1);
   });
 });
+
+describe('BlueprintDetailComponent — dismantle yield', () => {
+  it('lists what a dismantle hands back, SCU per material', async () => {
+    const bp = blueprint([ingredient(0, 'Aluminum', 0.2)]);
+    bp.row['dismantle_yield'] = [
+      { material: 'Aluminum', amount: 0.1 },
+      { material: 'Silicon', amount: 0.05 },
+    ];
+    const fixture = await setup(bp, { 'blueprint.detail.dismantleYield': 'Dismantle yield' });
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Dismantle yield');
+    expect(text).toContain('Aluminum 0.1 SCU · Silicon 0.05 SCU');
+  });
+  it('shows nothing for a blueprint without a stored yield', async () => {
+    const fixture = await setup(blueprint([ingredient(0, 'Aluminum', 0.2)]), { 'blueprint.detail.dismantleYield': 'Dismantle yield' });
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Dismantle yield');
+  });
+});

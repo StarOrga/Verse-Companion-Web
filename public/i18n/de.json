@@ -3466,6 +3466,7 @@
       "tier": "Tier",
       "craftTime": "Herstellungszeit",
       "dismantleTime": "Zerlegezeit",
+      "dismantleYield": "Zerlege-Ertrag",
       "outputQty": "Ausgabemenge",
       "ingredients": "Zutaten",
       "noIngredients": "Keine Zutaten erfasst.",

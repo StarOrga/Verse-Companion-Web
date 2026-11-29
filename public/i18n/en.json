@@ -3466,6 +3466,7 @@
       "tier": "Tier",
       "craftTime": "Craft time",
       "dismantleTime": "Dismantle time",
+      "dismantleYield": "Dismantle yield",
       "outputQty": "Output qty",
       "ingredients": "Ingredients",
       "noIngredients": "No ingredients recorded.",

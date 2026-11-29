@@ -1,3 +1,4 @@
+import { scrapInfo } from '../hq/data/scrap-info';
 import { StarTriggerService } from '../verse/starmap/star-trigger.service';
 import { toErrorKey } from '../core/describe-error';
 import {
@@ -407,6 +408,16 @@ export class BlueprintDetailComponent implements OnInit {
     const dismantleFormatted = formatCraftTime(dismantleSec);
     if (dismantleFormatted) {
       facts.push({ label: t('blueprint.detail.dismantleTime'), value: dismantleFormatted });
+    }
+    const yieldLines = scrapInfo({ dismantle_yield: d.row['dismantle_yield'] }).yield;
+    if (yieldLines?.length) {
+      // Amounts are SCU per material (extractor: dismantleYield); the first four read in the facts strip.
+      facts.push({
+        label: t('blueprint.detail.dismantleYield'),
+        value: yieldLines.slice(0, 4)
+          .map((l) => `${humanizeClassName(l.material)} ${formatNumber(l.amount)} SCU`).join(' · ')
+          + (yieldLines.length > 4 ? ' …' : ''),
+      });
     }
     const outQty = d.row['output_quantity'] as number | null;
     if (outQty != null && outQty !== 1) {
