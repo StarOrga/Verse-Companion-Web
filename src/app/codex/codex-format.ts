@@ -160,6 +160,11 @@ const STRUCT_NOISE = /^(SCItem|EntityComponent|Item|InteriorMap|SSC|SC|S)(?=[A-Z
  */
 export function humanizeKey(raw: string): string {
   if (!raw) return '';
+  // A nested payload key (`regen.maxRegenPerSec`) reads as "Regen · Max Regen
+  // Per Sec", never as a dotted token ("REGEN.MAX REGEN PER SEC").
+  if (raw.includes('.')) {
+    return raw.split('.').filter(Boolean).map(humanizeKey).join(' · ');
+  }
   let s = raw.replace(/Params$/, '').replace(/Component$/, '');
   if (STRUCT_NOISE.test(s) && s.length > 3) s = s.replace(STRUCT_NOISE, '');
   s = s

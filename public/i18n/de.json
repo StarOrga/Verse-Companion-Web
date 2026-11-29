@@ -1957,7 +1957,7 @@
       "grade": "Grade",
       "subType": "Untertyp",
       "attachType": "Anbau-Typ",
-      "weaponClass": "Waffenklasse",
+      "weaponClass": "Eingesetzt an",
       "componentKind": "Komponententyp",
       "dimensions": "Abmessungen",
       "speed": "Geschwindigkeit",

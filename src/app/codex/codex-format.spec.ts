@@ -112,6 +112,9 @@ describe('codex-format', () => {
       expect(humanizeKey('MaxShieldHealth')).toBe('Max Shield Health');
       expect(humanizeKey('jumpRange')).toBe('Jump Range');
     });
+    it('reads a dotted payload key as one readable label', () => {
+      expect(humanizeKey('regen.maxRegenPerSec')).toBe('Regen · Max Regen Per Sec');
+    });
     it('strips struct wrappers', () => {
       expect(humanizeKey('SCItemShieldGeneratorParams')).toBe('Shield Generator');
     });

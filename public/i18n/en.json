@@ -1957,7 +1957,7 @@
       "grade": "Grade",
       "subType": "Sub-type",
       "attachType": "Attach type",
-      "weaponClass": "Weapon class",
+      "weaponClass": "Used on",
       "componentKind": "Component type",
       "dimensions": "Dimensions",
       "speed": "Speed",

@@ -64,6 +64,7 @@ import {
   WeaponSuperGroup,
   countWeaponGroups,
   weaponGroupKey,
+  weaponGroupSizes,
   weaponGroupQuery,
   weaponSuperGroup,
 } from './codex-weapon-taxonomy';
@@ -1710,6 +1711,10 @@ export class CodexBrowseComponent implements OnInit {
       .sort((a, b) => a.label.localeCompare(b.label));
   });
   readonly sizeOptions = computed(() => {
+    if (this.kind() === 'weapon' && this.weaponGroup()) {
+      const groupSizes = weaponGroupSizes(this.weaponFacets(), this.weaponGroup(), this.weaponSubGroup());
+      if (groupSizes.length > 0) return groupSizes;
+    }
     const server = this.serverFacets();
     if (server) return server.sizes.map(String);
     return uniqSorted(this.rows().map((r) => (r.size != null ? String(r.size) : null))).sort(
