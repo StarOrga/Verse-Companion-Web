@@ -44,7 +44,7 @@ export function pageEventOf(url: string): PageEvent | null {
       return null;
     }
     case 'hq': {
-      // Routed pages (beta, /hq/lager) report the same page ids the old landing fragments did (inventar, planen, ...).
+      // Routed pages (beta, /hq/storage) report the same page ids the old landing fragments did (inventar, planen, ...).
       const page = hqPageOfSegment(b) ?? b ?? hqPageOfFragment(fragment ?? null) ?? 'start';
       return ev(`hq/${page}`, (x) => x.track('hq:page_view', { page }));
     }

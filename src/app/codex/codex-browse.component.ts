@@ -443,7 +443,7 @@ export function blueprintCategoriesForGroup(
                             <!-- The way to the Nachschub is the wishlist (one path: Wunschliste, then Inventar / Hangar / Sammlung). -->
                             <sc-item-path [kind]="kind()" [className]="r.classNameSlug" [name]="cardName(r)"
                                           level="secondary" nextStep="wish" />
-                            <a class="to-plan" routerLink="/hq/planen">{{ 'codex.buy.openPlan' | translate }}</a>
+                            <a class="to-plan" routerLink="/hq/plan">{{ 'codex.buy.openPlan' | translate }}</a>
                           </div>
                         </div>
                       }

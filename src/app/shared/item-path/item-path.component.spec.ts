@@ -118,7 +118,7 @@ describe('ItemPathComponent: the two-node path', () => {
     expect(href).toContain('/hq');
     expect(href).toContain('bestand=inventar');
     expect(href).toContain('focus=cls');
-    expect(href).toContain('/hq/lager');
+    expect(href).toContain('/hq/storage');
     expect(a.querySelector('.n')!.textContent!.trim()).toBe('2');
   });
 
@@ -358,7 +358,7 @@ describe('ItemPathComponent: the two-node path', () => {
     it('assigned: a strip that links to the Operation in the HQ, Route glyph, marks BEFORE the text (B4)', async () => {
       const t = setup({ level: 'primary', state: { wished: true, wishQty: 5, assigned: 3, free: 2, assignments: [asg()] } });
       const a = wishStation(t).querySelector<HTMLAnchorElement>('a.strip.asg')!;
-      expect(a.getAttribute('href')).toBe('/hq/planen');
+      expect(a.getAttribute('href')).toBe('/hq/plan');
       expect(a.querySelector('.strip-i')).not.toBeNull();
       expect(a.querySelector('.asg-name')!.textContent).toContain('pathCtl.assign.line');
       const kids = Array.from(a.children).map((c) => c.classList[0]);
@@ -448,7 +448,7 @@ describe('ItemPathComponent: the two-node path', () => {
       const rows = p.querySelectorAll<HTMLButtonElement>('.ap-row');
       expect(rows[rows.length - 1].getAttribute('data-target')).toBe('new');
       expect(rows[rows.length - 1].disabled).toBe(false);
-      expect(p.querySelector('a.ap-link')!.getAttribute('href')).toBe('/hq/planen');
+      expect(p.querySelector('a.ap-link')!.getAttribute('href')).toBe('/hq/plan');
       // The overlay sits below the button and does not cover it.
       expect(p.getBoundingClientRect().top).toBeGreaterThanOrEqual(btn.getBoundingClientRect().bottom);
       await t.click(btn);

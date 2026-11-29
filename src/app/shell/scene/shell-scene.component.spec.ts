@@ -25,7 +25,7 @@ import {
 @Component({ standalone: true, template: '' })
 class BlankPage {}
 
-const ROUTES = ['verse', 'verse/news', 'verse/explorer', 'hq', 'hq/lager', 'codex', 'codex/ships', 'codex/ships/x', 'admin/hub', 'settings'].map((path) => ({
+const ROUTES = ['verse', 'verse/news', 'verse/explorer', 'hq', 'hq/storage', 'codex', 'codex/ships', 'codex/ships/x', 'admin/hub', 'settings'].map((path) => ({
   path,
   component: BlankPage,
 }));
@@ -44,7 +44,7 @@ describe('Shell scene — model', () => {
     expect(sceneTargetOf('/codex/ships')).toEqual({ pose: 'codex-index', depth: 0 });
     expect(sceneTargetOf('/codex/ships/x')).toEqual({ pose: 'codex-index', depth: 1 });
     expect(sceneTargetOf('/hq/')).toEqual({ pose: 'hq', depth: 0 });
-    expect(sceneTargetOf('/hq/lager')).toEqual({ pose: 'hq-sub', depth: 0 });
+    expect(sceneTargetOf('/hq/storage')).toEqual({ pose: 'hq-sub', depth: 0 });
     expect(sceneTargetOf('/admin/hub')).toEqual({ pose: 'admin', depth: 0 });
     expect(sceneTargetOf('/admin')).toEqual({ pose: 'admin-sub', depth: 0 });
     // The admin tools below the hub show no station: it would peek out between two cards.

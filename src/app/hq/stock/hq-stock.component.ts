@@ -34,6 +34,7 @@ import {
   HQ_STOCK_CAT_PARAM,
   HQ_STOCK_FOCUS_PARAM,
   HQ_STOCK_PLACE_PARAM,
+  HQ_STOCK_SPOTS_PARAM,
   HQ_STOCK_SUB_PARAM,
   HQ_STOCK_TABS,
   HQ_STOCK_TAB_PARAM,
@@ -61,6 +62,8 @@ import { HqCrateComponent } from './hq-crate.component';
 import { HqHereButtonComponent } from './hq-here-button.component';
 import { HqStockSearchComponent } from './hq-stock-search.component';
 import { HqPlaceSelectComponent } from './hq-place-select.component';
+import { HqSpotsComponent } from '../spots/hq-spots.component';
+import { HqSpotsService } from '../spots/hq-spots.service';
 import {
   type DeckCrate,
   type DeckFilter,
@@ -124,7 +127,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   standalone: true,
   imports: [
     TranslatePipe, ScDatePipe, NgTemplateOutlet, RouterLink, ScActionDirective, ScTooltipDirective, HqStockPopupComponent, HqStockSharedComponent,
-    HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
+    HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, HqSpotsComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
     HqHereButtonComponent, HqStockSearchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -201,7 +204,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
               }
             }
           </div>
-          <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)" />
+          <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)"
+                           [spots]="spotsSvc.loaded() ? spotsSvc.spots().length : null" [spotsOn]="spotsOn()" (spotsPick)="setSpots(!spotsOn())" />
           <button type="button" class="tog" [attr.aria-pressed]="reserved()" (click)="setToggle(P_RES, !reserved())">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ 'hq.bestand.deck.reserved' | translate }}
           </button>
@@ -255,7 +259,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         <span class="sc-sr-only" aria-live="polite">{{ 'hq.bestand.deck.hits' | translate: { n: liveHits() } }}</span>
       </div>
 
-      @if (isDeckTab()) {
+      @if (spotsOn() && tab() === 'inventar') {
+        <!-- Saved spots are a place group of Lager's place selection (iteration 3); no shared place model yet, so they list here. -->
+        <sc-hq-spots [headless]="true" />
+      } @else if (isDeckTab()) {
         <div class="main">
           <div class="left">
             <!-- #354 Lager search: own search with Gegenstand, Ort, Menge (concept d83b72d8). -->
@@ -760,6 +767,8 @@ export class HqStockComponent implements OnInit {
   protected readonly wishLink = hqListLink('wish');
   protected readonly nowLink = hqPage('jetzt');
   protected readonly emptySel: ReadonlySet<string> = new Set();
+  protected readonly spotsSvc = inject(HqSpotsService);
+  protected readonly spotsOn = signal(false);
   protected readonly P_RES = P_RES;
   protected readonly P_FRIEND = P_FRIEND;
   protected readonly P_SCRAP = P_SCRAP;
@@ -1008,6 +1017,7 @@ export class HqStockComponent implements OnInit {
   }
 
   constructor() {
+    if (!this.spotsSvc.loaded()) void this.spotsSvc.load();
     effect(() => this.searchCodex(this.query().text));
     inject(DestroyRef).onDestroy(() => {
       if (this.codexTimer) clearTimeout(this.codexTimer);
@@ -1099,6 +1109,7 @@ export class HqStockComponent implements OnInit {
     const sub = q.get(HQ_STOCK_SUB_PARAM);
     this.sub.set(k && sub && (SUBS_OF[k as InvKind] ?? []).includes(sub) ? sub : null);
     this.place.set(q.get(HQ_STOCK_PLACE_PARAM) || null);
+    this.spotsOn.set(q.get(HQ_STOCK_SPOTS_PARAM) === '1');
     this.reserved.set(q.get(P_RES) === '1');
     this.friend.set(q.get(P_RES) === '1' ? q.get(P_FRIEND) || null : null);
     this.scrapOnly.set(q.get(P_SCRAP) === '1');
@@ -1136,7 +1147,11 @@ export class HqStockComponent implements OnInit {
   }
 
   protected setPlace(p: string | null): void {
-    this.nav({ [HQ_STOCK_PLACE_PARAM]: p });
+    this.nav({ [HQ_STOCK_PLACE_PARAM]: p, [HQ_STOCK_SPOTS_PARAM]: null });
+  }
+
+  protected setSpots(on: boolean): void {
+    this.nav({ [HQ_STOCK_SPOTS_PARAM]: on ? '1' : null, [HQ_STOCK_PLACE_PARAM]: null });
   }
 
   protected resetFilters(): void {

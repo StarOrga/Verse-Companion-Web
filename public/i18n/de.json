@@ -7004,6 +7004,7 @@
           "other": "Sonstige"
         },
         "placeAria": "Ort",
+        "spotsGroup": "Gespeicherte Spots",
         "allPlaces": "Alle Orte",
         "placeSearch": "Ort suchen …",
         "otherPlaces": "Andere Orte",
@@ -7324,6 +7325,10 @@
     "title": "HQ",
     "eyebrow": "Persönlicher Bereich",
     "tabsAria": "HQ-Bereiche",
+    "nav": {
+      "nowLive": "Jetzt: das Spiel sendet Live-Daten",
+      "nowIdle": "Jetzt: gerade läuft nichts"
+    },
     "tabs": {
       "overview": "Übersicht",
       "locker": "Sets",

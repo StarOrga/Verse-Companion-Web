@@ -84,7 +84,7 @@ export function ownMoreTarget(rows: readonly OwnMatch[], term: string): SearchTa
   const qp = q ? { q } : null;
   const first = rows[0]?.ownKind;
   if (first === 'set') return { link: [hqLocker], queryParams: qp };
-  if (first === 'item') return { link: ['/hq/lager'], queryParams: qp };
+  if (first === 'item') return { link: ['/hq/storage'], queryParams: qp };
   return { link: [hqHangar], queryParams: qp };
 }
 
@@ -174,7 +174,7 @@ export function searchOwn(
         {
           type: 'own', id: `own-item-${found.length}`, ownKind: 'item', title: it.name, ownName: null,
           subtitle: it.location || null, classNameSlug: it.class_name, qty: it.qty,
-          target: { link: ['/hq/lager'], queryParams: { q: it.name } },
+          target: { link: ['/hq/storage'], queryParams: { q: it.name } },
         },
         [it.name],
         [it.class_name],
