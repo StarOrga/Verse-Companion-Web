@@ -12,6 +12,8 @@ import {
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import {
   API_TOKEN_SCOPES,
@@ -22,8 +24,6 @@ import {
 } from './api-tokens.service';
 import { useAutoRefresh } from '../../core/auto-refresh';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
-import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
-import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 
 interface FlashMessage {
   kind: 'success' | 'error';
@@ -95,6 +95,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       @if (loadError(); as e) {
         <div class="err">
           <strong>{{ 'admin.tokens.errorTitle' | translate }}:</strong> {{ e | translate }}
+          <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.tokens.retry' | translate }}</button>
         </div>
       }
 
@@ -315,6 +316,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       border: 1px solid var(--sc-danger);
       color: var(--sc-danger);
       border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 40px; }
 
@@ -459,6 +461,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
   `],
 })
 export class ApiTokensComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly svc = inject(ApiTokensService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(ScConfirmService);
@@ -472,7 +475,6 @@ export class ApiTokensComponent implements OnInit {
 
   readonly allScopes = API_TOKEN_SCOPES;
   readonly readmeUrl = README_IO_URL;
-  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
 
   readonly tokens = signal<ApiTokenRow[]>([]);
   readonly busy = signal(false);

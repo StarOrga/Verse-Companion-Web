@@ -1,7 +1,7 @@
+import { provideRouter } from '@angular/router';
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { provideRouter } from '@angular/router';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { FrameClock, installFrameClock } from '../../testing/frames';
 import { ApiTokenRow, ApiTokensService, CreatedToken } from './api-tokens.service';
@@ -98,6 +98,11 @@ describe('ApiTokensComponent', () => {
     await settle(f);
     expect(q(f, '.err')?.textContent).toContain('errors.server');
     expect(f.componentInstance.loadError()).toBe('errors.server');
+    // A load failure offers a retry that reloads the list and clears the error.
+    svc.list.mockResolvedValue([ROW_A]);
+    (q(f, '.err button') as HTMLButtonElement).click();
+    await settle(f);
+    expect(f.componentInstance.loadError()).toBeNull();
   });
 
   it('create shows the plaintext token exactly once', async () => {

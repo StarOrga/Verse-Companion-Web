@@ -4,7 +4,7 @@
 // the endpoint returns whatever is in `patch_versions` (potentially nulls).
 
 import type { Context } from '../_router.ts';
-import { json } from '../_router.ts';
+import { dbFailureMessage, json } from '../_router.ts';
 
 export async function get(ctx: Context): Promise<Response> {
   const { data, error } = await ctx.supabase
@@ -13,7 +13,7 @@ export async function get(ctx: Context): Promise<Response> {
 
   if (error) {
     return json(
-      { error: { code: 'query_failed', message: error.message } },
+      { error: { code: 'query_failed', message: dbFailureMessage('patch_db_error', error) } },
       500,
       ctx.responseHeaders,
     );

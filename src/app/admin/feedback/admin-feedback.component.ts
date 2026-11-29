@@ -222,10 +222,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     FeedbackComposerComponent,
     FeedbackDashboardComponent,
     RoutineStatusDirective,
+    PageHeaderComponent,
     ScTooltipDirective,
     CharCounterComponent,
     ScActionDirective,
-    PageHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -250,7 +250,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           [slotTitle]="true"
           [rememberAs]="'adminFeedback.title' | translate"
           [subtitle]="'adminFeedback.subtitle' | translate">
-          <span phTitle scRoutineStatus="adminFeedback.title">{{ 'adminFeedback.title' | translate }}</span>
+          <span phTitle scRoutineStatus="adminFeedback.title" #rs="scRoutineStatus" [scTooltip]="rs.detail()">{{ 'adminFeedback.title' | translate }}</span>
         </sc-page-header>
       }
 

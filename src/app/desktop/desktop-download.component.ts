@@ -180,7 +180,7 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
     }
     .steps li b {
       flex: none; width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center;
-      border: 1px solid color-mix(in srgb, var(--sc-accent-collab) 55%, transparent); color: var(--sc-accent-collab); font-size: 0.72rem;
+      border: 1px solid color-mix(in srgb, var(--sc-accent-collab) 55%, transparent); color: var(--sc-accent-collab); font-size: 0.8125rem;
     }
     @media (max-width: 720px) { .steps ol { grid-template-columns: minmax(0, 1fr); } }
 

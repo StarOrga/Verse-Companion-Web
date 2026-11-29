@@ -1,0 +1,26 @@
+{
+  "title": "Beta-Web Großänderungen",
+  "subtitle": "Review der Prototypen aus dem Polish-Run vom 29.11.",
+  "locale": "de",
+  "mode": "mixed",
+  "pageVersion": "2026-11-29T03:16:08",
+  "stages": [
+    {
+      "id": "A",
+      "name": "HQ-Redesign"
+    },
+    {
+      "id": "B",
+      "name": "Crew-Aufträge"
+    },
+    {
+      "id": "C",
+      "name": "Starhead-Ideen"
+    },
+    {
+      "id": "D",
+      "name": "Weitere Kandidaten"
+    }
+  ],
+  "lastBuild": "c02e65f065cb86e7470f2c12a7eeafb7dd094d6c48f0e0a18a7418c99efc7967"
+}

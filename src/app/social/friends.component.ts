@@ -265,7 +265,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
       border-radius: 999px;
       background: var(--sc-accent);
       color: var(--sc-bg-0);
-      font-size: 0.72rem;
+      font-size: max(0.72rem, var(--sc-fs-floor));
       text-align: center;
     }
     .flash {

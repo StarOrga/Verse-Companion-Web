@@ -81,7 +81,8 @@ describe('CodexBoardFigureComponent', () => {
 
 // Concept C1 (2026-09-26): the set page hangs its slot tiles around the figure,
 // lights a part per tile and reads leader-line end points off the figure.
-describe('CodexBoardFigureComponent — WebGL context loss', () => {
+// The real WebGL boot (three.js + the suit model) runs past the 15 s default when the full suite loads the machine.
+describe('CodexBoardFigureComponent — WebGL context loss', { timeout: 45_000 }, () => {
   /** Waits for the 3D figure; false when ChromeHeadless has no engine. */
   async function booted(fixture: ComponentFixture<CodexBoardFigureComponent>): Promise<boolean> {
     for (let i = 0; i < 100 && !fixture.componentInstance.ready(); i++) {

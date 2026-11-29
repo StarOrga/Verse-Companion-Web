@@ -1,3 +1,4 @@
+import { scrapInfo } from '../hq/data/scrap-info';
 import { StarTriggerService } from '../verse/starmap/star-trigger.service';
 import { toErrorKey } from '../core/describe-error';
 import {
@@ -63,7 +64,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
       } @else if (error(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
         </div>
       } @else if (!detail()) {
         <div class="sc-card empty">{{ 'codex.detail.notFound' | translate }}</div>
@@ -243,7 +244,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
   styles: [`
     .wish-mat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; }
     .wish-mat .st { display: inline-flex; align-items: center; gap: 2px; }
-    .wish-mat .st button { width: max(30px, var(--sc-tap-min, 0px)); height: max(30px, var(--sc-tap-min, 0px)); padding: 0; cursor: pointer; font: inherit; border: 1px solid var(--sc-border); border-radius: 7px; background: none; color: var(--sc-fg-1); }
+    .wish-mat .st button { width: max(30px, var(--sc-tap-min, 0px)); height: max(30px, var(--sc-tap-min, 0px)); padding: 0; cursor: pointer; font: inherit; border: 1px solid var(--sc-border); border-radius: 8px; background: none; color: var(--sc-fg-1); }
     .wish-mat .st button:hover:not(:disabled) { color: var(--sc-accent); border-color: var(--sc-accent); }
     .wish-mat .st button:disabled { opacity: 0.4; cursor: default; }
     .wish-mat .st button:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -264,7 +265,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
     .mission-meta { font-size: 0.8rem; color: var(--sc-fg-2); }
     .mission-more { margin: 10px 0 0; font-size: 0.85rem; }
     .wish-err { margin: 0 0 var(--sc-space-2, 8px); color: var(--sc-warning); font-size: 0.85rem; }
-    .ing-unit { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; color: var(--sc-fg-2); }
+    .ing-unit { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; color: var(--sc-fg-2); }
     .ingredient-row, .output-row {
       display: flex; gap: 14px; align-items: flex-start;
       padding: 10px 12px; border-radius: 8px;
@@ -288,7 +289,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
     .quality-table { display: flex; flex-direction: column; gap: 6px; }
     .quality-row {
       display: flex; align-items: center; gap: 12px;
-      padding: 8px 12px; border-radius: 6px;
+      padding: 8px 12px; border-radius: 4px;
       background: var(--sc-bg-0); border: 1px solid var(--sc-border);
     }
     .quality-row.primary { border-color: color-mix(in srgb, var(--sc-accent) 40%, transparent); }
@@ -299,9 +300,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
     .muted { color: var(--sc-fg-2); }
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); }
     .err { color: var(--sc-danger); padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
 
   `],
 })
@@ -409,6 +408,16 @@ export class BlueprintDetailComponent implements OnInit {
     const dismantleFormatted = formatCraftTime(dismantleSec);
     if (dismantleFormatted) {
       facts.push({ label: t('blueprint.detail.dismantleTime'), value: dismantleFormatted });
+    }
+    const yieldLines = scrapInfo({ dismantle_yield: d.row['dismantle_yield'] }).yield;
+    if (yieldLines?.length) {
+      // Amounts are SCU per material (extractor: dismantleYield); the first four read in the facts strip.
+      facts.push({
+        label: t('blueprint.detail.dismantleYield'),
+        value: yieldLines.slice(0, 4)
+          .map((l) => `${humanizeClassName(l.material)} ${formatNumber(l.amount)} SCU`).join(' · ')
+          + (yieldLines.length > 4 ? ' …' : ''),
+      });
     }
     const outQty = d.row['output_quantity'] as number | null;
     if (outQty != null && outQty !== 1) {

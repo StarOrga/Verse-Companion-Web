@@ -82,6 +82,32 @@ describe('ReleaseNotesComponent', () => {
     expect(c.kind('Deploy')).toBeNull();
   });
 
+  it('shows an error state with retry instead of the empty state when the load fails, then recovers', async () => {
+    fixture.detectChanges();
+    http.expectOne('release-notes.json').error(new ProgressEvent('fail'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(el.querySelector('.empty')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+    http.expectOne('release-notes.json').flush(SAMPLE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+    expect(el.querySelectorAll('.release').length).toBe(2);
+  });
+
+  it('renders each version label as an anchor to its own fragment', async () => {
+    fixture.detectChanges();
+    http.expectOne('release-notes.json').flush(SAMPLE);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const a = fixture.nativeElement.querySelector('.release a.ver') as HTMLAnchorElement;
+    expect(a.getAttribute('href')).toContain('#v0.26.1');
+  });
+
   it('renders one timeline entry per release after load', async () => {
     fixture.detectChanges(); // triggers ngOnInit → load()
     http.expectOne('release-notes.json').flush(SAMPLE);

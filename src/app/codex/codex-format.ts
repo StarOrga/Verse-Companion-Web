@@ -160,6 +160,17 @@ const STRUCT_NOISE = /^(SCItem|EntityComponent|Item|InteriorMap|SSC|SC|S)(?=[A-Z
  */
 export function humanizeKey(raw: string): string {
   if (!raw) return '';
+  // A nested payload key (`regen.maxRegenPerSec`) reads as "Regen · Max Regen
+  // Per Sec", never as a dotted token ("REGEN.MAX REGEN PER SEC").
+  if (raw.includes('.')) {
+    return raw.split('.').filter(Boolean).map(humanizeKey).join(' · ');
+  }
+  return humanizeKeyLegacy(raw);
+}
+
+/** The label as it read before the dotted-key split: the ship page's component popup keeps it. */
+function humanizeKeyLegacy(raw: string): string {
+  if (!raw) return '';
   let s = raw.replace(/Params$/, '').replace(/Component$/, '');
   if (STRUCT_NOISE.test(s) && s.length > 3) s = s.replace(STRUCT_NOISE, '');
   s = s
@@ -332,9 +343,72 @@ const UNIT_MAP: Record<string, string> = {
   lifetime: 's',
 };
 
-/** Unit string for a known engine field leaf name, or undefined. */
+/** Units added by the item/component page fix; the ship page's popup keeps the table above only. */
+const EXTRA_UNIT_MAP: Record<string, string> = {
+  engagespeed: 'm/s',
+  spooluptime: 's',
+  cooldowntime: 's',
+  calibrationdelayinseconds: 's',
+  interdictioneffecttime: 's',
+  disconnectrange: 'm',
+  damagedregendelay: 's',
+  downedregendelay: 's',
+  maxstuntime: 's',
+  minstuntime: 's',
+};
+
+/** Units of fields whose leaf name alone is ambiguous ("Max Resistance"), keyed by the lower-cased dotted tail. */
+const PATH_UNIT_MAP: Record<string, string> = {
+  'temperatureresistance.maxresistance': '°C',
+  'temperatureresistance.minresistance': '°C',
+};
+
+/**
+ * Fields the engine stores in one unit and players read in another: the quantum
+ * drive's `driveSpeed` is metres per second (259,054,496 on an Atlas) but every
+ * tool and the ship page show kilometres per second.
+ */
+const SCALED_FIELDS: Record<string, { divisor: number; unit: string }> = {
+  drivespeed: { divisor: 1000, unit: 'km/s' },
+};
+
+/** The last segment of a (possibly dotted `params.driveSpeed`) payload field name, lower-cased. */
+function fieldLeaf(raw: string): string {
+  const i = raw.lastIndexOf('.');
+  return (i >= 0 ? raw.slice(i + 1) : raw).toLowerCase().replace(/params$/, '');
+}
+
+/**
+ * Unit string for a known engine field, or undefined. A nested field
+ * (`params.spoolUpTime`) is looked up by its leaf — the extractor flattens a
+ * struct into dotted keys, so the full path never matches the table.
+ */
 export function unitForField(raw: string): string | undefined {
+  const leaf = fieldLeaf(raw);
+  return SCALED_FIELDS[leaf]?.unit ?? PATH_UNIT_MAP[raw.toLowerCase().split('.').slice(-2).join('.')] ?? EXTRA_UNIT_MAP[leaf] ?? UNIT_MAP[leaf];
+}
+
+/** The unit lookup the ship page's popup has always used: whole key, original table. */
+function legacyUnitForField(raw: string): string | undefined {
   return UNIT_MAP[raw.toLowerCase().replace(/params$/, '')];
+}
+
+/** Decimals a stat shows: tiny values (a quantum fuel rate of 0.0075) keep their significant places. */
+function statDecimals(v: number): number {
+  const a = Math.abs(v);
+  return a > 0 && a < 0.1 ? 4 : 2;
+}
+
+/** One display row for a raw field/value pair: scaled to the unit players read, unit attached. */
+export function statRowFor(raw: string, v: string | number, improved = true): StatRow {
+  if (!improved) return { key: humanizeKeyLegacy(raw), value: formatValue(v), unit: legacyUnitForField(raw) };
+  const scale = typeof v === 'number' ? SCALED_FIELDS[fieldLeaf(raw)] : undefined;
+  const n = scale && typeof v === 'number' ? v / scale.divisor : v;
+  return {
+    key: humanizeKey(raw),
+    value: typeof n === 'number' ? formatNumber(n, undefined, statDecimals(n)) : String(n),
+    unit: unitForField(raw),
+  };
 }
 
 // Struct names inside component `stats` that carry genuinely useful, kind-
@@ -379,6 +453,26 @@ export function isNoiseKey(key: string): boolean {
   return keyWords(key).some((w) => NOISE_WORDS.has(w));
 }
 
+const RESOURCE_STRUCT = 'ItemResourceComponentParams';
+const RESOURCE_ROWS: readonly (readonly [string, string])[] = [
+  ['online.power.generateSegments', 'Power Output'],
+  ['online.power.consumeSegments', 'Power Draw'],
+  ['online.coolant.generate', 'Cooling Rate'],
+  ['online.em.nominal', 'EM Signature On'],
+  ['online.ir.nominal', 'IR Signature On'],
+];
+
+/** A `online.em.nominal`-style value out of a stats struct that stores it flat-dotted or nested. */
+function resourceValue(struct: Record<string, unknown>, path: string): unknown {
+  if (path in struct) return struct[path];
+  let cur: unknown = struct;
+  for (const seg of path.split('.')) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[seg];
+  }
+  return cur;
+}
+
 /**
  * Curate a component's heterogeneous `stats` map down to the rows that matter,
  * generically: the kind-specific `SCItem<Kind>Params` struct, plus Health and
@@ -386,6 +480,7 @@ export function isNoiseKey(key: string): boolean {
  */
 export function curateComponentStats(
   stats: Record<string, Record<string, unknown>> | undefined,
+  opts: { resource?: boolean; improved?: boolean } = {},
 ): StatRow[] {
   if (!stats) return [];
   const rows: StatRow[] = [];
@@ -394,7 +489,7 @@ export function curateComponentStats(
     for (const [k, v] of Object.entries(struct)) {
       if (FIELD_BLACKLIST.has(k) || isNoiseKey(k)) continue;
       if (!isMeaningfulValue(v)) continue;
-      rows.push({ key: humanizeKey(k), value: formatValue(v), unit: unitForField(k) });
+      rows.push(statRowFor(k, v, opts.improved === true));
     }
   };
 
@@ -408,6 +503,21 @@ export function curateComponentStats(
   if (isMeaningfulValue(distMax))
     rows.push({ key: 'Distortion capacity', value: formatValue(distMax) });
 
+  // Resource-network read-outs: what a power plant delivers, what a cooler removes, what
+  // an item draws and how loud it is. They sit in ItemResourceComponentParams, which is
+  // not an SCItem*Params struct, so the loop above never saw them — a power plant page
+  // listed only its hit points.
+  // Opt-in: only the standalone component page asks for them; the ship page's component
+  // popup shares this function and keeps its own set.
+  const res = opts.resource ? stats[RESOURCE_STRUCT] : undefined;
+  if (res) {
+    for (const [path, label] of RESOURCE_ROWS) {
+      const v = resourceValue(res, path);
+      if (isMeaningfulValue(v) && (typeof v !== 'number' || v !== 0 || label.endsWith('Signature On'))) {
+        rows.push({ key: label, value: formatValue(v) });
+      }
+    }
+  }
   // De-dup by label (some structs repeat e.g. Health), keep first.
   const seen = new Set<string>();
   return rows.filter((r) => (seen.has(r.key) ? false : (seen.add(r.key), true)));
@@ -416,13 +526,14 @@ export function curateComponentStats(
 /** Generic filtered rows for any flat scalar record (weaponParams, ammo raw). */
 export function meaningfulRows(
   obj: Record<string, unknown> | undefined,
+  opts: { improved?: boolean } = {},
 ): StatRow[] {
   if (!obj) return [];
   const rows: StatRow[] = [];
   for (const [k, v] of Object.entries(obj)) {
     if (isNoiseKey(k)) continue;
     if (!isMeaningfulValue(v)) continue;
-    rows.push({ key: humanizeKey(k), value: formatValue(v), unit: unitForField(k) });
+    rows.push(statRowFor(k, v, opts.improved === true));
   }
   return rows;
 }
@@ -680,6 +791,8 @@ export interface CompareTableRow {
   // UC-05: per-cell rank when the row is numerically comparable across ≥2
   // columns — 'best' = highest value, 'worst' = lowest. null = not ranked.
   highlight: ('best' | 'worst' | null)[];
+  /** true: a smaller value is the better one (recoil, delay, mass...), so 'best' sits on the lowest cell. */
+  lowerBetter?: boolean;
   // Delta bar: cell value as % of the row maximum (only when the row is
   // ranked, i.e. ≥2 numeric values with a real spread). null = no bar.
   barPct: (number | null)[];
@@ -707,9 +820,10 @@ export function buildCompareTable(
   return order.map((id) => {
     const m = meta.get(id)!;
     const values = perEntity.map((attrs) => attrs.find((a) => a.id === id)?.value ?? null);
+    const lower = isLowerBetterStat(id, m.label);
     return {
       id, labelKey: m.labelKey, label: m.label, group: m.group,
-      values, highlight: rankRow(values), barPct: rowBars(values),
+      values, highlight: rankRow(values, lower), lowerBetter: lower, barPct: rowBars(values),
     };
   });
 }
@@ -756,17 +870,28 @@ function compareNumber(v: string): number | null {
 
 /**
  * Mark the highest cell 'best' and the lowest 'worst' when a row has ≥2
- * numerically comparable values (higher = better, the common stat heuristic).
+ * numerically comparable values (higher = better unless the row is a lower-is-better stat).
  * Rows that aren't uniformly numeric stay unranked.
  */
-function rankRow(values: (string | null)[]): ('best' | 'worst' | null)[] {
+function rankRow(values: (string | null)[], lowerBetter = false): ('best' | 'worst' | null)[] {
   const nums = values.map((v) => (v == null ? null : compareNumber(v)));
   const valid = nums.filter((n): n is number => n != null);
   if (valid.length < 2) return values.map(() => null);
   const max = Math.max(...valid);
   const min = Math.min(...valid);
   if (max === min) return values.map(() => null);
-  return nums.map((n) => (n == null ? null : n === max ? 'best' : n === min ? 'worst' : null));
+  const bestV = lowerBetter ? min : max;
+  const worstV = lowerBetter ? max : min;
+  return nums.map((n) => (n == null ? null : n === bestV ? 'best' : n === worstV ? 'worst' : null));
+}
+
+// Stats where a smaller number wins. Matched on the row id / raw stat key (the compare rows carry no
+// direction metadata of their own): kick and scatter, waiting times, weight, signatures, drain.
+const LOWER_BETTER_STAT = /recoil|spread|spool|delay|cooldown|reload|charge.?time|warm.?up|signature|mass|weight|draw|consumption|heat|noise|volume|cost|price/i;
+
+/** true when a lower value of this compare row is the better one. Unknown stats stay higher = better. */
+export function isLowerBetterStat(id: string, label?: string): boolean {
+  return LOWER_BETTER_STAT.test(`${id} ${label ?? ''}`);
 }
 
 /**

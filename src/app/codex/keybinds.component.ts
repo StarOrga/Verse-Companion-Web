@@ -46,6 +46,7 @@ import {
   rolesFor,
   taxonomyKey,
 } from './keybind-taxonomy';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { CODEX_ROOT_CRUMB } from '../shared/page-header/nav-origin.service';
 
@@ -138,6 +139,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
   standalone: true,
   imports: [
     PageHeaderComponent,
+    ScActionDirective,
     FormsModule,
     TranslatePipe,
     CodexStatusBannerComponent,
@@ -157,7 +159,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
       @if (error(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" (click)="reload()">
+          <button type="button" scAction tier="secondary" class="retry" (click)="reload()">
             {{ 'codex.error.retry' | translate }}
           </button>
         </div>
@@ -436,24 +438,24 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
       background: color-mix(in srgb, var(--sc-bg-0) 93%, transparent);
     }
     .kb-controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-    .devices { display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); }
+    .devices { display: inline-flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); }
     .dev {
       padding: 7px 14px; border: none; background: transparent; color: var(--sc-fg-2);
       font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor)); letter-spacing: 0.04em;
-      text-transform: uppercase; border-radius: 7px; cursor: pointer;
+      text-transform: uppercase; border-radius: 8px; cursor: pointer;
     }
     .dev:hover { color: var(--sc-fg-0); }
     .dev:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .dev.active { background: var(--sc-accent); color: var(--sc-bg-0); }
     .search {
-      flex: 1 1 220px; padding: 11px 14px; border-radius: 10px;
+      flex: 1 1 220px; padding: 11px 14px; border-radius: 8px;
       background: var(--sc-bg-0); border: 1px solid var(--sc-border); color: var(--sc-fg-0);
       font-family: inherit; font-size: max(0.95rem, var(--sc-fs-input));
     }
     .search:focus { outline: none; border-color: var(--sc-accent); }
     /* Admin-only tooling: the elevated-access red, never the viewer accent. */
     .assign-toggle {
-      flex: 0 0 auto; padding: 10px 16px; border-radius: 10px; cursor: pointer; min-height: 48px;
+      flex: 0 0 auto; padding: 10px 16px; border-radius: 8px; cursor: pointer; min-height: 48px;
       display: inline-flex; align-items: center; gap: 8px; background: transparent;
       border: 1px solid color-mix(in srgb, var(--sc-accent-hot) 45%, var(--sc-border)); color: var(--sc-accent-hot);
       font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor));
@@ -489,7 +491,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
     /* ── admin assignment bar ─────────────────────────────────────────────── */
     .assign-bar {
       display: flex; flex-direction: column; gap: 12px;
-      padding: 14px 16px; border-radius: 12px;
+      padding: 14px 16px; border-radius: 8px;
       background: var(--sc-bg-1); border: 1px solid var(--sc-border);
       /* Pinned through .kb-pin together with the controls above it. */
     }
@@ -560,7 +562,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
     .count-bar .count { margin-right: auto; }
     .fold-all, .cat-toggle {
       display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px;
-      border-radius: 6px; border: 1px solid var(--sc-border); background: transparent;
+      border-radius: 4px; border: 1px solid var(--sc-border); background: transparent;
       color: var(--sc-fg-2); font-family: inherit; font-size: max(0.72rem, var(--sc-fs-floor));
       letter-spacing: inherit; text-transform: inherit; cursor: pointer;
     }
@@ -606,7 +608,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
     /* Everything that has its own click stays above the overlay. */
     .row .pick-box, .row .row-edit { position: relative; z-index: 1; }
     .row-edit {
-      flex: 0 0 auto; padding: 6px 12px; border-radius: 6px; min-height: 48px;
+      flex: 0 0 auto; padding: 6px 12px; border-radius: 4px; min-height: 48px;
       background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2);
       font-family: inherit; font-size: max(0.72rem, var(--sc-fs-floor)); cursor: pointer;
     }
@@ -641,7 +643,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
     }
     .bind {
       flex: 0 0 auto; font-family: var(--sc-font-mono, ui-monospace, monospace); font-size: 0.8rem;
-      padding: 4px 10px; border-radius: 6px; background: var(--sc-bg-2);
+      padding: 4px 10px; border-radius: 4px; background: var(--sc-bg-2);
       border: 1px solid var(--sc-border); color: var(--sc-fg-0); white-space: nowrap;
       max-width: 100%;
     }
@@ -655,9 +657,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
 
     /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); }
     .empty p { color: var(--sc-fg-2); margin: 6px 0 0; }
 

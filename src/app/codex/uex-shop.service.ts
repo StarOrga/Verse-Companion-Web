@@ -27,6 +27,8 @@ export interface BuyOption {
   planet?: string | null;
   /** Station, city or (failing both) planet. */
   place?: string | null;
+  /** When UEX last saw this price change (ISO-8601), from its `date_modified`; null/absent when UEX gave none. */
+  updatedAt?: string | null;
 }
 
 export interface WhereToBuyQuery {
@@ -62,6 +64,7 @@ interface UexVehiclePrice {
   id_terminal: number;
   price_buy: number;
   price_buy_avg: number | null;
+  date_modified?: number | null;
 }
 
 /**
@@ -91,6 +94,7 @@ interface UexItemPrice {
   id_city: number | null;
   price_buy: number;
   price_buy_avg: number | null;
+  date_modified?: number | null;
 }
 
 interface UexTerminal {
@@ -251,7 +255,7 @@ export class UexShopService {
 
   /** Buyable prices → sorted, capped options with terminal + location names. */
   private async toOptions(
-    prices: readonly { id_terminal: number; price_buy: number; price_buy_avg: number | null }[],
+    prices: readonly { id_terminal: number; price_buy: number; price_buy_avg: number | null; date_modified?: number | null }[],
     limit = MAX_RESULTS,
   ): Promise<BuyOption[]> {
     const buyable = prices.filter((p) => p.price_buy > 0);
@@ -276,6 +280,7 @@ export class UexShopService {
         place: local ?? null,
         price: p.price_buy,
         priceAvg: p.price_buy_avg ?? null,
+        updatedAt: typeof p.date_modified === 'number' && p.date_modified > 0 ? new Date(p.date_modified * 1000).toISOString() : null,
         terminal: terminal?.fullname || terminal?.nickname || terminal?.name || '—',
         location: this.resolveLocationName(terminal ?? null, systems, planets, cities, stations),
       };

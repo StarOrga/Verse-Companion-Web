@@ -1,0 +1,289 @@
+<section data-iteration="1" data-iteration-template="decision" data-analysis="full" data-stage="A">
+  <style>
+    .d1-shot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+    .d1-shot-pair figure { margin: 0; }
+    .d1-shot-pair img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border-color, #2a3644); display: block; }
+    .d1-shot-pair figcaption { font-size: 13px; opacity: .8; margin-top: 4px; }
+    .d1-shot-pair.phone { grid-template-columns: repeat(2, minmax(0, 220px)); }
+    .d1-stage-overview { margin: 8px 0 0; padding-left: 18px; }
+    .d1-stage-overview li { margin: 2px 0; }
+  </style>
+
+  <section id="briefing" data-analysis-briefing data-nav-label="Briefing">
+    <p data-briefing-what>Das HQ ist als echter, klickbarer Prototyp neu gebaut: Start bleibt die Kinoseite, Lager, Planen, Jetzt, Statistik und Spots sind eigene Seiten mit einem Seitenkopf und einer Tab-Leiste. Branch <code>concept/hq-redesign</code>, nicht geshippt.</p>
+    <p data-briefing-why>Fünf Scroll-Etappen in einer Route mit fünf verschiedenen Köpfen machten das HQ schwer bedienbar, besonders am Handy.</p>
+    <div data-briefing-potential data-viz="kpi"
+         data-viz-spec='{"value":"5 → 1","unit":"Seitenköpfe","label":"ein Kopf und eine Tab-Leiste statt fünf Varianten"}'>5 → 1 Seitenköpfe</div>
+    <a data-briefing-topic="t-hq-basis" data-share="60">Grundsatz</a>
+    <a data-briefing-topic="t-hq-detail" data-share="40">Details</a>
+    <p data-briefing-duration>≈ 6 min</p>
+    <div data-alevel="1" data-title="Briefing">
+      <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"1100 → 660 px","unit":"","label":"erstes Schiff im Lager am Handy"}'></div></div>
+      <div data-slot="long">
+        <div data-viz="bars" data-viz-spec='{"items":[{"label":"Erstes Item vorher (px)","value":1100},{"label":"Erstes Item nachher (px)","value":660},{"label":"Jetzt-Leerzustand vorher (px)","value":390},{"label":"Jetzt-Leerzustand nachher (px)","value":220}],"unit":"px"}'></div>
+        <p>Diese Seite hat vier Etappen: A HQ-Redesign, B Crew-Aufträge (Regolith-Ersatz), C Starhead-Ideen, D weitere Großkandidaten aus dem Audit. Alle kleinen Polishing-Fixes der Nacht sind schon gemergt; hier stehen nur die großen Schritte zur Entscheidung.</p>
+        <ul class="d1-stage-overview">
+          <li>A — HQ als echte Seiten (Prototyp, Branch <code>concept/hq-redesign</code>)</li>
+          <li>B — Crew-Aufträge für Mining/Salvage (Prototyp, Branch <code>concept/mining-crew-ops</code>)</li>
+          <li>C — allgemeine Feature-Ideen aus der Starhead-Analyse</li>
+          <li>D — Admin-Feedback-Board, Uploader-Dock, Datenextraktion, Advisor-Migration, offene Owner-Entscheidungen</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="t-hq-basis" data-topic data-nav-label="Grundsatz">
+    <div data-alevel="2" data-title="Grundsatz">
+      <div data-slot="short"><p>Ob der Prototyp der Weg ist, und wie Routen und Tabs heißen.</p></div>
+      <div data-slot="long"><p>Der Prototyp nutzt die vorhandenen Bausteine als Inhalt; neu sind Rahmen, Navigation, Köpfe und Leerzustände. Bis zur Auslieferung fehlen etwa 1,5–2 Tage (Restfilter am Handy, Shell-Lane, Aufräumen).</p></div>
+    </div>
+
+    <section id="d-hq-go" data-nav-label="Weiter mit dem HQ" data-decision="d-hq-go" data-decision-mode="single"
+             data-label="HQ-Redesign" data-rec="finish"
+             data-rec-why="Der Prototyp läuft auf echten Daten, Specs und Typecheck sind grün; der Rest ist Feinarbeit."
+             data-applies-to="alle HQ-Seiten in der Beta" data-finding="f-hq-go">
+      <p data-applies>Gilt für: alle HQ-Seiten in der Beta</p>
+      <p data-situation>Fünf Scroll-Etappen mit Rail, Cue und Seitenleiste sind durch echte Routen ersetzt; Zurück springt jetzt immer auf die vorige Seite.</p>
+      <h3 data-question>Wie geht es mit dem HQ-Redesign weiter?</h3>
+      <p data-stakes>Wie das HQ in der Beta künftig aufgebaut ist.</p>
+      <div data-options>
+        <label data-opt="finish" data-recommended>
+          <input type="radio" name="dm-d-hq-go" value="finish" checked>
+          <span data-opt-label>Fertigbauen und ausliefern</span>
+          <span data-opt-consequence>≈ 1,5–2 Tage; danach ersetzt es die Scroll-Landing in der Beta.</span>
+        </label>
+        <label data-opt="iterate">
+          <input type="radio" name="dm-d-hq-go" value="iterate">
+          <span data-opt-label>Noch eine Prototyp-Runde</span>
+          <span data-opt-consequence>Deine Notizen fließen erst in den Prototyp, ausgeliefert wird später.</span>
+        </label>
+        <label data-opt="drop">
+          <input type="radio" name="dm-d-hq-go" value="drop">
+          <span data-opt-label>Verwerfen, Scroll-HQ behalten</span>
+          <span data-opt-consequence>Nur die Kleinfixes der Nacht bleiben; der Branch wird gelöscht.</span>
+        </label>
+      </div>
+      <textarea data-comment="d-hq-go-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-d-hq-go-none" value="">
+      <input type="hidden" name="dm-d-hq-go-hes" value="">
+      <input type="hidden" name="dm-d-hq-go-touched" value="">
+      <input type="hidden" name="dm-d-hq-go-issue" value="">
+      <input type="hidden" name="dm-d-hq-go-epic" value="">
+      <div data-alevel="3" data-title="Weiter mit dem HQ">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"6","unit":"Seiten","label":"Start, Lager, Planen, Jetzt, Statistik, Spots"}'></div></div>
+        <div data-slot="long">
+          <div data-viz="bars" data-viz-spec='{"items":[{"label":"Seitenköpfe vorher","value":5},{"label":"Seitenköpfe nachher","value":1}],"unit":""}'></div>
+          <p>Lager am Handy: Vorher stand das erste Item unter 1100 px, jetzt bei 660 px.</p>
+        </div>
+        <div data-example>
+          <div class="d1-shot-pair">
+            <figure><a href="assets/polish-run-20261129/hq-before-1-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-before-1-desktop.png" alt="HQ Bestand vorher, Desktop" loading="lazy"></a><figcaption>Vorher · Bestand (Desktop)</figcaption></figure>
+            <figure><a href="assets/polish-run-20261129/hq-proto-1-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-1-desktop.png" alt="HQ Lager Prototyp, Desktop" loading="lazy"></a><figcaption>Prototyp · Lager (Desktop)</figcaption></figure>
+          </div>
+          <div class="d1-shot-pair phone">
+            <figure><a href="assets/polish-run-20261129/hq-before-1-phone.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-before-1-phone.png" alt="HQ Bestand vorher, Handy" loading="lazy"></a><figcaption>Vorher · Handy</figcaption></figure>
+            <figure><a href="assets/polish-run-20261129/hq-proto-1-phone.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-1-phone.png" alt="HQ Lager Prototyp, Handy" loading="lazy"></a><figcaption>Prototyp · Handy</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="d-hq-routes" data-nav-label="Routennamen" data-decision="d-hq-routes" data-decision-mode="single"
+             data-label="Routennamen" data-rec="de"
+             data-rec-why="Deutsche Pfade passen zu allen alten Links (#planen, #inventar) und zur Oberfläche."
+             data-applies-to="/hq/lager, /hq/planen, /hq/jetzt, /hq/statistik" data-finding="f-hq-routes">
+      <p data-applies>Gilt für: die neuen HQ-Pfade</p>
+      <p data-situation>Alte Links wie /hq#planen leiten auf /hq/planen weiter; /hq/hangar und /hq/locker heißen schon englisch.</p>
+      <h3 data-question>Welche Namen bekommen die neuen HQ-Pfade?</h3>
+      <div data-options>
+        <label data-opt="de" data-recommended>
+          <input type="radio" name="dm-d-hq-routes" value="de" checked>
+          <span data-opt-label>Deutsch: /hq/lager, /hq/planen …</span>
+          <span data-opt-consequence>Passt zu allen alten Links; Hangar und Locker bleiben englisch.</span>
+        </label>
+        <label data-opt="en">
+          <input type="radio" name="dm-d-hq-routes" value="en">
+          <span data-opt-label>Englisch: /hq/storage, /hq/plan …</span>
+          <span data-opt-consequence>Einheitlich mit Hangar/Locker; alle Weiterleitungen werden umgeschrieben.</span>
+        </label>
+      </div>
+      <textarea data-comment="d-hq-routes-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-d-hq-routes-none" value="">
+      <input type="hidden" name="dm-d-hq-routes-hes" value="">
+      <input type="hidden" name="dm-d-hq-routes-touched" value="">
+      <input type="hidden" name="dm-d-hq-routes-issue" value="">
+      <input type="hidden" name="dm-d-hq-routes-epic" value="">
+      <div data-alevel="3" data-title="Routennamen">
+        <div data-slot="short"><p>Vier neue Pfade, alle alten Fragmente leiten weiter.</p></div>
+        <div data-slot="long"><p>Die Weiterleitung ersetzt den Verlaufseintrag und behält die Query, Teilen-Links bleiben also gültig.</p></div>
+        <div data-example><pre>/hq#planen            → /hq/planen
+/hq#inventar          → /hq/lager
+/hq?bestand=hangar    → /hq/lager?bestand=hangar
+/hq/ops               → /hq/planen
+/hq/locker            → /hq/lager?bestand=inventar&amp;cat=sets</pre></div>
+      </div>
+    </section>
+
+    <section id="d-hq-tabs" data-nav-label="Tab-Reihenfolge" data-decision="d-hq-tabs" data-decision-mode="single"
+             data-label="Tab-Reihenfolge" data-rec="work"
+             data-rec-why="Die Reihenfolge folgt dem Ablauf: was ich habe, was ich brauche, was läuft, was war."
+             data-applies-to="HQ-Tab-Leiste und Hotkeys 1–4" data-finding="f-hq-tabs">
+      <p data-applies>Gilt für: Tab-Leiste und Hotkeys 1–4</p>
+      <p data-situation>Die alte Scroll-Reihenfolge war Bestand, Jetzt, Planen; der Prototyp ordnet Lager, Planen, Jetzt, Statistik.</p>
+      <h3 data-question>In welcher Reihenfolge stehen die HQ-Tabs?</h3>
+      <div data-options>
+        <label data-opt="work" data-recommended>
+          <input type="radio" name="dm-d-hq-tabs" value="work" checked>
+          <span data-opt-label>Lager · Planen · Jetzt · Statistik</span>
+          <span data-opt-consequence>Hotkeys 2 und 3 tauschen; die Start-Kacheln zeigen die neuen Ziffern.</span>
+        </label>
+        <label data-opt="old">
+          <input type="radio" name="dm-d-hq-tabs" value="old">
+          <span data-opt-label>Lager · Jetzt · Planen · Statistik</span>
+          <span data-opt-consequence>Hotkeys bleiben wie gewohnt, die Leiste folgt der alten Scroll-Reihenfolge.</span>
+        </label>
+      </div>
+      <textarea data-comment="d-hq-tabs-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-d-hq-tabs-none" value="">
+      <input type="hidden" name="dm-d-hq-tabs-hes" value="">
+      <input type="hidden" name="dm-d-hq-tabs-touched" value="">
+      <input type="hidden" name="dm-d-hq-tabs-issue" value="">
+      <input type="hidden" name="dm-d-hq-tabs-epic" value="">
+      <div data-alevel="3" data-title="Tab-Reihenfolge">
+        <div data-slot="short"><p>Die Leiste steht unter jedem Seitenkopf, am Handy seitlich scrollbar.</p></div>
+        <div data-slot="long"><p>Die Leiste zeigt am Tab Planen die Zahl laufender Nachschub-Slots.</p></div>
+        <div data-example>
+          <div class="d1-shot-pair">
+            <figure><a href="assets/polish-run-20261129/hq-before-3-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-before-3-desktop.png" alt="Planen vorher" loading="lazy"></a><figcaption>Vorher · Planen als Scroll-Etappe</figcaption></figure>
+            <figure><a href="assets/polish-run-20261129/hq-proto-4-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-4-desktop.png" alt="Planen Prototyp" loading="lazy"></a><figcaption>Prototyp · Planen mit Tab-Leiste</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section id="t-hq-detail" data-topic data-nav-label="Details">
+    <div data-alevel="2" data-title="Details">
+      <div data-slot="short"><p>Spots, die Handy-Leiste unten und das HQ-Eyebrow.</p></div>
+      <div data-slot="long"><p>Diese drei Punkte ändern den Prototyp nur im Detail; die Shell-weite Handy-Leiste wäre ein eigener Schritt für alle Bereiche.</p></div>
+    </div>
+
+    <section id="d-hq-spots" data-nav-label="Spots" data-decision="d-hq-spots" data-decision-mode="single"
+             data-label="Spots" data-rec="tab"
+             data-rec-why="Spots waren vorher gar nicht erreichbar; ein eigener Tab behebt das sofort."
+             data-applies-to="/hq/spots" data-finding="f-hq-spots">
+      <p data-applies>Gilt für: gespeicherte Orte</p>
+      <p data-situation>/hq/spots hatte einen vierten Kopfstil und war von keiner Navigation aus erreichbar.</p>
+      <h3 data-question>Wo leben die gespeicherten Orte (Spots)?</h3>
+      <div data-options>
+        <label data-opt="tab" data-recommended>
+          <input type="radio" name="dm-d-hq-spots" value="tab" checked>
+          <span data-opt-label>Eigener Tab, später ins Lager</span>
+          <span data-opt-consequence>Sofort erreichbar; zieht um, sobald Orte und Lager ein Modell teilen.</span>
+        </label>
+        <label data-opt="lager">
+          <input type="radio" name="dm-d-hq-spots" value="lager">
+          <span data-opt-label>Gleich in die Ortsauswahl des Lagers</span>
+          <span data-opt-consequence>Ein Tab weniger, braucht aber das gemeinsame Ortsmodell zuerst.</span>
+        </label>
+      </div>
+      <textarea data-comment="d-hq-spots-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-d-hq-spots-none" value="">
+      <input type="hidden" name="dm-d-hq-spots-hes" value="">
+      <input type="hidden" name="dm-d-hq-spots-touched" value="">
+      <input type="hidden" name="dm-d-hq-spots-issue" value="">
+      <input type="hidden" name="dm-d-hq-spots-epic" value="">
+      <div data-alevel="3" data-title="Spots">
+        <div data-slot="short"><p>Spots stehen im Prototyp als sechster Tab.</p></div>
+        <div data-slot="long"><p>Der Leerzustand ist kompakt statt bildschirmhoch.</p></div>
+        <div data-example>
+          <div class="d1-shot-pair">
+            <figure><a href="assets/polish-run-20261129/hq-before-5-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-before-5-desktop.png" alt="Spots vorher" loading="lazy"></a><figcaption>Vorher · Spots</figcaption></figure>
+            <figure><a href="assets/polish-run-20261129/hq-proto-7-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-7-desktop.png" alt="Spots Prototyp" loading="lazy"></a><figcaption>Prototyp · Spots</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="d-hq-lane" data-nav-label="Handy-Leiste unten" data-decision="d-hq-lane" data-decision-mode="yesnoalt"
+             data-label="Handy-Leiste unten" data-rec="yes"
+             data-rec-why="Der HQ-Teil ist gebaut; der Rest betrifft jede Seite und gehört in einen eigenen Schritt."
+             data-applies-to="alle Seiten am Handy" data-finding="f-hq-lane">
+      <p data-applies>Gilt für: alle Seiten am Handy</p>
+      <p data-situation>Status-Chip, β-Schalter und der „…“-Kreis schweben am Handy noch; im HQ ist nur der eigene Teil aufgeräumt.</p>
+      <h3 data-question>Soll die Leiste unten am Handy als eigener Schritt für alle Bereiche kommen?</h3>
+      <p data-context>Vorschlag: Status-Chip in den Jetzt-Kopf, β-Schalter ins Konto-Menü, unten nur Suche und Feedback.</p>
+      <div data-options>
+        <label data-opt="yes" data-recommended>
+          <input type="radio" name="dm-d-hq-lane" value="yes" checked>
+          <span data-opt-label>Ja, als eigener Schritt</span>
+          <span data-opt-consequence>≈ 1 Tag, ein eigener PR für die ganze Shell.</span>
+        </label>
+        <label data-opt="no">
+          <input type="radio" name="dm-d-hq-lane" value="no">
+          <span data-opt-label>Nein, so lassen</span>
+          <span data-opt-consequence>Die schwebenden Elemente bleiben wie heute.</span>
+        </label>
+        <label data-opt="alt">
+          <input type="radio" name="dm-d-hq-lane" value="alt">
+          <span data-opt-label>Anders</span>
+          <span data-opt-consequence>Du beschreibst die Aufteilung.</span>
+        </label>
+        <input type="text" name="dm-d-hq-lane-alt" value="" placeholder="Wie stattdessen?">
+      </div>
+      <textarea data-comment="d-hq-lane-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-d-hq-lane-none" value="">
+      <input type="hidden" name="dm-d-hq-lane-hes" value="">
+      <input type="hidden" name="dm-d-hq-lane-touched" value="">
+      <input type="hidden" name="dm-d-hq-lane-issue" value="">
+      <input type="hidden" name="dm-d-hq-lane-epic" value="">
+      <div data-alevel="3" data-title="Handy-Leiste unten">
+        <div data-slot="short"><p>Im HQ stehen unten nur noch zwei Reihen.</p></div>
+        <div data-slot="long"><p>Reihe 1 Suche und Feedback, Reihe 2 Status-Chip links und Werkzeug-Kreis rechts.</p></div>
+        <div data-example>
+          <div class="d1-shot-pair phone">
+            <figure><a href="assets/polish-run-20261129/hq-before-2-phone.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-before-2-phone.png" alt="Jetzt vorher, Handy" loading="lazy"></a><figcaption>Vorher · Jetzt (Handy)</figcaption></figure>
+            <figure><a href="assets/polish-run-20261129/hq-proto-5-phone.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-5-phone.png" alt="Jetzt Prototyp, Handy" loading="lazy"></a><figcaption>Prototyp · Jetzt (Handy)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="d-hq-eyebrow" data-nav-label="HQ-Eyebrow" data-decision="d-hq-eyebrow" data-decision-mode="single"
+             data-label="HQ-Eyebrow" data-rec="keep"
+             data-rec-why="Am Handy zeigt die Leiste oben nur den Seitennamen; das Eyebrow ordnet die Seite dem HQ zu."
+             data-applies-to="Seitenköpfe im HQ" data-finding="f-hq-eyebrow">
+      <p data-applies>Gilt für: alle HQ-Seitenköpfe</p>
+      <p data-situation>Über jedem HQ-Titel steht „HQ“; am Desktop wiederholt das die Brotkrume in der Leiste oben.</p>
+      <h3 data-question>Bleibt das „HQ“ über jedem Seitentitel stehen?</h3>
+      <div data-options>
+        <label data-opt="keep" data-recommended>
+          <input type="radio" name="dm-d-hq-eyebrow" value="keep" checked>
+          <span data-opt-label>Behalten</span>
+          <span data-opt-consequence>Am Handy bleibt klar, dass man im HQ ist.</span>
+        </label>
+        <label data-opt="drop">
+          <input type="radio" name="dm-d-hq-eyebrow" value="drop">
+          <span data-opt-label>Weglassen</span>
+          <span data-opt-consequence>Ruhigerer Kopf, am Handy fehlt aber die Zuordnung.</span>
+        </label>
+      </div>
+      <textarea data-comment="d-hq-eyebrow-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-d-hq-eyebrow-none" value="">
+      <input type="hidden" name="dm-d-hq-eyebrow-hes" value="">
+      <input type="hidden" name="dm-d-hq-eyebrow-touched" value="">
+      <input type="hidden" name="dm-d-hq-eyebrow-issue" value="">
+      <input type="hidden" name="dm-d-hq-eyebrow-epic" value="">
+      <div data-alevel="3" data-title="HQ-Eyebrow">
+        <div data-slot="short"><p>Ein Wort über jedem Titel.</p></div>
+        <div data-slot="long"><p>Der Kopf hat Eyebrow, Titel und einen Satz Untertitel; am Handy fällt der Untertitel weg.</p></div>
+        <div data-example>
+          <div class="d1-shot-pair">
+            <figure><a href="assets/polish-run-20261129/hq-proto-6-desktop.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-6-desktop.png" alt="Statistik Prototyp, Desktop" loading="lazy"></a><figcaption>Prototyp · Statistik (Desktop)</figcaption></figure>
+            <figure><a href="assets/polish-run-20261129/hq-proto-6-phone.png" target="_blank" rel="noopener"><img src="assets/polish-run-20261129/hq-proto-6-phone.png" alt="Statistik Prototyp, Handy" loading="lazy"></a><figcaption>Prototyp · Statistik (Handy)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+</section>

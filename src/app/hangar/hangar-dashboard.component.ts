@@ -98,6 +98,7 @@ const SEARCH_DEBOUNCE_MS = 250;
       <sc-page-header
         [title]="(section() === 'locker' ? 'hq.locker.title' : 'hangar.title') | translate"
         [subtitle]="(section() === 'locker' ? 'hq.locker.subtitle' : 'hangar.subtitle') | translate">
+        @if (section() !== 'locker') {
         <div phActions class="counts">
           <div class="count-chip">
             <strong>{{ hangar.ownedCount() }}</strong>
@@ -112,13 +113,14 @@ const SEARCH_DEBOUNCE_MS = 250;
             {{ 'hangar.import.open' | translate }}
           </button>
         </div>
+        }
       </sc-page-header>
 
       @if (hangar.error(); as err) {
         <!-- hangar.error holds an i18n key (describe-error), never raw backend text. -->
         <div class="sc-card err" role="alert">
           <span>{{ err | translate }}</span>
-          <button type="button" class="retry" [disabled]="hangar.loading()" (click)="retryLoad()">{{ 'errors.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" tone="danger" class="retry" [busy]="hangar.loading()" (click)="retryLoad()">{{ 'errors.retry' | translate }}</button>
         </div>
       }
 
@@ -167,7 +169,7 @@ const SEARCH_DEBOUNCE_MS = 250;
           <!-- A failed catalog search is not "no ship matches". -->
           <div class="state search-err" role="alert">
             <span>{{ 'hangar.add.searchFailed' | translate }} — {{ err | translate }}</span>
-            <button type="button" class="retry" (click)="retrySearch()">{{ 'errors.retry' | translate }}</button>
+            <button type="button" scAction tier="secondary" tone="danger" class="retry" (click)="retrySearch()">{{ 'errors.retry' | translate }}</button>
           </div>
         } @else if (searchInput() && searchResults().length === 0) {
           <p class="state">{{ 'hangar.add.noResults' | translate }}</p>
@@ -320,7 +322,7 @@ const SEARCH_DEBOUNCE_MS = 250;
           </div>
         </div>
         @if (hangar.roleLoadouts().length === 0) {
-          <p class="hint">{{ 'hangar.roleLoadouts.empty' | translate }}</p>
+          <p class="sc-card hint empty-inline">{{ 'hangar.roleLoadouts.empty' | translate }}</p>
         } @else {
           <!--
             The hangar keeps the LIST and the housekeeping (create, rename,
@@ -491,7 +493,7 @@ const SEARCH_DEBOUNCE_MS = 250;
     .hero { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; text-decoration: none; color: inherit; border: 1px solid color-mix(in srgb, var(--sc-accent) 40%, transparent); transition: transform 0.16s, box-shadow 0.16s; }
     .hero:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.4), 0 0 18px color-mix(in srgb, var(--sc-accent) 30%, transparent); }
     .hero .rank { position: absolute; top: 10px; right: 12px; font-family: var(--sc-font-display); color: var(--sc-accent); font-size: 1rem; }
-    .hero-thumb { height: 110px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: radial-gradient(circle at 50% 45%, var(--sc-bg-2), var(--sc-bg-0)); }
+    .hero-thumb { height: 110px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: radial-gradient(circle at 50% 45%, var(--sc-bg-2), var(--sc-bg-0)); }
     /* sc-ship-tile-art owns the <img>; its size crosses the boundary as a var. */
     .hero-thumb { --sc-img-max-h: 100px; }
     .hero-thumb .thumb-icon { --sc-icon-max: 52px; }
@@ -506,7 +508,7 @@ const SEARCH_DEBOUNCE_MS = 250;
     .search:focus { outline: none; border-color: var(--sc-accent); }
     .state { margin: 0; color: var(--sc-fg-2); font-size: 0.82rem; }
     .results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
-    .result-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; background: var(--sc-bg-0); border: 1px solid var(--sc-border); }
+    .result-row { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: var(--sc-bg-0); border: 1px solid var(--sc-border); }
     .r-name { flex: 1; font-size: 0.86rem; min-width: 0; overflow-wrap: anywhere; }
     .r-meta { display: flex; gap: 4px; }
     .already { font-size: max(0.7rem, var(--sc-fs-floor)); color: var(--sc-fg-2); font-style: italic; }
@@ -514,11 +516,11 @@ const SEARCH_DEBOUNCE_MS = 250;
     .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
     .card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 8px; border: 1px solid var(--sc-border); background: var(--sc-bg-1); color: inherit; text-decoration: none; transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s; }
     .card:hover { transform: translateY(-2px); border-color: var(--sc-accent); box-shadow: 0 6px 20px rgba(0,0,0,0.4), 0 0 14px color-mix(in srgb, var(--sc-accent) 28%, transparent); }
-    .card .thumb { height: 90px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: radial-gradient(circle at 50% 45%, var(--sc-bg-2), var(--sc-bg-0)); }
+    .card .thumb { height: 90px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: radial-gradient(circle at 50% 45%, var(--sc-bg-2), var(--sc-bg-0)); }
     .card .thumb { --sc-img-max-h: 82px; }
     /* No render anywhere: the ship glyph, small and quiet - never an empty box. */
     .thumb-icon { width: 100%; height: 100%; --sc-icon-max: 44px; opacity: 0.6; }
-    .fleet-link { flex: 1; display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; border-radius: 6px; }
+    .fleet-link { flex: 1; display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; border-radius: 4px; }
     .fleet-link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .fleet-card:has(.fleet-link:focus-visible) { border-color: var(--sc-accent); }
     .card-sub { margin: 0; font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
@@ -560,7 +562,7 @@ const SEARCH_DEBOUNCE_MS = 250;
     .loadouts-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
     .loadouts-head h2 { margin: 0; }
     .new-loadout { display: flex; gap: 8px; flex-wrap: wrap; }
-    .ld-name { padding: 7px 10px; border-radius: 6px; background: var(--sc-bg-0); border: 1px solid var(--sc-border); color: var(--sc-fg-0); font-family: inherit; font-size: max(0.84rem, var(--sc-fs-input)); }
+    .ld-name { padding: 8px 12px; border-radius: 8px; background: var(--sc-bg-0); border: 1px solid var(--sc-border); color: var(--sc-fg-0); font-family: inherit; font-size: max(0.84rem, var(--sc-fs-input)); }
     .ld-name:focus { outline: none; border-color: var(--sc-accent); }
     /* The themed select (shared/sc-select) draws itself; this only sizes it. */
     .new-loadout sc-select.role-select { min-width: 150px; font-size: 0.82rem; }
@@ -590,12 +592,10 @@ const SEARCH_DEBOUNCE_MS = 250;
 
     .empty { text-align: center; padding: 36px 20px; color: var(--sc-fg-1); }
     .empty p { color: var(--sc-fg-2); margin: 6px 0 0; }
+    .empty-inline { padding: 12px 16px; text-align: center; }
     .err { color: var(--sc-danger); padding: 14px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .search-err { color: var(--sc-danger); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .err .retry, .search-err .retry { margin-left: auto; min-height: 44px; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover:not(:disabled), .search-err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible, .search-err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-    .err .retry:disabled { opacity: 0.5; cursor: default; }
+    .err .retry, .search-err .retry { margin-left: auto; }
     .hint { color: var(--sc-fg-2); font-size: 0.84rem; margin: 0; }
 
     @media (max-width: 720px) {
@@ -604,8 +604,11 @@ const SEARCH_DEBOUNCE_MS = 250;
     }
     @media (max-width: 560px) {
       .grid, .pinned-strip { grid-template-columns: 1fr 1fr; }
+      /* Name on its own row, then role + Create side by side (Create used to wrap alone). */
       .new-loadout { width: 100%; }
-      .new-loadout .ld-name { flex: 1 1 100%; }
+      .new-loadout .ld-name { flex: 1 1 100%; order: 1; }
+      .new-loadout sc-select.role-select { flex: 1 1 0; order: 2; min-width: 0; }
+      .new-loadout [scAction] { order: 3; }
     }
     @media (max-width: 400px) {
       .grid, .pinned-strip { grid-template-columns: 1fr; }

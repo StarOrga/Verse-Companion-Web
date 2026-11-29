@@ -23,6 +23,8 @@ import { DOCK_HOST_CLASS, DOCK_WIDTH_STYLE } from '../shared/dock-width';
   template: `
     @if (enabled()) {
       <sc-verse-header planet="news" [title]="'verse.area.news' | translate" [subtitle]="'verse.frame.newsSub' | translate" />
+    } @else if (!child.active()) {
+      <h1 class="sc-sr-only">{{ 'verse.area.news' | translate }}</h1>
     }
     <!-- Shell beta: a direct load of /verse/news/:id is a full page, so the stream
          only stays underneath while the item is an overlay. -->

@@ -10,7 +10,7 @@
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import type { Context } from '../_router.ts';
-import { json } from '../_router.ts';
+import { dbFailureMessage, json } from '../_router.ts';
 import { sha256Hex } from '../_auth.ts';
 
 const VALID_SCOPES = new Set([
@@ -155,7 +155,7 @@ export async function create(ctx: Context): Promise<Response> {
     }
     console.error('create_token_failed', error);
     return json(
-      { error: { code: 'create_failed', message: error.message } },
+      { error: { code: 'create_failed', message: dbFailureMessage('tokens_db_error', error) } },
       500,
       ctx.responseHeaders,
     );
@@ -177,7 +177,7 @@ export async function list(ctx: Context): Promise<Response> {
 
   if (error) {
     return json(
-      { error: { code: 'list_failed', message: error.message } },
+      { error: { code: 'list_failed', message: dbFailureMessage('tokens_db_error', error) } },
       500,
       ctx.responseHeaders,
     );
@@ -210,7 +210,7 @@ export async function revoke(ctx: Context): Promise<Response> {
 
   if (error) {
     return json(
-      { error: { code: 'revoke_failed', message: error.message } },
+      { error: { code: 'revoke_failed', message: dbFailureMessage('tokens_db_error', error) } },
       500,
       ctx.responseHeaders,
     );

@@ -80,7 +80,7 @@ const THUMB = { width: 480, height: 270 } as const;
       :host { display: block; }
       .note { display: flex; gap: var(--sc-gap-2); align-items: center; flex-wrap: wrap; }
       .muted { color: var(--sc-fg-2); }
-      .small { font-size: 0.75rem; }
+      .small { font-size: 0.8125rem; }
       .list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-gap-3);
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
       .card { background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: 12px; overflow: hidden; }

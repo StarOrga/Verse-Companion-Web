@@ -10,6 +10,8 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { toErrorKey } from '../core/describe-error';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
+import { formatNumber } from './codex-format';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { NavOriginService, PageCrumb, originTrail } from '../shared/page-header/nav-origin.service';
 
@@ -44,7 +46,7 @@ export function missionDescription(text: string | null): string[] {
 @Component({
   selector: 'sc-mission-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, PageHeaderComponent],
+  imports: [TranslatePipe, PageHeaderComponent, ScActionDirective],
   template: `
     <sc-page-header
       [crumbs]="crumbs()"
@@ -54,11 +56,11 @@ export function missionDescription(text: string | null): string[] {
       [rememberAs]="mission()?.title ?? null"
     />
     @if (loading()) {
-      <div class="sc-card skel" aria-busy="true"></div>
+      <div class="sc-card skel sc-skel" aria-busy="true"></div>
     } @else if (error(); as err) {
       <div class="sc-card err" role="alert">
         <span>{{ err | translate }}</span>
-        <button type="button" class="retry" (click)="load()">{{ 'codex.error.retry' | translate }}</button>
+        <button type="button" scAction tier="secondary" class="retry" (click)="load()">{{ 'codex.error.retry' | translate }}</button>
       </div>
     } @else if (mission(); as m) {
       <section class="sc-card facts">
@@ -72,7 +74,7 @@ export function missionDescription(text: string | null): string[] {
           <dt>{{ 'codex.contract.reward' | translate }}</dt>
           <dd>
             @if (m.reward_amount) {
-              {{ m.reward_amount.toLocaleString() }} {{ m.reward_currency === 'UEC' || !m.reward_currency ? 'aUEC' : m.reward_currency }}
+              {{ formatReward(m.reward_amount) }} {{ m.reward_currency === 'UEC' || !m.reward_currency ? 'aUEC' : m.reward_currency }}
             } @else {
               {{ 'codex.contract.rewardDynamic' | translate }}
             }
@@ -132,6 +134,9 @@ export class MissionDetailComponent implements OnInit {
     return originTrail(this.navOrigin, null);
   });
   private className = '';
+
+  /** Grouped by the app language, not the browser's locale. */
+  readonly formatReward = (n: number): string => formatNumber(n, undefined, 0);
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((p) => {

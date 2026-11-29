@@ -21,6 +21,8 @@ import {
   untracked,
 } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
+import { PageCornerService } from '../shell/corners/page-corner.service';
+import { ShareButtonComponent } from '../shared/share-button/share-button.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
@@ -64,6 +66,7 @@ import {
   WeaponSuperGroup,
   countWeaponGroups,
   weaponGroupKey,
+  weaponGroupSizes,
   weaponGroupQuery,
   weaponSuperGroup,
 } from './codex-weapon-taxonomy';
@@ -186,7 +189,7 @@ export function blueprintCategoriesForGroup(
 @Component({
   selector: 'sc-codex-browse',
   standalone: true,
-  imports: [CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
+  imports: [ShareButtonComponent, CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="browse" [class.pm-on]="enter()" [class.pm-hold]="!go()">
@@ -229,7 +232,7 @@ export function blueprintCategoriesForGroup(
           @if (listError(); as err) {
             <div class="sc-card err" role="alert">
               <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-              <button type="button" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
+              <button type="button" scAction tier="secondary" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
             </div>
           } @else {
             <div class="list sc-card" [style.--pm-delay]="rowBase() + 'ms'">
@@ -325,7 +328,8 @@ export function blueprintCategoriesForGroup(
               } @else {
                 <ul class="rows" role="list">
                   @for (r of shownRows(); track r.classNameSlug; let i = $index) {
-                    <li class="row" [class.pm-pop]="i < ROW_POPS" [style.--pm-i]="i < ROW_POPS ? i : null">
+                    <li class="row" [class.pm-pop]="i < ROW_POPS" [style.--pm-i]="i < ROW_POPS ? i : null"
+                        [class.acts-open]="actsOpen() === r.classNameSlug">
                       <a class="row-link" [routerLink]="['/codex', kind(), r.classNameSlug]">
                         @if (silhouetteOf(r); as s) {
                           <span class="sil" aria-hidden="true">
@@ -367,7 +371,18 @@ export function blueprintCategoriesForGroup(
                           @if (r.grade) { <span class="grade">{{ 'codex.card.grade' | translate: { grade: r.grade } }}</span> }
                         </span>
                       </a>
-                      <span class="acts">
+                      <span class="acts" [id]="'acts-' + r.classNameSlug">
+                        <!-- Phones only (CSS): the row's actions fold behind one toggle, so a row stays one compact line. -->
+                        <button type="button" scAction tier="tertiary" class="acts-toggle"
+                                [attr.aria-expanded]="actsOpen() === r.classNameSlug"
+                                [attr.aria-controls]="'acts-' + r.classNameSlug"
+                                [attr.aria-label]="'codex.row.actions' | translate"
+                                [scTooltip]="'codex.row.actions' | translate" scTooltipTier="label"
+                                (click)="toggleActs(r.classNameSlug)">
+                          <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+                          </svg>
+                        </button>
                         @if (ownedAvailable()) {
                           @let owned = isOwned(r.classNameSlug);
                           @let ownLabel = ((owned ? 'blueprint.owned.unmark' : 'blueprint.owned.mark') | translate: { name: cardName(r) });
@@ -486,6 +501,7 @@ export function blueprintCategoriesForGroup(
       }
 
       <sc-codex-compare-tray />
+      <sc-share-button />
     </section>
 
     <ng-template #treeTpl>
@@ -618,12 +634,12 @@ export function blueprintCategoriesForGroup(
       max-height: max(160px, calc(100dvh - var(--_side-vis-top, var(--_side-top)) - var(--_side-bottom)));
       overflow-y: auto;
     }
-    .side-h { margin: 0 0 6px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--sc-fg-2); }
+    .side-h { margin: 0 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--sc-fg-2); }
     .nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
     .nodes.nested { padding-left: 12px; margin: 2px 0 4px 6px; border-left: 1px solid var(--sc-border); }
     .node {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      min-height: max(32px, var(--sc-tap-min, 0px)); padding: 4px 10px; border-radius: 6px;
+      min-height: max(32px, var(--sc-tap-min, 0px)); padding: 4px 12px; border-radius: 4px;
       color: var(--sc-fg-1); text-decoration: none; font-size: 13px;
     }
     .node-row { display: flex; align-items: stretch; gap: 2px; }
@@ -631,7 +647,7 @@ export function blueprintCategoriesForGroup(
     .node-tog {
       flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
       width: max(28px, var(--sc-tap-min, 0px)); min-height: max(32px, var(--sc-tap-min, 0px)); padding: 0;
-      border: 0; border-radius: 6px; background: transparent; color: var(--sc-fg-2); cursor: pointer; font: inherit;
+      border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg-2); cursor: pointer; font: inherit;
     }
     .node-tog svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 120ms ease; }
     .node-tog.open svg { transform: rotate(90deg); }
@@ -642,7 +658,7 @@ export function blueprintCategoriesForGroup(
     .node:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .node.on { color: var(--sc-fg-0); }
     .node.current { background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); }
-    .node-ct { font-size: 12px; color: var(--sc-fg-2); font-variant-numeric: tabular-nums; }
+    .node-ct { font-size: 13px; color: var(--sc-fg-2); font-variant-numeric: tabular-nums; }
     .facet { display: flex; flex-direction: column; gap: 2px; }
     .facet.check { flex-direction: row; align-items: center; gap: 8px; font-size: 13px; color: var(--sc-fg-1); cursor: pointer; }
     .facet.check input { accent-color: var(--sc-accent); }
@@ -683,7 +699,7 @@ export function blueprintCategoriesForGroup(
     }
     .ls-input {
       width: 100%; min-height: max(36px, var(--sc-tap-min, 0px)); padding: 6px 34px 6px 34px;
-      border: 1px solid var(--sc-border); border-radius: 6px; background: var(--sc-bg-1); color: var(--sc-fg-0);
+      border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-1); color: var(--sc-fg-0);
       font: inherit; font-size: max(13px, var(--sc-fs-input, 0px));
     }
     .ls-input::placeholder { color: var(--sc-fg-2); }
@@ -705,7 +721,7 @@ export function blueprintCategoriesForGroup(
     .own.on { color: var(--sc-accent); }
     .own-error { color: var(--sc-danger); }
     .sort { min-width: 180px; margin-left: auto; }
-    .partial-note { margin: 0; padding: 8px 14px; font-size: 12px; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
+    .partial-note { margin: 0; padding: 8px 14px; font-size: 13px; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
     .rows { list-style: none; margin: 0; padding: 0; }
     .row { position: relative; display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--sc-border); }
     .row:last-child { border-bottom: 0; }
@@ -739,21 +755,22 @@ export function blueprintCategoriesForGroup(
       font-size: 14px; line-height: 18px; color: var(--sc-fg-0); overflow-wrap: anywhere;
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
     }
-    .meta { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px; font-size: 12px; line-height: 16px; color: var(--sc-fg-2); min-width: 0; overflow: hidden; }
+    .meta { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 16px; color: var(--sc-fg-2); min-width: 0; overflow: hidden; }
     .meta > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .meta > .wc { flex: none; }
-    .wc { flex: none; padding: 0 6px; border: 1px solid var(--sc-border); border-radius: 4px; font-size: 12px; color: var(--sc-fg-1); }
-    .spec { display: flex; align-items: baseline; gap: 12px; font-size: 12px; color: var(--sc-fg-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .wc { flex: none; padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 4px; font-size: 13px; color: var(--sc-fg-1); }
+    .spec { display: flex; align-items: baseline; gap: 12px; font-size: 13px; color: var(--sc-fg-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .size { color: var(--sc-fg-0); font-weight: 600; }
-    .soon { display: inline-flex; align-items: center; min-height: 28px; color: var(--sc-accent); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .soon { display: inline-flex; align-items: center; min-height: 28px; color: var(--sc-accent); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
     .acts { flex: none; display: flex; align-items: center; gap: 4px; padding-right: 10px; }
     /* The path shows its state at all times; only the compare toggle waits for the row. */
+    .acts-toggle { display: none; }
     .acts .act { opacity: 0; transition: opacity 120ms ease; }
     .row:hover .acts .act, .row:focus-within .acts .act { opacity: 1; }
     .act {
       display: inline-flex; align-items: center; justify-content: center;
       width: max(32px, var(--sc-tap-min, 0px)); height: max(32px, var(--sc-tap-min, 0px));
-      border-radius: 6px; border: 1px solid var(--sc-border); background: var(--sc-bg-1);
+      border-radius: 4px; border: 1px solid var(--sc-border); background: var(--sc-bg-1);
       color: var(--sc-fg-1); cursor: pointer; font: inherit; text-decoration: none;
     }
     .act:hover { border-color: var(--sc-accent); color: var(--sc-accent); }
@@ -766,7 +783,7 @@ export function blueprintCategoriesForGroup(
     .ship-cols { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 9.5rem); gap: 0 12px; }
     .c-price { text-align: left; }
     /* The place's end area: fixed width, at most two lines, the full list of shops in the tooltip (#314). */
-    .c-where { min-width: 0; font-size: 12px; line-height: 16px; }
+    .c-where { min-width: 0; font-size: 13px; line-height: 16px; }
     .where-clamp {
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
       overflow: hidden; overflow-wrap: anywhere;
@@ -778,6 +795,15 @@ export function blueprintCategoriesForGroup(
          same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
       .rows .row-link { flex-basis: 100%; }
       .rows .acts { margin-left: auto; padding-bottom: 6px; }
+      /* Compact phone row: the actions fold behind one toggle at the row's end (≈56px row instead of ≈120px);
+         unfolded they sit on a second line as before. ds-ok: a disclosure toggle, no new action tier. */
+      .rows .row-link { padding-inline-end: calc(max(32px, var(--sc-tap-min, 0px)) + 4px); }
+      .rows .acts { display: contents; }
+      .rows .acts-toggle { display: inline-flex; position: absolute; inset-block-start: 4px; inset-inline-end: 4px; z-index: 1; }
+      .rows .row:not(.acts-open) .acts > :not(.acts-toggle) { display: none; }
+      .rows .row.acts-open .acts > :not(.acts-toggle) { margin-inline-start: 0; }
+      .rows .row.acts-open { padding-inline-end: 12px; }
+      .rows .row.acts-open .acts > :first-of-type + * { margin-inline-start: auto; }
       .rows .row-link:has(.c-where) {
         grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'sil main spec' 'sil where where';
         row-gap: 0; height: 72px;
@@ -799,16 +825,16 @@ export function blueprintCategoriesForGroup(
     .offer { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; }
     .o-where { display: flex; flex-direction: column; min-width: 0; }
     .o-where strong { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
-    .o-sub { font-size: 12px; color: var(--sc-fg-2); overflow-wrap: anywhere; }
+    .o-sub { font-size: 13px; color: var(--sc-fg-2); overflow-wrap: anywhere; }
     .o-price { color: var(--sc-fg-0); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .buy-note { margin: 0; font-size: 13px; color: var(--sc-fg-2); }
     .buy-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .to-plan { font-size: 13px; color: var(--sc-accent); }
     .to-plan:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .more-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--sc-border); }
-    .showing { font-size: 12px; color: var(--sc-fg-2); }
+    .showing { font-size: 13px; color: var(--sc-fg-2); }
     .load-more, .reset-all {
-      min-height: max(36px, var(--sc-tap-min, 0px)); padding: 6px 16px; border-radius: 6px; cursor: pointer; font: inherit;
+      min-height: max(36px, var(--sc-tap-min, 0px)); padding: 8px 16px; border-radius: 4px; cursor: pointer; font: inherit;
       border: 1px solid var(--sc-accent); background: transparent; color: var(--sc-accent);
     }
     .load-more:hover, .reset-all:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
@@ -824,17 +850,16 @@ export function blueprintCategoriesForGroup(
     .also-link:hover { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 6%, transparent); }
     .also-link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .upcoming-hint { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--sc-fg-1); }
-    .soon-badge { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: 12px; }
+    .soon-badge { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: 13px; }
     .upcoming-link { color: var(--sc-accent); }
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font: inherit; }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
 
     .filter-fab { display: none; }
     .sheet-body { display: flex; flex-direction: column; gap: 14px; }
     @media (pointer: coarse) {
       .acts .act { opacity: 1; }
-      .side-h, .node-ct { font-size: 12px; }
+      .side-h, .node-ct { font-size: 13px; }
     }
     @media (max-width: 767px) {
       .layout { grid-template-columns: minmax(0, 1fr); }
@@ -849,7 +874,7 @@ export function blueprintCategoriesForGroup(
       .filter-fab {
         display: inline-flex; align-items: center; justify-content: center;
         position: fixed; z-index: 30; left: var(--sc-space-3, 12px); right: var(--sc-fab-clear-inline);
-        bottom: var(--sc-float-bottom); min-height: 48px; border-radius: 24px;
+        bottom: var(--sc-float-bottom); min-height: 48px; border-radius: 999px;
         border: 1px solid var(--sc-accent); background: var(--sc-bg-1); color: var(--sc-accent); font: inherit; cursor: pointer;
       }
       .filter-fab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -1563,6 +1588,11 @@ export class CodexBrowseComponent implements OnInit {
   private readonly shipOffersAsked = new Set<string>();
   /** The row whose "where to buy" panel is open. */
   readonly buyOpen = signal<string | null>(null);
+  /** The row whose action line is unfolded on a phone (one at a time). */
+  readonly actsOpen = signal<string | null>(null);
+  toggleActs(slug: string): void {
+    this.actsOpen.update((cur) => (cur === slug ? null : slug));
+  }
   /** Offers per row for the open panel (ships reuse `shipOffers`); absent = loading. */
   private readonly entityOffers = signal<ReadonlyMap<string, BuyOption[]>>(new Map());
   /** Rows of these kinds can be bought in game (UEX). */
@@ -1711,6 +1741,10 @@ export class CodexBrowseComponent implements OnInit {
       .sort((a, b) => a.label.localeCompare(b.label));
   });
   readonly sizeOptions = computed(() => {
+    if (this.kind() === 'weapon' && this.weaponGroup()) {
+      const groupSizes = weaponGroupSizes(this.weaponFacets(), this.weaponGroup(), this.weaponSubGroup());
+      if (groupSizes.length > 0) return groupSizes;
+    }
     const server = this.serverFacets();
     if (server) return server.sizes.map(String);
     return uniqSorted(this.rows().map((r) => (r.size != null ? String(r.size) : null))).sort(
@@ -1971,6 +2005,8 @@ export class CodexBrowseComponent implements OnInit {
   });
 
   constructor() {
+    // The share button copies this exact view: the filters live in the query string, the anchor in the fragment.
+    inject(PageCornerService).setShare({ url: () => globalThis.location.href }, inject(DestroyRef));
     // A filter the reader turned on (not one the URL arrived with): one event per rise of the count.
     let seenFilters: number | null = null;
     effect(() => {

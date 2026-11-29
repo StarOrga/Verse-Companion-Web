@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ReleaseNotesService } from './release-notes.service';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { BetaService } from '../core/beta.service';
 import { ScSkeletonComponent } from '../shared/skeleton/skeleton.component';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 
 /** Releases rendered per batch; the next batch loads when the end scrolls near. */
 const BATCH = 5;
@@ -26,26 +28,29 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
 @Component({
   selector: 'sc-release-notes',
   standalone: true,
-  imports: [ScDatePipe, TranslatePipe, ScSkeletonComponent],
+  imports: [ScDatePipe, TranslatePipe, ScSkeletonComponent, ScActionDirective, PageHeaderComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <header class="head">
-        <h1>{{ 'releaseNotes.title' | translate }}</h1>
-        <p class="hint">{{ 'releaseNotes.subtitle' | translate }}</p>
+      <sc-page-header [title]="'releaseNotes.title' | translate" [subtitle]="'releaseNotes.subtitle' | translate">
         @if (current(); as v) {
-          <span class="sc-pill current">{{ 'releaseNotes.current' | translate }} · v{{ v }}</span>
+          <span phActions class="sc-pill current">{{ 'releaseNotes.current' | translate }} · v{{ v }}</span>
         }
-      </header>
+      </sc-page-header>
 
       @if (loading()) {
         <sc-skeleton class="rn-skel" h="112px" [lines]="4" />
+      } @else if (loadError(); as err) {
+        <div class="sc-card state" role="alert">
+          <p class="state-text">{{ err | translate }}</p>
+          <button type="button" scAction tier="secondary" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+        </div>
       } @else if (releases().length) {
         <ol class="timeline">
           @for (r of visibleReleases(); track r.version; let i = $index) {
             <li class="release" [id]="'v' + r.version">
               <div class="rel-head">
-                <span class="ver mono">v{{ r.version }}</span>
+                <a class="ver mono" routerLink="." [fragment]="'v' + r.version">v{{ r.version }}</a>
                 @if (r.date) { <time class="date">{{ toDate(r.date) | scDate }}</time> }
                 <button type="button" class="expander"
                         [attr.aria-expanded]="isOpen(r.version, i)"
@@ -111,13 +116,10 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
     /* Reserved height until the list is in: the footer starts below the fold, so the late list
        cannot push it (layout shift). */
     :host { display: block; min-height: 100vh; min-height: 100dvh; }
-    .head { margin-bottom: 1.5rem; min-height: 4.5rem; }
+    sc-page-header { margin-bottom: 1.5rem; }
+    .state { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .state-text { margin: 0; color: var(--sc-fg-1); }
     .release { content-visibility: auto; contain-intrinsic-size: auto 160px; }
-    .head h1 {
-      font-family: var(--sc-font-display); letter-spacing: 0.06em;
-      text-transform: uppercase; margin: 0 0 0.35rem;
-    }
-    .hint { color: var(--sc-fg-2); margin: 0 0 0.6rem; }
     .sc-pill.current {
       display: inline-block; font-size: max(0.72rem, var(--sc-fs-floor)); letter-spacing: 0.05em;
       padding: 3px 10px; border-radius: 999px;
@@ -153,8 +155,10 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
       box-shadow: 0 0 8px rgba(0, 212, 255, 0.4);
     }
     .rel-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 0.7rem; flex-wrap: wrap; }
-    .ver { font-family: var(--sc-font-display); font-size: 1.05rem; color: var(--sc-fg-1); letter-spacing: 0.04em; }
-    .date { color: var(--sc-fg-2); font-size: 0.8rem; }
+    .ver { font-family: var(--sc-font-display); font-size: 1.05rem; color: var(--sc-fg-1); letter-spacing: 0.04em; text-decoration: none; }
+    .ver:hover { color: var(--sc-accent); }
+    .ver:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
+    .date { color: var(--sc-fg-2); font-size: 0.8125rem; }
     .expander {
       margin-left: auto; background: none; border: 0; padding: 4px 8px; cursor: pointer;
       color: var(--sc-accent); font: inherit; font-size: max(0.78rem, var(--sc-fs-floor)); border-radius: 4px;
@@ -174,16 +178,16 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
     .section { margin: 0 0 0.9rem; break-inside: avoid; }
     .sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 0.35rem; flex-wrap: wrap; break-after: avoid; }
     .tag {
-      font-size: max(0.62rem, var(--sc-fs-floor)); letter-spacing: 0.09em; text-transform: uppercase;
+      font-size: 0.8125rem; letter-spacing: 0.09em; text-transform: uppercase;
       font-family: var(--sc-font-display); padding: 2px 8px; border-radius: 4px;
       border: 1px solid currentColor;
     }
-    .tag-added { color: #3fb950; }
-    .tag-changed { color: var(--sc-accent, #52c1e6); }
-    .tag-fixed { color: #d29922; }
-    .tag-removed { color: #f85149; }
-    .tag-deprecated { color: #db6d28; }
-    .tag-security { color: #a371f7; }
+    .tag-added { color: var(--sc-success); }
+    .tag-changed { color: var(--sc-accent); }
+    .tag-fixed { color: var(--sc-warning); }
+    .tag-removed { color: var(--sc-danger); }
+    .tag-deprecated { color: color-mix(in srgb, var(--sc-warning) 50%, var(--sc-danger)); }
+    .tag-security { color: color-mix(in srgb, var(--sc-accent) 50%, var(--sc-danger)); }
     .tag-other { color: var(--sc-fg-2); }
     .sec-label { color: var(--sc-fg-1); font-size: 0.9rem; font-weight: 600; }
 
@@ -211,6 +215,8 @@ export class ReleaseNotesComponent implements OnInit {
   private readonly shellBeta = inject(BetaService).isEnabled('shell');
 
   readonly loading = signal(true);
+  /** `errors.*` key while the notes could not be loaded; the page then shows a retry instead of "no notes". */
+  readonly loadError = this.svc.error;
   readonly releases = signal(this.svc.notes()?.releases ?? []);
   readonly current = signal<string | null>(this.svc.notes()?.current ?? null);
 
@@ -242,6 +248,15 @@ export class ReleaseNotesComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  retry(): void {
+    this.loading.set(true);
+    void this.load();
+  }
+
+  private async load(): Promise<void> {
     const notes = await this.svc.load();
     if (notes) {
       this.releases.set(notes.releases);

@@ -207,7 +207,7 @@ describe('DesktopAuthComponent — callback hardening', () => {
     fixture.detectChanges();
     expect(cmp.status()).toBe('error');
     expect(cmp.errorMsg()).toBe('desktopAuth.done.csrf');
-    expect(fixture.nativeElement.querySelector('a')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a:not([href="/"])')).toBeNull(); // only the way home, never a retry
   });
 
   it('an unknown done code falls back to the generic failure', async () => {

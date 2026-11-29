@@ -34,7 +34,6 @@ html[data-sc-scene] body { background: transparent; }
   .neb {
     position: absolute;
     inset: 0;
-    filter: blur(6px) saturate(1.15);
     background:
       radial-gradient(ellipse 34% 26% at 22% 30%, rgba(46, 120, 190, 0.36), transparent 70%),
       radial-gradient(ellipse 30% 22% at 72% 20%, rgba(124, 74, 170, 0.3), transparent 72%),
@@ -42,6 +41,20 @@ html[data-sc-scene] body { background: transparent; }
       radial-gradient(ellipse 48% 28% at 52% 62%, rgba(20, 70, 110, 0.32), transparent 75%),
       radial-gradient(ellipse 40% 30% at 92% 70%, rgba(40, 110, 150, 0.22), transparent 75%),
       linear-gradient(180deg, #02070d 0%, #041320 60%, #061827 100%);
+  }
+  // Dither: the nebula is a few very dark, very soft gradients, which an 8-bit display shows as
+  // contour bands. A tiny tile of fine noise (rastered once, 3% alpha) breaks the steps up. It replaces
+  // the old blur(6px) saturate() filter, which only smoothed what is already smooth, on a layer
+  // larger than the window.
+  // ds-ok: an atmosphere layer of the scene, a literal noise tile is the only way to carry it in CSS.
+  .neb::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.4 0 0 0 -0.2'/></filter><rect width='128' height='128' filter='url(%23n)'/></svg>");
+    background-size: 128px 128px;
+    pointer-events: none;
   }
   // Irregular fields in large tiles (_starfield.scss): a small tile per star
   // lined the stars up into a lattice.
