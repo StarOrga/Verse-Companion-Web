@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -71,6 +72,7 @@ describe('AdminComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminComponent],
       providers: [
+        provideRouter([]),
         fake.provider,
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: ScConfirmService, useValue: { confirm } },
