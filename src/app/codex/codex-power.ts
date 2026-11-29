@@ -984,22 +984,32 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
     if (share < 0) return 0;
     return budgetTotal === null ? 1 : share;
   };
-  const coolantUsedRaw = round(entries.reduce((s, e) => s + e.draw.coolantConsume * shareOf(e.key), 0));
+  // F4b — consumer coolant draw. LIVE 4.10 states `coolant.consume` as an
+  // explicit 0.0 on almost every consumer (p4k-format.md § EM/IR model), so
+  // the stated figure alone left the cooling load blank on every hull. The
+  // game's cooling bar (and StarCitizenWiki, which lists a radar at "Power 6
+  // segments · Coolant 6 segments") charges one coolant unit per power
+  // segment a consumer runs on. A stated non-zero draw still wins; otherwise
+  // every powered, non-cooler column draws what it was allocated. Coolers
+  // and the reactor draw nothing.
+  const statedConsume = round(entries.reduce((s, e) => s + e.draw.coolantConsume * shareOf(e.key), 0));
+  const statedKeys = new Set(entries.filter((e) => e.draw.coolantConsume > 0).map((e) => e.key));
+  const derivedConsume = round(
+    groups
+      .filter((g) => g.group !== 'coolers' && !statedKeys.has(g.key) && poweredColumns.has(g.key))
+      .reduce((s, g) => s + (budgetTotal === null ? g.demand : g.allocated), 0),
+  );
+  const coolantUsedRaw = round(statedConsume + derivedConsume);
   const coolantTotalRaw = round(entries.reduce((s, e) => s + e.draw.coolantGenerate * shareOf(e.key), 0));
-  const hasCoolantData = draws.some((d) => d.coolantGenerate > 0 || d.coolantConsume > 0);
+  const hasCoolantData = draws.some((d) => d.coolantGenerate > 0);
   if (!hasCoolantData && anyResourceData && !schemaTooOld) {
     gapKeys.push('codex.energy.gap.noCoolingData');
   }
 
-  // Coolers that GENERATE coolant while no consumer reports what it DRAWS is
-  // a gap on the consumption side, not a ship that runs cold: "0 / 68" read
-  // as "no heat at all" on every hull of the 4.10 extract. Gap, never zero.
-  const hasConsumeData = draws.some((d) => d.coolantConsume > 0);
   const coolant = {
-    used: hasCoolantData && hasConsumeData ? coolantUsedRaw : null,
+    used: hasCoolantData ? coolantUsedRaw : null,
     total: coolantTotalRaw > 0 ? coolantTotalRaw : null,
-    percent:
-      hasCoolantData && hasConsumeData && coolantTotalRaw > 0 ? Math.round((coolantUsedRaw / coolantTotalRaw) * 100) : null,
+    percent: hasCoolantData && coolantTotalRaw > 0 ? Math.round((coolantUsedRaw / coolantTotalRaw) * 100) : null,
   };
 
   const current = emModelAssigned(
@@ -1049,12 +1059,7 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
     fact('ir', hasSignature ? irRaw : null, true, 'codex.energy.gap.noSignatureData'),
     fact('em', hasSignature ? emRaw : null, true, 'codex.energy.gap.noSignatureData'),
     fact('crossSection', cs, true, 'codex.summary.gap.noSignature'),
-    fact(
-      'coolant',
-      coolant.percent,
-      true,
-      hasCoolantData && !hasConsumeData ? 'codex.energy.gap.noCoolantDraw' : 'codex.energy.gap.noCoolingData',
-    ),
+    fact('coolant', coolant.percent, true, 'codex.energy.gap.noCoolingData'),
   ];
 
   const ready =
