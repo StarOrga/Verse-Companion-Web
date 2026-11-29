@@ -172,7 +172,7 @@ const WHEEL_LINE_PX = 33;
               (dblclick)="onCanvasDblClick($event)"></canvas>
 
       @if (status() === 'loading') {
-        <p class="state" role="status">{{ 'codex.assetPackage.loading' | translate }}</p>
+        <p class="state wait" role="status">{{ 'codex.assetPackage.loading' | translate }}</p>
       } @else if (status() === 'error') {
         <div class="state err" role="alert">
           <p>{{ errorKey() | translate }}</p>
@@ -320,6 +320,11 @@ const WHEEL_LINE_PX = 33;
         text-align: center; color: var(--sc-fg-2); margin: 0;
       }
       .state.err { color: var(--sc-fg-1); }
+      /* ds-ok: a prefetched model is drawn in a moment (#404) — the loading line only
+         shows once the wait is real, so a quick open never flashes it. */
+      .state.wait { animation: pkg-state-in 160ms ease-out 400ms both; }
+      @keyframes pkg-state-in { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .state.wait { animation-duration: 1ms; } }
       .hotspots { position: absolute; inset: 0; pointer-events: none; }
       /* Keyboard targets: invisible, pointer-transparent; only Tab shows the ring (focus-modality blanks it otherwise). */
       .hs {

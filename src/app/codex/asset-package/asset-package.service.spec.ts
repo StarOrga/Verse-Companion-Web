@@ -43,6 +43,21 @@ describe('AssetPackageService', () => {
     expect(await svc.findRow(['ship'], 'NOPE')).toBeNull();
   });
 
+  it('knownRow answers synchronously once findRow settled, undefined before and after a failure (#404)', async () => {
+    const { svc } = setup({ data: [{ kind: 'ship', entity_class: 'AEGS_Gladius', manifest_sha256: 'm1' }], error: null });
+    expect(svc.knownRow(['ship'], 'AEGS_Gladius')).toBeUndefined();
+    const pending = svc.findRow(['ship'], 'AEGS_Gladius');
+    expect(svc.knownRow(['ship'], 'AEGS_Gladius')).toBeUndefined();
+    await pending;
+    expect(svc.knownRow(['ship'], 'aegs_gladius')?.manifestSha256).toBe('m1');
+    await svc.findRow(['ship'], 'NOPE');
+    expect(svc.knownRow(['ship'], 'NOPE')).toBeNull();
+    TestBed.resetTestingModule();
+    const bad = setup({ data: null, error: { message: 'boom' } });
+    await expect(bad.svc.findRow(['ship'], 'AEGS_Gladius')).rejects.toThrow();
+    expect(bad.svc.knownRow(['ship'], 'AEGS_Gladius')).toBeUndefined();
+  });
+
   it('throws a query error and does not cache it', async () => {
     const { svc } = setup({ data: null, error: { message: 'boom', code: '500' } });
     await expect(svc.findRow(['ship'], 'AEGS_Gladius')).rejects.toThrow();
