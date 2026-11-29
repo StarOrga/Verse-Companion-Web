@@ -63,7 +63,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
       } @else if (error(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
         </div>
       } @else if (!detail()) {
         <div class="sc-card empty">{{ 'codex.detail.notFound' | translate }}</div>
@@ -299,9 +299,7 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
     .muted { color: var(--sc-fg-2); }
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); }
     .err { color: var(--sc-danger); padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
 
   `],
 })

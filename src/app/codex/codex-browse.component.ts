@@ -229,7 +229,7 @@ export function blueprintCategoriesForGroup(
           @if (listError(); as err) {
             <div class="sc-card err" role="alert">
               <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-              <button type="button" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
+              <button type="button" scAction tier="secondary" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
             </div>
           } @else {
             <div class="list sc-card" [style.--pm-delay]="rowBase() + 'ms'">
@@ -827,8 +827,7 @@ export function blueprintCategoriesForGroup(
     .soon-badge { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: 13px; }
     .upcoming-link { color: var(--sc-accent); }
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font: inherit; }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
 
     .filter-fab { display: none; }
     .sheet-body { display: flex; flex-direction: column; gap: 14px; }

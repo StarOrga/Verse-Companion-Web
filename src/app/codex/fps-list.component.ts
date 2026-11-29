@@ -47,6 +47,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ClassChipComponent } from '../shared/class-chip/class-chip.component';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { SET_SLOT_TRANSITION_NAME, SetArsenalTransition } from './set/set-arsenal-transition';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { CodexSearchTriggerComponent } from './search/codex-search-trigger.component';
 import { CODEX_ROOT_CRUMB } from '../shared/page-header/nav-origin.service';
@@ -91,7 +92,7 @@ interface FacetOption {
 @Component({
   selector: 'sc-fps-list',
   standalone: true,
-  imports: [CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent],
+  imports: [CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fps-page">
@@ -162,7 +163,7 @@ interface FacetOption {
       } @else if (equipTargetError(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'fps.equip.setLoadFailed' | translate }}</strong> — {{ err | translate }}</span>
-          <button type="button" class="retry" [disabled]="equipTargetLoading()" (click)="retryTargetSet()">{{ 'errors.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" [disabled]="equipTargetLoading()" (click)="retryTargetSet()">{{ 'errors.retry' | translate }}</button>
         </div>
       } @else if (equipTargetMissing()) {
         <!-- A stale or foreign ?equipInto= used to drop the equip mode without
@@ -269,7 +270,7 @@ interface FacetOption {
       @if (error(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
         </div>
       } @else {
         <div class="result-head">
@@ -719,9 +720,7 @@ interface FacetOption {
     .empty .reset-all:hover, .empty .reset-all:focus-visible { color: var(--sc-accent); border-color: var(--sc-accent); }
     /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
 
     /* Phones stack the facets one per row — full width, not ragged 160/220 px boxes. */
     @media (max-width: 640px) {

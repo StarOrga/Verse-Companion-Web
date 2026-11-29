@@ -46,6 +46,7 @@ import {
   rolesFor,
   taxonomyKey,
 } from './keybind-taxonomy';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { CODEX_ROOT_CRUMB } from '../shared/page-header/nav-origin.service';
 
@@ -138,6 +139,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
   standalone: true,
   imports: [
     PageHeaderComponent,
+    ScActionDirective,
     FormsModule,
     TranslatePipe,
     CodexStatusBannerComponent,
@@ -157,7 +159,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
       @if (error(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" (click)="reload()">
+          <button type="button" scAction tier="secondary" class="retry" (click)="reload()">
             {{ 'codex.error.retry' | translate }}
           </button>
         </div>
@@ -655,9 +657,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
 
     /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); }
     .empty p { color: var(--sc-fg-2); margin: 6px 0 0; }
 
