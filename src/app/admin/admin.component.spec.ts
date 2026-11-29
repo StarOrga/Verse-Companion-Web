@@ -123,6 +123,38 @@ describe('AdminComponent', () => {
     });
   });
 
+  describe('sortable headers', () => {
+    it('are real buttons inside the th, with aria-sort on the th', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin')];
+      const f = await mount();
+      const ths = Array.from(el(f).querySelectorAll<HTMLElement>('thead th.sortable'));
+      expect(ths.length).toBe(6);
+      for (const th of ths) {
+        const btn = th.querySelector('button.th-sort');
+        expect(btn).toBeTruthy();
+        expect(th.hasAttribute('aria-sort')).toBe(true);
+        expect(btn!.hasAttribute('aria-sort')).toBe(false);
+        expect(th.hasAttribute('tabindex')).toBe(false);
+      }
+      // "Since" is the default sort (newest first).
+      expect(ths[4].getAttribute('aria-sort')).toBe('descending');
+      expect(ths[0].getAttribute('aria-sort')).toBe('none');
+    });
+
+    it('a click on the button re-sorts and flips aria-sort', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin')];
+      const f = await mount();
+      const ths = () => Array.from(el(f).querySelectorAll<HTMLElement>('thead th.sortable'));
+      ths()[0].querySelector<HTMLButtonElement>('button.th-sort')!.click();
+      await settle(f);
+      expect(ths()[0].getAttribute('aria-sort')).toBe('ascending');
+      expect(ths()[4].getAttribute('aria-sort')).toBe('none');
+      ths()[0].querySelector<HTMLButtonElement>('button.th-sort')!.click();
+      await settle(f);
+      expect(ths()[0].getAttribute('aria-sort')).toBe('descending');
+    });
+  });
+
   describe('role lock matrix', () => {
     it('locks demoting and deleting the last admin, with the last-admin tip', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
@@ -314,6 +346,26 @@ describe('AdminComponent', () => {
       ...extra,
     });
     const requestRow = (f: ComponentFixture<AdminComponent>) => el(f).querySelector('.req') as HTMLElement;
+
+    it('collapses to one idle row when there are no open requests', async () => {
+      world.requests = [];
+      const f = await mount();
+      const card = el(f).querySelector('.access-card') as HTMLElement;
+      expect(card.classList).toContain('is-idle');
+      expect(card.querySelector('.access-none')?.textContent?.trim()).toBe('admin.requests.empty');
+      // The + (and share) actions stay; the long how-to paragraph and the empty block are gone.
+      expect(card.querySelector('.invite-toggle')).toBeTruthy();
+      expect(card.querySelector('.hint')).toBeNull();
+      expect(card.querySelector('.empty')).toBeNull();
+    });
+
+    it('keeps the full card while a request is open', async () => {
+      world.requests = [request()];
+      const f = await mount();
+      const card = el(f).querySelector('.access-card') as HTMLElement;
+      expect(card.classList).not.toContain('is-idle');
+      expect(card.querySelector('.access-none')).toBeNull();
+    });
 
     it('lists the pending request', async () => {
       world.requests = [request()];

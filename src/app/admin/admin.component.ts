@@ -177,7 +177,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         panel's list, the invitation is its "+" and the share link its second
         icon. The invite form used to be a card of its own below the reports.
       -->
-      <div class="sc-card requests-card access-card">
+      <div class="sc-card requests-card access-card" [class.is-idle]="accessIdle()">
         <div class="access-head">
           <div class="invite-head">
             <h2>
@@ -186,7 +186,13 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                 <span class="req-count">{{ accessRequests().length }}</span>
               }
             </h2>
-            <p class="hint">{{ 'admin.requests.subtitle' | translate }}</p>
+            @if (accessIdle()) {
+              <!-- Nothing to work through: one quiet line instead of the long how-to
+                   (which stays on the + as its tooltip) and an empty card. -->
+              <span class="access-none" role="status">{{ 'admin.requests.empty' | translate }}</span>
+            } @else {
+              <p class="hint">{{ 'admin.requests.subtitle' | translate }}</p>
+            }
           </div>
           <div class="access-tools">
             <!-- C7: copy action, not a navigation — stays a <button>. -->
@@ -204,7 +210,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                     [attr.aria-expanded]="inviteOpen()"
                     aria-controls="admin-invite-form"
                     [attr.aria-label]="'admin.register.open' | translate"
-                    [scTooltip]="'admin.register.open' | translate" scTooltipTier="label"
+                    [scTooltip]="(accessIdle() ? 'admin.requests.subtitle' : 'admin.register.open') | translate" scTooltipTier="label"
                     (click)="inviteOpen.set(!inviteOpen())">
               <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
@@ -268,7 +274,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         @if (accessBusy() && accessRequests().length === 0) {
           <div class="empty">{{ 'admin.requests.loading' | translate }}</div>
         } @else if (accessRequests().length === 0) {
-          <div class="empty">{{ 'admin.requests.empty' | translate }}</div>
+          <!-- empty: shown in the head row (accessIdle) -->
         } @else {
           <ul class="req-list">
             @for (r of accessRequests(); track r.id) {
@@ -549,38 +555,15 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         <table class="table">
           <thead>
             <tr>
-              <th class="sortable" (click)="toggleSort('user')"
-                  (keydown.enter)="toggleSort('user')" (keydown.space)="$event.preventDefault(); toggleSort('user')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('user')" [class.active]="sortKey() === 'user'">
-                {{ 'admin.col.user' | translate }}<span class="sort-ind">{{ sortIndicator('user') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('email')"
-                  (keydown.enter)="toggleSort('email')" (keydown.space)="$event.preventDefault(); toggleSort('email')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('email')" [class.active]="sortKey() === 'email'">
-                {{ 'admin.col.email' | translate }}<span class="sort-ind">{{ sortIndicator('email') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('role')"
-                  (keydown.enter)="toggleSort('role')" (keydown.space)="$event.preventDefault(); toggleSort('role')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('role')" [class.active]="sortKey() === 'role'">
-                {{ 'admin.col.role' | translate }}<span class="sort-ind">{{ sortIndicator('role') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('reports')"
-                  (keydown.enter)="toggleSort('reports')" (keydown.space)="$event.preventDefault(); toggleSort('reports')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('reports')" [class.active]="sortKey() === 'reports'">
-                {{ 'admin.col.reports' | translate }}<span class="sort-ind">{{ sortIndicator('reports') }}</span>
-              </th>
               <!-- "Since", not "Joined": the same column dates an account's
                    sign-up and an open invitation's creation. -->
-              <th class="sortable" (click)="toggleSort('joined')"
-                  (keydown.enter)="toggleSort('joined')" (keydown.space)="$event.preventDefault(); toggleSort('joined')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('joined')" [class.active]="sortKey() === 'joined'">
-                {{ 'admin.col.since' | translate }}<span class="sort-ind">{{ sortIndicator('joined') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('lastSeen')"
-                  (keydown.enter)="toggleSort('lastSeen')" (keydown.space)="$event.preventDefault(); toggleSort('lastSeen')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('lastSeen')" [class.active]="sortKey() === 'lastSeen'">
-                {{ 'admin.col.lastSeen' | translate }}<span class="sort-ind">{{ sortIndicator('lastSeen') }}</span>
-              </th>
+              @for (c of sortCols; track c.key) {
+                <th class="sortable" scope="col" [attr.aria-sort]="ariaSort(c.key)" [class.active]="sortKey() === c.key">
+                  <button type="button" class="th-sort" (click)="toggleSort(c.key)">
+                    {{ c.label | translate }}<span class="sort-ind" aria-hidden="true">{{ sortIndicator(c.key) }}</span>
+                  </button>
+                </th>
+              }
               <th>{{ 'admin.col.actions' | translate }}</th>
             </tr>
           </thead>
@@ -777,12 +760,17 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
     }
     /* A date spelled out ("September / 30 / 2026") never breaks mid-date; the phone grid below lets it wrap again. */
     @media (min-width: 641px) { .table td.c-stat { white-space: nowrap; } }
-    .table thead th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
-    .table thead th.sortable:hover { color: var(--sc-fg-0); }
+    .table thead th.sortable { white-space: nowrap; }
+    /* The sort control is a real button filling the header cell; it takes the header's own look. */
+    .th-sort {
+      all: unset; box-sizing: border-box; display: inline-flex; align-items: center; cursor: pointer; user-select: none;
+      color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; border-radius: 4px;
+    }
+    .th-sort:hover { color: var(--sc-fg-0); }
     /* Inside the header cell: the scrolling card (.table-scroll) clips
        anything drawn outside it, which cut the app-wide focus ring off at the
        card's edges. */
-    .table thead th.sortable:focus-visible { outline-offset: -2px; }
+    .th-sort:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .table thead th.active { color: var(--sc-accent); }
     .sort-ind { display: inline-block; width: 1em; margin-left: 4px; font-size: 0.8em; }
     .user-name { display: block; }
@@ -868,6 +856,9 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 999px;
       }
       .table thead th:not(.sortable) { display: none; }
+      /* The pill is the button's hit area (tap target), not the cell around it. */
+      .table thead th.sortable { padding: 0; }
+      .th-sort { padding: 4px 12px; min-height: var(--sc-tap-min, 44px); border-radius: 999px; }
       .table tbody tr {
         display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--sc-border);
@@ -1003,6 +994,11 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       vertical-align: middle;
     }
     .requests-card .empty { padding: 20px; }
+    /* No open requests: the card collapses to one row - title, a quiet "none" line, the + and share icons. */
+    .access-card.is-idle .access-head { align-items: center; }
+    .access-card.is-idle .invite-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+    .access-card.is-idle .invite-head h2 { margin: 0; }
+    .access-none { color: var(--sc-fg-2); font-size: 0.9rem; }
     .req-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
     .req {
       display: flex;
@@ -1309,6 +1305,8 @@ export class AdminComponent implements OnInit {
 
   // Access-request queue state (feedback 56f328ea).
   readonly accessRequests = signal<AccessRequestRow[]>([]);
+  /** No open requests and nothing loading or failed: the access card collapses to one row. */
+  protected readonly accessIdle = computed(() => !this.accessBusy() && !this.accessErrorMsg() && this.accessRequests().length === 0);
   readonly accessBusy = signal(false);
   /** i18n key, never raw text. */
   readonly accessErrorMsg = signal<string | null>(null);
@@ -1368,6 +1366,16 @@ export class AdminComponent implements OnInit {
       this.sortDir.set(this.defaultDir(key));
     }
   }
+
+  /** The sortable columns of the people table, in order (label = i18n key). */
+  protected readonly sortCols: readonly { key: SortKey; label: string }[] = [
+    { key: 'user', label: 'admin.col.user' },
+    { key: 'email', label: 'admin.col.email' },
+    { key: 'role', label: 'admin.col.role' },
+    { key: 'reports', label: 'admin.col.reports' },
+    { key: 'joined', label: 'admin.col.since' },
+    { key: 'lastSeen', label: 'admin.col.lastSeen' },
+  ];
 
   /** WCAG 4.1.2 — expose the current sort state to assistive tech via aria-sort. */
   ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
