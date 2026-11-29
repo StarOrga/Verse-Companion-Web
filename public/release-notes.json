@@ -1,7 +1,117 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.302.2",
+  "current": "0.302.7",
   "releases": [
+    {
+      "version": "0.302.7",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Data Uploader page drops its download panel (the download lives in the Apps menu); the latest build and the Holotable silhouette coverage get the space."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.6",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Admin › Telemetrie: the services card counts healthy services (\"7/7 Dienste ok\") and lists every external service with its status."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.5",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The \"Einrichtung\" steps on the Data Uploader page show only until you have uploaded; afterwards the card is gone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.4",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "\"Codex: neu in diesem Patch\" no longer labels the entry on the table \"auf dem Tisch\" (the highlight already shows it); \"neu\" stays."
+            },
+            {
+              "title": "",
+              "text": "On desktop the codex list and the values panel beside the holo table are wider, so entry names are cut off less; the table keeps its size, the labels next to the hologram give up the room."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.3",
+      "date": "2026-11-28",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Beta Holotisch loads big ships faster: the Idris builds half the page elements up front, and the parts picker opens quicker."
+            },
+            {
+              "title": "",
+              "text": "Holotisch columns keep part names whole, fold to one open block per column on phones, and no longer slide under the floating buttons."
+            },
+            {
+              "title": "",
+              "text": "Smoother Holotisch motion that respects reduced-motion settings."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Gladius plan in \"Einfach / Alle Räume\" is centred instead of cut off in a corner."
+            },
+            {
+              "title": "",
+              "text": "The parts picker no longer lists Low Poly duplicates and sits below the top bar."
+            },
+            {
+              "title": "",
+              "text": "The page no longer jumps when the Holotisch replaces its loading view on large screens."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.302.2",
       "date": "2026-11-28",
