@@ -5721,6 +5721,7 @@
       "quotaPct": "of the tightest free quota",
       "newErrors": "new error groups",
       "servicesDown": "disrupted",
+      "servicesOk": "services ok",
       "activeUsers": "active users today",
       "aiCostUsd": "this month",
       "desktopInstalls": "active installations"

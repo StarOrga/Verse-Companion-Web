@@ -50,6 +50,8 @@ interface Card {
   upgradeUrl?: string;                                  // quota card
   boardWaiting?: number;                                // errors card: machine items waiting
   calmKey?: string;                                     // shown when level ok and top empty
+  services?: { service: string; level: Level; note?: string }[];  // services card: every probed service, problems first (#419);
+                                                        // its KPI counts the healthy ones ("7/7", unitKey servicesOk)
 }
 interface Overview {
   generatedAt: string; lastVisitAt: string | null;
