@@ -162,7 +162,12 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <sc-page-header [crumbs]="crumbs" [title]="'admin.title' | translate" [subtitle]="'admin.subtitle' | translate" />
+      <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+      <sc-page-header
+        [crumbs]="crumbs"
+        [eyebrow]="'adminHub.groups.people' | translate"
+        [title]="'admin.title' | translate"
+        [subtitle]="'admin.subtitle' | translate" />
 
       <!--
         Invite applications from the signed-out landing page (feedback

@@ -110,6 +110,17 @@ describe('AdminComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  describe('page header', () => {
+    it('opens with the admin page header: hub crumb, hub group eyebrow, the only <h1> (#422)', async () => {
+      const f = await mount();
+      const crumb = el(f).querySelector<HTMLAnchorElement>('sc-page-header nav a')!;
+      expect(crumb.getAttribute('href')).toBe('/admin/hub');
+      expect(crumb.textContent!.trim()).toBe('adminHub.title');
+      expect(el(f).querySelector('sc-page-header .eyebrow')!.textContent!.trim()).toBe('adminHub.groups.people');
+      expect(Array.from(el(f).querySelectorAll('h1')).map((h) => h.textContent!.trim())).toEqual(['admin.title']);
+    });
+  });
+
   describe('empty lists', () => {
     it('loads all four feeds on init and shows the empty states', async () => {
       const f = await mount();

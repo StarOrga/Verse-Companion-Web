@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NavOriginService, PageCrumb } from './nav-origin.service';
@@ -22,14 +23,19 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
  * gets the crumb row only.
  *
  * Slots: `[phAside]` right of the crumbs, `[phActions]` right of the title,
- * `[phTitle]` replaces the plain `<h1>` text (a title with markup).
+ * `[phTitle]` adds to the plain `<h1>` text (a title with markup). With
+ * `slotTitle` set, the `<h1>` holds the slot alone: the title text comes from
+ * the page, wrapped in its own element (the feedback board's liveness-tinted
+ * title, admin feedback #422), and `rememberAs` names the page.
  */
 @Component({
   selector: 'sc-page-header',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, FeedbackSpotDirective],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, FeedbackSpotDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- One [phTitle] slot for both heading levels: two <ng-content> with the same selector project into one only. -->
+    <ng-template #titleSlot><ng-content select="[phTitle]" /></ng-template>
     <div class="ph-top">
       @if (crumbs().length) {
         <nav class="crumbs" [attr.aria-label]="'pageHeader.crumbsAria' | translate">
@@ -46,15 +52,15 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
       }
       <div class="ph-aside"><ng-content select="[phAside]" /></div>
     </div>
-    @if (title() || eyebrow() || subtitle()) {
-      <div class="ph-main" [scFeedbackSpot]="'feedbackSpot.headline'" [scFeedbackSpotText]="title()">
+    @if (title() || slotTitle() || eyebrow() || subtitle()) {
+      <div class="ph-main" [scFeedbackSpot]="'feedbackSpot.headline'" [scFeedbackSpotText]="title() ?? rememberAs()">
         <div class="ph-title">
           @if (eyebrow(); as e) { <p class="eyebrow">{{ e }}</p> }
-          @if (title(); as t) {
+          @if (title() || slotTitle()) {
             @if (level() === 2) {
-              <h2 class="ph-h">{{ t }}<ng-content select="[phTitle]" /></h2>
+              <h2 class="ph-h">{{ title() }}<ng-container [ngTemplateOutlet]="titleSlot" /></h2>
             } @else {
-              <h1 class="ph-h">{{ t }}<ng-content select="[phTitle]" /></h1>
+              <h1 class="ph-h">{{ title() }}<ng-container [ngTemplateOutlet]="titleSlot" /></h1>
             }
           }
           @if (subtitle(); as s) { <p class="sub">{{ s }}</p> }
@@ -125,6 +131,8 @@ export class PageHeaderComponent {
   /** 2 when the header sits in the lower half of a page that already has its <h1> ("Mehr in Codex"): same look, one <h1> per page. */
   readonly level = input<1 | 2>(1);
   readonly subtitle = input<string | null | undefined>(null);
+  /** The heading renders from `[phTitle]` alone (no `title`); pass `rememberAs` as the page's name. */
+  readonly slotTitle = input(false);
   /**
    * The name later pages show in a crumb back to this one — defaults to
    * `title`; a page whose title sits in its own stage passes it here.

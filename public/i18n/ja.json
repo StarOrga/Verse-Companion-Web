@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · ユーザー管理",
+    "title": "ユーザー管理",
     "subtitle": "ロールを変更できるのは Admin のみです。最後の Admin は降格できません。先に別の Admin を昇格させてください。",
     "lastAdmin": "最後の Admin",
     "lastAdminTip": "このロールを変更する前に、別の Admin を昇格させてください。そうしないと Admin がいなくなります。",

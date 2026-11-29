@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestione utenti",
+    "title": "Gestione utenti",
     "subtitle": "Solo gli admin possono cambiare i ruoli. L'ultimo admin non può essere retrocesso — promuovi prima un altro admin.",
     "lastAdmin": "Ultimo admin",
     "lastAdminTip": "Promuovi prima un altro admin prima di cambiare questo ruolo — altrimenti il sistema resterebbe senza admin.",

@@ -21,6 +21,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Codex stat units, phone rows, dismantle yield and locale gaps
 - Edge functions: api, process-p4k and ingest-catalog fixes
 
+## [0.302.10] - 2026-11-29
+
+### Changed
+- The ordinary admin pages (users, integrations, feedback board, events) open with the same page header as Telemetry: a Kommandozentrale crumb, eyebrow, title and subtitle.
+
+### Fixed
+- The page header now projects a custom title into its heading.
+
 ## [0.302.9] - 2026-11-29
 
 ### Added

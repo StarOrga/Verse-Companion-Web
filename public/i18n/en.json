@@ -4424,7 +4424,7 @@
       "done": "{{email}} is now {{role}}."
     },
     "retry": "Try again",
-    "title": "Admin · User Management",
+    "title": "User Management",
     "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
     "lastAdmin": "Last admin",
     "lastAdminTip": "Promote another admin first before changing this role — otherwise the system would be left without any admin.",

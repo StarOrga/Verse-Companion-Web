@@ -40,7 +40,12 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <sc-page-header [crumbs]="crumbs" [title]="'admin.tokens.title' | translate" [subtitle]="'admin.tokens.subtitle' | translate" />
+      <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+      <sc-page-header
+        [crumbs]="crumbs"
+        [eyebrow]="'adminHub.groups.people' | translate"
+        [title]="'admin.tokens.title' | translate"
+        [subtitle]="'admin.tokens.subtitle' | translate" />
 
       <!--
         App connections. There is NO link between this account and the desktop

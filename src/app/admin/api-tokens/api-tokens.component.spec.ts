@@ -66,6 +66,15 @@ describe('ApiTokensComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('opens with the admin page header: hub crumb, hub group eyebrow, the only <h1> (#422)', async () => {
+    const f = await mount();
+    const crumb = q(f, 'sc-page-header nav a') as HTMLAnchorElement;
+    expect(crumb.getAttribute('href')).toBe('/admin/hub');
+    expect(crumb.textContent!.trim()).toBe('adminHub.title');
+    expect(q(f, 'sc-page-header .eyebrow')!.textContent!.trim()).toBe('adminHub.groups.people');
+    expect(qa(f, 'h1').map((h) => h.textContent!.trim())).toEqual(['admin.tokens.title']);
+  });
+
   it('renders one row per token with its prefix and scopes', async () => {
     const f = await mount();
     const rows = qa(f, 'tbody tr');

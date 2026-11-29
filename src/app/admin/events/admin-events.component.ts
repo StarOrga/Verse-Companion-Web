@@ -59,7 +59,12 @@ export function rejectField(sheet: EventSheet, key: EventSheetFieldKey): EventSh
   imports: [TranslatePipe, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sc-page-header [crumbs]="crumbs" [eyebrow]="'adminEvents.eyebrow' | translate" [title]="'adminEvents.title' | translate" [subtitle]="'adminEvents.subtitle' | translate">
+    <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+    <sc-page-header
+      [crumbs]="crumbs"
+      [eyebrow]="'adminHub.groups.content' | translate"
+      [title]="'adminEvents.title' | translate"
+      [subtitle]="'adminEvents.subtitle' | translate">
       <button phActions type="button" scAction tier="secondary" [busy]="backfilling()" [disabled]="reextracting()" (click)="backfill()">{{ 'adminEvents.backfill' | translate }}</button>
     </sc-page-header>
     @if (backfillNote(); as n) { <p class="mute" role="status">{{ n.key | translate: { n: n.n } }}</p> }
