@@ -1,0 +1,165 @@
+<section data-iteration="6" data-iteration-template="free" data-final-report data-stage="A">
+  <p class="fr-sentence">Das HQ hat eine neue Startseite mit einem nächsten Schritt und einem Statistik-Band, die linke Leiste führt auf Unterseiten, und das Lager kann Einträge verschieben.</p>
+
+  <div class="fr-main">
+    <div class="fr-results">
+      <p class="fr-label">{{final.results}}</p>
+      <ul class="fr-wins">
+        <li><span class="fr-win-icon" aria-hidden="true">🧭</span><span><b>Ein nächster Schritt</b> auf der Startseite: Now zuerst, sonst Lager, dann Planen.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">📊</span><span><b>Statistik-Band</b> mit Aussagen statt News, darüber Lager und Planen als Spalten.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">📦</span><span>Lager mit <b>zwei Steuerzeilen</b> und „Verschieben“ an Orte und Spots.</span></li>
+      </ul>
+      <a class="fr-try" href="http://localhost:4200/hq" target="_blank" rel="noopener noreferrer">▶ {{final.try_it}}</a>
+      <p class="fr-try-auth">🔑 Mit Google oder Discord anmelden, dann unten rechts über „β“ die Beta-Ansicht einschalten.</p>
+    </div>
+    <div class="fr-ba" data-label-before="{{final.before}}" data-label-after="{{final.after}}">
+      <figure class="fr-shot"><img src="{{slug}}/assets/06/before.png" alt=""><figcaption>HQ-Start heute: drei ungleiche Kacheln, viel leere Fläche</figcaption></figure>
+      <figure class="fr-shot"><img src="{{slug}}/assets/06/after.png" alt=""><figcaption>HQ-Start neu: nächster Schritt, zwei Spalten, Statistik-Band</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="fr-holds">
+    <p class="fr-label">{{final.holds}}<small>{{final.holds_hint}}</small></p>
+    <div class="fr-meters">
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle automatischen Tests und der Build sind grün, zweimal hintereinander. Anforderung: kein roter Test (geschätzt).">
+        <span class="fr-meter-name">🧱 Stabilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">8283 Tests grün</b>
+      </div>
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 70%" data-tip="Die Datenbank-Änderung lief auf einer Kopie durch (61 von 61 Prüfungen). „Verschieben“ ist nur mit nachgebautem Server getestet, nie gegen die echte Datenbank. Anforderung: beides mit echten Daten bestätigt (geschätzt).">
+        <span class="fr-meter-name">🗄 Datenintegrität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">nur auf Kopie</b>
+      </div>
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle alten HQ-Adressen leiten auf die neuen Seiten um, die klassische Ansicht läuft weiter, die Schiffsdetailseite ist unverändert. Anforderung: kein alter Link führt ins Leere (geschätzt).">
+        <span class="fr-meter-name">🔁 Kompatibilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">alte Links leiten um</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-depth" tabindex="0" data-tip="5 / 7 · ✓ {{final.level_code}} · ✓ {{final.level_dry}} · ✓ {{final.level_interplay}} · ✓ {{final.level_local}} · ✓ {{final.level_prod}} · ○ {{final.level_live}} · ◌ {{final.level_accept}}">
+    <span class="fr-depth-done">✓ {{final.depth_done}}: <b>{{final.level_prod}}</b></span>
+    <span class="fr-depth-next">○ {{final.depth_next}}: <b>{{final.level_live}}</b></span>
+  </div>
+
+  <div class="fr-close">
+  <div class="fr-funde-box" data-open-questions>
+    <p class="fr-close-head"><span>🧭 {{final.group_decide}}</span><small>5 {{final.funde_fold}}</small></p>
+    <ul class="fr-funde">
+      <li data-oq-id="oq-ship-place-insights"
+          data-issue-title="[FEATURE] Add most used ship and most visited place to the HQ statistics insights"
+          data-issue-type="feature"
+          data-issue-body="The HQ Start statistics band (src/app/hq/start/hq-insights.ts) ranks insight sentences built from hq_stats('30d') and the logbook events. The implement brief of the HQ redesign also named 'most used ship' and 'most visited place'. Neither could be built: no logbook event carries the ship in use, and qt.arrived has no documented location field. Needed first: the desktop app has to send the ship (e.g. on session start / vehicle entered) and a resolvable place on arrival; then add two insight kinds with tests against a real response."
+          data-issue-module="hq"
+          data-oq-origin="shortfall"
+          data-route-default="issue"
+          data-route-reason="Daten-fehlen">
+        <span class="oq-label">Schiff und Ort in Statistik</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Nicht umgesetzt, weil die Spieldaten weder das genutzte Schiff noch den besuchten Ort enthalten.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Statistik-Band auf der HQ-Startseite</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — die Desktop-App muss diese Daten erst liefern.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-move-log-line"
+          data-issue-title="[FEATURE] Show a stock move as its own line in the Load log"
+          data-issue-type="feature"
+          data-issue-body="The new Move action in HQ Storage (src/app/hq/stock/hq-stock-move.service.ts) carries an entry's existing Load-log rows to the target place, but the move itself is not logged: hq_inventory_removals.kind has a check constraint without a 'move' value, and the table grants select/insert/delete only. Add a migration that allows kind = 'move' (with from/to location), write one row per move in the service, render it in the Load log (src/app/hq/stock/hq-stock-log.component.ts) and add i18n keys de/en. Verify the migration on a throwaway copy like 20261129120100_hq_spot_places.sql (P:/Projects_scratch/hq-migration-check/check.mjs)."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="im-Repo">
+        <span class="oq-label">Umzug im Ladeprotokoll</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Ein Umzug erscheint nicht als eigene Zeile im Ladeprotokoll; die alten Zeilen ziehen mit um.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Lager, Ladeprotokoll</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — eine kleine Datenbank-Änderung, die im selben Schritt mit ausgeliefert wird.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-phone-bottom-lane"
+          data-issue-title="[FEATURE] Give the whole shell one phone bottom lane"
+          data-issue-type="feature"
+          data-issue-body="Parked by the owner in round 1 of the concept 20261129-0440-beta-web-grossaenderungen (decision d-hq-lane: 'Ja, als eigener Schritt — ≈ 1 Tag, ein eigener PR für die ganze Shell'). Today each page positions its own bottom surface (HQ page bar, selection bars, trays) around the feedback launcher and the launcher dial via --sc-float-bottom / --sc-fab-clear-*. Build one shell-wide lane on phones that pages dock into, so a page bar, the dial and the launcher never compete. Start from src/app/hq/hq-page-bar.component.ts and the PAGE FRAME / float tokens in src/styles.scss."
+          data-issue-module="shell"
+          data-oq-origin="deferred"
+          data-route-default="issue"
+          data-route-reason="eigener-Schritt">
+        <span class="oq-label">Handy-Leiste für alle Seiten</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Von dir in Runde 1 als eigener Schritt geparkt: eine gemeinsame untere Leiste am Handy für die ganze Seite.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Alle Seiten am Handy</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — eigene Änderung über alle Seiten, wie von dir entschieden.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-text-under-13"
+          data-issue-title="[DESIGN] Raise text below 13px to the design-system floor"
+          data-issue-type="design"
+          data-issue-body="Found by the independent check of the HQ redesign (measured computed font sizes, none added by that diff): the primary scAction label renders 12.48px, the section-rail label 12.8px, and older parts of HQ Storage 9.92–12.8px. The design system's floor is 13px (CLAUDE.md, .claude/deep-knowledge/design-system.md). The primary action label is a shared building block (src/app/shared/action/), so a change shows on every page: check the widest labels on phones before raising it. npm run check:design reports the drift."
+          data-issue-module="design-system"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="seitenweit">
+        <span class="oq-label">Schrift unter 13 px</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Die Hauptaktion (12,5 px), die Beschriftung der Leiste (12,8 px) und ältere Lager-Teile (ab 9,9 px) liegen unter der Mindestgröße.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Aktions-Baustein, linke Leiste, Lager</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — der Aktions-Baustein wirkt auf jeder Seite, das braucht eine eigene Prüfung.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-reserve-select"
+          data-issue-title="[BUG] Reserve dialog: picking an option reopens the select list"
+          data-issue-type="bug"
+          data-issue-body="Same bug class as the one fixed in the add dialog during the HQ redesign (src/app/hq/stock/hq-stock-popup.component.ts:412): an sc-select wrapped in a label reopens its list when an option is clicked, because the click bubbles to the label. src/app/hq/stock/hq-reserve-dialog.component.ts lines 61 and 82 still use the label pattern (ESLint flags both). Not reproduced live yet. Fix: replace the wrapping label by a div with an explicit label association, as in the add dialog and the move dialog; add a component test that picks an option and asserts the list is closed."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="klein">
+        <span class="oq-label">Auswahl beim Reservieren</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Im Reservieren-Dialog steckt vermutlich derselbe Fehler wie im Hinzufügen-Dialog: Nach der Wahl öffnet sich die Liste erneut.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Lager, Dialog „Reservieren“</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — kleiner Eingriff nach bekanntem Muster.</dd>
+        </dl>
+      </li>
+    </ul>
+    <p class="fr-funde-hint">{{final.funde_hint}}</p>
+  </div>
+  </div>
+
+  <div class="fr-folds">
+  <details class="fr-fold">
+    <summary>🛠 {{final.dev_fold}}</summary>
+    <ul class="fr-dev">
+      <li>Commits <code>558fc18ea</code>, <code>af079fe76</code> auf <code>claude/website-design-polishing-run-eefbe8</code> · Bereiche: hq, shell, supabase</li>
+      <li><code>src/app/hq/start/hq-next-step.ts</code>, <code>src/app/hq/start/hq-insights.ts</code>, <code>src/app/hq/stock/hq-stock-move.service.ts</code></li>
+      <li>Tests: 679 Dateien, 8283 grün, 1 übersprungen · Lint 0 Fehler · Build grün · Gate-Tests 225 grün</li>
+      <li>Migration <code>20261129120100_hq_spot_places.sql</code>: nicht in der Cloud, auf Kopie 61/61 (PG 17 und 19), sperrt die Tabelle kurz; vor dem Einspielen <code>spot:%</code>-Zeilen zählen</li>
+      <li>Gebaut: Variante 2 „News-Band“ mit Statistik im Band (kein Favorit gesetzt, einzige Anmerkung dort); die Fußzeile mit Statistik entfällt. Abgleich mit main: nur fremde i18n-Schlüssel berührt.</li>
+      <li>Entwurfstreue, unabhängig geprüft (17 met, 1 partial; Belege unter <code>P:/Projects_scratch/hq-redesign-shots/qa2/</code> und <code>qa/</code>):</li>
+      <li>A1 Band = Statistik · met · <code>start-week-insights-SAMPLE-de-1440x900.png</code>, echte Daten zeigen eine Aussage</li>
+      <li>A2 keine News auf Start · met · <code>start-1440x900.png</code></li>
+      <li>B1 Leiste · met · Mock 24 | 352 | 36 × 196, gebaut 24 | 352 | 36 × 196, Abweichung 0; Tasten 1–4 auf allen Seiten</li>
+      <li>B2 keine Reiterzeile, keine Now-Pille · met · <code>sc-hq-nav</code> gelöscht</li>
+      <li>B3 Handy-Leiste · met · Mock 0 | 706 | 390 × 58, gebaut 0 | 706 | 390 × 58; Fußzeile am Seitenende frei (<code>start-end-390x844.png</code>)</li>
+      <li>B4 Live-Punkt auf Now · partial · nur Tests (<code>hq-page-frame.component.spec.ts:161</code>, <code>hq-page-bar.component.spec.ts:63</code>), kein laufendes Spiel im Testkonto</li>
+      <li>B5 kein Now-Band, ruhiges Band · met · B6 zwei Spalten mit Operationsname · met · <code>start-1440x900.png</code></li>
+      <li>B7 Next step, Now zuerst · met · App aus im Browser, Reihenfolge in <code>hq-next-step.spec.ts</code> · B8 keine schwebende App-Pille · met</li>
+      <li>B9 Lager, zwei Steuerzeilen · met · Zeilen bei y 248 und 308, <code>storage-390x844.png</code></li>
+      <li>C1 Verschieben · met · Dialog geöffnet, Ziel gewählt, nicht bestätigt; Schreibweg nur gegen nachgebauten Server · C2 Migration auf Kopie · met</li>
+      <li>C3 fertig bauen · met · Tests für Krümel und Spot-Auswahl, Scroll-Landing entfernt · C4 · met</li>
+      <li>D1 englische Adressen, Umleitungen · met · D2 kein Eyebrow, Krümel am Handy · met · D3 Spot als Lagerort · met · D4 nicht Teil · met</li>
+      <li>Nebenbei erledigt: Spot-Auswahl im Hinzufügen-Dialog, Auswahlleiste am Handy, nicht mehr gezeigte HQ-Teile entfernt, 59 i18n-Schlüssel aufgeräumt</li>
+    </ul>
+  </details>
+  </div>
+
+  <section data-tests hidden aria-label="{{final.group_tests}}">
+    <ul>
+      <li data-todo-id="t-live-state" data-crit="mid" data-guide="">Startseite mit laufendem Spiel ansehen</li>
+      <li data-todo-id="t-move-real" data-crit="high" data-guide="">Einen Lager-Eintrag verschieben und zurück</li>
+      <li data-todo-id="t-insights-own" data-crit="mid" data-guide="">Statistik-Band mit eigenen Daten ansehen</li>
+    </ul>
+  </section>
+</section>
