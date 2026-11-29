@@ -21,6 +21,8 @@ import {
   untracked,
 } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
+import { PageCornerService } from '../shell/corners/page-corner.service';
+import { ShareButtonComponent } from '../shared/share-button/share-button.component';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
@@ -187,7 +189,7 @@ export function blueprintCategoriesForGroup(
 @Component({
   selector: 'sc-codex-browse',
   standalone: true,
-  imports: [CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
+  imports: [ShareButtonComponent, CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="browse" [class.pm-on]="enter()" [class.pm-hold]="!go()">
@@ -498,6 +500,7 @@ export function blueprintCategoriesForGroup(
       }
 
       <sc-codex-compare-tray />
+      <sc-share-button />
     </section>
 
     <ng-template #treeTpl>
@@ -2001,6 +2004,8 @@ export class CodexBrowseComponent implements OnInit {
   });
 
   constructor() {
+    // The share button copies this exact view: the filters live in the query string, the anchor in the fragment.
+    inject(PageCornerService).setShare({ url: () => globalThis.location.href }, inject(DestroyRef));
     // A filter the reader turned on (not one the URL arrived with): one event per rise of the count.
     let seenFilters: number | null = null;
     effect(() => {

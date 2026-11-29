@@ -42,7 +42,7 @@ describe('UexShopService', () => {
     ]);
     await flushEnvelope((u) => u.includes('resource=items_prices') && u.includes('id_item=111'), [
       { id_item: 111, id_terminal: 5, id_star_system: 1, id_planet: null, id_city: null, price_buy: 500, price_buy_avg: 480 },
-      { id_item: 111, id_terminal: 6, id_star_system: 1, id_planet: null, id_city: null, price_buy: 300, price_buy_avg: 300 },
+      { id_item: 111, id_terminal: 6, id_star_system: 1, id_planet: null, id_city: null, price_buy: 300, price_buy_avg: 300, date_modified: 1762500000 },
       { id_item: 111, id_terminal: 7, id_star_system: 1, id_planet: null, id_city: null, price_buy: 0, price_buy_avg: 0 },
     ]);
     await flushEnvelope((u) => u.includes('resource=terminals'), [
@@ -60,7 +60,8 @@ describe('UexShopService', () => {
     expect(result[0].price).toBe(300);
     expect(result[0].terminal).toBe('CentermassB');
     expect(result[0].location).toContain('Stanton');
-    expect(result[1].price).toBe(500);
+    expect(result[0].updatedAt).toBe('2025-11-07T07:20:00.000Z');
+    expect(result[1].updatedAt).toBeNull(); // no date from UEX: no age label
   });
 
   it('returns empty when the entity has no mapped UEX category', async () => {

@@ -2,6 +2,7 @@ import {
   activeNumberLocale,
   ammoDamage,
   buildCompareTable,
+  isLowerBetterStat,
   categorizePort,
   classifyStatPurpose,
   cleanLocaleValue,
@@ -356,6 +357,33 @@ describe('codex-format', () => {
       expect(size?.values).toEqual(['S3', 'S5']);
       expect(grade?.values).toEqual(['A', null]); // B has no grade
       expect(rows.map((r) => r.id)).toEqual(['size', 'grade']); // first-seen order
+    });
+  });
+
+  describe('compare direction', () => {
+    const cols = [
+      { key: 'a', name: 'A', kind: 'weapon', className: 'A' },
+      { key: 'b', name: 'B', kind: 'weapon', className: 'B' },
+    ];
+    it('ranks the lowest value best on a lower-is-better row', () => {
+      const [row] = buildCompareTable(cols, [
+        [{ id: 'wp_recoil_kick', label: 'recoil_kick', value: '2.5' }],
+        [{ id: 'wp_recoil_kick', label: 'recoil_kick', value: '1.0' }],
+      ]);
+      expect(row.lowerBetter).toBe(true);
+      expect(row.highlight).toEqual(['worst', 'best']);
+    });
+    it('keeps higher = better for ordinary stats', () => {
+      const [row] = buildCompareTable(cols, [
+        [{ id: 'dps', label: 'dps', value: '90' }],
+        [{ id: 'dps', label: 'dps', value: '60' }],
+      ]);
+      expect(row.lowerBetter).toBe(false);
+      expect(row.highlight).toEqual(['best', 'worst']);
+    });
+    it('knows the inverted stat names', () => {
+      for (const id of ['cs_spool_time', 'cs_em_signature', 'wp_reload_time', 'mass']) expect(isLowerBetterStat(id)).toBe(true);
+      for (const id of ['wp_dps', 'cs_health', 'size']) expect(isLowerBetterStat(id)).toBe(false);
     });
   });
 
