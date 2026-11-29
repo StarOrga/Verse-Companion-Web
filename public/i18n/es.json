@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Configuración",
-      "done": "Configurado: ya has subido datos antes.",
-      "doneSr": "hecho",
       "s1": "Descarga e inicia el uploader",
       "s2": "Inicia sesión con tu cuenta de Verse Companion",
       "s3": "Elige tu carpeta de Star Citizen: el uploader lee Data.p4k y sube los bundles"

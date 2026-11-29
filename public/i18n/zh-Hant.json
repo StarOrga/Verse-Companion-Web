@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "設定",
-      "done": "已完成設定 — 你之前已上傳過。",
-      "doneSr": "完成",
       "s1": "下載並啟動 Uploader",
       "s2": "使用你的 Verse Companion 帳號登入",
       "s3": "選擇你的 Star Citizen 資料夾 — Uploader 會讀取 Data.p4k 並上傳資料包"

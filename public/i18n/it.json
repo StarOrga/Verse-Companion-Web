@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Configurazione",
-      "done": "Configurato — hai già caricato in precedenza.",
-      "doneSr": "fatto",
       "s1": "Scarica e avvia l'uploader",
       "s2": "Accedi con il tuo account Verse Companion",
       "s3": "Scegli la cartella di Star Citizen — l'uploader legge Data.p4k e carica i bundle"
