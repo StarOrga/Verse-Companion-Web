@@ -272,7 +272,7 @@ let nextDeckPlanId = 0;
     .deck-plan:not(.bare) .stage { position: relative; flex-direction: column; align-items: center; container-type: inline-size; }
     .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; padding: 0; align-self: stretch; }
     .chip { min-height: 32px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--sc-border);
-      background: transparent; color: var(--sc-fg-1); font: inherit; font-size: max(0.7rem, var(--sc-fs-floor)); cursor: pointer;
+      background: transparent; color: var(--sc-fg-1); font: inherit; font-size: max(13px, var(--sc-fs-floor)); cursor: pointer;
       text-align: left; }
     .chip:hover, .chip.on { border-color: var(--sc-accent); color: var(--sc-accent); }
     .chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
