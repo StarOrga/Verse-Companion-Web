@@ -3,7 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { RoleService } from '../../auth/role.service';
-import { hqPageOfFragment } from '../../hq/hq-routes';
+import { hqPageOfFragment, hqPageOfSegment } from '../../hq/hq-routes';
 import { AnalyticsService } from '../analytics.service';
 
 /** A catalogue event derived from a router URL: name + properties, or null when the page carries no domain meaning. */
@@ -44,7 +44,8 @@ export function pageEventOf(url: string): PageEvent | null {
       return null;
     }
     case 'hq': {
-      const page = b ?? hqPageOfFragment(fragment ?? null) ?? 'start';
+      // Routed pages (beta, /hq/lager) report the same page ids the old landing fragments did (inventar, planen, ...).
+      const page = hqPageOfSegment(b) ?? b ?? hqPageOfFragment(fragment ?? null) ?? 'start';
       return ev(`hq/${page}`, (x) => x.track('hq:page_view', { page }));
     }
     case 'verse':

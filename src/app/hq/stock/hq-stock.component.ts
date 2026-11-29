@@ -128,6 +128,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
     HqHereButtonComponent, HqStockSearchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.framed]': 'headless()' },
   template: `
     <header class="head">
       @if (!headless()) {
@@ -526,6 +527,15 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   styles: [
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-height: 0; padding-bottom: var(--sc-fab-clear-block, 0px); container-type: inline-size; }
+      /* In the HQ page frame (beta) on a narrow column: the Lager segments scroll in one row, the place button and the
+         actions share the next row, so the first item is no longer below the fold (case hq-redesign §5). */
+      @container (max-width: 640px) {
+        :host(.framed) .head { gap: var(--sc-space-2, 8px); }
+        :host(.framed) .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; box-sizing: border-box; }
+        :host(.framed) .tab { flex: none; padding: 0 12px; }
+        :host(.framed) .head-r { margin-left: auto; flex: 0 1 auto; flex-wrap: nowrap; }
+        :host(.framed) .head-r [scAction][tier='secondary'] { white-space: nowrap; }
+      }
       svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
       .ti { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-accent); }

@@ -88,9 +88,9 @@ describe('MerklisteComponent (wishlist popout)', () => {
     open(f);
     expect(f.el.querySelector<HTMLAnchorElement>('a.open')!.getAttribute('href')).toBe('/codex/weapon/w1');
     const move = f.el.querySelector<HTMLAnchorElement>('a.move')!;
-    expect(move.getAttribute('href')).toContain('/hq?pick=');
+    expect(move.getAttribute('href')).toContain('/hq/planen?pick=');
     expect(decodeURIComponent(move.getAttribute('href')!)).toContain('weapon:w1~3');
-    expect(move.getAttribute('href')).toContain('#planen');
+    expect(move.getAttribute('href')).toContain('/hq/planen');
   });
 
   it('removes a position and steps its quantity', () => {
