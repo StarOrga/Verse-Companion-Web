@@ -59,7 +59,7 @@ export const PAGE_BAR_SLACK_PX = 12;
         gap: var(--sc-space-1, 4px);
         padding: var(--sc-space-1, 4px);
         border: 1px solid var(--sc-border);
-        border-radius: 14px;
+        border-radius: 8px;
         background: color-mix(in srgb, var(--sc-bg-1) 96%, transparent);
       }
       .tab {
@@ -70,7 +70,7 @@ export const PAGE_BAR_SLACK_PX = 12;
         gap: 2px;
         min-height: 48px;
         padding: 4px 2px;
-        border-radius: 10px;
+        border-radius: 8px;
         color: var(--sc-fg-2);
         text-decoration: none;
         font-size: max(0.7rem, var(--sc-fs-floor));
@@ -118,7 +118,7 @@ export const PAGE_BAR_SLACK_PX = 12;
         }
         :host(.hidden), :host(.above-bar.hidden) { translate: 0 0; }
         :host-context(html[data-sc-chrome='hidden']) { translate: 0 calc(-1 * var(--sc-header-h, 48px)); }
-        .bar { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; border-radius: 12px; min-height: 44px; }
+        .bar { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; border-radius: 8px; min-height: 44px; }
         .bar::-webkit-scrollbar { display: none; }
         .tab { flex: 1 0 auto; flex-direction: row; gap: 6px; min-height: 44px; padding-inline: 12px; scroll-snap-align: center; }
         .tab span { display: inline !important; }

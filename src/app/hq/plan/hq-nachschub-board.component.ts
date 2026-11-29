@@ -74,7 +74,7 @@ export interface BoardSlot {
     `
       :host { display: block; }
       .board { list-style: none; margin: 0; padding: 4px 0 6px; display: flex; align-items: stretch; gap: var(--sc-space-3, 12px); }
-      .slot { position: relative; flex: 1 1 0; min-width: 0; display: flex; border: 1px solid var(--sc-border); border-radius: 12px;
+      .slot { position: relative; flex: 1 1 0; min-width: 0; display: flex; border: 1px solid var(--sc-border); border-radius: 8px;
         background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 5%, var(--sc-bg-1)), var(--sc-bg-1));
         box-shadow: 0 6px 14px rgb(0 0 0 / 0.28); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
       .slot:hover { border-color: color-mix(in srgb, var(--sc-accent) 60%, var(--sc-border)); transform: translateY(-1px); }
@@ -100,7 +100,7 @@ export interface BoardSlot {
       .ghost .hit { justify-content: center; min-height: 128px; cursor: default; }
       .gnum { font: 600 0.9rem var(--sc-font-display, inherit); color: var(--sc-fg-2); opacity: 0.55; }
       .archive-li { flex: 0 0 84px; display: flex; }
-      .archive { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--sc-border); border-radius: 12px; background: color-mix(in srgb, var(--sc-bg-0) 60%, transparent); color: var(--sc-fg-1); font: inherit; font-size: 0.78rem; cursor: pointer; }
+      .archive { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 60%, transparent); color: var(--sc-fg-1); font: inherit; font-size: 0.78rem; cursor: pointer; }
       .archive:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
       .archive svg { width: 26px; height: 26px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .archive b { font-family: var(--sc-font-display, inherit); font-size: 0.8rem; }

@@ -98,12 +98,12 @@ import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
       .ns-page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); }
       .hint { display: inline-flex; align-items: center; gap: 6px; color: var(--sc-fg-2); font-size: 0.85rem; max-width: 60ch; }
       .hint svg { width: 18px; height: 18px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linecap: round; flex: none; }
-      .intro { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; border: 1px dashed var(--sc-border); border-radius: 14px; padding: var(--sc-space-5, 24px); }
+      .intro { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; border: 1px dashed var(--sc-border); border-radius: 8px; padding: var(--sc-space-5, 24px); }
       .intro-title { margin: 0; font: 600 1.1rem var(--sc-font-display, inherit); }
       .intro-text { margin: 0; max-width: var(--sc-measure, 62ch); color: var(--sc-fg-2); }
       .notice { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: var(--sc-float-bottom, 16px); display: flex; align-items: center; gap: var(--sc-space-3, 12px); max-width: min(520px, calc(100vw - 2 * var(--sc-space-3, 12px))); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px); background: var(--sc-surface, var(--sc-bg-1)); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); }
       @media (max-width: 760px) { .notice { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; } }
-      .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); }
+      .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
       .page-title { margin: 0; margin-right: auto; font: 600 1.6rem / 1.2 var(--sc-font-display); }
       .err { margin: 0; display: flex; align-items: center; gap: var(--sc-space-3, 12px); color: var(--sc-warning); }
       @media (max-width: 640px) { .page-title { flex-basis: 100%; } }

@@ -88,7 +88,7 @@ export class HqNachschubRemoveDialogComponent {
     HQ_POPUP_CONTENT_STYLES,
     `.hint { color: var(--sc-fg-2); font-size: 0.85rem; }
      .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
-     .list li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); }
+     .list li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
      .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
      .acts { display: flex; align-items: center; flex: none; gap: var(--sc-space-2, 8px); }
      .rm svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

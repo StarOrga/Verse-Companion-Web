@@ -119,6 +119,8 @@ const BUILD_IDLE_TIMEOUT_MS = 400;
       @media (min-width: 1024px) { .follow { --hq-page-h: calc(100svh - var(--sc-bar-h, 64px) - var(--sc-space-7, 48px) - var(--sc-space-8, 64px) - var(--sc-space-5, 24px)); } }
       /* Room after the last page, before the footer. */
       .last { padding-bottom: var(--sc-space-8, 64px); }
+      /* One header-row height on all five pages, so the title sits at the same line wherever the head holds a chip, tabs or a switch. */
+      .follow { --hq-head-h: 48px; }
       /* The shell footer follows in flow: the last page leaves its height out of the viewport-tall minimum, so page + footer fill exactly one screen and the document does not scroll on past the content. */
       .last { min-height: calc(100svh - var(--sc-footer-h, 56px) - var(--sc-safe-bottom, 0px)); }
       /* The way on stands at the viewport's bottom edge on every page; the phone bar does that job below 1024px. */
@@ -129,6 +131,8 @@ const BUILD_IDLE_TIMEOUT_MS = 400;
       /* The fixed rail stands left of the frame: keep its lane free where the frame's gutter is narrower. */
       @media (min-width: 1024px) { .page { padding-inline-start: max(0px, calc(var(--hq-rail-clear) - var(--sc-page-gutter))); } }
       @media (min-width: 1024px) { .follow { padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-space-5, 24px)); } }
+      /* The app-status chip floats bottom-left above the footer: the last page ends clear of it, so its closing line never stands under the chip. */
+      @media (min-width: 1024px) { .last { padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-space-7, 48px)); } }
       @media (max-width: 1023px) { .page-cue { display: none; } }
       /* From the rail's breakpoint the left page rail (24px inset + 36px wide) stands in the page margin. Where that margin is
          narrower than the rail's lane (up to ~1440px) the content's left edge makes room for it, so no card lies under an icon;

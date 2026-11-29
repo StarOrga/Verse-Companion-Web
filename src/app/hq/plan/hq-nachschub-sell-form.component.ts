@@ -51,7 +51,7 @@ export function sellLineOf(r: Pick<HqInventoryItemRow, 'name' | 'class_name' | '
       .input:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .input[aria-invalid='true'] { border-color: var(--sc-warning); }
       .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
-      .rows li { display: flex; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); }
+      .rows li { display: flex; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
       .rows b { font-weight: 600; }
       .rows span { color: var(--sc-fg-2); font-size: 0.82rem; }
     `,

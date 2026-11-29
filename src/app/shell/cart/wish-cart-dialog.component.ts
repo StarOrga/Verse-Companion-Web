@@ -170,7 +170,7 @@ const OPEN = ['M14 5h5v5M19 5l-8 8M17 14v5H5V7h5'] as const;
       .groups { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
       .group {
         --n: 1; flex: var(--n) 1 calc(var(--n) * 264px); min-width: min(100%, 264px); display: flex; flex-direction: column;
-        padding: 4px 8px 8px; border: 1px solid var(--sc-border); border-radius: 12px; background: color-mix(in srgb, var(--sc-bg-0) 40%, transparent);
+        padding: 4px 8px 8px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 40%, transparent);
       }
       .g-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; min-height: 40px; font: 600 0.78rem/1.2 var(--sc-font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-accent); }
       .g-head small { font: 500 0.78rem var(--sc-font-body, inherit); letter-spacing: 0; text-transform: none; color: var(--sc-fg-2); }
@@ -179,7 +179,7 @@ const OPEN = ['M14 5h5v5M19 5l-8 8M17 14v5H5V7h5'] as const;
       .bp-node { width: 9px; height: 9px; flex: none; border-radius: 2px; transform: rotate(45deg); border: 1.5px solid var(--sc-accent); }
       .tiles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
       /* Compact row-card (owner: the wishes took too much room): checkbox column, 40 px thumbnail beside name + one-line meta, stepper row below. */
-      .tile { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 4px; padding: 8px; border: 1px solid var(--sc-border); border-radius: 10px; background: color-mix(in srgb, var(--sc-bg-1) 85%, transparent); min-width: 0; }
+      .tile { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 4px; padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 85%, transparent); min-width: 0; }
       .tile.sel { border-color: var(--sc-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--sc-accent) 25%, transparent); }
       .tile-chk { grid-column: 1; grid-row: 1; align-self: center; }
       .pickarea { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 8px; row-gap: 0; min-width: 0; cursor: pointer; }
@@ -194,18 +194,18 @@ const OPEN = ['M14 5h5v5M19 5l-8 8M17 14v5H5V7h5'] as const;
       .foot { grid-column: 1 / -1; padding-inline-end: 36px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
       .chk {
         appearance: none; -webkit-appearance: none; width: 20px; height: 20px; flex: none; margin: 0; display: grid; place-content: center; cursor: pointer;
-        border: 1.5px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); border-radius: 6px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent);
+        border: 1.5px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); border-radius: 4px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent);
       }
       .chk:checked, .chk:indeterminate { background: var(--sc-accent); border-color: var(--sc-accent); }
       .chk:checked::after { content: ''; width: 5px; height: 10px; border: solid var(--sc-bg-0); border-width: 0 2.4px 2.4px 0; transform: translateY(-1px) rotate(45deg); }
       .chk:indeterminate::after { content: ''; width: 10px; height: 2.4px; background: var(--sc-bg-0); border-radius: 2px; }
       .chk:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      .sugs { padding: var(--sc-space-3) var(--sc-space-4); border: 1px solid color-mix(in srgb, var(--sc-warning) 35%, transparent); border-radius: 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--sc-warning) 7%, transparent), transparent); }
+      .sugs { padding: var(--sc-space-3) var(--sc-space-4); border: 1px solid color-mix(in srgb, var(--sc-warning) 35%, transparent); border-radius: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--sc-warning) 7%, transparent), transparent); }
       .s-head { margin: 0 0 8px; font: 600 0.78rem/1.2 var(--sc-font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-warning); }
       .s-head small { font: 500 0.78rem var(--sc-font-body, inherit); letter-spacing: 0; text-transform: none; color: var(--sc-fg-2); margin-left: 6px; }
       .s-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-      .sug { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 10px; background: color-mix(in srgb, var(--sc-bg-0) 50%, transparent); }
-      .sug-img { display: block; height: 64px; padding: 4px; border-radius: 7px; background: color-mix(in srgb, var(--sc-accent) 6%, transparent); color: var(--sc-fg-1); }
+      .sug { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 50%, transparent); }
+      .sug-img { display: block; height: 64px; padding: 4px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 6%, transparent); color: var(--sc-fg-1); }
       .sug-t { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
       .sug-t b { font-size: 0.85rem; overflow-wrap: anywhere; }
       .reason { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sc-warning) 14%, transparent); font-size: 0.74rem; color: var(--sc-warning); }
