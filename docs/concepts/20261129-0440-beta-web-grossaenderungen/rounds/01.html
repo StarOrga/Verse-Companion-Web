@@ -1,4 +1,5 @@
-<section data-iteration="1" data-iteration-template="decision" data-analysis="full" data-stage="A">
+<section data-iteration="1" data-iteration-template="decision" data-analysis="full" data-stage="A" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]},"fidelity":"off"}</script>
   <style>
     .d1-shot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
     .d1-shot-pair figure { margin: 0; }
@@ -48,12 +49,12 @@
       <p data-stakes>Wie das HQ in der Beta künftig aufgebaut ist.</p>
       <div data-options>
         <label data-opt="finish" data-recommended>
-          <input type="radio" name="dm-d-hq-go" value="finish" checked>
+          <input type="radio" name="dm-d-hq-go" value="finish">
           <span data-opt-label>Fertigbauen und ausliefern</span>
           <span data-opt-consequence>≈ 1,5–2 Tage; danach ersetzt es die Scroll-Landing in der Beta.</span>
         </label>
         <label data-opt="iterate">
-          <input type="radio" name="dm-d-hq-go" value="iterate">
+          <input type="radio" name="dm-d-hq-go" value="iterate" checked>
           <span data-opt-label>Noch eine Prototyp-Runde</span>
           <span data-opt-consequence>Deine Notizen fließen erst in den Prototyp, ausgeliefert wird später.</span>
         </label>
@@ -65,8 +66,8 @@
       </div>
       <textarea data-comment="d-hq-go-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-d-hq-go-none" value="">
-      <input type="hidden" name="dm-d-hq-go-hes" value="">
-      <input type="hidden" name="dm-d-hq-go-touched" value="">
+      <input type="hidden" name="dm-d-hq-go-hes" value="{&quot;ms&quot;:26255,&quot;revisits&quot;:0,&quot;median&quot;:15900}">
+      <input type="hidden" name="dm-d-hq-go-touched" value="1">
       <input type="hidden" name="dm-d-hq-go-issue" value="">
       <input type="hidden" name="dm-d-hq-go-epic" value="">
       <div data-alevel="3" data-title="Weiter mit dem HQ">
@@ -97,20 +98,20 @@
       <h3 data-question>Welche Namen bekommen die neuen HQ-Pfade?</h3>
       <div data-options>
         <label data-opt="de" data-recommended>
-          <input type="radio" name="dm-d-hq-routes" value="de" checked>
+          <input type="radio" name="dm-d-hq-routes" value="de">
           <span data-opt-label>Deutsch: /hq/lager, /hq/planen …</span>
           <span data-opt-consequence>Passt zu allen alten Links; Hangar und Locker bleiben englisch.</span>
         </label>
         <label data-opt="en">
-          <input type="radio" name="dm-d-hq-routes" value="en">
+          <input type="radio" name="dm-d-hq-routes" value="en" checked>
           <span data-opt-label>Englisch: /hq/storage, /hq/plan …</span>
           <span data-opt-consequence>Einheitlich mit Hangar/Locker; alle Weiterleitungen werden umgeschrieben.</span>
         </label>
       </div>
       <textarea data-comment="d-hq-routes-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-d-hq-routes-none" value="">
-      <input type="hidden" name="dm-d-hq-routes-hes" value="">
-      <input type="hidden" name="dm-d-hq-routes-touched" value="">
+      <input type="hidden" name="dm-d-hq-routes-hes" value="{&quot;ms&quot;:6530,&quot;revisits&quot;:0,&quot;median&quot;:15900}">
+      <input type="hidden" name="dm-d-hq-routes-touched" value="1">
       <input type="hidden" name="dm-d-hq-routes-issue" value="">
       <input type="hidden" name="dm-d-hq-routes-epic" value="">
       <div data-alevel="3" data-title="Routennamen">
@@ -143,10 +144,10 @@
           <span data-opt-consequence>Hotkeys bleiben wie gewohnt, die Leiste folgt der alten Scroll-Reihenfolge.</span>
         </label>
       </div>
-      <textarea data-comment="d-hq-tabs-note" placeholder="Notiz (optional)"></textarea>
+      <textarea data-comment="d-hq-tabs-note" placeholder="Notiz (optional)">iwr müssen aber auch überdenken ob jetzt tatstächlich ein thema dort ist oder irgendwie ein immer erreichbares side thema und nicht ienfach in die reihe davon eingereiht!</textarea>
       <input type="hidden" name="dm-d-hq-tabs-none" value="">
-      <input type="hidden" name="dm-d-hq-tabs-hes" value="">
-      <input type="hidden" name="dm-d-hq-tabs-touched" value="">
+      <input type="hidden" name="dm-d-hq-tabs-hes" value="{&quot;ms&quot;:50731,&quot;revisits&quot;:0,&quot;median&quot;:15900}">
+      <input type="hidden" name="dm-d-hq-tabs-touched" value="1">
       <input type="hidden" name="dm-d-hq-tabs-issue" value="">
       <input type="hidden" name="dm-d-hq-tabs-epic" value="">
       <div data-alevel="3" data-title="Tab-Reihenfolge">
@@ -177,20 +178,20 @@
       <h3 data-question>Wo leben die gespeicherten Orte (Spots)?</h3>
       <div data-options>
         <label data-opt="tab" data-recommended>
-          <input type="radio" name="dm-d-hq-spots" value="tab" checked>
+          <input type="radio" name="dm-d-hq-spots" value="tab">
           <span data-opt-label>Eigener Tab, später ins Lager</span>
           <span data-opt-consequence>Sofort erreichbar; zieht um, sobald Orte und Lager ein Modell teilen.</span>
         </label>
         <label data-opt="lager">
-          <input type="radio" name="dm-d-hq-spots" value="lager">
+          <input type="radio" name="dm-d-hq-spots" value="lager" checked>
           <span data-opt-label>Gleich in die Ortsauswahl des Lagers</span>
           <span data-opt-consequence>Ein Tab weniger, braucht aber das gemeinsame Ortsmodell zuerst.</span>
         </label>
       </div>
       <textarea data-comment="d-hq-spots-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-d-hq-spots-none" value="">
-      <input type="hidden" name="dm-d-hq-spots-hes" value="">
-      <input type="hidden" name="dm-d-hq-spots-touched" value="">
+      <input type="hidden" name="dm-d-hq-spots-hes" value="{&quot;ms&quot;:17691,&quot;revisits&quot;:0,&quot;median&quot;:15900}">
+      <input type="hidden" name="dm-d-hq-spots-touched" value="1">
       <input type="hidden" name="dm-d-hq-spots-issue" value="">
       <input type="hidden" name="dm-d-hq-spots-epic" value="">
       <div data-alevel="3" data-title="Spots">
@@ -233,8 +234,8 @@
       </div>
       <textarea data-comment="d-hq-lane-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-d-hq-lane-none" value="">
-      <input type="hidden" name="dm-d-hq-lane-hes" value="">
-      <input type="hidden" name="dm-d-hq-lane-touched" value="">
+      <input type="hidden" name="dm-d-hq-lane-hes" value="{&quot;ms&quot;:12666,&quot;revisits&quot;:0,&quot;median&quot;:15900}">
+      <input type="hidden" name="dm-d-hq-lane-touched" value="1">
       <input type="hidden" name="dm-d-hq-lane-issue" value="">
       <input type="hidden" name="dm-d-hq-lane-epic" value="">
       <div data-alevel="3" data-title="Handy-Leiste unten">
@@ -258,20 +259,20 @@
       <h3 data-question>Bleibt das „HQ“ über jedem Seitentitel stehen?</h3>
       <div data-options>
         <label data-opt="keep" data-recommended>
-          <input type="radio" name="dm-d-hq-eyebrow" value="keep" checked>
+          <input type="radio" name="dm-d-hq-eyebrow" value="keep">
           <span data-opt-label>Behalten</span>
           <span data-opt-consequence>Am Handy bleibt klar, dass man im HQ ist.</span>
         </label>
         <label data-opt="drop">
-          <input type="radio" name="dm-d-hq-eyebrow" value="drop">
+          <input type="radio" name="dm-d-hq-eyebrow" value="drop" checked>
           <span data-opt-label>Weglassen</span>
           <span data-opt-consequence>Ruhigerer Kopf, am Handy fehlt aber die Zuordnung.</span>
         </label>
       </div>
       <textarea data-comment="d-hq-eyebrow-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-d-hq-eyebrow-none" value="">
-      <input type="hidden" name="dm-d-hq-eyebrow-hes" value="">
-      <input type="hidden" name="dm-d-hq-eyebrow-touched" value="">
+      <input type="hidden" name="dm-d-hq-eyebrow-hes" value="{&quot;ms&quot;:14108,&quot;revisits&quot;:2,&quot;median&quot;:15900}">
+      <input type="hidden" name="dm-d-hq-eyebrow-touched" value="1">
       <input type="hidden" name="dm-d-hq-eyebrow-issue" value="">
       <input type="hidden" name="dm-d-hq-eyebrow-epic" value="">
       <div data-alevel="3" data-title="HQ-Eyebrow">
