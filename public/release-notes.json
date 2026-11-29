@@ -1,7 +1,59 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.303.0",
+  "current": "0.304.0",
   "releases": [
+    {
+      "version": "0.304.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Every star map can be guessed: patch lines without their own upload and the announced next patch (\"5.0 · Nächster Patch\") get a constellation from the same ship rule."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "A star map without a constellation shows a fighter outline instead of a zig-zag pattern."
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.303.1",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Admin telemetry: the AI cost card links the Claude billing page for the current credit balance (#421)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.303.0",
       "date": "2026-11-29",
