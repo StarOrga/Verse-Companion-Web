@@ -34,6 +34,8 @@ import { CelebrationService } from './celebration.service';
 import { FeedbackMotionService, HIGHLIGHT_MS } from './feedback-motion.service';
 import { FeedbackDashboardComponent } from './feedback-dashboard.component';
 import { RoutineStatusDirective } from './routine-status.directive';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import {
   AdminAsk,
@@ -223,6 +225,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     ScTooltipDirective,
     CharCounterComponent,
     ScActionDirective,
+    PageHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -237,14 +240,18 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       [class.overlay-open]="overlayOpen()"
       [class.composing]="composerOpen()">
       @if (!embedded()) {
-        <header class="head">
-          <div>
-            <!-- The heading doubles as the dev-PC liveness light (feedback
-                 a7573f0e); the FAB panel's own title carries it when embedded. -->
-            <h1 scRoutineStatus="adminFeedback.title">{{ 'adminFeedback.title' | translate }}</h1>
-            <p class="hint">{{ 'adminFeedback.subtitle' | translate }}</p>
-          </div>
-        </header>
+        <!-- The admin pages' one header (admin feedback #422). The title doubles as
+             the dev-PC liveness light (feedback a7573f0e), so it is the header's
+             [phTitle] slot carrying the directive; the FAB panel's own title
+             carries it when embedded (docked/maximized keep their panel head). -->
+        <sc-page-header
+          [crumbs]="crumbs"
+          [eyebrow]="'adminHub.groups.operations' | translate"
+          [slotTitle]="true"
+          [rememberAs]="'adminFeedback.title' | translate"
+          [subtitle]="'adminFeedback.subtitle' | translate">
+          <span phTitle scRoutineStatus="adminFeedback.title">{{ 'adminFeedback.title' | translate }}</span>
+        </sc-page-header>
       }
 
       @if (errorMsg()) {
@@ -1105,7 +1112,6 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .view-in { animation: fb-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
     .page.overlay-open .scroll, .page.overlay-open .topbar, .page.overlay-open .new-topic-bar, .page.overlay-open .compose-sheet, .page.overlay-open .main-composer { visibility: hidden; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-    .hint { color: var(--sc-fg-2); margin: 4px 0 0; }
     .err { padding: 10px 14px; background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-danger); border-radius: 4px; }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 32px var(--sc-pad-1); }
 
@@ -1444,6 +1450,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
   `],
 })
 export class AdminFeedbackComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
   private readonly signer = inject(FeedbackAttachmentSignerService);
   private readonly auth = inject(AuthService);

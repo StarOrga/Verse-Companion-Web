@@ -12,6 +12,8 @@ import { PeopleRow, mergePeopleRows } from './people-rows';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { PageCrumb } from '../shared/page-header/nav-origin.service';
 // Pure function, no Angular dependency — the same "vor 3 Std." formatter the
 // news surfaces use (and the `news.relative.*` keys it is documented to read).
 import { relativeTime } from '../news/relative-time';
@@ -155,16 +157,16 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
 @Component({
   selector: 'sc-admin',
   standalone: true,
-  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective],
+  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <header class="head">
-        <div>
-          <h1>{{ 'admin.title' | translate }}</h1>
-          <p class="hint">{{ 'admin.subtitle' | translate }}</p>
-        </div>
-      </header>
+      <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+      <sc-page-header
+        [crumbs]="crumbs"
+        [eyebrow]="'adminHub.groups.people' | translate"
+        [title]="'admin.title' | translate"
+        [subtitle]="'admin.subtitle' | translate" />
 
       <!--
         Invite applications from the signed-out landing page (feedback
@@ -737,7 +739,6 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; }
     .err {
       padding: 10px 14px;
@@ -1128,6 +1129,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `],
 })
 export class AdminComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
   private readonly roles = inject(RoleService);
   private readonly auth = inject(AuthService);
