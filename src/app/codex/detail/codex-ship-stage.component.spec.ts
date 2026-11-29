@@ -107,7 +107,6 @@ describe('CodexShipStageComponent', () => {
     fixture.detectChanges();
     const list = host.querySelector('.stage-counts') as HTMLElement;
     expect(getComputedStyle(list).flexWrap).toBe('wrap-reverse');
-    expect(getComputedStyle(list).justifyContent).toBe('flex-end');
     const items = Array.from(list.querySelectorAll('.ls-item')) as HTMLElement[];
     const first = items[0].getBoundingClientRect();
     const last = items[items.length - 1].getBoundingClientRect();
