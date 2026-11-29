@@ -5714,6 +5714,13 @@
       "since": "Seit deinem letzten Besuch am {{date}}",
       "firstVisit": "Erster Besuch, Rückblick auf die letzten 7 Tage"
     },
+    "seen": {
+      "m": "seit {{n}} Min.",
+      "h": "seit {{n}} Std.",
+      "d": "seit {{n}} Tg.",
+      "tipFirst": "Zuerst aufgetreten: {{first}}",
+      "tipBoth": "Zuerst aufgetreten: {{first}}; zuletzt: {{last}}"
+    },
     "level": {
       "ok": "In Ordnung",
       "warn": "Achtung",

@@ -1,7 +1,11 @@
 // Pure card shaping for telemetry-overview (contract §5). No I/O - runs under node --test.
 import { BILLING_URL, POSTHOG_HOST, ROUTINE_LINE, type HealthRow, type Level, type QuotaRow } from '../_shared/posthog-guard.ts';
 
-export interface TopItem { label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string; feedback?: { title: string; body: string } }
+export interface TopItem {
+  label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string; feedback?: { title: string; body: string };
+  /** Errors card: ISO time the finding first / last appeared in the query window (#420). Absent when unknown. */
+  firstSeen?: string; lastSeen?: string;
+}
 /** One probed external service with its current state (services card only). */
 export interface ServiceStatus { service: string; level: Level; note?: string }
 export interface Card {
@@ -76,7 +80,19 @@ export function quotaCard(quotas: QuotaRow[], reachable: boolean, now: Date): Ca
   return card;
 }
 
-export interface NewIssue { id: string; name: string; count: number; source: 'web' | 'server' | 'desktop' }
+export interface NewIssue { id: string; name: string; count: number; source: 'web' | 'server' | 'desktop'; firstSeen?: string; lastSeen?: string }
+
+/** A HogQL datetime cell (`2026-11-27T10:12:13.123+00:00`, or `2026-11-27 10:12:13` meaning UTC) → ISO, undefined when unreadable. */
+export function hogIso(cell: unknown): string | undefined {
+  if (typeof cell !== 'string' || !cell.trim()) return undefined;
+  let v = cell.trim().replace(' ', 'T');
+  if (!/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(v)) v += 'Z';
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
+}
+
+/** `2026-11-27 10:12 UTC` — the plain timestamp the prefilled feedback body carries. */
+const utcText = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 /** A card that reads one HogQL query is only "reachable" when PostHog answered AND that query returned rows (null = it failed) — else it must show unknown, never a calm "ok". */
 export function queryReachable(posthogReachable: boolean, rows: unknown[] | null | undefined): boolean {
   return posthogReachable && rows != null;
@@ -90,7 +106,11 @@ export function errorsCard(issues: NewIssue[], reachable: boolean, boardWaiting:
     id: 'errors', level, kpi: { value: issues.length, display: String(issues.length), unitKey: 'newErrors' },
     top: issues.slice(0, 3).map((i) => {
       const url = `${projectUrl}/error_tracking/${i.id}`;
-      return { label: i.name, value: `${i.count}×`, badge: i.source, level: 'warn' as Level, url, feedback: feedbackPrefill(`Fehler: ${i.name}`, `Neuer Fehler (${i.source}) mit ${i.count} Vorkommen seit dem letzten Besuch.`, url) };
+      const seen = i.firstSeen ? ` Zuerst aufgetreten: ${utcText(i.firstSeen)}${i.lastSeen ? `, zuletzt: ${utcText(i.lastSeen)}` : ''}.` : '';
+      const item: TopItem = { label: i.name, value: `${i.count}×`, badge: i.source, level: 'warn' as Level, url, feedback: feedbackPrefill(`Fehler: ${i.name}`, `Neuer Fehler (${i.source}) mit ${i.count} Vorkommen seit dem letzten Besuch.${seen}`, url) };
+      if (i.firstSeen) item.firstSeen = i.firstSeen;
+      if (i.lastSeen) item.lastSeen = i.lastSeen;
+      return item;
     }),
     links, boardWaiting, calmKey: 'errorsCalm',
   };

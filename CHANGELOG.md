@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Codex stat units, phone rows, dismantle yield and locale gaps
 - Edge functions: api, process-p4k and ingest-catalog fixes
 
+## [0.302.9] - 2026-11-29
+
+### Added
+- Telemetry error findings show since when they appear next to their count (`8× · seit 2 Tg.`), with the exact first and last time in a tooltip.
+
 ## [0.302.8] - 2026-11-29
 
 ### Changed

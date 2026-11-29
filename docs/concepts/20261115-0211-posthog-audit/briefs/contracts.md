@@ -35,7 +35,9 @@ Every server event sets `$process_person_profile: false`, `source: 'server'`, `f
 ```ts
 type Level = 'ok' | 'warn' | 'error' | 'unknown';
 interface TopItem { label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string;
-  feedback?: { title: string; body: string } }          // prefilled composer text incl. PostHog link (r2-convert)
+  feedback?: { title: string; body: string };          // prefilled composer text incl. PostHog link (r2-convert)
+  firstSeen?: string; lastSeen?: string }               // errors card: ISO first/last appearance of the issue in the
+                                                        // 30-day query window (#420); optional, older answers lack it
 interface Card {
   id: 'quota' | 'errors' | 'services' | 'usage' | 'ai' | 'desktop';
   level: Level;

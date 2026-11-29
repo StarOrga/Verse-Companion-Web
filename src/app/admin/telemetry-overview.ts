@@ -16,6 +16,9 @@ export interface OverviewItem {
   level?: OverviewLevel;
   url?: string;
   feedback?: FeedbackText;
+  /** Errors card: ISO time the finding first / last appeared (#420). Absent from an older server answer. */
+  firstSeen?: string;
+  lastSeen?: string;
 }
 
 /** One probed external service and its state — the services card lists every one of them (#419). */
@@ -124,6 +127,25 @@ export function serviceItems(card: OverviewCard, levelText: (level: OverviewLeve
     if (finding) return { ...finding, level: s.level };
     return { label: s.service, level: s.level, value: s.note ?? levelText(s.level) };
   });
+}
+
+/** How long ago a finding first appeared, in the largest whole unit (minutes, hours, days). */
+export interface SeenAge { unit: 'm' | 'h' | 'd'; n: number }
+
+/**
+ * The finding's age relative to the answer's own `generatedAt` (not the wall clock, so it never drifts between
+ * polls). Under a minute reads as one minute; an unreadable or future time gives null and the row stays as it was.
+ */
+export function seenAge(firstSeen: string | undefined, now: string | number): SeenAge | null {
+  if (!firstSeen) return null;
+  const t = Date.parse(firstSeen);
+  const ref = typeof now === 'number' ? now : Date.parse(now);
+  if (!Number.isFinite(t) || !Number.isFinite(ref) || t > ref + 60_000) return null;
+  const min = Math.max(1, Math.floor((ref - t) / 60_000));
+  if (min < 60) return { unit: 'm', n: min };
+  const h = Math.floor(min / 60);
+  if (h < 24) return { unit: 'h', n: h };
+  return { unit: 'd', n: Math.floor(h / 24) };
 }
 
 /** A feedback topic a finding already became — what the checked speech bubble links to. */
