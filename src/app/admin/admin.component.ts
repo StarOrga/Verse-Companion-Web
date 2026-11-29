@@ -1172,6 +1172,11 @@ export class AdminComponent implements OnInit {
   private readonly pollBusy = signal(false);
 
   constructor() {
+    // The copy confirmation fades on a timer; leaving the page cancels it.
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.shareTimer);
+    });
     // ONE poll loop for the page's four reads, fired together (AUD-221, plan
     // D14) — before, four independent 20 s timers drifted apart.
     useAutoRefresh(() => this.refreshAll(), {
@@ -1441,8 +1446,8 @@ export class AdminComponent implements OnInit {
    * api-tokens.component.ts).
    */
   private shareTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The copy confirmation fades on a timer; leaving the page cancels it. */
-  private readonly clearShareTimer = inject(DestroyRef).onDestroy(() => clearTimeout(this.shareTimer));
+  /** Set on destroy: the copy confirmation timer is not armed after the page is gone. */
+  private destroyed = false;
 
   async copyShareLink(): Promise<void> {
     const url = this.shareLink();
@@ -1456,6 +1461,7 @@ export class AdminComponent implements OnInit {
       ok = false;
     }
     if (!ok) ok = this.legacyCopy(url);
+    if (this.destroyed) return;
 
     this.shareMsg.set(
       ok

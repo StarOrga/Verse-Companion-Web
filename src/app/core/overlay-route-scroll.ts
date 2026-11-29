@@ -1,7 +1,7 @@
 import { ViewportScroller } from '@angular/common';
 import { EnvironmentProviders, Injectable, OnDestroy, inject, provideEnvironmentInitializer } from '@angular/core';
 import { ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router, Scroll } from '@angular/router';
-import { scrollToFragmentWhenReady } from './fragment-scroll';
+import { USER_EVENTS, scrollToFragmentWhenReady } from './fragment-scroll';
 import { Subscription } from 'rxjs';
 
 /**
@@ -94,6 +94,8 @@ export class OverlayRouteScrollService implements OnDestroy {
   private readonly pendingRestore = new Map<number, number>();
   private currentId = 0;
   private cancelFragment: (() => void) | null = null;
+  /** Ends the running Back/Forward restore loop (rAF + listeners); also on teardown. */
+  private stopRestore: (() => void) | null = null;
   /** True while a reload is scrolling back to its old position (a programmatic scroll, not the user's). */
   restoring = false;
 
@@ -159,17 +161,26 @@ export class OverlayRouteScrollService implements OnDestroy {
     let userMoved = false;
     const stop = () => (userMoved = true);
     const opts = { passive: true, once: true } as AddEventListenerOptions;
-    const evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
-    for (const ev of evs) window.addEventListener(ev, stop, opts);
+    this.stopRestore?.();
+    for (const ev of USER_EVENTS) window.addEventListener(ev, stop, opts);
+    let raf = 0;
+    const release = () => {
+      for (const ev of USER_EVENTS) window.removeEventListener(ev, stop);
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (this.stopRestore === release) this.stopRestore = null;
+    };
+    this.stopRestore = release;
     const step = () => {
+      raf = 0;
       if (!userMoved) window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
       const tooShort = document.documentElement.scrollHeight < y + window.innerHeight;
       if (userMoved || Math.abs(window.scrollY - y) < 2 || Date.now() > until + (tooShort ? RESTORE_LOADING_GRACE_MS : 0)) {
-        for (const ev of evs) window.removeEventListener(ev, stop);
+        release();
         requestAnimationFrame(() => (this.restoring = false));
         return;
       }
-      requestAnimationFrame(step);
+      raf = requestAnimationFrame(step);
     };
     step();
   }
@@ -211,6 +222,7 @@ export class OverlayRouteScrollService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stopRestore?.();
     this.sub?.unsubscribe();
   }
 }
