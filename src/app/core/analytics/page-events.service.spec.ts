@@ -30,6 +30,7 @@ describe('pageEventOf', () => {
   it('maps admin tools and hq pages, ignores the rest', () => {
     expect(fire('/admin/telemetry')).toEqual(['admin:tool_open', { tool: 'telemetry' }]);
     expect(fire('/hq#planen')).toEqual(['hq:page_view', { page: 'planen' }]);
+    expect(fire('/hq/lager')).toEqual(['hq:page_view', { page: 'inventar' }]);
     expect(pageEventOf('/settings')).toBeNull();
   });
 });

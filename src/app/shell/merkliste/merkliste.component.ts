@@ -74,7 +74,7 @@ interface WishLine {
               <sc-qty-stepper class="step" [value]="l.item.qty" [groupLabel]="'cart.qtyOf' | translate: { name: l.row.title }"
                               [lessLabel]="'cart.less' | translate" [moreLabel]="'cart.more' | translate"
                               [highlight]="cart.flashed() === l.item.key" (valueChange)="bump(l.item, $event - l.item.qty)" />
-              <a scAction tier="tertiary" class="move" [routerLink]="['/hq']" [fragment]="'planen'" [queryParams]="pickParams(l.item)"
+              <a scAction tier="tertiary" class="move" [routerLink]="planenPath" [queryParams]="pickParams(l.item)"
                  [attr.aria-label]="'quick.toNachschub' | translate: { name: l.row.title }" [scTooltip]="'quick.toNachschub' | translate: { name: l.row.title }" scTooltipTier="label"
                  (click)="onOpen($event)">
                 <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">@for (d of nachschub; track $index) { <path [attr.d]="d" /> }</svg>
@@ -136,6 +136,8 @@ interface WishLine {
   ],
 })
 export class MerklisteComponent {
+  /** Planen, where the pick opens the new-Nachschub flow (hqNachschubPickLink). */
+  protected readonly planenPath = hqNachschubPickLink([]).commands;
   protected readonly svc = inject(MerklisteService);
   protected readonly cart = inject(WishCartService);
   private readonly popouts = inject(HeaderPopoutService);
