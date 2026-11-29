@@ -287,6 +287,18 @@ describe('carriedSlots', () => {
     expect(slots[0].size).toBe(2);
   });
 
+  it('drops an empty invisible port, keeps a visible empty one and an invisible one with an item', () => {
+    const hidden = { ...port('BatteryPort', ['Battery'], null), flags: ['$Invisible'] };
+    const visible = { ...port('hardpoint_class_2', ['WeaponGun'], 3), flags: ['editable'] };
+    expect(carriedSlots([hidden], new Map(), resolve, humanize)).toEqual([]);
+    expect(carriedSlots([hidden, visible], new Map(), resolve, humanize).map((s) => s.rawPorts[0])).toEqual([
+      'hardpoint_class_2',
+    ]);
+    const filled = carriedSlots([hidden], new Map([['batteryport', 'KLWE_LaserRepeater_S3']]), resolve, humanize);
+    expect(filled.length).toBe(1);
+    expect(filled[0].className).toBe('KLWE_LaserRepeater_S3');
+  });
+
   it('yields nothing for an item with no ports and no stock fit', () => {
     expect(carriedSlots(undefined, new Map(), resolve, humanize)).toEqual([]);
     expect(carriedSlots([], new Map(), resolve, humanize)).toEqual([]);

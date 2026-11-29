@@ -693,8 +693,13 @@ export function rankShip<K extends string = KpiKey>(
   const ranked = axes.map((a) => a.percentile).filter((p): p is number => p != null);
   const overall =
     ranked.length > 0 ? Math.round((ranked.reduce((s, p) => s + p, 0) / ranked.length) * 10) / 10 : null;
-  const band = rankBandOf(overall);
   const rank = overall == null ? null : rankPlace(target, set, overall, profile.axes, valueOf, numbersOf);
+  // The verdict word follows the PLACE in the group, not the mean of the axis
+  // percentiles: that mean clusters near 50, so "74.7 %" read as mid-field
+  // while the ship placed near the top. Every consumer reads this one band.
+  // A group too small for a place keeps the mean-based word, so the verdict
+  // never loses its band.
+  const band = rankBandOfPlace(rank, set.length) ?? rankBandOf(overall);
 
   // `axes` stays in the profile's fixed order — it drives the radar's spokes,
   // vertices and captions. Only the bar list is sorted by percentile desc,

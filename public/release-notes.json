@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.305.0",
+  "current": "0.306.0",
   "releases": [
     {
-      "version": "0.305.0",
+      "version": "0.306.0",
       "date": "2026-11-29",
       "sections": [
         {
@@ -33,6 +33,44 @@
             {
               "title": "",
               "text": "Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.305.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex ship page: the gun inside a gimbal or turret mount can be swapped directly; stats and crafting sit in one menu per card (#1311)"
+            },
+            {
+              "title": "",
+              "text": "Codex ship page on phones: each analysis card stands under its own loadout section (#1310)"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex ship page: the docked KPI band sits flush under the search bar, nothing scrolls through the gap (#1312)"
+            },
+            {
+              "title": "",
+              "text": "Codex ship page: quantum range shows the real distance instead of \"∞ Gm\", the ranking word follows the ship's place, and the radar's hidden battery port no longer shows an empty card (#1313)"
+            },
+            {
+              "title": "",
+              "text": "Item path: the wish animation test runs again (#1314)"
             }
           ]
         }

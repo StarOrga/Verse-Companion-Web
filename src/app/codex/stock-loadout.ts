@@ -173,6 +173,10 @@ export function carriedSlots(
     const installed = byPort.get(key) ?? null;
     const types = (p.types ?? []).filter(Boolean);
     if (types.length === 0 && !installed) continue;
+    // A port the game hides from the pilot (`invisible`, e.g. the radar's
+    // BatteryPort) is no slot to show while empty — a bare "—" card. Kept
+    // whenever the stock loadout installs something in it.
+    if (!installed && p.flags?.some((f) => f.replace(/^\$/, '').toLowerCase() === 'invisible')) continue;
     seen.add(key);
     const size = p.minSize != null && p.minSize === p.maxSize ? p.minSize : null;
     add(p.portName ?? null, types.length > 0 ? humanizePortType(types[0]) : null, size, installed, types);
