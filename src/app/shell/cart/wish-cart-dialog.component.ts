@@ -169,7 +169,7 @@ const OPEN = ['M14 5h5v5M19 5l-8 8M17 14v5H5V7h5'] as const;
       .sugs { flex: none; margin-top: var(--sc-space-4); }
       .groups { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
       .group {
-        --n: 1; flex: var(--n) 1 calc(var(--n) * 168px); min-width: min(100%, 168px); display: flex; flex-direction: column;
+        --n: 1; flex: var(--n) 1 calc(var(--n) * 264px); min-width: min(100%, 264px); display: flex; flex-direction: column;
         padding: 4px 8px 8px; border: 1px solid var(--sc-border); border-radius: 12px; background: color-mix(in srgb, var(--sc-bg-0) 40%, transparent);
       }
       .g-head { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; min-height: 40px; font: 600 0.78rem/1.2 var(--sc-font-display, inherit); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-accent); }
@@ -178,19 +178,20 @@ const OPEN = ['M14 5h5v5M19 5l-8 8M17 14v5H5V7h5'] as const;
       .g-trash { margin-left: auto; }
       .bp-node { width: 9px; height: 9px; flex: none; border-radius: 2px; transform: rotate(45deg); border: 1.5px solid var(--sc-accent); }
       .tiles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
-      .tile { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--sc-border); border-radius: 10px; background: color-mix(in srgb, var(--sc-bg-1) 85%, transparent); min-width: 0; }
+      /* Compact row-card (owner: the wishes took too much room): checkbox column, 40 px thumbnail beside name + one-line meta, stepper row below. */
+      .tile { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 4px; padding: 8px; border: 1px solid var(--sc-border); border-radius: 10px; background: color-mix(in srgb, var(--sc-bg-1) 85%, transparent); min-width: 0; }
       .tile.sel { border-color: var(--sc-accent); box-shadow: 0 0 14px color-mix(in srgb, var(--sc-accent) 25%, transparent); }
-      .tile-chk { position: absolute; top: 8px; left: 8px; z-index: 1; }
-      .pickarea { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
-      .open { position: absolute; top: 4px; right: 4px; z-index: 1; }
-      .sil { display: block; height: 96px; margin-bottom: 4px; padding: 10px 8px; border-radius: 8px; color: var(--sc-fg-1);
+      .tile-chk { grid-column: 1; grid-row: 1; align-self: center; }
+      .pickarea { grid-column: 2; grid-row: 1; display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 8px; row-gap: 0; min-width: 0; cursor: pointer; }
+      .open { position: absolute; bottom: 4px; right: 4px; z-index: 1; }
+      .sil { grid-row: 1 / span 2; align-self: center; display: block; height: 40px; padding: 4px; border-radius: 8px; color: var(--sc-fg-1);
         background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--sc-accent) 14%, transparent), transparent 70%), color-mix(in srgb, var(--sc-accent) 4%, transparent); }
       .pickarea:hover .sil { background-color: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
       /* The wish star sits bottom right on a tile: the top right corner belongs to the open arrow. */
-      .sil.sc-wish-dot::after { top: auto; right: 6px; bottom: 6px; }
-      .nm { font-size: 0.82rem; font-weight: 600; color: var(--sc-fg-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .sub { font-size: max(0.72rem, var(--sc-fs-floor, 0.75rem)); color: var(--sc-fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; gap: 4px; }
+      .sil.sc-wish-dot::after { top: auto; right: 3px; bottom: 3px; }
+        .nm { align-self: end; font-size: 0.82rem; font-weight: 600; color: var(--sc-fg-0); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; }
+      .sub { align-self: start; font-size: max(0.72rem, var(--sc-fs-floor, 0.75rem)); color: var(--sc-fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .foot { grid-column: 1 / -1; padding-inline-end: 36px; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
       .chk {
         appearance: none; -webkit-appearance: none; width: 20px; height: 20px; flex: none; margin: 0; display: grid; place-content: center; cursor: pointer;
         border: 1.5px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); border-radius: 6px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent);
@@ -220,7 +221,7 @@ const OPEN = ['M14 5h5v5M19 5l-8 8M17 14v5H5V7h5'] as const;
       }
       /* Phone: 1-2 tile columns instead of --n, so the stepper + remove row fits a tile. */
       @media (max-width: 749px) {
-        .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
+        .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
       }
       @media (pointer: coarse), (max-width: 749px) {
         .foot { flex-wrap: wrap; }
