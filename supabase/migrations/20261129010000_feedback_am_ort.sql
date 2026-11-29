@@ -258,6 +258,12 @@ begin
   if tstatus in ('shipped', 'issue_created', 'rejected', 'declined') then
     raise exception 'topic is already closed (%)', tstatus using errcode = '22023';
   end if;
+  -- Only a topic the routine parked may carry its drafted question: a topic it
+  -- already resumed (in_progress, open) would be claimed twice once the answer
+  -- moves it back to open.
+  if tstatus <> 'needs_input' then
+    raise exception 'topic is not parked for a question (%)', tstatus using errcode = '22023';
+  end if;
 
   insert into public.feedback_author_messages
     (feedback_id, author_id, from_admin, is_question, body, answer_options, routine_drafted)

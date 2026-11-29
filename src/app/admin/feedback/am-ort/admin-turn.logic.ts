@@ -74,6 +74,8 @@ export const REFUSED_FIRST_SEGMENTS = ['admin', 'desktop', 'handoff', 'concept',
 /** True for a stored route that must not be opened from a topic (see REFUSED_FIRST_SEGMENTS). */
 export function isRefusedRoute(route: string): boolean {
   let path = route.split(/[?#]/, 1)[0];
+  // Matrix params (;) and auxiliary outlets (() reach a route the segment check would not see.
+  if (/[;()]/.test(path)) return true;
   try {
     path = decodeURIComponent(path);
   } catch {

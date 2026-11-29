@@ -53,9 +53,12 @@ select is((select triaged from public.admin_feedback where id = '00000000-0000-4
 -- R7: the publish RPC -------------------------------------------------------------
 -- Topic B1: open, answer by option. B2: free-text answer. B3: closed.
 insert into public.admin_feedback (id, author_id, body, source, status, triaged) values
-  ('00000000-0000-4000-a000-0000000b0001', '00000000-0000-4000-a000-00000000f101', 'b1', 'user', 'open', true),
-  ('00000000-0000-4000-a000-0000000b0002', '00000000-0000-4000-a000-00000000f101', 'b2', 'user', 'open', true),
+  ('00000000-0000-4000-a000-0000000b0001', '00000000-0000-4000-a000-00000000f101', 'b1', 'user', 'needs_input', true),
+  ('00000000-0000-4000-a000-0000000b0002', '00000000-0000-4000-a000-00000000f101', 'b2', 'user', 'needs_input', true),
   ('00000000-0000-4000-a000-0000000b0003', '00000000-0000-4000-a000-00000000f101', 'b3', 'user', 'shipped', true);
+-- The insert guard forces triaged=false on author rows; release them as the admin would (R14).
+update public.admin_feedback set triaged = true
+ where id in ('00000000-0000-4000-a000-0000000b0001', '00000000-0000-4000-a000-0000000b0002');
 insert into public.feedback_author_question_drafts (id, feedback_id, body, options) values
   ('00000000-0000-4000-a000-0000000c0001', '00000000-0000-4000-a000-0000000b0001', 'Which one?', '["C8 Pisces","C8X Pisces"]'),
   ('00000000-0000-4000-a000-0000000c0002', '00000000-0000-4000-a000-0000000b0002', 'Which one?', '["C8 Pisces","C8X Pisces"]'),

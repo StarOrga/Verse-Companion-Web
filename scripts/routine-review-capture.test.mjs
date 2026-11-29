@@ -74,7 +74,7 @@ test('routes that hand out tokens, are shared by link or are admin surfaces are 
   const refused = [
     '/apps/uploader/connect', '/apps/starscape/connect?code=1', '/apps/uploader/auth', '/desktop/', '/desktop/login',
     '/handoff', '/handoff/abc', '/concept/x', '/set-password', '/invite/tok', '/shared/abc', '/hangar/shared/abc',
-    '/admin', '/admin/feedback', '/ADMIN/feedback', '/%61dmin', '/codex/../admin', '/a/%zz',
+    '/admin', '/apps;x=1/starscape/connect', '/admin;a', '/(apps/starscape/connect)', '/admin/feedback', '/ADMIN/feedback', '/%61dmin', '/codex/../admin', '/a/%zz',
   ];
   for (const r of refused) assert.equal(isRefusedRoute(r), true, r);
   for (const r of refused.filter((x) => x.startsWith('/') && !x.includes('..') && !x.includes('%zz'))) {

@@ -62,6 +62,8 @@ export const REFUSED_FIRST_SEGMENTS = ['admin', 'desktop', 'handoff', 'concept',
 
 export function isRefusedRoute(route) {
   let path = String(route ?? '').split(/[?#]/, 1)[0];
+  // Matrix params (;) and auxiliary outlets (() reach a route the segment check would not see.
+  if (/[;()]/.test(path)) return true;
   try {
     path = decodeURIComponent(path);
   } catch {
