@@ -1,31 +1,32 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { HqLiveService } from './now/hq-live.service';
+import { isGameLive } from './now/hq-live.util';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { hqPageHotkey } from './hq-page-nav.service';
 import { wireHqPageHotkeys } from './hq-page-scroll';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HQ_PAGE_ICONS, HqPageNavService } from './hq-page-nav.service';
-import { HQ_PAGES, HqPageId, hqPage, hqSpots } from './hq-routes';
+import { HQ_PAGES, HqPageId, hqPage } from './hq-routes';
 import { NachschubService } from './nachschub/nachschub.service';
 
-/** A page of the HQ tab strip: the five pages plus Spots (a sub route without a landing page of its own). */
-export type HqNavId = HqPageId | 'spots';
+/** A page of the HQ tab strip. Jetzt is not a tab: it is the side element beside the strip. */
+export type HqNavId = HqPageId;
 
 interface HqNavEntry {
   id: HqNavId;
   link: string;
   labelKey: string;
   icon: string;
-  /** Digit that opens the page from anywhere in HQ (1 Lager ... 4 Statistik); Start and Spots have none. */
+  /** Digit that opens the page from anywhere in HQ (1 Lager, 2 Planen, 3 Statistik, 4 Jetzt); Start has none. */
   key: number | null;
 }
 
-/** Spots: a pin. */
-const SPOTS_ICON = 'M12 21s-6-5.6-6-10.5a6 6 0 0112 0C18 15.4 12 21 12 21zM12 8.5a2 2 0 100 4 2 2 0 000-4z';
-
 /**
  * The one HQ tab strip (concept hq-redesign-prototype): every HQ page under the beta shell shows it
- * right under its page header, Start shows it under the hero. Real anchors (middle click opens a tab),
+ * right under its page header, Start shows it under the hero. Jetzt is not a tab: it is an always-reachable
+ * side element (a live pill at the end of the strip, outside the scrolling row so a phone never pushes it away),
+ * lit while the game sends live data, quiet otherwise. Real anchors (middle click opens a tab),
  * `aria-current="page"` on the page in view, the number of running Nachschub slots on Planen.
  * On a phone it scrolls sideways inside its own row; it never floats.
  */
@@ -35,6 +36,7 @@ const SPOTS_ICON = 'M12 21s-6-5.6-6-10.5a6 6 0 0112 0C18 15.4 12 21 12 21zM12 8.
   imports: [RouterLink, TranslatePipe, ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <div class="bar">
     <nav class="strip" [attr.aria-label]="'hq.tabsAria' | translate">
       @for (e of entries; track e.id) {
         <a class="tab" [routerLink]="e.link" [attr.aria-current]="active() === e.id ? 'page' : null"
@@ -49,19 +51,51 @@ const SPOTS_ICON = 'M12 21s-6-5.6-6-10.5a6 6 0 0112 0C18 15.4 12 21 12 21zM12 8.
         </a>
       }
     </nav>
+    <a class="now" [routerLink]="nowLink" [class.live]="live()" [attr.aria-current]="active() === 'jetzt' ? 'page' : null"
+       [attr.aria-keyshortcuts]="nowKey" [scTooltip]="'hq.hotkey' | translate: { key: nowKey }" [scTooltipDisabled]="nav.noHover">
+      <i class="dot" aria-hidden="true"></i>
+      <span>{{ 'hq.pages.jetzt' | translate }}</span>
+      <span class="sc-sr-only">{{ (live() ? 'hq.nav.nowLive' : 'hq.nav.nowIdle') | translate }}</span>
+    </a>
+    </div>
   `,
   styles: [
     `
       :host { display: block; min-width: 0; }
       /* ds-new: HQ section tab strip (underline tabs with icon + count); the app has no catalogued tab strip yet (tabs rework pending). */
+      .bar { display: flex; align-items: stretch; gap: var(--sc-space-3, 12px); border-bottom: 1px solid var(--sc-border); }
       .strip {
+        flex: 1 1 auto;
+        min-width: 0;
         display: flex;
         gap: var(--sc-space-1, 4px);
         overflow-x: auto;
         scrollbar-width: none;
-        border-bottom: 1px solid var(--sc-border);
       }
       .strip::-webkit-scrollbar { display: none; }
+      /* ds-new: Jetzt as the side element of the HQ strip (live pill, not a tab); success colour while the game sends data, as the Start tile marks it. */
+      .now {
+        flex: none;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sc-space-2, 8px);
+        min-height: 32px;
+        padding: 0 var(--sc-space-3, 12px);
+        border: 1px solid var(--sc-border);
+        border-radius: 999px;
+        color: var(--sc-fg-2);
+        text-decoration: none;
+        white-space: nowrap;
+        transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+      }
+      .now:hover { color: var(--sc-fg); }
+      .now[aria-current='page'] { color: var(--sc-fg); border-color: var(--sc-accent); }
+      .now.live { color: var(--sc-success); border-color: color-mix(in srgb, var(--sc-success) 55%, transparent); background: color-mix(in srgb, var(--sc-success) 10%, transparent); }
+      .now:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: 0.45; }
+      .now.live .dot { opacity: 1; animation: nowPulse 2s ease-in-out infinite; }
+      @keyframes nowPulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-success) 55%, transparent); } 50% { box-shadow: 0 0 0 5px transparent; } }
       .tab {
         position: relative;
         display: inline-flex;
@@ -91,12 +125,13 @@ const SPOTS_ICON = 'M12 21s-6-5.6-6-10.5a6 6 0 0112 0C18 15.4 12 21 12 21zM12 8.
         font-size: 0.8125rem;
         text-align: center;
       }
-      @media (pointer: coarse) { .tab { min-height: 48px; } }
+      @media (pointer: coarse) { .tab { min-height: 48px; } .now { min-height: 40px; } }
       /* Phones: the strip scrolls sideways; its right edge fades so the cut-off tab reads as "more". ds-ok: edge fade mask. */
       @media (max-width: 720px) {
         .strip { mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 32px), transparent); padding-inline-end: var(--sc-space-6, 32px); }
+        .bar { gap: var(--sc-space-2, 8px); }
       }
-      @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { .tab, .now { transition: none; } .now.live .dot { animation: none; } }
     `,
   ],
 })
@@ -107,10 +142,18 @@ export class HqNavComponent {
   private readonly nachschub = inject(NachschubService);
 
   protected readonly nav = inject(HqPageNavService);
+  private readonly liveSvc = inject(HqLiveService);
+  protected readonly nowLink = hqPage('jetzt').commands[0];
+  protected readonly nowKey = hqPageHotkey('jetzt');
+  private readonly clock = signal(Date.now());
+  /** The game sends live data right now (an Einsatz is under way): the pill is lit. */
+  protected readonly live = computed(() => isGameLive(this.liveSvc.state(), this.liveSvc.events(), this.clock()));
 
   constructor() {
     // Hotkeys 1-4 (the digits the Start tiles announce) open a page as a router navigation: one history entry.
     const router = inject(Router);
+    const tick = setInterval(() => this.clock.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(tick));
     const off = wireHqPageHotkeys((p) => void router.navigateByUrl(hqPage(p).commands[0]), inject(NgZone));
     inject(DestroyRef).onDestroy(off);
     // A phone shows only part of the strip: the page in view scrolls into it (never the page itself).
@@ -126,7 +169,6 @@ export class HqNavComponent {
   protected readonly running = computed(() => this.nachschub.active().length);
 
   protected readonly entries: readonly HqNavEntry[] = [
-    ...HQ_PAGES.map((p) => ({ id: p as HqNavId, link: hqPage(p).commands[0], labelKey: 'hq.pages.' + p, icon: HQ_PAGE_ICONS[p], key: hqPageHotkey(p) })),
-    { id: 'spots', link: hqSpots, labelKey: 'hq.tabs.spots', icon: SPOTS_ICON, key: null },
+    ...HQ_PAGES.filter((p) => p !== 'jetzt').map((p) => ({ id: p as HqNavId, link: hqPage(p).commands[0], labelKey: 'hq.pages.' + p, icon: HQ_PAGE_ICONS[p], key: hqPageHotkey(p) })),
   ];
 }

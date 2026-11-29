@@ -8,7 +8,7 @@ import { OVERLAY_ROUTE_DATA } from './core/overlay-route-scroll';
 import { BetaService } from './core/beta.service';
 import { PRELOAD_ROUTE_DATA } from './core/idle-preloading.strategy';
 import { shellBetaOn } from './core/layout/shell-beta.guard';
-import { HQ_PAGE_SEGMENT, HQ_STOCK_CAT_PARAM, HQ_STOCK_TAB_PARAM, hqPageHref, hqPageOfFragment, hqStockLink } from './hq/hq-routes';
+import { HQ_LEGACY_SEGMENT, HQ_PAGE_SEGMENT, hqSpotsInStorage, HQ_STOCK_CAT_PARAM, HQ_STOCK_TAB_PARAM, hqPageHref, hqPageOfFragment, hqStockLink } from './hq/hq-routes';
 import { CODEX_MORE_ANCHOR } from './codex/codex-more-anchor';
 
 // Guard policy (access-control design, 2026-08-05, supersedes #131): the app
@@ -394,18 +394,20 @@ export const routes: Routes = [
             loadComponent: () => import('./hq/hq-ops.component').then((m) => m.HqOpsComponent),
           },
           {
-            // Beta: Spots stands in the HQ frame (header + tab strip) like every other HQ page.
-            path: 'spots',
-            data: { layout: 'tool', page: 'spots' },
-            canMatch: [() => inject(BetaService).isEnabled('shell')()],
-            loadComponent: () => import('./hq/hq-page-frame.component').then((m) => m.HqPageFrameComponent),
-          },
-          {
+            // Beta: Spots left the tab strip; the saved places are a place group in Lager's place selection (iteration 3).
             path: 'spots',
             data: { layout: 'tool' },
+            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).parseUrl(hqSpotsInStorage()) : true)],
             loadComponent: () => import('./hq/spots/hq-spots.component').then((m) => m.HqSpotsComponent),
           },
-          // The HQ pages after Start as real routes (beta shell): /hq/lager, /hq/planen, /hq/jetzt, /hq/statistik.
+          // The German slugs of the first prototype (/hq/lager, /hq/planen, ...) lead to the English routes, query and fragment kept.
+          ...Object.entries(HQ_LEGACY_SEGMENT).map(([seg, page]) => ({
+            path: seg,
+            pathMatch: 'full' as const,
+            redirectTo: ({ queryParams, fragment }: { queryParams: Record<string, string>; fragment: string | null }) =>
+              inject(Router).createUrlTree([hqPageHref(page)], { queryParams, fragment: fragment ?? undefined }),
+          })),
+          // The HQ pages after Start as real routes (beta shell): /hq/storage, /hq/plan, /hq/now, /hq/stats.
           // Without the beta they lead to /hq (the classic overview has no such pages).
           ...(Object.entries(HQ_PAGE_SEGMENT) as [string, string][]).map(([page, seg]) => ({
             path: seg,

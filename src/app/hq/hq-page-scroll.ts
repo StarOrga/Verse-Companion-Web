@@ -15,7 +15,7 @@ export function hotkeyPage(e: KeyboardEvent, underDialog: boolean = dialogOpen()
   return HQ_PAGES[Number(e.key)] ?? null;
 }
 
-/** Hotkeys 1 to 4 anywhere in HQ (the tab strip wires them): Lager, Planen, Jetzt, Statistik. */
+/** Hotkeys 1 to 4 anywhere in HQ (the tab strip wires them): Lager, Planen, Statistik, Jetzt (Jetzt is the side element, last digit). */
 export function wireHqPageHotkeys(go: (page: HqPageId) => void, zone: NgZone): () => void {
   const onKey = (e: KeyboardEvent): void => {
     const page = hotkeyPage(e);

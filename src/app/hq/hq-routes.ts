@@ -7,8 +7,8 @@
  * `config`, `shared`, `loadout`, `kind`):
  *   `v`    — on /codex/ship/:className (shell beta off) and on /hq/hangar/:id: the personal variant (hangar config id) to show.
  *   `mine` — on /codex/:kind/:className (shell beta off): open the entity in "my copy" mode (flag, empty value).
- *   `einsatz` — on /hq/planen: open Planen on the route of this saved Einsatz.
- *   `list` — on /hq/planen: open the wish / Nachschub popup on that tab (`wish` | `nachschub`).
+ *   `einsatz` — on /hq/plan: open Planen on the route of this saved Einsatz.
+ *   `list` — on /hq/plan: open the wish / Nachschub popup on that tab (`wish` | `nachschub`).
  */
 
 export const HQ_ROOT = '/hq';
@@ -19,21 +19,35 @@ export const hqSpots = '/hq/spots';
 
 /**
  * The HQ pages of the beta shell (concept hq-redesign-prototype, 2026-11-29): Start is the one
- * cinematic page at `/hq`, every other page is a real route (`/hq/planen`) with one page header and
+ * cinematic page at `/hq`, every other page is a real route (`/hq/plan`) with one page header and
  * one tab strip. Order = tab order: what I have, what I need, what I do now, what I did.
  */
-export const HQ_PAGES = ['start', 'inventar', 'planen', 'jetzt', 'statistik'] as const;
+export const HQ_PAGES = ['start', 'inventar', 'planen', 'statistik', 'jetzt'] as const;
 export type HqPageId = (typeof HQ_PAGES)[number];
 
-/** The route segment of each page after Start (`inventar` is the Lager page, `/hq/lager`). */
+/** The route segment of each page after Start (English since iteration 3; `inventar` is the Lager page, `/hq/storage`). */
 export const HQ_PAGE_SEGMENT: Readonly<Record<Exclude<HqPageId, 'start'>, string>> = {
-  inventar: 'lager',
+  inventar: 'storage',
+  planen: 'plan',
+  jetzt: 'now',
+  statistik: 'stats',
+};
+
+/** The German slugs of iteration 2 (and where they lead): old links keep working, they redirect to the English route. */
+export const HQ_LEGACY_SEGMENT: Readonly<Record<string, Exclude<HqPageId, 'start'>>> = {
+  lager: 'inventar',
   planen: 'planen',
   jetzt: 'jetzt',
   statistik: 'statistik',
 };
 
-/** The page a route segment names (`lager` -> `inventar`); null for none / unknown. */
+/** Query param of Lager that shows the saved spots as a place group (`/hq/storage?spots=1`). */
+export const HQ_STOCK_SPOTS_PARAM = 'spots';
+
+/** Where the old `/hq/spots` page lives now: Lager's place selection. */
+export const hqSpotsInStorage = (): string => `${HQ_ROOT}/storage?bestand=inventar&${HQ_STOCK_SPOTS_PARAM}=1`;
+
+/** The page a route segment names (`storage` -> `inventar`); null for none / unknown. */
 export function hqPageOfSegment(seg: string | null | undefined): HqPageId | null {
   const hit = (Object.entries(HQ_PAGE_SEGMENT) as [HqPageId, string][]).find(([, s]) => s === seg);
   return hit ? hit[0] : null;
@@ -64,7 +78,7 @@ export const CART_PARAM = 'cart';
 /** `<a [routerLink]="[]" [queryParams]="cartLinkParams" queryParamsHandling="merge" preserveFragment>` - opens the cart on the current page. */
 export const cartLinkParams: Readonly<Record<string, string>> = { [CART_PARAM]: '1' };
 
-/** The cart on the HQ's Planen page (`/hq/planen?cart=1`) - for links that are not on the page the cart should open on. */
+/** The cart on the HQ's Planen page (`/hq/plan?cart=1`) - for links that are not on the page the cart should open on. */
 export function hqCartLink(): HqPageLink {
   return { commands: [hqPagePath('planen')], fragment: undefined, queryParams: { ...cartLinkParams } };
 }
@@ -76,7 +90,7 @@ export function hqListLink(tab: HqListTab): HqPageLink {
 
 /**
  * "In einen Nachschub": Planen opens the new-Nachschub flow with these wishlist positions picked
- * (`/hq/planen?pick=<key>~<qty>|...`). `key` is the wishlist position key (`kind:class[@for]`).
+ * (`/hq/plan?pick=<key>~<qty>|...`). `key` is the wishlist position key (`kind:class[@for]`).
  */
 export const HQ_PICK_PARAM = 'pick';
 
@@ -137,7 +151,7 @@ export function hqPage(page: HqPageId): HqPageLink {
   return { commands: [hqPagePath(page)], fragment: undefined };
 }
 
-/** The href of an HQ page (`/hq`, `/hq/planen`). */
+/** The href of an HQ page (`/hq`, `/hq/plan`). */
 export function hqPageHref(page: HqPageId): string {
   return hqPagePath(page);
 }

@@ -152,10 +152,10 @@ describe('search-context · HQ pages (exclusion)', () => {
   });
 
   it('reads the page from the route of a routed HQ page (beta, concept hq-redesign-prototype)', () => {
-    expect(searchContextOf('/hq/planen').key).toBe('hqPlan');
-    expect(searchContextOf('/hq/jetzt').key).toBe('hqNow');
-    expect(searchContextOf('/hq/statistik').key).toBe('hqStats');
-    expect(searchContextOf('/hq/lager?bestand=hangar').labelKey).toBe('fusionBar.ctx.hqStockHangar');
+    expect(searchContextOf('/hq/plan').key).toBe('hqPlan');
+    expect(searchContextOf('/hq/now').key).toBe('hqNow');
+    expect(searchContextOf('/hq/stats').key).toBe('hqStats');
+    expect(searchContextOf('/hq/storage?bestand=hangar').labelKey).toBe('fusionBar.ctx.hqStockHangar');
     expect(searchContextOf('/hq/spots').key).toBe('hq');
   });
 

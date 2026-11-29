@@ -7065,6 +7065,7 @@
           "other": "Other"
         },
         "placeAria": "Place",
+        "spotsGroup": "Saved spots",
         "allPlaces": "All places",
         "placeSearch": "Find a place …",
         "otherPlaces": "Other places",
@@ -7385,6 +7386,10 @@
     "title": "HQ",
     "eyebrow": "Personal area",
     "tabsAria": "HQ sections",
+    "nav": {
+      "nowLive": "Now: the game is sending live data",
+      "nowIdle": "Now: nothing running"
+    },
     "tabs": {
       "overview": "Overview",
       "locker": "Sets",

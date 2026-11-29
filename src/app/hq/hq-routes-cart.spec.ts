@@ -13,7 +13,7 @@ describe('hq-routes: cart and picks', () => {
       { key: 'item:klwe_rifle', qty: 2 },
       { key: 'material:alu@bp_gallant', qty: 20 },
     ]);
-    expect(link.commands).toEqual(['/hq/planen']);
+    expect(link.commands).toEqual(['/hq/plan']);
     expect(link.fragment).toBeUndefined();
     const v = link.queryParams![HQ_PICK_PARAM];
     expect(hqPicksOf(v)).toEqual([

@@ -108,7 +108,7 @@ function routeContext(urlNoHash: string, hqPage: HqPageId | null): SearchContext
     return ctx('verse', ['ship', 'upcoming'], false);
   }
   if (seg[0] === 'hq') {
-    // Beta: every page after Start is its own route (/hq/planen); the old landing reported its page in view.
+    // Beta: every page after Start is its own route (/hq/plan); the old landing reported its page in view.
     const routed = seg.length === 2 ? hqPageOfSegment(seg[1]) : null;
     if (routed) return hqContext(routed, null, params.get('bestand'));
     return hqContext(seg.length === 1 ? hqPage : null, seg[1] ?? null, params.get('bestand'));
