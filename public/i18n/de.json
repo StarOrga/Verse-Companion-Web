@@ -5772,6 +5772,7 @@
       "desktopCalm": "Keine Desktop-Daten in den letzten 7 Tagen."
     },
     "link": {
+      "claudeBilling": "Guthaben bei Claude ↗",
       "billing": "Abrechnung ↗",
       "errorTracking": "Fehler in PostHog ↗",
       "serviceHealth": "Dienste in PostHog ↗",
