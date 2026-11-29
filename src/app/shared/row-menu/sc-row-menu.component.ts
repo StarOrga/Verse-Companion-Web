@@ -56,7 +56,7 @@ const PANEL_POSITIONS: ConnectedPosition[] = [
       </svg>
     </button>
     <ng-template #panel>
-      <ul class="rm-panel" role="menu" [attr.aria-label]="label()" (keydown)="onKeydown($event)">
+      <ul class="rm-panel" role="menu" tabindex="-1" [attr.aria-label]="label()" (keydown)="onKeydown($event)">
         @for (it of items(); track it.id) {
           <li role="none">
             <button type="button" role="menuitem" class="rm-item"
