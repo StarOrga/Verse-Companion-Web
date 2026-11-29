@@ -1,7 +1,91 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.303.0",
+  "current": "0.304.0",
   "releases": [
+    {
+      "version": "0.304.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback „Am Ort“ (beta area feedback): report at the clicked spot with a bubble, draft pins stored in the account, the „Alle Themen“ overview, a status path for authors, and for admins routine-drafted questions with one-click send plus batch acceptance with before/after images."
+            },
+            {
+              "title": "",
+              "text": "Feedback topics carry route, view, device, app version and spot as own fields; collaborators' topics skip the manual release."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.303.4",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex landing: \"new in this patch\" lists only the active tab's category, so ships no longer appear under Tools (#446)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.303.3",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.87.1: update-check failures reach telemetry by cause (unknown build, server, other, not installed) with the HTTP status; offline failures are no longer reported (#418)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.303.2",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader: cargo-grid gaps of the extract roll up into one log line; only ship-interior data gaps (noDims, noPos) stay a warning (#417)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.303.1",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Admin telemetry: the AI cost card links the Claude billing page for the current credit balance (#421)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.303.0",
       "date": "2026-11-29",

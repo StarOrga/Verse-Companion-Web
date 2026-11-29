@@ -25,9 +25,14 @@ export type EventArea = (typeof EVENT_AREAS)[number];
 export const EVENT_VERBS = [
   'view', 'open', 'close', 'create', 'add', 'remove', 'update', 'change', 'submit', 'send', 'start', 'finish', 'fail',
   'share', 'search', 'select', 'toggle', 'import', 'export', 'earn', 'request', 'sign_in', 'sign_out', 'show', 'accept', 'deselect',
-  'assign', 'release',
+  'assign', 'release', 'restore', 'answer', 'reopen',
 ] as const;
 export type EventVerb = (typeof EVENT_VERBS)[number];
+
+/** Where a feedback was filed from: the old panel or the "Feedback am Ort" dock. */
+export type FeedbackSurface = 'panel' | 'dock';
+/** The state a feedback pin shows when opened. */
+export type FeedbackPinState = 'draft' | 'received' | 'in_progress' | 'waiting' | 'review' | 'live' | 'declined';
 
 /** Phantom type: the property object an event carries (`undefined` = no properties). */
 export interface EventDef<P> {
@@ -43,7 +48,7 @@ function ev<P = undefined>(area: EventArea, desc: string): EventDef<P> {
 }
 
 /** Top-level nav items with a β switch (`BetaService`). */
-export type BetaArea = 'verse' | 'codex' | 'shell';
+export type BetaArea = 'verse' | 'codex' | 'shell' | 'feedback';
 
 export const EVENTS = {
   // --- app ---------------------------------------------------------------
@@ -156,7 +161,13 @@ export const EVENTS = {
 
   // --- feedback ----------------------------------------------------------
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
-  'feedback:item_submit': ev<{ kind: string; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
+  'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
+  'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
+  'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
+  'feedback:overview_open': ev<{ scope: 'page' | 'all' }>('feedback', 'Die Übersicht „Alle Themen“ wurde geöffnet (Diese Seite oder Überall).'),
+  'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
+  'feedback:review_accept': ev('feedback', 'Eine Abnahme wurde bestätigt („Passt“).'),
+  'feedback:review_reopen': ev('feedback', 'Eine Abnahme wurde zur Nachbesserung zurückgegeben.'),
   'feedback:reply_view': ev('feedback', 'Eine Antwort auf das eigene Feedback wurde gelesen.'),
   'feedback:dictation_start': ev<{ via: 'button' | 'hotkey' }>('feedback', 'Im Feedback-Eingabefeld wurde das Diktieren per Mikrofon gestartet (Knopf oder Tastenkürzel; nie der Text).'),
 

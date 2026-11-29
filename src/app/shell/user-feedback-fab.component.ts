@@ -22,6 +22,7 @@ import { draftScopes } from '../feedback/feedback-draft.types';
 import { UserFeedbackPanelComponent } from '../feedback/user-feedback-panel.component';
 import { unreadBadgeText } from '../feedback/user-feedback.types';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
 
 /**
  * Feedback launcher for everyone who is NOT an admin (feedback 5920cf8c).
@@ -309,6 +310,8 @@ export class UserFeedbackFabComponent {
   private readonly panelNav = inject(PanelNavigationService);
   private readonly spots = inject(FeedbackSpotService);
   private readonly fabRoot = viewChild<ElementRef<HTMLElement>>('fabRoot');
+  /** B2: a collaborator with "Feedback am Ort" on gets the dock instead of this launcher. */
+  private readonly dockGate = inject(FeedbackDockGate);
 
   /**
    * Signed in, role resolved, not an admin, and the launcher not switched off
@@ -325,6 +328,7 @@ export class UserFeedbackFabComponent {
       !!this.auth.user() &&
       this.roles.loaded() &&
       !this.roles.isAdmin() &&
+      !this.dockGate.active() &&
       this.fabPrefs.show(),
   );
 

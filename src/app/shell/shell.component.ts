@@ -56,6 +56,7 @@ import { QuickSearchComponent } from './quick-search.component';
 import { skipToMain } from './skip-link';
 import { FeedbackFabComponent } from './feedback-fab.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
+import { FeedbackDockComponent } from '../feedback/am-ort/feedback-dock.component';
 import { StarToastComponent } from '../shared/star-toast/star-toast.component';
 import { UndoToastComponent } from '../shared/undo-toast/undo-toast.component';
 import { VerseStatusChipComponent } from '../news/verse-status-chip.component';
@@ -82,7 +83,7 @@ import { avatarUrlOf } from './avatar-url';
 @Component({
   selector: 'sc-shell',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, FooterComponent, QuickSearchComponent, VerseStatusChipComponent, FeedbackFabComponent, UserFeedbackFabComponent, StarToastComponent, UndoToastComponent, AccountNoticeComponent, CodexSearchBarComponent, FeedbackSpotsComponent, FeedbackCaptureComponent, BetaFabComponent, ViewToggleFabComponent, FabDialComponent, NgTemplateOutlet, FusionBarComponent, ShellSceneComponent, MainHeaderComponent, ScTooltipDirective, KartographCrestComponent, AppsMenuComponent, MerklisteComponent, ScActionDirective, WishCartDialogComponent, SlowNavigationComponent, ScPopupMotionDirective, ScPopupComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, FooterComponent, QuickSearchComponent, VerseStatusChipComponent, FeedbackFabComponent, UserFeedbackFabComponent, FeedbackDockComponent, StarToastComponent, UndoToastComponent, AccountNoticeComponent, CodexSearchBarComponent, FeedbackSpotsComponent, FeedbackCaptureComponent, BetaFabComponent, ViewToggleFabComponent, FabDialComponent, NgTemplateOutlet, FusionBarComponent, ShellSceneComponent, MainHeaderComponent, ScTooltipDirective, KartographCrestComponent, AppsMenuComponent, MerklisteComponent, ScActionDirective, WishCartDialogComponent, SlowNavigationComponent, ScPopupMotionDirective, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.verse-overlay]': 'verseOverlay()',
@@ -540,6 +541,8 @@ import { avatarUrlOf } from './avatar-url';
 
     <sc-feedback-fab />
     <sc-user-feedback-fab />
+    <!-- "Feedback am Ort" (beta area 'feedback', admins + collaborators): replaces both launchers above for that person. -->
+    <sc-feedback-dock />
     <sc-star-toast />
     <sc-undo-toast />
     <!-- Admin Alt+click capture: points the feedback draft at the clicked element (#243). -->
