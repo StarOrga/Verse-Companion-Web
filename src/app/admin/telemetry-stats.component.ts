@@ -20,6 +20,7 @@ import {
   deltaText,
   mergeRefresh,
   posthogRoot,
+  seenAge,
   serviceItems,
   sparkPoints,
   topicsByTitle,
@@ -29,6 +30,7 @@ import {
   type OverviewCard,
   type OverviewItem,
   type OverviewLevel,
+  type SeenAge,
 } from './telemetry-overview';
 
 /** How far back a finding's topic is looked for — older ones are history, a recurrence deserves a new topic. */
@@ -148,6 +150,11 @@ type StatusKind = 'attention' | 'blind' | 'calm';
                       }
                     </span>
                     @if (it.value) { <span class="muted val">{{ it.value }}</span> }
+                    @if (ageOf(it); as a) {
+                      <span class="muted val seen" tabindex="0" data-seen
+                            [scTooltip]="(it.lastSeen ? 'telemetry.seen.tipBoth' : 'telemetry.seen.tipFirst') | translate: { first: (it.firstSeen | scDate: 'datetime'), last: (it.lastSeen | scDate: 'datetime') }"
+                            scTooltipTier="info">· {{ 'telemetry.seen.' + a.unit | translate: { n: a.n } }}</span>
+                    }
                     @if (it.feedback; as fb) {
                       @if (topicFor(fb); as t) {
                         <a scAction tier="tertiary" class="to-fb done" [attr.href]="topicHref(t)"
@@ -246,6 +253,7 @@ type StatusKind = 'attention' | 'blind' | 'calm';
     .item-link:hover { color: var(--sc-accent); }
     .muted { color: var(--sc-fg-2); }
     .val { white-space: nowrap; }
+    .seen { margin-inline-start: calc(-1 * var(--sc-space-1)); cursor: default; }
     .badge { font-size: max(0.72rem, var(--sc-fs-floor)); padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--sc-fg-2) 20%, transparent); color: var(--sc-fg-2); white-space: nowrap; }
     .calm { margin: 0; font-size: 0.85rem; color: var(--sc-fg-2); }
     .cta { display: flex; gap: var(--sc-space-2); flex-wrap: wrap; align-items: center; margin-top: auto; }
@@ -362,6 +370,11 @@ export class TelemetryStatsComponent {
   /** The card's list: the services card names every service with its state, the others their top findings. */
   itemsOf(c: OverviewCard): OverviewItem[] {
     return serviceItems(c, (level: OverviewLevel) => this.translate.instant(`telemetry.level.${level}`));
+  }
+
+  /** "seit 2 Tg." next to a finding's count — measured against the answer's `generatedAt`. */
+  ageOf(it: OverviewItem): SeenAge | null {
+    return seenAge(it.firstSeen, this.overview()?.generatedAt ?? Date.now());
   }
 
   spark(c: OverviewCard): string { return sparkPoints(c.spark ?? []); }

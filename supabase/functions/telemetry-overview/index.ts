@@ -17,7 +17,7 @@ import { diagR2, presignDiagLog } from '../_shared/diag-log.ts';
 import { billing, hogql, personalKey, projectId } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
 import { fromDbHealth, parseBilling, quotaStatus, type QuotaRow } from '../_shared/posthog-guard.ts';
-import { aiCard, attentionCount, desktopCard, queryReachable, diagKeyOf, errorsCard, projectUrl, quotaCard, servicesCard, sortCards, usageCard, type Card, type DiagItem, type Mover, type NewIssue } from './_cards.ts';
+import { aiCard, attentionCount, desktopCard, queryReachable, diagKeyOf, errorsCard, hogIso, projectUrl, quotaCard, servicesCard, sortCards, usageCard, type Card, type DiagItem, type Mover, type NewIssue } from './_cards.ts';
 
 const FN = 'telemetry-overview';
 const CACHE_MS = 5 * 60_000;
@@ -44,7 +44,7 @@ async function build(db: Db, userId: string): Promise<unknown> {
   const [bill, errs, daily, movers, desk, diagRows] = hasKey
     ? await Promise.all([
         billing(),
-        hogql(`select toString(properties.$exception_issue_id) i, any(toString(properties.$exception_types)) t, count() c, any(toString(properties.source)) s, any(toString(properties.$lib)) l, min(timestamp) f
+        hogql(`select toString(properties.$exception_issue_id) i, any(toString(properties.$exception_types)) t, count() c, any(toString(properties.source)) s, any(toString(properties.$lib)) l, min(timestamp) f, max(timestamp) z
           from events where event = '$exception' and properties.$exception_issue_id is not null and timestamp >= now() - interval 30 day
           group by i having f > toDateTime('${since}') order by c desc limit 50`, 'overview-errors'),
         hogql(`select toString(toDate(timestamp)) d, count(distinct person_id) from events where event = '$pageview' and timestamp >= now() - interval 7 day group by d order by d`, 'overview-usage'),
@@ -71,6 +71,8 @@ async function build(db: Db, userId: string): Promise<unknown> {
   const issues: NewIssue[] = (errs ?? []).map((r) => ({
     id: String(r[0]), name: String(r[1] || 'Fehler'), count: Number(r[2]),
     source: r[3] === 'server' ? 'server' : r[3] === 'desktop' ? 'desktop' : 'web',
+    // f = earliest event of the issue the 30-day window sees (its first appearance), z = the latest
+    firstSeen: hogIso(r[5]), lastSeen: hogIso(r[6]),
   }));
   const waiting = await db.from('admin_feedback').select('id', { count: 'exact', head: true }).neq('origin', 'human').in('status', ['open', 'needs_input']);
 
