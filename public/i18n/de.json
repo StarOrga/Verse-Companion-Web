@@ -9960,7 +9960,8 @@
       "install": "Installieren",
       "later": "Später"
     },
-    "menu": "App installieren",
+    "menu": "Verse Companion als Web-App installieren",
+    "menuDesc": "Installiert diese Website über deinen Browser als App: eigenes Fenster, schneller Start.",
     "ios": {
       "title": "Zum Home-Bildschirm",
       "step1Iphone": "Tippe unten in Safari auf „Teilen“.",

@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Codex stat units, phone rows, dismantle yield and locale gaps
 - Edge functions: api, process-p4k and ingest-catalog fixes
 
+## [0.302.8] - 2026-11-29
+
+### Changed
+- The Apps menu names the PWA entry "Verse Companion als Web-App installieren" with a globe icon, so it no longer reads like a desktop app.
+
 ## [0.302.7] - 2026-11-29
 
 ### Changed
