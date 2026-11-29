@@ -1,0 +1,155 @@
+import { FEEDBACK_CONTEXT_LIMITS, FeedbackRect, FeedbackSpot } from '../feedback-context';
+
+/**
+ * Where pins and the bubble go (A1, A7, A9). Pure DOM reads, no Angular, so the
+ * fallbacks are unit-testable on a hand-built document.
+ */
+
+/** Elements of the feedback surface itself: never a spot, never a click target in aim mode. */
+export const DOCK_UI = 'sc-feedback-dock, sc-feedback-fab, sc-user-feedback-fab, [data-sc-capture-hide]';
+
+const MAX_DEPTH = 14;
+
+function cssEscape(value: string): string {
+  return typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+    ? CSS.escape(value)
+    : value.replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`);
+}
+
+/** Ids Angular or a library minted at runtime: they differ on the next load. */
+function stableId(id: string): boolean {
+  return !!id && !/^(?:ng-|cdk-|mat-|sc-tt-|\d)/.test(id) && !/[0-9a-f]{8,}/i.test(id);
+}
+
+function nthOfType(el: Element): number {
+  let n = 1;
+  for (let sib = el.previousElementSibling; sib; sib = sib.previousElementSibling) {
+    if (sib.tagName === el.tagName) n++;
+  }
+  return n;
+}
+
+/**
+ * A selector that finds `el` again on the next visit, on this or another device.
+ *
+ * Prefers what the page states about itself (`data-feedback-name`, a stable id),
+ * then a short `tag:nth-of-type` path anchored at the nearest such ancestor.
+ * When the layout changes enough that it no longer matches, the pin falls back
+ * to the page top (A9) — that is the designed failure, not a bug.
+ */
+export function selectorFor(el: Element): string {
+  const doc = el.ownerDocument;
+  const parts: string[] = [];
+  let node: Element | null = el;
+  for (let depth = 0; node && node !== doc.documentElement && depth < MAX_DEPTH; depth++) {
+    const name = node.getAttribute('data-feedback-name');
+    if (name) {
+      parts.unshift(`[data-feedback-name="${name.replace(/"/g, '\\"')}"]`);
+      break;
+    }
+    const id = node.id;
+    if (id && stableId(id) && doc.querySelectorAll(`#${cssEscape(id)}`).length === 1) {
+      parts.unshift(`#${cssEscape(id)}`);
+      break;
+    }
+    const tag = node.tagName.toLowerCase();
+    if (tag === 'body' || tag === 'main') {
+      parts.unshift(tag);
+      break;
+    }
+    parts.unshift(`${tag}:nth-of-type(${nthOfType(node)})`);
+    node = node.parentElement;
+  }
+  const selector = parts.join(' > ');
+  return selector.length > FEEDBACK_CONTEXT_LIMITS.selector
+    ? parts.slice(-6).join(' > ').slice(0, FEEDBACK_CONTEXT_LIMITS.selector)
+    : selector;
+}
+
+export function rectOf(el: Element): FeedbackRect {
+  const r = el.getBoundingClientRect();
+  return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+}
+
+/** The spot record written with a draft or a topic (contracts §3, `FeedbackSpot`). */
+export function spotOf(el: Element, label: string, win: Window): FeedbackSpot {
+  return {
+    selector: selectorFor(el),
+    label,
+    rect: rectOf(el),
+    viewport: { w: win.innerWidth, h: win.innerHeight },
+  };
+}
+
+/** Find a spot's element again; null when it is gone, hidden or the selector is unreadable. */
+export function locateSpot(spot: FeedbackSpot | null | undefined, doc: Document): Element | null {
+  if (!spot?.selector) return null;
+  let el: Element | null;
+  try {
+    el = doc.querySelector(spot.selector);
+  } catch {
+    return null;
+  }
+  if (!el || el.closest(DOCK_UI)) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return null;
+  return el;
+}
+
+export type PinPlacement =
+  | { kind: 'anchored'; el: Element }
+  /** A9: the spot is not on the page any more (or never had one) — the pin moves to the page top. */
+  | { kind: 'top'; reason: 'gone' | 'none' };
+
+export function placePin(spot: FeedbackSpot | null | undefined, doc: Document): PinPlacement {
+  if (!spot) return { kind: 'top', reason: 'none' };
+  const el = locateSpot(spot, doc);
+  return el ? { kind: 'anchored', el } : { kind: 'top', reason: 'gone' };
+}
+
+/** Viewport coordinates of an anchored pin: the element's top-right corner, kept on screen. */
+export function pinPoint(rect: FeedbackRect, vp: { w: number; h: number }, size = 28): { x: number; y: number; visible: boolean } {
+  const x = Math.min(Math.max(rect.x + rect.w - size / 2, 4), vp.w - size - 4);
+  const y = Math.min(Math.max(rect.y - size / 2, 4), vp.h - size - 4);
+  const visible = rect.y + rect.h > 0 && rect.y < vp.h && rect.x + rect.w > 0 && rect.x < vp.w;
+  return { x: Math.round(x), y: Math.round(y), visible };
+}
+
+export interface BubblePlacement {
+  top: number;
+  left: number;
+  /** Which side of the anchor the bubble opened on; the tail points the other way. */
+  side: 'below' | 'above';
+  /** Tail position from the bubble's left edge. */
+  tailX: number;
+  /** Height cap so the bubble is never clipped by the viewport. */
+  maxHeight: number;
+}
+
+/**
+ * Put the bubble next to its anchor (A1): below it by default, above when the
+ * space below is smaller, horizontally centred on the anchor and clamped into
+ * the viewport. The height is capped to the chosen side's room, so the bubble
+ * scrolls inside instead of being cut off at the edge.
+ */
+export function placeBubble(
+  anchor: FeedbackRect,
+  size: { w: number; h: number },
+  vp: { w: number; h: number },
+  margin = 8,
+  gap = 14,
+): BubblePlacement {
+  const w = Math.min(size.w, vp.w - 2 * margin);
+  const below = vp.h - (anchor.y + anchor.h) - gap - margin;
+  const above = anchor.y - gap - margin;
+  const side: 'below' | 'above' = size.h <= below || below >= above ? 'below' : 'above';
+  const room = Math.max(side === 'below' ? below : above, 120);
+  const h = Math.min(size.h, room);
+  const top = side === 'below'
+    ? Math.min(anchor.y + anchor.h + gap, vp.h - margin - h)
+    : Math.max(anchor.y - gap - h, margin);
+  const centre = anchor.x + anchor.w / 2;
+  const left = Math.min(Math.max(centre - w / 2, margin), vp.w - margin - w);
+  const tailX = Math.min(Math.max(centre - left, 16), w - 16);
+  return { top: Math.round(Math.max(top, margin)), left: Math.round(left), side, tailX: Math.round(tailX), maxHeight: Math.round(room) };
+}

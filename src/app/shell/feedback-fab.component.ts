@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from '../auth/role.service';
+import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { PanelNavigationService } from '../feedback/panel-navigation.service';
@@ -370,7 +371,9 @@ export class FeedbackFabComponent {
    * this button, so leaving it mounted-but-buttonless would keep an invisible
    * overlay in the page for nothing.
    */
-  readonly visible = computed(() => this.roles.isAdmin() && this.fabPrefs.show());
+  /** B2: an admin with "Feedback am Ort" on gets the dock instead of this launcher and board. */
+  private readonly dockGate = inject(FeedbackDockGate);
+  readonly visible = computed(() => this.roles.isAdmin() && !this.dockGate.active() && this.fabPrefs.show());
 
   constructor() {
     // While the panel is open the page shows its reference spots (#243).
