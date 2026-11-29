@@ -769,7 +769,8 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
               [craftQualities]="craftQualities()"
               (craftRequested)="openCraft($event)"
                 (swapWarm)="prepareSwapPicker($event)"
-                [trailingCards]="inlineAnalysisCards()" />
+                [trailingCards]="inlineAnalysisCards()"
+                [fuelQuantum]="shipFuelQuantum()" />
             </section>
           }
 
@@ -2077,6 +2078,8 @@ export class CodexDetailComponent implements OnInit {
     }
     return on.asReadonly();
   })();
+  /** Quantum fuel tank of the ship on show (SCU), for the quantum fold chip's range (#1313). */
+  readonly shipFuelQuantum = computed(() => (this.kind() === 'ship' ? ((this.detail()?.payload as ShipPayload | undefined)?.fuel?.quantum ?? null) : null));
   /** The cards handed to the loadout column on phones, or null (they stay in the Analyse column). */
   readonly inlineAnalysisCards = computed<Readonly<Record<string, TemplateRef<unknown>>> | null>(() => {
     if (!this.phoneCols() || this.kind() !== 'ship') return null;

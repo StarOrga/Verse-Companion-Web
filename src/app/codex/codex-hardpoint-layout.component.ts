@@ -52,6 +52,7 @@ import { AreaSymbolComponent } from '../shared/area-symbol/area-symbol.component
 import { FeedbackSpotDirective } from '../feedback/feedback-spot.directive';
 import { CodexSwapCandidatesService, swapPreloadQueries } from './codex-swap-candidates.service';
 import { ANALYSIS_ANCHOR_BLOCKS } from './analysis-scroll-sync';
+import { ScRowMenuComponent, ScRowMenuItem } from '../shared/row-menu/sc-row-menu.component';
 
 /**
  * A sub-slot the installed mount itself exposes: the gun port inside a VariPuck
@@ -318,7 +319,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
 @Component({
   selector: 'sc-codex-hardpoint-layout',
   standalone: true,
-  imports: [ItemPathComponent, FeedbackSpotDirective, TranslatePipe, NgTemplateOutlet, ScTooltipDirective, ScActionDirective, AreaSymbolComponent],
+  imports: [ItemPathComponent, FeedbackSpotDirective, TranslatePipe, NgTemplateOutlet, ScTooltipDirective, ScActionDirective, AreaSymbolComponent, ScRowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.calm]': 'calm()' },
   template: `
@@ -676,7 +677,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                       @if (row.slot.kind) {
                         <sc-item-path [kind]="row.slot.kind" [className]="row.slot.className" [name]="row.slot.name" />
                       }
-                      @if (craftable().has(row.slot.className)) {
+                      @if (calm() && craftable().has(row.slot.className)) {
                         <button type="button" class="slot-craft" [class.set]="rowQuality(row) !== null"
                                 (click)="craftRow(row)"
                                 [attr.aria-label]="'codex.craft.open' | translate"
@@ -693,9 +694,17 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                         </button>
                       }
                     </span>
-                    <button type="button" class="slot-swap" (click)="inspectRow(row)"
-                            [attr.aria-label]="'codex.inspect.openStats' | translate"
-                            [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                    @if (calm()) {
+                      <button type="button" class="slot-swap" (click)="inspectRow(row)"
+                              [attr.aria-label]="'codex.inspect.openStats' | translate"
+                              [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                    } @else {
+                      <!-- #1311: stats and crafting share one overflow menu;
+                           swap stays the one always-visible action. -->
+                      <sc-row-menu class="slot-menu" [items]="rowMenu(row.slot.className, rowQuality(row))"
+                                   [label]="'codex.row.actions' | translate"
+                                   (picked)="onRowMenu($event, row, null)" />
+                    }
                     @if (sec.configurable) {
                       <button type="button" class="slot-swap-action" (click)="openSlot(row, true)" (pointerdown)="warmSlot(row, true)" (focus)="warmSlot(row, true)"
                               [attr.aria-label]="'codex.swap.open' | translate"
@@ -795,7 +804,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                               @if (kid.kind) {
                                 <sc-item-path [kind]="kid.kind" [className]="kid.className" [name]="kid.name" />
                               }
-                              @if (kid.className && craftable().has(kid.className)) {
+                              @if (calm() && kid.className && craftable().has(kid.className)) {
                                 <button type="button" class="slot-craft" [class.set]="kidQuality(row, kid) !== null"
                                         (click)="craftKid(row, kid)"
                                         [attr.aria-label]="'codex.craft.open' | translate"
@@ -813,9 +822,23 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                                 </button>
                               }
                             </span>
-                            <button type="button" class="slot-swap kid-swap" (click)="inspectChild(row, kid)"
-                                    [attr.aria-label]="'codex.inspect.openStats' | translate"
-                                    [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                            @if (calm()) {
+                              <button type="button" class="slot-swap kid-swap" (click)="inspectChild(row, kid)"
+                                      [attr.aria-label]="'codex.inspect.openStats' | translate"
+                                      [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                            } @else {
+                              <sc-row-menu class="slot-menu" [items]="rowMenu(kid.className, kidQuality(row, kid))"
+                                           [label]="'codex.row.actions' | translate"
+                                           (picked)="onRowMenu($event, row, kid)" />
+                            }
+                            <!-- #1311: the gun in a mount swaps on its own, with
+                                 the picker filtered to what fits the mount. -->
+                            @if (sec.configurable) {
+                              <button type="button" class="slot-swap-action kid-swap-action"
+                                      (click)="openChild(row, kid, true)" (pointerdown)="warmChild(row, kid)" (focus)="warmChild(row, kid)"
+                                      [attr.aria-label]="'codex.swap.open' | translate"
+                                      [scTooltip]="'codex.swap.open' | translate" scTooltipTier="label">⇄</button>
+                            }
                           } @else if (kid.rawTypes.length > 0 && sec.configurable) {
                             <!-- An unfitted sub-slot we know the accepted engine
                                  type(s) for is still a real choice (Falle 3). -->
@@ -1019,6 +1042,11 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     .slot-swap, .slot-swap-action { flex: 0 0 auto; padding: 0 9px; border-radius: 6px; background: var(--sc-bg-0);
       border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-size: 0.9rem; cursor: pointer; }
     .slot-swap:hover, .slot-swap-action:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
+    /* #1311: the overflow trigger stands where the ⓘ stood, swap beside it. */
+    .slot-menu { flex: 0 0 auto; align-self: center; }
+    @media (pointer: coarse) {
+      :host(:not(.calm)) .slot-swap-action { min-width: max(44px, var(--sc-tap-min)); min-height: max(44px, var(--sc-tap-min)); }
+    }
 
     /* The row's ONE headline figure (MASTER §6) — number, unit, absolute
        delta chip. It used to sit OUTSIDE the card between the identity block
@@ -1342,6 +1370,8 @@ export class CodexHardpointLayoutComponent {
    * blocks are all absent goes to the end. Null (the default, desktop and
    * the Holotable) renders nothing extra.
    */
+  /** The ship's quantum fuel tank (SCU): the quantum fold chip computes its range from it (#1313). */
+  readonly fuelQuantum = input<number | null>(null);
   readonly trailingCards = input<Readonly<Record<string, TemplateRef<unknown>>> | null>(null);
   /**
    * Sections the active mission folds away by default (in addition to
@@ -1504,7 +1534,7 @@ export class CodexHardpointLayoutComponent {
 
   /** Folded-preview chips + aggregate + census for this block's `<summary>`. */
   preview(sec: RenderSection): FoldPreview {
-    return buildFoldPreview(sec.section, this.occupantsBySection().get(sec.section) ?? []);
+    return buildFoldPreview(sec.section, this.occupantsBySection().get(sec.section) ?? [], this.fuelQuantum());
   }
 
   /** The active/passive split only means something for shields (or any block
@@ -1608,6 +1638,33 @@ export class CodexHardpointLayoutComponent {
   /** #345: a sub-slot's own reset icon — emits only that sub-slot's draft paths. */
   revertChild(kid: LayoutChild): void {
     if (kid.draftPaths?.length) this.reverted.emit(kid.draftPaths);
+  }
+
+  /** #1311: the overflow menu of a card — its stat sheet, and crafting where the item has a recipe. */
+  rowMenu(className: string | null, quality: number | null): ScRowMenuItem[] {
+    const items: ScRowMenuItem[] = [{ id: 'stats', label: this.translate.instant('codex.inspect.openStats') }];
+    if (className && this.craftable().has(className)) {
+      const q = quality ?? this.translate.instant('codex.craft.chipStock');
+      items.push({ id: 'craft', label: `${this.translate.instant('codex.craft.open')} · ${this.translate.instant('codex.craft.chipLabel')} ${q}` });
+    }
+    return items;
+  }
+
+  onRowMenu(id: string, row: GroupedSlot<LayoutSlot>, kid: LayoutChild | null): void {
+    if (id === 'stats') {
+      if (kid) this.inspectChild(row, kid);
+      else this.inspectRow(row);
+    } else if (id === 'craft') {
+      if (kid) this.craftKid(row, kid);
+      else this.craftRow(row);
+    }
+  }
+
+  /** Press / focus on a sub-slot's swap button: start its picker list now (see warmSlot). */
+  warmChild(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): void {
+    if (!kid.className && kid.rawTypes.length === 0) return;
+    this.swapSource.prefetch({ installed: kid.className, types: kid.rawTypes, size: kid.size });
+    this.swapWarm.emit({ slot: row.slot, count: row.count * kid.count, child: kid, rawPorts: this.childRawPorts(row, kid) });
   }
 
   /** The ⓘ side button: always the full stat sheet for the mount itself. */
