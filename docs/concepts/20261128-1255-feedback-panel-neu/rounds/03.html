@@ -1,4 +1,5 @@
-<section data-iteration="3" data-iteration-template="free" data-tab-label="Runde 3 · Gesamtbild">
+<section data-iteration="3" data-iteration-template="free" data-tab-label="Runde 3 · Gesamtbild" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"attachments":[],"text":"bitte als nächsten schritt erstmal visuell einen vorhsclag machen ! design!"},"fidelity":"live"}</script>
 <style>.mock-r3t{width:100%;border-collapse:collapse;margin:4px 0 16px;font-size:14px}.mock-r3t th{text-align:left;vertical-align:top;white-space:nowrap;padding:6px 14px 6px 0;color:var(--text-2,#9fb3c0);font-weight:600}.mock-r3t td{padding:6px 0;border-top:1px solid rgba(127,160,180,.18)}.mock-r3t tr:first-child td{border-top:0}#r3-spec h4,#r3-plan h4{margin:18px 0 4px;font-size:15px}</style>
 <header class="iteration-intro">
   <h2>{{iteration.tab}} 3 · Gesamtbild und Bauplan</h2>
@@ -16,18 +17,18 @@
 </section>
 
 <section id="r3-open" data-analysis="lite" data-nav-label="Zwei offene Fragen">
-  <section id="r3-order" data-nav-label="Reihenfolge" data-decision="r3-order" data-decision-mode="single" data-label="Reihenfolge" data-rec="ab-c" data-rec-why="A und B berühren verschiedene Dateien und laufen parallel; die Desktop-App braucht den fertigen Baustein aus A, deshalb kommt sie danach." data-applies-to="Umsetzung">
+  <section id="r3-order" data-nav-label="Reihenfolge" data-decision="r3-order" data-decision-mode="single" data-label="Reihenfolge" data-rec="ab-c" data-rec-why="A und B berühren verschiedene Dateien und laufen parallel; die Desktop-App braucht den fertigen Baustein aus A, deshalb kommt sie danach." data-applies-to="Umsetzung"><input type="hidden" name="dm-r3-order-hes" value="{&quot;ms&quot;:10636,&quot;revisits&quot;:0,&quot;median&quot;:18168}">
     <p data-applies>Gilt für: Umsetzung</p>
     <p data-situation>Ein Umbau in einem Zug wäre ein sehr großer PR über zwei Repos, den du nur schwer abnehmen kannst.</p>
     <h3 data-question>In welcher Reihenfolge wird gebaut?</h3>
     <p data-stakes>Wann du das neue Panel siehst und wie groß jede Abnahme ist.</p>
     <div data-options>
-      <label data-opt="ab-c" data-recommended><input type="radio" name="dm-r3-order" value="ab-c" checked><span data-opt-label>A und B parallel, danach C</span><span data-opt-consequence>Zwei PRs im Web, dann einer in der Desktop-App.</span></label><label data-opt="abc"><input type="radio" name="dm-r3-order" value="abc"><span data-opt-label>A, dann B, dann C nacheinander</span><span data-opt-consequence>Kleinste Abnahmen, späteres Ende.</span></label><label data-opt="all"><input type="radio" name="dm-r3-order" value="all"><span data-opt-label>Alles in einem Zug</span><span data-opt-consequence>Ein großer Stand am Ende, schwer abzunehmen.</span></label>
+      <label data-opt="ab-c" data-recommended><input type="radio" name="dm-r3-order" value="ab-c"><span data-opt-label>A und B parallel, danach C</span><span data-opt-consequence>Zwei PRs im Web, dann einer in der Desktop-App.</span></label><label data-opt="abc"><input type="radio" name="dm-r3-order" value="abc"><span data-opt-label>A, dann B, dann C nacheinander</span><span data-opt-consequence>Kleinste Abnahmen, späteres Ende.</span></label><label data-opt="all"><input type="radio" name="dm-r3-order" value="all" checked><span data-opt-label>Alles in einem Zug</span><span data-opt-consequence>Ein großer Stand am Ende, schwer abzunehmen.</span></label>
     </div>
     <textarea data-comment="r3-order-note" placeholder="Notiz (optional)"></textarea>
   </section>
 
-  <section id="r3-board" data-nav-label="Altes Board" data-decision="r3-board" data-decision-mode="single" data-label="Altes Board" data-rec="page" data-rec-why="Dashboard und Lebenszyklus brauchst du selten und nicht beim Melden; als eigene Admin-Seite bleiben sie erreichbar, ohne das Dock zu füllen." data-applies-to="Dashboard, Lebenszyklus, Herzschlag des heutigen Admin-Boards">
+  <section id="r3-board" data-nav-label="Altes Board" data-decision="r3-board" data-decision-mode="single" data-label="Altes Board" data-rec="page" data-rec-why="Dashboard und Lebenszyklus brauchst du selten und nicht beim Melden; als eigene Admin-Seite bleiben sie erreichbar, ohne das Dock zu füllen." data-applies-to="Dashboard, Lebenszyklus, Herzschlag des heutigen Admin-Boards"><input type="hidden" name="dm-r3-board-hes" value="{&quot;ms&quot;:25699,&quot;revisits&quot;:0,&quot;median&quot;:18168}">
     <p data-applies>Gilt für: Dashboard, Lebenszyklus, Herzschlag des heutigen Admin-Boards</p>
     <p data-situation>Ohne Plan für das alte Board gingen Durchsatz, Lebenszyklus und Herzschlag der Routine mit dem Umbau verloren.</p>
     <h3 data-question>Was wird aus Dashboard, Lebenszyklus und Herzschlag?</h3>

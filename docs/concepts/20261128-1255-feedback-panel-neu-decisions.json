@@ -149,5 +149,24 @@
         "answer": "ja"
       }
     ]
+  },
+  {
+    "iteration": 3,
+    "action": "iterate",
+    "fidelity": "live",
+    "decisions": [
+      {
+        "id": "r3-order",
+        "value": "all",
+        "rec": "ab-c"
+      },
+      {
+        "id": "r3-board",
+        "value": "page",
+        "rec": "page"
+      }
+    ],
+    "general": "bitte als nächsten schritt erstmal visuell einen vorhsclag machen ! design!",
+    "later": "2026-11-29 thread: new feedback panel ships behind a new beta switch, admins and collaborators choose new vs old"
   }
 ]

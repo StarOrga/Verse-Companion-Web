@@ -1,0 +1,614 @@
+<section data-iteration="4" data-iteration-template="design" data-tab-label="Runde 4 · Live" data-fidelity="live" data-fidelity-approx data-fidelity-note="Tokens, Schriften, Knöpfe (sc-action), Karten, Kopfzeile, Feedback-Knopf und Beta-Schalter aus dem Live-Code (app.css mit lokalen Schriften, shell.component.ts, feedback-fab, beta-fab) · Schiffsseite, Telefon-Suchseite, Beta-Fenster und Desktop-App-Fenster angenähert · Beispieldaten statt echter Themen">
+<style>
+[data-design="r4-d1"] .mock-r4{position:relative;box-sizing:border-box;min-height:820px;height:100%;padding-top:60px;overflow:hidden;background:radial-gradient(ellipse at 72% -12%,rgba(82,193,230,.16),transparent 55%),var(--sc-stars-far,none),var(--sc-bg-0);color:var(--sc-fg-0);font-family:var(--sc-font-body);font-size:15px;line-height:1.5;text-align:left}
+[data-design="r4-d1"] .mock-r4 button{min-height:0;min-width:0}
+[data-design="r4-d1"] .mock-r4 a{cursor:pointer}
+[data-design="r4-d1"] .mock-r4-approx{position:absolute;top:6px;right:8px;z-index:3;pointer-events:none}
+[data-design="r4-d1"] .mock-r4-top{position:relative;z-index:2;display:flex;align-items:center;gap:24px;padding:14px 28px;background:linear-gradient(180deg,var(--sc-bg-2),transparent);border-bottom:1px solid var(--sc-border);backdrop-filter:blur(12px)}
+[data-design="r4-d1"] .mock-r4-brand{display:flex;align-items:center;gap:10px;flex:1 1 0;min-width:200px;color:inherit;text-decoration:none}
+[data-design="r4-d1"] .mock-r4-logo{width:36px;height:36px;filter:drop-shadow(0 0 7px rgba(82,193,230,.45))}
+[data-design="r4-d1"] .mock-r4-word{position:relative;display:inline-flex;align-items:center}
+[data-design="r4-d1"] .mock-r4-title{font-family:var(--sc-font-display);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+[data-design="r4-d1"] .mock-r4-alpha,[data-design="r4-d1"] .mock-r4-palpha{position:absolute;top:100%;left:50%;transform:translate(-50%,1px);font-family:'Segoe Script','Brush Script MT','Snell Roundhand',cursive;font-style:italic;font-size:max(.72rem,var(--sc-fs-floor));line-height:1;letter-spacing:.06em;color:color-mix(in srgb,var(--sc-accent) 85%,transparent);text-shadow:0 0 8px color-mix(in srgb,var(--sc-accent) 30%,transparent);white-space:nowrap}
+[data-design="r4-d1"] .mock-r4-nav{display:flex;gap:4px;flex:0 1 auto;justify-content:center}
+[data-design="r4-d1"] .mock-r4-nav a,[data-design="r4-d1"] .mock-r4-pnav a{padding:8px 16px;color:var(--sc-fg-1);font-family:var(--sc-font-display);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;border-radius:4px;text-decoration:none}
+[data-design="r4-d1"] .mock-r4-nav a.is-on,[data-design="r4-d1"] .mock-r4-pnav a.is-on{color:var(--sc-accent);background:rgba(0,212,255,.14);box-shadow:inset 0 -2px 0 var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-nav a.is-admin{color:var(--sc-accent-hot);padding:8px 10px;letter-spacing:.06em}
+[data-design="r4-d1"] .mock-r4-acts{display:flex;gap:8px;align-items:center;flex:1 1 0;justify-content:flex-end}
+[data-design="r4-d1"] .mock-r4-vs{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--sc-border);border-radius:999px;font-size:.78rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-dot{width:8px;height:8px;border-radius:50%;background:var(--sc-success)}
+[data-design="r4-d1"] .mock-r4-qs{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:6px;background:var(--sc-bg-1);border:1px solid var(--sc-border);color:var(--sc-fg-2);font-size:max(.78rem,var(--sc-fs-floor))}
+[data-design="r4-d1"] .mock-r4-qs .sc-action-icon,[data-design="r4-d1"] .mock-r4-ico .sc-action-icon{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-design="r4-d1"] .mock-r4-qs kbd{padding:1px 6px;border:1px solid var(--sc-border);border-radius:4px;font:inherit;font-size:.7rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-ico,[data-design="r4-d1"] .mock-r4-ava{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--sc-border);border-radius:8px;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-ava{color:var(--sc-accent);font-family:var(--sc-font-display);font-weight:700}
+[data-design="r4-d1"] .mock-r4-ico.is-s,[data-design="r4-d1"] .mock-r4-ava.is-s{width:36px;height:36px}
+[data-design="r4-d1"] .mock-r4-content{position:relative;max-width:1280px;margin:0 auto;padding:18px 28px 120px;box-sizing:border-box}
+[data-design="r4-d1"] .mock-r4-content.is-dim>:not(.mock-r4-approx){opacity:.5}
+[data-design="r4-d1"] .mock-r4-crumbs{display:flex;gap:6px;font-size:.8rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-crumbs a{color:var(--sc-fg-1);text-decoration:none}
+[data-design="r4-d1"] .mock-r4-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:6px 0 16px}
+[data-design="r4-d1"] .mock-r4-eyebrow{font-family:var(--sc-font-display);font-size:.72rem;letter-spacing:.24em;color:var(--sc-accent);text-transform:uppercase}
+[data-design="r4-d1"] .mock-r4-h1row{display:flex;align-items:center;gap:16px}
+[data-design="r4-d1"] .mock-r4-h1{margin:2px 0 0;font-family:var(--sc-font-display);font-size:2.1rem;font-weight:600;letter-spacing:.08em;line-height:1.1;text-transform:uppercase}
+[data-design="r4-d1"] .mock-r4-h1.is-s{font-size:1.5rem;margin-bottom:10px}
+[data-design="r4-d1"] .mock-r4-pwrap{position:relative;display:inline-flex}
+[data-design="r4-d1"] .mock-r4-facts{display:flex;gap:22px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-facts b{display:block;font-family:var(--sc-font-display);font-size:.95rem;letter-spacing:.04em;color:var(--sc-fg-0);text-transform:none}
+[data-design="r4-d1"] .mock-r4-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+[data-design="r4-d1"] .mock-r4-holo,[data-design="r4-d1"] .mock-r4-loadout,[data-design="r4-d1"] .mock-r4-stat{position:relative}
+[data-design="r4-d1"] .mock-r4-holo{min-height:290px;display:flex;flex-direction:column}
+[data-design="r4-d1"] .mock-r4-ship{display:block;width:92%;margin:auto}
+[data-design="r4-d1"] .mock-r4-cardh{position:relative;display:flex;justify-content:space-between;margin:0 0 8px;font-family:var(--sc-font-display);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-cardh>span+span:not(.mock-r4-peek){font-family:var(--sc-font-body);letter-spacing:.04em;text-transform:none;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-row{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:6px;padding:7px 10px;border:1px solid var(--sc-border);border-radius:4px;font-size:.86rem}
+[data-design="r4-d1"] .mock-r4-row small,[data-design="r4-d1"] .mock-r4-srow small{display:block;font-size:.75rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-row.is-target,[data-design="r4-d1"] .mock-r4-srow.is-target{outline:2px solid var(--sc-accent);outline-offset:2px;box-shadow:0 0 22px rgba(82,193,230,.35)}
+[data-design="r4-d1"] .mock-r4-sz{padding:2px 0;border:1px solid color-mix(in srgb,var(--sc-accent) 45%,transparent);border-radius:4px;font-family:var(--sc-font-display);font-size:.7rem;text-align:center;color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-sz.is-bad{color:var(--sc-fg-2);border-style:dashed}
+[data-design="r4-d1"] .mock-r4-val{font-size:.8rem;color:var(--sc-fg-1);font-variant-numeric:tabular-nums}
+[data-design="r4-d1"] .mock-r4-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+[data-design="r4-d1"] .mock-r4-stat{padding:12px 14px}
+[data-design="r4-d1"] .mock-r4-stat>span:not(.mock-r4-peek){font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-stat>b{display:block;font-family:var(--sc-font-display);font-size:1.1rem;letter-spacing:.04em}
+[data-design="r4-d1"] .mock-r4-bar{height:4px;margin-top:8px;border-radius:2px;background:var(--sc-bg-3);overflow:hidden}
+[data-design="r4-d1"] .mock-r4-bar i{display:block;height:100%;background:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-pin{position:absolute;z-index:6;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50% 50% 50% 4px;background:var(--sc-accent);color:var(--sc-bg-0);font:700 12px/1 var(--sc-font-body);box-shadow:0 0 0 2px var(--sc-bg-0),0 6px 14px rgba(0,0,0,.5);cursor:pointer}
+[data-design="r4-d1"] .mock-r4-pin.q{background:var(--sc-warning)}
+[data-design="r4-d1"] .mock-r4-pin.hot{background:var(--sc-accent-hot);color:#fff}
+[data-design="r4-d1"] .mock-r4-pin.run{background:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-pin.is-sel{box-shadow:0 0 0 2px var(--sc-bg-0),0 0 0 4px currentColor,0 0 18px rgba(82,193,230,.6);color:var(--sc-bg-0)}
+[data-design="r4-d1"] .mock-r4-draft{position:absolute;z-index:6;display:inline-grid;place-items:center;width:34px;height:30px;padding:0;border:1.5px dashed var(--sc-accent);border-radius:8px 8px 8px 2px;background:var(--sc-bg-1);color:var(--sc-accent);box-shadow:0 6px 14px rgba(0,0,0,.5);cursor:pointer}
+[data-design="r4-d1"] .mock-r4-draft svg{width:17px;height:17px}
+[data-design="r4-d1"] .mock-r4-peek{position:absolute;z-index:6;padding:4px 9px;border:1px solid var(--sc-border);border-radius:4px;background:color-mix(in srgb,var(--sc-bg-1) 95%,transparent);box-shadow:0 6px 14px rgba(0,0,0,.4);font-family:var(--sc-font-body);font-size:.75rem;font-weight:400;letter-spacing:0;line-height:1.4;text-transform:none;color:var(--sc-fg-1);white-space:nowrap}
+[data-design="r4-d1"] .mock-r4-peek b{display:inline;font:inherit;font-weight:600;letter-spacing:0;color:var(--sc-fg-0)}
+[data-design="r4-d1"] .mock-r4-gone{display:flex;align-items:center;gap:10px;width:max-content;margin:0 0 10px;padding:5px 12px 5px 6px;border:1px dashed var(--sc-border);border-radius:999px;font-size:.8rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-gone .mock-r4-pin{width:24px;height:24px;box-shadow:none}
+[data-design="r4-d1"] .mock-r4-gone-t{color:var(--sc-fg-2);font-style:italic}
+[data-design="r4-d1"] .mock-r4-spot{position:absolute;z-index:6;left:46%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border:2px solid var(--sc-accent);border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb,var(--sc-accent) 20%,transparent)}
+[data-design="r4-d1"] .mock-r4-bub{position:absolute;z-index:8;width:392px;display:flex;flex-direction:column;gap:10px;padding:12px;box-sizing:border-box;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));border:1px solid color-mix(in srgb,var(--sc-accent) 55%,var(--sc-border));border-radius:8px;box-shadow:0 18px 48px rgba(0,0,0,.55),var(--sc-glow);font-size:.86rem;line-height:1.45;text-align:left;white-space:normal;cursor:default}
+[data-design="r4-d1"] .mock-r4-bub::before{content:'';position:absolute;top:-7px;width:12px;height:12px;background:var(--sc-bg-2);border-left:1px solid color-mix(in srgb,var(--sc-accent) 55%,var(--sc-border));border-top:1px solid color-mix(in srgb,var(--sc-accent) 55%,var(--sc-border));transform:rotate(45deg)}
+[data-design="r4-d1"] .mock-r4-bub.is-tail-r::before{right:40px}
+[data-design="r4-d1"] .mock-r4-bub.is-tail-l::before{left:28px}
+[data-design="r4-d1"] .mock-r4-bh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+[data-design="r4-d1"] .mock-r4-bh .mock-r4-count{margin-left:auto}
+[data-design="r4-d1"] .mock-r4-bt{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:.88rem;color:var(--sc-fg-0);text-transform:none;letter-spacing:0;font-family:var(--sc-font-body)}
+[data-design="r4-d1"] .mock-r4-field{min-height:74px;padding:10px 12px;background:var(--sc-bg-1);border:1px solid var(--sc-accent);border-radius:4px;color:var(--sc-fg-0);font-size:.9rem}
+[data-design="r4-d1"] .mock-r4-caret{display:inline-block;width:1px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-att{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+[data-design="r4-d1"] .mock-r4-th{position:relative;width:64px;height:48px;border:1px solid var(--sc-border);border-radius:4px;background:var(--sc-bg-0)}
+[data-design="r4-d1"] .mock-r4-th svg{display:block;width:100%;height:100%;border-radius:4px}
+[data-design="r4-d1"] .mock-r4-th.is-auto{border:1px dashed var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-th em{position:absolute;left:0;right:0;bottom:0;padding:1px 4px;background:color-mix(in srgb,var(--sc-bg-0) 80%,transparent);font-style:normal;font-size:.68rem;color:var(--sc-accent);border-radius:0 0 4px 4px}
+[data-design="r4-d1"] .mock-r4-th i{position:absolute;top:-7px;right:-7px;display:grid;place-items:center;width:18px;height:18px;border:1px solid var(--sc-border);border-radius:50%;background:var(--sc-bg-1);font-style:normal;font-size:10px;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-tools{display:flex;gap:2px;margin-left:auto}
+[data-design="r4-d1"] .mock-r4-hint{font-size:.75rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-ctx{display:flex;justify-content:space-between;gap:8px;width:100%;padding:6px 8px;border:1px dashed var(--sc-border);border-radius:4px;background:transparent;font:inherit;font-size:.76rem;color:var(--sc-fg-2);text-align:left;cursor:pointer}
+[data-design="r4-d1"] .mock-r4-ctx b{color:var(--sc-fg-1);font-weight:600}
+[data-design="r4-d1"] .mock-r4-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+[data-design="r4-d1"] .mock-r4-foot.is-left{justify-content:flex-start}
+[data-design="r4-d1"] .mock-r4-count{font-size:.75rem;color:var(--sc-fg-2);font-variant-numeric:tabular-nums}
+[data-design="r4-d1"] .mock-r4-ba{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[data-design="r4-d1"] .mock-r4-ba figure{margin:0;display:flex;flex-direction:column;gap:4px}
+[data-design="r4-d1"] .mock-r4-ba figcaption{font-size:.72rem;letter-spacing:.06em;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-ba figure.is-now figcaption{color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-ba svg{display:block;width:100%;height:auto;border:1px solid var(--sc-border);border-radius:4px}
+[data-design="r4-d1"] .mock-r4-ba figure.is-now svg{border-color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-note{margin:0;font-size:.82rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-next{display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--sc-border);font-size:.84rem;color:var(--sc-accent);text-decoration:none}
+[data-design="r4-d1"] .mock-r4-dock{position:absolute;z-index:9;right:110px;bottom:22px;display:flex;align-items:center;gap:8px;padding:5px 5px 5px 16px;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));border:1px solid var(--sc-border);border-radius:999px;box-shadow:0 18px 48px rgba(0,0,0,.55),var(--sc-glow);font-size:.82rem;white-space:nowrap}
+[data-design="r4-d1"] .mock-r4-dock.is-app{right:18px;bottom:16px}
+[data-design="r4-d1"] .mock-r4-dt{display:inline-flex;align-items:center;gap:8px;font-family:var(--sc-font-display);font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+[data-design="r4-d1"] .mock-r4-beat{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sc-success);box-shadow:0 0 0 3px color-mix(in srgb,var(--sc-success) 22%,transparent)}
+[data-design="r4-d1"] .mock-r4-aim.is-on{background:color-mix(in srgb,var(--sc-accent) 22%,transparent)}
+[data-design="r4-d1"] .mock-r4-sep{width:1px;height:22px;margin:0 2px;background:var(--sc-border)}
+[data-design="r4-d1"] .mock-r4-dc{color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-dc b{color:var(--sc-fg-0)}
+[data-design="r4-d1"] .mock-r4-dc.is-hot,[data-design="r4-d1"] .mock-r4-dc.is-hot b{color:var(--sc-accent-hot)}
+[data-design="r4-d1"] .mock-r4-dc.is-q,[data-design="r4-d1"] .mock-r4-dc.is-q b{color:var(--sc-warning)}
+[data-design="r4-d1"] .mock-r4-dlink{color:var(--sc-accent);text-decoration:none}
+[data-design="r4-d1"] .mock-r4-fab{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--sc-border);border-radius:50%;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));color:var(--sc-fg-1);cursor:pointer}
+[data-design="r4-d1"] .mock-r4-fab .sc-action-icon,[data-design="r4-d1"] .mock-r4-pfab .sc-action-icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-design="r4-d1"] .mock-r4-beta{position:absolute;z-index:9;right:120px;bottom:84px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+[data-design="r4-d1"] .mock-r4-bfab{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--sc-accent-collab);border-radius:50%;background:color-mix(in srgb,var(--sc-accent-collab) 14%,var(--sc-bg-1));color:var(--sc-accent-collab);font-family:var(--sc-font-display);font-size:1.1rem;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+[data-design="r4-d1"] .mock-r4-bpop{position:relative;display:grid;grid-template-columns:36px 1fr;width:250px;border:1px solid var(--sc-border);border-top:2px solid var(--sc-accent-collab);border-radius:8px;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));box-shadow:0 18px 48px rgba(0,0,0,.55)}
+[data-design="r4-d1"] .mock-r4-bpop .mock-r4-approx{top:-22px;right:0}
+[data-design="r4-d1"] .mock-r4-brail{display:flex;justify-content:center;padding-top:10px;border-right:1px solid var(--sc-border);color:var(--sc-accent);font-family:var(--sc-font-display);font-weight:700}
+[data-design="r4-d1"] .mock-r4-bbody{display:flex;flex-direction:column;gap:2px;padding:8px 6px}
+[data-design="r4-d1"] .mock-r4-bhead{padding:2px 8px 6px;font-size:.82rem;font-weight:600}
+[data-design="r4-d1"] .mock-r4-sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;padding:0 8px;border-radius:8px;font-size:.82rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-sw.is-new{background:color-mix(in srgb,var(--sc-accent-collab) 12%,transparent);color:var(--sc-fg-0)}
+[data-design="r4-d1"] .mock-r4-kt{position:relative;flex:none;width:38px;height:22px;box-sizing:border-box;border:1px solid var(--sc-border);border-radius:999px;background:var(--sc-bg-2)}
+[data-design="r4-d1"] .mock-r4-kt i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-sw.is-on .mock-r4-kt{border-color:var(--sc-accent);background:color-mix(in srgb,var(--sc-accent) 35%,transparent)}
+[data-design="r4-d1"] .mock-r4-sw.is-on .mock-r4-kt i{transform:translateX(16px);background:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-sheet{position:absolute;z-index:9;top:60px;right:92px;bottom:0;width:460px;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));border-left:1px solid var(--sc-border);box-shadow:-18px 0 48px rgba(0,0,0,.55);overflow-y:auto}
+[data-design="r4-d1"] .mock-r4-sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--sc-border)}
+[data-design="r4-d1"] .mock-r4-sht{display:inline-flex;align-items:center;gap:10px;font-family:var(--sc-font-display);font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+[data-design="r4-d1"] .mock-r4-ctl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px}
+[data-design="r4-d1"] .mock-r4-swi{padding:0;gap:10px}
+[data-design="r4-d1"] .mock-r4-seg{display:inline-flex;border:1px solid var(--sc-border);border-radius:999px;overflow:hidden}
+[data-design="r4-d1"] .mock-r4-seg span{padding:4px 12px;font-size:.78rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-seg span.is-on{background:color-mix(in srgb,var(--sc-accent) 16%,transparent);color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-filt{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 8px;border-bottom:1px solid var(--sc-border)}
+[data-design="r4-d1"] .mock-r4-fc{padding:1px 8px;border:1px solid var(--sc-border);border-radius:999px;font-size:.72rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-fc.is-on{border-color:var(--sc-accent);background:color-mix(in srgb,var(--sc-accent) 14%,transparent);color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-sb{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:5px;padding:0 14px 8px}
+[data-design="r4-d1"] .mock-r4-band{display:flex;align-items:center;gap:8px;min-height:26px;margin-top:2px;border-bottom:1px solid var(--sc-border);font-size:max(.72rem,var(--sc-fs-floor));font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-bc{min-width:20px;padding:1px 6px;border-radius:999px;background:var(--sc-bg-3);color:var(--sc-fg-1);font-size:max(.7rem,var(--sc-fs-floor));font-weight:700;text-align:center;letter-spacing:0;font-family:var(--sc-font-body)}
+[data-design="r4-d1"] .mock-r4-bc.is-hot{background:var(--sc-accent);color:var(--sc-bg-0)}
+[data-design="r4-d1"] .mock-r4-chev{margin-left:auto;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-card{display:flex;flex-direction:column;gap:4px;padding:5px 10px;border:1px solid var(--sc-border);border-radius:8px}
+[data-design="r4-d1"] .mock-r4-card.is-draft{border-style:dashed}
+[data-design="r4-d1"] .mock-r4-card.is-done{opacity:.88}
+[data-design="r4-d1"] .mock-r4-tl{display:flex;align-items:center;gap:8px;min-width:0}
+[data-design="r4-d1"] .mock-r4-pd{flex:none;display:inline-block;width:10px;height:10px;border-radius:50% 50% 50% 2px;background:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-pd.is-hot{background:var(--sc-accent-hot)}
+[data-design="r4-d1"] .mock-r4-pd.is-q{background:var(--sc-warning)}
+[data-design="r4-d1"] .mock-r4-pd.is-run{background:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-no{flex:none;color:var(--sc-fg-2);font-size:max(.72rem,var(--sc-fs-floor));font-weight:600;font-variant-numeric:tabular-nums}
+[data-design="r4-d1"] .mock-r4-tt{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;font-size:.88rem}
+[data-design="r4-d1"] .mock-r4-lnk{flex:none;color:var(--sc-accent);font-size:.78rem;text-decoration:none;white-space:nowrap}
+[data-design="r4-d1"] .mock-r4-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:max(.72rem,var(--sc-fs-floor));color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-baton{font-weight:600;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-baton.is-hot{color:var(--sc-accent-hot)}
+[data-design="r4-d1"] .mock-r4-baton.is-q{color:var(--sc-warning)}
+[data-design="r4-d1"] .mock-r4-baton.is-no{color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-chip{display:inline-block;padding:1px 7px;border:1px dashed var(--sc-border);border-radius:999px;font-size:max(.68rem,var(--sc-fs-floor));font-weight:600;color:var(--sc-fg-2);white-space:nowrap}
+[data-design="r4-d1"] .mock-r4-assess{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin:0;font-size:.8rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-q{display:flex;flex-direction:column;gap:6px;padding:7px 10px;border-left:2px solid var(--sc-warning);border-radius:0 4px 4px 0;background:color-mix(in srgb,var(--sc-warning) 7%,transparent);font-size:.84rem}
+[data-design="r4-d1"] .mock-r4-qk{font-size:.72rem;letter-spacing:.06em;color:var(--sc-warning)}
+[data-design="r4-d1"] .mock-r4-ans{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+[data-design="r4-d1"] .mock-r4-ans span{padding:1px 10px;border:1px solid var(--sc-border);border-radius:999px;font-size:.75rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-inl{display:flex;align-items:center;gap:10px}
+[data-design="r4-d1"] .mock-r4-inl.is-wrap{flex-wrap:wrap;gap:8px}
+[data-design="r4-d1"] .mock-r4-quiet{flex:none;padding:0;border:0;background:none;font:inherit;font-size:.78rem;color:var(--sc-fg-2);cursor:pointer}
+[data-design="r4-d1"] .mock-r4-more{padding:0 2px;font-size:.75rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-sf{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--sc-border);font-size:.78rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-sfb{display:inline-flex;align-items:center;gap:8px}
+[data-design="r4-d1"] .mock-r4-board{color:var(--sc-accent-hot);text-decoration:none;font-weight:600}
+[data-design="r4-d1"] .mock-r4-gos{position:absolute;z-index:7;left:24px;bottom:18px;display:flex;flex-wrap:wrap;gap:8px;max-width:46%}
+[data-design="r4-d1"] .mock-r4-go{padding:6px 12px;border:1px dashed var(--sc-accent);border-radius:999px;background:color-mix(in srgb,var(--sc-bg-0) 92%,transparent);color:var(--sc-accent);font:inherit;font-size:.75rem;cursor:pointer}
+[data-design="r4-d1"] .mock-r4-phones{display:flex;justify-content:center;align-items:flex-start;gap:56px;padding:8px 120px 70px 24px}
+[data-design="r4-d1"] .mock-r4-phone{position:relative;flex:none;width:360px;height:730px;box-sizing:border-box;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:44px;background:#04080c;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+[data-design="r4-d1"] .mock-r4-scr{position:relative;width:100%;height:100%;overflow:hidden;border-radius:34px;background:radial-gradient(ellipse at 70% -10%,rgba(82,193,230,.16),transparent 60%),var(--sc-bg-0)}
+[data-design="r4-d1"] .mock-r4-ptop{position:relative;display:flex;align-items:center;gap:12px;padding:30px 12px 8px;background:linear-gradient(180deg,var(--sc-bg-2),transparent)}
+[data-design="r4-d1"] .mock-r4-plogo{width:30px;height:30px;filter:drop-shadow(0 0 7px rgba(82,193,230,.45))}
+[data-design="r4-d1"] .mock-r4-palpha{position:static;transform:none}
+[data-design="r4-d1"] .mock-r4-pacts{display:flex;gap:8px;margin-left:auto}
+[data-design="r4-d1"] .mock-r4-pnav{display:flex;gap:2px;padding:2px 8px 6px;border-bottom:1px solid var(--sc-border)}
+[data-design="r4-d1"] .mock-r4-pnav a{padding:8px 12px;font-size:max(.72rem,12px)}
+[data-design="r4-d1"] .mock-r4-pbody{position:relative;padding:12px}
+[data-design="r4-d1"] .mock-r4-psearch{position:relative;margin:8px 0 6px}
+[data-design="r4-d1"] .mock-r4-psearch .sc-input{box-sizing:border-box;border-color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-pempty{margin:4px 0 12px;font-size:.84rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-pk{margin:10px 0 6px;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-pchips{display:flex;flex-wrap:wrap;gap:6px}
+[data-design="r4-d1"] .mock-r4-pchips span{padding:4px 10px;border:1px solid var(--sc-border);border-radius:999px;font-size:.78rem;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-plist{display:flex;flex-direction:column;gap:6px}
+[data-design="r4-d1"] .mock-r4-plist span{position:relative;display:flex;justify-content:space-between;padding:10px 12px;border:1px solid var(--sc-border);border-radius:8px;font-size:.86rem}
+[data-design="r4-d1"] .mock-r4-plist b{font-weight:500;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-pdock{position:absolute;right:12px;bottom:18px;display:flex;align-items:center;gap:10px;padding:4px 4px 4px 14px;border:1px solid var(--sc-border);border-radius:999px;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));box-shadow:0 12px 30px rgba(0,0,0,.55);font-size:.82rem}
+[data-design="r4-d1"] .mock-r4-pfab{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--sc-border);border-radius:50%;color:var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-badge{position:absolute;top:-4px;right:-4px;display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--sc-warning);color:var(--sc-bg-0);font-size:11px;font-weight:700}
+[data-design="r4-d1"] .mock-r4-scrim{position:absolute;inset:0;background:rgba(3,10,16,.55)}
+[data-design="r4-d1"] .mock-r4-psheet{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:12px;padding:8px 16px 34px;border-top:1px solid color-mix(in srgb,var(--sc-warning) 55%,var(--sc-border));border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--sc-bg-2),var(--sc-bg-1));box-shadow:0 -18px 40px rgba(0,0,0,.5);font-size:.86rem}
+[data-design="r4-d1"] .mock-r4-grab{align-self:center;width:40px;height:4px;border-radius:2px;background:var(--sc-fg-2);opacity:.5}
+[data-design="r4-d1"] .mock-r4-path{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+[data-design="r4-d1"] .mock-r4-path span{padding-top:6px;border-top:3px solid var(--sc-bg-3);font-size:.7rem;line-height:1.25;text-align:center;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-path span.is-done{border-top-color:var(--sc-accent);color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-path span.is-now{border-top-color:var(--sc-warning);color:var(--sc-warning);font-weight:600}
+[data-design="r4-d1"] .mock-r4-own{padding:9px 12px;border:1px solid var(--sc-border);border-radius:4px;background:var(--sc-bg-1);font-size:.84rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-wait{margin:0;font-size:.78rem;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4.is-desk{padding:72px 120px 64px 40px;box-sizing:border-box;background:radial-gradient(circle at 20% 0%,#16324a,#050c14 70%)}
+[data-design="r4-d1"] .mock-r4-win{position:relative;max-width:1180px;height:690px;margin:0 auto;display:grid;grid-template-rows:36px minmax(0,1fr);border:1px solid var(--sc-border);border-radius:8px;background:var(--sc-bg-0);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+[data-design="r4-d1"] .mock-r4-win>.mock-r4-approx{top:-24px;right:0}
+[data-design="r4-d1"] .mock-r4-tbar{display:flex;align-items:center;justify-content:space-between;padding-left:14px;border-radius:8px 8px 0 0;background:#071722;border-bottom:1px solid var(--sc-border);font-family:var(--sc-font-display);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sc-fg-1)}
+[data-design="r4-d1"] .mock-r4-wc{display:flex;height:100%}
+[data-design="r4-d1"] .mock-r4-wc i{display:grid;place-items:center;width:46px;font-style:normal;color:var(--sc-fg-2)}
+[data-design="r4-d1"] .mock-r4-wb{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:0}
+[data-design="r4-d1"] .mock-r4-side{display:flex;flex-direction:column;gap:4px;padding:14px 10px;border-right:1px solid var(--sc-border);background:color-mix(in srgb,var(--sc-bg-1) 70%,transparent)}
+[data-design="r4-d1"] .mock-r4-side a{padding:8px 12px;border-radius:4px;font-size:.86rem;color:var(--sc-fg-1);text-decoration:none}
+[data-design="r4-d1"] .mock-r4-side a.is-on{background:color-mix(in srgb,var(--sc-accent) 14%,transparent);color:var(--sc-accent);box-shadow:inset 2px 0 0 var(--sc-accent)}
+[data-design="r4-d1"] .mock-r4-main{position:relative;padding:18px 24px}
+[data-design="r4-d1"] .mock-r4-srow{position:relative;display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:8px;padding:6px 12px;border:1px solid var(--sc-border);border-radius:8px;font-size:.88rem;max-width:620px}
+[data-design="r4-d1"] .mock-r4-srow svg{display:block;width:72px;height:36px}
+</style>
+<header class="iteration-intro">
+  <h2>{{iteration.tab}} 4 · So sieht „Am Ort“ fertig aus</h2>
+  <p>Dein Vorschlag als fertiges Bild im echten App-Look: dieselben Farben, Schriften, Knöpfe und dieselbe Kopfzeile wie live. Sechs Bildschirme vom Melden auf der Schiffsseite bis zur Desktop-App. Nadeln, Links und die gestrichelten Knöpfe unten links führen weiter. Pro Bildschirm steht höchstens eine Frage am Bild.</p>
+  <p><strong>Fest steht:</strong> Gebaut wird alles in einem Zug. Dashboard und Lebenszyklus ziehen auf die eigene Admin-Seite „Feedback-Board“, im Dock bleibt der Herzschlag-Punkt. Das neue Panel kommt hinter einen eigenen Beta-Schalter „Feedback am Ort“: Admins und Collaborators wählen pro Person zwischen neu und alt, beide laufen weiter (zu sehen auf „Entwürfe und Nadeln“).</p>
+</header>
+
+<section data-design="r4-d1" data-nav-label="Am Ort, live" data-design-active="true" data-design-improved="Fertig gezeichnet im Live-Look, mit Beta-Schalter" data-design-motto="Feedback-Blase an der Stelle, im echten App-Look" data-design-traits="Blase mit Anhängen öffnet sich direkt am geklickten Element|Nadeln und Entwürfe zeigen sich nur bei offenem Dock|Admins prüfen Abnahmen der Reihe nach in derselben Blase" data-design-icon="&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.8&quot;&gt;&lt;path d=&quot;M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2.2&quot;/&gt;&lt;/svg&gt;">
+  <style data-live-css="assets/04/app-live.css" data-scope="r4-d1"></style>
+
+  <section id="r4-s1" data-nav-label="Melden" data-screen data-screen-active="true" data-screen-fit="full"><div class="mock-r4">
+      <header class="mock-r4-top">
+        <a class="mock-r4-brand" role="link"><img class="mock-r4-logo" src="{{slug}}/assets/04/vc-mark.svg" alt="" width="36" height="36"><span class="mock-r4-word"><span class="mock-r4-title">Verse Companion</span><span class="mock-r4-alpha">Alpha</span></span></a>
+        <nav class="mock-r4-nav" aria-label="Hauptnavigation"><a role="link">Verse</a><a role="link" class="is-on">Codex</a><a role="link">HQ</a><a role="link" class="is-admin">Admin <span aria-hidden="true">▾</span></a></nav>
+        <div class="mock-r4-acts"><span class="mock-r4-vs"><span class="mock-r4-dot"></span>Spielbar</span><span class="mock-r4-qs"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Codex durchsuchen<kbd>Strg K</kbd></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg></span><span class="mock-r4-ava">K</span></div>
+      </header>
+      <main class="mock-r4-content" data-fidelity-approx-part="Schiffsseite"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+        
+        <div class="mock-r4-crumbs"><a role="link">Codex</a><span>›</span><a role="link">Schiffe</a><span>›</span><span>Liberator</span></div>
+        <div class="mock-r4-head">
+          <div><div class="mock-r4-eyebrow">Anvil Aerospace · Träger</div><div class="mock-r4-h1row"><h1 class="mock-r4-h1">Liberator</h1><span class="mock-r4-pwrap"><a class="sc-action sc-action--secondary" role="link">Bei RSI ansehen ↗</a></span></div></div>
+          <div class="mock-r4-facts"><span><b>4.400 kg</b>SCU 400</span><span><b>Groß</b>Crew 3–6</span><span><b>Flight Ready</b>4.4</span></div>
+        </div>
+        <div class="mock-r4-grid">
+          <section class="sc-card mock-r4-holo"><div class="mock-r4-cardh"><span>Holotisch</span><span>Außen · Innen</span></div><svg class="mock-r4-ship" viewBox="0 0 600 240" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round">
+<ellipse cx="300" cy="212" rx="250" ry="16" stroke-opacity=".3"/><ellipse cx="300" cy="212" rx="170" ry="10" stroke-opacity=".18"/>
+<path d="M36 128 L140 98 L250 88 L430 86 L530 100 L572 122 L530 142 L430 156 L250 154 L140 146 Z" fill="#52c1e6" fill-opacity=".1" stroke-width="1.6"/>
+<path d="M140 98 L176 62 L334 58 L364 88" stroke-width="1.3"/><path d="M250 154 L272 186 L404 186 L430 156" stroke-width="1.3"/>
+<path d="M56 126 H548" stroke-opacity=".45" stroke-dasharray="4 7"/><path d="M200 70 H320 M286 170 H392" stroke-opacity=".5"/>
+<path d="M430 86 L452 64 L500 66 L530 100" stroke-width="1.2"/><circle cx="476" cy="78" r="5" fill="#52c1e6" fill-opacity=".5"/>
+<circle cx="150" cy="122" r="4" fill="#f0c27b" stroke="none"/><circle cx="560" cy="122" r="3" fill="#7dd5f0" stroke="none"/>
+<path d="M300 40 V22 M300 22 H340" stroke-opacity=".5"/><text x="344" y="26" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Hangar · 4 Schiffe</text>
+<path d="M120 150 V196 M120 196 H86" stroke-opacity=".5"/><text x="20" y="200" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Brücke</text>
+</svg></section>
+          <section class="sc-card mock-r4-loadout"><div class="mock-r4-cardh"><span>Loadout › Waffen</span><span>ab Werk</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S5</span><span>2× M7A Laserkanone<small>Turm vorn · bemannt</small></span><span class="mock-r4-val">1.240 DPS</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S4</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span></div>
+            <div class="mock-r4-row is-target"><span class="mock-r4-sz is-bad">–</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span><span class="mock-r4-spot" aria-hidden="true"></span><div class="mock-r4-bub is-tail-r" role="dialog" aria-label="Neues Thema" style="top:calc(100% + 14px);right:-8px">
+              <div class="mock-r4-bh"><span class="mock-r4-bt">Neues Thema</span><button type="button" class="sc-action sc-action--tertiary" aria-label="Schließen, bleibt als Entwurf"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              <div class="mock-r4-field">Raketenwerfer S4 steht doppelt, einmal ohne Größe. Auf dem zweiten Bild sieht man beide Zeilen.<span class="mock-r4-caret"></span></div>
+              <div class="mock-r4-att">
+                <span class="mock-r4-th"><svg viewBox="0 0 64 48" aria-hidden="true"><rect width="64" height="48" fill="#0d2635"/><rect x="4" y="4" width="56" height="9" rx="1" fill="none" stroke="#52c1e6" stroke-opacity=".45"/><rect x="4" y="16" width="56" height="9" rx="1" fill="none" stroke="#f0c27b"/><rect x="4" y="28" width="56" height="9" rx="1" fill="none" stroke="#f0c27b"/><rect x="7" y="7" width="6" height="3" fill="#52c1e6"/><rect x="16" y="7" width="22" height="3" fill="#9fb3c8"/><rect x="7" y="19" width="6" height="3" fill="#52c1e6"/><rect x="16" y="19" width="26" height="3" fill="#e8ebed"/><rect x="16" y="31" width="26" height="3" fill="#e8ebed"/><rect x="4" y="40" width="40" height="4" fill="#84a0b6" fill-opacity=".4"/></svg><i aria-label="Bild entfernen">✕</i></span>
+                <span class="mock-r4-th"><svg viewBox="0 0 64 48" aria-hidden="true"><rect width="64" height="48" fill="#103246"/><rect x="3" y="8" width="58" height="14" rx="1" fill="none" stroke="#f0c27b" stroke-width="1.4"/><rect x="3" y="26" width="58" height="14" rx="1" fill="none" stroke="#f0c27b" stroke-width="1.4"/><text x="7" y="18.5" font-size="7" fill="#52c1e6" font-family="Inter, sans-serif" font-weight="700">S4</text><text x="7" y="36.5" font-size="7" fill="#ff8282" font-family="Inter, sans-serif" font-weight="700">–</text><rect x="20" y="13" width="30" height="3" fill="#e8ebed"/><rect x="20" y="31" width="30" height="3" fill="#e8ebed"/></svg><i aria-label="Bild entfernen">✕</i></span>
+                <span class="mock-r4-th is-auto"><svg viewBox="0 0 64 48" aria-hidden="true"><rect width="64" height="48" fill="#0d2635"/><rect width="64" height="6" fill="#103246"/><rect x="3" y="2" width="4" height="2" fill="#52c1e6"/><rect x="26" y="2" width="12" height="2" fill="#9fb3c8"/><rect x="4" y="10" width="22" height="4" fill="#e8ebed"/><rect x="4" y="17" width="34" height="18" rx="1" fill="none" stroke="#52c1e6" stroke-opacity=".5"/><path d="M8 28 L18 24 L32 24 L36 27 L32 30 L18 30 Z" fill="#52c1e6" fill-opacity=".35"/><rect x="41" y="17" width="19" height="18" rx="1" fill="none" stroke="#52c1e6" stroke-opacity=".5"/><rect x="43" y="23" width="15" height="3" fill="none" stroke="#52c1e6"/><rect x="4" y="38" width="56" height="6" rx="1" fill="none" stroke="#52c1e6" stroke-opacity=".35"/></svg><em>Seite</em><i aria-label="Seiten-Bild abwählen">✕</i></span>
+                <span class="mock-r4-tools"><button type="button" class="sc-action sc-action--tertiary" aria-label="Bild oder Datei anhängen"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="sc-action sc-action--tertiary" aria-label="Sprachnotiz"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></span>
+              </div>
+              <span class="mock-r4-hint">Bilder hierher ziehen oder mit Strg+V einfügen</span>
+              <button type="button" class="mock-r4-ctx"><span>Hängt an: <b>Loadout › Waffen</b> · Seite, Gerät, Version gehen mit</span><span aria-hidden="true">▸</span></button>
+              <div class="mock-r4-foot"><span class="mock-r4-count">✓ Entwurf in deinem Konto · 96 / 2000</span><button type="button" class="sc-action sc-action--primary" data-screen-link="r4-s2">Senden</button></div>
+            </div></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S2</span><span>Laserrepetierer<small>Punktverteidigung · 4×</small></span><span class="mock-r4-val">610 DPS</span></div>
+          </section>
+        </div>
+        <div class="mock-r4-strip">
+          <div class="sc-card mock-r4-stat"><span>Offensive</span><b>2.840 DPS</b><div class="mock-r4-bar"><i style="width:62%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Verteidigung</span><b>92.000 HP</b><div class="mock-r4-bar"><i style="width:78%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Bewegung</span><b>145 m/s</b><div class="mock-r4-bar"><i style="width:34%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Signatur</span><b>EM 38k</b><div class="mock-r4-bar"><i style="width:70%"></i></div></div>
+        </div>
+        
+      </main>
+      <div class="mock-r4-dock" role="toolbar" aria-label="Feedback-Dock">
+        <span class="mock-r4-dt">Feedback<span class="mock-r4-beat" role="img" aria-label="Routine arbeitet auf dem Dev-PC"></span></span>
+        <button type="button" class="sc-action sc-action--secondary mock-r4-aim is-on" aria-pressed="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Melden</button>
+        <span class="mock-r4-sep"></span>
+        <span class="mock-r4-dc"><b>1</b> Entwurf · <b>3</b> hier</span>
+        <span class="mock-r4-dc is-hot">Du bist dran <b>7</b><span class="sc-sr-only"> (nur Admin)</span></span>
+        <a class="mock-r4-dlink" role="link" data-screen-link="r4-s4">Alle Themen ›</a>
+        <button type="button" class="mock-r4-fab is-hot" aria-label="Feedback minimieren"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12"/></svg></button>
+      </div>
+      <div class="mock-r4-gos"><button type="button" class="mock-r4-go" data-screen-link="r4-s2">→ Entwürfe und Nadeln</button><button type="button" class="mock-r4-go" data-screen-link="r4-s3">→ Abnahme</button><button type="button" class="mock-r4-go" data-screen-link="r4-s4">→ Alle Themen</button><button type="button" class="mock-r4-go" data-screen-link="r4-s5">→ Telefon</button><button type="button" class="mock-r4-go" data-screen-link="r4-s6">→ Desktop-App</button></div>
+    <div class="anno-layer" data-anno-layer>
+      <div class="anno" data-anno="r4-s1-a1" data-anno-side="right" data-anno-target=".mock-r4-th.is-auto" style="--anno-x:58%;--anno-y:62%">
+        <button class="anno-pin" type="button" data-anno-pin="r4-s1-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s1-a1" aria-label="{{anno.pin_label}}">1</button>
+        <div class="anno-bubble" id="anno-bubble-r4-s1-a1" data-anno-bubble="r4-s1-a1" data-open="false">
+          <p class="anno-bubble-improved"><strong>{{design.change_improved}}</strong> Seiten-Bild hängt von selbst an</p>
+          <button type="button" class="anno-bubble-summary" data-anno-summary="r4-s1-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s1-a1"><span class="anno-bubble-question">Das Seiten-Bild hängt als gestrichelter dritter Anhang dran und lässt sich mit ✕ abwählen. Reicht dir die kleine Vorschau, oder soll ein Klick darauf das Bild groß zeigen?</span></button>
+          <div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4-s1-a1" data-annotation="r4-s1-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4-s1-a1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="r4-s2" data-nav-label="Entwürfe und Nadeln" data-screen hidden data-screen-fit="full"><div class="mock-r4">
+      <header class="mock-r4-top">
+        <a class="mock-r4-brand" role="link"><img class="mock-r4-logo" src="{{slug}}/assets/04/vc-mark.svg" alt="" width="36" height="36"><span class="mock-r4-word"><span class="mock-r4-title">Verse Companion</span><span class="mock-r4-alpha">Alpha</span></span></a>
+        <nav class="mock-r4-nav" aria-label="Hauptnavigation"><a role="link">Verse</a><a role="link" class="is-on">Codex</a><a role="link">HQ</a><a role="link" class="is-admin">Admin <span aria-hidden="true">▾</span></a></nav>
+        <div class="mock-r4-acts"><span class="mock-r4-vs"><span class="mock-r4-dot"></span>Spielbar</span><span class="mock-r4-qs"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Codex durchsuchen<kbd>Strg K</kbd></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg></span><span class="mock-r4-ava">K</span></div>
+      </header>
+      <main class="mock-r4-content" data-fidelity-approx-part="Schiffsseite"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+        <div class="mock-r4-gone"><button type="button" class="mock-r4-pin run" style="position:static" aria-label="Thema 388, Stelle nicht mehr da" data-screen-link="r4-s4">4</button><span><b>#388</b> Filter merkt sich die Größe nicht · <span class="mock-r4-gone-t">Stelle nicht mehr da</span></span></div>
+        <div class="mock-r4-crumbs"><a role="link">Codex</a><span>›</span><a role="link">Schiffe</a><span>›</span><span>Liberator</span></div>
+        <div class="mock-r4-head">
+          <div><div class="mock-r4-eyebrow">Anvil Aerospace · Träger</div><div class="mock-r4-h1row"><h1 class="mock-r4-h1">Liberator</h1><span class="mock-r4-pwrap"><a class="sc-action sc-action--secondary" role="link">Bei RSI ansehen ↗</a><button type="button" class="mock-r4-pin" style="top:-14px;right:-12px" aria-label="Thema 374, Abnahme" data-screen-link="r4-s3">1</button></span></div></div>
+          <div class="mock-r4-facts"><span><b>4.400 kg</b>SCU 400</span><span><b>Groß</b>Crew 3–6</span><span><b>Flight Ready</b>4.4</span></div>
+        </div>
+        <div class="mock-r4-grid">
+          <section class="sc-card mock-r4-holo"><div class="mock-r4-cardh"><span>Holotisch</span><span>Außen · Innen</span></div><svg class="mock-r4-ship" viewBox="0 0 600 240" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round">
+<ellipse cx="300" cy="212" rx="250" ry="16" stroke-opacity=".3"/><ellipse cx="300" cy="212" rx="170" ry="10" stroke-opacity=".18"/>
+<path d="M36 128 L140 98 L250 88 L430 86 L530 100 L572 122 L530 142 L430 156 L250 154 L140 146 Z" fill="#52c1e6" fill-opacity=".1" stroke-width="1.6"/>
+<path d="M140 98 L176 62 L334 58 L364 88" stroke-width="1.3"/><path d="M250 154 L272 186 L404 186 L430 156" stroke-width="1.3"/>
+<path d="M56 126 H548" stroke-opacity=".45" stroke-dasharray="4 7"/><path d="M200 70 H320 M286 170 H392" stroke-opacity=".5"/>
+<path d="M430 86 L452 64 L500 66 L530 100" stroke-width="1.2"/><circle cx="476" cy="78" r="5" fill="#52c1e6" fill-opacity=".5"/>
+<circle cx="150" cy="122" r="4" fill="#f0c27b" stroke="none"/><circle cx="560" cy="122" r="3" fill="#7dd5f0" stroke="none"/>
+<path d="M300 40 V22 M300 22 H340" stroke-opacity=".5"/><text x="344" y="26" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Hangar · 4 Schiffe</text>
+<path d="M120 150 V196 M120 196 H86" stroke-opacity=".5"/><text x="20" y="200" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Brücke</text>
+</svg></section>
+          <section class="sc-card mock-r4-loadout"><div class="mock-r4-cardh"><span>Loadout › Waffen</span><span>ab Werk</span><button type="button" class="mock-r4-pin run" style="top:-18px;right:-10px" aria-label="Thema 402, in Arbeit" data-screen-link="r4-s4">2</button><span class="mock-r4-peek" style="top:-16px;right:24px"><b>#402</b> Raketenwerfer doppelt · In Arbeit</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S5</span><span>2× M7A Laserkanone<small>Turm vorn · bemannt</small></span><span class="mock-r4-val">1.240 DPS</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S4</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span><button type="button" class="mock-r4-pin hot" style="top:-10px;left:-14px" aria-label="Thema 406, Freigabe" data-screen-link="r4-s3">3</button></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz is-bad">–</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span><button type="button" class="mock-r4-draft" style="top:-6px;right:-14px" aria-label="Entwurf öffnen" data-screen-link="r4-s1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg></button><span class="mock-r4-peek" style="top:-2px;right:28px"><b>Entwurf</b> · Raketenwerfer S4 steht dop…</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S2</span><span>Laserrepetierer<small>Punktverteidigung · 4×</small></span><span class="mock-r4-val">610 DPS</span></div>
+          </section>
+        </div>
+        <div class="mock-r4-strip">
+          <div class="sc-card mock-r4-stat"><span>Offensive</span><b>2.840 DPS</b><div class="mock-r4-bar"><i style="width:62%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Verteidigung</span><b>92.000 HP</b><div class="mock-r4-bar"><i style="width:78%"></i></div><button type="button" class="mock-r4-draft" style="top:-14px;right:10px" aria-label="Entwurf öffnen" data-screen-link="r4-s1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg></button><span class="mock-r4-peek" style="top:-10px;right:52px"><b>Entwurf</b> · Schildwert ohne Einheit</span></div>
+          <div class="sc-card mock-r4-stat"><span>Bewegung</span><b>145 m/s</b><div class="mock-r4-bar"><i style="width:34%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Signatur</span><b>EM 38k</b><div class="mock-r4-bar"><i style="width:70%"></i></div></div>
+        </div>
+        
+      </main>
+      <div class="mock-r4-beta">
+        <div class="mock-r4-bpop" data-fidelity-approx-part="Beta-Fenster"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span><span class="mock-r4-brail" aria-hidden="true">β</span>
+          <div class="mock-r4-bbody"><div class="mock-r4-bhead">Beta-Bereiche</div>
+            <span class="mock-r4-sw is-on" role="switch" aria-checked="true">Verse<span class="mock-r4-kt"><i></i></span></span>
+            <span class="mock-r4-sw is-on" role="switch" aria-checked="true">Codex &amp; HQ<span class="mock-r4-kt"><i></i></span></span>
+            <span class="mock-r4-sw" role="switch" aria-checked="false">Seiten-Rahmen<span class="mock-r4-kt"><i></i></span></span>
+            <span class="mock-r4-sw is-on is-new" role="switch" aria-checked="true">Feedback am Ort<span class="sc-sr-only"> (nur Team)</span><span class="mock-r4-kt"><i></i></span></span>
+          </div>
+        </div>
+        <button type="button" class="mock-r4-bfab" aria-expanded="true" aria-label="Beta-Schalter (Admin)">β</button>
+      </div>
+      <div class="mock-r4-dock" role="toolbar" aria-label="Feedback-Dock">
+        <span class="mock-r4-dt">Feedback<span class="mock-r4-beat" role="img" aria-label="Routine arbeitet auf dem Dev-PC"></span></span>
+        <button type="button" class="sc-action sc-action--secondary mock-r4-aim" aria-pressed="false" data-screen-link="r4-s1"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Melden</button>
+        <span class="mock-r4-sep"></span>
+        <span class="mock-r4-dc"><b>2</b> Entwürfe · <b>4</b> hier</span>
+        <span class="mock-r4-dc is-hot">Du bist dran <b>7</b><span class="sc-sr-only"> (nur Admin)</span></span>
+        <a class="mock-r4-dlink" role="link" data-screen-link="r4-s4">Alle Themen ›</a>
+        <button type="button" class="mock-r4-fab is-hot" aria-label="Feedback minimieren"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12"/></svg></button>
+      </div>
+      <div class="mock-r4-gos"><button type="button" class="mock-r4-go" data-screen-link="r4-s1">← Melden</button><button type="button" class="mock-r4-go" data-screen-link="r4-s3">→ Abnahme</button><button type="button" class="mock-r4-go" data-screen-link="r4-s4">→ Alle Themen</button><button type="button" class="mock-r4-go" data-screen-link="r4-s5">→ Telefon</button></div>
+    <div class="anno-layer" data-anno-layer>
+      <div class="anno" data-anno="r4-s2-a1" data-anno-side="top" data-anno-target=".mock-r4-beat" style="--anno-x:70%;--anno-y:74%">
+        <button class="anno-pin" type="button" data-anno-pin="r4-s2-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s2-a1" aria-label="{{anno.pin_label}}">1</button>
+        <div class="anno-bubble" id="anno-bubble-r4-s2-a1" data-anno-bubble="r4-s2-a1" data-open="false">
+          <p class="anno-bubble-improved"><strong>{{design.change_improved}}</strong> Beta-Schalter „Feedback am Ort“ für Admins und Collaborators</p>
+          <button type="button" class="anno-bubble-summary" data-anno-summary="r4-s2-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s2-a1"><span class="anno-bubble-question">Der Herzschlag der Routine ist im Dock nur noch ein grüner Punkt, die Worte stehen im Tooltip. Reicht dir der Punkt, oder soll daneben kurz „Dev-PC arbeitet“ stehen?</span></button>
+          <div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4-s2-a1" data-annotation="r4-s2-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4-s2-a1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="r4-s3" data-nav-label="Abnahme am Stück" data-screen hidden data-screen-fit="full"><div class="mock-r4">
+      <header class="mock-r4-top">
+        <a class="mock-r4-brand" role="link"><img class="mock-r4-logo" src="{{slug}}/assets/04/vc-mark.svg" alt="" width="36" height="36"><span class="mock-r4-word"><span class="mock-r4-title">Verse Companion</span><span class="mock-r4-alpha">Alpha</span></span></a>
+        <nav class="mock-r4-nav" aria-label="Hauptnavigation"><a role="link">Verse</a><a role="link" class="is-on">Codex</a><a role="link">HQ</a><a role="link" class="is-admin">Admin <span aria-hidden="true">▾</span></a></nav>
+        <div class="mock-r4-acts"><span class="mock-r4-vs"><span class="mock-r4-dot"></span>Spielbar</span><span class="mock-r4-qs"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Codex durchsuchen<kbd>Strg K</kbd></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg></span><span class="mock-r4-ava">K</span></div>
+      </header>
+      <main class="mock-r4-content" data-fidelity-approx-part="Schiffsseite"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+        
+        <div class="mock-r4-crumbs"><a role="link">Codex</a><span>›</span><a role="link">Schiffe</a><span>›</span><span>Liberator</span></div>
+        <div class="mock-r4-head">
+          <div><div class="mock-r4-eyebrow">Anvil Aerospace · Träger</div><div class="mock-r4-h1row"><h1 class="mock-r4-h1">Liberator</h1><span class="mock-r4-pwrap"><a class="sc-action sc-action--secondary" role="link">Bei RSI ansehen ↗</a><button type="button" class="mock-r4-pin is-sel" style="top:-14px;right:-12px" aria-label="Thema 374, Abnahme">1</button><div class="mock-r4-bub is-tail-l" role="dialog" aria-label="Abnahme 374" style="top:calc(100% + 14px);left:-6px;width:412px">
+              <div class="mock-r4-bh"><span class="sc-kind-tag">Abnahme · #374</span><span class="mock-r4-count">2 von 5</span><button type="button" class="sc-action sc-action--tertiary" aria-label="Schließen"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              <span class="mock-r4-bt">Pledge-Link nach oben</span>
+              <div class="mock-r4-ba"><figure><figcaption>Vorher</figcaption><svg viewBox="0 0 180 104" aria-hidden="true"><rect width="180" height="104" fill="#0d2635"/><rect x="8" y="8" width="44" height="4" fill="#52c1e6"/><rect x="8" y="16" width="70" height="8" fill="#e8ebed"/><rect x="8" y="32" width="100" height="44" rx="2" fill="none" stroke="#52c1e6" stroke-opacity=".45"/><path d="M18 58 L44 50 L86 50 L98 55 L86 60 L44 60 Z" fill="#52c1e6" fill-opacity=".3"/><rect x="114" y="32" width="58" height="44" rx="2" fill="none" stroke="#52c1e6" stroke-opacity=".45"/><rect x="8" y="82" width="164" height="14" rx="2" fill="none" stroke="#52c1e6" stroke-opacity=".35"/><rect x="124" y="85" width="44" height="8" rx="4" fill="none" stroke="#f0c27b" stroke-width="1.4"/><rect x="130" y="88" width="32" height="2" fill="#f0c27b"/></svg></figure><figure class="is-now"><figcaption>Jetzt live · v0.302.3</figcaption><svg viewBox="0 0 180 104" aria-hidden="true"><rect width="180" height="104" fill="#0d2635"/><rect x="8" y="8" width="44" height="4" fill="#52c1e6"/><rect x="8" y="16" width="70" height="8" fill="#e8ebed"/><rect x="84" y="15" width="44" height="10" rx="5" fill="none" stroke="#52c1e6" stroke-width="1.4"/><rect x="90" y="19" width="32" height="2" fill="#52c1e6"/><rect x="8" y="32" width="100" height="44" rx="2" fill="none" stroke="#52c1e6" stroke-opacity=".45"/><path d="M18 58 L44 50 L86 50 L98 55 L86 60 L44 60 Z" fill="#52c1e6" fill-opacity=".3"/><rect x="114" y="32" width="58" height="44" rx="2" fill="none" stroke="#52c1e6" stroke-opacity=".45"/><rect x="8" y="82" width="164" height="14" rx="2" fill="none" stroke="#52c1e6" stroke-opacity=".35"/></svg></figure></div>
+              <p class="mock-r4-note">Der Link „Bei RSI ansehen“ steht jetzt direkt neben dem Titel statt unter dem Strip. Gilt für alle Schiffsseiten.</p>
+              <div class="mock-r4-foot is-left"><button type="button" class="sc-action sc-action--primary">✓ Passt</button><button type="button" class="sc-action sc-action--secondary">↩ Nachbessern</button></div>
+              <a class="mock-r4-next" role="link" data-screen-link="r4-s3"><span>Nächste Abnahme ›</span><span class="mock-r4-count">#381 · Hangar › Flotte</span></a>
+            </div></span></div></div>
+          <div class="mock-r4-facts"><span><b>4.400 kg</b>SCU 400</span><span><b>Groß</b>Crew 3–6</span><span><b>Flight Ready</b>4.4</span></div>
+        </div>
+        <div class="mock-r4-grid">
+          <section class="sc-card mock-r4-holo"><div class="mock-r4-cardh"><span>Holotisch</span><span>Außen · Innen</span></div><svg class="mock-r4-ship" viewBox="0 0 600 240" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round">
+<ellipse cx="300" cy="212" rx="250" ry="16" stroke-opacity=".3"/><ellipse cx="300" cy="212" rx="170" ry="10" stroke-opacity=".18"/>
+<path d="M36 128 L140 98 L250 88 L430 86 L530 100 L572 122 L530 142 L430 156 L250 154 L140 146 Z" fill="#52c1e6" fill-opacity=".1" stroke-width="1.6"/>
+<path d="M140 98 L176 62 L334 58 L364 88" stroke-width="1.3"/><path d="M250 154 L272 186 L404 186 L430 156" stroke-width="1.3"/>
+<path d="M56 126 H548" stroke-opacity=".45" stroke-dasharray="4 7"/><path d="M200 70 H320 M286 170 H392" stroke-opacity=".5"/>
+<path d="M430 86 L452 64 L500 66 L530 100" stroke-width="1.2"/><circle cx="476" cy="78" r="5" fill="#52c1e6" fill-opacity=".5"/>
+<circle cx="150" cy="122" r="4" fill="#f0c27b" stroke="none"/><circle cx="560" cy="122" r="3" fill="#7dd5f0" stroke="none"/>
+<path d="M300 40 V22 M300 22 H340" stroke-opacity=".5"/><text x="344" y="26" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Hangar · 4 Schiffe</text>
+<path d="M120 150 V196 M120 196 H86" stroke-opacity=".5"/><text x="20" y="200" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Brücke</text>
+</svg></section>
+          <section class="sc-card mock-r4-loadout"><div class="mock-r4-cardh"><span>Loadout › Waffen</span><span>ab Werk</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S5</span><span>2× M7A Laserkanone<small>Turm vorn · bemannt</small></span><span class="mock-r4-val">1.240 DPS</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S4</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span><button type="button" class="mock-r4-pin hot" style="top:-10px;left:-14px" aria-label="Thema 406, Freigabe" data-screen-link="r4-s4">3</button><span class="mock-r4-peek" style="top:-8px;left:20px"><b>Freigabe</b> · #406 von einem Nutzer · Einschätzung: klein, eindeutig</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz is-bad">–</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S2</span><span>Laserrepetierer<small>Punktverteidigung · 4×</small></span><span class="mock-r4-val">610 DPS</span></div>
+          </section>
+        </div>
+        <div class="mock-r4-strip">
+          <div class="sc-card mock-r4-stat"><span>Offensive</span><b>2.840 DPS</b><div class="mock-r4-bar"><i style="width:62%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Verteidigung</span><b>92.000 HP</b><div class="mock-r4-bar"><i style="width:78%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Bewegung</span><b>145 m/s</b><div class="mock-r4-bar"><i style="width:34%"></i></div><button type="button" class="mock-r4-pin q" style="top:-14px;right:12px" aria-label="Thema 399, Rückfrage" data-screen-link="r4-s4">?</button><span class="mock-r4-peek" style="top:calc(100% + 8px);right:0"><b>Rückfrage</b> · Entwurf der Routine · An Nutzer senden</span></div>
+          <div class="sc-card mock-r4-stat"><span>Signatur</span><b>EM 38k</b><div class="mock-r4-bar"><i style="width:70%"></i></div></div>
+        </div>
+        
+      </main>
+      <div class="mock-r4-dock" role="toolbar" aria-label="Feedback-Dock">
+        <span class="mock-r4-dt">Feedback<span class="mock-r4-beat" role="img" aria-label="Routine arbeitet auf dem Dev-PC"></span></span>
+        <button type="button" class="sc-action sc-action--secondary mock-r4-aim" aria-pressed="false" data-screen-link="r4-s1"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Melden</button>
+        <span class="mock-r4-sep"></span>
+        <span class="mock-r4-dc"><b>3</b> hier</span>
+        <span class="mock-r4-dc is-hot">Du bist dran <b>7</b><span class="sc-sr-only"> (nur Admin)</span></span>
+        <a class="mock-r4-dlink" role="link" data-screen-link="r4-s4">Alle Themen ›</a>
+        <button type="button" class="mock-r4-fab is-hot" aria-label="Feedback minimieren"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12"/></svg></button>
+      </div>
+      <div class="mock-r4-gos"><button type="button" class="mock-r4-go" data-screen-link="r4-s1">← Melden</button><button type="button" class="mock-r4-go" data-screen-link="r4-s2">← Entwürfe und Nadeln</button><button type="button" class="mock-r4-go" data-screen-link="r4-s4">→ Alle Themen</button></div>
+    <div class="anno-layer" data-anno-layer>
+      <div class="anno" data-anno="r4-s3-a1" data-anno-side="right" data-anno-target=".mock-r4-ba" style="--anno-x:44%;--anno-y:50%">
+        <button class="anno-pin" type="button" data-anno-pin="r4-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+        <div class="anno-bubble" id="anno-bubble-r4-s3-a1" data-anno-bubble="r4-s3-a1" data-open="false">
+          
+          <button type="button" class="anno-bubble-summary" data-anno-summary="r4-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s3-a1"><span class="anno-bubble-question">Vorher und Nachher stehen nebeneinander, je 180 px breit. Reicht das für kleine Änderungen, oder soll ein Klick beide Bilder groß übereinander zeigen?</span></button>
+          <div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4-s3-a1" data-annotation="r4-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4-s3-a1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="r4-s4" data-nav-label="Alle Themen" data-screen hidden data-screen-fit="full"><div class="mock-r4">
+      <header class="mock-r4-top">
+        <a class="mock-r4-brand" role="link"><img class="mock-r4-logo" src="{{slug}}/assets/04/vc-mark.svg" alt="" width="36" height="36"><span class="mock-r4-word"><span class="mock-r4-title">Verse Companion</span><span class="mock-r4-alpha">Alpha</span></span></a>
+        <nav class="mock-r4-nav" aria-label="Hauptnavigation"><a role="link">Verse</a><a role="link" class="is-on">Codex</a><a role="link">HQ</a><a role="link" class="is-admin">Admin <span aria-hidden="true">▾</span></a></nav>
+        <div class="mock-r4-acts"><span class="mock-r4-vs"><span class="mock-r4-dot"></span>Spielbar</span><span class="mock-r4-qs"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>Codex durchsuchen<kbd>Strg K</kbd></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></span><span class="mock-r4-ico" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h4v4H5zM15 5h4v4h-4zM5 15h4v4H5zM15 15h4v4h-4z"/></svg></span><span class="mock-r4-ava">K</span></div>
+      </header>
+      <main class="mock-r4-content is-dim" data-fidelity-approx-part="Schiffsseite"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+        
+        <div class="mock-r4-crumbs"><a role="link">Codex</a><span>›</span><a role="link">Schiffe</a><span>›</span><span>Liberator</span></div>
+        <div class="mock-r4-head">
+          <div><div class="mock-r4-eyebrow">Anvil Aerospace · Träger</div><div class="mock-r4-h1row"><h1 class="mock-r4-h1">Liberator</h1><span class="mock-r4-pwrap"><a class="sc-action sc-action--secondary" role="link">Bei RSI ansehen ↗</a><button type="button" class="mock-r4-pin" style="top:-14px;right:-12px" aria-label="Thema 374, Abnahme" data-screen-link="r4-s3">1</button></span></div></div>
+          <div class="mock-r4-facts"><span><b>4.400 kg</b>SCU 400</span><span><b>Groß</b>Crew 3–6</span><span><b>Flight Ready</b>4.4</span></div>
+        </div>
+        <div class="mock-r4-grid">
+          <section class="sc-card mock-r4-holo"><div class="mock-r4-cardh"><span>Holotisch</span><span>Außen · Innen</span></div><svg class="mock-r4-ship" viewBox="0 0 600 240" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round">
+<ellipse cx="300" cy="212" rx="250" ry="16" stroke-opacity=".3"/><ellipse cx="300" cy="212" rx="170" ry="10" stroke-opacity=".18"/>
+<path d="M36 128 L140 98 L250 88 L430 86 L530 100 L572 122 L530 142 L430 156 L250 154 L140 146 Z" fill="#52c1e6" fill-opacity=".1" stroke-width="1.6"/>
+<path d="M140 98 L176 62 L334 58 L364 88" stroke-width="1.3"/><path d="M250 154 L272 186 L404 186 L430 156" stroke-width="1.3"/>
+<path d="M56 126 H548" stroke-opacity=".45" stroke-dasharray="4 7"/><path d="M200 70 H320 M286 170 H392" stroke-opacity=".5"/>
+<path d="M430 86 L452 64 L500 66 L530 100" stroke-width="1.2"/><circle cx="476" cy="78" r="5" fill="#52c1e6" fill-opacity=".5"/>
+<circle cx="150" cy="122" r="4" fill="#f0c27b" stroke="none"/><circle cx="560" cy="122" r="3" fill="#7dd5f0" stroke="none"/>
+<path d="M300 40 V22 M300 22 H340" stroke-opacity=".5"/><text x="344" y="26" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Hangar · 4 Schiffe</text>
+<path d="M120 150 V196 M120 196 H86" stroke-opacity=".5"/><text x="20" y="200" fill="#9fb3c8" stroke="none" font-size="11" font-family="Inter, sans-serif">Brücke</text>
+</svg></section>
+          <section class="sc-card mock-r4-loadout"><div class="mock-r4-cardh"><span>Loadout › Waffen</span><span>ab Werk</span><button type="button" class="mock-r4-pin run" style="top:-18px;right:-10px" aria-label="Thema 402, in Arbeit">2</button></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S5</span><span>2× M7A Laserkanone<small>Turm vorn · bemannt</small></span><span class="mock-r4-val">1.240 DPS</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S4</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz is-bad">–</span><span>Raketenwerfer<small>8× S4 Thunderbolt</small></span><span class="mock-r4-val">3.600</span><button type="button" class="mock-r4-draft" style="top:-6px;right:-14px" aria-label="Entwurf öffnen" data-screen-link="r4-s1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg></button></div>
+            <div class="mock-r4-row"><span class="mock-r4-sz">S2</span><span>Laserrepetierer<small>Punktverteidigung · 4×</small></span><span class="mock-r4-val">610 DPS</span></div>
+          </section>
+        </div>
+        <div class="mock-r4-strip">
+          <div class="sc-card mock-r4-stat"><span>Offensive</span><b>2.840 DPS</b><div class="mock-r4-bar"><i style="width:62%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Verteidigung</span><b>92.000 HP</b><div class="mock-r4-bar"><i style="width:78%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Bewegung</span><b>145 m/s</b><div class="mock-r4-bar"><i style="width:34%"></i></div></div>
+          <div class="sc-card mock-r4-stat"><span>Signatur</span><b>EM 38k</b><div class="mock-r4-bar"><i style="width:70%"></i></div></div>
+        </div>
+        
+      </main>
+      <aside class="mock-r4-sheet" aria-label="Alle Themen">
+        <div class="mock-r4-sh"><span class="mock-r4-sht">Alle Themen <span class="mock-r4-bc">15</span></span><button type="button" class="sc-action sc-action--tertiary" aria-label="Übersicht schließen" data-screen-link="r4-s2"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="mock-r4-ctl">
+          <span class="mock-r4-sw is-on mock-r4-swi" role="switch" aria-checked="true">Nadeln zeigen<span class="mock-r4-kt"><i></i></span></span>
+          <span class="mock-r4-seg" role="group" aria-label="Bereich"><span>Diese Seite</span><span class="is-on">Überall</span></span>
+        </div>
+        <div class="mock-r4-filt"><span class="mock-r4-fc is-on">Alle 15</span><span class="mock-r4-fc">Wartet auf dich 7</span><span class="mock-r4-fc">Eingegangen 1</span><span class="mock-r4-fc">In Arbeit 1</span><span class="mock-r4-fc">Live 4</span><span class="mock-r4-fc">Entwürfe 2</span></div>
+        <div class="mock-r4-sb">
+          <div class="mock-r4-band"><span>Wartet auf dich</span><span class="mock-r4-bc is-hot">7</span></div>
+          <div class="mock-r4-card"><div class="mock-r4-tl"><span class="mock-r4-pd" aria-hidden="true"></span><span class="mock-r4-no">#374</span><span class="mock-r4-tt">Pledge-Link nach oben</span><a class="mock-r4-lnk" role="link" data-screen-link="r4-s3">Zur Stelle ↗</a></div><div class="mock-r4-meta"><span class="mock-r4-baton">Abnahme steht aus</span><span class="mock-r4-chip">Codex › Liberator</span><span>seit gestern</span></div></div>
+          <div class="mock-r4-card"><div class="mock-r4-tl"><span class="mock-r4-pd is-hot" aria-hidden="true"></span><span class="mock-r4-no">#406</span><span class="mock-r4-tt">Waffengröße fehlt im Loadout</span><a class="mock-r4-lnk" role="link" data-screen-link="r4-s3">Zur Stelle ↗</a></div><div class="mock-r4-meta"><span class="mock-r4-baton is-hot">Freigabe</span><span class="mock-r4-chip">Liberator › Loadout</span><span>von einem Nutzer</span></div><div class="mock-r4-inl"><p class="mock-r4-assess">Routine: klein, eindeutig, 12 Schiffe</p><button type="button" class="mock-r4-quiet">Ablehnen</button><button type="button" class="sc-action sc-action--secondary sc-action--hot">Freigeben</button></div></div>
+          <div class="mock-r4-card"><div class="mock-r4-tl"><span class="mock-r4-pd is-q" aria-hidden="true"></span><span class="mock-r4-no">#399</span><span class="mock-r4-tt">Suche findet „Pisces“ nicht</span><a class="mock-r4-lnk" role="link" data-screen-link="r4-s5">Zur Stelle ↗</a></div><div class="mock-r4-meta"><span class="mock-r4-baton is-q">Rückfrage, Entwurf der Routine</span><span class="mock-r4-chip">Codex › Suche</span></div><div class="mock-r4-q">Meinst du die C8 Pisces oder die C8X Pisces Expedition?<span class="mock-r4-inl"><span class="mock-r4-ans"><span>C8 Pisces</span><span>C8X</span><span>Beide</span></span><button type="button" class="sc-action sc-action--secondary" data-screen-link="r4-s5">An Nutzer senden</button></span></div></div>
+          
+          <div class="mock-r4-more">▸ 4 weitere Abnahmen</div>
+          <div class="mock-r4-band"><span>Eingegangen</span><span class="mock-r4-bc">1</span></div>
+          <div class="mock-r4-card"><div class="mock-r4-tl"><span class="mock-r4-pd is-run" aria-hidden="true"></span><span class="mock-r4-no">#405</span><span class="mock-r4-tt">Masse in Tonnen statt Kilogramm</span><button type="button" class="mock-r4-quiet">Zurückziehen</button><a class="mock-r4-lnk" role="link" data-screen-link="r4-s2">Zur Stelle ↗</a></div></div>
+          <div class="mock-r4-band"><span>In Arbeit</span><span class="mock-r4-bc">1</span></div>
+          <div class="mock-r4-card"><div class="mock-r4-tl"><span class="mock-r4-pd is-run" aria-hidden="true"></span><span class="mock-r4-no">#402</span><span class="mock-r4-tt">Raketenwerfer doppelt</span><span class="mock-r4-meta"><span class="mock-r4-baton">PR offen</span></span><a class="mock-r4-lnk" role="link" data-screen-link="r4-s2">Zur Stelle ↗</a></div></div>
+          <div class="mock-r4-band"><span>Live diese Woche</span><span class="mock-r4-bc">4</span><span class="mock-r4-chev">▸</span></div>
+          <div class="mock-r4-card is-done"><div class="mock-r4-tl"><span class="mock-r4-no">#371</span><span class="mock-r4-tt">Helles Thema für die Sternkarte</span><span class="mock-r4-meta"><span class="mock-r4-baton is-no">Nicht umgesetzt: die App bleibt dunkel</span></span></div></div>
+          <div class="mock-r4-band"><span>Entwürfe</span><span class="mock-r4-bc">2</span></div>
+          <div class="mock-r4-card is-draft"><div class="mock-r4-tl"><span class="mock-r4-tt">Raketenwerfer S4 steht doppelt …</span><a class="mock-r4-lnk" role="link" data-screen-link="r4-s1">Weiterschreiben ↗</a><button type="button" class="mock-r4-quiet">Verwerfen</button></div><div class="mock-r4-meta"><span>Liberator › Loadout · nur bei dir, auf allen Geräten</span></div></div>
+        </div>
+        <div class="mock-r4-sf"><span class="mock-r4-sfb"><span class="mock-r4-beat" aria-hidden="true"></span>Routine arbeitet · Dev-PC · seit 14:02</span><a class="mock-r4-board" role="link">Feedback-Board ↗<span class="sc-sr-only"> (nur Admin)</span></a></div>
+      </aside>
+      <div class="mock-r4-gos"><button type="button" class="mock-r4-go" data-screen-link="r4-s2">← Entwürfe und Nadeln</button><button type="button" class="mock-r4-go" data-screen-link="r4-s3">→ Abnahme</button><button type="button" class="mock-r4-go" data-screen-link="r4-s5">→ Telefon</button></div>
+    <div class="anno-layer" data-anno-layer>
+      <div class="anno" data-anno="r4-s4-a1" data-anno-side="left" data-anno-target=".mock-r4-board" style="--anno-x:62%;--anno-y:58%">
+        <button class="anno-pin" type="button" data-anno-pin="r4-s4-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s4-a1" aria-label="{{anno.pin_label}}">1</button>
+        <div class="anno-bubble" id="anno-bubble-r4-s4-a1" data-anno-bubble="r4-s4-a1" data-open="false">
+          <p class="anno-bubble-improved"><strong>{{design.change_improved}}</strong> Altes Board als eigene Admin-Seite</p>
+          <button type="button" class="anno-bubble-summary" data-anno-summary="r4-s4-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s4-a1"><span class="anno-bubble-question">Der Weg zum „Feedback-Board“ (Dashboard, Lebenszyklus) steht im Fuß der Übersicht, neben dem Herzschlag. Passt der Platz, oder soll er oben neben den Titel?</span></button>
+          <div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4-s4-a1" data-annotation="r4-s4-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4-s4-a1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="r4-s5" data-nav-label="Nutzer am Telefon" data-screen hidden data-screen-fit="full"><div class="mock-r4 is-stage">
+      <div class="mock-r4-phones">
+        <div class="mock-r4-phone"><div class="mock-r4-scr">
+          <div class="mock-r4-ptop"><img class="mock-r4-plogo" src="{{slug}}/assets/04/vc-mark.svg" alt="" width="30" height="30"><span class="mock-r4-palpha">Alpha</span><span class="mock-r4-pacts"><span class="mock-r4-ico is-s" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="mock-r4-ava is-s">K</span></span></div>
+          <nav class="mock-r4-pnav" aria-label="Hauptnavigation"><a role="link">Verse</a><a role="link" class="is-on">Codex</a><a role="link">HQ</a></nav>
+          <div class="mock-r4-pbody" data-fidelity-approx-part="Codex-Suche"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+            <div class="mock-r4-crumbs"><a role="link">Codex</a><span>›</span><span>Suche</span></div>
+            <div class="mock-r4-psearch"><input class="sc-input" value="Pisces" aria-label="Codex durchsuchen" readonly><button type="button" class="mock-r4-pin q" style="top:-12px;right:-8px" aria-label="Rückfrage zu deinem Thema 399" data-screen-link="r4-s5">!</button></div>
+            <p class="mock-r4-pempty">Keine Treffer für „Pisces“.</p>
+            <div class="mock-r4-pk">Zuletzt gesucht</div>
+            <div class="mock-r4-pchips"><span>Carrack</span><span>Cutlass Black</span><span>Zeus Mk II</span></div>
+            <div class="mock-r4-pk">Bereiche</div>
+            <div class="mock-r4-plist"><span>Schiffe<b>238</b></span><span>Komponenten<b>1.412</b><button type="button" class="mock-r4-pin run" style="top:-10px;right:-8px" aria-label="Thema 388, in Arbeit">2</button></span><span>Schiffswaffen<b>356</b></span><span>FPS-Ausrüstung<b>904</b></span></div>
+          </div>
+          <div class="mock-r4-pdock" role="toolbar" aria-label="Feedback-Dock"><span class="mock-r4-dc is-q"><b>1</b> wartet auf dich</span><span class="mock-r4-pfab"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z"/></svg><span class="mock-r4-badge">1</span></span></div>
+        </div></div>
+        <div class="mock-r4-phone"><div class="mock-r4-scr">
+          <div class="mock-r4-ptop"><img class="mock-r4-plogo" src="{{slug}}/assets/04/vc-mark.svg" alt="" width="30" height="30"><span class="mock-r4-palpha">Alpha</span><span class="mock-r4-pacts"><span class="mock-r4-ico is-s" aria-hidden="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span><span class="mock-r4-ava is-s">K</span></span></div>
+          <nav class="mock-r4-pnav" aria-label="Hauptnavigation"><a role="link">Verse</a><a role="link" class="is-on">Codex</a><a role="link">HQ</a></nav>
+          <div class="mock-r4-pbody" data-fidelity-approx-part="Codex-Suche"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+            <div class="mock-r4-crumbs"><a role="link">Codex</a><span>›</span><span>Suche</span></div>
+            <div class="mock-r4-psearch"><input class="sc-input" value="Pisces" aria-label="Codex durchsuchen" readonly><button type="button" class="mock-r4-pin q is-sel" style="top:-12px;right:-8px" aria-label="Rückfrage zu deinem Thema 399">!</button></div>
+            <p class="mock-r4-pempty">Keine Treffer für „Pisces“.</p>
+            <div class="mock-r4-pk">Zuletzt gesucht</div>
+            <div class="mock-r4-pchips"><span>Carrack</span><span>Cutlass Black</span><span>Zeus Mk II</span></div>
+            <div class="mock-r4-pk">Bereiche</div>
+            <div class="mock-r4-plist"><span>Schiffe<b>238</b></span><span>Komponenten<b>1.412</b></span><span>Schiffswaffen<b>356</b></span><span>FPS-Ausrüstung<b>904</b></span></div>
+          </div>
+          <div class="mock-r4-scrim"></div>
+          <div class="mock-r4-psheet" role="dialog" aria-label="Rückfrage zu deinem Thema 399">
+            <span class="mock-r4-grab" aria-hidden="true"></span>
+            <div class="mock-r4-bh"><span class="mock-r4-bt"><span class="mock-r4-pd is-q" aria-hidden="true"></span> #399 · Suche findet „Pisces“ nicht</span><button type="button" class="sc-action sc-action--tertiary" aria-label="Schließen"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="mock-r4-path"><span class="is-done">Eingegangen</span><span class="is-done">In Arbeit</span><span class="is-now">Wartet auf dich</span><span>Live</span></div>
+            <div class="mock-r4-q"><span class="mock-r4-qk">Frage vom Team</span>Meinst du die C8 Pisces oder die C8X Pisces Expedition?</div>
+            <div class="mock-r4-inl is-wrap"><button type="button" class="sc-action sc-action--secondary">C8 Pisces</button><button type="button" class="sc-action sc-action--secondary">C8X</button><button type="button" class="sc-action sc-action--secondary">Beide</button></div>
+            <div class="mock-r4-own">Eigene Antwort schreiben …</div>
+            <p class="mock-r4-wait">Nach deiner Antwort geht es weiter. Wird meist innerhalb eines Tages bearbeitet.</p>
+          </div>
+        </div></div>
+      </div>
+      <div class="mock-r4-gos"><button type="button" class="mock-r4-go" data-screen-link="r4-s1">← Melden</button><button type="button" class="mock-r4-go" data-screen-link="r4-s4">← Alle Themen</button><button type="button" class="mock-r4-go" data-screen-link="r4-s6">→ Desktop-App</button></div>
+    <div class="anno-layer" data-anno-layer>
+      <div class="anno" data-anno="r4-s5-a1" data-anno-side="left" data-anno-target=".mock-r4-psearch .mock-r4-pin" style="--anno-x:40%;--anno-y:26%">
+        <button class="anno-pin" type="button" data-anno-pin="r4-s5-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s5-a1" aria-label="{{anno.pin_label}}">1</button>
+        <div class="anno-bubble" id="anno-bubble-r4-s5-a1" data-anno-bubble="r4-s5-a1" data-open="false">
+          
+          <button type="button" class="anno-bubble-summary" data-anno-summary="r4-s5-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s5-a1"><span class="anno-bubble-question">Nadeln sind am Telefon 28 px groß, ihre Tippfläche 44 px. Reicht dir das neben Suchfeld und Knöpfen, oder sollen sie größer werden?</span></button>
+          <div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4-s5-a1" data-annotation="r4-s5-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4-s5-a1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="r4-s6" data-nav-label="Desktop-App" data-screen hidden data-screen-fit="full"><div class="mock-r4 is-desk">
+      <div class="mock-r4-win" data-fidelity-approx-part="Desktop-App-Fenster"><span class="mock-r4-approx"><span class="fidelity-approx-badge">angenähert</span></span>
+        <div class="mock-r4-tbar"><span>◆ Verse Companion</span><span class="mock-r4-wc"><i>–</i><i>▢</i><i>✕</i></span></div>
+        <div class="mock-r4-wb">
+          <nav class="mock-r4-side" aria-label="App-Navigation"><a role="link" class="is-on">Hangar</a><a role="link">Loadouts</a><a role="link">Codex</a><a role="link">Overlay</a><a role="link">Einstellungen</a></nav>
+          <div class="mock-r4-main">
+            <div class="mock-r4-eyebrow">Meine Schiffe · 5</div>
+            <h1 class="mock-r4-h1 is-s">Hangar</h1>
+            <div class="mock-r4-srow"><svg viewBox="0 0 72 36" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round"><path d="M4 19 L20 13 L44 12 L62 15 L68 18 L62 21 L44 24 L20 23 Z" fill="#7dd5f0" fill-opacity=".14"/><path d="M20 13 L26 7 L42 7 L46 12" /></svg><span><b>Liberator</b><small>Anvil Aerospace · Träger</small></span><span class="mock-r4-val">Loadout ›</span></div>
+            <div class="mock-r4-srow"><svg viewBox="0 0 72 36" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round"><path d="M4 19 L20 13 L44 12 L62 15 L68 18 L62 21 L44 24 L20 23 Z" fill="#7dd5f0" fill-opacity=".14"/><path d="M20 13 L26 7 L42 7 L46 12" /></svg><span><b>Cutlass Black</b><small>Drake Interplanetary · Mehrzweck</small></span><span class="mock-r4-val">Loadout ›</span></div>
+            <div class="mock-r4-srow"><svg viewBox="0 0 72 36" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round"><path d="M4 19 L20 13 L44 12 L62 15 L68 18 L62 21 L44 24 L20 23 Z" fill="#7dd5f0" fill-opacity=".14"/><path d="M20 13 L26 7 L42 7 L46 12" /></svg><span><b>C8X Pisces Expedition</b><small>Anvil Aerospace · Erkundung</small></span><span class="mock-r4-val">Loadout ›</span></div>
+            <div class="mock-r4-srow is-target"><svg viewBox="0 0 72 36" aria-hidden="true" fill="none" stroke="#f0c27b" stroke-linejoin="round"><path d="M4 19 L20 13 L44 12 L62 15 L68 18 L62 21 L44 24 L20 23 Z" fill="#f0c27b" fill-opacity=".14"/><path d="M20 13 L26 7 L42 7 L46 12" /></svg><span><b>C8X Pisces Expedition</b><small>Anvil Aerospace · Erkundung</small></span><span class="mock-r4-val"></span><span class="mock-r4-spot" aria-hidden="true"></span><div class="mock-r4-bub is-tail-l" role="dialog" aria-label="Neues Thema" style="top:calc(100% + 14px);left:40px">
+                <div class="mock-r4-bh"><span class="mock-r4-bt">Neues Thema</span><button type="button" class="sc-action sc-action--tertiary" aria-label="Schließen, bleibt als Entwurf"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+                <div class="mock-r4-field">Die C8X steht seit dem letzten Update doppelt in meiner Schiffsliste.<span class="mock-r4-caret"></span></div>
+                <div class="mock-r4-att">
+                  <span class="mock-r4-th is-auto"><svg viewBox="0 0 64 48" aria-hidden="true"><rect width="64" height="48" fill="#0d2635"/><rect width="64" height="5" fill="#071722"/><rect x="0" y="5" width="14" height="43" fill="#123246"/><rect x="3" y="9" width="8" height="3" fill="#52c1e6"/><rect x="3" y="15" width="8" height="2" fill="#84a0b6"/><rect x="18" y="9" width="18" height="3" fill="#e8ebed"/><rect x="18" y="15" width="42" height="6" rx="1" fill="none" stroke="#52c1e6" stroke-opacity=".5"/><rect x="18" y="23" width="42" height="6" rx="1" fill="none" stroke="#52c1e6" stroke-opacity=".5"/><rect x="18" y="31" width="42" height="6" rx="1" fill="none" stroke="#f0c27b"/><rect x="18" y="39" width="42" height="6" rx="1" fill="none" stroke="#f0c27b"/></svg><em>Fenster</em><i aria-label="Fenster-Bild abwählen">✕</i></span>
+                  <span class="mock-r4-tools"><button type="button" class="sc-action sc-action--tertiary" aria-label="Bild anhängen"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="sc-action sc-action--tertiary" aria-label="Sprachnotiz"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></span>
+                </div>
+                <button type="button" class="mock-r4-ctx"><span>Hängt an: <b>Meine Schiffe</b> · Desktop-App 0.111 · Windows · Fenster Hangar</span><span aria-hidden="true">▸</span></button>
+                <div class="mock-r4-foot"><span class="mock-r4-count">✓ Entwurf in deinem Konto · 68 / 2000</span><button type="button" class="sc-action sc-action--primary">Senden</button></div>
+              </div></div>
+            <div class="mock-r4-srow"><svg viewBox="0 0 72 36" aria-hidden="true" fill="none" stroke="#7dd5f0" stroke-linejoin="round"><path d="M4 19 L20 13 L44 12 L62 15 L68 18 L62 21 L44 24 L20 23 Z" fill="#7dd5f0" fill-opacity=".14"/><path d="M20 13 L26 7 L42 7 L46 12" /></svg><span><b>Zeus Mk II ES</b><small>RSI · Erkundung</small></span><span class="mock-r4-val">Loadout ›</span></div>
+            <div class="mock-r4-dock is-app" role="toolbar" aria-label="Feedback-Dock">
+              <span class="mock-r4-dt">Feedback</span>
+              <button type="button" class="sc-action sc-action--secondary mock-r4-aim is-on" aria-pressed="true"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Melden</button>
+              <span class="mock-r4-sep"></span>
+              <span class="mock-r4-dc"><b>1</b> Entwurf</span>
+              <button type="button" class="mock-r4-fab" aria-label="Feedback minimieren"><svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mock-r4-gos"><button type="button" class="mock-r4-go" data-screen-link="r4-s1">← Melden im Web</button><button type="button" class="mock-r4-go" data-screen-link="r4-s5">← Telefon</button></div>
+    <div class="anno-layer" data-anno-layer>
+      <div class="anno" data-anno="r4-s6-a1" data-anno-side="top" data-anno-target=".mock-r4-dock.is-app" style="--anno-x:70%;--anno-y:88%">
+        <button class="anno-pin" type="button" data-anno-pin="r4-s6-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s6-a1" aria-label="{{anno.pin_label}}">1</button>
+        <div class="anno-bubble" id="anno-bubble-r4-s6-a1" data-anno-bubble="r4-s6-a1" data-open="false">
+          
+          <button type="button" class="anno-bubble-summary" data-anno-summary="r4-s6-a1" aria-expanded="false" aria-controls="anno-bubble-r4-s6-a1"><span class="anno-bubble-question">Das Dock sitzt in der App wie im Web unten rechts im Fenster. Passt das, oder soll es in die Titelleiste neben die Fensterknöpfe?</span></button>
+          <div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4-s6-a1" data-annotation="r4-s6-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4-s6-a1"></div></div>
+        </div>
+      </div>
+    </div>
+  </div></section>
+</section>
+</section>
