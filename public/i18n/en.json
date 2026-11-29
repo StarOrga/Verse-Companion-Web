@@ -8497,6 +8497,7 @@
       "chipTip": "Star map {{patch}} · {{lit}} of {{total}} stars",
       "mine": "My star maps",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · Next patch",
       "patchOld": "{{patch}}"
     },
     "tour": {

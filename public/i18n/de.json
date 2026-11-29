@@ -8497,6 +8497,7 @@
       "chipTip": "Sternkarte {{patch}} · {{lit}} von {{total}} Sternen",
       "mine": "Meine Sternkarten",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · Nächster Patch",
       "patchOld": "{{patch}}"
     },
     "tour": {
