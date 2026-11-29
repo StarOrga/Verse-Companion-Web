@@ -3,6 +3,31 @@
 Branch `concept/hq-redesign` (from `claude/website-design-polishing-run-eefbe8`), 2026-11-29. Built behind the existing
 beta shell flag (`sc.beta.shell`); the classic view is unchanged. Evidence for the case: `hq-redesign-case-20261129.md`.
 
+## Iteration 2 (same night) — what changed
+
+Merged tonight's later polish (`--sc-page-bar-top` lane, admin, codex) without conflicts, then, taking D4 and D6 as decided:
+
+- **D6 done — Lager filters on phones.** In the narrow HQ frame every filter group is one horizontally scrolling chip row
+  (edge fade), the ship roles sit behind one `sc-select`, the Overview/Table switch leaves (a table on a phone is a desktop
+  tool), "Add an entry by hand" says "Add", the load log follows the items instead of preceding them. Measured at
+  390×844: the first ship (Hangar) is at ≈660px, the first storage place (Inventar) at ≈720px — above the fold
+  (before: ≈1100px+). The page header drops its subtitle on phones.
+- **D4 shown inside HQ.** With the HQ page bar gone, the bottom lane on a phone is: row 1 search capsule + feedback
+  launcher, row 2 the app-status chip on the left (only while a tracking app sends live data, as before) and the Tools dial
+  on the right (`--sc-dial-bottom`). The chip's offsets no longer reserve the old 58px page-bar row. The β switch is not
+  shown on phones today, so nothing to move. The shell-wide part (status chip into the Jetzt header, β switch into the
+  account menu) stays a proposal: it changes the shell for every area, too large for this prototype.
+- **Jetzt empty state on phones** is as tall as its three lines (`.now.idle`), no longer half a screen.
+- **Detail pages.** The set page (`/hq/locker/:id`, reached from Lager ▸ Sets) now has the crumbs HQ › Lager, leading to
+  `/hq/lager?bestand=inventar&cat=sets`; "back to hangar" after a delete goes there too. `/hq/hangar/:id` renders the Codex
+  ship view — the owner's rule keeps the ship detail page untouched, so its crumb (`codex.personal.hqCrumb` → `/hq/hangar`)
+  stays and reaches Lager ▸ Hangar through the route redirect. Folding it into the HQ frame is a decision for when the ship
+  page may be touched again.
+- **Cleanup.** Deleted `hq-rail`, `hq-cue`, `hq-page-bar` (+ spec) and the scroll-snap part of `hq-page-scroll` (hotkeys stay);
+  the snap test in `briefing-dock.spec` now drives `wireSnap` directly. Every link that relied on the `/hq#…` redirect
+  now names its route: Codex "open plan", item-path strips and "in HQ" link, Codex search "where stored" / own-item
+  targets, cart and Merkliste picks.
+
 ## 1. Information architecture (the decision)
 
 **One cinematic Start, every other page a real route, one header, one tab strip.**
@@ -67,13 +92,14 @@ phone 390×844, `assets/polish-run-20261129/`.
 | View | Before | After | What changed |
 |---|---|---|---|
 | Start | `hq-before-0-*` | `hq-proto-0-*` | Same hero and tiles; the HQ tab strip under the tiles replaces the rail, cue and phone page bar. Start no longer pretends to be the first of five stages, so it ends where its content ends. |
-| Lager ▸ Inventar (filled, Sets row) | `hq-before-1-*`, `hq-lists-2-*` (old /hq/locker) | `hq-proto-1-*` | Header + strip instead of icon/eyebrow/h2; the segment switch and the actions share one row; on a phone the segments scroll in one row. Sets have one home. *Not solved yet:* on a phone the place button, view switch, actions and the filter chips still stack (≈1100px before the first item) — see D6. |
+| Lager ▸ Inventar (filled, Sets row) | `hq-before-1-*`, `hq-lists-2-*` (old /hq/locker) | `hq-proto-1-*` | Header + strip instead of icon/eyebrow/h2; the segment switch and the actions share one row; on a phone the segments scroll in one row. Sets have one home. Iteration 2: on a phone the filters are one row per group and the first item is above the fold (D6). |
 | Lager ▸ Hangar | `hq-lists-0-*` | `hq-proto-2-*` | Same frame; reachable as `/hq/hangar` too. |
 | Lager ▸ Sammlung | `hq-lists-1-*` | `hq-proto-3-*` | Same frame. |
 | Planen | `hq-before-3-*` | `hq-proto-4-*` | No viewport-tall stage: the slot strip and the open Nachschub panel stand directly under the strip, the footer follows. Count of running slots on the tab. |
-| Jetzt (empty: no Einsatz) | `hq-before-2-*` | `hq-proto-5-*` | Desktop: the empty state is a compact panel (≈240px instead of the viewport-high wall, case §6); the run chip stays the page's first row. Phone: the panel still keeps its own minimum height (inside `hq-now`, not the frame) — follow-up. On phones the tab strip scrolls the current tab into view. |
+| Jetzt (empty: no Einsatz) | `hq-before-2-*` | `hq-proto-5-*` | Desktop: the empty state is a compact panel (≈240px instead of the viewport-high wall, case §6); the run chip stays the page's first row. Phone (iteration 2): compact too. On phones the tab strip scrolls the current tab into view. |
 | Statistik | `hq-before-4-*` | `hq-proto-6-*` | Header + strip; range switch stays the content's first row. |
 | Spots (empty) | `hq-before-5-*` | `hq-proto-7-*` | Fourth header style gone; reachable from the strip. |
+| Set page (from Lager ▸ Sets) | — (crumb "Sets" → old /hq/locker) | `hq-proto-8-*` | Iteration 2: crumbs HQ › Lager. |
 
 ## 4. Open decisions for the owner (each with my recommendation)
 
@@ -84,21 +110,20 @@ phone 390×844, `assets/polish-run-20261129/`.
   *Recommend: work order.* It moves hotkeys 2/3 — the Start tiles announce the new digits.
 - **D3 — Spots in the strip or inside Lager.** Spots are saved places, Lager is "by place". *Recommend: keep the tab for
   now (it was unreachable), fold Spots into Lager's place picker once the place model is shared.*
-- **D4 — The shell's floating chrome on phones.** App-status chip, beta switch and the "…" circle still float (they are
+- **D4 — The shell's floating chrome on phones.** *(Iteration 2: the HQ part is built, the shell part is not.)* App-status chip, beta switch and the "…" circle still float (they are
   shell-wide, not HQ). *Recommend: one shell lane component that owns the bottom edge (search capsule + launcher), the
   status chip moves into the Jetzt page header, the beta switch into the account menu.* Shell-wide change → own ticket.
 - **D5 — Eyebrow "HQ" on every page header.** It repeats the crumb in the fusion bar on desktop. *Recommend: keep* — on
   phones the bar shows only the page name, and Spots already used it.
-- **D6 — Lager filter wall on phones** (Hangar: origin + role chips wrap to five rows at 48px touch height). *Recommend:*
+- **D6 — Lager filter wall on phones** *(built in iteration 2)* (Hangar: origin + role chips wrap to five rows at 48px touch height). *Recommend:*
   chips in one horizontally scrolling row per group, the role group behind a "Rolle" select. Widget work, not frame work.
 
 ## 5. Risks
 
-- **Old fragment links** in code still exist (`codex-browse` "open plan", `item-path` strips, `search-own`, `search-cta`
-  use `/hq` + fragment). They work through the redirect guard (one extra navigation, replaced in history); switch them to
-  the helpers before shipping.
-- **Retired code left in place:** `hq-rail`, `hq-cue`, `hq-page-bar`, `hq-page-scroll` scroll parts (only the hotkey
-  wiring is reused). `hq-pages.component` and its spec are deleted; its coverage moved to `hq-page-frame.component.spec.ts`.
+- **Old fragment links** from outside (bookmarks, shared links) still go through the redirect guard; all links in code
+  name their route since iteration 2. Retired code is deleted (iteration 2); `hq-pages` coverage lives in
+  `hq-page-frame.component.spec.ts`.
+- **Toggles on phones:** "Reserved" / "Dismantlable" still wrap to their own row under the place select.
 - **Analytics:** `hq:page_view` keeps the old `page` values (`inventar`, `planen` …) for routed pages, so dashboards stay
   comparable; the event now fires per route instead of per scroll stage.
 - **Search context** reads the page from the route; the stock page still registers itself as the bar's page search.
@@ -109,13 +134,12 @@ phone 390×844, `assets/polish-run-20261129/`.
 
 ## 6. Effort to shippable
 
-About **2–3 focused days**: switch the remaining fragment links to helpers and delete the retired rail/cue/page-bar
-(0.5 d); D4 shell lane (1 d, shell-wide, own PR); D6 Lager phone filters and the Jetzt phone empty-panel height (0.5–1 d); entry motion between HQ pages and
+After iteration 2 about **1.5–2 focused days**: D4 shell lane (1 d, shell-wide, own PR); entry motion between HQ pages and
 a QA pass over deep links, Back/Forward, cart/pick flows, Planen `?einsatz=` focus and the Start flight on real data
 (0.5–1 d). Classic view stays untouched throughout.
 
 ## 7. Design-system notes
 
 - `ds-new`: `sc-hq-nav` underline tab strip with icon + count (no catalogued tab strip yet; tabs rework pending).
-- `ds-ok`: edge fade mask on the phone tab strip.
+- `ds-ok`: edge fade mask on the phone tab strip and on the phone filter chip rows (iteration 2).
 - Everything else uses existing tokens, `sc-page-header`, the 4px spacing steps and the 4/8/pill radii.
