@@ -93,8 +93,8 @@ export class VerseApiService {
   private readonly _seen = signal<ReadonlySet<string>>(new Set());
   private readonly _explorer = signal<VerseExplorerState | null>(null);
   private readonly _explorerState = signal<VerseLoadState>('idle');
-  /** {@link fillConstellations} ran in this session. */
-  private constellationsFilled = false;
+  /** The one {@link fillConstellations} run of this session; overlapping loads await the same run. */
+  private constellationsFill: Promise<void> | null = null;
   private readonly _explorerError = signal<string | null>(null);
 
   readonly digest = this._digest.asReadonly();
@@ -466,9 +466,11 @@ export class VerseApiService {
    * line), so each map can be guessed (#414). Best effort: a failure only means
    * those maps stay without a guess until the next session.
    */
-  private async fillConstellations(): Promise<void> {
-    if (this.constellationsFilled) return;
-    this.constellationsFilled = true;
+  private fillConstellations(): Promise<void> {
+    return (this.constellationsFill ??= this.runConstellationFill());
+  }
+
+  private async runConstellationFill(): Promise<void> {
     try {
       const res = await this.sb.client.rpc('verse_constellation_fill');
       if (res?.error) logWarn(SCOPE, 'constellation fill failed', { error: res.error });
