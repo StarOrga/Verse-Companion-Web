@@ -267,7 +267,11 @@ describe('SettingsComponent layout', () => {
     const stubClipboard = (value: unknown) =>
       Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
 
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => {
+      vi.useRealTimers();
+      // The stub is an own property shadowing Navigator.prototype.clipboard; drop it so later specs see the real one.
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    });
 
     it('flags the id as copied and resets the flag after 2 s', async () => {
       vi.useFakeTimers();

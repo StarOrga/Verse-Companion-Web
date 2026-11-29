@@ -476,7 +476,11 @@ describe('AdminComponent', () => {
   describe('copyShareLink', () => {
     const stubClipboard = (writeText: () => Promise<void>) =>
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    afterEach(() => vi.useRealTimers());
+    afterEach(() => {
+      vi.useRealTimers();
+      // The stub is an own property shadowing Navigator.prototype.clipboard; drop it so later specs see the real one.
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    });
 
     it('confirms, then clears the message after 3 s', async () => {
       stubClipboard(() => Promise.resolve());
