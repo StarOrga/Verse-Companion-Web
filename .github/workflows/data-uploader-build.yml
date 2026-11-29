@@ -46,6 +46,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - name: Require Supabase registration secrets
+        # The run registers its own build in desktop_releases (service-role
+        # key). Fail BEFORE building and mirroring: a mirrored build that cannot
+        # be registered is not live, and a re-run refuses to overwrite the mirror.
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:SUPABASE_URL) -or [string]::IsNullOrEmpty($env:SUPABASE_SERVICE_ROLE_KEY)) { Write-Error 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY repo secrets missing - see .claude/deep-knowledge/data-uploader-release.md'; exit 1 }
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -204,9 +214,9 @@ jobs:
         # fingerprint may end up in logs or release notes (Codex review
         # 2026-05-24, finding HIGH 2). The full token is masked from logs
         # via ::add-mask:: AND only exposed to subsequent steps via
-        # GITHUB_ENV (env-var; never an output). The maintainer fetches
-        # the full token from the workflow's encrypted secrets section
-        # (or by re-running with `--print-token` locally).
+        # GITHUB_ENV (env-var; never an output). Nobody fetches it: the
+        # "Register in Supabase" step below writes it into desktop_releases in
+        # this same run, so there is no token artefact and no manual copy.
         run: |
           $token = [guid]::NewGuid().ToString()
           $fingerprint = $token.Substring(0, 8)
@@ -214,23 +224,6 @@ jobs:
           "SC_RELEASE_TOKEN=$token" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "release_token_fingerprint=$fingerprint" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
         shell: pwsh
-      - name: Persist full token as encrypted artefact
-        # The maintainer needs the full UUID to insert into
-        # desktop_releases. Write it to a file, upload as a workflow
-        # artefact with retention=7d. Repo collaborators with workflow
-        # access can download it via gh run download — NOT exposed on
-        # the public release page.
-        env:
-          SC_RELEASE_TOKEN: ${{ env.SC_RELEASE_TOKEN }}
-        run: |
-          "$env:SC_RELEASE_TOKEN" | Out-File -FilePath release-token.txt -Encoding utf8 -NoNewline
-        shell: pwsh
-      - name: Upload full token artefact (private to repo collaborators)
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-token
-          path: data-uploader/release-token.txt
-          retention-days: 7
       - name: Build (electron-vite)
         run: npm run build
       - name: Package (electron-builder)
@@ -268,7 +261,7 @@ jobs:
           $global:LASTEXITCODE = 0
           Write-Host "no other build of $tag published - publishing this one"
 
-      - name: Publish to PRIVATE source-repo release (for maintainers + token artefact handoff)
+      - name: Publish source-repo release (build artefacts, maintainers)
         uses: softprops/action-gh-release@v3
         with:
           # On a dispatch this also creates the tag, at the commit just built.
@@ -278,16 +271,25 @@ jobs:
             data-uploader/release-builds/*.exe
             data-uploader/release-builds/*.blockmap
             data-uploader/release-builds/latest*.yml
-          fail_on_unmatched_files: false
+          fail_on_unmatched_files: true
           body: |
             Automated build from tag ${{ steps.rel.outputs.tag }}.
 
             **Public download (end-users):** see the matching release in
             [StarOrga/Verse-Companion-Binaries](https://github.com/StarOrga/Verse-Companion-Binaries/releases/tag/${{ steps.rel.outputs.tag }})
             — that's the URL `electron-updater` and the `desktop_releases`
-            row should point at.
+            row point at.
 
-            **Release token fingerprint:** `${{ steps.token.outputs.release_token_fingerprint }}…` (first 8 chars stored in the binary; download the **release-token** workflow artefact to get the full UUID, then register the build with the CTE printed in the build log — it registers `desktop_releases` AND points the **alpha** ring at it — then promote alpha → beta → stable in the web `/admin/desktop-releases` panel).
+            **Release token fingerprint:** `${{ steps.token.outputs.release_token_fingerprint }}…` (first 8 chars stored in the binary). CI registers the build in `desktop_releases` and points the **alpha** ring at it itself; promote alpha → beta → stable in the web `/admin/desktop-releases` panel.
+
+      - name: Write SHA256SUMS.txt for the mirror
+        # Plain `sha256sum -c` format so users can verify an unsigned download.
+        shell: pwsh
+        run: |
+          Push-Location release-builds
+          Get-ChildItem *.exe | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+          Pop-Location
 
       - name: Publish to PUBLIC binaries-mirror release (end-user download)
         # End-users with the installed Tool can't authenticate to GitHub, so
@@ -295,7 +297,7 @@ jobs:
         # publish a mirror release in the public `Verse-Companion-Binaries`
         # repo via a fine-grained PAT (scope: Contents R/W on that repo
         # only) stored as `BINARIES_RELEASE_TOKEN`. See
-        # https://github.com/StarOrga/Star-Citizen-Companion-Web/issues/7
+        # https://github.com/StarOrga/Verse-Companion-Web/issues/7
         # for the full rationale.
         uses: softprops/action-gh-release@v3
         with:
@@ -307,16 +309,18 @@ jobs:
             data-uploader/release-builds/*.exe
             data-uploader/release-builds/*.blockmap
             data-uploader/release-builds/latest*.yml
-          fail_on_unmatched_files: false
+            data-uploader/release-builds/SHA256SUMS.txt
+          fail_on_unmatched_files: true
           body: |
-            Automated mirror of [source release](https://github.com/StarOrga/Star-Citizen-Companion-Web/releases/tag/${{ steps.rel.outputs.tag }}).
+            Automated mirror of [source release](https://github.com/StarOrga/Verse-Companion-Web/releases/tag/${{ steps.rel.outputs.tag }}).
 
-            Binaries are signed by the build, not by a code-signing cert
-            (Phase-2 limitation — Windows SmartScreen will warn on first
-            run). SHA-256 sums for verification live in the matching
-            `desktop_releases.platforms` row.
+            **Unsigned:** the binaries carry no code-signing certificate, so Windows
+            SmartScreen warns on first run — choose **More info → Run anyway**.
+            Verify a download against `SHA256SUMS.txt` (`certutil -hashfile <file> SHA256`
+            on Windows, `sha256sum -c SHA256SUMS.txt` elsewhere). The auto-updater
+            checks the SHA-512 in `latest.yml` (and in the `desktop_releases` row).
 
-            Source code: [Star-Citizen-Companion-Web](https://github.com/StarOrga/Star-Citizen-Companion-Web) (private).
+            Source code: [Verse-Companion-Web](https://github.com/StarOrga/Verse-Companion-Web) (MIT).
 
       - name: Verify the public mirror serves THIS build
         # The catalog row must describe the files installs actually download.
@@ -341,91 +345,37 @@ jobs:
           if ($remote -ne $local) { Write-Error "mirror latest.yml for $tag is not this build (mirror $remote, this run $local) - do NOT register this run"; exit 1 }
           Write-Host "mirror serves this build ($tag)"
 
-      - name: Print catalog-register SQL — alpha default + all-rings fast-track (desktop_releases + desktop_channels)
-        # Surfaces every field the admin needs into the action log so the
-        # `desktop_releases` INSERT can be copy-pasted without local
-        # downloads or hash computations. SHA-512 is mandatory —
-        # electron-updater's YAML parser hardcodes the `sha512:` key and
-        # fails install-time verification on size or hash mismatch.
-        # The data-uploader/package.json version is the canonical "binary
-        # internal" version (electron-vite bakes it into __SC_TOOL_VERSION__).
-        # Tag and binary-version can drift on CI-retries — the admin
-        # registers with version = binary version, NOT the tag.
-        #
-        # Two ready-to-paste blocks are printed:
-        #   1. DEFAULT — points the ALPHA ring only (promotion-pointer model;
-        #      promote alpha -> beta -> stable later). Correct for normal releases.
-        #   2. FAST-TRACK — points ALL rings at once. Use for the FIRST release or
-        #      a hotfix that must reach every installed build immediately (e.g. an
-        #      older build whose updater asks a lower ring that has no newer build
-        #      yet). Deliberately opt-in — do NOT make this the default, it skips
-        #      the ring soak.
+      - name: Register in Supabase - desktop_releases row + ALPHA ring pointer
+        # CI writes the row itself (service-role key, repo secrets SUPABASE_URL +
+        # SUPABASE_SERVICE_ROLE_KEY): the release token generated above never
+        # leaves the runner, so there is no token artefact and no SQL to paste.
+        # Reached only after the mirror guards and the "mirror serves THIS build"
+        # check passed. Version = the BINARY version from the setup file name
+        # (electron-vite bakes package.json into __SC_TOOL_VERSION__), not the
+        # tag, which can be a CI-retry cookie on the same source. Registers the
+        # ALPHA ring only; promotion to beta/stable stays a separate, deliberate
+        # step (/admin/desktop-releases or promote_desktop_channel). The script
+        # refuses a (product, version) that already has a row.
         shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           $tag = "${{ steps.rel.outputs.tag }}"
-          # Read the binary version from the build output filename — that's
-          # the truth (matches __SC_TOOL_VERSION__ inside the binary), not
-          # the tag (which can be a CI-retry cookie on the same source).
           $setupFile = Get-ChildItem release-builds/data-uploader-setup-*-x64.exe | Select-Object -First 1
           $portableFile = Get-ChildItem release-builds/data-uploader-portable-*-x64.exe | Select-Object -First 1
           $binVersion = ($setupFile.Name -replace '^data-uploader-setup-', '') -replace '-x64\.exe$', ''
-
-          $setupSha = (Get-FileHash -Algorithm SHA512 $setupFile.FullName).Hash.ToLower()
-          $portableSha = (Get-FileHash -Algorithm SHA512 $portableFile.FullName).Hash.ToLower()
-          $setupSize = $setupFile.Length
-          $portableSize = $portableFile.Length
-
-          $setupUrl = "https://github.com/StarOrga/Verse-Companion-Binaries/releases/download/$tag/$($setupFile.Name)"
-          $portableUrl = "https://github.com/StarOrga/Verse-Companion-Binaries/releases/download/$tag/$($portableFile.Name)"
-
-          # The full release token is a masked secret and is NEVER printed here.
-          # Fetch it from the workflow's private artefact and paste it for <UUID>:
-          $tokenCmd = "gh run download ${{ github.run_id }} -n release-token --repo StarOrga/Star-Citizen-Companion-Web"
-
-          function Emit-Block($title, $mode) {
-            Write-Host "================================================================"
-            Write-Host $title
-            Write-Host "================================================================"
-            Write-Host "WITH new_rel AS ("
-            Write-Host "  INSERT INTO public.desktop_releases (version, release_token, platforms, notes)"
-            Write-Host "  VALUES ("
-            Write-Host "    '$binVersion',"
-            Write-Host "    '<UUID>',"
-            Write-Host "    jsonb_build_object("
-            Write-Host "      'win-x64-setup', jsonb_build_object('url','$setupUrl','kind','nsis','sha512','$setupSha','size_bytes',$setupSize),"
-            Write-Host "      'win-x64-portable', jsonb_build_object('url','$portableUrl','kind','portable','sha512','$portableSha','size_bytes',$portableSize)"
-            Write-Host "    ),"
-            Write-Host "    'TODO release notes'"
-            Write-Host "  )"
-            Write-Host "  RETURNING id"
-            Write-Host ")"
-            # desktop_channels is keyed (product, channel) since the Starscape
-            # channels migration (20260726120000). Both the column list and the
-            # ON CONFLICT target must name `product` — the column default only
-            # covers the insert, and `ON CONFLICT (channel)` now fails with
-            # "no unique or exclusion constraint matching the ON CONFLICT
-            # specification", which would block registering an uploader release.
-            if ($mode -eq 'all') {
-              Write-Host "INSERT INTO public.desktop_channels (product, channel, release_id)"
-              Write-Host "SELECT 'uploader', ch.c, new_rel.id FROM new_rel, (VALUES ('alpha'),('beta'),('stable')) AS ch(c)"
-              Write-Host "ON CONFLICT (product, channel) DO UPDATE SET release_id = EXCLUDED.release_id, updated_at = now();"
-            } else {
-              Write-Host "INSERT INTO public.desktop_channels (product, channel, release_id)"
-              Write-Host "SELECT 'uploader', 'alpha', id FROM new_rel"
-              Write-Host "ON CONFLICT (product, channel) DO UPDATE SET release_id = EXCLUDED.release_id, updated_at = now();"
-            }
-            Write-Host ""
+          $base = "https://github.com/StarOrga/Verse-Companion-Binaries/releases/download/$tag"
+          # SHA-512 is mandatory - electron-updater's YAML parser hardcodes the
+          # sha512 key and fails install-time verification on a mismatch.
+          $platforms = [ordered]@{
+            'win-x64-setup'    = [ordered]@{ url = "$base/$($setupFile.Name)";    kind = 'nsis';     sha512 = (Get-FileHash -Algorithm SHA512 $setupFile.FullName).Hash.ToLower();    size_bytes = $setupFile.Length }
+            'win-x64-portable' = [ordered]@{ url = "$base/$($portableFile.Name)"; kind = 'portable'; sha512 = (Get-FileHash -Algorithm SHA512 $portableFile.FullName).Hash.ToLower(); size_bytes = $portableFile.Length }
           }
-
-          Write-Host ""
-          Write-Host "Release token (masked in logs) — fetch the full UUID with:"
-          Write-Host "  $tokenCmd"
-          Write-Host ""
-          Emit-Block "DEFAULT — register + point ALPHA only (ring model; promote to beta/stable later):" 'alpha'
-          Emit-Block "FAST-TRACK — first release / hotfix: point ALL rings (skips the ring soak):" 'all'
-          Write-Host "Run exactly ONE of the two blocks in the Supabase SQL editor - only once THIS run is green"
-          Write-Host "(the mirror check above passed), with THIS run's token. Then prove it end to end:"
-          Write-Host "  node scripts/verify-uploader-release.mjs --version $binVersion --run ${{ github.run_id }}"
-          Write-Host "/desktop + the in-app updater read this row; without it the page stays on the old version."
-          Write-Host "================================================================"
-          Write-Host ""
+          $platforms | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 platforms.json
+          node ../scripts/register-desktop-release.mjs --product uploader --version $binVersion --platforms platforms.json --notes "Data Uploader $binVersion"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Prove it the way an install sees it: token accepted, ring serves the
+          # version, catalog sha512 = mirror.
+          node ../scripts/verify-uploader-release.mjs --version $binVersion --token $env:SC_RELEASE_TOKEN
+          exit $LASTEXITCODE

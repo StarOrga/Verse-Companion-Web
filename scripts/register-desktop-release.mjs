@@ -1,0 +1,99 @@
+#!/usr/bin/env node
+// Registers a freshly built + mirrored desktop build in Supabase from CI:
+//   1. inserts a `desktop_releases` row (immutable catalog entry) carrying the
+//      release token the CI baked into the binary,
+//   2. points the ALPHA ring of that product at it (`desktop_channels`).
+// Promotion to beta/stable is NOT done here — it stays the deliberate separate
+// step (/admin/desktop-releases, promote_desktop_channel / promote_starscape_channel).
+//
+// Replaces the old "print SQL + 7-day token artefact + paste" hand-off: the
+// token never leaves the runner, so there is nothing left to lose or copy.
+//
+//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… SC_RELEASE_TOKEN=<uuid> \
+//   node scripts/register-desktop-release.mjs --product uploader|starscape \
+//       --version 1.2.3 --platforms platforms.json [--notes "text"]
+//
+// Refuses to overwrite: when (product, version) already has a row it fails —
+// the same "one build per version" rule as the mirror guard (a second build
+// carries a different token and would strand installs of the first).
+
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const PRODUCTS = new Set(['uploader', 'starscape']);
+
+export async function registerRelease({ baseUrl, serviceKey, product, version, token, platforms, notes, fetchImpl = fetch }) {
+  if (!PRODUCTS.has(product)) throw new Error(`unknown product '${product}'`);
+  if (!/^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$/.test(version)) throw new Error(`invalid version '${version}'`);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token)) throw new Error('release token is not a UUID');
+  if (!platforms || typeof platforms !== 'object' || Object.keys(platforms).length === 0) throw new Error('platforms must be a non-empty object');
+
+  const rest = `${baseUrl.replace(/\/+$/, '')}/rest/v1`;
+  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' };
+  const call = async (path, init = {}) => {
+    const res = await fetchImpl(`${rest}/${path}`, { ...init, headers: { ...headers, ...(init.headers ?? {}) } });
+    const text = await res.text();
+    if (!res.ok) throw new Error(`${init.method ?? 'GET'} ${path.split('?')[0]} -> ${res.status} ${text.slice(0, 300)}`);
+    return text ? JSON.parse(text) : null;
+  };
+  const enc = encodeURIComponent;
+
+  const existing = await call(`desktop_releases?product=eq.${enc(product)}&version=eq.${enc(version)}&select=id`);
+  if (existing.length) {
+    throw new Error(`${product} ${version} is already registered (id ${existing[0].id}) - bump the version, do not overwrite`);
+  }
+
+  const [row] = await call('desktop_releases?select=id', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ product, version, release_token: token, platforms, notes: notes ?? `${product} ${version}` }),
+  });
+  if (!row?.id) throw new Error('insert returned no id');
+
+  try {
+    await call('desktop_channels?on_conflict=product,channel', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ product, channel: 'alpha', release_id: row.id, updated_at: new Date().toISOString() }),
+    });
+  } catch (err) {
+    // No pointer, no live release: drop the orphan row so a re-run can register.
+    await call(`desktop_releases?id=eq.${row.id}`, { method: 'DELETE' }).catch(() => {});
+    throw err;
+  }
+
+  const [ptr] = await call(`desktop_channels?product=eq.${enc(product)}&channel=eq.alpha&select=release_id`);
+  if (ptr?.release_id !== row.id) throw new Error('alpha pointer read-back does not match the new row');
+  return row.id;
+}
+
+function arg(name) {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+async function main() {
+  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SC_RELEASE_TOKEN } = process.env;
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY missing (repo secrets)');
+  }
+  const platformsFile = arg('platforms');
+  if (!platformsFile) throw new Error('--platforms <file.json> required');
+  const id = await registerRelease({
+    baseUrl: SUPABASE_URL,
+    serviceKey: SUPABASE_SERVICE_ROLE_KEY,
+    product: arg('product'),
+    version: arg('version'),
+    token: SC_RELEASE_TOKEN ?? '',
+    platforms: JSON.parse(readFileSync(platformsFile, 'utf8').replace(/^﻿/, '')),
+    notes: arg('notes'),
+  });
+  console.log(`registered ${arg('product')} ${arg('version')} (id ${id}); alpha ring points at it. Promote beta/stable separately.`);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  main().catch((err) => {
+    console.error(`::error::${String(err?.message ?? err).replaceAll(process.env.SUPABASE_SERVICE_ROLE_KEY || '\0', '***')}`);
+    process.exitCode = 1;
+  });
+}

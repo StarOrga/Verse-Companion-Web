@@ -6,7 +6,7 @@ import { ExtensionBridgeService } from '../hangar/extension-bridge.service';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 
 /** Where the unpacked extension lives until the Web Store review is through. */
-const REPO_URL = 'https://github.com/StarOrga/Star-Citizen-Companion-Web/tree/main/browser-extension';
+const REPO_URL = 'https://github.com/StarOrga/Verse-Companion-Web/tree/main/browser-extension';
 
 /**
  * The packaged extension — and only the extension.

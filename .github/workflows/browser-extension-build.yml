@@ -157,5 +157,5 @@ jobs:
             folder. Chromium browsers only for now (Chrome, Edge, Brave, Opera, Vivaldi).
 
             The archive is a verbatim copy of
-            [`browser-extension/`](https://github.com/StarOrga/Star-Citizen-Companion-Web/tree/main/browser-extension)
+            [`browser-extension/`](https://github.com/StarOrga/Verse-Companion-Web/tree/main/browser-extension)
             built by CI from the public source — diff it before you trust it.
