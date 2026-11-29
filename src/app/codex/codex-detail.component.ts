@@ -1527,7 +1527,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
        its end is reachable and it never scrolls away into an empty column.
        --_h / --_kpi-h are published by [scHeightVar]. */
     .m-cols:not(.single) > .col-stick {
-      --_stick-top: calc(max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + 8px)) + var(--_kpi-h, 0px) + 12px);
+      --_stick-top: calc(max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) - 5px)) + var(--_kpi-h, 0px) + 12px); /* same line as the KPI band's top (#1312) */
       position: sticky;
       top: min(var(--_stick-top), calc(100dvh - var(--_h, 0px) - 16px));
       /* Carries the stick line, resolved to px, to scAnalysisScrollSync (#409). */
