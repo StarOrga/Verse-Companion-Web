@@ -108,6 +108,31 @@ describe('ShipDeckPlanComponent', () => {
     expect(chips[1].getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('keeps the room list inside the plan frame, labelled and as a list (#451)', () => {
+    const el = render(DECKS);
+    const legend = el.querySelector('.stage .legend');
+    expect(legend).not.toBeNull();
+    expect(legend!.tagName).toBe('UL');
+    expect(legend!.getAttribute('aria-label')).toBe('codex.deckPlan.roomsAria');
+    expect(legend!.querySelectorAll('li > button.chip').length).toBe(2);
+    expect(el.querySelector('.deck-plan > .legend')).toBeNull();
+  });
+
+  it('bare (holo table) shows no room list', () => {
+    fixture.componentRef.setInput('bare', true);
+    const el = render(DECKS);
+    expect(el.querySelector('.legend')).toBeNull();
+  });
+
+  it('a chip hover lights its room and names it in the readout', () => {
+    const el = render(DECKS);
+    const chip = el.querySelectorAll<HTMLButtonElement>('.legend .chip')[0];
+    chip.dispatchEvent(new Event('mouseenter'));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('g.room')[0].classList).toContain('on');
+    expect(el.querySelector('.readout')!.textContent!.trim()).toBe('Bridge');
+  });
+
   it('a click holds the room after the pointer leaves, a second click releases it', () => {
     const el = render(DECKS);
     const g = el.querySelectorAll<SVGGElement>('g.room')[1];
