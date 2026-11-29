@@ -23,7 +23,7 @@ const CONNECTED_HINT_MS = 2000;
  * The one desktop-app action on the HQ pages that only fill once the app reads the game (Jetzt,
  * Statistik): start the app, and download it when it does not answer. A small star toast (the look
  * of the app notice, stacked with it) says which of the two is happening. Public, so normal accent.
- * Hidden on a device that cannot install a desktop application (same rule as the status chip's
+ * Hidden on a device that cannot install a desktop application (same rule as the Verse status chip's
  * download).
  *
  * The success states ("started", "download running") have nothing left to click, so they carry no
@@ -47,7 +47,6 @@ const CONNECTED_HINT_MS = 2000;
         class="go"
         scAction
         [tier]="look() === 'primary' ? 'primary' : 'secondary'"
-        [class.chip]="look() === 'chip'"
         [href]="url"
         [scTooltip]="tip() ? (tip() | translate) : null"
         rel="noopener noreferrer"
@@ -92,9 +91,6 @@ const CONNECTED_HINT_MS = 2000;
       @media (max-width: 749px) { :host { display: none; } }
       /* Only Angular's comment anchors left (cannot install): take no room. */
       :host:empty { display: none; }
-      /* Inside the HQ status chip (sc-hq-live-ticker): the secondary pill one size down, so it fits the 32px chip. */
-      .sc-action.chip { min-height: 24px; padding: 0 10px; font-size: max(0.76rem, var(--sc-fs-floor)); }
-      @media (pointer: coarse) { .sc-action.chip { min-height: 48px; } }
       /* Bottom right; scToastSlot stacks it above a toast that is already up. Frame, rail and width come from sc-popup. */
       .toast {
         position: fixed; z-index: 1440;
@@ -113,7 +109,7 @@ export class HqAppLaunchComponent {
   readonly status = signal<LaunchStatus>('idle');
   /** `download`: never tries to start the app, the plain click downloads. */
   readonly mode = input<'launch' | 'download'>('launch');
-  readonly look = input<'primary' | 'pill' | 'chip'>('primary');
+  readonly look = input<'primary' | 'pill'>('primary');
   /** Explains the action and where the Apps menu keeps it (info tier). */
   readonly tipped = input(false);
   /** The action's own words where the place gives it a purpose (HQ Start: "Start app and recount"); an i18n key. */
@@ -124,13 +120,7 @@ export class HqAppLaunchComponent {
     if (!this.tipped()) return '';
     return this.mode() === 'download' ? 'hq.app.tipDownload' : 'hq.app.tipLaunch';
   });
-  /** Beside the status chip "App aus" already names the app: there the action reads "Jetzt starten". */
-  protected readonly label = computed(() => {
-    const own = this.labelKey();
-    if (own) return own;
-    if (this.mode() === 'download') return 'hq.app.downloadCta';
-    return this.look() === 'chip' ? 'hq.app.launchNow' : 'hq.app.launch';
-  });
+  protected readonly label = computed(() => this.labelKey() ?? (this.mode() === 'download' ? 'hq.app.downloadCta' : 'hq.app.launch'));
   /** Success states have nothing left to click: no close button, they leave by themselves. */
   protected readonly done = computed(() => this.status() === 'started' || this.status() === 'downloadStarted');
 

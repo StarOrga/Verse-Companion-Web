@@ -178,7 +178,7 @@ const UPCOMING = 4;
 
         @if (live.loaded() && !live.state() && !live.error()) {
           <section class="connect">
-            <!-- The same state words and action as the status chip (sc-hq-live-ticker); what the app does here lives in its Aussicht. -->
+            <!-- The same state words and action as the Next-step card on Start (HqAppConnectionService). -->
             <span class="connect-title">{{ connectTitle() | translate }}</span>
             <span class="muted">{{ (appStatus() === 'ready' ? 'hq.now.connect.syncOffHint' : 'hq.now.connect.hint') | translate }}</span>
             @if (appAction(); as a) {
@@ -506,7 +506,7 @@ export class HqNowComponent {
   }
   readonly lastSignal = computed(() => presenceAt(this.live.state()) ?? this.live.stateUpdatedAt());
   /** Signed-in app without any live state yet: the app is there, only the opt-in sync or the game is missing. */
-  /** The desktop app's state, shared with the status chip and the Start tile. */
+  /** The desktop app's state, shared with the Next-step card on Start. */
   readonly appStatus = this.conn.status;
   readonly appAction = computed(() => hqAppAction(this.appStatus()));
   readonly connectTitle = computed(() => {

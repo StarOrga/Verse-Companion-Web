@@ -6635,16 +6635,6 @@
       "einsaetze": "该行动的出动",
       "archived": "已完成：该行动位于存档中，其出动仍在此继续进行。可在“规划 › 存档”中重新激活。"
     },
-    "ticker": {
-      "none": "暂无事件",
-      "ago": {
-        "now": "刚刚",
-        "minutes": "{{n}} 分钟前",
-        "hours": "{{n}} 小时前",
-        "day": "1 天前",
-        "days": "{{n}} 天前"
-      }
-    },
     "bestand": {
       "title": "仓库",
       "tabsAria": "仓库区域",
@@ -7103,62 +7093,19 @@
       "goto": "前往{{page}}"
     },
     "start": {
-      "kicker": "你的 HQ",
       "title": "总部",
       "loading": "加载中……",
       "retry": "重试",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}} 新增",
-        "eyebrowPlan": "{{plan}} · 本次补丁新增",
-        "eyebrowBuild": "{{build}} 新增",
-        "eyebrowPlain": "本次补丁新增",
-        "weaker": "{{name}} 削弱 {{pct}}%。",
-        "stronger": "{{name}} 增强 {{pct}}%。"
-      },
       "bestand": {
-        "empty": "还没有舰船",
-        "emptyHint": "舰船、套装和库存。",
         "import": "获取 RSI 机库",
-        "ships": "{{n}} 艘舰船",
-        "shipsOne": "1 艘舰船",
-        "sets": "{{n}} 个套装",
-        "setsOne": "1 个套装",
-        "blueprints": "{{n}} 个蓝图",
-        "blueprintsOne": "1 个蓝图",
         "stale": "库存数据已过去 {{n}} 天",
         "open": "查看仓库"
-      },
-      "now": {
-        "live": "实时",
-        "noneHint": "来自游戏的实时状态。",
-        "last": "最后位置：{{place}}，{{ago}}。",
-        "lastTime": "最后在线：{{ago}}。",
-        "nextTip": "你首个已规划出动的下一步。",
-        "step": {
-          "buy": "购买 {{label}}",
-          "mission": "任务：{{label}}",
-          "mine": "开采 {{label}}",
-          "refine": "精炼 {{label}}",
-          "craft": "制作 {{label}}",
-          "transport": "运输 {{label}}",
-          "pickup": "取货 {{label}}",
-          "event": "活动：{{label}}"
-        }
       },
       "planen": {
         "empty": "尚未规划任何内容",
         "emptyHint": "行动将转化为出动。",
-        "count": "{{n}} 项待办",
-        "needs": "行动中有 {{n}} 项",
         "open": "打开规划"
-      },
-      "stats": {
-        "missions": "{{n}} 个任务",
-        "missionsOne": "1 个任务",
-        "week": "本周",
-        "open": "统计"
-      },
-      "tip": "{{action}} · 热键：{{key}}"
+      }
     },
     "hotkey": "热键：{{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "启动应用",
-      "launchNow": "立即启动",
       "starting": "正在启动应用…",
       "started": "应用正在启动。在那里登录后，你的数据就会同步到这里。",
       "downloading": "未找到应用：现在开始下载（约 500 MB）。下载完成后请运行安装程序。",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "活动可参加",
-      "markerOne": "{{n}} 个进行中的活动",
-      "marker": "{{n}} 个进行中的活动",
       "dot": "活动进行中",
       "end": {
         "official": "截止 {{date}}",
@@ -7743,24 +7687,6 @@
         "off": "应用已关闭",
         "ready": "应用就绪",
         "tracking": "追踪中"
-      },
-      "waiting": "等待 Star Citizen 启动",
-      "last": "上次在线",
-      "close": "关闭",
-      "aussicht": {
-        "aria": "应用在此页面的作用",
-        "title": "使用应用",
-        "toggle": "应用在此页面的作用",
-        "start": "使用此应用，你可以在这里实时查看自己所在的位置、驾驶的舰船以及接下来要做什么。",
-        "inventar": "应用会从游戏中读取你的库存和舰船，无需手动输入。",
-        "jetzt": "应用会报告你当前所在的位置，并自动勾选已完成的步骤：",
-        "planen": "当你的行动中的某一项到达时，应用会自动识别并将其关闭。",
-        "statistik": "应用会在你游玩时同步统计：游戏时长、会话、任务和损失。没有它，此页面将保持为空。",
-        "jetztList": {
-          "e1": "你的位置和舰船，例如“Stanton › New Babbage”。",
-          "e2": "你计划的出动中的下一步，例如一次购买或一次出行。",
-          "e3": "最近的事件，例如“任务完成”或“量子跃迁结束”。"
-        }
       }
     },
     "logbook": {

@@ -219,6 +219,8 @@ describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics
     it('entries without a place are the Storage step when the count is fresh', async () => {
       const { card } = await mount({ countAgeDays: 1, items: [{ location: '', name: 'A' }, { location: ' ', name: 'B' }, { location: 'Area18', name: 'C' }] });
       expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('unplaced');
+      // Storage has no "without a place" filter: the step says where they are and opens the inventory, no more.
+      expect(card.querySelector('a.go')?.textContent).toContain('hq.start.next.unplaced.go');
       expect(card.querySelector('a.go')?.getAttribute('href')).toBe('/hq/storage?bestand=inventar');
     });
 
@@ -263,6 +265,10 @@ describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics
       const { col } = await mount({ countAgeDays: 22, ops: [{ id: 'n1', name: 'Op', done: 0, total: 1, einsaetze: 0 }] });
       const p = col('plan');
       expect(p.querySelector('.n')?.textContent?.trim()).toBe('1');
+      // The Operation's name is the column's title line, above the progress bar, also with one Operation (mock r5-d2-s1).
+      const name = p.querySelector('[data-op-name]')!;
+      expect(name.textContent).toBe('Op');
+      expect(name.compareDocumentPosition(p.querySelector('.prog')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(p.querySelector('.prog b')?.textContent).toBe('0/1');
       expect(p.querySelector('.line')?.textContent).toContain('hq.panel.noEinsaetze');
       const act = p.querySelector<HTMLAnchorElement>('a.act')!;
@@ -285,19 +291,21 @@ describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics
       const p = col('plan');
       expect(p.querySelector('[role="alert"]')?.textContent).toContain('errors.hq.x');
       expect(p.textContent).not.toContain('hq.start.planen.empty');
-      p.querySelector<HTMLButtonElement>('button.retry')!.click();
+      const retry = p.querySelector<HTMLButtonElement>('button[data-retry]')!;
+      expect(retry.classList).toContain('sc-action--secondary');
+      retry.click();
       expect(reload).toHaveBeenCalled();
     });
   });
 
   describe('statistics banner', () => {
     it('shows the three most relevant insights: one lead in display type, two beside it, "Stats ›" to the page', async () => {
-      const { band, loadInsights } = await mount({ countAgeDays: 22, insights: [insight('gap', 90), insight('missionsTrend', 80, true), insight('bestDay', 55), insight('balance', 30)] });
+      const { band, loadInsights } = await mount({ countAgeDays: 22, insights: [insight('gap', 90), insight('missionsTrend', 80, true), insight('bestPeriod', 55), insight('balance', 30)] });
       expect(loadInsights).toHaveBeenCalled();
       expect(band.querySelector('.lead [data-insight]')?.getAttribute('data-insight')).toBe('gap');
       expect(band.querySelector('.lead-line')?.textContent).toContain(K + 'gap');
       expect(band.querySelector('.lead .basis')?.textContent).toContain(K + 'gapBasis');
-      expect(Array.from(band.querySelectorAll('.rest > li')).map((li) => li.getAttribute('data-insight'))).toEqual(['missionsTrend', 'bestDay']);
+      expect(Array.from(band.querySelectorAll('.rest > li')).map((li) => li.getAttribute('data-insight'))).toEqual(['missionsTrend', 'bestPeriod']);
       expect(band.querySelector('.rest .line.warn')).not.toBeNull();
       expect(band.textContent).not.toContain(K + 'balance');
       expect(band.querySelector('a.more')?.getAttribute('href')).toBe('/hq/stats');
@@ -317,7 +325,9 @@ describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics
       expect(band.querySelector('[role="alert"]')?.textContent).toContain('errors.hq.stats');
       expect(band.querySelector('[data-empty]')).toBeNull();
       loadInsights.mockClear();
-      band.querySelector<HTMLButtonElement>('button.retry')!.click();
+      const retry = band.querySelector<HTMLButtonElement>('button[data-retry]')!;
+      expect(retry.classList).toContain('sc-action--secondary');
+      retry.click();
       expect(loadInsights).toHaveBeenCalled();
     });
   });

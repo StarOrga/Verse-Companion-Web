@@ -7,7 +7,8 @@ import type { LogbookSession } from '../stats/hq-sessions.util';
  * data allows, a comparison or a reason (`basis`): a trend against the week before, a record, a notable gap, the
  * place used most. Built only from what the HQ already holds:
  *
- *  - `stats`    the `hq_stats` RPC for 30 days in day buckets (aUEC, missions, failed / abandoned contracts, fines)
+ *  - `stats`    the `hq_stats` RPC for 30 days, which it returns in WEEK buckets (Mondays, UTC; only the 7 day
+ *               range is daily): aUEC, missions, failed / abandoned contracts, fines
  *  - `sessions` the logbook's game sessions of the last 30 days (`groupSessions`), newest first
  *  - `trades`   the shops of the `shop.purchase` events of the same 30 days
  *
@@ -19,7 +20,7 @@ export type HqInsightId =
   | 'missionsTrend'
   | 'auecTrend'
   | 'playTrend'
-  | 'bestDay'
+  | 'bestPeriod'
   | 'longestSession'
   | 'successRate'
   | 'topShop'
@@ -71,7 +72,7 @@ export const INSIGHT_GAP_DAYS = 7;
 export const INSIGHT_SHOWN = 3;
 
 const K = 'hq.start.insights.';
-const ORDER: readonly HqInsightId[] = ['gap', 'missionsTrend', 'auecTrend', 'playTrend', 'bestDay', 'longestSession', 'successRate', 'topShop', 'fines', 'balance', 'missionsMonth'];
+const ORDER: readonly HqInsightId[] = ['gap', 'missionsTrend', 'auecTrend', 'playTrend', 'bestPeriod','longestSession', 'successRate', 'topShop', 'fines', 'balance', 'missionsMonth'];
 
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 /** 0..1: how far two values of one measure lie apart, relative to the larger one. */
@@ -80,12 +81,22 @@ const swing = (a: number, b: number): number => {
   return top === 0 ? 0 : Math.min(1, Math.abs(a - b) / top);
 };
 const text = (key: string, params: Record<string, HqInsightValue> = {}): HqInsightText => ({ key: K + key, params });
+const rangeDays = (s: HqStats): number => (s.range === '7d' ? 7 : s.range === '30d' ? 30 : 90);
 
-/** The last seven day buckets and the seven before them; null when the series is not daily or too short. */
+/**
+ * The last FULL week and the week before it, from the series as `hq_stats` really returns it: for 30 and 90 days the
+ * RPC buckets by week (Mondays, UTC), and the newest bucket is the week that still runs, so it is left out of a
+ * comparison. Null for a day series (the 7 day range) and for one too short to hold two full weeks.
+ */
 function weeks(stats: HqStats, series: readonly { value: number }[]): { last: number; prev: number } | null {
-  if (stats.bucket !== 'day' || series.length < 2 * WEEK) return null;
-  const v = series.map((p) => p.value);
-  return { last: sum(v.slice(-WEEK)), prev: sum(v.slice(-2 * WEEK, -WEEK)) };
+  if (stats.bucket !== 'week' || series.length < 3) return null;
+  return { last: series[series.length - 2].value, prev: series[series.length - 3].value };
+}
+
+/** 00:00 UTC of the Monday of `now`'s week: where the RPC's running week bucket starts. */
+function weekStart(now: number): number {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - ((d.getUTCDay() + 6) % 7) * DAY_MS;
 }
 
 function gap(i: HqInsightInput): HqInsight | null {
@@ -133,8 +144,10 @@ function auecTrend(s: HqStats): HqInsight | null {
 function playTrend(i: HqInsightInput): HqInsight | null {
   const within = (from: number, to: number): number =>
     sum(i.sessions.filter((x) => { const t = Date.parse(x.startedAt); return t >= from && t < to; }).map((x) => x.durationMs));
-  const last = within(i.now - WEEK * DAY_MS, i.now + 1);
-  const prev = within(i.now - 2 * WEEK * DAY_MS, i.now - WEEK * DAY_MS);
+  // The same two weeks the mission and aUEC trends compare: the last full one and the one before.
+  const monday = weekStart(i.now);
+  const last = within(monday - WEEK * DAY_MS, monday);
+  const prev = within(monday - 2 * WEEK * DAY_MS, monday - WEEK * DAY_MS);
   if (last <= 0) return null;
   return {
     id: 'playTrend',
@@ -146,15 +159,15 @@ function playTrend(i: HqInsightInput): HqInsight | null {
   };
 }
 
-function bestDay(s: HqStats): HqInsight | null {
-  if (s.bucket !== 'day') return null;
+/** The best mission bucket of the range: a week for the weekly series (30 / 90 days), a day only for a real day series. */
+function bestPeriod(s: HqStats): HqInsight | null {
   const best = s.missions.series.reduce<{ bucket: string; value: number } | null>((m, p) => (!m || p.value > m.value ? p : m), null);
   if (!best || best.value < 2 || s.missions.total <= best.value) return null;
   return {
-    id: 'bestDay',
+    id: 'bestPeriod',
     label: 'record',
-    line: text('bestDay', { n: best.value, date: { date: best.bucket } }),
-    basis: text('bestDayShare', { pct: Math.round((best.value / s.missions.total) * 100), total: s.missions.total }),
+    line: text(s.bucket === 'week' ? 'bestWeek' : 'bestDay', { n: best.value, date: { date: best.bucket } }),
+    basis: text('bestShare', { pct: Math.round((best.value / s.missions.total) * 100), total: s.missions.total, days: rangeDays(s) }),
     warn: false,
     score: 55,
   };
@@ -249,7 +262,7 @@ export function hqInsights(i: HqInsightInput): HqInsight[] {
     trend,
     s ? auecTrend(s) : null,
     playTrend(i),
-    s ? bestDay(s) : null,
+    s ? bestPeriod(s) : null,
     longestSession(i),
     s ? successRate(s) : null,
     topShop(i),

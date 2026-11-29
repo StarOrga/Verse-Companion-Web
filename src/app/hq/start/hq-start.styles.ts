@@ -17,8 +17,6 @@ export const HQ_START_BLOCK_STYLES = `
   }
   .more { color: var(--sc-accent); font-size: 0.875rem; text-decoration: none; white-space: nowrap; }
   a.more:hover { text-decoration: underline; text-underline-offset: 3px; }
-  a.more:focus-visible, .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
-  .retry { padding: 0; border: 0; background: none; color: var(--sc-accent); font: inherit; cursor: pointer; }
-  .retry:hover { text-decoration: underline; text-underline-offset: 3px; }
-  @media (pointer: coarse) { a.more, .retry { display: inline-flex; align-items: center; min-height: 48px; } }
+  a.more:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
+  @media (pointer: coarse) { a.more { display: inline-flex; align-items: center; min-height: 48px; } }
 `;

@@ -56,9 +56,12 @@ export const PAGE_BAR_SLACK_PX = 12;
           z-index: 4;
           margin-inline-end: var(--sc-fab-clear-inline, 0px);
           pointer-events: none;
-          transition: translate 0.25s ease;
+          transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s;
         }
-        :host(.hidden) { translate: 0 calc(100% + var(--sc-float-bottom, 12px) + 12px); }
+        /* Hidden is really gone, not only pushed down: at the page end the bar rests in the flow above the footer,
+           and a bar slid 150px down from there lay on the footer's links (seen at 390 x 844). */
+        :host(.hidden) { translate: 0 calc(100% + var(--sc-float-bottom, 12px) + 12px); opacity: 0; visibility: hidden; transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s 0.25s; }
+        :host(.hidden) .bar { pointer-events: none; }
       }
       .bar {
         position: static;
@@ -125,7 +128,8 @@ export const PAGE_BAR_SLACK_PX = 12;
           margin-inline-end: 0; translate: 0 0;
           transition: translate var(--sc-t-base, 280ms) var(--sc-e-out, ease-out);
         }
-        :host(.hidden), :host(.above-bar.hidden) { translate: 0 0; }
+        :host(.hidden), :host(.above-bar.hidden) { translate: 0 0; opacity: 1; visibility: visible; }
+        :host(.hidden) .bar { pointer-events: auto; }
         :host-context(html[data-sc-chrome='hidden']) { translate: 0 calc(-1 * var(--sc-header-h, 48px)); }
         .bar { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; border-radius: 8px; min-height: 44px; }
         .bar::-webkit-scrollbar { display: none; }

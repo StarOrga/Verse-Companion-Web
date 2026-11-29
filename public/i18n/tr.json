@@ -6635,16 +6635,6 @@
       "einsaetze": "Bu Operasyonun Einsatz'ları",
       "archived": "Tamamlandı: bu Operasyon arşivde, Einsatz'ları burada devam ediyor. Planen › Arşiv altından yeniden etkinleştirebilirsin."
     },
-    "ticker": {
-      "none": "henüz olay yok",
-      "ago": {
-        "now": "az önce",
-        "minutes": "{{n}} dk önce",
-        "hours": "{{n}} sa önce",
-        "day": "1 gün önce",
-        "days": "{{n}} gün önce"
-      }
-    },
     "bestand": {
       "title": "Depo",
       "tabsAria": "Deponun bölümleri",
@@ -7103,62 +7093,19 @@
       "goto": "{{page}} sayfasına git"
     },
     "start": {
-      "kicker": "HQ'n",
       "title": "Karargâh",
       "loading": "Yükleniyor …",
       "retry": "Tekrar dene",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}} sürümünde yeni",
-        "eyebrowPlan": "{{plan}} · Bu yamada yeni",
-        "eyebrowBuild": "{{build}} sürümünde yeni",
-        "eyebrowPlain": "Bu yamada yeni",
-        "weaker": "{{name}} %{{pct}} daha zayıf.",
-        "stronger": "{{name}} %{{pct}} daha güçlü."
-      },
       "bestand": {
-        "empty": "Henüz gemi yok",
-        "emptyHint": "Gemiler, setler ve envanter.",
         "import": "RSI hangarını getir",
-        "ships": "{{n}} gemi",
-        "shipsOne": "1 gemi",
-        "sets": "{{n}} set",
-        "setsOne": "1 set",
-        "blueprints": "{{n}} şema",
-        "blueprintsOne": "1 şema",
         "stale": "Envanter sayımı {{n}} günlük",
         "open": "Depoyu görüntüle"
-      },
-      "now": {
-        "live": "Canlı",
-        "noneHint": "Oyundan canlı durum.",
-        "last": "Son görülme: {{place}}, {{ago}}.",
-        "lastTime": "Son görülme: {{ago}}.",
-        "nextTip": "İlk planlanmış Einsatz'ının sonraki adımı.",
-        "step": {
-          "buy": "{{label}} satın al",
-          "mission": "Görev: {{label}}",
-          "mine": "{{label}} kaz",
-          "refine": "{{label}} rafine et",
-          "craft": "{{label}} üret",
-          "transport": "{{label}} taşı",
-          "pickup": "{{label}} teslim al",
-          "event": "Etkinlik: {{label}}"
-        }
       },
       "planen": {
         "empty": "Henüz bir şey planlanmadı",
         "emptyHint": "Bir Operasyon bir Einsatz'a dönüşür.",
-        "count": "{{n}} açık",
-        "needs": "Operasyonlarda {{n}}",
         "open": "Planı aç"
-      },
-      "stats": {
-        "missions": "{{n}} görev",
-        "missionsOne": "1 görev",
-        "week": "bu hafta",
-        "open": "İstatistik"
-      },
-      "tip": "{{action}} · Kısayol: {{key}}"
+      }
     },
     "hotkey": "Kısayol: {{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "Uygulamayı başlat",
-      "launchNow": "Şimdi başlat",
       "starting": "Uygulama başlatılıyor …",
       "started": "Uygulama başlıyor. Orada giriş yap, verilerin buraya gelsin.",
       "downloading": "Uygulama bulunamadı: indirme şimdi başlıyor (yaklaşık 500 MB). Ardından kurulumu çalıştır.",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "Etkinlik mevcut",
-      "markerOne": "{{n}} açık etkinlik",
-      "marker": "{{n}} açık etkinlik",
       "dot": "Açık etkinlikler",
       "end": {
         "official": "{{date}} tarihine kadar",
@@ -7743,24 +7687,6 @@
         "off": "Uygulama kapalı",
         "ready": "Uygulama hazır",
         "tracking": "Takip ediliyor"
-      },
-      "waiting": "Star Citizen bekleniyor",
-      "last": "son görülme",
-      "close": "Kapat",
-      "aussicht": {
-        "aria": "Uygulama bu sayfada ne yapar",
-        "title": "Uygulamayla",
-        "toggle": "Uygulama bu sayfada ne yapar",
-        "start": "Uygulamayla burada canlı olarak nerede olduğunu, ne uçurduğunu ve sırada ne olduğunu görürsün.",
-        "inventar": "Uygulama envanterini ve gemilerini oyundan okur. Hiçbir şey yazmana gerek yok.",
-        "jetzt": "Uygulama şu an nerede olduğunu bildirir ve adımları kendiliğinden işaretler:",
-        "planen": "Uygulama, Operasyonundaki bir kalemin geldiğini fark eder ve onu kapatır.",
-        "statistik": "Uygulama sen oynarken sayar: oyun süresi, oturumlar, görevler ve kayıplar. Onsuz bu sayfa boş kalır.",
-        "jetztList": {
-          "e1": "Konumun ve geminin, örn. \"Stanton › New Babbage\".",
-          "e2": "Planlanmış bir Einsatz'daki sonraki adımın, örn. bir satın alma veya yolculuk.",
-          "e3": "Son olaylar, örn. \"Görev tamamlandı\" veya \"Kuantum sıçraması bitti\"."
-        }
       }
     },
     "logbook": {

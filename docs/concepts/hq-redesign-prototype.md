@@ -234,8 +234,12 @@ Sections 1 to 7 describe the prototype. What the implement order of round 5 chan
   the Next-step card (`hq-next-step.ts`: Now, then Storage, then Plan, else "all set"; one primary action), Storage and
   Plan as two columns, and the statistics banner (`hq-insights.ts`: ranked insights from `hq_stats` 30d and the
   logbook events, top three shown, one quiet line when there are none). No news, no Now band.
-- **App pill:** `sc-hq-live-ticker` is no longer rendered on HQ pages; the app's state is the status line of the
-  Next-step card, "Start app" lives in the card and on the Now page.
+- **App pill:** `sc-hq-live-ticker` is deleted (with the patch hit of the old hero and the event names of the old Plan
+  tile); the app's state is the status line of the Next-step card, "Start app" lives in the card and on the Now page.
+- **Statistics:** `hq_stats('30d')` answers in WEEK buckets, so the trends compare the last full week with the week
+  before and the record is the best week.
+- **Hotkeys and the search:** the bar's page-change autofocus skips the HQ pages (`hqPageOfUrl`), otherwise the caret
+  in the search field would swallow the digits 1 to 4.
 - **Deep link:** `/hq/plan?propose=<operation id>` opens "Propose Einsätze" for that Operation (from Start).
 - **Design-system notes:** `ds-new` Next-step card, Start block frame, statistics banner and its quiet empty line,
   live dot on a rail stop / bar tab; `ds-ok` the stage slot standing in the title row. The `ds-new` tab strip of

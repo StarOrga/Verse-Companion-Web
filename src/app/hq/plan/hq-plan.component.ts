@@ -21,7 +21,7 @@ import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
  * HQ page "Planen": the Nachschub slots on top, the take-over sheet (new Nachschub flow), and the chosen Nachschub
  * with its lines and Einsaetze (concept rounds 3/4). The older Auswahl / Route builder, the community opt-in, Blueprint
  * progress, commodity prices and shared Einsaetze are gone from this page (Wave 5, W5.2).
- * The section frame (`<section id="planen">`) belongs to `HqPagesComponent`.
+ * Under the beta shell it is the body of the route `/hq/plan`; the page header belongs to `HqPageFrameComponent`.
  */
 @Component({
   selector: 'sc-hq-plan',

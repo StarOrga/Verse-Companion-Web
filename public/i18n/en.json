@@ -6966,16 +6966,6 @@
       "einsaetze": "Einsätze of this Operation",
       "archived": "Finished: this Operation sits in the archive, its Einsätze keep running here. Reactivate it under Planen › Archive."
     },
-    "ticker": {
-      "none": "no event yet",
-      "ago": {
-        "now": "just now",
-        "minutes": "{{n}} min ago",
-        "hours": "{{n}} h ago",
-        "day": "1 day ago",
-        "days": "{{n}} days ago"
-      }
-    },
     "bestand": {
       "title": "Storage",
       "tabsAria": "Areas of your storage",
@@ -7528,60 +7518,18 @@
       "live": "Live: the game is sending data"
     },
     "start": {
-      "kicker": "Your HQ",
       "title": "Headquarters",
       "loading": "Loading …",
       "retry": "Try again",
-      "patch": {
-        "eyebrow": "{{plan}} · New in {{build}}",
-        "eyebrowPlan": "{{plan}} · New in this patch",
-        "eyebrowBuild": "New in {{build}}",
-        "eyebrowPlain": "New in this patch",
-        "weaker": "{{name}} {{pct}} % weaker.",
-        "stronger": "{{name}} {{pct}} % stronger."
-      },
       "bestand": {
-        "empty": "No ships yet",
-        "emptyHint": "Ships, sets and inventory.",
         "import": "Get RSI hangar",
-        "ships": "{{n}} ships",
-        "shipsOne": "1 ship",
-        "sets": "{{n}} sets",
-        "setsOne": "1 set",
-        "blueprints": "{{n}} blueprints",
-        "blueprintsOne": "1 blueprint",
         "stale": "Inventory count {{n}} days old",
         "open": "View storage"
-      },
-      "now": {
-        "live": "Live",
-        "noneHint": "Live status from the game.",
-        "last": "Last seen: {{place}}, {{ago}}.",
-        "lastTime": "Last seen: {{ago}}.",
-        "nextTip": "Next step of your first planned deployment.",
-        "step": {
-          "buy": "Buy {{label}}",
-          "mission": "Mission: {{label}}",
-          "mine": "Mine {{label}}",
-          "refine": "Refine {{label}}",
-          "craft": "Craft {{label}}",
-          "transport": "Transport {{label}}",
-          "pickup": "Pick up {{label}}",
-          "event": "Event: {{label}}"
-        }
       },
       "planen": {
         "empty": "Nothing planned yet",
         "emptyHint": "An Operation turns into an Einsatz.",
-        "count": "{{n}} open",
-        "needs": "{{n}} in Operations",
         "open": "Open planning"
-      },
-      "stats": {
-        "missions": "{{n}} missions",
-        "missionsOne": "1 mission",
-        "week": "this week",
-        "open": "Stats"
       },
       "next": {
         "kicker": "Next step",
@@ -7621,8 +7569,8 @@
         "unplaced": {
           "title": "{{n}} entries have no place",
           "titleOne": "1 entry has no place",
-          "sub": "Give them a place, so Storage and planning know where they are.",
-          "go": "Assign places"
+          "sub": "They are in your inventory with all the others. Give each of them a place there, so planning knows where it is.",
+          "go": "Open inventory"
         },
         "plan": {
           "title": "“{{name}}” has no Einsätze yet"
@@ -7658,21 +7606,22 @@
         },
         "gap": "No session for {{n}} days",
         "gapLast": "The last one: {{dur}} on {{date}}",
-        "missionsWeek": "{{n}} missions in the last 7 days",
-        "missionsWeekOne": "1 mission in the last 7 days",
-        "missionsNone": "No mission in the last 7 days",
+        "missionsWeek": "{{n}} missions last week",
+        "missionsWeekOne": "1 mission last week",
+        "missionsNone": "No mission last week",
         "moreThanBefore": "{{d}} more than in the week before ({{p}})",
         "fewerThanBefore": "{{d}} fewer than in the week before ({{p}})",
         "sameAsBefore": "As many as in the week before",
         "noneBefore": "None in the week before",
         "beforeCount": "{{p}} in the week before",
-        "auecWeek": "{{net}} aUEC net in the last 7 days",
+        "auecWeek": "{{net}} aUEC net last week",
         "auecBefore": "The week before: {{prev}} aUEC",
-        "playWeek": "{{dur}} played in the last 7 days",
+        "playWeek": "{{dur}} played last week",
         "playBefore": "The week before: {{dur}}",
         "playNoneBefore": "Nothing in the week before",
+        "bestWeek": "Best week: {{n}} missions in the week of {{date}}",
         "bestDay": "Best day: {{n}} missions on {{date}}",
-        "bestDayShare": "{{pct}} % of your {{total}} missions in 30 days",
+        "bestShare": "{{pct}} % of your {{total}} missions in {{days}} days",
         "longest": "Longest session: {{dur}} on {{date}}",
         "longestAvg": "Your {{n}} sessions average {{dur}}",
         "rate": "{{pct}} % of your contracts completed",
@@ -7688,8 +7637,7 @@
         "missionsMonth": "{{n}} missions in {{days}} days",
         "missionsMonthOne": "1 mission in {{days}} days",
         "perWeek": "About {{n}} per week"
-      },
-      "tip": "{{action}} · Hotkey: {{key}}"
+      }
     },
     "hotkey": "Hotkey: {{key}}",
     "step": {
@@ -8125,7 +8073,6 @@
     },
     "app": {
       "launch": "Start app",
-      "launchNow": "Start now",
       "starting": "Starting the app …",
       "started": "The app is starting. Sign in there and your data will come through here.",
       "downloading": "App not found: the download is running now (about 500 MB). Run the setup afterwards.",
@@ -8181,8 +8128,6 @@
     },
     "events": {
       "teaser": "Event available",
-      "markerOne": "{{n}} open event",
-      "marker": "{{n}} open events",
       "dot": "Events open",
       "end": {
         "official": "until {{date}}",
@@ -8276,24 +8221,6 @@
         "off": "App off",
         "ready": "App ready",
         "tracking": "Tracking"
-      },
-      "waiting": "waiting for Star Citizen",
-      "last": "last seen",
-      "close": "Close",
-      "aussicht": {
-        "aria": "What the app does on this page",
-        "title": "With the app",
-        "toggle": "What the app does on this page",
-        "start": "With the app you see here, live, where you are, what you fly and what comes next.",
-        "inventar": "The app reads your inventory and your ships from the game. You type nothing in.",
-        "jetzt": "The app reports where you are right now and ticks off steps by itself:",
-        "planen": "The app notices when a line of your Operation arrives and closes it.",
-        "statistik": "The app counts along while you play: playtime, sessions, missions and losses. Without it this page stays empty.",
-        "jetztList": {
-          "e1": "Your location and ship, e.g. \"Stanton › New Babbage\".",
-          "e2": "Your next step from a planned run, e.g. a purchase or a trip.",
-          "e3": "The latest events, e.g. \"Mission completed\" or \"Quantum jump finished\"."
-        }
       }
     },
     "logbook": {

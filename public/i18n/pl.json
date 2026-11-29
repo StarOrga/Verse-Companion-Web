@@ -6635,16 +6635,6 @@
       "einsaetze": "Zadania tej operacji",
       "archived": "Ukończona: ta operacja jest w archiwum, jej zadania nadal działają tutaj. Aktywuj ją ponownie w Planowanie › Archiwum."
     },
-    "ticker": {
-      "none": "jeszcze brak zdarzeń",
-      "ago": {
-        "now": "przed chwilą",
-        "minutes": "{{n}} min temu",
-        "hours": "{{n}} godz. temu",
-        "day": "1 dzień temu",
-        "days": "{{n}} dni temu"
-      }
-    },
     "bestand": {
       "title": "Magazyn",
       "tabsAria": "Obszary magazynu",
@@ -7103,62 +7093,19 @@
       "goto": "Przejdź do: {{page}}"
     },
     "start": {
-      "kicker": "Twoje HQ",
       "title": "Kwatera główna",
       "loading": "Wczytywanie …",
       "retry": "Spróbuj ponownie",
-      "patch": {
-        "eyebrow": "{{plan}} · Nowość w {{build}}",
-        "eyebrowPlan": "{{plan}} · Nowość w patchu",
-        "eyebrowBuild": "Nowość w {{build}}",
-        "eyebrowPlain": "Nowość w patchu",
-        "weaker": "{{name}} słabszy o {{pct}} %.",
-        "stronger": "{{name}} mocniejszy o {{pct}} %."
-      },
       "bestand": {
-        "empty": "Brak statków",
-        "emptyHint": "Statki, zestawy i ekwipunek.",
         "import": "Pobierz hangar RSI",
-        "ships": "Statki: {{n}}",
-        "shipsOne": "1 statek",
-        "sets": "Zestawy: {{n}}",
-        "setsOne": "1 zestaw",
-        "blueprints": "Schematy: {{n}}",
-        "blueprintsOne": "1 schemat",
         "stale": "Stan ekwipunku sprzed {{n}} dni",
         "open": "Zobacz magazyn"
-      },
-      "now": {
-        "live": "Live",
-        "noneHint": "Aktualny stan z gry.",
-        "last": "Ostatnio: {{place}}, {{ago}}.",
-        "lastTime": "Ostatnio: {{ago}}.",
-        "nextTip": "Następny krok twojego pierwszego zaplanowanego zadania.",
-        "step": {
-          "buy": "Kup: {{label}}",
-          "mission": "Misja: {{label}}",
-          "mine": "Wydobądź: {{label}}",
-          "refine": "Rafinuj: {{label}}",
-          "craft": "Wytwórz: {{label}}",
-          "transport": "Transportuj: {{label}}",
-          "pickup": "Odbierz: {{label}}",
-          "event": "Wydarzenie: {{label}}"
-        }
       },
       "planen": {
         "empty": "Nic jeszcze nie zaplanowano",
         "emptyHint": "Z operacji powstaje zadanie.",
-        "count": "otwarte: {{n}}",
-        "needs": "w operacjach: {{n}}",
         "open": "Otwórz planowanie"
-      },
-      "stats": {
-        "missions": "Misje: {{n}}",
-        "missionsOne": "1 misja",
-        "week": "w tym tygodniu",
-        "open": "Statystyki"
-      },
-      "tip": "{{action}} · Skrót: {{key}}"
+      }
     },
     "hotkey": "Skrót: {{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "Uruchom aplikację",
-      "launchNow": "Uruchom teraz",
       "starting": "Uruchamianie aplikacji …",
       "started": "Aplikacja się uruchamia. Zaloguj się w niej, a twoje dane trafią tutaj.",
       "downloading": "Nie znaleziono aplikacji: trwa pobieranie (ok. 500 MB). Potem uruchom instalator.",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "Dostępne wydarzenie",
-      "markerOne": "{{n}} otwarte wydarzenie",
-      "marker": "Otwarte wydarzenia: {{n}}",
       "dot": "Otwarte wydarzenia",
       "end": {
         "official": "do {{date}}",
@@ -7743,24 +7687,6 @@
         "off": "Aplikacja wyłączona",
         "ready": "Aplikacja gotowa",
         "tracking": "Śledzenie"
-      },
-      "waiting": "czeka na Star Citizen",
-      "last": "ostatnio",
-      "close": "Zamknij",
-      "aussicht": {
-        "aria": "Co aplikacja robi na tej stronie",
-        "title": "Z aplikacją",
-        "toggle": "Co aplikacja robi na tej stronie",
-        "start": "Dzięki aplikacji widzisz tu na żywo, gdzie jesteś, czym lecisz i co dalej.",
-        "inventar": "Aplikacja odczytuje twój ekwipunek i statki z gry. Nic nie musisz przepisywać.",
-        "jetzt": "Aplikacja zgłasza, gdzie teraz jesteś, i sama odhacza kroki:",
-        "planen": "Aplikacja wykrywa, kiedy pozycja twojej operacji dotrze, i ją zamyka.",
-        "statistik": "Aplikacja liczy podczas gry: czas gry, sesje, misje i straty. Bez niej ta strona pozostaje pusta.",
-        "jetztList": {
-          "e1": "Twoja lokalizacja i statek, np. „Stanton › New Babbage”.",
-          "e2": "Twój następny krok z zaplanowanego zadania, np. zakup lub podróż.",
-          "e3": "Ostatnie zdarzenia, np. „Misja ukończona” lub „Skok kwantowy zakończony”."
-        }
       }
     },
     "logbook": {

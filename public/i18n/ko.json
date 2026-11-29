@@ -6635,16 +6635,6 @@
       "einsaetze": "이 작전의 출격",
       "archived": "완료: 이 작전은 보관함에 있지만 출격은 여기서 계속 진행돼요. 계획 › 보관함에서 다시 활성화할 수 있어요."
     },
-    "ticker": {
-      "none": "아직 이벤트 없음",
-      "ago": {
-        "now": "방금",
-        "minutes": "{{n}}분 전",
-        "hours": "{{n}}시간 전",
-        "day": "1일 전",
-        "days": "{{n}}일 전"
-      }
-    },
     "bestand": {
       "title": "보관소",
       "tabsAria": "보관소 영역",
@@ -7103,62 +7093,19 @@
       "goto": "{{page}}(으)로 이동"
     },
     "start": {
-      "kicker": "내 HQ",
       "title": "본부",
       "loading": "불러오는 중 …",
       "retry": "다시 시도",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}} 신규",
-        "eyebrowPlan": "{{plan}} · 이번 패치 신규",
-        "eyebrowBuild": "{{build}} 신규",
-        "eyebrowPlain": "이번 패치 신규",
-        "weaker": "{{name}} {{pct}}% 약화.",
-        "stronger": "{{name}} {{pct}}% 강화."
-      },
       "bestand": {
-        "empty": "아직 함선이 없어요",
-        "emptyHint": "함선, 세트, 인벤토리예요.",
         "import": "RSI 격납고 가져오기",
-        "ships": "함선 {{n}}척",
-        "shipsOne": "함선 1척",
-        "sets": "세트 {{n}}개",
-        "setsOne": "세트 1개",
-        "blueprints": "블루프린트 {{n}}개",
-        "blueprintsOne": "블루프린트 1개",
         "stale": "인벤토리 기준 {{n}}일 전",
         "open": "보관소 보기"
-      },
-      "now": {
-        "live": "라이브",
-        "noneHint": "게임의 실시간 상태예요.",
-        "last": "마지막 위치: {{place}}, {{ago}}.",
-        "lastTime": "마지막 확인: {{ago}}.",
-        "nextTip": "첫 번째 계획된 출격의 다음 단계예요.",
-        "step": {
-          "buy": "{{label}} 구매",
-          "mission": "미션: {{label}}",
-          "mine": "{{label}} 채굴",
-          "refine": "{{label}} 정제",
-          "craft": "{{label}} 제작",
-          "transport": "{{label}} 운반",
-          "pickup": "{{label}} 수령",
-          "event": "이벤트: {{label}}"
-        }
       },
       "planen": {
         "empty": "아직 계획된 것이 없어요",
         "emptyHint": "작전이 출격으로 이어져요.",
-        "count": "{{n}}개 남음",
-        "needs": "작전에 {{n}}개",
         "open": "계획 열기"
-      },
-      "stats": {
-        "missions": "미션 {{n}}개",
-        "missionsOne": "미션 1개",
-        "week": "이번 주",
-        "open": "통계"
-      },
-      "tip": "{{action}} · 단축키: {{key}}"
+      }
     },
     "hotkey": "단축키: {{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "앱 시작",
-      "launchNow": "지금 시작",
       "starting": "앱을 시작하는 중 …",
       "started": "앱이 시작되고 있어요. 앱에서 로그인하면 데이터가 여기로 넘어와요.",
       "downloading": "앱을 찾을 수 없어요: 지금 다운로드가 진행 중이에요 (약 500 MB). 완료 후 설치 프로그램을 실행하세요.",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "이벤트 진행 중",
-      "markerOne": "진행 중인 이벤트 {{n}}개",
-      "marker": "진행 중인 이벤트 {{n}}개",
       "dot": "진행 중인 이벤트",
       "end": {
         "official": "{{date}}까지",
@@ -7743,24 +7687,6 @@
         "off": "앱 꺼짐",
         "ready": "앱 준비됨",
         "tracking": "추적 중"
-      },
-      "waiting": "Star Citizen을 기다리는 중",
-      "last": "마지막 확인",
-      "close": "닫기",
-      "aussicht": {
-        "aria": "이 페이지에서 앱이 하는 일",
-        "title": "앱 사용 시",
-        "toggle": "이 페이지에서 앱이 하는 일",
-        "start": "앱을 사용하면 현재 위치, 조종 중인 함선, 다음 단계를 실시간으로 볼 수 있어요.",
-        "inventar": "앱이 게임에서 인벤토리와 함선을 읽어 와요. 직접 입력할 필요가 없어요.",
-        "jetzt": "앱이 현재 위치를 알려 주고 단계를 자동으로 체크해 줘요:",
-        "planen": "작전의 항목이 도착하면 앱이 감지해서 완료 처리해요.",
-        "statistik": "앱이 플레이하는 동안 플레이 시간, 세션, 미션, 손실을 함께 집계해요. 앱이 없으면 이 페이지는 비어 있어요.",
-        "jetztList": {
-          "e1": "현재 위치와 함선, 예: \"Stanton › New Babbage\".",
-          "e2": "계획한 출격의 다음 단계, 예: 구매나 이동.",
-          "e3": "최근 이벤트, 예: \"미션 완료\" 또는 \"퀀텀 점프 종료\"."
-        }
       }
     },
     "logbook": {

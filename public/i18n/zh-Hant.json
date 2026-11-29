@@ -6635,16 +6635,6 @@
       "einsaetze": "此行動的任務",
       "archived": "已完成：此行動位於封存中，其任務仍會在這裡繼續執行。可在「規劃 › 封存」下重新啟用。"
     },
-    "ticker": {
-      "none": "尚無事件",
-      "ago": {
-        "now": "剛剛",
-        "minutes": "{{n}} 分鐘前",
-        "hours": "{{n}} 小時前",
-        "day": "1 天前",
-        "days": "{{n}} 天前"
-      }
-    },
     "bestand": {
       "title": "倉庫",
       "tabsAria": "倉庫區域",
@@ -7103,62 +7093,19 @@
       "goto": "前往{{page}}"
     },
     "start": {
-      "kicker": "你的 HQ",
       "title": "總部",
       "loading": "載入中…",
       "retry": "重試",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}} 新增",
-        "eyebrowPlan": "{{plan}} · 本版本新增",
-        "eyebrowBuild": "{{build}} 新增",
-        "eyebrowPlain": "本版本新增",
-        "weaker": "{{name}} 弱化 {{pct}}%。",
-        "stronger": "{{name}} 強化 {{pct}}%。"
-      },
       "bestand": {
-        "empty": "還沒有艦船",
-        "emptyHint": "艦船、套裝與庫存。",
         "import": "取得 RSI 機庫",
-        "ships": "{{n}} 艘艦船",
-        "shipsOne": "1 艘艦船",
-        "sets": "{{n}} 個套裝",
-        "setsOne": "1 個套裝",
-        "blueprints": "{{n}} 張藍圖",
-        "blueprintsOne": "1 張藍圖",
         "stale": "庫存資料已是 {{n}} 天前",
         "open": "檢視倉庫"
-      },
-      "now": {
-        "live": "即時",
-        "noneHint": "遊戲中的即時狀態。",
-        "last": "最後出現：{{place}}，{{ago}}。",
-        "lastTime": "最後出現：{{ago}}。",
-        "nextTip": "你第一個已規劃任務的下一個步驟。",
-        "step": {
-          "buy": "購買 {{label}}",
-          "mission": "任務：{{label}}",
-          "mine": "採集 {{label}}",
-          "refine": "精煉 {{label}}",
-          "craft": "製作 {{label}}",
-          "transport": "運送 {{label}}",
-          "pickup": "取貨 {{label}}",
-          "event": "活動：{{label}}"
-        }
       },
       "planen": {
         "empty": "尚未規劃任何內容",
         "emptyHint": "行動會轉化為任務。",
-        "count": "{{n}} 項未完成",
-        "needs": "行動中有 {{n}} 項",
         "open": "開啟規劃"
-      },
-      "stats": {
-        "missions": "{{n}} 個任務",
-        "missionsOne": "1 個任務",
-        "week": "本週",
-        "open": "統計"
-      },
-      "tip": "{{action}} · 快捷鍵：{{key}}"
+      }
     },
     "hotkey": "快捷鍵：{{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "啟動應用程式",
-      "launchNow": "立即啟動",
       "starting": "正在啟動應用程式…",
       "started": "應用程式正在啟動。在那裡登入後，你的資料就會傳到這裡。",
       "downloading": "找不到應用程式：下載已開始（約 500 MB）。完成後請執行安裝程式。",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "有可參加的活動",
-      "markerOne": "{{n}} 個進行中的活動",
-      "marker": "{{n}} 個進行中的活動",
       "dot": "活動進行中",
       "end": {
         "official": "至 {{date}}",
@@ -7743,24 +7687,6 @@
         "off": "應用程式已關閉",
         "ready": "應用程式就緒",
         "tracking": "追蹤中"
-      },
-      "waiting": "等待 Star Citizen",
-      "last": "上次偵測",
-      "close": "關閉",
-      "aussicht": {
-        "aria": "應用程式在此頁面的作用",
-        "title": "使用應用程式時",
-        "toggle": "應用程式在此頁面的作用",
-        "start": "有了這款應用程式，你可以在這裡即時看到自己所在位置、駕駛的艦船，以及接下來的行程。",
-        "inventar": "應用程式會從遊戲中讀取你的庫存與艦船，你不用手動輸入任何內容。",
-        "jetzt": "應用程式會回報你目前所在位置，並自動勾選完成的步驟：",
-        "planen": "當你的行動中有項目送達時，應用程式會自動偵測並將其完成。",
-        "statistik": "應用程式會在你遊玩時同步統計：遊玩時間、遊戲場次、任務與損失。沒有它，此頁面將保持空白。",
-        "jetztList": {
-          "e1": "你的位置與艦船，例如「Stanton › New Babbage」。",
-          "e2": "你已規劃任務中的下一步，例如購買或前往某處。",
-          "e3": "最近的事件，例如「任務完成」或「量子躍遷結束」。"
-        }
       }
     },
     "logbook": {

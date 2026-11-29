@@ -6966,16 +6966,6 @@
       "einsaetze": "Einsätze dieser Operation",
       "archived": "Abgeschlossen: Diese Operation liegt im Archiv, ihre Einsätze laufen hier weiter. Unter Planen › Archiv kannst du sie wieder aktivieren."
     },
-    "ticker": {
-      "none": "noch kein Ereignis",
-      "ago": {
-        "now": "gerade eben",
-        "minutes": "vor {{n}} Min.",
-        "hours": "vor {{n}} Std.",
-        "day": "vor 1 Tag",
-        "days": "vor {{n}} Tagen"
-      }
-    },
     "bestand": {
       "title": "Lager",
       "tabsAria": "Bereiche des Lagers",
@@ -7528,60 +7518,18 @@
       "live": "Live: das Spiel sendet Daten"
     },
     "start": {
-      "kicker": "Dein HQ",
       "title": "Hauptquartier",
       "loading": "Lädt …",
       "retry": "Erneut versuchen",
-      "patch": {
-        "eyebrow": "{{plan}} · Neu in {{build}}",
-        "eyebrowPlan": "{{plan}} · Neu im Patch",
-        "eyebrowBuild": "Neu in {{build}}",
-        "eyebrowPlain": "Neu im Patch",
-        "weaker": "{{name}} {{pct}} % schwächer.",
-        "stronger": "{{name}} {{pct}} % stärker."
-      },
       "bestand": {
-        "empty": "Noch keine Schiffe",
-        "emptyHint": "Schiffe, Sets und Inventar.",
         "import": "RSI-Hangar holen",
-        "ships": "{{n}} Schiffe",
-        "shipsOne": "1 Schiff",
-        "sets": "{{n}} Sets",
-        "setsOne": "1 Set",
-        "blueprints": "{{n}} Blueprints",
-        "blueprintsOne": "1 Blueprint",
         "stale": "Inventarstand {{n}} Tage alt",
         "open": "Lager ansehen"
-      },
-      "now": {
-        "live": "Live",
-        "noneHint": "Live-Stand aus dem Spiel.",
-        "last": "Zuletzt: {{place}}, {{ago}}.",
-        "lastTime": "Zuletzt: {{ago}}.",
-        "nextTip": "Nächster Schritt deines ersten geplanten Einsatzes.",
-        "step": {
-          "buy": "{{label}} kaufen",
-          "mission": "Mission: {{label}}",
-          "mine": "{{label}} abbauen",
-          "refine": "{{label}} raffinieren",
-          "craft": "{{label}} craften",
-          "transport": "{{label}} transportieren",
-          "pickup": "{{label}} abholen",
-          "event": "Event: {{label}}"
-        }
       },
       "planen": {
         "empty": "Noch nichts geplant",
         "emptyHint": "Aus einer Operation wird ein Einsatz.",
-        "count": "{{n}} offen",
-        "needs": "{{n}} in Operationen",
         "open": "Planen öffnen"
-      },
-      "stats": {
-        "missions": "{{n}} Missionen",
-        "missionsOne": "1 Mission",
-        "week": "in dieser Woche",
-        "open": "Statistik"
       },
       "next": {
         "kicker": "Nächster Schritt",
@@ -7621,8 +7569,8 @@
         "unplaced": {
           "title": "{{n}} Einträge haben keinen Ort",
           "titleOne": "1 Eintrag hat keinen Ort",
-          "sub": "Gib ihnen einen Ort, damit Lager und Planung wissen, wo sie liegen.",
-          "go": "Orte zuweisen"
+          "sub": "Sie stehen im Inventar zwischen allen anderen. Gib ihnen dort einen Ort, damit die Planung weiß, wo sie liegen.",
+          "go": "Inventar öffnen"
         },
         "plan": {
           "title": "„{{name}}“ hat noch keine Einsätze"
@@ -7658,21 +7606,22 @@
         },
         "gap": "Seit {{n}} Tagen keine Session",
         "gapLast": "Die letzte: {{dur}} am {{date}}",
-        "missionsWeek": "{{n}} Missionen in den letzten 7 Tagen",
-        "missionsWeekOne": "1 Mission in den letzten 7 Tagen",
-        "missionsNone": "Keine Mission in den letzten 7 Tagen",
+        "missionsWeek": "{{n}} Missionen in der letzten Woche",
+        "missionsWeekOne": "1 Mission in der letzten Woche",
+        "missionsNone": "Keine Mission in der letzten Woche",
         "moreThanBefore": "{{d}} mehr als in der Woche davor ({{p}})",
         "fewerThanBefore": "{{d}} weniger als in der Woche davor ({{p}})",
         "sameAsBefore": "So viele wie in der Woche davor",
         "noneBefore": "Keine in der Woche davor",
         "beforeCount": "{{p}} in der Woche davor",
-        "auecWeek": "{{net}} aUEC netto in den letzten 7 Tagen",
+        "auecWeek": "{{net}} aUEC netto in der letzten Woche",
         "auecBefore": "Die Woche davor: {{prev}} aUEC",
-        "playWeek": "{{dur}} gespielt in den letzten 7 Tagen",
+        "playWeek": "{{dur}} gespielt in der letzten Woche",
         "playBefore": "Die Woche davor: {{dur}}",
         "playNoneBefore": "Nichts in der Woche davor",
+        "bestWeek": "Beste Woche: {{n}} Missionen in der Woche vom {{date}}",
         "bestDay": "Bester Tag: {{n}} Missionen am {{date}}",
-        "bestDayShare": "{{pct}} % deiner {{total}} Missionen in 30 Tagen",
+        "bestShare": "{{pct}} % deiner {{total}} Missionen in {{days}} Tagen",
         "longest": "Längste Session: {{dur}} am {{date}}",
         "longestAvg": "Deine {{n}} Sessions dauern im Schnitt {{dur}}",
         "rate": "{{pct}} % deiner Verträge abgeschlossen",
@@ -7688,8 +7637,7 @@
         "missionsMonth": "{{n}} Missionen in {{days}} Tagen",
         "missionsMonthOne": "1 Mission in {{days}} Tagen",
         "perWeek": "Etwa {{n}} pro Woche"
-      },
-      "tip": "{{action}} · Hotkey: {{key}}"
+      }
     },
     "hotkey": "Hotkey: {{key}}",
     "step": {
@@ -8125,7 +8073,6 @@
     },
     "app": {
       "launch": "App starten",
-      "launchNow": "Jetzt starten",
       "starting": "App wird gestartet …",
       "started": "App startet. Melde dich dort an, dann kommen deine Daten hierher.",
       "downloading": "App nicht gefunden: Der Download läuft jetzt (rund 500 MB). Führe danach das Setup aus.",
@@ -8181,8 +8128,6 @@
     },
     "events": {
       "teaser": "Event verfügbar",
-      "markerOne": "{{n}} offenes Event",
-      "marker": "{{n}} offene Events",
       "dot": "Events offen",
       "end": {
         "official": "bis {{date}}",
@@ -8276,24 +8221,6 @@
         "off": "App aus",
         "ready": "App bereit",
         "tracking": "Tracking"
-      },
-      "waiting": "wartet auf Star Citizen",
-      "last": "zuletzt",
-      "close": "Schließen",
-      "aussicht": {
-        "aria": "Was die App auf dieser Seite tut",
-        "title": "Mit der App",
-        "toggle": "Was die App auf dieser Seite tut",
-        "start": "Mit der App siehst du hier live, wo du bist, was du fliegst und was als Nächstes kommt.",
-        "inventar": "Die App liest dein Inventar und deine Schiffe aus dem Spiel. Du tippst nichts ab.",
-        "jetzt": "Die App meldet, wo du gerade bist, und hakt Schritte von selbst ab:",
-        "planen": "Die App erkennt, wann ein Posten deiner Operation ankommt, und schließt ihn.",
-        "statistik": "Die App zählt beim Spielen mit: Spielzeit, Sessions, Missionen und Verluste. Ohne sie bleibt diese Seite leer.",
-        "jetztList": {
-          "e1": "Dein Standort und dein Schiff, z. B. „Stanton › New Babbage“.",
-          "e2": "Dein nächster Schritt aus einem geplanten Einsatz, z. B. ein Kauf oder eine Fahrt.",
-          "e3": "Die letzten Ereignisse, z. B. „Mission abgeschlossen“ oder „Quantum-Sprung beendet“."
-        }
       }
     },
     "logbook": {

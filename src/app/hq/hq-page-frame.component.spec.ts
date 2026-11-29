@@ -16,7 +16,7 @@ import { HqPageFrameComponent } from './hq-page-frame.component';
 import { HqPageNavService, hqPageHotkey } from './hq-page-nav.service';
 import { hotkeyPage } from './hq-page-scroll';
 import { HqRailComponent } from './hq-rail.component';
-import { HQ_PAGES, hqEinsatzHref, hqPage, hqPageHref, hqPageOfFragment, hqPageOfSegment, hqProposeLink, hqStockLink } from './hq-routes';
+import { HQ_PAGES, hqEinsatzHref, hqPage, hqPageHref, hqPageOfFragment, hqPageOfSegment, hqPageOfUrl, hqProposeLink, hqStockLink } from './hq-routes';
 import { HqShellComponent } from './hq-shell.component';
 import { NachschubService } from './nachschub/nachschub.service';
 import { HqAppConnectionService } from './now/hq-app-connection.service';
@@ -86,6 +86,13 @@ describe('hq-routes page helpers (routed pages)', () => {
     expect(hqPageOfSegment('storage')).toBe('inventar');
     expect(hqPageOfSegment('lager')).toBeNull();
     expect(hqPageOfSegment('nope')).toBeNull();
+    expect(hqPageOfUrl('/hq')).toBe('start');
+    expect(hqPageOfUrl('/hq?cart=1')).toBe('start');
+    expect(hqPageOfUrl('/hq/plan?einsatz=e1')).toBe('planen');
+    expect(hqPageOfUrl('/hq/now#x')).toBe('jetzt');
+    expect(hqPageOfUrl('/hq/hangar/sh1')).toBeNull();
+    expect(hqPageOfUrl('/hqx')).toBeNull();
+    expect(hqPageOfUrl('/codex')).toBeNull();
   });
 
   it('still reads old landing fragments (they redirect to the route), #bestand included', () => {

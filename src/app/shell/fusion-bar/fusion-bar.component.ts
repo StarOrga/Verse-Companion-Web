@@ -35,6 +35,7 @@ import { FusionSearchComponent } from './fusion-search.component';
 import { ShellChromeService, introBeatCss } from './shell-chrome.service';
 import { snapTravelPx } from '../../shared/snap-travel';
 import { STAGE_SLOT_MOVED } from './stage-hero.directive';
+import { hqPageOfUrl } from '../../hq/hq-routes';
 import {
   AREA_ENTRIES,
   BarMode,
@@ -1093,6 +1094,9 @@ export class FusionBarComponent {
   autofocusSearch(): void {
     if (this.variant() !== 'app' || this.mode() === 'stage' || this.phone()) return;
     if (!matches('(pointer: fine)') || matches('(pointer: coarse)')) return;
+    // The HQ pages have page hotkeys (1 to 4, the rail's digits): a caret the reader did not put into the field
+    // would swallow them after every page change. "/" and Ctrl+K still take the reader into the field.
+    if (hqPageOfUrl(this.url()) !== null) return;
     if (typeof document === 'undefined') return;
     const active = document.activeElement;
     if (active && active !== document.body) {

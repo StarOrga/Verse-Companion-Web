@@ -6635,16 +6635,6 @@
       "einsaetze": "Einsätze desta Operação",
       "archived": "Concluída: esta Operação está no arquivo, seus Einsätze continuam aqui. Reative-a em Planejar › Arquivo."
     },
-    "ticker": {
-      "none": "nenhum evento ainda",
-      "ago": {
-        "now": "agora há pouco",
-        "minutes": "há {{n}} min",
-        "hours": "há {{n}} h",
-        "day": "há 1 dia",
-        "days": "há {{n}} dias"
-      }
-    },
     "bestand": {
       "title": "Estoque",
       "tabsAria": "Áreas do seu estoque",
@@ -7103,62 +7093,19 @@
       "goto": "Ir para {{page}}"
     },
     "start": {
-      "kicker": "Seu HQ",
       "title": "Quartel-general",
       "loading": "Carregando …",
       "retry": "Tentar novamente",
-      "patch": {
-        "eyebrow": "{{plan}} · Novo na {{build}}",
-        "eyebrowPlan": "{{plan}} · Novo no patch",
-        "eyebrowBuild": "Novo na {{build}}",
-        "eyebrowPlain": "Novo no patch",
-        "weaker": "{{name}} {{pct}} % mais fraco.",
-        "stronger": "{{name}} {{pct}} % mais forte."
-      },
       "bestand": {
-        "empty": "Ainda não há naves",
-        "emptyHint": "Naves, sets e inventário.",
         "import": "Obter hangar da RSI",
-        "ships": "{{n}} naves",
-        "shipsOne": "1 nave",
-        "sets": "{{n}} sets",
-        "setsOne": "1 set",
-        "blueprints": "{{n}} blueprints",
-        "blueprintsOne": "1 blueprint",
         "stale": "Inventário atualizado há {{n}} dias",
         "open": "Ver estoque"
-      },
-      "now": {
-        "live": "Ao vivo",
-        "noneHint": "Status ao vivo do jogo.",
-        "last": "Visto por último: {{place}}, {{ago}}.",
-        "lastTime": "Visto por último: {{ago}}.",
-        "nextTip": "Próximo passo do seu primeiro Einsatz planejado.",
-        "step": {
-          "buy": "Comprar {{label}}",
-          "mission": "Missão: {{label}}",
-          "mine": "Minerar {{label}}",
-          "refine": "Refinar {{label}}",
-          "craft": "Fabricar {{label}}",
-          "transport": "Transportar {{label}}",
-          "pickup": "Retirar {{label}}",
-          "event": "Evento: {{label}}"
-        }
       },
       "planen": {
         "empty": "Nada planejado ainda",
         "emptyHint": "De uma Operação nasce um Einsatz.",
-        "count": "{{n}} em aberto",
-        "needs": "{{n}} em Operações",
         "open": "Abrir planejamento"
-      },
-      "stats": {
-        "missions": "{{n}} missões",
-        "missionsOne": "1 missão",
-        "week": "esta semana",
-        "open": "Estatísticas"
-      },
-      "tip": "{{action}} · Atalho: {{key}}"
+      }
     },
     "hotkey": "Atalho: {{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "Iniciar app",
-      "launchNow": "Iniciar agora",
       "starting": "Iniciando o app …",
       "started": "O app está iniciando. Entre nele e seus dados virão para cá.",
       "downloading": "App não encontrado: o download está em andamento (cerca de 500 MB). Execute a instalação depois.",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "Evento disponível",
-      "markerOne": "{{n}} evento aberto",
-      "marker": "{{n}} eventos abertos",
       "dot": "Eventos abertos",
       "end": {
         "official": "até {{date}}",
@@ -7743,24 +7687,6 @@
         "off": "App desligado",
         "ready": "App pronto",
         "tracking": "Rastreamento"
-      },
-      "waiting": "aguardando o Star Citizen",
-      "last": "visto por último",
-      "close": "Fechar",
-      "aussicht": {
-        "aria": "O que o app faz nesta página",
-        "title": "Com o app",
-        "toggle": "O que o app faz nesta página",
-        "start": "Com o app você vê aqui, ao vivo, onde está, o que pilota e o que vem a seguir.",
-        "inventar": "O app lê seu inventário e suas naves direto do jogo. Você não precisa digitar nada.",
-        "jetzt": "O app informa onde você está agora e marca etapas sozinho:",
-        "planen": "O app percebe quando um item da sua Operação chega e o conclui.",
-        "statistik": "O app conta enquanto você joga: tempo de jogo, sessões, missões e perdas. Sem ele, esta página fica vazia.",
-        "jetztList": {
-          "e1": "Sua localização e nave, p. ex. \"Stanton › New Babbage\".",
-          "e2": "Seu próximo passo de um Einsatz planejado, p. ex. uma compra ou uma viagem.",
-          "e3": "Os últimos eventos, p. ex. \"Missão concluída\" ou \"Salto quântico concluído\"."
-        }
       }
     },
     "logbook": {

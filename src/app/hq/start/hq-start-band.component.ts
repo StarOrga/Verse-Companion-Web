@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { translateTick } from '../../shared/section-rail/translate-tick';
 import { HQ_PAGE_ICONS } from '../hq-page-nav.service';
 import { hqPage } from '../hq-routes';
@@ -28,7 +29,7 @@ interface ShownInsight {
 @Component({
   selector: 'sc-hq-start-band',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown().length; as n) {
@@ -60,7 +61,7 @@ interface ShownInsight {
       <p class="quiet" [attr.aria-label]="'hq.pages.statistik' | translate">
         @if (svc.error()) {
           <span class="warn" role="alert">{{ svc.error()! | translate }}</span>
-          <button type="button" class="retry" (click)="svc.load()">{{ 'hq.start.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" data-retry (click)="svc.load()">{{ 'hq.start.retry' | translate }}</button>
         } @else if (!svc.loaded()) {
           <span role="status">{{ 'hq.start.loading' | translate }}</span>
         } @else {

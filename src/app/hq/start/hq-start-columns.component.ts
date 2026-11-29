@@ -32,7 +32,7 @@ const ICON = {
         <span class="kicker"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.inventar" /></svg>{{ 'hq.pages.inventar' | translate }}</span>
         <p class="line err" role="alert">{{ s.stockError()! | translate }}</p>
         <div class="foot">
-          <button type="button" class="retry" (click)="s.loadStock()">{{ 'hq.start.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" data-retry (click)="s.loadStock()">{{ 'hq.start.retry' | translate }}</button>
           <a class="more" [routerLink]="storage.commands">{{ 'hq.start.bestand.open' | translate }} ›</a>
         </div>
       </section>
@@ -81,7 +81,7 @@ const ICON = {
         }
         @default {
           @if (s.operation(); as op) {
-            @if (s.operations() > 1) { <p class="op">{{ op.name }}</p> }
+            <b class="op" data-op-name>{{ op.name }}</b>
             <span class="prog" role="status">
               <span class="track"><i [style.width.%]="op.total ? (op.done / op.total) * 100 : 0"></i></span>
               <span><b>{{ op.done }}/{{ op.total }}</b> {{ 'hq.panel.positions' | translate }}</span>
@@ -94,14 +94,14 @@ const ICON = {
               }
             </p>
           } @else {
-            <p class="op">{{ 'hq.start.planen.empty' | translate }}</p>
+            <b class="op">{{ 'hq.start.planen.empty' | translate }}</b>
             <p class="line">{{ 'hq.start.planen.emptyHint' | translate }}</p>
           }
         }
       }
       <div class="foot">
         @if (s.plan() === 'error') {
-          <button type="button" class="retry" (click)="s.ns.reload()">{{ 'hq.start.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" data-retry (click)="s.ns.reload()">{{ 'hq.start.retry' | translate }}</button>
         } @else if (proposeFor(); as id) {
           @let l = propose(id);
           <a scAction tier="secondary" class="act" [routerLink]="l.commands" [queryParams]="l.queryParams">{{ 'hq.panel.proposeEinsaetze' | translate }}</a>
@@ -127,9 +127,8 @@ const ICON = {
       .line { display: flex; align-items: center; gap: var(--sc-space-2, 8px); margin: 0; font-size: 0.875rem; overflow-wrap: anywhere; }
       .line .ico { width: 16px; height: 16px; }
       .line b { color: var(--sc-fg-0); font-weight: 600; }
-      .op { margin: var(--sc-space-3, 12px) 0 0; color: var(--sc-fg-0); font: 500 1.25rem / 1.25 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+      .op { display: block; margin: var(--sc-space-3, 12px) 0 0; color: var(--sc-fg-0); font: 500 1.25rem / 1.25 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
       .prog { display: flex; align-items: center; gap: var(--sc-space-3, 12px); margin: var(--sc-space-1, 4px) 0; font-size: 0.875rem; white-space: nowrap; }
-      .kicker + .prog { margin-top: var(--sc-space-4, 16px); }
       .prog b { color: var(--sc-fg-0); }
       .track { flex: 1 1 auto; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--sc-accent) 20%, transparent); overflow: hidden; }
       .track i { display: block; height: 100%; background: var(--sc-accent); }

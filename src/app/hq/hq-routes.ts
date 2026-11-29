@@ -54,6 +54,13 @@ export function hqPageOfSegment(seg: string | null | undefined): HqPageId | null
   return hit ? hit[0] : null;
 }
 
+/** The HQ page a URL shows (`/hq` -> `start`, `/hq/plan?einsatz=1` -> `planen`); null off the five pages (`/hq/hangar/x`). */
+export function hqPageOfUrl(url: string | null | undefined): HqPageId | null {
+  const m = /^\/hq(?:\/([^/?#]+))?\/?(?:[?#]|$)/.exec(url ?? '');
+  if (!m) return null;
+  return m[1] === undefined ? 'start' : hqPageOfSegment(m[1]);
+}
+
 /** The path of an HQ page: `/hq` for Start, `/hq/<segment>` for the others. */
 function hqPagePath(page: HqPageId): string {
   return page === 'start' ? HQ_ROOT : `${HQ_ROOT}/${HQ_PAGE_SEGMENT[page]}`;

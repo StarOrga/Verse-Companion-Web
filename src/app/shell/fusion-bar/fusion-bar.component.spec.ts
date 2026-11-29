@@ -285,6 +285,20 @@ describe('FusionBarComponent', () => {
     el.remove();
   });
 
+  it('autofocus: never on an HQ page, whose digits 1 to 4 are page hotkeys (a caret in the field would swallow them)', async () => {
+    layout.set('content');
+    for (const url of ['/hq/now', '/hq/storage?bestand=inventar', '/hq/plan', '/hq/stats']) {
+      const fixture = await setup(url);
+      const bar = fixture.componentInstance;
+      const spy = vi.fn().mockName('autofocus').mockReturnValue(true);
+      (bar as unknown as { searchCmp: () => unknown }).searchCmp = () => ({ autofocus: spy });
+      bar.autofocusSearch();
+      expect(spy).not.toHaveBeenCalled();
+      expect(bar.autofocused()).toBe(false);
+      TestBed.resetTestingModule();
+    }
+  });
+
   it('autofocus: never while the field stands on a stage, never on a coarse pointer', async () => {
     layout.set('cinematic');
     const fixture = await setup('/verse');

@@ -6635,16 +6635,6 @@
       "einsaetze": "Einsätze de cette opération",
       "archived": "Terminée : cette opération est dans l'archive, ses Einsätze continuent ici. Réactive-la sous Planen › Archive."
     },
-    "ticker": {
-      "none": "aucun événement pour l'instant",
-      "ago": {
-        "now": "à l'instant",
-        "minutes": "il y a {{n}} min",
-        "hours": "il y a {{n}} h",
-        "day": "il y a 1 jour",
-        "days": "il y a {{n}} jours"
-      }
-    },
     "bestand": {
       "title": "Stockage",
       "tabsAria": "Zones de ton stockage",
@@ -7103,62 +7093,19 @@
       "goto": "Aller à {{page}}"
     },
     "start": {
-      "kicker": "Ton HQ",
       "title": "Quartier général",
       "loading": "Chargement …",
       "retry": "Réessayer",
-      "patch": {
-        "eyebrow": "{{plan}} · Nouveau dans {{build}}",
-        "eyebrowPlan": "{{plan}} · Nouveau dans ce patch",
-        "eyebrowBuild": "Nouveau dans {{build}}",
-        "eyebrowPlain": "Nouveau dans ce patch",
-        "weaker": "{{name}} {{pct}} % plus faible.",
-        "stronger": "{{name}} {{pct}} % plus fort."
-      },
       "bestand": {
-        "empty": "Aucun vaisseau pour l'instant",
-        "emptyHint": "Vaisseaux, sets et inventaire.",
         "import": "Récupérer le hangar RSI",
-        "ships": "{{n}} vaisseaux",
-        "shipsOne": "1 vaisseau",
-        "sets": "{{n}} sets",
-        "setsOne": "1 set",
-        "blueprints": "{{n}} plans",
-        "blueprintsOne": "1 plan",
         "stale": "Inventaire datant de {{n}} jours",
         "open": "Voir le stockage"
-      },
-      "now": {
-        "live": "Live",
-        "noneHint": "État en direct du jeu.",
-        "last": "Dernière position : {{place}}, {{ago}}.",
-        "lastTime": "Dernière activité : {{ago}}.",
-        "nextTip": "Prochaine étape de ton premier déploiement planifié.",
-        "step": {
-          "buy": "Acheter {{label}}",
-          "mission": "Mission : {{label}}",
-          "mine": "Miner {{label}}",
-          "refine": "Raffiner {{label}}",
-          "craft": "Fabriquer {{label}}",
-          "transport": "Transporter {{label}}",
-          "pickup": "Récupérer {{label}}",
-          "event": "Événement : {{label}}"
-        }
       },
       "planen": {
         "empty": "Rien de planifié pour l'instant",
         "emptyHint": "Une opération devient un Einsatz.",
-        "count": "{{n}} en cours",
-        "needs": "{{n}} dans des opérations",
         "open": "Ouvrir la planification"
-      },
-      "stats": {
-        "missions": "{{n}} missions",
-        "missionsOne": "1 mission",
-        "week": "cette semaine",
-        "open": "Statistiques"
-      },
-      "tip": "{{action}} · Raccourci : {{key}}"
+      }
     },
     "hotkey": "Raccourci : {{key}}",
     "step": {
@@ -7592,7 +7539,6 @@
     },
     "app": {
       "launch": "Lancer l'app",
-      "launchNow": "Lancer maintenant",
       "starting": "Lancement de l'app …",
       "started": "L'app démarre. Connecte-toi là-bas et tes données arriveront ici.",
       "downloading": "App introuvable : le téléchargement est en cours (environ 500 Mo). Lance ensuite l'installation.",
@@ -7648,8 +7594,6 @@
     },
     "events": {
       "teaser": "Événement disponible",
-      "markerOne": "{{n}} événement ouvert",
-      "marker": "{{n}} événements ouverts",
       "dot": "Événements ouverts",
       "end": {
         "official": "jusqu'au {{date}}",
@@ -7743,24 +7687,6 @@
         "off": "App désactivée",
         "ready": "App prête",
         "tracking": "Suivi"
-      },
-      "waiting": "en attente de Star Citizen",
-      "last": "vu pour la dernière fois",
-      "close": "Fermer",
-      "aussicht": {
-        "aria": "Ce que fait l'app sur cette page",
-        "title": "Avec l'app",
-        "toggle": "Ce que fait l'app sur cette page",
-        "start": "Avec l'app, tu vois ici en direct où tu es, ce que tu pilotes et ce qui vient ensuite.",
-        "inventar": "L'app lit ton inventaire et tes vaisseaux depuis le jeu. Tu n'as rien à saisir.",
-        "jetzt": "L'app signale où tu te trouves en ce moment et coche des étapes toute seule :",
-        "planen": "L'app détecte quand une ligne de ton opération arrive et la clôture.",
-        "statistik": "L'app compte pendant que tu joues : temps de jeu, sessions, missions et pertes. Sans elle, cette page reste vide.",
-        "jetztList": {
-          "e1": "Ta position et ton vaisseau, p. ex. « Stanton › New Babbage ».",
-          "e2": "Ta prochaine étape d'une sortie planifiée, p. ex. un achat ou un trajet.",
-          "e3": "Les derniers événements, p. ex. « Mission terminée » ou « Saut quantique terminé »."
-        }
       }
     },
     "logbook": {
