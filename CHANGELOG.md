@@ -4,7 +4,7 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.304.0] - 2026-11-29
+## [0.305.0] - 2026-11-29
 
 ### Added
 - Every star map can be guessed: patch lines without their own upload and the announced next patch ("5.0 · Nächster Patch") get a constellation from the same ship rule.
@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
+
+## [0.304.0] - 2026-11-29
+
+### Added
+- Feedback „Am Ort“ (beta area `feedback`): report at the clicked spot with a bubble, draft pins stored in the account, the „Alle Themen“ overview, a status path for authors, and for admins routine-drafted questions with one-click send plus batch acceptance with before/after images.
+- Feedback topics carry route, view, device, app version and spot as own fields; collaborators' topics skip the manual release.
 
 ## [0.303.4] - 2026-11-29
 

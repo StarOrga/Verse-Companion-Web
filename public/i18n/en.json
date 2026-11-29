@@ -5792,6 +5792,37 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Reload",
+      "empty": "Nothing is waiting for you right now.",
+      "toSpot": "To the spot ↗",
+      "adminOnly": " (admin only)",
+      "assessment": "Routine assessment:",
+      "noAssessment": "The routine has not assessed this topic yet.",
+      "decline": "Decline",
+      "release": "Release",
+      "options": "Answer options",
+      "dismissQuestion": "Discard",
+      "sendQuestion": "Send to user",
+      "reviewOf": "{{n}} of {{total}}",
+      "before": "Before",
+      "after": "Live now",
+      "beforeAlt": "The spot before the change",
+      "afterAlt": "The spot after the change",
+      "imageLoading": "Loading image …",
+      "noImage": "No image captured",
+      "reopenPlaceholder": "What should be different? The routine reads this.",
+      "reopenSend": "Back to the routine",
+      "accept": "✓ Looks good",
+      "reopen": "↩ Rework",
+      "nextReview": "Next review ›",
+      "heartbeatLabel": "Routine: {{state}}",
+      "baton": {
+        "release": "Release",
+        "question": "Question, drafted by the routine",
+        "review": "Review pending"
+      }
+    },
     "title": "Feedback Board",
     "deployLag": "Deploy pending",
     "deployLagHint": "Merged, but production does not carry the change yet. It appears as soon as the Vercel deploy finishes.",
@@ -8802,7 +8833,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex & HQ",
-      "shell": "Page shell"
+      "shell": "Page shell",
+      "feedback": "Feedback on the spot"
     },
     "staffOnly": "Team only",
     "fab": {
@@ -9990,6 +10022,116 @@
     "eyebrow": "Collaborator",
     "translations": {
       "subtitle": "Help the AI translation: flash cards in the languages you speak."
+    }
+  },
+  "feedbackDock": {
+    "label": "Feedback dock",
+    "title": "Feedback",
+    "report": "Report",
+    "reportKey": "Point at a spot and report · Alt+Shift+F",
+    "counts": "Drafts {{drafts}} · here {{here}}",
+    "waiting": "{{count}} waiting for you",
+    "yourTurn": "Your turn {{count}}",
+    "adminOnly": "(admin only)",
+    "minimize": "Minimise feedback",
+    "open": "Open feedback",
+    "openWaiting": "Open feedback – {{count}} waiting for you",
+    "aim": {
+      "hint": "Click the spot it is about",
+      "wholePage": "Whole page",
+      "cancel": "Cancel",
+      "capturing": "Capturing the page …"
+    },
+    "bubble": {
+      "new": "New topic",
+      "draft": "Draft",
+      "topic": "Your topic",
+      "close": "Close",
+      "closeDraft": "Close, keeps it as a draft",
+      "placeholder": "What is going on here? Drop images here or paste with Ctrl+V",
+      "send": "Send",
+      "context": "Attached to: {{spot}} · page, device and version go along",
+      "wholePage": "Whole page",
+      "declined": "Why not:",
+      "question": "Question from the team",
+      "ownAnswer": "Write your own answer …",
+      "answer": "Answer"
+    },
+    "ctx": {
+      "page": "Page",
+      "view": "View",
+      "device": "Device",
+      "phone": "phone",
+      "desktop": "not a phone",
+      "version": "Version",
+      "spot": "Spot"
+    },
+    "path": {
+      "label": "Where your topic stands",
+      "done": "(done)",
+      "waitDay": "Usually handled within a day.",
+      "waitDayShort": "Usually within a day.",
+      "waitAnswer": "It goes on once you answer. Usually handled within a day.",
+      "waitAnswerShort": "Goes on once you answer, usually within a day.",
+      "short": {
+        "received": "In",
+        "in_progress": "Work",
+        "waiting": "You",
+        "live": "Live",
+        "declined": "No"
+      }
+    },
+    "status": {
+      "draft": "Draft",
+      "received": "Received",
+      "in_progress": "In progress",
+      "waiting": "Waiting for you",
+      "review": "Review",
+      "approval": "Release",
+      "live": "Live",
+      "declined": "Not done"
+    },
+    "pin": {
+      "untitled": "No text",
+      "topGroup": "Topics without a spot on this page",
+      "gone": "spot is gone",
+      "wholePage": "whole page"
+    },
+    "group": {
+      "waiting": "Waiting for you",
+      "received": "Received",
+      "in_progress": "In progress",
+      "live": "Live",
+      "drafts": "Drafts"
+    },
+    "filter": {
+      "all": "All {{count}}",
+      "waiting": "Waiting for you {{count}}",
+      "received": "Received {{count}}",
+      "in_progress": "In progress {{count}}",
+      "live": "Live {{count}}",
+      "drafts": "Drafts {{count}}"
+    },
+    "overview": {
+      "title": "All topics",
+      "open": "All topics",
+      "close": "Close overview",
+      "showPins": "Show pins",
+      "scope": "Scope",
+      "thisPage": "This page",
+      "everywhere": "Everywhere",
+      "filter": "Filter by state",
+      "retry": "Load again",
+      "empty": "No topics and no drafts yet.",
+      "emptyPage": "Nothing hangs on this page yet.",
+      "withdraw": "Withdraw",
+      "discard": "Discard",
+      "discardQuestion": "Discard this draft? Its text and images are gone then.",
+      "discardConfirm": "Yes, discard",
+      "continue": "Continue writing",
+      "goTo": "Go to spot",
+      "noSpot": "no spot",
+      "draftWhere": "only you, on all your devices"
     }
   }
 }

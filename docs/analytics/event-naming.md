@@ -19,7 +19,7 @@ build on it).
   `social:invite_accept`, the one step no other verb names), `assign`, `release` (added for
   `hq:path_group_assign` / `hq:path_group_release`: a wish is assigned to an Operation and released from it
   again - "add"/"remove" would read as the wish itself coming or going, which it does not), `deselect` (added for
-  `codex:part_deselect`: undoing a `select` is its own step).
+  `codex:part_deselect`: undoing a `select` is its own step), `restore` (`feedback:draft_restore`: saved drafts coming back), `answer` (`feedback:question_answer`: replying to a question is not a `send` of new feedback), `reopen` (`feedback:review_reopen`: handing a finished topic back is not an `open`).
   Never past tense (`ship_added`), never the verb first.
 - Examples: `hangar:ship_add`, `auth:user_sign_in`, `codex:ship_link_create`,
   `app:error_show`, `verse:star_earn`.

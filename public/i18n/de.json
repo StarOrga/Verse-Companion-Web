@@ -5792,6 +5792,37 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Erneut laden",
+      "empty": "Nichts wartet gerade auf dich.",
+      "toSpot": "Zur Stelle ↗",
+      "adminOnly": " (nur Admin)",
+      "assessment": "Einschätzung der Routine:",
+      "noAssessment": "Die Routine hat dieses Thema noch nicht eingeschätzt.",
+      "decline": "Ablehnen",
+      "release": "Freigeben",
+      "options": "Antwortmöglichkeiten",
+      "dismissQuestion": "Verwerfen",
+      "sendQuestion": "An Nutzer senden",
+      "reviewOf": "{{n}} von {{total}}",
+      "before": "Vorher",
+      "after": "Jetzt live",
+      "beforeAlt": "Die Stelle vor der Änderung",
+      "afterAlt": "Die Stelle nach der Änderung",
+      "imageLoading": "Bild wird geladen …",
+      "noImage": "Kein Bild aufgenommen",
+      "reopenPlaceholder": "Was soll anders werden? Die Routine liest das.",
+      "reopenSend": "Zurück an die Routine",
+      "accept": "✓ Passt",
+      "reopen": "↩ Nachbessern",
+      "nextReview": "Nächste Abnahme ›",
+      "heartbeatLabel": "Routine: {{state}}",
+      "baton": {
+        "release": "Freigabe",
+        "question": "Rückfrage, Entwurf der Routine",
+        "review": "Abnahme steht aus"
+      }
+    },
     "title": "Feedback-Board",
     "deployLag": "Deploy ausstehend",
     "deployLagHint": "Gemergt, aber Production trägt die Änderung noch nicht. Sie erscheint, sobald der Vercel-Deploy durch ist.",
@@ -8802,7 +8833,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex & HQ",
-      "shell": "Seiten-Rahmen"
+      "shell": "Seiten-Rahmen",
+      "feedback": "Feedback am Ort"
     },
     "staffOnly": "Nur Team",
     "fab": {
@@ -9990,6 +10022,116 @@
     "eyebrow": "Collaborator",
     "translations": {
       "subtitle": "Hilf der KI-Übersetzung: Karteikarten in den Sprachen, die du sprichst."
+    }
+  },
+  "feedbackDock": {
+    "label": "Feedback-Dock",
+    "title": "Feedback",
+    "report": "Melden",
+    "reportKey": "Stelle zeigen und melden · Alt+Shift+F",
+    "counts": "Entwürfe {{drafts}} · hier {{here}}",
+    "waiting": "{{count}} wartet auf dich",
+    "yourTurn": "Du bist dran {{count}}",
+    "adminOnly": "(nur Admin)",
+    "minimize": "Feedback minimieren",
+    "open": "Feedback öffnen",
+    "openWaiting": "Feedback öffnen – {{count}} wartet auf dich",
+    "aim": {
+      "hint": "Klick auf die Stelle, um die es geht",
+      "wholePage": "Ganze Seite",
+      "cancel": "Abbrechen",
+      "capturing": "Seiten-Bild wird aufgenommen …"
+    },
+    "bubble": {
+      "new": "Neues Thema",
+      "draft": "Entwurf",
+      "topic": "Dein Thema",
+      "close": "Schließen",
+      "closeDraft": "Schließen, bleibt als Entwurf",
+      "placeholder": "Was ist hier los? Bilder hierher ziehen oder mit Strg+V einfügen",
+      "send": "Senden",
+      "context": "Hängt an: {{spot}} · Seite, Gerät, Version gehen mit",
+      "wholePage": "Ganze Seite",
+      "declined": "Warum nicht:",
+      "question": "Frage vom Team",
+      "ownAnswer": "Eigene Antwort schreiben …",
+      "answer": "Antworten"
+    },
+    "ctx": {
+      "page": "Seite",
+      "view": "Ansicht",
+      "device": "Gerät",
+      "phone": "Telefon",
+      "desktop": "kein Telefon",
+      "version": "Version",
+      "spot": "Stelle"
+    },
+    "path": {
+      "label": "Stand deines Themas",
+      "done": "(erledigt)",
+      "waitDay": "Wird meist innerhalb eines Tages bearbeitet.",
+      "waitDayShort": "Meist innerhalb eines Tages.",
+      "waitAnswer": "Nach deiner Antwort geht es weiter. Wird meist innerhalb eines Tages bearbeitet.",
+      "waitAnswerShort": "Nach deiner Antwort geht es weiter, meist innerhalb eines Tages.",
+      "short": {
+        "received": "Eingang",
+        "in_progress": "Arbeit",
+        "waiting": "Du",
+        "live": "Live",
+        "declined": "Nein"
+      }
+    },
+    "status": {
+      "draft": "Entwurf",
+      "received": "Eingegangen",
+      "in_progress": "In Arbeit",
+      "waiting": "Wartet auf dich",
+      "review": "Abnahme",
+      "approval": "Freigabe",
+      "live": "Live",
+      "declined": "Nicht umgesetzt"
+    },
+    "pin": {
+      "untitled": "Ohne Text",
+      "topGroup": "Themen ohne Stelle auf dieser Seite",
+      "gone": "Stelle nicht mehr da",
+      "wholePage": "ganze Seite"
+    },
+    "group": {
+      "waiting": "Wartet auf dich",
+      "received": "Eingegangen",
+      "in_progress": "In Arbeit",
+      "live": "Live",
+      "drafts": "Entwürfe"
+    },
+    "filter": {
+      "all": "Alle {{count}}",
+      "waiting": "Wartet auf dich {{count}}",
+      "received": "Eingegangen {{count}}",
+      "in_progress": "In Arbeit {{count}}",
+      "live": "Live {{count}}",
+      "drafts": "Entwürfe {{count}}"
+    },
+    "overview": {
+      "title": "Alle Themen",
+      "open": "Alle Themen",
+      "close": "Übersicht schließen",
+      "showPins": "Nadeln zeigen",
+      "scope": "Bereich",
+      "thisPage": "Diese Seite",
+      "everywhere": "Überall",
+      "filter": "Nach Stand filtern",
+      "retry": "Nochmal laden",
+      "empty": "Noch keine Themen und keine Entwürfe.",
+      "emptyPage": "Auf dieser Seite hängt noch nichts.",
+      "withdraw": "Zurückziehen",
+      "discard": "Verwerfen",
+      "discardQuestion": "Entwurf verwerfen? Text und Bilder sind dann weg.",
+      "discardConfirm": "Ja, verwerfen",
+      "continue": "Weiterschreiben",
+      "goTo": "Zur Stelle",
+      "noSpot": "ohne Stelle",
+      "draftWhere": "nur bei dir, auf allen Geräten"
     }
   }
 }

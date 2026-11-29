@@ -1,3 +1,5 @@
+import type { FeedbackSpot } from './feedback-context';
+
 /**
  * Shapes and scope keys for account-bound composer drafts
  * (`public.feedback_drafts`, migration 20260729120000).
@@ -24,6 +26,9 @@ export interface DraftImageRef {
 
 /** A stored draft, as the app works with it. */
 export interface FeedbackDraft {
+  /** Pin drafts only: route (path + query) and element the draft pin hangs on. */
+  route?: string | null;
+  spot?: FeedbackSpot | null;
   scope: string;
   /** Topic the composer belongs to — drives the DB's ON DELETE CASCADE. */
   feedbackId: string | null;
@@ -34,6 +39,8 @@ export interface FeedbackDraft {
 
 /** The row shape of `public.feedback_drafts` as PostgREST returns it. */
 export interface FeedbackDraftRow {
+  route?: string | null;
+  spot?: unknown;
   scope: string;
   feedback_id: string | null;
   body: string | null;
@@ -52,6 +59,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const draftScopes = {
   /** Non-admin panel, "Feedback senden" tab. */
   userNew: 'user:new',
+  /** A draft pinned to a spot ("Feedback am Ort"): one scope per pin, the id is minted by the client. */
+  userPin: (pinId: string): string => `user:pin:${pinId}`,
   /** Non-admin panel, answer box on an admin question. */
   userReply: (feedbackId: string): string => `user:reply:${feedbackId}`,
   /** Admin board, new-topic box (pinned composer and the docked sheet share it). */
@@ -79,7 +88,13 @@ export const draftScopes = {
  * malformed suffix must degrade to "no topic" instead of failing the write and
  * costing the user their draft.
  */
+/** A pin draft scope (`user:pin:<uuid>`): its uuid is the PIN id, never a topic id. */
+export function isPinScope(scope: string): boolean {
+  return scope.startsWith('user:pin:');
+}
+
 export function feedbackIdFromScope(scope: string): string | null {
+  if (isPinScope(scope)) return null;
   const idx = scope.lastIndexOf(':');
   if (idx < 0) return null;
   const tail = scope.slice(idx + 1);
@@ -115,6 +130,8 @@ export function parseDraftRow(row: FeedbackDraftRow): FeedbackDraft {
   return {
     scope: row.scope,
     feedbackId: row.feedback_id ?? null,
+    ...(row.route ? { route: row.route } : {}),
+    ...(row.spot && typeof row.spot === 'object' ? { spot: row.spot as FeedbackSpot } : {}),
     body: row.body ?? '',
     images: normalizeDraftImages(row.images),
     updatedAt: row.updated_at,

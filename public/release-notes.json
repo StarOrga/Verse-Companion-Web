@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.304.0",
+  "current": "0.305.0",
   "releases": [
     {
-      "version": "0.304.0",
+      "version": "0.305.0",
       "date": "2026-11-29",
       "sections": [
         {
@@ -33,6 +33,26 @@
             {
               "title": "",
               "text": "Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.304.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback „Am Ort“ (beta area feedback): report at the clicked spot with a bubble, draft pins stored in the account, the „Alle Themen“ overview, a status path for authors, and for admins routine-drafted questions with one-click send plus batch acceptance with before/after images."
+            },
+            {
+              "title": "",
+              "text": "Feedback topics carry route, view, device, app version and spot as own fields; collaborators' topics skip the manual release."
             }
           ]
         }
