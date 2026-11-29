@@ -644,7 +644,7 @@ interface FacetOption {
     .result-head { display: flex; align-items: baseline; gap: 12px; }
     .count { font-family: var(--sc-font-display); font-size: 0.82rem; letter-spacing: 0.06em; color: var(--sc-accent); text-transform: uppercase; }
     .showing { font-size: max(0.74rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .partial-note { margin: 0; font-size: max(0.74rem, var(--sc-fs-floor)); color: var(--sc-warning); padding: 6px 10px; border-radius: 4px; background: color-mix(in srgb, var(--sc-warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--sc-warning) 28%, transparent); }
+    .partial-note { margin: 0; font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-warning); padding: 8px 12px; border-radius: 4px; background: color-mix(in srgb, var(--sc-warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--sc-warning) 28%, transparent); }
 
     .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
     /* The wrapper is the visible card (frame, lift on hover); the link fills it
@@ -719,7 +719,7 @@ interface FacetOption {
 
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); }
     .empty p { color: var(--sc-fg-2); margin: 6px 0 0; }
-    .empty .reset-all { margin-top: 12px; padding: 7px 14px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-1); font-family: inherit; font-size: max(0.8rem, var(--sc-fs-floor)); cursor: pointer; }
+    .empty .reset-all { margin-top: 12px; padding: 8px 16px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-1); font-family: inherit; font-size: max(0.8125rem, var(--sc-fs-floor)); cursor: pointer; }
     .empty .reset-all:hover, .empty .reset-all:focus-visible { color: var(--sc-accent); border-color: var(--sc-accent); }
     /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

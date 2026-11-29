@@ -377,6 +377,7 @@ export function blueprintCategoriesForGroup(
                                 [attr.aria-expanded]="actsOpen() === r.classNameSlug"
                                 [attr.aria-controls]="'acts-' + r.classNameSlug"
                                 [attr.aria-label]="'codex.row.actions' | translate"
+                                [scTooltip]="'codex.row.actions' | translate" scTooltipTier="label"
                                 (click)="toggleActs(r.classNameSlug)">
                           <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                             <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
@@ -633,12 +634,12 @@ export function blueprintCategoriesForGroup(
       max-height: max(160px, calc(100dvh - var(--_side-vis-top, var(--_side-top)) - var(--_side-bottom)));
       overflow-y: auto;
     }
-    .side-h { margin: 0 0 6px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--sc-fg-2); }
+    .side-h { margin: 0 0 8px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--sc-fg-2); }
     .nodes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
     .nodes.nested { padding-left: 12px; margin: 2px 0 4px 6px; border-left: 1px solid var(--sc-border); }
     .node {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      min-height: max(32px, var(--sc-tap-min, 0px)); padding: 4px 10px; border-radius: 4px;
+      min-height: max(32px, var(--sc-tap-min, 0px)); padding: 4px 12px; border-radius: 4px;
       color: var(--sc-fg-1); text-decoration: none; font-size: 13px;
     }
     .node-row { display: flex; align-items: stretch; gap: 2px; }
@@ -757,7 +758,7 @@ export function blueprintCategoriesForGroup(
     .meta { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 8px; font-size: 13px; line-height: 16px; color: var(--sc-fg-2); min-width: 0; overflow: hidden; }
     .meta > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .meta > .wc { flex: none; }
-    .wc { flex: none; padding: 0 6px; border: 1px solid var(--sc-border); border-radius: 4px; font-size: 13px; color: var(--sc-fg-1); }
+    .wc { flex: none; padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 4px; font-size: 13px; color: var(--sc-fg-1); }
     .spec { display: flex; align-items: baseline; gap: 12px; font-size: 13px; color: var(--sc-fg-1); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .size { color: var(--sc-fg-0); font-weight: 600; }
     .soon { display: inline-flex; align-items: center; min-height: 28px; color: var(--sc-accent); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
@@ -801,7 +802,7 @@ export function blueprintCategoriesForGroup(
       .rows .acts-toggle { display: inline-flex; position: absolute; inset-block-start: 4px; inset-inline-end: 4px; z-index: 1; }
       .rows .row:not(.acts-open) .acts > :not(.acts-toggle) { display: none; }
       .rows .row.acts-open .acts > :not(.acts-toggle) { margin-inline-start: 0; }
-      .rows .row.acts-open { padding-inline-end: 10px; }
+      .rows .row.acts-open { padding-inline-end: 12px; }
       .rows .row.acts-open .acts > :first-of-type + * { margin-inline-start: auto; }
       .rows .row-link:has(.c-where) {
         grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'sil main spec' 'sil where where';
@@ -833,7 +834,7 @@ export function blueprintCategoriesForGroup(
     .more-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--sc-border); }
     .showing { font-size: 13px; color: var(--sc-fg-2); }
     .load-more, .reset-all {
-      min-height: max(36px, var(--sc-tap-min, 0px)); padding: 6px 16px; border-radius: 4px; cursor: pointer; font: inherit;
+      min-height: max(36px, var(--sc-tap-min, 0px)); padding: 8px 16px; border-radius: 4px; cursor: pointer; font: inherit;
       border: 1px solid var(--sc-accent); background: transparent; color: var(--sc-accent);
     }
     .load-more:hover, .reset-all:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }

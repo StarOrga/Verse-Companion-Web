@@ -829,7 +829,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
     /* The pill is the row's only explanation of what "Eingeladen" means. */
     .invited-row .role-pill.pending { cursor: help; }
     .unapproved-note { margin: 0 0 8px; color: var(--sc-fg-2); font-size: var(--sc-fs-sm, 0.85rem); }
-    .act-row { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
+    .act-row { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
     /* One line per address on desktop: the cell takes the room the (now two) actions leave and
        the address ellipsises with its full text in the tooltip. Phone cards wrap it again. */
     @media (min-width: 641px) {

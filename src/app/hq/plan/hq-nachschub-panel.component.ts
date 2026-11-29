@@ -239,7 +239,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .h4 { margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); flex: none; }
       .h4 small { text-transform: none; letter-spacing: 0; margin-left: 6px; color: var(--sc-fg-2); }
       .cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding-right: 4px; }
-      .ecard { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, var(--sc-border)); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); flex: none; transition: border-color 0.2s, background 0.2s; }
+      .ecard { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, var(--sc-border)); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); flex: none; transition: border-color var(--sc-t-fast) var(--sc-e-out), background var(--sc-t-fast) var(--sc-e-out); }
       .ecard.on { border-color: color-mix(in srgb, var(--sc-accent) 70%, var(--sc-border)); background: color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg-0)); box-shadow: inset 3px 0 0 var(--sc-accent); }
       .ecard.fin .pick { text-decoration: line-through; color: var(--sc-fg-2); }
       .ecard header { display: flex; align-items: center; gap: 8px; }
