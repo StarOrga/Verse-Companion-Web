@@ -4,6 +4,23 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.303.0] - 2026-11-29
+
+### Added
+- Codex: price age on item pages, compare legend ("lower is better"), share button on the index and FPS list, weapon ballistics and component resource rows
+- Style guide (`docs/design/STYLEGUIDE.md`) and radius tokens
+- Concept review page for the planned HQ redesign, crew work orders and StarHead ideas
+
+### Changed
+- Beta shell: reliable anchor scroll and share links, scroll restore on Back/Forward, smoother background, calmer motion
+- Admin and settings pages share one page header, retry states and date format; role changes ask first
+- HQ: wish list rows take half the height; labels lifted to the 13px floor
+- Data Uploader: spacing and type polish
+
+### Fixed
+- Codex stat units, phone rows, dismantle yield and locale gaps
+- Edge functions: api, process-p4k and ingest-catalog fixes
+
 ## [0.302.7] - 2026-11-29
 
 ### Changed
