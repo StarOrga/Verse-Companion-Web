@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Configuration",
-      "done": "Configuré — tu as déjà envoyé des données.",
-      "doneSr": "terminé",
       "s1": "Télécharge et lance l'uploader",
       "s2": "Connecte-toi avec ton compte Verse Companion",
       "s3": "Choisis ton dossier Star Citizen — l'uploader lit Data.p4k et envoie les bundles"
