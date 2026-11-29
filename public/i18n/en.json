@@ -5753,6 +5753,37 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Reload",
+      "empty": "Nothing is waiting for you right now.",
+      "toSpot": "To the spot ↗",
+      "adminOnly": " (admin only)",
+      "assessment": "Routine assessment:",
+      "noAssessment": "The routine has not assessed this topic yet.",
+      "decline": "Decline",
+      "release": "Release",
+      "options": "Answer options",
+      "dismissQuestion": "Discard",
+      "sendQuestion": "Send to user",
+      "reviewOf": "{{n}} of {{total}}",
+      "before": "Before",
+      "after": "Live now",
+      "beforeAlt": "The spot before the change",
+      "afterAlt": "The spot after the change",
+      "imageLoading": "Loading image …",
+      "noImage": "No image captured",
+      "reopenPlaceholder": "What should be different? The routine reads this.",
+      "reopenSend": "Back to the routine",
+      "accept": "✓ Looks good",
+      "reopen": "↩ Rework",
+      "nextReview": "Next review ›",
+      "heartbeatLabel": "Routine: {{state}}",
+      "baton": {
+        "release": "Release",
+        "question": "Question, drafted by the routine",
+        "review": "Review pending"
+      }
+    },
     "title": "Feedback Board",
     "deployLag": "Deploy pending",
     "deployLagHint": "Merged, but production does not carry the change yet. It appears as soon as the Vercel deploy finishes.",
