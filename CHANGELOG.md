@@ -4,6 +4,17 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.304.0] - 2026-11-29
+
+### Added
+- Every star map can be guessed: patch lines without their own upload and the announced next patch ("5.0 · Nächster Patch") get a constellation from the same ship rule.
+
+### Fixed
+- A star map without a constellation shows a fighter outline instead of a zig-zag pattern.
+
+### Changed
+- Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
+
 ## [0.303.0] - 2026-11-29
 
 ### Added
