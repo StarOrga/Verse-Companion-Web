@@ -1,7 +1,7 @@
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { PageCrumb } from '../shared/page-header/nav-origin.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -265,7 +265,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         }
 
         @if (accessBusy() && accessRequests().length === 0) {
-          <div class="empty">{{ 'admin.loading' | translate }}</div>
+          <div class="empty">{{ 'admin.requests.loading' | translate }}</div>
         } @else if (accessRequests().length === 0) {
           <div class="empty">{{ 'admin.requests.empty' | translate }}</div>
         } @else {
@@ -735,7 +735,6 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; }
     .err {
       padding: 10px 14px;
@@ -808,6 +807,8 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       text-transform: uppercase;
       color: var(--sc-fg-2);
     }
+    /* A date spelled out ("September / 30 / 2026") never breaks mid-date; the phone grid below lets it wrap again. */
+    @media (min-width: 641px) { .table td.c-stat { white-space: nowrap; } }
     .table thead th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
     .table thead th.sortable:hover { color: var(--sc-fg-0); }
     /* Inside the header cell: the scrolling card (.table-scroll) clips
@@ -1455,6 +1456,10 @@ export class AdminComponent implements OnInit {
    * fallback for browsers/contexts without it (matches the pattern in
    * api-tokens.component.ts).
    */
+  private shareTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The copy confirmation fades on a timer; leaving the page cancels it. */
+  private readonly clearShareTimer = inject(DestroyRef).onDestroy(() => clearTimeout(this.shareTimer));
+
   async copyShareLink(): Promise<void> {
     const url = this.shareLink();
     let ok = false;
@@ -1473,7 +1478,8 @@ export class AdminComponent implements OnInit {
         ? { kind: 'success', text: this.translate.instant('admin.share.copied') }
         : { kind: 'error', text: this.translate.instant('admin.share.copyFailed') },
     );
-    setTimeout(() => this.shareMsg.set(null), 3000);
+    if (this.shareTimer) clearTimeout(this.shareTimer);
+    this.shareTimer = setTimeout(() => this.shareMsg.set(null), 3000);
   }
 
   private shareLink(): string {

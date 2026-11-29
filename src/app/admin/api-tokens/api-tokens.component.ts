@@ -230,13 +230,6 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
   styles: [`
     :host { display: block; }
     .page { display: flex; flex-direction: column; gap: 20px; }
-    .head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; max-width: 70ch; }
 
@@ -449,7 +442,6 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
     }
 
     @media (max-width: 640px) {
-      .head { flex-direction: column; align-items: stretch; }
       .head-actions .sc-action { flex: 1; justify-content: center; }
       /* Checkbox in its own column, code and description stacked beside it:
          one row per scope instead of three. */

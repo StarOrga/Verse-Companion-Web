@@ -4569,6 +4569,7 @@
       "noMatches": "Nothing matches the filters."
     },
     "requests": {
+      "loading": "Loading requests …",
       "title": "Access requests",
       "subtitle": "Applications from the landing page. Accepting registers the email just like the invite form behind the + — plus an invite mail whose link leads straight to the page where the person picks their own password. We never issue a password.",
       "empty": "No open requests.",
