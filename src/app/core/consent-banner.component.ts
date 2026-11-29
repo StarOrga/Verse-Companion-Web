@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, inject } from '@angular/core';
+import { setRootVar } from './root-var';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ConsentService } from './consent.service';
@@ -72,6 +73,10 @@ import { ConsentService } from './consent.service';
     .text span { color: var(--sc-fg-2); font-size: max(0.78rem, var(--sc-fs-floor)); line-height: 1.45; }
     .actions { display: flex; gap: 8px; flex: 0 0 auto; }
     @media (max-width: 560px) {
+      /* Compact on a phone: less air, the safe area under it, so the page above stays as tall as possible. */
+      /* Full width: left: 50% shrank the box to half the screen, so the text wrapped into a tall column. */
+      .consent { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(8px + var(--sc-safe-bottom, 0px)); gap: 8px; padding: 8px 12px; }
+      .text { flex-basis: 100%; }
       .actions { flex: 1 1 100%; }
       .actions .sc-action { flex: 1; justify-content: center; }
     }
@@ -79,4 +84,26 @@ import { ConsentService } from './consent.service';
 })
 export class ConsentBannerComponent {
   readonly consent = inject(ConsentService);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // The bar is fixed over the page: publish the room it takes so the page ends above it (styles.scss, body)
+    // instead of the bar covering the last actions and the footer.
+    let ro: ResizeObserver | null = null;
+    afterRenderEffect(() => {
+      const bar = this.consent.decided() ? null : host.querySelector<HTMLElement>('.consent');
+      ro?.disconnect();
+      ro = null;
+      if (!bar || typeof ResizeObserver === 'undefined') {
+        setRootVar('--sc-consent-h', '0px');
+        return;
+      }
+      ro = new ResizeObserver(() => setRootVar('--sc-consent-h', `${bar.offsetHeight + 32}px`));
+      ro.observe(bar);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      ro?.disconnect();
+      setRootVar('--sc-consent-h', '0px');
+    });
+  }
 }
