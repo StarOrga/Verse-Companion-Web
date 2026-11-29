@@ -1,7 +1,43 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.305.0",
+  "current": "0.306.0",
   "releases": [
+    {
+      "version": "0.306.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Every star map can be guessed: patch lines without their own upload and the announced next patch (\"5.0 · Nächster Patch\") get a constellation from the same ship rule."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "A star map without a constellation shows a fighter outline instead of a zig-zag pattern."
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.305.0",
       "date": "2026-11-29",
