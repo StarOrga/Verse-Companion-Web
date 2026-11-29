@@ -63,6 +63,32 @@
       ]
     },
     {
+      "version": "0.302.10",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The ordinary admin pages (users, integrations, feedback board, events) open with the same page header as Telemetry: a Kommandozentrale crumb, eyebrow, title and subtitle."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The page header now projects a custom title into its heading."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.302.9",
       "date": "2026-11-29",
       "sections": [
