@@ -5,6 +5,12 @@ StarUI: `docs/DESIGN-RULES.md`, `docs/CATALOG.md` (source `catalog/catalog.json`
 in `StarOrga/StarUI` (installed copy: `node_modules/@starorga/star-ui/`).
 This file says how this repo applies them.
 
+**The readable style guide is [`docs/design/STYLEGUIDE.md`](../../docs/design/STYLEGUIDE.md)** — brand,
+colour meaning, type, spacing and the page frame, radius, elevation, motion, focus, every shared component
+with when-to-use, layout and phone rules, states, i18n and a11y rules, and the StarUI bridge (what maps to
+a catalog entry, what is web-only). Read it before building UI; this file stays the process (pragmas,
+promotion, checks, scope).
+
 ## Where things come from
 
 | What | Source of truth | Here |
@@ -35,13 +41,31 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 
 ## Checks
 
-- `npm run check:design` — report-only drift scan of `src/app` and the uploader
-  (radius off the scale, sub-13px type, raw hex colours; lines with `ds-new`/`ds-ok`,
-  `color-literal-ok` are skipped). It prints counts and the top files and exits 0.
+- `npm run check:design` — report-only drift scan of `src/app`, `src/styles.scss` and the uploader
+  (radius off the scale, sub-13px type, raw hex colours, padding/margin/gap px off the 4px grid,
+  `var(--x)` with no definition anywhere; lines with `ds-new`/`ds-ok`, `color-literal-ok` are skipped).
+  It prints counts, undefined tokens and the top files and exits 0. Baseline and top drift files:
+  STYLEGUIDE appendix (2026-11-29: web radius 458 · font 219 · hex 726 · spacing 1890 · undefined 67).
+- Prebuild guards that fail the build: `check-legacy-actions`, `check-native-ui`, `check-raw-errors`,
+  `check-overlay-sizes`, `check-brand-upstream` (see STYLEGUIDE section 17).
 - `scripts/check-brand-upstream.mjs` (prebuild) — the vendored `vc-mark.svg` must
   match the desktop app (fails) and should match StarUI (notice only until StarUI
   carries the current mark).
 - Full cross-surface inventory: StarUI `npm run inventory`.
+
+## State 2026-11-29
+
+- StarUI `main` now carries `docs/CATALOG.md`, `docs/DESIGN-RULES.md`, `catalog/catalog.json` and
+  `lib/scale.experimental.css`; the installed `@starorga/star-ui` is still 0.2.0 without them — bump it to read
+  them from `node_modules`.
+- The web owns four experimental catalog entries (`web.actions`, `web.token-aliases`, `web.admin-layout`,
+  `core.brand.marks`) plus `components.tabs`. Page header, page frame, popup, section rail, share button, toasts
+  and skeleton are web-only and **not yet registered** — candidates for `web.*` entries (STYLEGUIDE section 16).
+- Known undefined tokens in use: `--sc-fg` (45×) and `--sc-radius` (10×, renders square corners). Both are
+  listed in the STYLEGUIDE appendix with a suggested fix; neither is defined yet because defining them would
+  change pixels.
+- Shared since the last revision of this file: one `sc-page-header` on Codex, Hangar, admin and legal pages;
+  fragment landing and Back/Forward scroll restore (`core/fragment-scroll.ts`); `closeBeside` info popups.
 
 ## Scope notes (2026-11-21)
 
