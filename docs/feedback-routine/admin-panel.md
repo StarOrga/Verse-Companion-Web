@@ -311,6 +311,39 @@ above — the lead card's inline box, the one-tap option buttons and the opened
 topic's composer are just faster ways to produce those replies. Nothing the
 panel does changes `status` except the two review-gate writes and the release.
 
+### The board page and the dock rows (Feedback am Ort, R1/R3/R6)
+
+With the beta area **Feedback am Ort** on, the FAB panel gives way to the dock
+and the stream described above becomes the admin page **Feedback-Board**
+(`/admin/feedback`, title `adminFeedback.title`): dashboard, lifecycle,
+heartbeat tint on the title and the whole stream stay as they are, and the page
+works with the switch on and off. The dock shows only the routine's heartbeat as
+a dot (`sc-feedback-heartbeat-dot`, same `RoutineHeartbeatService` row, same
+state words in its tooltip) and links to the board from the sheet foot.
+
+What waits on an admin moves into the sheet's "Wartet auf dich" group as
+`sc-feedback-admin-turn` (`src/app/admin/feedback/am-ort/`, state in
+`AdminTurnService`, derivations in `admin-turn.logic.ts`):
+
+- **Freigabe** (`--sc-accent-hot`): an untriaged plain-user topic with the
+  routine's `summary` as assessment; Freigeben writes `triaged = true`, Ablehnen
+  uses the board's decline reasons and writes `declined` + `decision_note` + the
+  author message, exactly like "Nicht umsetzen".
+- **Rückfrage-Entwurf** (`--sc-warning`): the routine's `feedback_author_question_drafts`
+  row with its answer buttons; "An Nutzer senden" calls the RPC, "Verwerfen"
+  dismisses the draft.
+- **Abnahme**: Vorher/Nachher from `review_before_url` / `review_after_url`
+  (signed like every attachment), "✓ Passt" (`reviewed_at`), "↩ Nachbessern"
+  (a required note into the thread, then `status = 'open'` as on the board),
+  "Nächste Abnahme ›" through all pending reviews, counted "2 von 5". A decided
+  review leaves the list and the walk stays on the same slot, so it moves forward
+  by itself. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
+
+The component reads the same `admin_feedback_board_delta` RPC as the board
+(incl. its top-level `question_drafts`) and holds a 60 s poll while mounted. The
+integration contract with the sheet is
+`docs/concepts/20261128-1255-feedback-panel-neu/briefs/slot-admin.md`.
+
 A freshly `shipped` topic appearing between two polls triggers a short confetti
 burst (`celebration.service.ts`, hand-rolled Web Animations API, no
 dependency); the Geliefert band's "neu" marker is the durable version of that
