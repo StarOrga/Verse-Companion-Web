@@ -686,7 +686,7 @@ export interface CompareTableRow {
   // columns — 'best' = highest value, 'worst' = lowest. null = not ranked.
   highlight: ('best' | 'worst' | null)[];
   /** true: a smaller value is the better one (recoil, delay, mass...), so 'best' sits on the lowest cell. */
-  lowerBetter: boolean;
+  lowerBetter?: boolean;
   // Delta bar: cell value as % of the row maximum (only when the row is
   // ranked, i.e. ≥2 numeric values with a real spread). null = no bar.
   barPct: (number | null)[];
