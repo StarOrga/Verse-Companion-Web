@@ -114,7 +114,7 @@ interface TeaserRow {
     .ev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--sc-accent) 60%, transparent); }
     .ev-list {
       list-style: none; margin: 0; padding: 0;
-      display: grid; gap: var(--news-gap, 12px);
+      display: grid; gap: var(--news-gap, 12px); align-items: start; /* cards size by content, a text-only event is not stretched to its picture neighbour */
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
     }
     .ev-i { min-width: 0; }

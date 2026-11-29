@@ -294,7 +294,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
       position: sticky; top: 0; z-index: 5;
       display: flex; flex-direction: column; gap: 5px;
       padding: 8px 0 10px; margin-top: -8px;
-      background: linear-gradient(180deg, var(--sc-bg-0) 78%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 62%, transparent) 78%, transparent);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); /* idle: a soft veil, not a hard slab over the scene */
     }
     .search.active {
       background: color-mix(in srgb, var(--sc-bg-0) 96%, transparent);
