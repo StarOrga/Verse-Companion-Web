@@ -22,6 +22,8 @@ import { HqInventoryService, snapshotAge } from '../data/hq-inventory.service';
 import { formatLocationName, lastDestroyedAt, placeLabel, readLocation } from '../now/hq-live.util';
 import { HqLiveService } from '../now/hq-live.service';
 import { placeOfName } from '../plan/map/hq-places';
+import { HqSpotsService } from '../spots/hq-spots.service';
+import { spotIdOf, spotPlaceId } from './hq-spot-places';
 import { StockGroup, StockSort, StockUnit, findStock, stockNames } from './hq-stock-find';
 import { StockSuggestion, StockTarget, parseStockRef, stockSuggestions, stockTarget } from './hq-stock-ref';
 import { availableOf, parseAmount, reservationsOf, reservedOf, roundQty } from './hq-stock-counter';
@@ -402,8 +404,17 @@ export interface StockStart {
             <div class="row-f">
               <label class="wide">
                 <span>{{ 'hq.stock.capture.location' | translate }}</span>
-                <input name="location" [(ngModel)]="location" maxlength="200" autocomplete="off" [placeholder]="'hq.stock.capture.locationHint' | translate" />
+                <input name="location" [ngModel]="isSpotLocation() ? placeName(location) : location" (ngModelChange)="location = $event" [readonly]="isSpotLocation()"
+                       maxlength="200" autocomplete="off" [placeholder]="'hq.stock.capture.locationHint' | translate" />
               </label>
+              @if (spotOptions().length) {
+                <!-- Iteration 4 (shared place model): a saved spot is a storage place; picking one fills the place with spot:<id>. -->
+                <label class="spot-pick">
+                  <span>{{ 'hq.stock.capture.spot' | translate }}</span>
+                  <sc-select [options]="spotOptions()" [value]="isSpotLocation() ? location : null" [allowEmpty]="true" placeholderKey="hq.stock.capture.spotNone"
+                             [ariaLabel]="'hq.stock.capture.spot' | translate" (valueChange)="pickSpot($event)" />
+                </label>
+              }
               <button type="submit" scAction tier="primary" [disabled]="!valid()">{{ 'hq.stock.capture.save' | translate }}</button>
             </div>
             @if (justAdded()) {
@@ -499,6 +510,7 @@ export interface StockStart {
       a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .more { padding: var(--sc-space-3, 12px) 0; text-align: center; }
       .find, .capture { display: grid; gap: var(--sc-space-3, 12px); align-content: start; overflow: auto; min-height: 0; }
+      .spot-pick { flex: 0 1 14rem; min-width: 10rem; display: grid; gap: 4px; }
       .row-f { display: flex; flex-wrap: wrap; gap: var(--sc-space-3, 12px); align-items: end; }
       label { display: grid; gap: var(--sc-space-1, 4px); flex: 1 1 10rem; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
       label.qty-f { flex: 0 1 7rem; }
@@ -751,6 +763,7 @@ export class HqStockPopupComponent implements OnInit {
     this.mode.set(s.mode);
     this.filter.set({ ...NO_FILTER, ...s.filter });
     if (!this.inv.loaded()) void this.inv.load();
+    if (!this.spotsSvc.loaded()) void this.spotsSvc.load();
     // I16: a manual entry starts at the last known location (hq_live_state), still editable; never over typed text.
     void this.inv.lastKnownLocation().then((loc) => {
       if (!loc?.name || this.location.trim()) return;
@@ -860,6 +873,17 @@ export class HqStockPopupComponent implements OnInit {
   ]);
   protected qty: number | null = 1;
   location = '';
+  private readonly spotsSvc = inject(HqSpotsService);
+  protected readonly spotOptions = computed<ScSelectOption[]>(() =>
+    this.spotsSvc.spots().map((s) => ({ value: spotPlaceId(s.id), labelKey: '', label: s.name })),
+  );
+  protected isSpotLocation(): boolean {
+    return spotIdOf(this.location) !== null;
+  }
+  /** A spot picked as the place of the new entry; empty clears it back to a free text. */
+  protected pickSpot(v: string | null): void {
+    this.location = v ?? '';
+  }
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly unit = signal<'pcs' | 'scu'>('pcs');
   protected readonly justAdded = signal(false);

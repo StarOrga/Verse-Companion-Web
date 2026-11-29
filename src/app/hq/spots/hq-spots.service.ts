@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import { registerSpotPlaces } from '../stock/hq-spot-places';
 
 export const HQ_SPOT_NAME_MAX = 120;
 
@@ -50,13 +51,19 @@ export class HqSpotsService {
         .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
-      this.spots.set((data ?? []) as unknown as HqSpot[]);
+      this.setSpots((data ?? []) as unknown as HqSpot[]);
       this.loaded.set(true);
     } catch (err) {
       this.loadError.set(toErrorKey('hq', 'spots.load', err));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** A spot is also a stock place (hq-spot-places): every change of the list refreshes the place names. */
+  private setSpots(list: readonly HqSpot[]): void {
+    registerSpotPlaces(list);
+    this.spots.set(list);
   }
 
   /** Renames a spot. False on invalid input or failure (the list is then reloaded). */
@@ -99,7 +106,7 @@ export class HqSpotsService {
       if (error) throw error;
       // 0 rows: the trigger skipped a stale write, or the row is gone - never report success.
       if (!Array.isArray(data) || data.length === 0) throw new Error('spot write skipped');
-      this.spots.set(
+      this.setSpots(
         this.spots()
           .map((s) => (s.id === id ? next(s, at) : s))
           .filter((s): s is HqSpot => s !== null),

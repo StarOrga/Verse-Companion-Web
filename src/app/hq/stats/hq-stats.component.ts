@@ -1,6 +1,6 @@
 import { EventHqService } from '../events/event-hq.service';
 import { HqLiveService } from '../now/hq-live.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -42,7 +42,7 @@ export interface HqTile {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="head">
-      <h2 class="page-title" id="hq-stats-title">{{ 'hq.pages.statistik' | translate }}</h2>
+      @if (!headless()) { <h2 class="page-title" id="hq-stats-title">{{ 'hq.pages.statistik' | translate }}</h2> }
       <sc-segmented
         [options]="rangeOptions"
         [value]="svc.range()"
@@ -224,6 +224,8 @@ export interface HqTile {
   ],
 })
 export class HqStatsComponent implements OnInit {
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly svc = inject(HqStatsService);
   readonly auth = inject(AuthService);
   private readonly live = inject(HqLiveService);

@@ -132,7 +132,7 @@ describe('WishCartDialogComponent (Warenkorb)', () => {
     const go = el.querySelector<HTMLAnchorElement>('a.go')!;
     const href = go.getAttribute('href')!;
     expect(href).toContain('/hq');
-    expect(href).toContain('#planen');
+    expect(href).toContain('/hq/plan');
     expect(decodeURIComponent(href)).toContain('item:klwe_rifle_energy_01~2');
   });
 

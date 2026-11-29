@@ -133,9 +133,9 @@ describe('HqStartTilesComponent', () => {
 
   it('each tile is one real anchor to its page, never nesting an own target', async () => {
     const { el, tile } = await mount({ ships: 0, upcoming: [einsatz('e1', 'Bounty v3', [step('S3')])] });
-    expect(tile('bestand').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#inventar');
-    expect(tile('jetzt').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#jetzt');
-    expect(tile('planen').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#planen');
+    expect(tile('bestand').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq/storage');
+    expect(tile('jetzt').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq/now');
+    expect(tile('planen').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq/plan');
     expect(el.querySelector('a a')).toBeNull();
   });
 
@@ -177,9 +177,9 @@ describe('HqStartTilesComponent', () => {
     expect(Math.abs(tile('bestand').getBoundingClientRect().width - tile('planen').getBoundingClientRect().width)).toBeLessThan(0.5);
   });
 
-  it('every tile says its hotkey for assistive tech (1 Bestand, 2 Jetzt, 3 Planen)', async () => {
+  it('every tile says its hotkey for assistive tech (1 Lager, 2 Planen, 3 Jetzt: the tab order)', async () => {
     const { tile } = await mount();
-    expect(['bestand', 'jetzt', 'planen'].map((n) => tile(n).querySelector('a.stretch')?.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
+    expect(['bestand', 'planen', 'jetzt'].map((n) => tile(n).querySelector('a.stretch')?.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '4']);
   });
 
   describe('Bestand', () => {
@@ -229,7 +229,7 @@ describe('HqStartTilesComponent', () => {
       expect(tile('planen').textContent).toContain('hq.start.planen.count');
       expect(tile('planen').textContent).toContain('Bounty v3');
       expect(tile('planen').querySelector('a.own')).toBeNull();
-      expect(tile('planen').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#planen');
+      expect(tile('planen').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq/plan');
     });
 
     it('open events are one compact line inside the tile, not a link box of their own', async () => {
@@ -291,7 +291,7 @@ describe('HqStartTilesComponent', () => {
       expect(now.textContent).toContain('New Babbage');
       expect(now.textContent).toContain('Stanton');
       expect(now.textContent).toContain('Cutlass Black');
-      expect(now.querySelector('a.own.go')?.getAttribute('href')).toBe('/hq?einsatz=e1#planen');
+      expect(now.querySelector('a.own.go')?.getAttribute('href')).toBe('/hq/plan?einsatz=e1');
       expect(now.querySelector('sc-hq-app-launch')).toBeNull();
       expect(launcher.rememberLaunch).toHaveBeenCalled();
     });
@@ -334,11 +334,11 @@ describe('HqStartTilesComponent', () => {
       expect(el.querySelector('a.stat')).toBeNull();
     });
 
-    it('is a quiet real anchor with hotkey 4 and the missions of this week', async () => {
+    it('is a quiet real anchor with hotkey 3 and the missions of this week', async () => {
       const { el } = await mount({ ships: 2, missions: 14 });
       const a = el.querySelector('a.stat') as HTMLAnchorElement;
-      expect(a.getAttribute('href')).toBe('/hq#statistik');
-      expect(a.getAttribute('aria-keyshortcuts')).toBe('4');
+      expect(a.getAttribute('href')).toBe('/hq/stats');
+      expect(a.getAttribute('aria-keyshortcuts')).toBe('3');
       expect(a.textContent).toContain('hq.start.stats.missions');
     });
 

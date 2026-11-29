@@ -116,7 +116,8 @@ export function setupFusionSearch(engine: FakeEngine, actions = fakeActions(), p
     imports: [FusionSearchComponent],
     providers: [
       provideTranslateService(),
-      provideRouter([]),
+      // A catch-all: a picked row navigates for real (HQ pages are routes now), and an unmatched URL is an unhandled NG04002.
+      provideRouter([{ path: '**', children: [] }]),
       { provide: AuthService, useValue: { user: signal(null) } },
       { provide: CodexService, useValue: { isPinned: () => false, build: signal(null), silhouettes: async () => new Map() } },
       { provide: CodexBuildDiffService, useValue: { addedClassNamesMemo: async () => [] } },

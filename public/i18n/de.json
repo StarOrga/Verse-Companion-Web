@@ -1542,7 +1542,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}\u00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}00a0%"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",
@@ -6999,6 +6999,7 @@
       "catchUpAll": "Alles nachholen",
       "catchUpOne": "„{{name}}“ zu den Wünschen",
       "addItem": "Eintrag von Hand anlegen",
+      "addItemShort": "Eintragen",
       "addShip": "Schiff anlegen",
       "addShipLabel": "Name des Schiffs",
       "addBlueprint": "Blaupause anlegen",
@@ -7064,6 +7065,7 @@
           "other": "Sonstige"
         },
         "placeAria": "Ort",
+        "spotsGroup": "Gespeicherte Spots",
         "allPlaces": "Alle Orte",
         "placeSearch": "Ort suchen …",
         "otherPlaces": "Andere Orte",
@@ -7384,6 +7386,10 @@
     "title": "HQ",
     "eyebrow": "Persönlicher Bereich",
     "tabsAria": "HQ-Bereiche",
+    "nav": {
+      "nowLive": "Jetzt: das Spiel sendet Live-Daten",
+      "nowIdle": "Jetzt: gerade läuft nichts"
+    },
     "tabs": {
       "overview": "Übersicht",
       "locker": "Sets",
@@ -7964,6 +7970,8 @@
         "title": "Etwas ins Inventar legen",
         "item": "Gegenstand oder Rohstoff",
         "itemHint": "z. B. Quantanium",
+        "spot": "Gespeicherter Spot",
+        "spotNone": "Kein Spot",
         "locationHint": "z. B. Area 18",
         "qty": "Menge",
         "unit": "Einheit",
@@ -8194,6 +8202,23 @@
       "note": "Sitzungen der letzten {{days}} Tage aus der VC-App. Die aUEC-Bilanz ist Verkauf minus Einkauf.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "Was du besitzt: Gegenstände, Sets und Schiffe, nach Ort."
+      },
+      "planen": {
+        "subtitle": "Was dir fehlt: Wünsche, Nachschub und die Einsätze, die ihn holen."
+      },
+      "jetzt": {
+        "subtitle": "Was gerade läuft: dein aktiver Einsatz und die Live-Daten der App."
+      },
+      "statistik": {
+        "subtitle": "Was du geschafft hast: Zahlen und Logbuch deiner Sessions."
+      },
+      "spots": {
+        "subtitle": "Deine gespeicherten Orte aus der Desktop-App."
+      }
     }
   },
   "verse": {

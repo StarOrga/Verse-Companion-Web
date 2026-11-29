@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Router, Routes } from '@angular/router';
 import { approvedGuard } from './auth/approved.guard';
 import { authGuard } from './auth/auth.guard';
 import { publicOnlyGuard } from './auth/public-only.guard';
@@ -8,7 +8,7 @@ import { OVERLAY_ROUTE_DATA } from './core/overlay-route-scroll';
 import { BetaService } from './core/beta.service';
 import { PRELOAD_ROUTE_DATA } from './core/idle-preloading.strategy';
 import { shellBetaOn } from './core/layout/shell-beta.guard';
-import { HQ_ROOT, HQ_STOCK_TAB_PARAM, hqPageHref } from './hq/hq-routes';
+import { HQ_LEGACY_SEGMENT, HQ_PAGE_SEGMENT, hqSpotsInStorage, HQ_STOCK_CAT_PARAM, HQ_STOCK_TAB_PARAM, hqPageHref, hqPageOfFragment, hqStockLink } from './hq/hq-routes';
 import { CODEX_MORE_ANCHOR } from './codex/codex-more-anchor';
 
 // Guard policy (access-control design, 2026-08-05, supersedes #131): the app
@@ -323,8 +323,17 @@ export const routes: Routes = [
             path: '',
             data: { layout: 'cinematic', [PRELOAD_ROUTE_DATA]: true },
             pathMatch: 'full',
-            // Beta shell: the five-page landing (Start · Bestand · Jetzt · Planen · Statistik,
-            // /hq#planen …); β off: today's overview, unchanged.
+            // Beta shell: Start, the one cinematic HQ page; the other pages are routes below (concept
+            // hq-redesign-prototype). An old landing link (/hq#planen, /hq?bestand=hangar#inventar) moves to its
+            // route with its query, replacing the history entry. β off: today's overview, unchanged.
+            canActivate: [
+              (route: ActivatedRouteSnapshot) => {
+                if (!inject(BetaService).isEnabled('shell')()) return true;
+                const page = hqPageOfFragment(route.fragment);
+                if (!page || page === 'start') return true;
+                return inject(Router).createUrlTree([hqPageHref(page)], { queryParams: route.queryParams });
+              },
+            ],
             loadComponent: () => import('./hq/hq-landing.component').then((m) => m.HqLandingComponent),
           },
           {
@@ -336,7 +345,7 @@ export const routes: Routes = [
             // exemplar link landed on the Bestand list.
             pathMatch: 'full',
             data: { layout: 'tool', section: 'hangar' },
-            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).createUrlTree([HQ_ROOT], { queryParams: { [HQ_STOCK_TAB_PARAM]: 'hangar' }, fragment: 'inventar' }) : true)],
+            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).createUrlTree(hqStockLink().commands, { queryParams: { [HQ_STOCK_TAB_PARAM]: 'hangar' } }) : true)],
             loadComponent: () =>
               import('./hangar/hangar-dashboard.component').then((m) => m.HangarDashboardComponent),
           },
@@ -359,8 +368,11 @@ export const routes: Routes = [
               import('./hangar/hangar-ship-page.component').then((m) => m.HangarShipPageComponent),
           },
           {
+            // Beta: sets are a kind of the Lager (Inventar ▸ Sets), so the old Spind page leads there.
             path: 'locker',
+            pathMatch: 'full',
             data: { layout: 'tool', section: 'locker' },
+            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).createUrlTree(hqStockLink().commands, { queryParams: { [HQ_STOCK_TAB_PARAM]: 'inventar', [HQ_STOCK_CAT_PARAM]: 'sets' } }) : true)],
             loadComponent: () =>
               import('./hangar/hangar-dashboard.component').then((m) => m.HangarDashboardComponent),
           },
@@ -382,10 +394,27 @@ export const routes: Routes = [
             loadComponent: () => import('./hq/hq-ops.component').then((m) => m.HqOpsComponent),
           },
           {
+            // Beta: Spots left the tab strip; the saved places are a place group in Lager's place selection (iteration 3).
             path: 'spots',
             data: { layout: 'tool' },
+            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).parseUrl(hqSpotsInStorage()) : true)],
             loadComponent: () => import('./hq/spots/hq-spots.component').then((m) => m.HqSpotsComponent),
           },
+          // The German slugs of the first prototype (/hq/lager, /hq/planen, ...) lead to the English routes, query and fragment kept.
+          ...Object.entries(HQ_LEGACY_SEGMENT).map(([seg, page]) => ({
+            path: seg,
+            pathMatch: 'full' as const,
+            redirectTo: ({ queryParams, fragment }: { queryParams: Record<string, string>; fragment: string | null }) =>
+              inject(Router).createUrlTree([hqPageHref(page)], { queryParams, fragment: fragment ?? undefined }),
+          })),
+          // The HQ pages after Start as real routes (beta shell): /hq/storage, /hq/plan, /hq/now, /hq/stats.
+          // Without the beta they lead to /hq (the classic overview has no such pages).
+          ...(Object.entries(HQ_PAGE_SEGMENT) as [string, string][]).map(([page, seg]) => ({
+            path: seg,
+            data: { layout: 'tool', page, [PRELOAD_ROUTE_DATA]: true },
+            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? true : inject(Router).parseUrl('/hq'))],
+            loadComponent: () => import('./hq/hq-page-frame.component').then((m) => m.HqPageFrameComponent),
+          })),
         ],
       },
       {

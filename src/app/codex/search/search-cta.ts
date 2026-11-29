@@ -151,7 +151,7 @@ function build(id: SearchCtaId, row: CtaRow, ctx: SearchContext): SearchCta | nu
     case 'add':
       return cta('add', 'action', null);
     case 'whereStored':
-      return cta('whereStored', 'link', { link: ['/hq'], queryParams: null, fragment: 'inventar' });
+      return cta('whereStored', 'link', { link: ['/hq/storage'], queryParams: null });
     case 'planOps':
       return cta('planOps', 'link', { link: ['/hq', 'ops'], queryParams: null });
     case 'sourceOf':

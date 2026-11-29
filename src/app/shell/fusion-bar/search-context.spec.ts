@@ -151,6 +151,14 @@ describe('search-context · HQ pages (exclusion)', () => {
     expect(searchContextOf('/hq?bestand=hangar#inventar', 'inventar').key).toBe('hqStock');
   });
 
+  it('reads the page from the route of a routed HQ page (beta, concept hq-redesign-prototype)', () => {
+    expect(searchContextOf('/hq/plan').key).toBe('hqPlan');
+    expect(searchContextOf('/hq/now').key).toBe('hqNow');
+    expect(searchContextOf('/hq/stats').key).toBe('hqStats');
+    expect(searchContextOf('/hq/storage?bestand=hangar').labelKey).toBe('fusionBar.ctx.hqStockHangar');
+    expect(searchContextOf('/hq/spots').key).toBe('hq');
+  });
+
   it('never hard-filters: an excluded group stays, collapsed to one row with its "all N" link', () => {
     const ctx = searchContextOf('/hq', 'inventar');
     expect(ctx.exclude).toContain('upcoming');

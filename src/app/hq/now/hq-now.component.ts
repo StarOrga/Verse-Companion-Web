@@ -1,15 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
@@ -79,7 +68,7 @@ const UPCOMING = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="phead">
-      <h2 class="page-title" id="hq-now-title">{{ 'hq.pages.jetzt' | translate }}</h2>
+      @if (!headless()) { <h2 class="page-title" id="hq-now-title">{{ 'hq.pages.jetzt' | translate }}</h2> }
       @if (nachschub(); as n) {
         <div class="run" role="group" [attr.aria-label]="'hq.run.aria' | translate">
           <span class="run-ic"><svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg></span>
@@ -128,7 +117,7 @@ const UPCOMING = 4;
         <button type="button" scAction tier="secondary" (click)="waveOff()">{{ 'hq.events.offer.notNow' | translate }}</button>
       </div>
     }
-    <div class="now">
+    <div class="now" [class.idle]="!graphSteps().length">
       <section class="panel mapcol" [attr.aria-label]="'hq.panel.route' | translate">
         @if (graphSteps().length) {
           <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
@@ -351,6 +340,8 @@ const UPCOMING = 4;
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       }
       @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 46svh) auto; } }
+      /* Nothing to draw yet (no Einsatz): the empty state is as tall as its three lines, not half a phone screen (concept hq-redesign, iteration 2). */
+      @media (max-width: 1023px) { .now.idle { grid-template-rows: auto auto; } .now.idle .empty { padding: var(--sc-space-5, 24px) var(--sc-space-4, 16px); } }
       @media (max-width: 760px) {
         .toast { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; }
       }
@@ -370,6 +361,8 @@ export class HqNowComponent {
   private readonly supplies = inject(HqSuppliesService);
 
   readonly tray = NACHSCHUB_ICON_PATHS;
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly planen = hqPage('planen');
   readonly menuOpen = signal(false);
   private readonly pickedEinsatz = signal<string | null>(null);

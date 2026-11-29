@@ -184,8 +184,9 @@ describe('HQ routes', () => {
   it('registers overview, hangar, import, ship, locker, set, ops and spots under /hq', () => {
     expect(hq?.loadComponent).toBeDefined();
     const paths = (hq?.children ?? []).map((c) => c.path);
-    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots']);
-    // ops: with the shell beta on its canMatch redirects to /hq#planen, else today's page
+    // spots: beta redirects into Lager's place selection (canMatch), else the classic page; then the German legacy slugs (redirects) and the routed HQ pages (beta only)
+    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots', 'lager', 'planen', 'jetzt', 'statistik', 'storage', 'plan', 'now', 'stats']);
+    // ops: with the shell beta on its canMatch redirects to /hq/plan, else today's page
     // import before :id, so "import" is never read as a ship id
     expect(paths.indexOf('hangar/import')).toBeLessThan(paths.indexOf('hangar/:id'));
   });
@@ -199,7 +200,7 @@ describe('HQ routes', () => {
         providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => on } }],
       });
       const out = TestBed.runInInjectionContext(() => guard());
-      if (on) expect(TestBed.inject(Router).serializeUrl(out as UrlTree)).toBe('/hq?bestand=hangar#inventar');
+      if (on) expect(TestBed.inject(Router).serializeUrl(out as UrlTree)).toBe('/hq/storage?bestand=hangar');
       else expect(out).toBe(true);
     }
   });
@@ -212,6 +213,45 @@ describe('HQ routes', () => {
     const data = (p: string) => hq?.children?.find((c) => c.path === p)?.data;
     expect(data('hangar')).toEqual({ layout: 'tool', section: 'hangar' });
     expect(data('locker')).toEqual({ layout: 'tool', section: 'locker' });
+  });
+
+  it('iteration 3: the German prototype slugs redirect to the English routes (query + fragment kept), /hq/spots to Lager place selection', () => {
+    for (const [seg, to] of [['lager', '/hq/storage'], ['planen', '/hq/plan'], ['jetzt', '/hq/now'], ['statistik', '/hq/stats']]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => true } }] });
+      const r = hq?.children?.find((c) => c.path === seg);
+      const redirect = r?.redirectTo as (a: unknown) => UrlTree;
+      const out = TestBed.runInInjectionContext(() => redirect({ queryParams: { cart: '1' }, fragment: null }));
+      expect(TestBed.inject(Router).serializeUrl(out)).toBe(`${to}?cart=1`);
+    }
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => true } }] });
+    const spots = hq?.children?.find((c) => c.path === 'spots')?.canMatch?.[0] as () => unknown;
+    const out = TestBed.runInInjectionContext(() => spots());
+    expect(TestBed.inject(Router).serializeUrl(out as UrlTree)).toBe('/hq/storage?bestand=inventar&spots=1');
+  });
+
+  it('beta: /hq/locker leads to Lager > Inventar > Sets, an old /hq#planen link to /hq/plan with its query', () => {
+    const locker = hq?.children?.find((c) => c.path === 'locker')?.canMatch?.[0] as () => unknown;
+    const start = hq?.children?.find((c) => c.path === '')?.canActivate?.[0] as (r: unknown) => unknown;
+    for (const on of [true, false]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => on } }],
+      });
+      const router = TestBed.inject(Router);
+      const out = TestBed.runInInjectionContext(() => locker());
+      const old = TestBed.runInInjectionContext(() => start({ fragment: 'planen', queryParams: { cart: '1' } }));
+      const plain = TestBed.runInInjectionContext(() => start({ fragment: null, queryParams: {} }));
+      if (on) {
+        expect(router.serializeUrl(out as UrlTree)).toBe('/hq/storage?bestand=inventar&cat=sets');
+        expect(router.serializeUrl(old as UrlTree)).toBe('/hq/plan?cart=1');
+      } else {
+        expect(out).toBe(true);
+        expect(old).toBe(true);
+      }
+      expect(plain).toBe(true);
+    }
   });
 
   it('keeps the public shared-loadout pages off the gated shell', () => {

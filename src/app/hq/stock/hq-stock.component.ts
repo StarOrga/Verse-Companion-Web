@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -34,6 +34,7 @@ import {
   HQ_STOCK_CAT_PARAM,
   HQ_STOCK_FOCUS_PARAM,
   HQ_STOCK_PLACE_PARAM,
+  HQ_STOCK_SPOTS_PARAM,
   HQ_STOCK_SUB_PARAM,
   HQ_STOCK_TABS,
   HQ_STOCK_TAB_PARAM,
@@ -61,6 +62,8 @@ import { HqCrateComponent } from './hq-crate.component';
 import { HqHereButtonComponent } from './hq-here-button.component';
 import { HqStockSearchComponent } from './hq-stock-search.component';
 import { HqPlaceSelectComponent } from './hq-place-select.component';
+import { HqSpotsComponent } from '../spots/hq-spots.component';
+import { HqSpotsService } from '../spots/hq-spots.service';
 import {
   type DeckCrate,
   type DeckFilter,
@@ -85,6 +88,7 @@ import {
 } from './hq-stock-deck';
 import { type LogLine, HqStockLogComponent } from './hq-stock-log.component';
 import { placeInfo, placeSub } from './hq-stock-places';
+import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 import { parseStockRef } from './hq-stock-ref';
 import { HqStockSharedComponent } from './hq-stock-shared.component';
@@ -124,17 +128,20 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   standalone: true,
   imports: [
     TranslatePipe, ScDatePipe, NgTemplateOutlet, RouterLink, ScActionDirective, ScTooltipDirective, HqStockPopupComponent, HqStockSharedComponent,
-    HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
+    HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, HqSpotsComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
     HqHereButtonComponent, HqStockSearchComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.framed]': 'headless()' },
   template: `
     <header class="head">
+      @if (!headless()) {
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24">@for (d of tabIcon(tab()); track $index) { <path [attr.d]="d" /> }</svg></span>
       <div class="ttl">
         <small>{{ 'hq.bestand.title' | translate }}</small>
         <h2 class="page-title" id="hq-stock-title">{{ 'hq.bestand.tab.' + tab() | translate }}</h2>
       </div>
+      }
       <nav class="tabs" [attr.aria-label]="'hq.bestand.tabsAria' | translate">
         @for (t of tabs; track t) {
           <a class="tab" [routerLink]="tabLink(t).commands" [queryParams]="tabLink(t).queryParams" [fragment]="tabLink(t).fragment" [attr.aria-current]="tab() === t ? 'page' : null">
@@ -150,7 +157,9 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
             <button type="button" [attr.aria-pressed]="mode() === 'deck'" (click)="mode.set('deck')">{{ 'hq.bestand.deck.mode.deck' | translate }}</button>
             <button type="button" [attr.aria-pressed]="mode() === 'table'" (click)="mode.set('table')">{{ 'hq.bestand.deck.mode.table' | translate }}</button>
           </span>
-          <button type="button" scAction tier="secondary" (click)="add()">{{ 'hq.bestand.addItem' | translate }}</button>
+          <button type="button" scAction tier="secondary" (click)="add()" [attr.aria-label]="'hq.bestand.addItem' | translate">
+            <span class="lbl-long">{{ 'hq.bestand.addItem' | translate }}</span><span class="lbl-short" aria-hidden="true">{{ 'hq.bestand.addItemShort' | translate }}</span>
+          </button>
         }
         <span class="menu-wrap">
           <button type="button" scAction tier="tertiary" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="'hq.bestand.menu' | translate"
@@ -196,7 +205,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
               }
             }
           </div>
-          <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)" />
+          <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)"
+                           [spots]="spotsSvc.loaded() ? spotsSvc.spots().length : null" [spotsOn]="spotsOn()" (spotsPick)="setSpots(!spotsOn())" />
           <button type="button" class="tog" [attr.aria-pressed]="reserved()" (click)="setToggle(P_RES, !reserved())">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ 'hq.bestand.deck.reserved' | translate }}
           </button>
@@ -217,7 +227,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
             }
           </div>
           <span class="sep" aria-hidden="true"></span>
-          <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.roleAria' | translate" (keydown)="rove($event)">
+          <!-- Narrow HQ frame (phones): the role chips give way to one select, so the filter is one row (concept hq-redesign D6). -->
+          <sc-select class="role-sel" [options]="roleOptions()" [value]="role()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.allRoles"
+                     [ariaLabel]="'hq.bestand.deck.roleAria' | translate" (valueChange)="setParam(P_ROLE, $event)" />
+          <div class="grp roles" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.roleAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!role()" [tabindex]="!role() ? 0 : -1" (click)="setParam(P_ROLE, null)">{{ 'hq.bestand.deck.allRoles' | translate }}</button>
             @for (r of roles; track r) {
               <button type="button" role="radio" class="chip" [class.zero]="!roleCounts().get(r)" [attr.aria-checked]="role() === r" [tabindex]="role() === r ? 0 : -1" (click)="setParam(P_ROLE, role() === r ? null : r)">
@@ -247,7 +260,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         <span class="sc-sr-only" aria-live="polite">{{ 'hq.bestand.deck.hits' | translate: { n: liveHits() } }}</span>
       </div>
 
-      @if (isDeckTab()) {
+      @if (spotsOn() && tab() === 'inventar') {
+        <!-- Saved spots are a place group of Lager's place selection (iteration 3); no shared place model yet, so they list here. -->
+        <sc-hq-spots [headless]="true" />
+      } @else if (isDeckTab()) {
         <div class="main">
           <div class="left">
             <!-- #354 Lager search: own search with Gegenstand, Ort, Menge (concept d83b72d8). -->
@@ -524,6 +540,32 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   styles: [
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-height: 0; padding-bottom: var(--sc-fab-clear-block, 0px); container-type: inline-size; }
+      /* In the HQ page frame (beta) on a narrow column: the Lager segments scroll in one row, the place button and the
+         actions share the next row, so the first item is no longer below the fold (case hq-redesign §5). */
+      @container (max-width: 640px) {
+        :host(.framed) .head { gap: var(--sc-space-2, 8px); }
+        :host(.framed) .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; box-sizing: border-box; }
+        :host(.framed) .tab { flex: none; padding: 0 12px; }
+        :host(.framed) .head-r { margin-left: auto; flex: 0 1 auto; flex-wrap: nowrap; }
+        :host(.framed) .head-r [scAction][tier='secondary'] { white-space: nowrap; }
+        /* D6 (iteration 2): one scrolling chip row per filter group; roles behind a select; the view switch (a table on a
+           phone is a desktop tool) leaves; the add action says its short word; the load log follows the items. */
+        :host(.framed) .head .tabs { flex: 1 1 100%; }
+        :host(.framed) .mode { display: none; }
+        :host(.framed) .bar { gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px); }
+        :host(.framed) .grp { display: flex; flex: 1 1 100%; gap: var(--sc-space-2, 8px); overflow-x: auto; scrollbar-width: none; min-width: 0;
+          mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-inline-end: var(--sc-space-5, 24px); } /* ds-ok: edge fade */
+        :host(.framed) .grp .chip, :host(.framed) .subs { flex: none; }
+        :host(.framed) .subs { display: inline-flex; gap: var(--sc-space-2, 8px); }
+        :host(.framed) .grp.roles, :host(.framed) .sep { display: none; }
+        :host(.framed) .role-sel { display: block; flex: 1 1 10rem; }
+        :host(.framed) .place { flex: 1 1 10rem; margin-left: 0; }
+        :host(.framed) .lbl-long { display: none; }
+        :host(.framed) .lbl-short { display: inline; }
+        :host(.framed) .main { grid-template-areas: 'left' 'log'; }
+      }
+      .role-sel { display: none; }
+      .lbl-short { display: none; }
       svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
       .ti { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-accent); }
@@ -717,11 +759,17 @@ export class HqStockComponent implements OnInit {
   protected readonly cartIcon = WISH_CART_ICON;
   protected readonly origins = ORIGINS;
   protected readonly roles = SHIP_ROLES;
+  /** The roles as select options (narrow HQ frame). */
+  protected readonly roleOptions = computed<ScSelectOption[]>(() =>
+    this.roles.map((r) => ({ value: r, labelKey: 'hq.bestand.deck.role.' + r })),
+  );
   protected readonly sammlungKinds = SAMMLUNG_KINDS;
   protected readonly importLink = '/hq/hangar/import';
   protected readonly wishLink = hqListLink('wish');
   protected readonly nowLink = hqPage('jetzt');
   protected readonly emptySel: ReadonlySet<string> = new Set();
+  protected readonly spotsSvc = inject(HqSpotsService);
+  protected readonly spotsOn = signal(false);
   protected readonly P_RES = P_RES;
   protected readonly P_FRIEND = P_FRIEND;
   protected readonly P_SCRAP = P_SCRAP;
@@ -729,6 +777,8 @@ export class HqStockComponent implements OnInit {
   protected readonly P_ROLE = P_ROLE;
   protected readonly P_ART = P_ART;
 
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly tab = signal<HqStockTab>('inventar');
   /** The subheader path names the Lager tab in view (HQ › Lager › Inventar, batch note #5). */
   private readonly stockTabPublish = (() => {
@@ -799,7 +849,8 @@ export class HqStockComponent implements OnInit {
     return [...m.entries()].map(([id, n]) => ({ id, n }));
   });
   protected readonly placeAmounts = computed(() => placeCounts(this.crates(), this.filter(), this.scrapYes));
-  protected readonly knownPlaces = computed(() => [...new Set(this.crates().map((c) => c.location))]);
+  /** Every place the stock names, plus every saved spot (a spot is a place you can filter by even while empty). */
+  protected readonly knownPlaces = computed(() => [...new Set([...this.crates().map((c) => c.location), ...this.spotsSvc.spots().map((s) => spotPlaceId(s.id))])]);
 
   protected readonly sets = computed(() => this.hangar.roleLoadouts());
   protected readonly showSets = computed(() => this.isDeckTab() && this.mode() === 'deck' && (this.kind() === 'sets' || (!this.kind() && this.sets().length > 0 && !this.query().text && !this.place())));
@@ -968,6 +1019,7 @@ export class HqStockComponent implements OnInit {
   }
 
   constructor() {
+    if (!this.spotsSvc.loaded()) void this.spotsSvc.load();
     effect(() => this.searchCodex(this.query().text));
     inject(DestroyRef).onDestroy(() => {
       if (this.codexTimer) clearTimeout(this.codexTimer);
@@ -1059,6 +1111,7 @@ export class HqStockComponent implements OnInit {
     const sub = q.get(HQ_STOCK_SUB_PARAM);
     this.sub.set(k && sub && (SUBS_OF[k as InvKind] ?? []).includes(sub) ? sub : null);
     this.place.set(q.get(HQ_STOCK_PLACE_PARAM) || null);
+    this.spotsOn.set(q.get(HQ_STOCK_SPOTS_PARAM) === '1');
     this.reserved.set(q.get(P_RES) === '1');
     this.friend.set(q.get(P_RES) === '1' ? q.get(P_FRIEND) || null : null);
     this.scrapOnly.set(q.get(P_SCRAP) === '1');
@@ -1096,7 +1149,11 @@ export class HqStockComponent implements OnInit {
   }
 
   protected setPlace(p: string | null): void {
-    this.nav({ [HQ_STOCK_PLACE_PARAM]: p });
+    this.nav({ [HQ_STOCK_PLACE_PARAM]: p, [HQ_STOCK_SPOTS_PARAM]: null });
+  }
+
+  protected setSpots(on: boolean): void {
+    this.nav({ [HQ_STOCK_SPOTS_PARAM]: on ? '1' : null, [HQ_STOCK_PLACE_PARAM]: null });
   }
 
   protected resetFilters(): void {

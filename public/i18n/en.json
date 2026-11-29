@@ -6999,6 +6999,7 @@
       "catchUpAll": "Catch up on all",
       "catchUpOne": "\"{{name}}\" to your wishes",
       "addItem": "Add an entry by hand",
+      "addItemShort": "Add",
       "addShip": "Add a ship",
       "addShipLabel": "Name of the ship",
       "addBlueprint": "Add a blueprint",
@@ -7064,6 +7065,7 @@
           "other": "Other"
         },
         "placeAria": "Place",
+        "spotsGroup": "Saved spots",
         "allPlaces": "All places",
         "placeSearch": "Find a place …",
         "otherPlaces": "Other places",
@@ -7384,6 +7386,10 @@
     "title": "HQ",
     "eyebrow": "Personal area",
     "tabsAria": "HQ sections",
+    "nav": {
+      "nowLive": "Now: the game is sending live data",
+      "nowIdle": "Now: nothing running"
+    },
     "tabs": {
       "overview": "Overview",
       "locker": "Sets",
@@ -7964,6 +7970,8 @@
         "title": "Add something to your inventory",
         "item": "Item or raw material",
         "itemHint": "e.g. Quantanium",
+        "spot": "Saved spot",
+        "spotNone": "No spot",
         "locationHint": "e.g. Area 18",
         "qty": "Quantity",
         "unit": "Unit",
@@ -8194,6 +8202,23 @@
       "note": "Sessions of the last {{days}} days from the VC App. The aUEC balance is sells minus buys.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "What you own: items, sets and ships, by place."
+      },
+      "planen": {
+        "subtitle": "What you still need: wishes, supplies and the operations that fetch them."
+      },
+      "jetzt": {
+        "subtitle": "What is running: your active operation and the app's live data."
+      },
+      "statistik": {
+        "subtitle": "What you got done: numbers and the logbook of your sessions."
+      },
+      "spots": {
+        "subtitle": "Your saved places from the desktop app."
+      }
     }
   },
   "verse": {

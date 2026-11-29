@@ -33,7 +33,7 @@ describe('HqShellComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const link = el.querySelector<HTMLAnchorElement>('a.supplies-btn')!;
     expect(link.querySelector('.supplies-count')?.textContent?.trim()).toBe('0');
-    expect(link.getAttribute('href')).toBe('/hq#planen');
+    expect(link.getAttribute('href')).toBe('/hq/plan');
     // The old popup is retired here: Nachschub is the slots of Planen.
     expect(el.querySelector('sc-hq-supplies-popup')).toBeNull();
   });

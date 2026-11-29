@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService } from '../../core/analytics.service';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
@@ -14,10 +14,12 @@ import { HQ_SPOT_NAME_MAX, HqSpot, HqSpotsService } from './hq-spots.service';
   imports: [TranslatePipe, ScDatePipe, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (!headless()) {
     <sc-page-header
       [eyebrow]="'hq.title' | translate"
       [title]="'hq.spots.title' | translate"
       [subtitle]="'hq.spots.subtitle' | translate" />
+    }
 
     @if (svc.writeError(); as key) {
       <p class="sc-card notice" role="alert">{{ key | translate }}</p>
@@ -102,6 +104,8 @@ import { HQ_SPOT_NAME_MAX, HqSpot, HqSpotsService } from './hq-spots.service';
   ],
 })
 export class HqSpotsComponent {
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   protected readonly svc = inject(HqSpotsService);
   private readonly confirmer = inject(ScConfirmService);
   private readonly analytics = inject(AnalyticsService);

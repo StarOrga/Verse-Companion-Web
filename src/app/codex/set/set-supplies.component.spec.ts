@@ -58,6 +58,6 @@ describe('SetSuppliesComponent', () => {
     expect(add).toHaveBeenCalledTimes(3);
     expect(vi.mocked(add).mock.calls[0][2]).toEqual(expect.objectContaining({ setKind: 'fps', setId: SET, source: 'set', className: 'KSAR_Rifle_01' }));
     expect(el.querySelector('button.add')).toBeNull();
-    expect(el.querySelector('a.plan')?.getAttribute('href')).toBe('/hq#planen');
+    expect(el.querySelector('a.plan')?.getAttribute('href')).toBe('/hq/plan');
   });
 });
