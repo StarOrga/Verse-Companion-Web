@@ -114,7 +114,10 @@ export class CodexHeroHoloOverlayComponent {
         this.packageRow.set(null);
         return;
       }
-      this.packageRow.set(undefined);
+      // Answered already (the idle prefetch asked, #404): the viewer mounts on the first frame.
+      const known = this.packages.knownRow(['ship'], ship);
+      this.packageRow.set(known);
+      if (known !== undefined) return;
       this.packages.findRow(['ship'], ship).then(
         (row) => {
           if (token === this.lookup) this.packageRow.set(row);

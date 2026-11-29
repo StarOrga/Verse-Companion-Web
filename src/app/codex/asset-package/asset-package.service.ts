@@ -60,6 +60,8 @@ const BUFFER_BUDGET = 96 * 1024 * 1024;
 export class AssetPackageService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly rows = new Map<string, Promise<AssetPackageRow | null>>();
+  /** Rows whose lookup already answered, for a synchronous read ({@link knownRow}). */
+  private readonly settledRows = new Map<string, AssetPackageRow | null>();
   private readonly manifests = new Map<string, Promise<AssetPackageManifest>>();
   private readonly buffers = new Map<string, BufferEntry>();
   private bufferedBytes = 0;
@@ -83,14 +85,29 @@ export class AssetPackageService {
    * (the caller hides the viewer / falls back). Throws on a query failure.
    */
   findRow(kinds: readonly AssetPackageKind[], entityClass: string): Promise<AssetPackageRow | null> {
-    const key = `${kinds.join(',')}|${entityClass.toLowerCase()}`;
+    const key = rowKey(kinds, entityClass);
     let hit = this.rows.get(key);
     if (!hit) {
       hit = this.queryRow(kinds, entityClass);
       this.rows.set(key, hit);
-      hit.catch(() => this.rows.delete(key));
+      hit.then(
+        (row) => {
+          if (this.rows.get(key) === hit) this.settledRows.set(key, row);
+        },
+        () => this.rows.delete(key),
+      );
     }
     return hit;
+  }
+
+  /**
+   * The row {@link findRow} already answered for these arguments, without waiting
+   * a tick: `undefined` while it was never asked or is still in flight. Lets a
+   * viewer opened after the idle prefetch (#404) render the model on its first
+   * frame instead of a placeholder.
+   */
+  knownRow(kinds: readonly AssetPackageKind[], entityClass: string): AssetPackageRow | null | undefined {
+    return this.settledRows.get(rowKey(kinds, entityClass));
   }
 
   private async queryRow(kinds: readonly AssetPackageKind[], entityClass: string): Promise<AssetPackageRow | null> {
@@ -240,9 +257,17 @@ export class AssetPackageService {
     }
   }
 
-  /** Fetch the lazy three.js scene chunk ahead of the viewer (idempotent; failures only retry later). */
+  /**
+   * Fetch the viewer's lazy chunks ahead of it (idempotent; failures only retry
+   * later): the three.js scene and the viewer component itself, which every
+   * page mounts behind an `@defer` — without it the press on "3D" still waits
+   * for that download (#404).
+   */
   preloadScene(): Promise<unknown> {
-    this.scenePreload ??= import('./asset-package-scene').catch((err: unknown) => {
+    this.scenePreload ??= Promise.all([
+      import('./asset-package-scene'),
+      import('./asset-package-viewer.component'),
+    ]).catch((err: unknown) => {
       this.scenePreload = null;
       logWarn('asset-package', 'scene chunk preload failed', { err });
     });
@@ -254,6 +279,10 @@ export class AssetPackageService {
     if (!res.ok) throw Object.assign(new Error(`GET ${url} → ${res.status}`), { status: res.status });
     return res;
   }
+}
+
+function rowKey(kinds: readonly AssetPackageKind[], entityClass: string): string {
+  return `${kinds.join(',')}|${entityClass.toLowerCase()}`;
 }
 
 /** Request options of an idle prefetch: low fetch priority (where supported) and cancellable. */

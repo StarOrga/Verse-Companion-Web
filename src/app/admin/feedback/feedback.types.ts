@@ -1,4 +1,5 @@
 import { splitViewMarker } from '../../feedback/feedback-area.types';
+import type { FeedbackDevice, FeedbackSpot } from '../../feedback/feedback-context';
 
 /**
  * Shared shapes and pure helpers for the admin feedback board.
@@ -235,6 +236,32 @@ export interface FeedbackRow {
    * here always means an admin said so.
    */
   complex?: boolean;
+  /**
+   * "Feedback am Ort" context (migration 20261129010000): route (path + query), view, device,
+   * app version and the pinned spot. All `null`/absent on topics filed by the old panel.
+   */
+  route?: string | null;
+  view?: string | null;
+  device?: FeedbackDevice | null;
+  app_version?: string | null;
+  spot?: FeedbackSpot | null;
+  /** Abnahme images (routine/admin written, admin side only). */
+  review_before_url?: string | null;
+  review_after_url?: string | null;
+}
+
+/**
+ * A question the routine proposes to a topic author (`feedback_author_question_drafts`), waiting for an
+ * admin's one-click "An Nutzer senden" (`publish_feedback_author_question`). Admin side only.
+ */
+export interface AuthorQuestionDraft {
+  id: string;
+  feedback_id: string;
+  body: string;
+  /** 0-6 short answer buttons. */
+  options: string[];
+  state: 'draft' | 'sent' | 'dismissed';
+  created_at: string;
 }
 
 /**
