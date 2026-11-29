@@ -137,3 +137,21 @@ describe('status path (R4, one look on desktop and phone)', () => {
     expect(waitHintKey('live')).toBeNull();
   });
 });
+
+describe('admin turn pins (bundle R items)', () => {
+  it('maps Freigabe, Rückfrage and Abnahme to the A8 colours', async () => {
+    const { adminTurnPins } = await import('./admin-slot');
+    const row = (id: string) => ({ id, body: 'Waffengröße fehlt', updated_at: '2026-11-29', route: '/codex', spot: null }) as never;
+    const pins = adminTurnPins([
+      { kind: 'release', row: row('a') },
+      { kind: 'question', row: row('b') },
+      { kind: 'review', row: row('c') },
+    ]);
+    expect(pins.map((p) => [p.kind, p.state, pinTone(p.state)])).toEqual([
+      ['admin', 'approval', 'hot'],
+      ['admin', 'waiting', 'warning'],
+      ['admin', 'review', 'accent'],
+    ]);
+    expect(pins[0].title).toBe('Waffengröße fehlt');
+  });
+});

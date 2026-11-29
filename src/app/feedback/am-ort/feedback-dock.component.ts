@@ -2,13 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  Injector,
-  Signal,
   computed,
   effect,
   inject,
-  runInInjectionContext,
-  signal,
   untracked,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,7 +12,9 @@ import { RoleService } from '../../auth/role.service';
 import { ImpersonationService } from '../../auth/impersonation.service';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
-import { FEEDBACK_ADMIN_SLOT } from './admin-slot';
+import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
+import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
+import { adminTurnPins } from './admin-slot';
 import { DockPin, routePath } from './dock-pins';
 import { FeedbackAimComponent } from './feedback-aim.component';
 import { FeedbackBubbleComponent } from './feedback-bubble.component';
@@ -47,6 +45,7 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
     FeedbackPinsLayerComponent,
     FeedbackBubbleComponent,
     FeedbackOverviewComponent,
+    FeedbackHeartbeatDotComponent,
   ],
   host: { 'data-sc-capture-hide': '' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,7 +58,9 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
 
       @if (dock.expanded()) {
         <div class="dock" role="toolbar" [attr.aria-label]="'feedbackDock.label' | translate">
-          <span class="dt">{{ 'feedbackDock.title' | translate }}</span>
+          <span class="dt">{{ 'feedbackDock.title' | translate }}
+            @if (admin()) { <sc-feedback-heartbeat-dot /> }
+          </span>
           <button type="button" scAction tier="secondary" class="aim" [class.is-on]="aiming()"
                   [attr.aria-pressed]="aiming()" (click)="toggleAim()" aria-keyshortcuts="Alt+Shift+F"
                   [scTooltip]="'feedbackDock.reportKey' | translate">
@@ -107,7 +108,7 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
       padding: 4px 4px 4px 16px; border: 1px solid var(--sc-border); border-radius: 999px;
       background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1)); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), var(--sc-glow);
       font-size: max(0.82rem, var(--sc-fs-floor)); white-space: nowrap; }
-    .dt { font-family: var(--sc-font-display); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--sc-fg-0); }
+    .dt { display: inline-flex; align-items: center; gap: 8px; font-family: var(--sc-font-display); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--sc-fg-0); }
     .aim.is-on { border-color: var(--sc-accent); color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
     .sep { width: 1px; height: 20px; background: var(--sc-border); }
     .dc { padding: 4px; border: 0; border-radius: 4px; background: none; font: inherit; color: var(--sc-fg-1); }
@@ -140,28 +141,32 @@ export class FeedbackDockComponent {
   readonly dock = inject(FeedbackDockService);
   private readonly roles = inject(RoleService);
   private readonly imp = inject(ImpersonationService);
-  private readonly injector = inject(Injector);
-  private readonly slot = inject(FEEDBACK_ADMIN_SLOT, { optional: true });
+  private readonly turn = inject(AdminTurnService);
 
   readonly aiming = computed(() => this.dock.mode() === 'aiming');
-  private readonly turn = signal<Signal<number> | null>(null);
-  readonly turnCount = computed(() => this.turn()?.() ?? 0);
+  /** Admin surfaces (heartbeat, "Du bist dran", admin pins) — never in a role preview. */
+  readonly admin = computed(() => this.gate.active() && this.roles.isAdmin() && !this.imp.activeOrPending());
+  readonly turnCount = computed(() => (this.admin() ? this.turn.count() : 0));
+  private readonly adminPins = computed(() => adminTurnPins(this.turn.items()));
 
   constructor() {
-    // Admin pins + "Du bist dran" come from bundle R's slot, admins only.
+    // Bundle R's AdminTurnService feeds "Du bist dran N" and the admin pins; it
+    // polls only while an admin dock holds it.
+    let release: (() => void) | null = null;
     effect(() => {
-      const admin = this.gate.active() && this.roles.isAdmin() && !this.imp.activeOrPending();
+      const admin = this.admin();
       untracked(() => {
-        if (admin && this.slot?.pinSource && !this.turn()) {
-          const src = runInInjectionContext(this.injector, () => this.slot!.pinSource!());
-          this.dock.setAdminPins(src.pins);
-          this.turn.set(src.turnCount);
-        } else if (!admin && this.turn()) {
+        if (admin && !release) {
+          release = this.turn.hold();
+          this.dock.setAdminPins(this.adminPins);
+        } else if (!admin && release) {
+          release();
+          release = null;
           this.dock.setAdminPins(null);
-          this.turn.set(null);
         }
       });
     });
+    inject(DestroyRef).onDestroy(() => release?.());
 
     // Gate off (beta switched off, role lost): leave nothing open behind.
     effect(() => {
@@ -208,8 +213,9 @@ export class FeedbackDockComponent {
   }
 
   openPin(pin: DockPin, anchor: Element | null): void {
+    // Admin pins are worked in bundle R's rows in the sheet (Freigabe / Rückfrage / Abnahme).
     if (pin.kind === 'admin') {
-      this.slot?.openPin?.(pin, anchor);
+      this.openWaiting();
       return;
     }
     this.dock.openPin(pin, anchor);

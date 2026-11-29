@@ -32,3 +32,9 @@ Written by bundle R (admin side + routine). Bundle A owns the "Alle Themen" shee
 ## 3. The Feedback-Board page
 
 `/admin/feedback` (guard `roleGuard('admin')`, unchanged) is the old board: dashboard, lifecycle, heartbeat tint on the title, stream. It works with the beta switch on and off. The sheet foot links to it as `<a scAction tier="secondary" routerLink="/admin/feedback">` with the label `adminFeedback.title` (value "Feedback-Board"); the admin colour rule applies (`tone="hot"`, words only as `.sc-sr-only`).
+
+## 4. How bundle A consumes it (web dock, `src/app/feedback/am-ort/`)
+
+- `feedback-overview.component.ts`: `<sc-feedback-admin-turn />` under its own "Wartet auf dich" band at the top of "Alle Themen", only for `roles.isAdmin()` outside a role preview and only while the state filter is "Alle" or "Wartet auf dich". The sheet foot (admins) holds `<sc-feedback-heartbeat-dot />` and `<a scAction tier="secondary" tone="hot" routerLink="/admin/feedback">` "Feedback-Board ↗". Admin topics are not repeated in the sheet's own groups.
+- `feedback-dock.component.ts`: `<sc-feedback-heartbeat-dot />` next to the dock title, "Du bist dran N" from `AdminTurnService.count()` (hot colour, words only `.sc-sr-only`), and `AdminTurnService.hold()` while an admin dock is mounted.
+- `admin-slot.ts` → `adminTurnPins(items())`: one page pin per `TurnItem` (`release` → `approval`, hot; `question` → `waiting`, warning; `review` → `review`, accent), placed by `row.route` / `row.spot` like every pin. A click on an admin pin opens the sheet on "Wartet auf dich", where these rows are worked.

@@ -1,18 +1,18 @@
-import { NgComponentOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { feedbackErrorKey } from './dock-errors';
 import { RoleService } from '../../auth/role.service';
-import { logWarn } from '../../core/log';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-control.component';
 import { UserFeedbackService } from '../user-feedback.service';
-import { FEEDBACK_ADMIN_SLOT, FeedbackAdminTurnInputs } from './admin-slot';
+import { FeedbackAdminTurnComponent } from '../../admin/feedback/am-ort/feedback-admin-turn.component';
+import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
+import { ImpersonationService } from '../../auth/impersonation.service';
 import {
   DockPin,
   OverviewFilter,
@@ -32,13 +32,13 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
  * auf dich / Eingegangen / In Arbeit / Live / Entwürfe.
  *
  * Admins get bundle R's „Wartet auf dich“ section (Freigabe / Rückfrage /
- * Abnahme) at the top through FEEDBACK_ADMIN_SLOT; admin pins are therefore
+ * Abnahme, `sc-feedback-admin-turn`) at the top; admin pins are therefore
  * not repeated in the groups below it.
  */
 @Component({
   selector: 'sc-feedback-overview',
   standalone: true,
-  imports: [TranslatePipe, RouterLink, NgComponentOutlet, ScActionDirective, ScDialogDirective, ScSegmentedComponent],
+  imports: [TranslatePipe, RouterLink, ScActionDirective, ScDialogDirective, ScSegmentedComponent, FeedbackAdminTurnComponent, FeedbackHeartbeatDotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (dock.overviewOpen()) {
@@ -65,8 +65,10 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
                       (valueChange)="dock.overviewFilter.set($any($event))" />
 
         <div class="sb">
-          @if (adminTurn(); as cmp) {
-            <ng-container *ngComponentOutlet="cmp; inputs: adminInputs()" />
+          @if (showAdminTurn()) {
+            <!-- Bundle R: Freigabe / Rückfrage / Abnahme for an admin (slot-admin.md §1). -->
+            <h3 class="band"><span>{{ 'feedbackDock.group.waiting' | translate }}</span></h3>
+            <sc-feedback-admin-turn />
           }
           @if (feedback.error(); as err) {
             <p class="err" role="alert">{{ errorKey(err) | translate }}
@@ -105,6 +107,14 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
             }
           }
         </div>
+        @if (admin()) {
+          <footer class="sf">
+            <sc-feedback-heartbeat-dot />
+            <a scAction tier="secondary" tone="hot" routerLink="/admin/feedback" (click)="dock.closeOverview()">
+              {{ 'adminFeedback.title' | translate }} ↗<span class="sc-sr-only"> {{ 'feedbackDock.adminOnly' | translate }}</span>
+            </a>
+          </footer>
+        }
       </aside>
     }
   `,
@@ -157,6 +167,7 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
     .baton.is-no { color: var(--sc-fg-2); }
     .chip { padding: 1px 8px; border: 1px dashed var(--sc-border); border-radius: 999px; font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     .empty { margin: 12px 0; color: var(--sc-fg-2); }
+    .sf { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--sc-border); }
     .err { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; color: var(--sc-danger); }
     @media (max-width: 720px) {
       .sheet { z-index: 1402; top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: 85vh; height: 85dvh; border-radius: 8px 8px 0 0;
@@ -170,7 +181,7 @@ export class FeedbackOverviewComponent {
   readonly feedback = inject(UserFeedbackService);
   private readonly roles = inject(RoleService);
   private readonly confirm = inject(ScConfirmService);
-  private readonly slot = inject(FEEDBACK_ADMIN_SLOT, { optional: true });
+  private readonly imp = inject(ImpersonationService);
   private readonly translate = inject(TranslateService);
   private readonly lang = toSignal(this.translate.onLangChange, { initialValue: null });
   readonly errorKey = feedbackErrorKey;
@@ -195,26 +206,12 @@ export class FeedbackOverviewComponent {
     }));
   });
 
-  readonly adminTurn = signal<Type<unknown> | null>(null);
-  readonly adminInputs = computed<Record<string, unknown>>(() => {
-    const inputs: FeedbackAdminTurnInputs = {
-      scope: this.dock.overviewScope(),
-      route: this.dock.route(),
-      filter: this.dock.overviewFilter(),
-    };
-    return { ...inputs };
+  /** Admin surfaces of bundle R — admins only, never in a role preview. */
+  readonly admin = computed(() => this.roles.isAdmin() && !this.imp.activeOrPending());
+  readonly showAdminTurn = computed(() => {
+    const f = this.dock.overviewFilter();
+    return this.admin() && (f === 'all' || f === 'waiting');
   });
-
-  constructor() {
-    effect(() => {
-      if (!this.dock.overviewOpen() || !this.roles.isAdmin() || !this.slot?.loadTurnSection) return;
-      if (untracked(this.adminTurn)) return;
-      this.slot
-        .loadTurnSection()
-        .then((cmp) => this.adminTurn.set(cmp))
-        .catch((err) => logWarn('feedback-dock', 'admin turn section failed to load', err));
-    });
-  }
 
   tone(p: DockPin) {
     return pinTone(p.state);
