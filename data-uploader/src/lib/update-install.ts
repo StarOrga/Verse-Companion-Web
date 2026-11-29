@@ -89,6 +89,35 @@ export function classifyUpdateError(message: string): UpdateErrorCode {
   return 'other';
 }
 
+/** What an update failure is reported to crash telemetry as. */
+export interface UpdateTelemetry {
+  /** `update-<code>`: PostHog groups issues by errorType, so each cause gets its own issue. */
+  errorType: `update-${Exclude<UpdateErrorCode, 'offline'>}`;
+  /** HTTP status of the feed answer, when the failure was one. */
+  statusCode: number | null;
+}
+
+/**
+ * Telemetry bucket for an update failure, or null when it is not worth a report:
+ * an offline machine is the user's network, not a fault of the feed or the build.
+ */
+export function updateTelemetry(message: string, statusCode?: unknown): UpdateTelemetry | null {
+  const status = httpStatus(message, statusCode);
+  let code = classifyUpdateError(message);
+  if (code === 'other' && status !== null) {
+    if (status === 401 || status === 403) code = 'unknown-build';
+    else if (status >= 500 && status <= 599) code = 'server';
+  }
+  if (code === 'offline') return null;
+  return { errorType: `update-${code}`, statusCode: status };
+}
+
+function httpStatus(message: string, statusCode: unknown): number | null {
+  if (typeof statusCode === 'number' && Number.isInteger(statusCode)) return statusCode;
+  const m = /HttpError:\s*(\d{3})\b/.exec(message ?? '') ?? /^\s*(\d{3})\b/.exec(message ?? '');
+  return m ? Number(m[1]) : null;
+}
+
 export interface BannerInput {
   /** The raw update event type, or the install notice. */
   type:
