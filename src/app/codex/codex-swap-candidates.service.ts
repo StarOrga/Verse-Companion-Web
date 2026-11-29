@@ -356,7 +356,7 @@ export function parseSwapRpcRows(rows: Record<string, unknown>[]): SwapSourceDat
 /**
  * The lists worth warming on a ship page: every FITTED slot and sub-slot in a
  * section the user can actually swap (the same blocks whose cards open the
- * picker). Unfitted bays are left to the on-demand load — their accepted types
+ * picker; a sub-slot whose port the game locks is skipped, #450). Unfitted bays are left to the on-demand load — their accepted types
  * come from sibling inference the host does on click. Deduplicated by key.
  */
 export function swapPreloadQueries(sections: readonly LayoutSection[]): SwapSourceQuery[] {
@@ -371,7 +371,7 @@ export function swapPreloadQueries(sections: readonly LayoutSection[]): SwapSour
     if (!isConfigurableSection(sec.section)) continue;
     for (const slot of sec.slots) {
       add(slot.className, slot.size);
-      for (const child of slot.children ?? []) add(child.className, child.size);
+      for (const child of slot.children ?? []) if (child.swappable !== false) add(child.className, child.size);
     }
   }
   return [...out.values()];
