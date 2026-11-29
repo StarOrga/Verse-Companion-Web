@@ -1,5 +1,7 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { pageBarTopPx } from './page-bar-lane';
+import { pageBarTopPx, usePageBarLane } from './page-bar-lane';
 
 describe('pageBarTopPx', () => {
   it('is the bar bottom offset plus its height while the bar is shown', () => {

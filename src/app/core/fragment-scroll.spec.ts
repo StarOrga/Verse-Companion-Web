@@ -1,4 +1,4 @@
-import { findFragmentTarget, scrollToFragmentWhenReady } from './fragment-scroll';
+import { findFragmentTarget, fragmentDrift, scrollToFragmentWhenReady } from './fragment-scroll';
 
 describe('fragment scroll', () => {
   let host: HTMLElement;
@@ -39,7 +39,8 @@ describe('fragment scroll', () => {
       // end the settle phase early: the first scroll is what matters
       setTimeout(() => cancel(), 300);
     });
-    expect(await settled).toBe(true);
+    // the cancel ends the settle phase early: a cancel is not "found"
+    expect(await settled).toBe(false);
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
   });
@@ -49,5 +50,44 @@ describe('fragment scroll', () => {
     scrollToFragmentWhenReady(window, 'never', settle);
     window.dispatchEvent(new Event('wheel'));
     expect(settle).toHaveBeenCalledWith(true);
+  });
+
+  it('reports "not found" and stops listening when cancelled by a new navigation', () => {
+    const settle = vi.fn();
+    const cancel = scrollToFragmentWhenReady(window, 'never', settle);
+    cancel();
+    expect(settle).toHaveBeenCalledExactlyOnceWith(false);
+    window.dispatchEvent(new Event('wheel'));
+    cancel();
+    expect(settle).toHaveBeenCalledTimes(1);
+  });
+
+  describe('fragmentDrift', () => {
+    afterEach(() => document.documentElement.style.removeProperty('scroll-padding-top'));
+
+    it('is the distance of the element top from the scroll padding', () => {
+      document.documentElement.style.scrollPaddingTop = '60px';
+      host.innerHTML = '<h2 id="d">x</h2>';
+      const el = host.firstElementChild as HTMLElement;
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: 100 } as DOMRect);
+      expect(fragmentDrift(el, window)).toBe(40);
+    });
+
+    it('treats a missing scroll padding as 0 and keeps a negative drift', () => {
+      host.innerHTML = '<h2 id="d">x</h2>';
+      const el = host.firstElementChild as HTMLElement;
+      const rect = vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: -12 } as DOMRect);
+      expect(fragmentDrift(el, window)).toBe(-12);
+      rect.mockReturnValue({ top: 0 } as DOMRect);
+      expect(fragmentDrift(el, window)).toBe(0);
+    });
+
+    it('ignores an unparsable scroll padding', () => {
+      document.documentElement.style.scrollPaddingTop = 'auto';
+      host.innerHTML = '<h2 id="d">x</h2>';
+      const el = host.firstElementChild as HTMLElement;
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ top: 8 } as DOMRect);
+      expect(fragmentDrift(el, window)).toBe(8);
+    });
   });
 });

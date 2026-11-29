@@ -263,6 +263,43 @@ describe('SettingsComponent layout', () => {
     expect(idLine!.querySelector('button.id-copy')).toBeTruthy();
   });
 
+  describe('copyUserId', () => {
+    const stubClipboard = (value: unknown) =>
+      Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('flags the id as copied and resets the flag after 2 s', async () => {
+      vi.useFakeTimers();
+      stubClipboard({ writeText: () => Promise.resolve() });
+      const fixture = setup();
+      await fixture.componentInstance.copyUserId('abc');
+      expect(fixture.componentInstance.idCopied()).toBe(true);
+      vi.advanceTimersByTime(2000);
+      expect(fixture.componentInstance.idCopied()).toBe(false);
+    });
+
+    it('selects the visible id when the clipboard is denied, without the copied flag', async () => {
+      stubClipboard({ writeText: () => Promise.reject(new Error('denied')) });
+      const fixture = setup();
+      document.body.appendChild(fixture.nativeElement);
+      await fixture.componentInstance.copyUserId('abc');
+      expect(fixture.componentInstance.idCopied()).toBe(false);
+      const sel = window.getSelection()!;
+      expect(sel.rangeCount).toBe(1);
+      expect(sel.containsNode(fixture.nativeElement.querySelector('.id-value'), true)).toBe(true);
+      window.getSelection()!.removeAllRanges();
+      fixture.nativeElement.remove();
+    });
+
+    it('does not throw when the clipboard API is missing and no id element exists', async () => {
+      stubClipboard(undefined);
+      const fixture = setup(null);
+      await expect(fixture.componentInstance.copyUserId('abc')).resolves.toBeUndefined();
+      expect(fixture.componentInstance.idCopied()).toBe(false);
+    });
+  });
+
   it('renders every linked identity, not just the session provider', () => {
     const fixture = setup();
     const pills = Array.from(
