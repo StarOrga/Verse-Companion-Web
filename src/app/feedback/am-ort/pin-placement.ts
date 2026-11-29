@@ -88,6 +88,8 @@ export function locateSpot(spot: FeedbackSpot | null | undefined, doc: Document)
   try {
     el = doc.querySelector(spot.selector);
   } catch {
+    // Swallowed on purpose: a stored selector is client data and may be unparsable (SyntaxError);
+    // "spot not found" is the designed answer, and it would fire on every pin re-placement.
     return null;
   }
   if (!el || el.closest(DOCK_UI)) return null;

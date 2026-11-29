@@ -173,6 +173,7 @@ import { TurnItem, splitRoute, walkReviews } from './admin-turn.logic';
   styles: [
     `
       :host { display: flex; flex-direction: column; gap: 8px; }
+      /* ds-new: "turn card" - one waiting item (release / question / review) with state-coloured border, StarUI candidate "task card". */
       .sc-turn-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-surface-1, transparent); }
       .sc-turn-card.is-release { border-color: color-mix(in srgb, var(--sc-accent-hot) 45%, var(--sc-border)); }
       .sc-turn-card.is-question { border-color: color-mix(in srgb, var(--sc-warning) 45%, var(--sc-border)); }
@@ -190,9 +191,11 @@ import { TurnItem, splitRoute, walkReviews } from './admin-turn.logic';
       .sc-turn-assess, .sc-turn-q { margin: 0; font-size: 14px; }
       .sc-turn-assess.is-none { color: var(--sc-fg-2, inherit); }
       .sc-turn-options { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+      /* ds-ok: answer-option pills are read-only echoes of the author buttons, not controls. */
       .sc-turn-options li { padding: 4px 12px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 13px; }
       .sc-turn-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
       .sc-turn-count { font-size: 13px; color: var(--sc-fg-2, inherit); font-variant-numeric: tabular-nums; }
+      /* ds-new: before/after review grid, StarUI candidate "compare pair". */
       .sc-turn-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
       .sc-turn-ba figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
       .sc-turn-ba figcaption { font-size: 13px; color: var(--sc-fg-2, inherit); }

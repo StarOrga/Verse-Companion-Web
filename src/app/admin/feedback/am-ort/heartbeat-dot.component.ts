@@ -40,6 +40,7 @@ export const HEARTBEAT_DOT_COLOR: Record<HeartbeatState, string> = {
   styles: [
     `
       :host { display: inline-flex; align-items: center; }
+      /* ds-new: routine heartbeat dot (8px status dot, colour from state), StarUI candidate "status dot". */
       .sc-hb-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; transition: background 0.4s ease; }
       .sc-hb-dot.is-running { animation: sc-hb-pulse 1.6s ease-in-out infinite; }
       @keyframes sc-hb-pulse { 50% { opacity: 0.45; } }
