@@ -179,7 +179,8 @@ export function rejectField(sheet: EventSheet, key: EventSheetFieldKey): EventSh
       .kind { padding: 1px 8px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.74rem; }
       .kind.ai { border-color: var(--sc-accent-hot); color: var(--sc-accent-hot); }
       h3 { margin: var(--sc-space-3, 12px) 0 4px; font-size: 1rem; }
-      .err { color: var(--sc-warning); margin: 0; display: flex; gap: var(--sc-space-3, 12px); align-items: center; }
+      /* Same error box as the other admin pages (users, integrations, translations). */
+      .err { margin: 0; padding: 10px 14px; background: color-mix(in srgb, var(--sc-danger) 10%, transparent); border: 1px solid var(--sc-danger); border-radius: 4px; color: var(--sc-danger); display: flex; gap: var(--sc-space-3, 12px); align-items: center; justify-content: space-between; flex-wrap: wrap; }
       .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     `,
   ],
