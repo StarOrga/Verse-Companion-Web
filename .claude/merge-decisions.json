@@ -87,6 +87,16 @@
         "hunks": [
           "f355e0a4d958"
         ]
+      },
+      {
+        "ship": "claude/project-thread-zw4l31",
+        "by": "JerryT2T",
+        "value": "466 (regenerated)",
+        "decided": true,
+        "at": "2026-11-29T12:31:40.077Z",
+        "hunks": [
+          "1b089b866a7d"
+        ]
       }
     ],
     ".claude/project-map.md›concepts/›count": [
@@ -1036,6 +1046,16 @@
         "hunks": [
           "3665c3d5be4f"
         ]
+      },
+      {
+        "ship": "claude/project-thread-zw4l31",
+        "by": "JerryT2T",
+        "value": "3905 (regenerated, includes the new spec file)",
+        "decided": true,
+        "at": "2026-11-29T12:31:40.077Z",
+        "hunks": [
+          "85f7de4be9b7"
+        ]
       }
     ],
     ".claude/project-map.md›header›tracked-file-count": [
@@ -1682,6 +1702,18 @@
         "at": "2026-11-29T09:36:03.063Z",
         "hunks": [
           "308b8f0a01b6"
+        ]
+      }
+    ],
+    ".claude/project-map.md›src›counts": [
+      {
+        "ship": "claude/project-thread-zw4l31",
+        "by": "JerryT2T",
+        "value": "src 1579 / app 1572 (regenerated)",
+        "decided": true,
+        "at": "2026-11-29T12:31:40.077Z",
+        "hunks": [
+          "c704420a6b3e"
         ]
       }
     ],
@@ -2869,6 +2901,16 @@
         "at": "2026-11-29T09:57:56.277Z",
         "hunks": [
           "1701891a0c24"
+        ]
+      },
+      {
+        "ship": "claude/project-thread-zw4l31",
+        "by": "JerryT2T",
+        "value": "0.305.0 (this release)",
+        "decided": true,
+        "at": "2026-11-29T12:31:40.077Z",
+        "hunks": [
+          "03cd6aac5f47"
         ]
       }
     ],

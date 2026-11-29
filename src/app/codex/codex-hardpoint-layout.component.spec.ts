@@ -101,6 +101,20 @@ describe('CodexHardpointLayoutComponent', () => {
     return el;
   }
 
+  /** #1311: a card's stat sheet sits in its overflow menu — open it and pick "stats". */
+  function pickStats(menu: Element | null): void {
+    expect(menu).toBeTruthy();
+    menu!.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .rm-item'))
+      .find((b) => b.textContent?.includes('codex.inspect.openStats'));
+    expect(item).toBeTruthy();
+    item!.click();
+    fixture.detectChanges();
+  }
+
+  afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CodexHardpointLayoutComponent],
@@ -470,9 +484,10 @@ describe('CodexHardpointLayoutComponent', () => {
         ],
       },
     ]);
-    expect(el.querySelector('.main > .slot-swap')).toBeTruthy();
+    expect(el.querySelector('.main > .slot-menu')).toBeTruthy();
     expect(el.querySelector('.main > .slot-swap-action')).toBeTruthy();
-    expect(el.querySelector('.kids .slot-swap-action')).toBeNull();
+    // The mount's own swap stays on the mount line; the gun only gets its own (#1311).
+    expect(el.querySelectorAll('.kids .slot-swap-action:not(.kid-swap-action)').length).toBe(0);
   });
 
   it('gives the gun inside a mount its OWN stat sheet button', () => {
@@ -498,9 +513,7 @@ describe('CodexHardpointLayoutComponent', () => {
         ],
       },
     ]);
-    const kidInfo = el.querySelector('.kid .slot-swap') as HTMLButtonElement;
-    expect(kidInfo).toBeTruthy();
-    kidInfo.click();
+    pickStats(el.querySelector('.kid .slot-menu'));
     expect(inspects.length).toBe(1);
     // The GUN, not the gimbal it sits in.
     expect(inspects[0].child?.className).toBe('KLWE_LaserRepeater_S3');
@@ -622,8 +635,7 @@ describe('CodexHardpointLayoutComponent', () => {
     // …but its numbers are as worth reading as a gun's, so the ⓘ stays
     // (feedback dbdb2ffe: "die anderen Module auch überprüfen … ob alles
     // alles hat"). It was configurable-only before.
-    expect(el.querySelector('.slot-swap')).toBeTruthy();
-    (el.querySelector('.slot-swap') as HTMLButtonElement).click();
+    pickStats(el.querySelector('.slot-menu'));
     expect(inspects.length).toBe(2);
     expect(inspects[1].slot.className).toBe('T');
     expect(inspects[1].child).toBeNull();
@@ -633,9 +645,39 @@ describe('CodexHardpointLayoutComponent', () => {
     const inspects: LayoutTarget[] = [];
     fixture.componentInstance.inspected.subscribe((v) => inspects.push(v));
     const el = render([{ section: 'weapons', slots: [PANTHER] }]);
-    (el.querySelector('.slot-swap') as HTMLButtonElement).click();
+    pickStats(el.querySelector('.slot-menu'));
     expect(inspects.length).toBe(1);
     expect(inspects[0].slot.className).toBe('KLWE_LaserRepeater_S3');
+  });
+
+  // #1311: the gun inside a mount swaps on its own, through the same picker.
+  it('gives the gun inside a configurable mount its own swap button', () => {
+    const swaps: LayoutTarget[] = [];
+    const warms: LayoutTarget[] = [];
+    fixture.componentInstance.swapRequested.subscribe((v) => swaps.push(v));
+    fixture.componentInstance.swapWarm.subscribe((v) => warms.push(v));
+    const gun = child({
+      port: 'Hardpoint Class 3', rawTypes: ['WeaponGun'], className: 'KLWE_LaserRepeater_S3',
+      kind: 'weapon' as const, name: 'CF-337 Panther Repeater', size: 3,
+    });
+    const el = render([{ section: 'weapons', slots: [{ ...VARIPUCK, children: [gun] }] }]);
+    const btn = el.querySelector<HTMLButtonElement>('.kid .kid-swap-action');
+    expect(btn).toBeTruthy();
+    expect(btn!.getAttribute('aria-label')).toBe('codex.swap.open');
+    btn!.dispatchEvent(new Event('pointerdown'));
+    btn!.click();
+    expect(warms.at(-1)?.child?.className).toBe('KLWE_LaserRepeater_S3');
+    expect(swaps.length).toBe(1);
+    expect(swaps[0].child?.className).toBe('KLWE_LaserRepeater_S3');
+    expect(swaps[0].child?.rawTypes).toEqual(['WeaponGun']);
+    expect(swaps[0].slot.className).toBe('Mount_Gimbal_S3');
+  });
+
+  it('a fixed block gives the gun inside a mount no swap button', () => {
+    const gun = child({ port: 'Hardpoint Class 3', className: 'G', kind: 'weapon' as const, name: 'G', size: 3 });
+    const el = renderUnfolded([{ section: 'structure', slots: [{ ...VARIPUCK, children: [gun] }] }]);
+    expect(el.querySelector('.kid-swap-action')).toBeNull();
+    expect(el.querySelector('.kid .slot-menu')).toBeTruthy();
   });
 
   it('targets the gun INSIDE a mount when its sub-slot is clicked', () => {
@@ -1187,7 +1229,7 @@ describe('CodexHardpointLayoutComponent', () => {
     for (const b of resets) {
       const cell = b.closest('.tools');
       expect(cell).toBeTruthy();
-      expect(cell!.nextElementSibling?.classList.contains('slot-swap')).toBe(true);
+      expect(cell!.nextElementSibling?.classList.contains('slot-menu')).toBe(true);
     }
     el.querySelector<HTMLButtonElement>('.kid button.kid-revert')!.click();
     resets.find((b) => !b.classList.contains('kid-revert'))!.click();
@@ -1205,7 +1247,7 @@ describe('CodexHardpointLayoutComponent', () => {
       const el = render([
         { section: 'weapons', slots: [swapped ? { ...PANTHER, draftState: 'changed', draftPaths: ['Hardpoint Weapon Top Left'] } : PANTHER] },
       ]);
-      const info = el.querySelector<HTMLElement>('.main > button.slot-swap')!;
+      const info = el.querySelector<HTMLElement>('.main > .slot-menu')!;
       return info.getBoundingClientRect().left;
     };
     const stock = infoLeft(false);

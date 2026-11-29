@@ -193,3 +193,30 @@ describe('buildFoldPreview dispatch', () => {
     expect(preview.census.slots).toBe(1);
   });
 });
+
+describe('buildQuantumPreview', () => {
+  const drive = (extra: Record<string, unknown>): SummaryOccupant => ({
+    section: 'quantum',
+    kind: 'component',
+    count: 1,
+    payload: {
+      entityKind: 'component',
+      kind: 'QuantumDrive',
+      className: 'QDRV_TEST',
+      stats: { quantum: { jumpRange: 3.4028e38, ...extra } },
+    },
+  });
+
+  it('derives the range from the ship tank, never from the FLT_MAX jumpRange', () => {
+    const preview = buildFoldPreview('quantum', [drive({ 'params.quantumFuelRequirement': 0.0098 })], 0.6);
+    // 0.6 / 0.0098 = 61.2 Gm, in the sheet's unit (the formatter divides by 1e6).
+    expect(preview.chips[0].figure).toBeCloseTo((0.6 / 0.0098) * 1_000_000, 0);
+  });
+
+  it('has no figure without a tank, and never the sentinel', () => {
+    const occ = drive({ 'params.quantumFuelRequirement': 0.0098 });
+    expect(buildFoldPreview('quantum', [occ]).chips[0].figure).toBeNull();
+    expect(buildFoldPreview('quantum', [occ], null).chips[0].figure).toBeNull();
+    expect(buildFoldPreview('quantum', [drive({})], 0.6).chips[0].figure).toBeNull();
+  });
+});
