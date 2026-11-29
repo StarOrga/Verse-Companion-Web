@@ -79,7 +79,7 @@ export const LOG_VISIBLE = 3;
     `
       :host { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
       .h { margin: 0; color: var(--sc-fg-2); font: 600 0.62rem / 1 var(--sc-font-display, inherit); letter-spacing: .2em; text-transform: uppercase; }
-      .flt { display: flex; align-items: center; gap: 6px; margin: 0; padding: 5px 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 10%, transparent); font-size: 0.75rem; }
+      .flt { display: flex; align-items: center; gap: 6px; margin: 0; padding: 5px 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 10%, transparent); font-size: 0.8125rem; }
       .flt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .flt b { color: var(--sc-accent); }
       .flt svg { width: 13px; height: 13px; flex: none; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linejoin: round; }
