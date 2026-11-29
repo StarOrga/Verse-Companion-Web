@@ -85,11 +85,11 @@ import { HighlightSegment, fuzzyTokens, highlightSegments } from './patch-search
     .gh { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
     .gline { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--sc-fg-0); min-height: var(--sc-tap-min); }
     .gline:hover .gver { color: var(--sc-accent); }
-    .gline:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 6px; }
+    .gline:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 8px; }
     /* Same fixed width as the stack's status word, so the two surfaces line up. */
     .gstatus {
       display: inline-flex; align-items: center; justify-content: center; min-width: 96px;
-      padding: 3px 10px; border-radius: 6px; font-family: var(--sc-font-display);
+      padding: 3px 10px; border-radius: 8px; font-family: var(--sc-font-display);
       font-size: max(0.62rem, var(--sc-fs-floor)); letter-spacing: 0.12em; text-transform: uppercase;
       font-weight: 600; white-space: nowrap;
     }
@@ -111,10 +111,10 @@ import { HighlightSegment, fuzzyTokens, highlightSegments } from './patch-search
     a[href].cell:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .hit[data-kind='note'] .cell { background: transparent; border-style: dashed; }
 
-    .thumb { position: relative; flex: 0 0 auto; width: 116px; min-height: 76px; border-radius: 5px; overflow: hidden; background: linear-gradient(135deg, var(--sc-bg-3), var(--sc-bg-0)); }
+    .thumb { position: relative; flex: 0 0 auto; width: 116px; min-height: 76px; border-radius: 4px; overflow: hidden; background: linear-gradient(135deg, var(--sc-bg-3), var(--sc-bg-0)); }
     .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
     .st {
-      position: absolute; left: 4px; top: 4px; padding: 1px 5px; border-radius: 3px;
+      position: absolute; left: 4px; top: 4px; padding: 1px 5px; border-radius: 4px;
       background: color-mix(in srgb, var(--sc-bg-0) 82%, transparent);
       font-size: max(0.52rem, var(--sc-fs-floor)); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-2);
     }
@@ -125,7 +125,7 @@ import { HighlightSegment, fuzzyTokens, highlightSegments } from './patch-search
     .t { font-size: max(0.8rem, var(--sc-fs-floor)); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
     .hit[data-kind='note'] .t { font-weight: 400; color: var(--sc-fg-1); }
     .ctx { font-size: max(0.66rem, var(--sc-fs-floor)); color: var(--sc-fg-2); line-height: 1.4; overflow-wrap: anywhere; }
-    mark { background: color-mix(in srgb, var(--sc-accent) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+    mark { background: color-mix(in srgb, var(--sc-accent) 32%, transparent); color: inherit; border-radius: 4px; padding: 0 1px; }
 
     .more { align-self: flex-start; min-height: var(--sc-tap-min); display: inline-flex; align-items: center; color: var(--sc-accent); text-decoration: none; font-size: max(0.74rem, var(--sc-fs-floor)); }
     .more:hover { text-decoration: underline; }

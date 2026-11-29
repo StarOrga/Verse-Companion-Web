@@ -145,7 +145,7 @@ interface MonitorView {
     :host { display: block; }
     .mon {
       display: flex; flex-direction: column; gap: 10px;
-      padding: 14px 16px 16px; border-radius: 10px;
+      padding: 14px 16px 16px; border-radius: 8px;
       border: 1px solid color-mix(in srgb, var(--sc-success) 40%, var(--sc-border));
       background: linear-gradient(135deg, color-mix(in srgb, var(--sc-success) 8%, var(--sc-bg-1)), var(--sc-bg-1) 65%);
     }
@@ -166,8 +166,8 @@ interface MonitorView {
     .answer span { font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-1); }
 
     /* The rail: the same construction as the dossier axis, without its labels. */
-    .rail { position: relative; height: 10px; margin: 2px 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--sc-fg-2) 16%, transparent); }
-    .bar { position: absolute; top: 50%; transform: translateY(-50%); border-radius: 5px; }
+    .rail { position: relative; height: 10px; margin: 2px 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--sc-fg-2) 16%, transparent); }
+    .bar { position: absolute; top: 50%; transform: translateY(-50%); border-radius: 4px; }
     .bar.usual { height: 10px; background: color-mix(in srgb, var(--sc-success) 20%, transparent); }
     .bar.real { height: 4px; background: var(--sc-success); }
     .bar.over { height: 4px; background: var(--sc-warning); }

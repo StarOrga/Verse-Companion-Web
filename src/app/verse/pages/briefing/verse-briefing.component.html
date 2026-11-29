@@ -224,5 +224,6 @@
   <!-- sc-app-notice is display: contents; the wrapper carries the B width. -->
   <div class="sc-below-stage"><sc-app-notice app="scc" /></div>
 } @else {
-  <sc-news-list />
+  <!-- Hub beta off, shell on: the bare stream sits in the page frame (B), not edge to edge. -->
+  <div class="sc-below-stage"><sc-news-list /></div>
 }

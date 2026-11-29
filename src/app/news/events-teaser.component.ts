@@ -109,7 +109,7 @@ interface TeaserRow {
       letter-spacing: 0.18em; text-transform: uppercase; color: var(--sc-fg-0); text-decoration: none;
     }
     .ev-head:hover .ev-all, .ev-head:focus-visible .ev-all { color: var(--sc-accent); }
-    .ev-head:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); border-radius: 6px; }
+    .ev-head:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); border-radius: 8px; }
     .ev-all { color: var(--sc-fg-2); letter-spacing: 0.06em; text-transform: none; font-family: inherit; }
     .ev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--sc-accent) 60%, transparent); }
     .ev-list {
@@ -121,7 +121,7 @@ interface TeaserRow {
     .ev-a {
       display: flex; flex-direction: column; gap: 4px; height: 100%; box-sizing: border-box;
       padding: 12px 14px; min-height: 44px;
-      border: 1px solid var(--sc-border); border-radius: 10px;
+      border: 1px solid var(--sc-border); border-radius: 8px;
       background: color-mix(in srgb, var(--sc-bg-1) 55%, transparent);
       color: var(--sc-fg-0); text-decoration: none;
       transition: border-color 0.18s, background-color 0.18s;

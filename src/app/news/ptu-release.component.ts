@@ -93,7 +93,7 @@ interface PtuReleaseView {
     :host { display: block; }
     .pr {
       display: flex; flex-direction: column; gap: 10px;
-      margin-bottom: 16px; padding: 14px 16px 16px; border-radius: 10px;
+      margin-bottom: 16px; padding: 14px 16px 16px; border-radius: 8px;
       border: 1px solid color-mix(in srgb, var(--sc-success) 40%, var(--sc-border));
       background: linear-gradient(135deg, color-mix(in srgb, var(--sc-success) 8%, var(--sc-bg-1)), var(--sc-bg-1) 65%);
     }

@@ -176,7 +176,7 @@ export function cometStrip(median: string | null, mine: string | null): CometStr
       padding: 14px 16px 16px 150px; border-top: 1px solid color-mix(in srgb, var(--sc-accent) 12%, transparent);
     }
     /* In the "Live first" board the pre-flight sits under the PTU box, not inside a card. */
-    .ng.ng-v2 { padding: 14px 16px; border: 1px solid var(--sc-border); border-radius: 12px; background: color-mix(in srgb, var(--sc-bg-1) 60%, transparent); }
+    .ng.ng-v2 { padding: 14px 16px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 60%, transparent); }
     .ngh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
     .ngh h3 {
       margin: 0; font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 600;
@@ -186,18 +186,18 @@ export function cometStrip(median: string | null, mine: string | null): CometStr
     .ngh .mine { color: var(--sc-fg-0); }
     .tip { margin-left: auto; color: var(--sc-accent); font-size: max(0.82rem, var(--sc-fs-floor)); font-weight: 600; text-decoration: none; white-space: nowrap; }
     .tip:hover { text-decoration: underline; }
-    .tip:focus-visible, .check:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 6px; }
+    .tip:focus-visible, .check:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 8px; }
     .checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .check {
       display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--sc-tap-min);
-      padding: 6px 10px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--sc-fg-2) 30%, transparent);
+      padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--sc-fg-2) 30%, transparent);
       background: transparent; color: var(--sc-fg-1); font: inherit; text-align: left; cursor: pointer;
       position: relative; z-index: 1;
     }
     .check:hover { border-color: var(--sc-accent); }
     .check[aria-checked='true'] { border-color: var(--sc-accent); color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
     .box {
-      display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 6px;
+      display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 8px;
       border: 1px solid var(--sc-border); color: var(--sc-accent); font-weight: 700;
     }
     .meta { margin: 0; color: var(--sc-fg-2); font-size: max(0.82rem, var(--sc-fs-floor)); }

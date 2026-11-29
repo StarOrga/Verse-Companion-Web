@@ -78,7 +78,7 @@ const NAME_LIMIT = 6;
     .head { display: flex; align-items: center; gap: 8px; }
     .head h2 { margin: 0; font-size: 0.95rem; }
     .icon { font-size: 1rem; }
-    .dismiss { margin-left: auto; width: 26px; height: 26px; border: 0; border-radius: 6px;
+    .dismiss { margin-left: auto; width: 26px; height: 26px; border: 0; border-radius: 8px;
       background: transparent; color: var(--sc-fg-2); font-size: 1.1rem; line-height: 1; cursor: pointer; }
     .dismiss:hover { color: var(--sc-fg-0); background: var(--sc-bg-2); }
     .line { margin: 0; font-size: 0.82rem; color: var(--sc-fg-1); }

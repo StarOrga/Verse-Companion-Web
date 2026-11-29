@@ -44,11 +44,19 @@ import { ShareButtonComponent } from '../shared/share-button/share-button.compon
 import { SectionRailComponent, SectionRailGo, SectionRailItem } from '../shared/section-rail/section-rail.component';
 import { translateTick } from '../shared/section-rail/translate-tick';
 
-type SectionId = 'stabilitaet' | 'community' | 'urteil' | 'builds' | 'first' | 'contents' | 'fixed' | 'next';
+const SECTION_IDS = ['stabilitaet', 'community', 'urteil', 'builds', 'first', 'contents', 'fixed', 'next'] as const;
+type SectionId = (typeof SECTION_IDS)[number];
 
 /** DOM id of a section: the stability long form is the deep-link target `#stabilitaet`. */
 function anchorId(id: SectionId): string {
   return id === 'stabilitaet' ? id : 'pd-' + id;
+}
+
+/** The section a URL fragment points at (`stabilitaet`, `pd-fixed`, …), or null. */
+export function sectionOfFragment(fragment: string | null | undefined): SectionId | null {
+  if (!fragment) return null;
+  const id = fragment === 'stabilitaet' ? fragment : fragment.startsWith('pd-') ? fragment.slice(3) : '';
+  return (SECTION_IDS as readonly string[]).includes(id) ? (id as SectionId) : null;
 }
 
 /**
@@ -465,7 +473,7 @@ function scrollBehavior(): ScrollBehavior {
     .hero-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .stab { margin-left: auto; }
     .status {
-      display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 6px; font-family: var(--sc-font-display);
+      display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 8px; font-family: var(--sc-font-display);
       font-size: max(0.7rem, var(--sc-fs-floor)); letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; white-space: nowrap;
     }
     .status[data-status='live'] { color: var(--sc-bg-0); background: var(--sc-success); }
@@ -516,14 +524,14 @@ function scrollBehavior(): ScrollBehavior {
     .sec h4 { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-size: max(0.68rem, var(--sc-fs-floor)); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-1); }
     .ct { font-size: max(0.66rem, var(--sc-fs-floor)); color: var(--sc-fg-2); padding: 1px 8px; border-radius: 999px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); letter-spacing: 0; text-transform: none; }
     .muted { margin: 0 0 8px; color: var(--sc-fg-2); font-size: max(0.76rem, var(--sc-fs-floor)); }
-    mark { background: color-mix(in srgb, var(--sc-accent) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+    mark { background: color-mix(in srgb, var(--sc-accent) 32%, transparent); color: inherit; border-radius: 4px; padding: 0 1px; }
 
     /* The section menu is the shared rail (icons, light bar, names on hover) — inline, because the file is a dialog. */
     .toc { padding: 16px 8px 16px 16px; border-right: 1px solid var(--sc-border); }
     .toc ::ng-deep .rail { position: sticky; top: 96px; }
 
     .prep { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
-    .prep li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--sc-border); border-radius: 6px; background: var(--sc-bg-1); }
+    .prep li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
     .pk-label { font-size: max(0.62rem, var(--sc-fs-floor)); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-fg-2); }
     .pk-value { font-size: max(0.86rem, var(--sc-fs-floor)); font-weight: 600; color: var(--sc-fg-0); }
     .prep li[data-tone='kept'] .pk-value { color: var(--sc-success); }
@@ -561,7 +569,7 @@ function scrollBehavior(): ScrollBehavior {
     .fk { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 4px 24px; margin-top: 8px; }
     .fk-col { min-width: 0; }
     .gallery { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
-    .gallery a { display: block; aspect-ratio: 16 / 10; border: 1px solid var(--sc-border); border-radius: 6px; overflow: hidden; background: var(--sc-bg-3); }
+    .gallery a { display: block; aspect-ratio: 16 / 10; border: 1px solid var(--sc-border); border-radius: 8px; overflow: hidden; background: var(--sc-bg-3); }
     .gallery a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
     .gallery img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
     .gallery a:hover img { transform: scale(1.04); }
@@ -573,12 +581,12 @@ function scrollBehavior(): ScrollBehavior {
     a.img[href]:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
     .fc .go {
       position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; justify-content: center;
-      width: 20px; height: 20px; border-radius: 4px; font-size: 0.72rem;
+      width: 20px; height: 20px; border-radius: 4px; font-size: max(0.72rem, var(--sc-fs-floor));
       background: color-mix(in srgb, var(--sc-bg-0) 78%, transparent); color: var(--sc-accent);
       opacity: 0; transition: opacity 0.2s ease;
     }
     a.img[href]:hover .go, a.img[href]:focus-visible .go { opacity: 1; }
-    .fc .st { position: absolute; left: 8px; top: 8px; padding: 2px 6px; border-radius: 3px; background: color-mix(in srgb, var(--sc-bg-0) 80%, transparent); font-size: max(0.56rem, var(--sc-fs-floor)); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-2); }
+    .fc .st { position: absolute; left: 8px; top: 8px; padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-bg-0) 80%, transparent); font-size: max(0.56rem, var(--sc-fs-floor)); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-2); }
     .fc .st[data-status='released'] { color: var(--sc-success); }
     .fc .st[data-status='committed'] { color: var(--sc-accent); }
     .fc .bd { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px 12px; min-width: 0; }
@@ -713,13 +721,16 @@ export class PatchDossierComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly clockTimer = setInterval(() => this.now.set(Date.now()), 30_000);
   private scrollListener?: () => void;
   private previousOverflow = '';
-  /** `#stabilitaet` (from a chip): bring the long form into view and light it once the section exists. */
+  /**
+   * `#stabilitaet` (from a chip) or `#pd-<section>` (a shared link to one section): bring that
+   * section into view and light it once it exists.
+   */
   private readonly jumpToFragment = effect(() => {
-    const f = this.fragment();
-    if (f !== 'stabilitaet' || !this.sections().includes('stabilitaet')) return;
+    const id = sectionOfFragment(this.fragment());
+    if (!id || !this.sections().includes(id)) return;
     untracked(() => setTimeout(() => {
-      this.host.nativeElement.querySelector<HTMLElement>('#stabilitaet')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
-      this.glow('stabilitaet');
+      this.host.nativeElement.querySelector<HTMLElement>(`#${anchorId(id)}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      this.glow(id);
     }));
   });
   /** The carried-in query focuses `fixed` once, not on every recompute. */
