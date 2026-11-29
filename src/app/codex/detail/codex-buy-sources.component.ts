@@ -35,7 +35,7 @@ export const RSI_PLEDGE_SHIPS_URL = 'https://robertsspaceindustries.com/en/pledg
                 <small>{{ 'codex.detail.buySources.rsiHint' | translate }}</small>
               </div>
               <a scAction tier="secondary" class="bs-act" [href]="rsiHref()" target="_blank" rel="noopener noreferrer nofollow"
-                 (click)="track('rsi')">
+                 (click)="sourceOpened('rsi')">
                 {{ 'codex.detail.viewOnRsi' | translate }} <span aria-hidden="true">↗</span>
               </a>
             </li>
@@ -140,10 +140,10 @@ export class CodexBuySourcesComponent {
   protected toggleGuide(): void {
     const open = !this.guideOpen();
     this.guideOpen.set(open);
-    if (open) this.track('wikelo_guide');
+    if (open) this.sourceOpened('wikelo_guide');
   }
 
-  protected track(source: 'rsi' | 'wikelo_guide'): void {
+  protected sourceOpened(source: 'rsi' | 'wikelo_guide'): void {
     this.analytics.track('codex:buy_source_open', { source });
   }
 }
