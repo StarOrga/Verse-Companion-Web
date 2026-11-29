@@ -3,6 +3,47 @@
 Branch `concept/hq-redesign` (from `claude/website-design-polishing-run-eefbe8`), 2026-11-29. Built behind the existing
 beta shell flag (`sc.beta.shell`); the classic view is unchanged. Evidence for the case: `hq-redesign-case-20261129.md`.
 
+## Iteration 4 (2026-11-29, owner round 2 of the big-changes concept) — what changed
+
+Decisions: `20261129-0440-beta-web-grossaenderungen-decisions-r2.json`. Screenshots: `assets/polish-run-20261129/hq-proto4-<n>-<desktop|phone>.png`
+(0 Storage, 1 Storage with "Saved spots" picked and no spots, 2 Plan with the phone crumb, 3 the spot list with two SAMPLE spots,
+4 the place select opened, 5 the "add to inventory" dialog with a spot picked). The test account has no spots, so 3-5 answer the
+`user_spots` read locally with two rows named "(Beispiel)"; nothing was written to the database.
+
+| Answer | What changed |
+|---|---|
+| **Umsetzung prüfen: ok** | Iteration 3 stays as built. |
+| **Jetzt: pill beside the row, always visible** | Unchanged (built in iteration 3). |
+| **Phone: an "HQ ›" crumb above the title** | `sc-hq-page-frame` marks its header `data-phone-crumb`; a phone-only rule in `styles.scss` shows the header's crumb again (the beta shell hides page crumbs on phones because the bar carries them, and the bar shows no area on a phone). The crumb is the existing real anchor to `/hq`. Desktop unchanged. |
+| **Spots: build the shared place model now** | See below. |
+| **Next: another prototype round** | This section; nothing ships. |
+
+### Shared place model (spot <-> stock place)
+
+A saved spot becomes a stock place **by its location string**: `spot:<user_spots.id>`. Stock is already keyed by a free
+`location` text (`hq_inventory_snapshots`, PK `user_id + location`; items, stacks, reservations and removals carry the same
+string), so no new table is needed and the desktop app keeps writing its catalogue strings.
+
+- **Client** (`src/app/hq/stock/hq-spot-places.ts`, pure, unit-tested): `spotPlaceId`, `spotIdOf`, `spotToPlace`, a registry
+  `HqSpotsService` refreshes whenever its list changes. `placeInfo`, `groupPlaces` and `formatLocationName` resolve a `spot:`
+  id to the spot's name, grouped under its system and body; a renamed spot relabels its stock, nothing is rewritten.
+- **Filter:** every saved spot is a known place of the Lager place select, also while empty.
+- **Assign:** the "add to inventory" dialog has a "Saved spot" select that sets the place to `spot:<id>`.
+- **Migration** `supabase/migrations/20261129120000_hq_spot_places.sql` — additive, **written only, not applied and not
+  validated against a database**: a generated `spot_id` column + partial index on `hq_inventory_snapshots`; a BEFORE
+  INSERT/UPDATE trigger that rejects a `spot:` location that is not one of the caller's live spots; `hq_spot_stock()`
+  (security invoker) returning the caller's stock per spot. Existing owner-only RLS unchanged. The client runs against the
+  current schema without it (the migration adds the write guard and the SQL join, not a new access path).
+
+Tests: `hq-spot-places.spec.ts` (mapping, registry, deleted spot placeholder). The unhandled `NG04002 … 'hq/plan'` came from
+`item-path.component.spec.ts` (its test router matched `/hq` only; the Operation strip links to `/hq/plan?einsatz=`), fixed with
+a catch-all under `hq`; `fusion-search.testing.ts` got the same catch-all. Run after the fix: 157 files / 1746 tests green
+(hq, routes, item-path, codex search, shell, codex set, analytics, codex-browse), then item-path + hq stock again without the error.
+
+Not done: moving EXISTING stock to a spot (only new entries can be assigned); no test for the crumb rule or the dialog's
+spot select; the migration is unvalidated; the shell-wide phone lane and the entry motion between pages stay open.
+Design: `ds-ok` phone-only crumb rule (`styles.scss`); the spot select reuses the capture row styling.
+
 ## Iteration 3 (2026-11-29, owner round 1 of the big-changes concept) — what changed
 
 Decisions: `20261129-0440-beta-web-grossaenderungen-decisions.json` (submission `sub-mx1mw54v-clcakdar`), checklist lines 1-4 and 6.

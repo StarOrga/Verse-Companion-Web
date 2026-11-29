@@ -305,6 +305,10 @@ html[data-sc-layout] body { font-size: 0.9375rem; }
    the page header's own crumbs would repeat it right below. */
 @media (max-width: 720px) {
   html[data-sc-bar] sc-page-header nav.crumbs { display: none; }
+  /* ds-ok: HQ iteration 4 - the bar shows no area name on a phone, so an HQ page keeps a one-line "HQ ›" crumb above its h1
+     (the page header opts in with data-phone-crumb; desktop keeps the bar's crumb). */
+  html[data-sc-bar] sc-page-header[data-phone-crumb] nav.crumbs { display: block; margin-top: 12px; }
+  sc-page-header[data-phone-crumb] nav.crumbs a.crumb::after { content: '›'; margin-inline-start: 8px; opacity: 0.6; }
 }
 /* The subheader's light trace runs its conic edge around once (needs a typed angle). */
 @property --sc-sub-trace-ang {

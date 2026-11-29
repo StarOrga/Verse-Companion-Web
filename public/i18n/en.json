@@ -7909,6 +7909,8 @@
         "title": "Add something to your inventory",
         "item": "Item or raw material",
         "itemHint": "e.g. Quantanium",
+        "spot": "Saved spot",
+        "spotNone": "No spot",
         "locationHint": "e.g. Area 18",
         "qty": "Quantity",
         "unit": "Unit",

@@ -43,6 +43,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
   template: `
     <sc-page-header
       class="ph"
+      data-phone-crumb
       [crumbs]="crumbs"
       [title]="titleKey() | translate"
       [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"

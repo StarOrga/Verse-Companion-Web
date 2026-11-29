@@ -1,4 +1,5 @@
 import { formatLocationName } from '../now/hq-live.util';
+import { spotPlaceOf } from './hq-spot-places';
 
 /**
  * The place catalogue of the Bestand place filter (I10, `q-places=grouped`): every landing zone and station a
@@ -43,6 +44,8 @@ const fold = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** System and body of a stored location string, from the catalogue or the class-name prefix. */
 export function placeInfo(location: string): PlaceInfo {
+  const spot = spotPlaceOf(location);
+  if (spot) return spot;
   const name = formatLocationName(location);
   const f = fold(name);
   const hit = CATALOGUE.find(([, , p]) => fold(p) === f) ?? CATALOGUE.find(([, , p]) => f.includes(fold(p)));
@@ -73,10 +76,12 @@ export interface PlaceGroup {
  */
 export function groupPlaces(known: readonly string[], amounts: ReadonlyMap<string, number>, search = ''): PlaceGroup[] {
   const byFold = new Map<string, PlaceInfo>();
+  // A spot keys by its own id: it may share a name with a catalogue place and must not replace it.
+  const keyOf = (i: PlaceInfo): string => (spotPlaceOf(i.id) ? i.id : fold(i.name));
   for (const [system, body, place] of CATALOGUE) byFold.set(fold(place), { id: place, name: place, system, body });
   for (const loc of known) {
     const info = placeInfo(loc);
-    byFold.set(fold(info.name), info);
+    byFold.set(keyOf(info), info);
   }
   const needle = fold(search);
   const systems = new Map<string | null, Map<string | null, (PlaceInfo & { amount: number })[]>>();

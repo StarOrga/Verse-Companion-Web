@@ -7909,6 +7909,8 @@
         "title": "Etwas ins Inventar legen",
         "item": "Gegenstand oder Rohstoff",
         "itemHint": "z. B. Quantanium",
+        "spot": "Gespeicherter Spot",
+        "spotNone": "Kein Spot",
         "locationHint": "z. B. Area 18",
         "qty": "Menge",
         "unit": "Einheit",
