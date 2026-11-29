@@ -473,4 +473,128 @@ describe('AdminComponent', () => {
       expect(called('list_allowed_emails').length).toBe(2);
     });
   });
+  describe('copyShareLink', () => {
+    const stubClipboard = (writeText: () => Promise<void>) =>
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    afterEach(() => vi.useRealTimers());
+
+    it('confirms, then clears the message after 3 s', async () => {
+      stubClipboard(() => Promise.resolve());
+      const f = await mount();
+      vi.useFakeTimers();
+      await f.componentInstance.copyShareLink();
+      expect(f.componentInstance.shareMsg()?.kind).toBe('success');
+      vi.advanceTimersByTime(3000);
+      expect(f.componentInstance.shareMsg()).toBeNull();
+    });
+
+    it('arms no timer when the page was destroyed while the clipboard was pending', async () => {
+      let release!: () => void;
+      stubClipboard(() => new Promise<void>((res) => (release = res)));
+      const f = await mount();
+      vi.useFakeTimers();
+      const pending = f.componentInstance.copyShareLink();
+      f.destroy();
+      release();
+      await pending;
+      expect(vi.getTimerCount()).toBe(0);
+      expect(f.componentInstance.shareMsg()).toBeNull();
+    });
+  });
+
+  describe('people helpers', () => {
+    const pick = (f: ComponentFixture<AdminComponent>, email: string) => f.componentInstance.users().find((u) => u.email === email)!;
+
+    it('nextRole steps viewer to collaborator to admin and stops at admin', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'v@example.com', 'viewer'), user('u3', 'c@example.com', 'collaborator')];
+      const f = await mount();
+      expect(f.componentInstance.nextRole(pick(f, 'v@example.com'))).toBe('collaborator');
+      expect(f.componentInstance.nextRole(pick(f, 'c@example.com'))).toBe('admin');
+      expect(f.componentInstance.nextRole(pick(f, 'me@example.com'))).toBeNull();
+    });
+
+    it('isUserSuspended is true only for a confirmed suspension', async () => {
+      world.users = [
+        user(ME, 'me@example.com', 'admin'),
+        user('u2', 'on@example.com', 'viewer', { suspended: true }),
+        user('u3', 'off@example.com', 'viewer', { suspended: false }),
+      ];
+      const f = await mount();
+      expect(f.componentInstance.isUserSuspended(pick(f, 'on@example.com'))).toBe(true);
+      expect(f.componentInstance.isUserSuspended(pick(f, 'off@example.com'))).toBe(false);
+      expect(f.componentInstance.isUserSuspended(pick(f, 'me@example.com'))).toBe(false);
+    });
+
+    it('toggleSort flips the direction on the same key and resets it on a new one', async () => {
+      const f = await mount();
+      const c = f.componentInstance;
+      expect(c.ariaSort('joined')).toBe('descending');
+      c.toggleSort('joined');
+      expect(c.ariaSort('joined')).toBe('ascending');
+      c.toggleSort('email');
+      expect(c.ariaSort('email')).toBe('ascending');
+      expect(c.ariaSort('joined')).toBe('none');
+      c.toggleSort('lastSeen');
+      expect(c.ariaSort('lastSeen')).toBe('descending');
+    });
+
+    it('roleLocked is false for a free change and true for the last admin', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'v@example.com', 'viewer')];
+      const f = await mount();
+      expect(f.componentInstance.roleLocked(pick(f, 'v@example.com'), 'collaborator')).toBe(false);
+      expect(f.componentInstance.roleLocked(pick(f, 'me@example.com'), 'viewer')).toBe(true);
+      expect(f.componentInstance.roleLocked(pick(f, 'me@example.com'), 'admin')).toBe(false);
+    });
+
+    it('changeRole on yourself asks with the danger tone and the self message', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
+      const f = await mount();
+      await f.componentInstance.changeRole(pick(f, 'me@example.com'), 'collaborator');
+      expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(expect.objectContaining({ messageKey: 'admin.role.confirmSelf', tone: 'danger' }));
+      expect(called('set_user_role').length).toBe(1);
+    });
+
+    it('changeRole neither asks nor writes for a locked change', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin')];
+      const f = await mount();
+      await f.componentInstance.changeRole(pick(f, 'me@example.com'), 'viewer');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(called('set_user_role').length).toBe(0);
+    });
+
+    it('changeRole does nothing while another action is busy', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'v@example.com', 'viewer')];
+      const f = await mount();
+      f.componentInstance.busy.set(true);
+      await f.componentInstance.changeRole(pick(f, 'v@example.com'), 'collaborator');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(called('set_user_role').length).toBe(0);
+    });
+
+    it('approveAccount invites as viewer without a mail, then reloads', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'new@example.com', 'viewer', { is_approved: false })];
+      world.override['invite-user'] = () => ({ data: { status: 'approved_existing' } });
+      const f = await mount();
+      await f.componentInstance.approveAccount(pick(f, 'new@example.com'));
+      expect(called('invite-user')[0].args).toEqual({ body: { email: 'new@example.com', role: 'viewer', sendInvite: false } });
+      expect(called('list_users_for_admin').length).toBe(2);
+      expect(f.componentInstance.busy()).toBe(false);
+    });
+
+    it('approveAccount does nothing when the confirm is declined', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'new@example.com', 'viewer', { is_approved: false })];
+      const f = await mount();
+      confirm.mockResolvedValue(false);
+      await f.componentInstance.approveAccount(pick(f, 'new@example.com'));
+      expect(called('invite-user').length).toBe(0);
+    });
+
+    it('approveAccount keeps the list and frees the button when the invite is not approved_existing', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'new@example.com', 'viewer', { is_approved: false })];
+      const f = await mount();
+      await f.componentInstance.approveAccount(pick(f, 'new@example.com'));
+      expect(called('list_users_for_admin').length).toBe(1);
+      expect(f.componentInstance.busy()).toBe(false);
+    });
+  });
 });

@@ -90,14 +90,18 @@ export class ConsentBannerComponent {
     // The bar is fixed over the page: publish the room it takes so the page ends above it (styles.scss, body)
     // instead of the bar covering the last actions and the footer.
     let ro: ResizeObserver | null = null;
+    let observed: HTMLElement | null = null;
     afterRenderEffect(() => {
       const bar = this.consent.decided() ? null : host.querySelector<HTMLElement>('.consent');
+      if (bar && bar === observed) return;
       ro?.disconnect();
       ro = null;
+      observed = null;
       if (!bar || typeof ResizeObserver === 'undefined') {
         setRootVar('--sc-consent-h', '0px');
         return;
       }
+      observed = bar;
       ro = new ResizeObserver(() => setRootVar('--sc-consent-h', `${bar.offsetHeight + 32}px`));
       ro.observe(bar);
     });

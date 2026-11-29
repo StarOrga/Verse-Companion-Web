@@ -36,7 +36,7 @@ export function fragmentDrift(el: Element, win: Window): number {
   return el.getBoundingClientRect().top - pad;
 }
 
-const USER_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+export const USER_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
 /**
  * Starts the wait-and-scroll. Returns a cancel function (call it when another
@@ -101,5 +101,5 @@ export function scrollToFragmentWhenReady(
     mo.observe(doc.body, { childList: true, subtree: true });
     timers.push(setTimeout(() => finish(false), FRAGMENT_WAIT_MS));
   }
-  return () => finish(true);
+  return () => finish(false);
 }

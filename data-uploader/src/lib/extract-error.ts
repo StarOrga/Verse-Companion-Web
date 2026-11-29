@@ -7,7 +7,7 @@
  * no extraction logic lives here.
  */
 
-export type ExtractErrorCode = 'locked' | 'missing' | 'disk_full' | 'memory' | 'unknown';
+type ExtractErrorCode = 'locked' | 'missing' | 'disk_full' | 'memory' | 'unknown';
 
 const LOCKED = /WinError 32|WinError 33|being used by another process|\bEBUSY\b|\bEACCES\b|\bEPERM\b|PermissionError|Access is denied|sharing violation/i;
 const MISSING = /FileNotFoundError|\bENOENT\b|WinError 2\b|WinError 3\b|No such file or directory|cannot find the (file|path) specified/i;

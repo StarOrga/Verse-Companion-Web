@@ -299,7 +299,7 @@ const UPCOMING = 4;
       .sw { position: relative; }
       .menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 240px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
       .menu li { display: block; padding: 0; border: 0; }
-      .menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg); font: inherit; text-align: start; cursor: pointer; }
+      .menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer; }
       .menu button:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .menu button[aria-checked='true'] { color: var(--sc-accent); }
       .menu button:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }

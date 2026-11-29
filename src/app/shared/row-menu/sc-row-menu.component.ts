@@ -79,7 +79,7 @@ const PANEL_POSITIONS: ConnectedPosition[] = [
     .rm-panel {
       margin: 0; padding: 4px; list-style: none; min-width: 200px; max-width: min(320px, calc(100vw - 24px));
       background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: 8px;
-      box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+      box-shadow: var(--sc-float-shadow);
     }
     .rm-item {
       display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;

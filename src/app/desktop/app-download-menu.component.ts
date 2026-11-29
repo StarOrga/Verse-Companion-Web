@@ -233,7 +233,7 @@ let nextId = 0;
       letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
     }
     .dlm-arrow { color: var(--dlm-accent); font-size: 0.8125rem; }
-    .dlm-chev { font-size: 0.8125rem; color: var(--sc-fg-2); transition: transform 0.16s ease; }
+    .dlm-chev { font-size: 0.8125rem; color: var(--sc-fg-2); transition: transform var(--sc-t-fast) var(--sc-e-out); }
     .dlm-chev.on { transform: rotate(180deg); }
     .dlm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sc-fg-2); flex: none; }
     .dlm-dot.connected {

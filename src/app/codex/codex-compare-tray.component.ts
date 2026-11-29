@@ -212,15 +212,15 @@ interface PinnedRef {
     .cmp td.best { color: var(--sc-success); font-weight: 500; background: color-mix(in srgb, var(--sc-success) 13%, transparent); }
     /* A worse comparison value is no error: warning tone, never danger. */
     .cmp td.worst { color: var(--sc-warning); background: color-mix(in srgb, var(--sc-warning) 10%, transparent); }
-    .lower { margin-inline-start: 6px; color: var(--sc-accent); cursor: help; }
+    .lower { margin-inline-start: 8px; color: var(--sc-accent); cursor: help; }
     .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .lg { display: inline-flex; align-items: center; gap: 6px; }
+    .lg { display: inline-flex; align-items: center; gap: 8px; }
     .lg i { inline-size: 12px; block-size: 12px; border-radius: 2px; border: 1px solid currentColor; }
     .lg.best { color: var(--sc-success); }
     .lg.best i { background: color-mix(in srgb, var(--sc-success) 30%, transparent); }
     .lg.worst { color: var(--sc-warning); }
     .lg.worst i { background: color-mix(in srgb, var(--sc-warning) 25%, transparent); }
-    .limit { margin: 0; padding: 0 14px 10px; font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .limit { margin: 0; padding: 0 16px 12px; font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .cmp tr.grp td { padding-top: 12px; font-size: max(0.66rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.08em;
       color: var(--sc-accent); border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 30%, transparent); }
     .cell-val { display: block; }

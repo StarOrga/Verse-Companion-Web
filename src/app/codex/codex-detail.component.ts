@@ -1657,7 +1657,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .cls { align-self: flex-start; }
     /* ds-ok: the class name is datamining reference data (the real record key, _SCItem tails included) — it
        steps back until pointed at or focused, so it never competes with the name. */
-    .it-name .cls { opacity: 0.55; transition: opacity 0.16s; }
+    .it-name .cls { opacity: 0.55; transition: opacity var(--sc-t-fast) var(--sc-e-out); }
     .it-name .cls:hover, .it-name .cls:focus-within { opacity: 1; }
 
     /* Missile: half the masthead like a ship, so the model takes the full card
