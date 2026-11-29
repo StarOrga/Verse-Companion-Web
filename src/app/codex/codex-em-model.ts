@@ -19,6 +19,8 @@
 //   reactor  = Σ reactor em.nominal × min(load, capacity) / capacity
 //              (load = Σ assigned consumer segments — EM follows consumed power)
 //   IR       = Σ ir.nominal × s / S      (only coolers carry IR in the data)
+//              — or, when the coolers state their coolant output, the
+//              COOLING model below (#1316)
 //   ship     = (Σ item EM + reactor EM) × hull armor EM factor (IR alike)
 // Scenarios
 // Thrusters are left out (their EM follows throttle, not power allocation).
@@ -33,6 +35,25 @@
 //             channel-less columns off (`emModelAssigned`)
 // `decayRate` (0.15 everywhere) is a transient after a change, not part of
 // the steady-state value, and is ignored.
+//
+// Cooling (#1316) — MODEL, the one StarCitizenWiki publishes (its vehicle API
+// `cooling.used_segments_*_grouped`, checked on Gladius, Avenger Titan and
+// Nomad, LIVE 4.10.3):
+//   coolant used  = Σ coolant users' assigned segments × band modifier
+//                   (shields, radar, life support, quantum drive, tractor:
+//                   `coolantUser`) + the reactor's load (every segment it
+//                   delivers, weapons, coolers and flight controller included).
+//                   A non-zero stated `coolant.consume` replaces the segment
+//                   count of its own item (VNCL Mauler set); a loadout whose
+//                   consumers state their draws skips the derived reactor term.
+//   coolant made  = Σ online coolers' `coolant.generate` × the band modifier of
+//                   the state their assigned segments reach (`powerRanges`:
+//                   Bracer 1 → 0.70, 2 → 0.85, 3 → 1.0), the same band rule the
+//                   shield regen follows (codex-power-effects P3); without
+//                   ranges in the data it follows its segments linearly. A
+//                   cooler below its minimum is off and makes nothing.
+//   cooler IR     = Σ online coolers' ir.nominal × used / made — the IR rises
+//                   with the load and passes the nominal above 100 %.
 
 /** `thruster` is carried but never counted: a thruster draws no segment in the
  * data and emits with throttle, which no allocation describes (the wiki leaves
@@ -53,6 +74,30 @@ export interface EmModelItem {
   em: number;
   /** ir.nominal × count — the value at FULL allocation. */
   ir: number;
+  /** identical units folded into this item (bands and minimums are per unit); default 1. */
+  count?: number;
+  /** coolant.generate × count at full allocation (coolers); 0/absent = none stated. */
+  coolantGenerate?: number;
+  /** a stated non-zero coolant.consume × count; replaces the segment count as this item's coolant use. */
+  coolantConsume?: number;
+  /** this item's segments draw coolant (shields, radar, life support, quantum, tractor). */
+  coolantUser?: boolean;
+  /** `powerRanges` per unit, sorted by start (empty / absent = modifier 1). */
+  bands?: readonly PowerBand[];
+}
+
+/** One `powerRanges` entry: from `start` segments on, the item runs at `modifier`. */
+export interface PowerBand {
+  start: number;
+  modifier: number;
+}
+
+/** The modifier at `assigned` segments: highest band start ≤ assigned (P3). */
+export function bandModifier(bands: readonly PowerBand[] | undefined, assigned: number): number {
+  if (!bands || bands.length === 0) return 1;
+  let m: number | null = null;
+  for (const b of bands) if (b.start <= assigned + 1e-9) m = b.modifier;
+  return m ?? bands[0].modifier;
 }
 
 export interface EmModelResult {
@@ -62,6 +107,10 @@ export interface EmModelResult {
   load: number;
   /** generated segments available. */
   capacity: number;
+  /** coolant drawn (cooling model, #1316); null when no cooler states its output. */
+  coolantUsed: number | null;
+  /** coolant the online coolers make; null when no cooler states its output. */
+  coolantMade: number | null;
 }
 
 /** ⌈S × minFraction⌉ with the extractor's float noise (0.4000000059…) removed. */
@@ -109,16 +158,43 @@ export function emModelAssigned(
   armor: { em: number; ir: number } | null = null,
 ): EmModelResult {
   const items = entries.map((e) => e.item);
+  const cooling = items.some((i) => i.role === 'cooler' && (i.coolantGenerate ?? 0) > 0);
   let em = 0;
   let ir = 0;
   let load = 0;
+  let used = 0;
+  let made = 0;
+  let coolerIr = 0;
   for (const { item, assigned } of entries) {
     if (item.role === 'powerPlant' || item.role === 'thruster') continue;
     const s = assigned;
     if (s === null) continue; // switched off in this scenario
     load += s;
     em += scaledSignature(item.em, item.segments, s, item.minFraction);
+    const count = Math.max(1, item.count ?? 1);
+    const perUnit = s / count;
+    if ((item.coolantConsume ?? 0) > 0 && item.role === 'cooler') {
+      used += item.segments > 0 ? (item.coolantConsume! * Math.min(s, item.segments)) / item.segments : item.coolantConsume!;
+    }
+    if (item.role === 'cooler' && cooling) {
+      const unitSegments = item.segments / count;
+      const online = unitSegments <= 0 || (perUnit > 0 && perUnit + 1e-9 >= minimumSegments(unitSegments, item.minFraction));
+      if (online) {
+        // No `powerRanges` in the data → the output follows the segments linearly.
+        const factor = item.bands && item.bands.length > 0
+          ? bandModifier(item.bands, perUnit)
+          : unitSegments > 0 ? Math.min(1, perUnit / unitSegments) : 1;
+        made += (item.coolantGenerate ?? 0) * factor;
+        coolerIr += item.ir;
+      }
+      continue;
+    }
     ir += scaledSignature(item.ir, item.segments, s, item.minFraction);
+    if ((item.coolantConsume ?? 0) > 0) {
+      used += item.segments > 0 ? (item.coolantConsume! * Math.min(s, item.segments)) / item.segments : item.coolantConsume!;
+    } else if (item.coolantUser) {
+      used += Math.min(s, item.segments) * bandModifier(item.bands, perUnit);
+    }
   }
   const plants = items.filter((i) => i.role === 'powerPlant');
   const capacity = plants.reduce((sum, p) => sum + p.generateSegments, 0);
@@ -128,9 +204,24 @@ export function emModelAssigned(
       em += p.em * share;
       ir += p.ir * share;
     }
+    // The reactor cools every segment it delivers — unless it states its own
+    // coolant draw (VNCL Mauler set), which then counts at its load share. A
+    // loadout whose consumers state their draws is read as stated: the
+    // derived reactor term would count the same heat twice.
+    const stated = plants.reduce((sum, p) => sum + (p.coolantConsume ?? 0), 0);
+    const consumersState = items.some((i) => i.role !== 'powerPlant' && (i.coolantConsume ?? 0) > 0);
+    used += stated > 0 ? stated * share : consumersState ? 0 : load;
   }
+  if (cooling && made > 0) ir += coolerIr * (used / made);
   const r = (v: number) => Math.round(v);
-  return { em: r(em * (armor?.em ?? 1)), ir: r(ir * (armor?.ir ?? 1)), load, capacity };
+  return {
+    em: r(em * (armor?.em ?? 1)),
+    ir: r(ir * (armor?.ir ?? 1)),
+    load,
+    capacity,
+    coolantUsed: cooling ? used : null,
+    coolantMade: cooling ? made : null,
+  };
 }
 
 /** KPI keys whose values come from this model (labelled "model" in the UI). */

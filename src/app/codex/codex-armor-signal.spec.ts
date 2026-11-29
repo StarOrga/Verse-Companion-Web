@@ -63,7 +63,8 @@ describe('computePowerSheet — armor signal factor', () => {
   it('a stealth armor scales IR, EM and cross-section per channel', () => {
     const occ = [...bare, armor('ARMR_ANVL_Centurion', { signalInfrared: 0.4, signalElectromagnetic: 0.3, signalCrossSection: 0.5 })];
     const sheet = computePowerSheet({ occupants: occ, shipStats: NOMAD_SHIP_STATS });
-    expect(sheet.facts.find((f) => f.key === 'ir')!.value).toBeCloseTo(irBare * 0.4, 0);
+    // Both IR values are rounded, and IR now follows a fractional cooling load (#1316): within one unit.
+    expect(Math.abs(sheet.facts.find((f) => f.key === 'ir')!.value! - irBare * 0.4)).toBeLessThanOrEqual(1);
     // Within half a unit, ends included: Jasmine's toBeCloseTo(x, 0) took 0.5, Vitest's stops below it.
     expect(Math.abs(sheet.facts.find((f) => f.key === 'em')!.value! - emBare * 0.3)).toBeLessThanOrEqual(0.5);
     expect(sheet.facts.find((f) => f.key === 'crossSection')!.value).toBeCloseTo(csBare * 0.5, 0);
