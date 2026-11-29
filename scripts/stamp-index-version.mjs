@@ -78,12 +78,20 @@ if (!m) {
   process.exit(1);
 }
 
-if (m[2] === `v${version}`) {
+// Optional second marker: the short commit of the deploy (Vercel's VERCEL_GIT_COMMIT_SHA, or the local
+// `git rev-parse` fallback is deliberately NOT used - a local build stays "dev"). The feedback context
+// reads it as `<version>+<commit>`; a missing tag or env var just leaves the value as it is.
+const commitMarker = /(<meta name="app-commit" content=")([^"]*)(")/;
+const commit = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').trim().slice(0, 7);
+const wantCommit = commitMarker.test(source) && /^[0-9a-f]{7}$/i.test(commit);
+
+if (m[2] === `v${version}` && (!wantCommit || source.match(commitMarker)?.[2] === commit)) {
   console.log(`✓ index.html already stamped with v${version} (ngsw hash consistent).`);
   process.exit(0);
 }
 
-const stamped = source.replace(marker, `$1v${version}$3`);
+let stamped = source.replace(marker, `$1v${version}$3`);
+if (wantCommit) stamped = stamped.replace(commitMarker, `$1${commit}$3`);
 writeFileSync(indexPath, stamped);
 
 // Patch the hash in the raw text instead of re-serializing, so ngsw.json keeps

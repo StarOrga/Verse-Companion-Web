@@ -1,6 +1,7 @@
 import {
   draftScopes,
   feedbackIdFromScope,
+  isPinScope,
   isEmptyDraft,
   memoScope,
   normalizeDraftImages,
@@ -109,5 +110,25 @@ describe('isEmptyDraft', () => {
 
   it('is not empty with real text', () => {
     expect(isEmptyDraft('hi', [])).toBe(false);
+  });
+});
+
+describe('pin drafts (Feedback am Ort)', () => {
+  it('a pin scope never reads its pin id as a topic id', () => {
+    const id = '0b9e4c2a-1d3f-4a6b-8c7d-9e0f1a2b3c4d';
+    expect(draftScopes.userPin(id)).toBe(`user:pin:${id}`);
+    expect(isPinScope(draftScopes.userPin(id))).toBe(true);
+    expect(feedbackIdFromScope(draftScopes.userPin(id))).toBeNull();
+    expect(feedbackIdFromScope(draftScopes.userReply(id))).toBe(id);
+  });
+
+  it('parseDraftRow carries route and spot of a pin, and omits them on a composer draft', () => {
+    const spot = { selector: 'main', label: 'Main', rect: { x: 1, y: 2, w: 3, h: 4 }, viewport: { w: 5, h: 6 } };
+    const pin = parseDraftRow({ scope: 'user:pin:x', feedback_id: null, body: 'hi', images: [], updated_at: 't', route: '/codex', spot });
+    expect(pin.route).toBe('/codex');
+    expect(pin.spot).toEqual(spot);
+    const plain = parseDraftRow({ scope: 'user:new', feedback_id: null, body: 'hi', images: [], updated_at: 't' });
+    expect('route' in plain).toBe(false);
+    expect('spot' in plain).toBe(false);
   });
 });
