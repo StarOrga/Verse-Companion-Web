@@ -150,47 +150,38 @@ describe('Codex landing pane', () => {
     });
   });
 
-  it('lists the new items of every category, the active one first (#318)', () => {
+  it("lists only the active tab's category: a ship never stands under the tools tab (#446)", () => {
     mount(
       [
-        { category: 'ship', entries: entries(2, 'S', 'Ship') },
+        { category: 'ship', entries: entries(2, 'S', 'Anvil Liberator').map((e) => ({ ...e, isNew: true })) },
         { category: 'fpsWeapon', entries: entries(1, 'W', 'Gun') },
-        { category: 'armor', entries: [] },
-        { category: 'tool', entries: entries(1, 'T', 'Tool') },
+        { category: 'tool', entries: entries(2, 'T', 'Tool') },
       ],
-      'armor',
-      item('armor', 'I_armor'),
+      'tool',
+      null,
       600,
     );
     settle();
-    expect(rowsShown()).toEqual(['Tool 0', 'Ship 0', 'Ship 1', 'Gun 0']);
-    const glyphs = Array.from(host.querySelectorAll('.new li .cat path')).map((g) => g.getAttribute('d'));
-    expect(new Set(glyphs).size, 'each row tagged with its category glyph').toBe(3);
-    expect(host.querySelector('a.more'), 'armour has nothing new of its own').toBeNull();
+    expect(rowsShown()).toEqual(['Tool 0', 'Tool 1']);
+    expect(host.querySelector('.new li.grp'), 'one category, no header').toBeNull();
     expect(host.querySelector('.ph')!.textContent).toContain('neu in');
   });
 
-  it('groups the entries by category under its name, the active one first, each new before updated (#328, #360)', () => {
-    const ships = entries(3, 'S', 'Ship').map((e, i) => ({ ...e, ...(i === 2 ? { isNew: true } : { updated: true }) }));
-    const guns = entries(2, 'W', 'Gun').map((e, i) => ({ ...e, ...(i === 0 ? { isNew: true } : { updated: true }) }));
-    const tools = entries(1, 'T', 'Tool').map((e) => ({ ...e, isNew: true }));
+  it("the active category's entries stand new before updated (#328)", () => {
+    const guns = entries(3, 'W', 'Gun').map((e, i) => ({ ...e, ...(i === 2 ? { isNew: true } : { updated: true }) }));
     mount(
       [
-        { category: 'ship', entries: ships },
+        { category: 'ship', entries: entries(2, 'S', 'Ship').map((e) => ({ ...e, isNew: true })) },
         { category: 'fpsWeapon', entries: guns },
-        { category: 'tool', entries: tools },
       ],
       'fpsWeapon',
       null,
       600,
     );
     settle();
-    expect(rowsShown()).toEqual(['Gun 0', 'Gun 1', 'Tool 0', 'Ship 2', 'Ship 0', 'Ship 1']);
-    const heads = Array.from(host.querySelectorAll<HTMLElement>('.new li.grp-cat .grp-nm')).map((n) => n.textContent!.trim());
-    expect(heads, 'the active block needs no header, its tab names it').toEqual(['Werkzeuge', 'Raumschiffe']);
+    expect(rowsShown()).toEqual(['Gun 2', 'Gun 0', 'Gun 1']);
     const rows = Array.from(host.querySelectorAll<HTMLElement>('.new li:not(.cut):not(.grp)'));
-    const fresh = rows.map((li) => !!li.querySelector('.upd.fresh'));
-    expect(fresh).toEqual([true, false, true, true, false, false]);
+    expect(rows.map((li) => !!li.querySelector('.upd.fresh'))).toEqual([true, false, false]);
     expect(rows[0].querySelector('.upd.fresh')!.textContent!.trim()).toBe('neu');
   });
 
@@ -225,21 +216,7 @@ describe('Codex landing pane', () => {
     expect(rowsShown()).toEqual(['Old 4.9 0', 'Old 4.9 1', 'Old 4.8 0']);
   });
 
-  it("a category with only discovery picks shows the others' news, not its picks", () => {
-    mount(
-      [
-        { category: 'ship', entries: entries(2, 'S', 'Ship') },
-        { category: 'armor', entries: entries(8, 'A', 'Armor'), discover: true },
-      ],
-      'armor',
-      null,
-    );
-    settle();
-    expect(rowsShown()).toEqual(['Ship 0', 'Ship 1']);
-    expect(host.querySelector('a.more')).toBeNull();
-  });
-
-  it('a tab with nothing new never seems to hold the ships: they stand under their own header (#360)', () => {
+  it("a category with nothing new offers its own picks to discover, never the others' news (#446)", () => {
     mount(
       [
         { category: 'ship', entries: entries(2, 'S', 'Ship').map((e) => ({ ...e, isNew: true })) },
@@ -249,16 +226,24 @@ describe('Codex landing pane', () => {
       null,
     );
     settle();
-    const first = host.querySelector<HTMLElement>('.new li')!;
-    expect(first.classList).toContain('grp-cat');
-    expect(first.textContent).toContain('Raumschiffe');
-    expect(rowsShown()).toEqual(['Ship 0', 'Ship 1']);
-    expect(host.querySelector('.ph')!.textContent, 'a category header is no earlier patch').not.toContain('zuletzt');
+    expect(rowsShown()).toEqual(['Tool 0', 'Tool 1', 'Tool 2']);
+    expect(host.querySelector('.new li.grp')).toBeNull();
+    expect(host.querySelector('.ph')!.textContent).not.toContain('neu');
   });
 
-  it("the active category's own list needs no header", () => {
-    mount([{ category: 'ship', entries: entries(2, 'S', 'Ship') }], 'ship', null);
+  it("earlier patches of another category never fill the active one's list (#446)", () => {
+    const older = entries(2, 'P', 'Old ship').map((e) => ({ ...e, patch: '4.9', isNew: true }));
+    mount(
+      [
+        { category: 'ship', entries: [], earlier: older },
+        { category: 'tool', entries: entries(1, 'T', 'Tool').map((e) => ({ ...e, isNew: true })) },
+      ],
+      'tool',
+      null,
+      'auto',
+    );
     settle();
+    expect(rowsShown()).toEqual(['Tool 0']);
     expect(host.querySelector('.new li.grp')).toBeNull();
   });
 
