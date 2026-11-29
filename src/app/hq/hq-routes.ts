@@ -7,8 +7,8 @@
  * `config`, `shared`, `loadout`, `kind`):
  *   `v`    — on /codex/ship/:className (shell beta off) and on /hq/hangar/:id: the personal variant (hangar config id) to show.
  *   `mine` — on /codex/:kind/:className (shell beta off): open the entity in "my copy" mode (flag, empty value).
- *   `einsatz` — on /hq#planen: open Planen on the route of this saved Einsatz.
- *   `list` — on /hq#planen: open the wish / Nachschub popup on that tab (`wish` | `nachschub`).
+ *   `einsatz` — on /hq/planen: open Planen on the route of this saved Einsatz.
+ *   `list` — on /hq/planen: open the wish / Nachschub popup on that tab (`wish` | `nachschub`).
  */
 
 export const HQ_ROOT = '/hq';
@@ -18,11 +18,31 @@ export const hqOps = '/hq/ops';
 export const hqSpots = '/hq/spots';
 
 /**
- * The five HQ pages of the beta landing (`/hq`): one route, five scroll stages.
- * Start is `/hq`, the others are fragments (`/hq#planen`). Order = scroll order.
+ * The HQ pages of the beta shell (concept hq-redesign-prototype, 2026-11-29): Start is the one
+ * cinematic page at `/hq`, every other page is a real route (`/hq/planen`) with one page header and
+ * one tab strip. Order = tab order: what I have, what I need, what I do now, what I did.
  */
-export const HQ_PAGES = ['start', 'inventar', 'jetzt', 'planen', 'statistik'] as const;
+export const HQ_PAGES = ['start', 'inventar', 'planen', 'jetzt', 'statistik'] as const;
 export type HqPageId = (typeof HQ_PAGES)[number];
+
+/** The route segment of each page after Start (`inventar` is the Lager page, `/hq/lager`). */
+export const HQ_PAGE_SEGMENT: Readonly<Record<Exclude<HqPageId, 'start'>, string>> = {
+  inventar: 'lager',
+  planen: 'planen',
+  jetzt: 'jetzt',
+  statistik: 'statistik',
+};
+
+/** The page a route segment names (`lager` -> `inventar`); null for none / unknown. */
+export function hqPageOfSegment(seg: string | null | undefined): HqPageId | null {
+  const hit = (Object.entries(HQ_PAGE_SEGMENT) as [HqPageId, string][]).find(([, s]) => s === seg);
+  return hit ? hit[0] : null;
+}
+
+/** The path of an HQ page: `/hq` for Start, `/hq/<segment>` for the others. */
+function hqPagePath(page: HqPageId): string {
+  return page === 'start' ? HQ_ROOT : `${HQ_ROOT}/${HQ_PAGE_SEGMENT[page]}`;
+}
 
 /** A router link to one HQ page: `[routerLink]="l.commands" [fragment]="l.fragment"`. */
 export interface HqPageLink {
@@ -44,25 +64,25 @@ export const CART_PARAM = 'cart';
 /** `<a [routerLink]="[]" [queryParams]="cartLinkParams" queryParamsHandling="merge" preserveFragment>` - opens the cart on the current page. */
 export const cartLinkParams: Readonly<Record<string, string>> = { [CART_PARAM]: '1' };
 
-/** The cart on the HQ's Planen page (`/hq?cart=1#planen`) - for links that are not on the page the cart should open on. */
+/** The cart on the HQ's Planen page (`/hq/planen?cart=1`) - for links that are not on the page the cart should open on. */
 export function hqCartLink(): HqPageLink {
-  return { commands: [HQ_ROOT], fragment: 'planen', queryParams: { ...cartLinkParams } };
+  return { commands: [hqPagePath('planen')], fragment: undefined, queryParams: { ...cartLinkParams } };
 }
 
 /** The link for the wish / Nachschub tabs of the old popup: the wishlist is the cart now, Nachschub lives on Planen. */
 export function hqListLink(tab: HqListTab): HqPageLink {
-  return tab === 'wish' ? hqCartLink() : { commands: [HQ_ROOT], fragment: 'planen', queryParams: { [HQ_LIST_PARAM]: tab } };
+  return tab === 'wish' ? hqCartLink() : { commands: [hqPagePath('planen')], fragment: undefined, queryParams: { [HQ_LIST_PARAM]: tab } };
 }
 
 /**
  * "In einen Nachschub": Planen opens the new-Nachschub flow with these wishlist positions picked
- * (`/hq?pick=<key>~<qty>&pick=...#planen`). `key` is the wishlist position key (`kind:class[@for]`).
+ * (`/hq/planen?pick=<key>~<qty>|...`). `key` is the wishlist position key (`kind:class[@for]`).
  */
 export const HQ_PICK_PARAM = 'pick';
 
 export function hqNachschubPickLink(picks: readonly { key: string; qty: number }[]): HqPageLink {
   // Repeated params cannot ride in a Record; one comma-free joined value does (`~` and `|` never occur in a key).
-  return { commands: [HQ_ROOT], fragment: 'planen', queryParams: { [HQ_PICK_PARAM]: picks.map((p) => `${p.key}~${p.qty}`).join('|') } };
+  return { commands: [hqPagePath('planen')], fragment: undefined, queryParams: { [HQ_PICK_PARAM]: picks.map((p) => `${p.key}~${p.qty}`).join('|') } };
 }
 
 /** The picks a `pick` value names (see {@link hqNachschubPickLink}); malformed entries are dropped. */
@@ -110,24 +130,24 @@ export function hqStockLink(opts: { tab?: HqStockTab; cat?: string | null; sub?:
   if (opts.cat) q[HQ_STOCK_CAT_PARAM] = opts.cat;
   if (opts.sub) q[HQ_STOCK_SUB_PARAM] = opts.sub;
   if (opts.focus) q[HQ_STOCK_FOCUS_PARAM] = opts.focus;
-  return { commands: [HQ_ROOT], fragment: 'inventar', queryParams: q };
+  return { commands: [hqPagePath('inventar')], fragment: undefined, queryParams: q };
 }
 
 export function hqPage(page: HqPageId): HqPageLink {
-  return { commands: [HQ_ROOT], fragment: page === 'start' ? undefined : page };
+  return { commands: [hqPagePath(page)], fragment: undefined };
 }
 
-/** The href of an HQ page (`/hq`, `/hq#planen`). */
+/** The href of an HQ page (`/hq`, `/hq/planen`). */
 export function hqPageHref(page: HqPageId): string {
-  return page === 'start' ? HQ_ROOT : `${HQ_ROOT}#${page}`;
+  return hqPagePath(page);
 }
 
 /** The href that opens exactly the route of one saved Einsatz on Planen. */
 export function hqEinsatzHref(id: string): string {
-  return `${HQ_ROOT}?${HQ_EINSATZ_PARAM}=${encodeURIComponent(id)}#planen`;
+  return `${hqPagePath('planen')}?${HQ_EINSATZ_PARAM}=${encodeURIComponent(id)}`;
 }
 
-/** Fragments that older links carry for a page that has since been renamed (`#bestand` is Inventar). */
+/** Fragments that older links carry (`/hq#planen` from the five-page landing, `#bestand` = Lager); they redirect to the page's route. */
 const HQ_FRAGMENT_ALIASES: Readonly<Record<string, HqPageId>> = { bestand: 'inventar' };
 
 /** The page a URL fragment names; null for none / unknown (Start is "no fragment"). Old aliases still resolve. */

@@ -38,8 +38,9 @@ export const HQ_TABS: readonly HqTab[] = [
   imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Beta "shell": the tabs live in the Fusion bar (header and subheader are one capsule). -->
-    <div class="hq-bar" [class.fused]="shell()" [hidden]="onPages() || (shell() && onShipPage())">
+    <!-- Beta "shell": every HQ page brings its own header and the HQ tab strip (sc-hq-nav), Planen carries the
+         Nachschub count; this classic bar stays for the classic view only. -->
+    <div class="hq-bar" [class.fused]="shell()" [hidden]="onPages() || shell()">
       @if (!shell()) {
         <nav class="hq-tabs" [attr.aria-label]="'hq.tabsAria' | translate">
           @for (t of tabs; track t.link) {

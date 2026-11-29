@@ -1,15 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
@@ -79,7 +68,7 @@ const UPCOMING = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="phead">
-      <h2 class="page-title" id="hq-now-title">{{ 'hq.pages.jetzt' | translate }}</h2>
+      @if (!headless()) { <h2 class="page-title" id="hq-now-title">{{ 'hq.pages.jetzt' | translate }}</h2> }
       @if (nachschub(); as n) {
         <div class="run" role="group" [attr.aria-label]="'hq.run.aria' | translate">
           <span class="run-ic"><svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg></span>
@@ -370,6 +359,8 @@ export class HqNowComponent {
   private readonly supplies = inject(HqSuppliesService);
 
   readonly tray = NACHSCHUB_ICON_PATHS;
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly planen = hqPage('planen');
   readonly menuOpen = signal(false);
   private readonly pickedEinsatz = signal<string | null>(null);

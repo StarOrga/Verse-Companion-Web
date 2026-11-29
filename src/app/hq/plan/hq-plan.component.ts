@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, signal, untracked, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -37,8 +37,8 @@ import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="head">
-      <h2 class="page-title" id="hq-plan-title">{{ 'hq.pages.planen' | translate }}</h2>
+    <header class="head" [class.bare]="headless() && !ns.newBlock()">
+      @if (!headless()) { <h2 class="page-title" id="hq-plan-title">{{ 'hq.pages.planen' | translate }}</h2> }
       @if (ns.newBlock(); as block) {
         <span class="hint" role="status">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.5M12 7.8v.4" /></svg>{{ block | translate }}
@@ -104,6 +104,7 @@ import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
       .notice { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); bottom: var(--sc-float-bottom, 16px); display: flex; align-items: center; gap: var(--sc-space-3, 12px); max-width: min(520px, calc(100vw - 2 * var(--sc-space-3, 12px))); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px); background: var(--sc-surface, var(--sc-bg-1)); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); }
       @media (max-width: 760px) { .notice { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; } }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
+      .head.bare { display: none; }
       .page-title { margin: 0; margin-right: auto; font: 600 1.6rem / 1.2 var(--sc-font-display); }
       .err { margin: 0; display: flex; align-items: center; gap: var(--sc-space-3, 12px); color: var(--sc-warning); }
       @media (max-width: 640px) { .page-title { flex-basis: 100%; } }
@@ -115,6 +116,8 @@ export class HqPlanComponent {
   protected readonly ns = inject(NachschubService);
   protected readonly events = inject(EventHqService);
   protected readonly focus = inject(NachschubFocusService);
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   private readonly nav = inject(HqPageNavService);
   protected readonly flow = signal<{ mode: 'new' | 'edit'; id: string | null; step: 1 | 2 } | null>(null);
   protected readonly removing = signal<{ id: string; kind: 'remove' | 'empty' } | null>(null);

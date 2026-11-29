@@ -1541,7 +1541,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}\u00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}00a0%"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",
@@ -8108,6 +8108,23 @@
       "note": "Sitzungen der letzten {{days}} Tage aus der VC-App. Die aUEC-Bilanz ist Verkauf minus Einkauf.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "Was du besitzt: Gegenstände, Sets und Schiffe, nach Ort."
+      },
+      "planen": {
+        "subtitle": "Was dir fehlt: Wünsche, Nachschub und die Einsätze, die ihn holen."
+      },
+      "jetzt": {
+        "subtitle": "Was gerade läuft: dein aktiver Einsatz und die Live-Daten der App."
+      },
+      "statistik": {
+        "subtitle": "Was du geschafft hast: Zahlen und Logbuch deiner Sessions."
+      },
+      "spots": {
+        "subtitle": "Deine gespeicherten Orte aus der Desktop-App."
+      }
     }
   },
   "verse": {
