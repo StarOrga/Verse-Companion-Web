@@ -95,7 +95,7 @@
 // game rule, not a number — but we never invent per-mode magnitudes.
 
 import { findStat } from '../hangar/loadout-stats';
-import { EmModelItem, EmModelRole, emModel, emModelAssigned } from './codex-em-model';
+import { EmModelItem, EmModelRole, PowerBand, emModel, emModelAssigned } from './codex-em-model';
 import { ArmorSignalMultipliers, armorSignalMultipliers, crossSectionAxes, findArmorPayload } from './codex-loadout-stats';
 import type { KpiSheet } from './codex-loadout-stats';
 import type { SummaryOccupant } from './ship-summary-panels';
@@ -325,6 +325,8 @@ export interface OccupantDraw {
   shieldGenerate: number;
   emNominal: number;
   irNominal: number;
+  /** `powerRanges` per unit, sorted by start (P3 of codex-power-effects); empty when absent. */
+  bands: PowerBand[];
   /** true when the item carries no ItemResourceComponentParams at all */
   missing: boolean;
 }
@@ -424,8 +426,20 @@ export function occupantDraw(occupant: SummaryOccupant, state?: string): Occupan
     shieldGenerate: (fields.shieldGenerate ?? 0) * count,
     emNominal: (fields.emNominal ?? 0) * count,
     irNominal: (fields.irNominal ?? 0) * count,
+    bands: readBands(read),
     missing,
   };
+}
+
+/** `powerRanges.{low,medium,high}.{start,modifier}`, sorted by start. */
+function readBands(read: (f: string) => number | null): PowerBand[] {
+  const out: PowerBand[] = [];
+  for (const name of ['low', 'medium', 'high']) {
+    const start = read(`powerRanges.${name}.start`);
+    const modifier = read(`powerRanges.${name}.modifier`);
+    if (start !== null && modifier !== null && modifier > 0) out.push({ start, modifier });
+  }
+  return out.sort((a, b) => a.start - b.start);
 }
 
 /**
@@ -984,23 +998,24 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
     if (share < 0) return 0;
     return budgetTotal === null ? 1 : share;
   };
-  // F4b — consumer coolant draw. LIVE 4.10 states `coolant.consume` as an
-  // explicit 0.0 on almost every consumer (p4k-format.md § EM/IR model), so
-  // the stated figure alone left the cooling load blank on every hull. The
-  // game's cooling bar (and StarCitizenWiki, which lists a radar at "Power 6
-  // segments · Coolant 6 segments") charges one coolant unit per power
-  // segment a consumer runs on. A stated non-zero draw still wins; otherwise
-  // every powered, non-cooler column draws what it was allocated. Coolers
-  // and the reactor draw nothing.
-  const statedConsume = round(entries.reduce((s, e) => s + e.draw.coolantConsume * shareOf(e.key), 0));
-  const statedKeys = new Set(entries.filter((e) => e.draw.coolantConsume > 0).map((e) => e.key));
-  const derivedConsume = round(
-    groups
-      .filter((g) => g.group !== 'coolers' && !statedKeys.has(g.key) && poweredColumns.has(g.key))
-      .reduce((s, g) => s + (budgetTotal === null ? g.demand : g.allocated), 0),
+  // F4b — the cooling load, from the cooling model in codex-em-model.ts
+  // (#1316): coolant users (shields, radar, life support, quantum, tractor)
+  // draw their assigned segments × band modifier, the reactor cools every
+  // segment it delivers, and each online cooler makes its stated output ×
+  // the band modifier its pips reach. LIVE 4.10 states `coolant.consume` as
+  // 0.0 on almost every consumer; a non-zero stated draw replaces its item's
+  // segment count. Weighted like F4: each item gets its column's share,
+  // cut columns are off, without a reactor budget everything runs full.
+  const cooling = emModelAssigned(
+    entries.map((e) => {
+      const item = emModelItem(e.draw);
+      if (e.key === null) return { item, assigned: item.segments };
+      const share = shareOf(e.key);
+      return { item, assigned: share > 0 ? item.segments * share : null };
+    }),
   );
-  const coolantUsedRaw = round(statedConsume + derivedConsume);
-  const coolantTotalRaw = round(entries.reduce((s, e) => s + e.draw.coolantGenerate * shareOf(e.key), 0));
+  const coolantUsedRaw = round(cooling.coolantUsed ?? 0);
+  const coolantTotalRaw = round(cooling.coolantMade ?? 0);
   const hasCoolantData = draws.some((d) => d.coolantGenerate > 0);
   if (!hasCoolantData && anyResourceData && !schemaTooOld) {
     gapKeys.push('codex.energy.gap.noCoolingData');
@@ -1297,8 +1312,23 @@ export function emModelItem(d: OccupantDraw): EmModelItem {
             : d.group === 'thrusters' && segments === 0
               ? 'thruster'
               : 'consumer';
-  return { role, segments, minFraction: d.minFraction, generateSegments: d.generateSegments, em: d.emNominal, ir: d.irNominal };
+  return {
+    role,
+    segments,
+    minFraction: d.minFraction,
+    generateSegments: d.generateSegments,
+    em: d.emNominal,
+    ir: d.irNominal,
+    count: d.count,
+    coolantGenerate: d.coolantGenerate,
+    coolantConsume: d.coolantConsume,
+    coolantUser: d.group !== null && COOLANT_USERS.has(d.group) && d.generateSegments === 0,
+    bands: d.bands,
+  };
 }
+
+/** Groups whose items draw coolant for their own segments (cooling model, #1316). */
+const COOLANT_USERS: ReadonlySet<PowerGroup> = new Set<PowerGroup>(['shields', 'radar', 'life', 'quantum', 'tractor']);
 
 /**
  * The ranking sheet's signature values from the SAME model the strip shows
