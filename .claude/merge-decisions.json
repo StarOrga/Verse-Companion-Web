@@ -2811,6 +2811,16 @@
         "hunks": [
           "4bb3306dc988"
         ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "0.304.0 (generated from CHANGELOG)",
+        "decided": true,
+        "at": "2026-11-29T09:57:56.277Z",
+        "hunks": [
+          "1701891a0c24"
+        ]
       }
     ],
     "public/release-notes.json›root›current": [
