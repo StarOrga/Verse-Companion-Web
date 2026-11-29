@@ -279,7 +279,9 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
        the crew/cargo list, never into a second band along the foot that
        eats into the picture. The first figures (weapons, turrets) keep the
        foot row; the overflow is the tail of the list. */
-    .stage-counts { margin: 0; justify-content: flex-end; flex-wrap: wrap-reverse; }
+    .stage-counts { margin: 0; justify-content: flex-end; }
+    /* Two classes: .loadout-summary (declared below) sets plain wrap. */
+    .loadout-summary.stage-counts { flex-wrap: wrap-reverse; }
     /* The census chips sit on the art, so they take the stat chips' opaque-ish
        ground rather than the tool row's near-transparent one. */
     .stage-counts .ls-item {
@@ -349,8 +351,9 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
       .stage-side { position: static; max-width: none; flex-direction: row; flex-wrap: wrap;
         justify-content: flex-start; padding: 10px 14px 0; }
       .stage-foot { margin-block-end: 0; }
-      .stage-counts { justify-content: flex-start; flex-wrap: wrap;
+      .stage-counts { justify-content: flex-start;
         padding: 0 14px; }
+      .loadout-summary.stage-counts { flex-wrap: wrap; }
       .view-switch { top: 8px; inset-inline-end: 8px; }
     }
   `],
