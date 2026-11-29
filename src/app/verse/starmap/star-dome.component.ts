@@ -173,7 +173,7 @@ export function formatDay(value: string | null, lang: string, withWeekday = fals
         .card { margin: 0 0 0 4.5%; translate: 0 -50%; animation: sd-in 0.25s ease-out both; }
         .card.flip { margin: 0 4.5% 0 0; }
       }
-      .card p { margin: 0 0 var(--sc-gap-2); font-size: 0.82rem; line-height: 1.45; color: var(--sc-fg-1); }
+      .card p { margin: 0 0 var(--sc-gap-2); font-size: 0.8125rem; line-height: 1.45; color: var(--sc-fg-1); }
       .card p:last-child { margin-bottom: 0; }
       .muted { color: var(--sc-fg-2) !important; }
       /* Completion celebration (once per patch line, on the visit after the last star): a bloom from the

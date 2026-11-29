@@ -1,7 +1,7 @@
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { PageCrumb } from '../shared/page-header/nav-origin.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -14,6 +14,7 @@ import { PeopleRow, mergePeopleRows } from './people-rows';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { ScRowMenuComponent, ScRowMenuItem } from '../shared/row-menu/sc-row-menu.component';
 // Pure function, no Angular dependency — the same "vor 3 Std." formatter the
 // news surfaces use (and the `news.relative.*` keys it is documented to read).
 import { relativeTime } from '../news/relative-time';
@@ -157,7 +158,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
 @Component({
   selector: 'sc-admin',
   standalone: true,
-  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent],
+  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent, ScRowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -265,7 +266,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         }
 
         @if (accessBusy() && accessRequests().length === 0) {
-          <div class="empty">{{ 'admin.loading' | translate }}</div>
+          <div class="empty">{{ 'admin.requests.loading' | translate }}</div>
         } @else if (accessRequests().length === 0) {
           <div class="empty">{{ 'admin.requests.empty' | translate }}</div>
         } @else {
@@ -591,7 +592,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                   <span class="user-name">{{ u.display_name ?? '—' }}</span>
                   @if (u.username) { <span class="user-handle">&#64;{{ u.username }}</span> }
                 </td>
-                <td class="mono c-wide">{{ u.email }}</td>
+                <td class="mono c-wide c-email"><span class="email-text" [scTooltip]="u.email" scTooltipTier="label" tabindex="0">{{ u.email }}</span></td>
                 <td class="c-wide">
                   <span class="role-pill" [class]="u.role">
                     {{ ('profile.roles.' + u.role) | translate }}
@@ -626,61 +627,28 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                 </td>
                 <td class="c-stat" [attr.data-label]="'admin.col.since' | translate">{{ u.created_at | scDate }}</td>
                 <td class="c-stat" [attr.data-label]="'admin.col.lastSeen' | translate">{{ lastSeenAt(u) ? (lastSeenAt(u)! | scDate: 'datetime') : '—' }}</td>
-                <td class="actions">
+                <td class="actions"><div class="act-row">
                   @if (isUnapproved(u)) {
-                    <button scAction tier="secondary" (click)="approveAccount(u)" [disabled]="busy()">
+                    <button scAction tier="secondary" (click)="approveAccount(u)" [busy]="busy()" [disabled]="busy()">
                       {{ 'admin.people.approve' | translate }}
                     </button>
-                  }
-                  @if (!isUnapproved(u) && u.role !== 'collaborator') {
-                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, 'collaborator')" scTooltipTier="label">
-                      <button scAction tier="secondary"
-                              (click)="setRole(u.id, 'collaborator')"
-                              [disabled]="busy() || roleLocked(u, 'collaborator')">
-                        {{ 'admin.actions.promoteCollab' | translate }}
+                  } @else if (nextRole(u); as next) {
+                    <!-- The one step up the ladder stays on the row; every other
+                         role, lifting a suspension and deleting sit in the menu. -->
+                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, next)" scTooltipTier="label">
+                      <button scAction tier="secondary" [tone]="next === 'admin' ? 'hot' : 'default'"
+                              (click)="changeRole(u, next)"
+                              [busy]="busy()"
+                              [disabled]="busy() || roleLocked(u, next)">
+                        {{ (next === 'admin' ? 'admin.actions.promoteAdmin' : 'admin.actions.promoteCollab') | translate }}
                       </button>
                     </span>
                   }
-                  @if (!isUnapproved(u) && u.role !== 'admin') {
-                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, 'admin')" scTooltipTier="label">
-                      <button scAction tier="secondary"
-                              (click)="setRole(u.id, 'admin')"
-                              [disabled]="busy() || roleLocked(u, 'admin')">
-                        {{ 'admin.actions.promoteAdmin' | translate }}
-                      </button>
-                    </span>
-                  }
-                  @if (!isUnapproved(u) && u.role !== 'viewer') {
-                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, 'viewer')" scTooltipTier="label">
-                      <button scAction tier="secondary"
-                              (click)="setRole(u.id, 'viewer')"
-                              [disabled]="busy() || roleLocked(u, 'viewer')">
-                        {{ 'admin.actions.demoteViewer' | translate }}
-                      </button>
-                    </span>
-                  }
-                  <!-- Lifting a suspension is available on every row, not just
-                       on a reported one: a suspension outlives the reports
-                       that caused it, and the flagged-accounts card above is
-                       empty once they are closed. Suspending itself stays up
-                       there, where the evidence is. -->
-                  @if (isUserSuspended(u)) {
-                    <button scAction tier="secondary"
-                            (click)="unsuspend(u)"
-                            [disabled]="moderation.busy()"
-                            [scTooltip]="u.suspension_reason ?? ''"
-                            scTooltipTier="label">
-                      {{ 'admin.moderation.unsuspend' | translate }}
-                    </button>
-                  }
-                  <span class="tip-wrap" [scTooltip]="deleteLockReason(u)" scTooltipTier="label">
-                    <button scAction tier="secondary" tone="danger"
-                            (click)="deleteUser(u)"
-                            [disabled]="busy() || deleteLocked(u)">
-                      {{ (u.id === selfId() ? 'admin.actions.leaveSelf' : 'admin.actions.delete') | translate }}
-                    </button>
-                  </span>
-                </td>
+                  <sc-row-menu [items]="rowMenuItems(u)"
+                               [label]="'admin.actions.more' | translate: { name: u.display_name ?? u.email }"
+                               [disabled]="busy() || moderation.busy()"
+                               (picked)="onRowMenu(u, $event)" />
+                </div></td>
               </tr>
             } @else if (p.invite; as inv) {
               <!--
@@ -697,8 +665,8 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                   </span>
                   <span class="invite-age">{{ inviteAge(inv.created_at) }}</span>
                 </td>
-                <td class="mono c-wide">
-                  {{ inv.email }}
+                <td class="mono c-wide c-email">
+                  <span class="email-text" [scTooltip]="inv.email" scTooltipTier="label" tabindex="0">{{ inv.email }}</span>
                   @if (inv.note) { <span class="invite-note">{{ inv.note }}</span> }
                 </td>
                 <td class="c-wide">
@@ -709,7 +677,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                 <td class="c-stat c-empty"><span class="muted-zero">—</span></td>
                 <td class="c-stat" [attr.data-label]="'admin.col.since' | translate" tabindex="0" [scTooltip]="inv.created_at | scDate: 'datetime'" scTooltipTier="label">{{ inv.created_at | scDate }}</td>
                 <td class="c-stat c-empty"><span class="muted-zero">—</span></td>
-                <td class="actions">
+                <td class="actions"><div class="act-row">
                   <!-- The old card said it in a subline nobody re-read; here the
                        promise sits on the button that needs it. -->
                   <button type="button" scAction tier="secondary" tone="danger"
@@ -718,7 +686,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                           [disabled]="allowlistBusy()">
                     {{ 'admin.people.withdraw' | translate }}
                   </button>
-                </td>
+                </div></td>
               </tr>
             }
             } @empty {
@@ -735,7 +703,6 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; }
     .err {
       padding: 10px 14px;
@@ -808,6 +775,8 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       text-transform: uppercase;
       color: var(--sc-fg-2);
     }
+    /* A date spelled out ("September / 30 / 2026") never breaks mid-date; the phone grid below lets it wrap again. */
+    @media (min-width: 641px) { .table td.c-stat { white-space: nowrap; } }
     .table thead th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
     .table thead th.sortable:hover { color: var(--sc-fg-0); }
     /* Inside the header cell: the scrolling card (.table-scroll) clips
@@ -872,7 +841,14 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
     /* The pill is the row's only explanation of what "Eingeladen" means. */
     .invited-row .role-pill.pending { cursor: help; }
     .unapproved-note { margin: 0 0 8px; color: var(--sc-fg-2); font-size: var(--sc-fs-sm, 0.85rem); }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .act-row { display: flex; gap: 6px; flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
+    /* One line per address on desktop: the cell takes the room the (now two) actions leave and
+       the address ellipsises with its full text in the tooltip. Phone cards wrap it again. */
+    @media (min-width: 641px) {
+      .table td.c-email { width: 30%; max-width: 0; }
+      .table td.c-email .email-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+      .table td.actions, .table th:last-child { white-space: nowrap; width: 1%; }
+    }
 
     /* Phone: one card per person instead of a 900px row read by scrolling
        sideways (owner: name, role and the actions must be visible at once).
@@ -904,7 +880,8 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         font-family: var(--sc-font-display); font-size: max(0.66rem, var(--sc-fs-floor));
         letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2);
       }
-      .table tbody td.actions { display: flex; padding-top: 4px; }
+      .table tbody td.actions { display: block; padding-top: 4px; }
+      .act-row { flex-wrap: wrap; justify-content: flex-start; }
       .table tbody .user-name { font-weight: 600; }
     }
     /* Conspicuous accounts (feedback cf0ddf7d) */
@@ -1455,6 +1432,10 @@ export class AdminComponent implements OnInit {
    * fallback for browsers/contexts without it (matches the pattern in
    * api-tokens.component.ts).
    */
+  private shareTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The copy confirmation fades on a timer; leaving the page cancels it. */
+  private readonly clearShareTimer = inject(DestroyRef).onDestroy(() => clearTimeout(this.shareTimer));
+
   async copyShareLink(): Promise<void> {
     const url = this.shareLink();
     let ok = false;
@@ -1473,7 +1454,8 @@ export class AdminComponent implements OnInit {
         ? { kind: 'success', text: this.translate.instant('admin.share.copied') }
         : { kind: 'error', text: this.translate.instant('admin.share.copyFailed') },
     );
-    setTimeout(() => this.shareMsg.set(null), 3000);
+    if (this.shareTimer) clearTimeout(this.shareTimer);
+    this.shareTimer = setTimeout(() => this.shareMsg.set(null), 3000);
   }
 
   private shareLink(): string {
@@ -1872,6 +1854,72 @@ export class AdminComponent implements OnInit {
     this.approveMsg.set({ kind: 'success', key: 'admin.register.status.approved_existing', params: { email: u.email } });
     this.busy.set(false);
     await this.refresh();
+  }
+
+  /** The single role step shown on the row: viewer to collaborator, collaborator to admin; an admin has none. */
+  nextRole(u: AdminUserRow): Role | null {
+    if (u.role === 'viewer') return 'collaborator';
+    if (u.role === 'collaborator') return 'admin';
+    return null;
+  }
+
+  /** Short why-locked line under a disabled menu entry (the long text stays in the tooltips). */
+  private lockHint(protectedAccount: boolean): string {
+    return this.translate.instant(protectedAccount ? 'admin.actions.lockedProtected' : 'admin.actions.lockedLastAdmin');
+  }
+
+  /** Everything the row keeps out of sight: the other roles, lifting a suspension, delete/leave. */
+  rowMenuItems(u: AdminUserRow): ScRowMenuItem[] {
+    const items: ScRowMenuItem[] = [];
+    if (!this.isUnapproved(u)) {
+      const next = this.nextRole(u);
+      const roles: { role: Role; key: string; tone: ScRowMenuItem['tone'] }[] = [
+        { role: 'collaborator', key: 'admin.actions.promoteCollab', tone: 'collab' },
+        { role: 'admin', key: 'admin.actions.promoteAdmin', tone: 'hot' },
+        { role: 'viewer', key: 'admin.actions.demoteViewer', tone: 'default' },
+      ];
+      for (const r of roles) {
+        if (u.role === r.role || r.role === next) continue;
+        const locked = this.roleLocked(u, r.role);
+        items.push({ id: 'role:' + r.role, label: this.translate.instant(r.key), tone: r.tone, disabled: locked, hint: locked ? this.lockHint(isRoleChangeBlocked(u, r.role)) : undefined });
+      }
+    }
+    if (this.isUserSuspended(u)) {
+      items.push({ id: 'unsuspend', label: this.translate.instant('admin.moderation.unsuspend') });
+    }
+    const delLocked = this.deleteLocked(u);
+    items.push({
+      id: 'delete',
+      label: this.translate.instant(u.id === this.selfId() ? 'admin.actions.leaveSelf' : 'admin.actions.delete'),
+      tone: 'danger',
+      disabled: delLocked,
+      hint: delLocked ? this.lockHint(isDeleteBlocked(u)) : undefined,
+    });
+    return items;
+  }
+
+  onRowMenu(u: AdminUserRow, id: string): void {
+    if (id === 'delete') void this.deleteUser(u);
+    else if (id === 'unsuspend') void this.unsuspend(u);
+    else if (id.startsWith('role:')) void this.changeRole(u, id.slice(5) as Role);
+  }
+
+  /** A role change asks first (it grants or removes access); only then does it write. */
+  async changeRole(u: AdminUserRow, newRole: Role): Promise<void> {
+    if (this.busy() || this.roleLocked(u, newRole)) return;
+    const isSelf = u.id === this.selfId();
+    const ok = await this.dialog.confirm({
+      titleKey: 'admin.role.confirmTitle',
+      messageKey: isSelf ? 'admin.role.confirmSelf' : 'admin.role.confirm',
+      params: { email: u.email, role: this.translate.instant('profile.roles.' + newRole) },
+      confirmKey: 'admin.role.confirmAction',
+      tone: isSelf ? 'danger' : 'default',
+    });
+    if (!ok) return;
+    await this.setRole(u.id, newRole);
+    if (!this.errorMsg()) {
+      this.approveMsg.set({ kind: 'success', key: 'admin.role.done', params: { email: u.email, role: this.translate.instant('profile.roles.' + newRole) } });
+    }
   }
 
   async setRole(userId: string, newRole: Role) {

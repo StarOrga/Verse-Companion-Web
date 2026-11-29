@@ -64,6 +64,17 @@ describe('CodexCompareTrayComponent', () => {
     expect(getDetail).toHaveBeenCalledTimes(2);
   });
 
+  it('says so when the tray is full, and not before', () => {
+    const { fixture, el } = mount(['ship:a', 'ship:b', 'ship:c']);
+    expect(el.querySelector('.limit')).toBeNull();
+    keys.set(['ship:a', 'ship:b', 'ship:c', 'ship:d']);
+    fixture.detectChanges();
+    expect(el.querySelector('.limit')).not.toBeNull();
+    rejected.set('weapon');
+    fixture.detectChanges();
+    expect(el.querySelector('.limit')).toBeNull(); // the mixed-kind note speaks instead
+  });
+
   it('removes a pin via .chip-x and clears all via .clear', () => {
     const { el } = mount(['ship:a', 'ship:b']);
     (el.querySelectorAll('button.chip-x')[1] as HTMLButtonElement).click();

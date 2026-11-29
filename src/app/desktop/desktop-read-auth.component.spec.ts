@@ -132,7 +132,7 @@ describe('DesktopReadAuthComponent', () => {
       expect(cmp.status()).toBe('error');
       expect(cmp.errorMsg()).toBe(key);
       expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('desktopConnect.titleFailed');
-      expect(fixture.nativeElement.querySelector('a, button')).toBeNull();
+      expect(fixture.nativeElement.querySelector('a:not([href="/"]), button')).toBeNull(); // only the way home, never a retry
       expect(submit).not.toHaveBeenCalled();
     });
   }

@@ -14,6 +14,8 @@ import {
   untracked,
 } from '@angular/core';
 import { Location } from '@angular/common';
+import { PageCornerService } from '../shell/corners/page-corner.service';
+import { ShareButtonComponent } from '../shared/share-button/share-button.component';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -92,7 +94,7 @@ interface FacetOption {
 @Component({
   selector: 'sc-fps-list',
   standalone: true,
-  imports: [CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
+  imports: [ShareButtonComponent, CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fps-page">
@@ -433,6 +435,7 @@ interface FacetOption {
       }
 
       <sc-codex-compare-tray />
+      <sc-share-button />
       <!-- Equip confirmation: the reader has usually scrolled far below the band's
            "back to the set" link, so the result of a click and the way back
            stick to the bottom of the viewport. The live region exists for the
@@ -1012,6 +1015,8 @@ export class FpsListComponent {
   );
 
   constructor() {
+    // The share button copies this exact view: the filters live in the query string, the anchor in the fragment.
+    inject(PageCornerService).setShare({ url: () => globalThis.location.href }, inject(DestroyRef));
     void inject(StarTriggerService).earn('cx-fps');
     // A new LIVE build replaced the one on screen (tab came back): reload.
     reloadOnBuildRefresh(this.svc, () => void this.loadCatalog(this.category(), this.includeVariants()));

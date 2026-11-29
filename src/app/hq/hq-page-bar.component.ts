@@ -1,4 +1,5 @@
 import { EventHqService } from './events/event-hq.service';
+import { usePageBarLane } from '../core/page-bar-lane';
 import { onScrollTick } from '../core/scroll-tick';
 import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, afterNextRender, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -136,6 +137,7 @@ export class HqPageBarComponent {
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
 
   constructor() {
+    usePageBarLane(() => this.shellOn() && !this.hidden());
     const zone = inject(NgZone);
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {

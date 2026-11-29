@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { BetaService } from '../../core/beta.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
 import { CompareIconComponent } from '../compare-icon.component';
@@ -24,7 +25,7 @@ import { DeferErrorComponent } from '../../shared/defer-error/defer-error.compon
  */
 export type CodexClassicCtx = Pick<
   CodexDetailComponent,
-  'detail' | 'kind' | 'isMissile' | 'heroArt' | 'heroSub' | 'heroAttachType' | 'displayName' | 'manufacturerName' | 'missileKeywords' | 'skinOptions' | 'skinPickerOptions' | 'currentLivery' | 'editionOptions' | 'editionPickerOptions' | 'currentEdition' | 'facts' | 'isPinned' | 'shareFab' | 'linkCopied' | 'fpsSetPiece' | 'itemPackage' | 'prefersReducedMotion' | 'missileRecord' | 'missileRank' | 'missileCohortLoading' | 'missileRankGapKey' | 'missileRankScope' | 'missileStats' | 'missileCombatMissing' | 'description' | 'buyLoading' | 'buyError' | 'buyOptions' | 'damage' | 'componentStatGroups' | 'weaponParamGroups' | 'armorStatGroups' | 'hardpointGroups' | 'hasLoadoutSection' | 'hardpointFrame' | 'hardpointMarkers' | 'activePorts' | 'locatablePorts' | 'expandedPort' | 'compatByPort' | 'recipeView' | 'usedInBlueprints' | 'specSections' | 'showSpec' | 'showRaw' | 'rawJson' | 'provenance' | 'missileRankScopes' | 'missileRankCopy' | 'missileScopeChoice' | 'togglePin' | 'copyShareLink' | 'fmt' | 'damagePct' | 'showStatGroupHeaders' | 'humanizeName' | 'fmtCraft' | 'togglePort' | 'setActivePorts' | 'toggleSpec' | 'toggleRaw'
+  'detail' | 'kind' | 'isMissile' | 'heroArt' | 'heroSub' | 'heroAttachType' | 'displayName' | 'manufacturerName' | 'missileKeywords' | 'skinOptions' | 'skinPickerOptions' | 'currentLivery' | 'editionOptions' | 'editionPickerOptions' | 'currentEdition' | 'facts' | 'isPinned' | 'shareFab' | 'linkCopied' | 'fpsSetPiece' | 'itemPackage' | 'prefersReducedMotion' | 'missileRecord' | 'missileRank' | 'missileCohortLoading' | 'missileRankGapKey' | 'missileRankScope' | 'missileStats' | 'missileCombatMissing' | 'description' | 'buyLoading' | 'buyError' | 'buyOptions' | 'buyAge' | 'damage' | 'componentStatGroups' | 'weaponParamGroups' | 'armorStatGroups' | 'hardpointGroups' | 'hasLoadoutSection' | 'hardpointFrame' | 'hardpointMarkers' | 'activePorts' | 'locatablePorts' | 'expandedPort' | 'compatByPort' | 'recipeView' | 'usedInBlueprints' | 'specSections' | 'showSpec' | 'showRaw' | 'rawJson' | 'provenance' | 'missileRankScopes' | 'missileRankCopy' | 'missileScopeChoice' | 'togglePin' | 'copyShareLink' | 'fmt' | 'damagePct' | 'showStatGroupHeaders' | 'humanizeName' | 'fmtCraft' | 'togglePort' | 'setActivePorts' | 'toggleSpec' | 'toggleRaw'
 >;
 
 /**
@@ -295,8 +296,12 @@ export type CodexClassicCtx = Pick<
                 </thead>
                 <tbody>
                   @for (opt of c.buyOptions(); track opt.terminal + opt.price) {
-                    <tr>
-                      <td class="buy-price">{{ c.fmt(opt.price) }} aUEC</td>
+                    <tr [class.buy-stale]="shell() && c.buyAge(opt)?.stale">
+                      <td class="buy-price">{{ c.fmt(opt.price) }} aUEC
+                        @if (shell() && c.buyAge(opt); as age) {
+                          <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
+                        }
+                      </td>
                       <td>{{ opt.terminal }}</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
@@ -386,6 +391,9 @@ export type CodexClassicCtx = Pick<
 .buy-table th { text-align: left; padding: 6px 10px; font-size: max(0.66rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
 .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
 .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
+/* Price age (beta shell only; the frozen classic look stays as it was): a quiet line under the price, dimmed once stale. */
+.buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+.buy-stale td { opacity: 0.6; }
 .buy-attribution { margin: 10px 0 0; font-style: italic; }
 .dmg-list { display: flex; flex-direction: column; gap: 8px; }
 .dmg { display: grid; grid-template-columns: 96px 1fr 64px; align-items: center; gap: 10px; }
@@ -424,6 +432,8 @@ export type CodexClassicCtx = Pick<
 })
 export class CodexDetailClassicComponent {
   readonly ctx = input.required<CodexClassicCtx>();
+  /** The beta shell: the price-age line is an addition of the beta view only. */
+  protected readonly shell = inject(BetaService).isEnabled('shell');
   /** The template's handle on the page. */
   protected get c(): CodexClassicCtx { return this.ctx(); }
 }

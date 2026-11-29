@@ -196,6 +196,16 @@ test('services card lists the worst first; ai card forecasts linearly', () => {
   assert.equal(s.level, 'error');
   assert.deepEqual(s.top.map((t) => t.label), ['c', 'b']);
   assert.equal(servicesCard([], 'p').level, 'unknown');
+  // The KPI counts healthy services, and every service is listed — problems first, healthy ones too (#419).
+  assert.deepEqual(s.kpi, { value: 1, display: '1/3', unitKey: 'servicesOk' });
+  assert.deepEqual(s.services!.map((x) => [x.service, x.level]), [['c', 'error'], ['b', 'warn'], ['a', 'ok']]);
+  const calm = servicesCard([row('a', 'ok'), row('b', 'ok')], 'p');
+  assert.equal(calm.kpi.display, '2/2');
+  assert.equal(calm.top.length, 0);
+  assert.deepEqual(calm.services!.map((x) => x.service), ['a', 'b']);
+  const noted = servicesCard([{ ...row('x', 'error'), note: 'HTTP 500' }, { ...row('y', 'unknown' as 'ok'), note: 'nicht konfiguriert' }, row('z', 'ok')], 'p');
+  assert.deepEqual(noted.services, [{ service: 'x', level: 'error', note: 'HTTP 500' }, { service: 'y', level: 'unknown', note: 'nicht konfiguriert' }, { service: 'z', level: 'ok' }]);
+  assert.equal(noted.kpi.display, '1/3');
   const a = aiCard({ monthCostUsd: 3, day: 10, daysInMonth: 30, errorRate24h: 0, top: [{ fn: 'f', cost: 2 }], reachable: true }, 'p');
   assert.equal(a.forecast!.display, '$9.00');
 });

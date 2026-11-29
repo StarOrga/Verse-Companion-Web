@@ -131,6 +131,7 @@ import {
   meaningfulRows,
   unescapeText,
 } from './codex-format';
+import { weaponBallisticRows } from './codex-weapon-ballistics';
 import {
   ammoClassNameFor,
   ammoClassNamesFor,
@@ -295,6 +296,7 @@ import { UpcomingShipsService } from './upcoming-ships.service';
 import { ShipLinkService } from './ship-link.service';
 import { AuthService } from '../auth/auth.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { priceAge } from './price-age';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { HoloSilhouette } from './holo-silhouette';
@@ -1307,8 +1309,12 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
                 </thead>
                 <tbody>
                   @for (opt of buyOptions(); track opt.terminal + opt.price) {
-                    <tr>
-                      <td class="buy-price">{{ fmt(opt.price) }} aUEC</td>
+                    <tr [class.buy-stale]="kind() !== 'ship' && buyAge(opt)?.stale">
+                      <td class="buy-price">{{ fmt(opt.price) }} aUEC
+                        @if (kind() !== 'ship' && buyAge(opt); as age) {
+                          <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
+                        }
+                      </td>
                       <td>{{ opt.terminal }}</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
@@ -1649,6 +1655,10 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .hero-body h1 { margin: 2px 0 0; font-size: 1.7rem; line-height: 1.15; overflow-wrap: anywhere; }
     .hero-body .mfr { margin: 0; color: var(--sc-fg-1); font-size: 0.96rem; overflow-wrap: anywhere; }
     .cls { align-self: flex-start; }
+    /* ds-ok: the class name is datamining reference data (the real record key, _SCItem tails included) — it
+       steps back until pointed at or focused, so it never competes with the name. */
+    .it-name .cls { opacity: 0.55; transition: opacity 0.16s; }
+    .it-name .cls:hover, .it-name .cls:focus-within { opacity: 1; }
 
     /* Missile: half the masthead like a ship, so the model takes the full card
        width above the name instead of a narrow column beside it. */
@@ -1719,6 +1729,9 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       letter-spacing: 0.06em; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
     .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
     .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
+    /* Price age (non-ship only): a quiet line under the price; a price past the stale threshold dims. */
+    .buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .buy-stale td { opacity: 0.6; }
     .buy-attribution { margin: 10px 0 0; font-style: italic; }
 
     /* Damage bars */
@@ -3213,6 +3226,8 @@ export class CodexDetailComponent implements OnInit {
     new Map(),
   );
   private readonly ammoPayloads = signal<Map<string, unknown>>(new Map());
+  /** The round a standalone weapon page fires (damage, speed, range) — undefined until read / when it has none. */
+  private readonly weaponAmmo = signal<unknown>(undefined);
 
   // ── loadout draft (PR B — 06-fallen.md) ─────────────────────────────────────
   // State and mutations live in CodexLoadoutDraftStore (provided below); the
@@ -3490,6 +3505,7 @@ export class CodexDetailComponent implements OnInit {
           this.pinnedConfigId = null;
           void this.applyLoadoutSource(d.classNameSlug, seq);
         }
+        if (kind === 'weapon') void this.loadWeaponAmmo(d, seq);
         if (kind === 'item' || kind === 'weapon' || kind === 'ship') void this.loadWhereToBuy(d);
         // Ships are not crafting ingredients; skip the reverse lookup for them.
         if (kind !== 'ship') void this.loadUsedInBlueprints(d.classNameSlug, seq);
@@ -3546,6 +3562,7 @@ export class CodexDetailComponent implements OnInit {
     this.techStats.set(null);
     this.loadoutPayloads.set(new Map());
     this.ammoPayloads.set(new Map());
+    this.weaponAmmo.set(undefined);
     this.showEmptyLoadout.set(false);
     this.usedInBlueprints.set([]);
     this.itemChanges.set([]);
@@ -3706,6 +3723,22 @@ export class CodexDetailComponent implements OnInit {
     } catch (error) {
       logWarn('codex', 'ship tech failed', error);
       // tech chips are a bonus — never fail the detail page for them
+    }
+  }
+
+  /**
+   * The round a standalone weapon page fires. Without it the page showed a fire
+   * rate and no damage, speed or range — the numbers a reader compares guns by.
+   */
+  private async loadWeaponAmmo(d: CodexDetail, seq: number): Promise<void> {
+    const name = ammoClassNameFor(d.classNameSlug, d.payload);
+    if (!name) return;
+    try {
+      const ammo = await this.svc.getAmmoPayloads([name]);
+      if (this.isCurrentLoad(seq)) this.weaponAmmo.set(ammo.get(name));
+    } catch (error) {
+      logWarn('codex', 'weapon ammo lookup failed', error);
+      // projectile stats are a bonus — a failed lookup just hides those rows
     }
   }
 
@@ -4088,13 +4121,14 @@ export class CodexDetailComponent implements OnInit {
   readonly componentStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'component') return [];
-    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true, improved: true });
   });
 
   readonly weaponParams = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'weapon') return [];
-    return meaningfulRows((d.payload as WeaponPayload | undefined)?.weaponParams);
+    const params = (d.payload as WeaponPayload | undefined)?.weaponParams;
+    return [...meaningfulRows(params, { improved: true }), ...weaponBallisticRows(params, this.weaponAmmo())];
   });
 
   // Personal FPS armor / undersuit pieces carry an SCItem*Params stat block in
@@ -4102,7 +4136,7 @@ export class CodexDetailComponent implements OnInit {
   readonly armorStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'item') return [];
-    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats, { improved: true });
   });
 
   // Decision stats grouped by what the thing is FOR (Slice 3) — not a flat
@@ -5710,7 +5744,9 @@ export class CodexDetailComponent implements OnInit {
 
   readonly damage = computed<DamageRow[]>(() => {
     const d = this.detail();
-    if (!d || d.kind !== 'ammunition') return [];
+    if (!d) return [];
+    if (d.kind === 'weapon') return ammoDamage(this.weaponAmmo());
+    if (d.kind !== 'ammunition') return [];
     return ammoDamage(d.payload);
   });
 
@@ -5792,6 +5828,10 @@ export class CodexDetailComponent implements OnInit {
   }
   fmt(n: number): string {
     return formatNumber(n);
+  }
+  /** Age of a UEX shop price for the where-to-buy list; null without a date. Ships do not show it. */
+  buyAge(opt: BuyOption): { text: string; stale: boolean } | null {
+    return priceAge(opt.updatedAt, Date.now(), (k, v) => this.t.instant(k, v) as string);
   }
   fmtQty(n: number): string {
     return formatQuantity(n);

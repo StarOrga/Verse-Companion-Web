@@ -16,7 +16,7 @@ import {
   overallQuality,
   rangeModifier,
 } from './codex-crafting';
-import { formatNumber, humanizeClassName } from './codex-format';
+import { humanizeClassName } from './codex-format';
 
 /** What the ship page hands the dialog for one card. */
 export interface CraftDialogEntry {
@@ -207,11 +207,11 @@ export class CodexCraftDialogComponent {
   pct(m: number): string {
     const p = Math.round((m - 1) * 1000) / 10;
     if (Math.abs(p) < 0.05) return '±0 %';
-    return `${p > 0 ? '+' : '−'}${formatNumber(Math.abs(p), undefined, 1)} %`;
+    return `${p > 0 ? '+' : '−'}${Math.abs(p).toLocaleString(undefined, { maximumFractionDigits: 1 })} %`;
   }
 
   fmt(v: number | null, digits: number): string {
-    return v === null ? '—' : formatNumber(v, undefined, digits);
+    return v === null ? '—' : v.toLocaleString(undefined, { maximumFractionDigits: digits });
   }
 
   /** `REINFORCED FRAME` → `Reinforced Frame` (game data, shown as the game names it). */

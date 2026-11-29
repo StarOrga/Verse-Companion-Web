@@ -65,7 +65,7 @@ describe('SharedLoadoutComponent', () => {
     const { el } = await mount(TOKEN, null);
     expect(el.textContent).toContain('share.view.unavailable.title');
     expect(el.textContent).toContain('share.view.unavailable.body');
-    expect(el.querySelector('h1')).toBeNull();
+    expect(el.querySelector('h1')?.textContent).toContain('share.view.unavailable.title'); // the state title is the page heading, no loadout name
   });
 
   it('a malformed token never becomes a round trip and shows not-found', async () => {
