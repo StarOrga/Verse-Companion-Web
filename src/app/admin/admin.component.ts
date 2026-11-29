@@ -1,4 +1,6 @@
 import { ScActionDirective } from '../shared/action/sc-action.directive';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
@@ -155,16 +157,11 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
 @Component({
   selector: 'sc-admin',
   standalone: true,
-  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective],
+  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <header class="head">
-        <div>
-          <h1>{{ 'admin.title' | translate }}</h1>
-          <p class="hint">{{ 'admin.subtitle' | translate }}</p>
-        </div>
-      </header>
+      <sc-page-header [crumbs]="crumbs" [title]="'admin.title' | translate" [subtitle]="'admin.subtitle' | translate" />
 
       <!--
         Invite applications from the signed-out landing page (feedback
@@ -498,6 +495,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       @if (errorMsg()) {
         <div class="err">
           <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ errorMsg()! | translate }}
+          <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.retry' | translate }}</button>
         </div>
       }
       @if (allowlistErrorMsg()) {
@@ -745,6 +743,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       border: 1px solid var(--sc-danger);
       color: var(--sc-danger);
       border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 40px; }
 
@@ -1128,6 +1127,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `],
 })
 export class AdminComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
   private readonly roles = inject(RoleService);
   private readonly auth = inject(AuthService);

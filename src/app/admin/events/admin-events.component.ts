@@ -15,6 +15,7 @@ import {
 } from '../../hq/events/event-sheet';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 
 interface AdminEventRow {
   readonly id: string;
@@ -58,7 +59,7 @@ export function rejectField(sheet: EventSheet, key: EventSheetFieldKey): EventSh
   imports: [TranslatePipe, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sc-page-header [eyebrow]="'adminEvents.eyebrow' | translate" [title]="'adminEvents.title' | translate" [subtitle]="'adminEvents.subtitle' | translate">
+    <sc-page-header [crumbs]="crumbs" [eyebrow]="'adminEvents.eyebrow' | translate" [title]="'adminEvents.title' | translate" [subtitle]="'adminEvents.subtitle' | translate">
       <button phActions type="button" scAction tier="secondary" [busy]="backfilling()" [disabled]="reextracting()" (click)="backfill()">{{ 'adminEvents.backfill' | translate }}</button>
     </sc-page-header>
     @if (backfillNote(); as n) { <p class="mute" role="status">{{ n.key | translate: { n: n.n } }}</p> }
@@ -184,6 +185,7 @@ export function rejectField(sheet: EventSheet, key: EventSheetFieldKey): EventSh
   ],
 })
 export class AdminEventsComponent {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
 

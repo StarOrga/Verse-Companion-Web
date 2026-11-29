@@ -4224,6 +4224,7 @@
   },
   "settings": {
     "title": "Einstellungen",
+    "subtitle": "Konto, Sprache, Darstellung und Datenschutz an einem Ort.",
     "toc": {
       "label": "Abschnitte"
     },
@@ -4402,6 +4403,7 @@
     }
   },
   "admin": {
+    "retry": "Erneut versuchen",
     "title": "Admin · User-Management",
     "subtitle": "Nur Admins können Rollen ändern. Letzter Admin kann nicht demoted werden — promote vorher einen weiteren Admin.",
     "lastAdmin": "Letzter Admin",
@@ -4496,6 +4498,7 @@
       }
     },
     "tokens": {
+      "retry": "Erneut versuchen",
       "navLink": "Integrationen",
       "docsLink": "API-Dokumentation ↗",
       "title": "Integrationen",
