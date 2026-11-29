@@ -5753,6 +5753,37 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Erneut laden",
+      "empty": "Nichts wartet gerade auf dich.",
+      "toSpot": "Zur Stelle ↗",
+      "adminOnly": " (nur Admin)",
+      "assessment": "Einschätzung der Routine:",
+      "noAssessment": "Die Routine hat dieses Thema noch nicht eingeschätzt.",
+      "decline": "Ablehnen",
+      "release": "Freigeben",
+      "options": "Antwortmöglichkeiten",
+      "dismissQuestion": "Verwerfen",
+      "sendQuestion": "An Nutzer senden",
+      "reviewOf": "{{n}} von {{total}}",
+      "before": "Vorher",
+      "after": "Jetzt live",
+      "beforeAlt": "Die Stelle vor der Änderung",
+      "afterAlt": "Die Stelle nach der Änderung",
+      "imageLoading": "Bild wird geladen …",
+      "noImage": "Kein Bild aufgenommen",
+      "reopenPlaceholder": "Was soll anders werden? Die Routine liest das.",
+      "reopenSend": "Zurück an die Routine",
+      "accept": "✓ Passt",
+      "reopen": "↩ Nachbessern",
+      "nextReview": "Nächste Abnahme ›",
+      "heartbeatLabel": "Routine: {{state}}",
+      "baton": {
+        "release": "Freigabe",
+        "question": "Rückfrage, Entwurf der Routine",
+        "review": "Abnahme steht aus"
+      }
+    },
     "title": "Feedback-Board",
     "deployLag": "Deploy ausstehend",
     "deployLagHint": "Gemergt, aber Production trägt die Änderung noch nicht. Sie erscheint, sobald der Vercel-Deploy durch ist.",

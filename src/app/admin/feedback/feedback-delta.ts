@@ -14,7 +14,7 @@
  * its many `computed`s re-run.
  */
 import { AuthorFeedbackMessage } from '../../feedback/user-feedback.types';
-import { FeedbackMessage, FeedbackRow } from './feedback.types';
+import { AuthorQuestionDraft, FeedbackMessage, FeedbackRow } from './feedback.types';
 
 /** One answer of `admin_feedback_board_delta` (see the migration of that name). */
 export interface BoardDelta {
@@ -29,6 +29,8 @@ export interface BoardDelta {
   topic_ids: string[];
   message_count: number;
   author_message_count: number;
+  /** Open routine-drafted author questions (always the whole open list, never a delta). */
+  question_drafts?: AuthorQuestionDraft[];
 }
 
 export interface BoardState {

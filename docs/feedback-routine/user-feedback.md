@@ -83,6 +83,41 @@ own bucket, `awaiting_author` ("Rückfrage an Absender"), deliberately kept out 
 the "Du bist dran" band (it sits in "Läuft"): the ball is with the author, not
 the admin.
 
+### The routine drafts the question (Feedback am Ort, R1)
+
+When the routine parks a **user** topic because the *author* has to clarify
+something, it no longer leaves that silent. Next to its admin system message it writes
+one proposal into `feedback_author_question_drafts` (admins + service role only; the
+routine still **never** writes `feedback_author_messages`):
+
+```sql
+delete from public.feedback_author_question_drafts where feedback_id = '<id>' and state = 'draft';
+insert into public.feedback_author_question_drafts (feedback_id, body, options)
+values ('<id>', '<question, du-form, <= 2000 chars>', '["C8 Pisces","C8X Pisces","Beide"]'::jsonb);
+```
+
+`options` are 0-6 short answers (`'[]'` = free text only). One open draft per topic (unique
+partial index), so replacing a proposal means deleting the open one first. The admin sees it
+in the dock's "Alle Themen" sheet under "Wartet auf dich" (`sc-feedback-admin-turn`) and sends it
+with one click, "An Nutzer senden" = RPC `publish_feedback_author_question(draft_id)`: the
+draft becomes an admin question with `routine_drafted = true` and `answer_options`, the
+trigger parks the topic on `needs_input_author`, the draft turns `sent`. "Verwerfen" sets it
+`dismissed`.
+
+**The answer needs no second release.** An answer to a `routine_drafted` question (and any
+answer by a collaborator or admin author) leaves `triaged` as it was; only the answer to an
+ordinary admin question re-arms the gate (next section). The routine therefore finds the
+answered topic in query (a)/(b) at its next cycle and reads the answer from the author
+channel through the admin thread as before. Admin-authored topics never get a draft.
+
+### Collaborator topics skip the gate (R2)
+
+The database sets `triaged = true` on insert for a topic whose author is a collaborator
+(client cannot influence it); a plain viewer's topic still enters `triaged = false` and waits
+for the admin's **Freigabe**. In the new sheet that row shows the routine's own one-line
+`summary` as its assessment next to "Freigeben" / "Ablehnen" (decline reasons as on the board).
+The routine's queue read `status = 'open' and triaged` is unchanged.
+
 ### Triage gate: `triaged`
 
 A user topic enters `triaged = false`. **The routine must skip it** (queue read:
