@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
 
+## [0.303.4] - 2026-11-29
+
+### Fixed
+- Codex landing: "new in this patch" lists only the active tab's category, so ships no longer appear under Tools (#446)
+
+## [0.303.3] - 2026-11-29
+
+### Changed
+- Data Uploader 0.87.1: update-check failures reach telemetry by cause (unknown build, server, other, not installed) with the HTTP status; offline failures are no longer reported (#418)
+
 ## [0.303.2] - 2026-11-29
 
 ### Changed
