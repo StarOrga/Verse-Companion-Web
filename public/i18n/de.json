@@ -10147,7 +10147,7 @@
       "sum": "Summe",
       "prices": "Preise und Boni im Raffinerie-Überblick",
       "payout": "Auszahlung",
-      "owed": "{{n}} Crew-Mitglieder warten noch auf ihre Auszahlung.",
+      "owed": "Noch offen: {{n}} aus der Crew warten auf ihre Auszahlung.",
       "soldTitle": "Verkauf eintragen",
       "soldBody": "Was hat der Verkauf eingebracht? Vorausgefüllt ist die Schätzung.",
       "soldInput": "Erlös in aUEC",

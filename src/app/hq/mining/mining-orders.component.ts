@@ -99,7 +99,8 @@ type ListFilter = 'open' | 'done' | 'all';
     </p>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; min-width: 0; }
+    .sc-table-scroll { max-width: 100%; min-width: 0; }
     .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
     .kpi { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; }
     .k-label { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }

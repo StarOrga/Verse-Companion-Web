@@ -172,8 +172,9 @@ type RefTab = 'materials' | 'methods' | 'refineries' | 'sources';
     }
   `,
   styles: [`
-    :host { display: block; }
-    .calc, .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; margin-top: 16px; }
+    :host { display: block; min-width: 0; }
+    .sc-table-scroll { max-width: 100%; min-width: 0; }
+    .calc, .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; margin-top: 16px; min-width: 0; }
     .sec-h { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--sc-font-display); font-size: 1.0625rem; color: var(--sc-fg-0); font-weight: 600; }
     .calc .sec-h sc-sample-tag { margin-left: auto; }
     .sec-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }

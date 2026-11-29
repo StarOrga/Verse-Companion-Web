@@ -62,7 +62,14 @@ export class MiningProtoStore {
     } catch (err) {
       logWarn('mining-proto', 'stored orders unreadable, using demo', err);
     }
-    return demoOrders(Date.now());
+    // Persist the seed so the demo timer keeps its start time across reloads.
+    const demo = demoOrders(Date.now());
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+    } catch (err) {
+      logWarn('mining-proto', 'could not persist demo orders', err);
+    }
+    return demo;
   }
 }
 

@@ -32,9 +32,9 @@ import { MiningNumberPipe } from './mining-proto.ui';
         <thead>
           <tr>
             <th scope="col">{{ 'mining.payout.col.member' | translate }}</th>
-            <th scope="col">{{ 'mining.payout.col.role' | translate }}</th>
-            <th scope="col" class="num">{{ 'mining.payout.col.share' | translate }}</th>
-            <th scope="col" class="num">{{ 'mining.payout.col.amount' | translate }}</th>
+            <th scope="col" class="opt">{{ 'mining.payout.col.role' | translate }}</th>
+            <th scope="col" class="num opt">{{ 'mining.payout.col.share' | translate }}</th>
+            <th scope="col" class="num opt">{{ 'mining.payout.col.amount' | translate }}</th>
             <th scope="col" class="num">{{ 'mining.payout.col.reimburse' | translate }}</th>
             <th scope="col" class="num">{{ 'mining.payout.col.total' | translate }}</th>
             @if (payable()) { <th scope="col" class="paid-col">{{ 'mining.payout.col.paid' | translate }}</th> }
@@ -44,9 +44,9 @@ import { MiningNumberPipe } from './mining-proto.ui';
           @for (p of e.payouts; track p.member.id) {
             <tr [class.is-paid]="p.member.paid">
               <th scope="row">{{ p.member.isOwner ? ('mining.crew.you' | translate) : p.member.name }}</th>
-              <td>{{ 'mining.role.' + p.member.role | translate }}</td>
-              <td class="num">{{ p.fraction * 100 | mpNum: 1 }} %</td>
-              <td class="num">{{ p.share | mpNum }}</td>
+              <td class="opt">{{ 'mining.role.' + p.member.role | translate }}</td>
+              <td class="num opt">{{ p.fraction * 100 | mpNum: 1 }} %</td>
+              <td class="num opt">{{ p.share | mpNum }}</td>
               <td class="num">{{ p.reimburse ? (p.reimburse | mpNum) : '–' }}</td>
               <td class="num total">{{ p.total | mpNum }}</td>
               @if (payable()) {
@@ -68,7 +68,8 @@ import { MiningNumberPipe } from './mining-proto.ui';
     </div>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; min-width: 0; }
+    .sc-table-scroll { max-width: 100%; min-width: 0; }
     .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 40%), 1fr)); gap: 8px; margin: 0 0 12px; }
     .sum div { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-1); }
     .sum dt { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
@@ -91,6 +92,8 @@ import { MiningNumberPipe } from './mining-proto.ui';
     .tick { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; cursor: pointer; }
     /* ds-ok: native checkbox tinted with the accent token; StarUI has no styled checkbox yet. */
     .tick input { width: 18px; height: 18px; accent-color: var(--sc-accent); cursor: pointer; }
+    /* Phone: crew, reimbursement, payout and the paid tick fit 358px; role and shares are in the hint above. */
+    @media (max-width: 720px) { .opt { display: none; } th, td { padding: 8px; } }
     @media (pointer: coarse) { .tick { min-width: 48px; min-height: 48px; } }
   `],
 })

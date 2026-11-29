@@ -10147,7 +10147,7 @@
       "sum": "Total",
       "prices": "Prices and bonuses in the refinery reference",
       "payout": "Payout",
-      "owed": "{{n}} crew members are still waiting for their payout.",
+      "owed": "Still open: {{n}} of the crew are waiting for their payout.",
       "soldTitle": "Record the sale",
       "soldBody": "What did the sale bring in? The estimate is prefilled.",
       "soldInput": "Sale in aUEC",

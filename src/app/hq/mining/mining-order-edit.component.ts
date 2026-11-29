@@ -202,9 +202,10 @@ import { MiningNumberPipe, SampleTagComponent } from './mining-proto.ui';
     </form>
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; min-width: 0; }
+    .sc-table-scroll { max-width: 100%; min-width: 0; }
     .form { display: grid; gap: 16px; margin-top: 16px; }
-    .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; }
+    .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; min-width: 0; }
     .sec-h { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--sc-font-display); font-size: 1.0625rem; color: var(--sc-fg-0); font-weight: 600; }
     .sec-h sc-sample-tag { margin-left: auto; }
     .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: max(0.8125rem, var(--sc-fs-floor)); }

@@ -84,7 +84,7 @@ import { MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, Sampl
                 <thead>
                   <tr>
                     <th scope="col">{{ 'mining.edit.material' | translate }}</th>
-                    <th scope="col" class="num">{{ 'mining.detail.raw' | translate }}</th>
+                    <th scope="col" class="num" [class.opt]="refines(o)">{{ 'mining.detail.raw' | translate }}</th>
                     @if (refines(o)) { <th scope="col" class="num">{{ 'mining.detail.refined' | translate }}</th> }
                     <th scope="col" class="num">{{ 'mining.detail.value' | translate }}</th>
                   </tr>
@@ -93,7 +93,7 @@ import { MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, Sampl
                   @for (l of o.lines; track $index) {
                     <tr>
                       <th scope="row">{{ materialName(l.materialId) }}</th>
-                      <td class="num">{{ l.scu | mpNum }} {{ 'mining.unit.' + unit(o) | translate }}</td>
+                      <td class="num" [class.opt]="refines(o)">{{ l.scu | mpNum }} {{ 'mining.unit.' + unit(o) | translate }}</td>
                       @if (refines(o)) { <td class="num">{{ refinedOf(o, l) | mpNum }} {{ 'mining.unit.scu' | translate }}</td> }
                       <td class="num">{{ valueOf(o, l) | mpNum }}</td>
                     </tr>
@@ -102,7 +102,7 @@ import { MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, Sampl
                 <tfoot>
                   <tr>
                     <th scope="row">{{ 'mining.detail.sum' | translate }}</th>
-                    <td></td>
+                    <td [class.opt]="refines(o)"></td>
                     @if (refines(o)) { <td class="num">{{ est.refinedScu | mpNum }} {{ 'mining.unit.scu' | translate }}</td> }
                     <td class="num">{{ estimateValue(o) | mpNum }}</td>
                   </tr>
@@ -139,7 +139,8 @@ import { MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, Sampl
     }
   `,
   styles: [`
-    :host { display: block; }
+    :host { display: block; min-width: 0; }
+    .sc-table-scroll { max-width: 100%; min-width: 0; }
     .aside { display: flex; align-items: center; gap: 8px; }
     .steps { list-style: none; display: flex; gap: 0; margin: 16px 0; padding: 0; counter-reset: s; }
     .steps li { flex: 1 1 0; display: flex; align-items: center; gap: 8px; color: var(--sc-fg-2); position: relative; padding-right: 12px; }
@@ -154,7 +155,7 @@ import { MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, Sampl
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
     .col { display: grid; gap: 16px; min-width: 0; }
     .payout { min-width: 0; }
-    .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; }
+    .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; min-width: 0; }
     .sec-h { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--sc-font-display); font-size: 1.0625rem; color: var(--sc-fg-0); font-weight: 600; }
     .sec-h sc-sample-tag { margin-left: auto; }
     .sub-h { margin: 8px 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 400; }
@@ -189,6 +190,9 @@ import { MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, Sampl
       .steps li { flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 4px; }
       .steps li:not(:last-child)::after { display: none; }
       .s-label { font-size: max(0.8125rem, var(--sc-fs-floor)); white-space: normal; }
+      .haul .opt { display: none; }
+      th, td { padding: 8px; white-space: normal; }
+      .num { white-space: nowrap; }
     }
   `],
 })
