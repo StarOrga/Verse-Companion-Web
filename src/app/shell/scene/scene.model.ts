@@ -43,6 +43,7 @@ export type ScenePoseId =
   | 'hq'
   | 'hq-sub'
   | 'admin'
+  | 'admin-sub'
   | 'deep';
 
 /** World rectangles of the set pieces (vw, mock `.d5-o-*` / `.d5-o-hi-*`). */
@@ -139,6 +140,9 @@ export const POSES: Readonly<Record<ScenePoseId, ScenePoseDef>> = {
   // Only the station, big; no planet (r3). It stands right of the cards, in the slot the admin hub
   // lends (`adminSlot`); this default frames it where that slot sits at 1600 × 900.
   admin: { cam: { s: 3.586, x: -105.959, y: -66.616 }, show: { station: 1 }, veil: 0 },
+  // The admin tools below the hub are dense card pages: the station would sit in a gap between two cards
+  // and read as a stray image over the UI, so only the sky stays, calmed by a veil.
+  'admin-sub': { cam: { s: 3.586, x: -105.959, y: -66.616 }, show: {}, veil: 0.22 },
   // Pages outside the areas: the Verse view with its planet, under a veil (minor-page playbook dims the scene).
   deep: { cam: VERSE, show: { planet: 1, hqst: 1, holo: 1 }, veil: 0.45 },
 };
@@ -307,7 +311,7 @@ export function sceneTargetOf(url: string): { pose: ScenePoseId; depth: number }
   }
   if (a === 'codex') return b ? { pose: 'codex-index', depth: parts.length - 2 } : { pose: 'codex', depth: 0 };
   if (a === 'hq') return b ? { pose: 'hq-sub', depth: parts.length - 2 } : { pose: 'hq', depth: 0 };
-  if (a === 'admin') return { pose: 'admin', depth: b && b !== 'hub' ? parts.length - 2 : 0 };
+  if (a === 'admin') return b === 'hub' ? { pose: 'admin', depth: 0 } : { pose: 'admin-sub', depth: 0 };
   return { pose: 'deep', depth: 0 };
 }
 
