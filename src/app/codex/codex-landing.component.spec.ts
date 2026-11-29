@@ -180,6 +180,8 @@ describe('CodexLandingComponent', () => {
     expect(entries.map((a) => a.getAttribute('href'))).toEqual(['/codex/weapon/BEHR_Rifle', '/codex/weapon/KSAR_Smg', '/codex/upcoming/polaris']);
     expect(entries[0].closest('li')!.classList).toContain('table');
     expect(entries[0].querySelector('.here')).not.toBeNull();
+    // The highlight marks the entry on the table; the words stay for assistive tech only (#413).
+    expect(entries[0].querySelector('.here')!.classList).toContain('sc-sr-only');
     expect(entries[1].querySelector('.here')).toBeNull();
     expect(pane.querySelector('a.more'), 'three entries fit the wheel').toBeNull();
     expect(pane.querySelector<HTMLAnchorElement>('a.all')!.getAttribute('href')).toBe('/codex/index?kind=weapon&weaponClass=FPS');
