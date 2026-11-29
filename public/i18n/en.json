@@ -5687,6 +5687,13 @@
       "since": "Since your last visit on {{date}}",
       "firstVisit": "First visit, looking back over the last 7 days"
     },
+    "seen": {
+      "m": "for {{n}} min",
+      "h": "for {{n}} h",
+      "d": "for {{n}} d",
+      "tipFirst": "First seen: {{first}}",
+      "tipBoth": "First seen: {{first}}; last seen: {{last}}"
+    },
     "level": {
       "ok": "OK",
       "warn": "Warning",

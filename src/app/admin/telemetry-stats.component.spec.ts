@@ -7,7 +7,7 @@ import { FeedbackComposerSeedService } from '../feedback/feedback-composer-seed.
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { FakeCall, FakeResult, fakeSupabase } from '../testing/fake-supabase';
 import { TelemetryStatsComponent } from './telemetry-stats.component';
-import { mergeRefresh, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
+import { mergeRefresh, seenAge, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
 
 const P = 'https://eu.posthog.com/project/7';
 const FB = (title: string) => ({ title, body: `${title}\n\nProblem\n\nPostHog: ${P}/x` });
@@ -126,6 +126,23 @@ describe('TelemetryStatsComponent', () => {
     expect(a.target).toBe('_blank');
     expect(a.rel).toBe('noopener noreferrer');
     expect(el.querySelector('[data-card="errors"] .badge.board')!.textContent).toContain('telemetry.boardWaitingOne');
+  });
+
+  it('shows when a finding first appeared next to its count, the exact times in a tooltip (#420)', async () => {
+    const withSeen: Overview = {
+      ...ATTENTION,
+      cards: ATTENTION.cards.map((c) => c.id !== 'errors' ? c : {
+        ...c, top: c.top.map((it, i) => (i === 0 ? { ...it, firstSeen: '2026-11-13T01:00:00.000Z', lastSeen: '2026-11-15T01:00:00.000Z' } : it)),
+      }),
+    };
+    const { el } = await mount(answerWith(withSeen));
+    const rows = el.querySelectorAll('[data-card="errors"] .list li');
+    const seen = rows[0].querySelector('[data-seen]') as HTMLElement;
+    expect(rows[0].querySelector('.val')!.textContent!.trim()).toBe('9×');
+    expect(seen.textContent).toContain('telemetry.seen.d');
+    expect(seen.tabIndex).toBe(0);
+    // An older answer without the times keeps the plain count.
+    expect(rows[1].querySelector('[data-seen]')).toBeNull();
   });
 
   it('seeds the admin composer with the finding text when a top item becomes feedback', async () => {
@@ -275,6 +292,17 @@ describe('telemetry overview helpers', () => {
     );
     expect(map.get('Fehler: A')).toEqual({ id: 'new', seq: 9 });
     expect(map.has('Fehler: B')).toBe(false);
+  });
+
+  it('measures a finding's age against the answer time in the largest whole unit', () => {
+    const now = '2026-11-29T12:00:00.000Z';
+    expect(seenAge(undefined, now)).toBeNull();
+    expect(seenAge('junk', now)).toBeNull();
+    expect(seenAge('2026-11-29T13:00:00.000Z', now)).toBeNull();
+    expect(seenAge('2026-11-29T11:59:50.000Z', now)).toEqual({ unit: 'm', n: 1 });
+    expect(seenAge('2026-11-29T11:15:00.000Z', now)).toEqual({ unit: 'm', n: 45 });
+    expect(seenAge('2026-11-29T07:00:00.000Z', now)).toEqual({ unit: 'h', n: 5 });
+    expect(seenAge('2026-11-27T09:00:00.000Z', now)).toEqual({ unit: 'd', n: 2 });
   });
 
   it('draws a flat series as a centred line', () => {
