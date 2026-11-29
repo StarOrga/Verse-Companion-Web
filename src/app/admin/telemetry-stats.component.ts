@@ -16,6 +16,7 @@ import { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import {
   KNOWN_SERVICES,
+  cardLinks,
   deltaIsWorse,
   deltaText,
   mergeRefresh,
@@ -192,7 +193,7 @@ type StatusKind = 'attention' | 'blind' | 'calm';
               @if (c.upgradeUrl; as up) {
                 <a scAction tier="secondary" [href]="up" target="_blank" rel="noopener noreferrer"><span>{{ 'telemetry.upgrade' | translate }}</span></a>
               }
-              @for (l of c.links; track l.labelKey) {
+              @for (l of linksOf(c); track l.labelKey) {
                 @if (l.url !== c.upgradeUrl) {
                   <a scAction tier="secondary" [href]="l.url" target="_blank" rel="noopener noreferrer"><span>{{ 'telemetry.link.' + l.labelKey | translate }}</span></a>
                 }
@@ -374,6 +375,11 @@ export class TelemetryStatsComponent {
   itemLabel(c: OverviewCard, it: OverviewItem): string {
     if (c.id === 'services' && (KNOWN_SERVICES as readonly string[]).includes(it.label)) return this.translate.instant(`telemetry.service.${it.label}`);
     return it.label;
+  }
+
+  /** The card's outbound links, the AI card's with the Claude billing page first (#421). */
+  linksOf(c: OverviewCard): OverviewCard['links'] {
+    return cardLinks(c);
   }
 
   /** The card's list: the services card names every service with its state, the others their top findings. */
