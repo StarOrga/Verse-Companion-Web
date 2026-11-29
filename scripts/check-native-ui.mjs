@@ -61,7 +61,7 @@ export const PATTERNS = [
   {
     id: 'native-title',
     // Also a programmatic `setAttribute('title', ...)` (the routine-status directive did this).
-    re: /\[attr\.title\]\s*=|setAttribute\(\s*['"`]title['"`]/g,
+    re: /\[attr\.title\]\s*=|setAttribute\(\s*(?:[\w.]+\s*,\s*)?['"`]title['"`]/g,
     hint: 'use [scTooltip] (src/app/shared/tooltip/sc-tooltip.directive.ts)',
   },
   {
