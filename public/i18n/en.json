@@ -249,6 +249,7 @@
     "enterFailedDismiss": "Dismiss"
   },
   "codex": {
+    "row": { "actions": "Row actions" },
     "detailShell": {
       "tabsAria": "Sections",
       "panelAria": "Values and information",
@@ -1957,7 +1958,7 @@
       "grade": "Grade",
       "subType": "Sub-type",
       "attachType": "Attach type",
-      "weaponClass": "Weapon class",
+      "weaponClass": "Used on",
       "componentKind": "Component type",
       "dimensions": "Dimensions",
       "speed": "Speed",
@@ -2050,6 +2051,8 @@
       "whereToBuyPrice": "Price",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Location",
+      "whereToBuyStale": "Older than 30 days - the price may be out of date",
+      "whereToBuyAgeHint": "Last updated at UEX",
       "whereToBuyAttribution": "Prices from UEX Corp — community-maintained, may not reflect live servers. Not affiliated with Cloud Imperium Games.",
       "moduleOrderHint": "Configurable modules come first — weapons and their mounts, turrets, ordnance, pods, shields, power plant, quantum drive, radar, coolers, life support. Everything fixed sits below. Click any module for its full stat table.",
       "loadoutEmptyWeaponMount": "Weapon mount — no stock weapon in this extract",
@@ -2268,6 +2271,10 @@
       "property": "Property",
       "close": "Close",
       "noCommon": "No comparable values for this mix of entries.",
+      "best": "Best value",
+      "worst": "Weakest value",
+      "lowerBetterHint": "Lower is better",
+      "limit": "Limit of {{max}} reached - pinning another replaces the oldest.",
       "diffOnly": "Differences only",
       "mixedKind": "Like-for-like only: the tray already holds {{kind}} entries. Clear it to compare something else."
     },
@@ -2920,6 +2927,11 @@
     "stat": {
       "health": "Health",
       "distortionCapacity": "Distortion Capacity",
+      "powerOutput": "Power output",
+      "powerDraw": "Power draw",
+      "coolingRate": "Cooling rate",
+      "alphaDamage": "Damage per shot",
+      "burstDps": "Burst DPS",
       "maxShieldHealth": "Max Shield Health",
       "maxShieldRegen": "Max Shield Regen",
       "scmSpeed": "SCM Speed",
@@ -3465,6 +3477,7 @@
       "tier": "Tier",
       "craftTime": "Craft time",
       "dismantleTime": "Dismantle time",
+      "dismantleYield": "Dismantle yield",
       "outputQty": "Output qty",
       "ingredients": "Ingredients",
       "noIngredients": "No ingredients recorded.",
@@ -4224,6 +4237,7 @@
   },
   "settings": {
     "title": "Settings",
+    "subtitle": "Account, language, appearance and privacy in one place.",
     "toc": {
       "label": "Sections"
     },
@@ -4402,7 +4416,15 @@
     }
   },
   "admin": {
-    "title": "Admin · User Management",
+    "role": {
+      "confirmTitle": "Change role?",
+      "confirm": "Set {{email}} to {{role}}? Their access changes immediately.",
+      "confirmSelf": "Set your own account to {{role}}? You may lose access to this page.",
+      "confirmAction": "Change role",
+      "done": "{{email}} is now {{role}}."
+    },
+    "retry": "Try again",
+    "title": "User Management",
     "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
     "lastAdmin": "Last admin",
     "lastAdminTip": "Promote another admin first before changing this role — otherwise the system would be left without any admin.",
@@ -4470,6 +4492,9 @@
       "reports": "Reports"
     },
     "actions": {
+      "lockedLastAdmin": "Last admin: promote another first",
+      "lockedProtected": "Protected founder account",
+      "more": "More actions for {{name}}",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4496,6 +4521,7 @@
       }
     },
     "tokens": {
+      "retry": "Try again",
       "navLink": "Integrations",
       "docsLink": "API documentation ↗",
       "title": "Integrations",
@@ -4566,6 +4592,7 @@
       "noMatches": "Nothing matches the filters."
     },
     "requests": {
+      "loading": "Loading requests …",
       "title": "Access requests",
       "subtitle": "Applications from the landing page. Accepting registers the email just like the invite form behind the + — plus an invite mail whose link leads straight to the page where the person picks their own password. We never issue a password.",
       "empty": "No open requests.",
@@ -5687,6 +5714,13 @@
       "since": "Since your last visit on {{date}}",
       "firstVisit": "First visit, looking back over the last 7 days"
     },
+    "seen": {
+      "m": "for {{n}} min",
+      "h": "for {{n}} h",
+      "d": "for {{n}} d",
+      "tipFirst": "First seen: {{first}}",
+      "tipBoth": "First seen: {{first}}; last seen: {{last}}"
+    },
     "level": {
       "ok": "OK",
       "warn": "Warning",
@@ -5705,9 +5739,15 @@
       "quotaPct": "of the tightest free quota",
       "newErrors": "new error groups",
       "servicesDown": "disrupted",
+      "servicesOk": "services ok",
       "activeUsers": "active users today",
       "aiCostUsd": "this month",
       "desktopInstalls": "active installations"
+    },
+    "budget": {
+      "left": "Budget {{limit}} · {{remaining}} left",
+      "over": "Budget {{limit}} · {{remaining}} over",
+      "forecastOver": "forecast above budget"
     },
     "forecast": "forecast {{value}}",
     "barLabel": "{{pct}} % used, {{month}} % of the month elapsed",
@@ -9964,7 +10004,8 @@
       "install": "Install",
       "later": "Later"
     },
-    "menu": "Install app",
+    "menu": "Install Verse Companion as a web app",
+    "menuDesc": "Installs this website as an app through your browser: its own window, faster start.",
     "ios": {
       "title": "Add to Home Screen",
       "step1Iphone": "Tap Share at the bottom of Safari.",

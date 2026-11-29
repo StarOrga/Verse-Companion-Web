@@ -133,7 +133,7 @@ import { wallpaperConstellations } from './wallpaper';
       h4 { font: 600 0.85rem var(--sc-font-display); margin: var(--sc-gap-2) 0 2px; color: var(--sc-fg-0); }
       p { margin: 0; }
       .muted { color: var(--sc-fg-2); }
-      .small { font-size: 0.75rem; }
+      .small { font-size: 0.8125rem; }
       .err { color: var(--sc-danger); }
       .link { color: var(--sc-accent); min-height: 36px; display: inline-flex; align-items: center; }
       .link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }

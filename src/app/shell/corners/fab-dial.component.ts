@@ -88,7 +88,7 @@ const VIEW_TO_HOLO = 'M12 4l7 4-7 4-7-4 7-4zM5 8v6l7 4 7-4V8M3 20h18';
       inset-inline-end: calc(var(--sc-lane-right) + (var(--sc-fab-size) - var(--sc-fab-mini)) / 2);
       bottom: var(--sc-dial-bottom);
       display: flex; flex-direction: column; align-items: flex-end; gap: var(--sc-space-2);
-      transition: opacity var(--sc-t-base) var(--sc-e-out), translate var(--sc-t-base) var(--sc-e-out);
+      transition: opacity var(--sc-t-base) var(--sc-e-out), translate var(--sc-t-base) var(--sc-e-out), bottom var(--sc-t-base) var(--sc-e-out);
     }
     /* Out of the way (bottom sheet above peek, large popup, immersive stage, chrome scrolled away in compact): styles.scss, "MOBILE CHROME" (global, :host-context is not in every engine). */
     .main, .item {

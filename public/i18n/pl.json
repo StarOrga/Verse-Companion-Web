@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Zarządzanie użytkownikami",
+    "title": "Zarządzanie użytkownikami",
     "subtitle": "Tylko admini mogą zmieniać role. Ostatniego admina nie można zdegradować — najpierw awansuj innego admina.",
     "lastAdmin": "Ostatni admin",
     "lastAdminTip": "Najpierw awansuj innego admina, zanim zmienisz tę rolę — inaczej system zostałby bez admina.",
@@ -9630,7 +9630,8 @@
       "install": "Zainstaluj",
       "later": "Później"
     },
-    "menu": "Zainstaluj aplikację",
+    "menu": "Zainstaluj Verse Companion jako aplikację webową",
+    "menuDesc": "Instaluje tę stronę jako aplikację przez przeglądarkę: własne okno, szybszy start.",
     "ios": {
       "title": "Dodaj do ekranu głównego",
       "step1Iphone": "Stuknij „Udostępnij” na dole w Safari.",

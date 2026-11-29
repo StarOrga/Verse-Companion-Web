@@ -107,6 +107,8 @@ export interface WeaponFacetRow {
   attachType: string | null;
   subType: string | null;
   isVariant: boolean;
+  /** Size class (S1–S12 ship, S1–S5 on foot); absent in older snapshot files. */
+  size?: number | null;
 }
 
 export function weaponSuperGroup(id: string): WeaponSuperGroup | null {
@@ -177,4 +179,25 @@ export function countWeaponGroups(rows: readonly WeaponFacetRow[]): Map<string, 
     bump(weaponGroupKey(sup.id, weaponSubGroupOf(sup, row)));
   }
   return out;
+}
+
+/**
+ * Size classes present in the picked weapon group, ascending. FPS weapons only
+ * span S1–S5 while the kind's server facet lists every weapon size up to S12;
+ * the group's own rows are the truthful option list.
+ */
+export function weaponGroupSizes(
+  rows: readonly WeaponFacetRow[],
+  superId: string,
+  subId: string,
+): string[] {
+  const sup = weaponSuperGroup(superId);
+  if (!sup) return [];
+  const sizes = new Set<number>();
+  for (const r of rows) {
+    if (r.size == null || weaponSuperGroupOf(r) !== sup) continue;
+    if (subId && weaponSubGroupOf(sup, r) !== subId) continue;
+    sizes.add(r.size);
+  }
+  return [...sizes].sort((a, b) => a - b).map(String);
 }

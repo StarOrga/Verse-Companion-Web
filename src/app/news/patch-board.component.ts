@@ -279,7 +279,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     @keyframes pb-shimmer { from { background-position: 140% 0; } to { background-position: -40% 0; } }
     @media (prefers-reduced-motion: reduce) { .skeleton .card, .row { animation: none; } }
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
+    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 8px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
     .err .retry:hover:not(:disabled) { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
     .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .err .retry:disabled { opacity: 0.5; cursor: default; }
@@ -294,7 +294,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
       position: sticky; top: 0; z-index: 5;
       display: flex; flex-direction: column; gap: 5px;
       padding: 8px 0 10px; margin-top: -8px;
-      background: linear-gradient(180deg, var(--sc-bg-0) 78%, transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 62%, transparent) 78%, transparent);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); /* idle: a soft veil, not a hard slab over the scene */
     }
     .search.active {
       background: color-mix(in srgb, var(--sc-bg-0) 96%, transparent);
@@ -350,11 +351,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
     .card {
       position: relative; overflow: hidden;
-      border: 1px solid color-mix(in srgb, var(--sc-accent) 20%, var(--sc-border)); border-radius: 12px;
+      border: 1px solid color-mix(in srgb, var(--sc-accent) 20%, var(--sc-border)); border-radius: 8px;
       background: color-mix(in srgb, var(--sc-bg-1) 68%, transparent);
       color: var(--sc-fg-0);
     }
-    .skeleton .card { border-radius: 10px; }
+    .skeleton .card { border-radius: 8px; }
     .node[data-status='live'] .card {
       border-color: color-mix(in srgb, var(--sc-success) 55%, var(--sc-border));
       background: linear-gradient(135deg, color-mix(in srgb, var(--sc-success) 10%, transparent), color-mix(in srgb, var(--sc-bg-1) 42%, transparent) 60%);
@@ -372,14 +373,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
       align-items: center; gap: 10px 18px; padding: 14px 16px;
     }
     .node[data-status='live'] .ch { padding-block: 20px; }
-    .card-link { position: absolute; inset: 0; border-radius: 12px; }
+    .card-link { position: absolute; inset: 0; border-radius: 8px; }
     .card:has(.card-link:focus-visible) { border-color: var(--sc-accent); }
     .card-link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
 
     /* Stage = a FILLED word. Stability lives in the gutter as a bar meter. */
     .status {
       display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      width: 100%; padding: 5px 8px; border-radius: 6px; justify-self: start;
+      width: 100%; padding: 5px 8px; border-radius: 8px; justify-self: start;
       font-family: var(--sc-font-display); font-size: max(0.68rem, var(--sc-fs-floor));
       letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; text-align: center;
     }
@@ -406,7 +407,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     }
     .teaser .tz {
       position: relative; z-index: 1; display: block; flex: none;
-      width: var(--tz-w); height: var(--tz-h); border-radius: 6px; overflow: hidden;
+      width: var(--tz-w); height: var(--tz-h); border-radius: 8px; overflow: hidden;
       border: 1px solid color-mix(in srgb, var(--sc-accent) 35%, transparent); background: var(--sc-bg-2);
     }
     .teaser .tz img, .teaser .tz i { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -458,7 +459,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
     .fold::before { width: 8px; height: 8px; left: -23px; top: 50%; transform: translateY(-50%); opacity: 0.6; }
     .fold-btn {
       display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--sc-tap-min);
-      padding: 10px 16px; border: 1px dashed color-mix(in srgb, var(--sc-fg-2) 40%, transparent); border-radius: 10px;
+      padding: 10px 16px; border: 1px dashed color-mix(in srgb, var(--sc-fg-2) 40%, transparent); border-radius: 8px;
       background: transparent; color: var(--sc-fg-2); font: inherit; font-size: max(0.76rem, var(--sc-fs-floor));
       text-align: left; cursor: pointer;
     }

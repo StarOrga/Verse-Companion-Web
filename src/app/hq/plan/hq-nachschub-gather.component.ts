@@ -73,7 +73,7 @@ import { NachschubService } from '../nachschub/nachschub.service';
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); }
       :host:empty { display: none; }
-      .box { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 10px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
+      .box { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 8px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       h4 { margin: 0; font-size: 0.9rem; color: var(--sc-fg-1); }
       .line { margin: 0; color: var(--sc-fg-1); }
       .line span { margin-left: 6px; color: var(--sc-fg-2); font-size: 0.82rem; }

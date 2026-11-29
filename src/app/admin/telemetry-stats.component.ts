@@ -20,6 +20,8 @@ import {
   deltaText,
   mergeRefresh,
   posthogRoot,
+  seenAge,
+  serviceItems,
   sparkPoints,
   topicsByTitle,
   type FeedbackText,
@@ -27,6 +29,8 @@ import {
   type Overview,
   type OverviewCard,
   type OverviewItem,
+  type OverviewLevel,
+  type SeenAge,
 } from './telemetry-overview';
 
 /** How far back a finding's topic is looked for — older ones are history, a recurrence deserves a new topic. */
@@ -116,6 +120,13 @@ type StatusKind = 'attention' | 'blind' | 'calm';
               }
             </div>
 
+            @if (c.budget; as bu) {
+              <p class="budget" data-budget [class.worse]="bu.over || bu.forecastOver">
+                {{ (bu.over ? 'telemetry.budget.over' : 'telemetry.budget.left') | translate: { limit: bu.limit, remaining: bu.remaining } }}
+                @if (bu.forecastOver && !bu.over) { <span>· {{ 'telemetry.budget.forecastOver' | translate }}</span> }
+              </p>
+            }
+
             @if (c.bar; as b) {
               <div class="bar" role="img" [class]="'bar bar-' + c.level" [attr.aria-label]="'telemetry.barLabel' | translate: { pct: b.pct, month: b.monthPct }">
                 <span [style.width.%]="b.pct"></span><i [style.left.%]="b.monthPct"></i>
@@ -128,12 +139,16 @@ type StatusKind = 'attention' | 'blind' | 'calm';
               </svg>
             }
 
-            @if (c.top.length) {
-              <ul class="list">
-                @for (it of c.top; track $index) {
-                  <li>
-                    @if (it.badge) { <span class="badge">{{ 'telemetry.badge.' + it.badge | translate }}</span> }
-                    @else if (c.id === 'services' && it.level) { <span class="tick sm" [class]="'tick sm lv-' + it.level" aria-hidden="true">{{ glyph(it.level) }}</span> }
+            @let rows = itemsOf(c);
+            @if (rows.length) {
+              <ul class="list" [attr.data-list]="c.id">
+                @for (it of rows; track $index) {
+                  <li [attr.data-level]="c.id === 'services' ? it.level : null">
+                    @if (c.id === 'services' && it.level) {
+                      <span class="tick sm" [class]="'tick sm lv-' + it.level" aria-hidden="true">{{ glyph(it.level) }}</span>
+                      <span class="sc-sr-only">{{ 'telemetry.level.' + it.level | translate }}: </span>
+                    }
+                    @else if (it.badge) { <span class="badge">{{ 'telemetry.badge.' + it.badge | translate }}</span> }
                     <span class="name">
                       @if (it.url) {
                         <a class="item-link" [href]="it.url" target="_blank" rel="noopener noreferrer">{{ itemLabel(c, it) }}<span class="sc-sr-only"> ↗</span></a>
@@ -142,6 +157,11 @@ type StatusKind = 'attention' | 'blind' | 'calm';
                       }
                     </span>
                     @if (it.value) { <span class="muted val">{{ it.value }}</span> }
+                    @if (ageOf(it); as a) {
+                      <span class="muted val seen" tabindex="0" data-seen
+                            [scTooltip]="(it.lastSeen ? 'telemetry.seen.tipBoth' : 'telemetry.seen.tipFirst') | translate: { first: (it.firstSeen | scDate: 'datetime'), last: (it.lastSeen | scDate: 'datetime') }"
+                            scTooltipTier="info">· {{ 'telemetry.seen.' + a.unit | translate: { n: a.n } }}</span>
+                    }
                     @if (it.feedback; as fb) {
                       @if (topicFor(fb); as t) {
                         <a scAction tier="tertiary" class="to-fb done" [attr.href]="topicHref(t)"
@@ -225,6 +245,8 @@ type StatusKind = 'attention' | 'blind' | 'calm';
     .delta { font-size: max(0.82rem, var(--sc-fs-floor)); }
     .delta.better { color: var(--sc-success); }
     .delta.worse { color: var(--sc-warning); }
+    .budget { margin: 0; font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .budget.worse { color: var(--sc-warning); }
     .spark { height: 26px; width: 100%; color: var(--sc-accent); }
     .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-fg-2) 25%, transparent); position: relative; margin-block: 4px; }
     .bar span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--sc-success); }
@@ -240,6 +262,7 @@ type StatusKind = 'attention' | 'blind' | 'calm';
     .item-link:hover { color: var(--sc-accent); }
     .muted { color: var(--sc-fg-2); }
     .val { white-space: nowrap; }
+    .seen { margin-inline-start: calc(-1 * var(--sc-space-1)); cursor: default; }
     .badge { font-size: max(0.72rem, var(--sc-fs-floor)); padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--sc-fg-2) 20%, transparent); color: var(--sc-fg-2); white-space: nowrap; }
     .calm { margin: 0; font-size: 0.85rem; color: var(--sc-fg-2); }
     .cta { display: flex; gap: var(--sc-space-2); flex-wrap: wrap; align-items: center; margin-top: auto; }
@@ -351,6 +374,16 @@ export class TelemetryStatsComponent {
   itemLabel(c: OverviewCard, it: OverviewItem): string {
     if (c.id === 'services' && (KNOWN_SERVICES as readonly string[]).includes(it.label)) return this.translate.instant(`telemetry.service.${it.label}`);
     return it.label;
+  }
+
+  /** The card's list: the services card names every service with its state, the others their top findings. */
+  itemsOf(c: OverviewCard): OverviewItem[] {
+    return serviceItems(c, (level: OverviewLevel) => this.translate.instant(`telemetry.level.${level}`));
+  }
+
+  /** "seit 2 Tg." next to a finding's count — measured against the answer's `generatedAt`. */
+  ageOf(it: OverviewItem): SeenAge | null {
+    return seenAge(it.firstSeen, this.overview()?.generatedAt ?? Date.now());
   }
 
   spark(c: OverviewCard): string { return sparkPoints(c.spark ?? []); }

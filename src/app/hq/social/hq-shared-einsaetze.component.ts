@@ -73,7 +73,7 @@ import { RSVP_ANSWERS, RsvpAnswer, SharedEinsatz, friendPath } from '../../socia
       .shared { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       h3 { margin: 0; font-size: 1rem; }
       .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
-      .ein { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 12px; background: var(--sc-bg-0); }
+      .ein { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
       .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); }
       .title { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
       .by, .when, .counts, .lbl { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }

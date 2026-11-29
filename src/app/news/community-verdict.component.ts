@@ -148,7 +148,7 @@ export interface VoteSource {
     :host { display: block; }
     .cv {
       display: flex; flex-direction: column; gap: 10px; padding: 14px 16px;
-      border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-1);
+      border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1);
     }
     h4 { margin: 0; font-size: max(0.78rem, var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); }
     p { margin: 0; }
@@ -156,14 +156,14 @@ export interface VoteSource {
     .muted, .sub { color: var(--sc-fg-2); font-size: max(0.74rem, var(--sc-fs-floor)); }
     .line { color: var(--sc-fg-0); font-size: max(0.88rem, var(--sc-fs-floor)); font-weight: 600; }
     .sum { color: var(--sc-fg-1); font-size: max(0.8rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
-    .bar { display: flex; height: 12px; gap: 2px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--sc-fg-2) 18%, transparent); }
+    .bar { display: flex; height: 12px; gap: 2px; border-radius: 8px; overflow: hidden; background: color-mix(in srgb, var(--sc-fg-2) 18%, transparent); }
     .seg { flex: 0 0 0; min-width: 0; }
     .seg[data-word='stabil'], .legend i { background: var(--sc-success); }
     .seg[data-word='wackelig'], .legend [data-word='wackelig'] i { background: color-mix(in srgb, var(--sc-warning) 45%, transparent); }
     .seg[data-word='instabil'], .legend [data-word='instabil'] i { background: var(--sc-warning); }
     .legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-1); }
     .legend li { display: inline-flex; align-items: center; gap: 6px; }
-    .legend i { width: 10px; height: 10px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--sc-fg-2) 40%, transparent); }
+    .legend i { width: 10px; height: 10px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--sc-fg-2) 40%, transparent); }
     .legend b { color: var(--sc-fg-0); font-variant-numeric: tabular-nums; }
     .legend em { font-style: normal; color: var(--sc-accent); }
     .ask, .mine { color: var(--sc-fg-1); font-size: max(0.84rem, var(--sc-fs-floor)); }

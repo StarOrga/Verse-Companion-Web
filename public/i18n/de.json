@@ -249,6 +249,7 @@
     "enterFailedDismiss": "Verwerfen"
   },
   "codex": {
+    "row": { "actions": "Zeilenaktionen" },
     "detailShell": {
       "tabsAria": "Abschnitte",
       "panelAria": "Werte und Informationen",
@@ -1957,7 +1958,7 @@
       "grade": "Grade",
       "subType": "Untertyp",
       "attachType": "Anbau-Typ",
-      "weaponClass": "Waffenklasse",
+      "weaponClass": "Eingesetzt an",
       "componentKind": "Komponententyp",
       "dimensions": "Abmessungen",
       "speed": "Geschwindigkeit",
@@ -2050,6 +2051,8 @@
       "whereToBuyPrice": "Preis",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Standort",
+      "whereToBuyStale": "Älter als 30 Tage - der Preis kann überholt sein",
+      "whereToBuyAgeHint": "Zuletzt bei UEX aktualisiert",
       "whereToBuyAttribution": "Preise von UEX Corp — von der Community gepflegt, spiegeln evtl. nicht die Live-Server wider. Nicht mit Cloud Imperium Games verbunden.",
       "moduleOrderHint": "Zuerst kommen die konfigurierbaren Module — Waffen samt Aufhängung, Türme, Raketen, Pods, Schilde, Generator, Quantenantrieb, Radar, Kühler, Lebenserhaltung. Alles Feste steht darunter. Ein Klick auf ein Modul öffnet seine vollständige Werte-Tabelle.",
       "loadoutEmptyWeaponMount": "Waffenaufhängung – keine Standardwaffe in diesem Extract",
@@ -2268,6 +2271,10 @@
       "property": "Eigenschaft",
       "close": "Schließen",
       "noCommon": "Keine vergleichbaren Werte für diese Auswahl.",
+      "best": "Bester Wert",
+      "worst": "Schwächster Wert",
+      "lowerBetterHint": "Niedriger ist besser",
+      "limit": "Grenze von {{max}} erreicht - ein weiterer Eintrag ersetzt den ältesten.",
       "diffOnly": "Nur Unterschiede",
       "mixedKind": "Nur Gleiches mit Gleichem: im Tray liegen bereits {{kind}}-Einträge. Leeren, um etwas anderes zu vergleichen."
     },
@@ -2920,6 +2927,11 @@
     "stat": {
       "health": "Lebenspunkte",
       "distortionCapacity": "Störungskapazität",
+      "powerOutput": "Leistungsabgabe",
+      "powerDraw": "Leistungsaufnahme",
+      "coolingRate": "Kühlleistung",
+      "alphaDamage": "Schaden pro Schuss",
+      "burstDps": "Burst-DPS",
       "maxShieldHealth": "Max. Schildstärke",
       "maxShieldRegen": "Schildregeneration",
       "scmSpeed": "SCM-Geschwindigkeit",
@@ -3465,6 +3477,7 @@
       "tier": "Tier",
       "craftTime": "Herstellungszeit",
       "dismantleTime": "Zerlegezeit",
+      "dismantleYield": "Zerlege-Ertrag",
       "outputQty": "Ausgabemenge",
       "ingredients": "Zutaten",
       "noIngredients": "Keine Zutaten erfasst.",
@@ -4224,6 +4237,7 @@
   },
   "settings": {
     "title": "Einstellungen",
+    "subtitle": "Konto, Sprache, Darstellung und Datenschutz an einem Ort.",
     "toc": {
       "label": "Abschnitte"
     },
@@ -4402,7 +4416,15 @@
     }
   },
   "admin": {
-    "title": "Admin · User-Management",
+    "role": {
+      "confirmTitle": "Rolle ändern?",
+      "confirm": "{{email}} auf {{role}} setzen? Der Zugriff ändert sich sofort.",
+      "confirmSelf": "Dein eigenes Konto auf {{role}} setzen? Du verlierst eventuell den Zugriff auf diese Seite.",
+      "confirmAction": "Rolle ändern",
+      "done": "{{email}} ist jetzt {{role}}."
+    },
+    "retry": "Erneut versuchen",
+    "title": "User-Management",
     "subtitle": "Nur Admins können Rollen ändern. Letzter Admin kann nicht demoted werden — promote vorher einen weiteren Admin.",
     "lastAdmin": "Letzter Admin",
     "lastAdminTip": "Erst einen weiteren Admin promoten, bevor diese Rolle geändert werden kann — sonst hätte das System keinen Admin mehr.",
@@ -4470,6 +4492,9 @@
       "reports": "Meldungen"
     },
     "actions": {
+      "lockedLastAdmin": "Letzter Admin: erst einen weiteren ernennen",
+      "lockedProtected": "Geschützter Gründer-Account",
+      "more": "Weitere Aktionen für {{name}}",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4496,6 +4521,7 @@
       }
     },
     "tokens": {
+      "retry": "Erneut versuchen",
       "navLink": "Integrationen",
       "docsLink": "API-Dokumentation ↗",
       "title": "Integrationen",
@@ -4566,6 +4592,7 @@
       "noMatches": "Keine Einträge passen zu den Filtern."
     },
     "requests": {
+      "loading": "Anfragen werden geladen …",
       "title": "Einladungsanfragen",
       "subtitle": "Bewerbungen von der Startseite. Annehmen registriert die E-Mail wie über das Einladen-Formular hinter dem + — plus Einladungsmail: Der Link darin führt direkt auf die Seite, auf der sich die Person ihr eigenes Passwort setzt. Wir vergeben nie ein Passwort.",
       "empty": "Keine offenen Anfragen.",
@@ -5687,6 +5714,13 @@
       "since": "Seit deinem letzten Besuch am {{date}}",
       "firstVisit": "Erster Besuch, Rückblick auf die letzten 7 Tage"
     },
+    "seen": {
+      "m": "seit {{n}} Min.",
+      "h": "seit {{n}} Std.",
+      "d": "seit {{n}} Tg.",
+      "tipFirst": "Zuerst aufgetreten: {{first}}",
+      "tipBoth": "Zuerst aufgetreten: {{first}}; zuletzt: {{last}}"
+    },
     "level": {
       "ok": "In Ordnung",
       "warn": "Achtung",
@@ -5705,9 +5739,15 @@
       "quotaPct": "des knappsten Freikontingents",
       "newErrors": "neue Fehlergruppen",
       "servicesDown": "gestört",
+      "servicesOk": "Dienste ok",
       "activeUsers": "aktive Nutzer heute",
       "aiCostUsd": "diesen Monat",
       "desktopInstalls": "aktive Installationen"
+    },
+    "budget": {
+      "left": "Budget {{limit}} · noch {{remaining}} frei",
+      "over": "Budget {{limit}} · {{remaining}} überschritten",
+      "forecastOver": "Prognose über Budget"
     },
     "forecast": "Prognose {{value}}",
     "barLabel": "{{pct}} % verbraucht, {{month}} % des Monats vorbei",
@@ -9964,7 +10004,8 @@
       "install": "Installieren",
       "later": "Später"
     },
-    "menu": "App installieren",
+    "menu": "Verse Companion als Web-App installieren",
+    "menuDesc": "Installiert diese Website über deinen Browser als App: eigenes Fenster, schneller Start.",
     "ios": {
       "title": "Zum Home-Bildschirm",
       "step1Iphone": "Tippe unten in Safari auf „Teilen“.",

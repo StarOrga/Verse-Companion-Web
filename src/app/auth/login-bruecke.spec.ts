@@ -70,10 +70,14 @@ describe('LoginComponent — Bruecke layout', () => {
     expect(legal).toEqual(['/about', '/legal/privacy', '/legal/imprint']);
   });
 
-  it('keeps the trust links on the sign-in console itself (AV phishing heuristic)', () => {
-    const panel: HTMLElement = setup().nativeElement.querySelector('.lg-panel');
-    const trust = [...panel.querySelectorAll<HTMLAnchorElement>('.trust-links a')].map((a) => a.getAttribute('href'));
-    expect(trust).toEqual(['/about', '/legal/privacy', '/legal/imprint']);
+  it('lists the about / privacy / site-notice links exactly once, in the footer (AV phishing heuristic)', () => {
+    const el: HTMLElement = setup().nativeElement;
+    const legal = (root: ParentNode) =>
+      [...root.querySelectorAll<HTMLAnchorElement>('a')]
+        .map((a) => a.getAttribute('href'))
+        .filter((h) => h === '/legal/privacy' || h === '/legal/imprint');
+    expect(legal(el.querySelector('.lg-foot')!)).toEqual(['/legal/privacy', '/legal/imprint']);
+    expect(legal(el)).toEqual(['/legal/privacy', '/legal/imprint']);
   });
 
   it('shows the official Google and Discord marks in their own colours, hidden from assistive tech (B3.3)', () => {

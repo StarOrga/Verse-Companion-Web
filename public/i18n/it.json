@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestione utenti",
+    "title": "Gestione utenti",
     "subtitle": "Solo gli admin possono cambiare i ruoli. L'ultimo admin non può essere retrocesso — promuovi prima un altro admin.",
     "lastAdmin": "Ultimo admin",
     "lastAdminTip": "Promuovi prima un altro admin prima di cambiare questo ruolo — altrimenti il sistema resterebbe senza admin.",
@@ -9630,7 +9630,8 @@
       "install": "Installa",
       "later": "Più tardi"
     },
-    "menu": "Installa l'app",
+    "menu": "Installa Verse Companion come web app",
+    "menuDesc": "Installa questo sito come app tramite il browser: finestra propria, avvio più rapido.",
     "ios": {
       "title": "Aggiungi alla schermata Home",
       "step1Iphone": "Tocca Condividi in basso in Safari.",

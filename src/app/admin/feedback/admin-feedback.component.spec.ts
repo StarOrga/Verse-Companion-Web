@@ -168,7 +168,7 @@ async function mount(tables: Record<string, unknown[]>, opts: FakeOpts = {}) {
       provideFakeAttachmentSigner(),
       { provide: AuthService, useValue: { user: signal({ id: SELF }), session: signal(null), ready: () => Promise.resolve(), realUser: () => null } },
       { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
-      { provide: LocaleService, useValue: { language: () => 'de', region: () => 'DE' } },
+      { provide: LocaleService, useValue: { language: () => 'de', region: () => 'DE', intlLocale: () => 'de-DE' } },
       { provide: CelebrationService, useValue: { burst: () => undefined, burstFrom: () => undefined, reducedMotion: () => true } },
       { provide: FeedbackMotionService, useValue: motion.service },
     ],
@@ -209,6 +209,25 @@ function fixtureTables() {
   messages[1] = { ...messages[1], created_at: '2026-09-01T09:30:00Z' };
   return { admin_feedback: rows, admin_feedback_messages: messages, feedback_author_messages: [] };
 }
+
+describe('AdminFeedbackComponent — the page header', () => {
+  it('opens the full page with the admin page header and keeps the liveness tint on its title (#422)', async () => {
+    const { fixture, el } = await mount(fixtureTables());
+    expect(el.querySelector('sc-page-header'), 'docked/maximized keep the panel head').toBeNull();
+    // No whenStable(): the liveness directive polls the heartbeat while mounted.
+    fixture.componentRef.setInput('embedded', false);
+    fixture.detectChanges();
+    const crumb = el.querySelector<HTMLAnchorElement>('sc-page-header nav a')!;
+    expect(crumb.getAttribute('href')).toBe('/admin/hub');
+    expect(el.querySelector('sc-page-header .eyebrow')!.textContent!.trim()).toBe('adminHub.groups.operations');
+    const h1s = el.querySelectorAll('h1');
+    expect(h1s.length).toBe(1);
+    const tinted = h1s[0].querySelector('[scRoutineStatus]')!;
+    expect(tinted.textContent!.trim()).toBe('adminFeedback.title');
+    expect(tinted.classList).toContain('sc-routine-tint');
+    expect(h1s[0].textContent!.trim(), 'the title appears once').toBe('adminFeedback.title');
+  });
+});
 
 describe('AdminFeedbackComponent — the stream', () => {
   it('sorts topics into the three bands by whose turn it is', async () => {

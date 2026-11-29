@@ -16,7 +16,7 @@
 // a response at 1000 rows *silently* (short, not an error).
 
 import type { Context } from '../_router.ts';
-import { json } from '../_router.ts';
+import { dbFailureMessage, json } from '../_router.ts';
 
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 10;
@@ -85,7 +85,7 @@ export async function list(ctx: Context): Promise<Response> {
     const { data, error } = await q;
     if (error) {
       return json(
-        { error: { code: 'query_failed', message: error.message } },
+        { error: { code: 'query_failed', message: dbFailureMessage('keybinds_db_error', error) } },
         500,
         ctx.responseHeaders,
       );
@@ -114,7 +114,7 @@ export async function list(ctx: Context): Promise<Response> {
     const { data, error } = await q;
     if (error) {
       return json(
-        { error: { code: 'query_failed', message: error.message } },
+        { error: { code: 'query_failed', message: dbFailureMessage('keybinds_db_error', error) } },
         500,
         ctx.responseHeaders,
       );

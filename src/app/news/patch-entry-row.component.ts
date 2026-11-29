@@ -131,7 +131,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 
     mark {
       background: color-mix(in srgb, var(--sc-accent) 32%, transparent);
-      color: inherit; border-radius: 3px; padding: 0 1px;
+      color: inherit; border-radius: 4px; padding: 0 1px;
     }
   `],
 })

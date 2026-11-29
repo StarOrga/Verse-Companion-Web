@@ -1,7 +1,251 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.302.2",
+  "current": "0.303.0",
   "releases": [
+    {
+      "version": "0.303.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: price age on item pages, compare legend (\"lower is better\"), share button on the index and FPS list, weapon ballistics and component resource rows"
+            },
+            {
+              "title": "",
+              "text": "Style guide (docs/design/STYLEGUIDE.md) and radius tokens"
+            },
+            {
+              "title": "",
+              "text": "Concept review page for the planned HQ redesign, crew work orders and StarHead ideas"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Beta shell: reliable anchor scroll and share links, scroll restore on Back/Forward, smoother background, calmer motion"
+            },
+            {
+              "title": "",
+              "text": "Admin and settings pages share one page header, retry states and date format; role changes ask first"
+            },
+            {
+              "title": "",
+              "text": "HQ: wish list rows take half the height; labels lifted to the 13px floor"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader: spacing and type polish"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex stat units, phone rows, dismantle yield and locale gaps"
+            },
+            {
+              "title": "",
+              "text": "Edge functions: api, process-p4k and ingest-catalog fixes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.11",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The AI card on the telemetry page can show the remaining monthly AI budget (Budget $X · noch $Y frei) once the server secret AI_MONTHLY_BUDGET_USD is set."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.10",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The ordinary admin pages (users, integrations, feedback board, events) open with the same page header as Telemetry: a Kommandozentrale crumb, eyebrow, title and subtitle."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The page header now projects a custom title into its heading."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.9",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Telemetry error findings show since when they appear next to their count (8× · seit 2 Tg.), with the exact first and last time in a tooltip."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.8",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Apps menu names the PWA entry \"Verse Companion als Web-App installieren\" with a globe icon, so it no longer reads like a desktop app."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.7",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Data Uploader page drops its download panel (the download lives in the Apps menu); the latest build and the Holotable silhouette coverage get the space."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.6",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Admin › Telemetrie: the services card counts healthy services (\"7/7 Dienste ok\") and lists every external service with its status."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.5",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The \"Einrichtung\" steps on the Data Uploader page show only until you have uploaded; afterwards the card is gone."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.4",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "\"Codex: neu in diesem Patch\" no longer labels the entry on the table \"auf dem Tisch\" (the highlight already shows it); \"neu\" stays."
+            },
+            {
+              "title": "",
+              "text": "On desktop the codex list and the values panel beside the holo table are wider, so entry names are cut off less; the table keeps its size, the labels next to the hologram give up the room."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.302.3",
+      "date": "2026-11-28",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Beta Holotisch loads big ships faster: the Idris builds half the page elements up front, and the parts picker opens quicker."
+            },
+            {
+              "title": "",
+              "text": "Holotisch columns keep part names whole, fold to one open block per column on phones, and no longer slide under the floating buttons."
+            },
+            {
+              "title": "",
+              "text": "Smoother Holotisch motion that respects reduced-motion settings."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The Gladius plan in \"Einfach / Alle Räume\" is centred instead of cut off in a corner."
+            },
+            {
+              "title": "",
+              "text": "The parts picker no longer lists Low Poly duplicates and sits below the top bar."
+            },
+            {
+              "title": "",
+              "text": "The page no longer jumps when the Holotisch replaces its loading view on large screens."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.302.2",
       "date": "2026-11-28",

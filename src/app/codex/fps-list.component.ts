@@ -14,6 +14,8 @@ import {
   untracked,
 } from '@angular/core';
 import { Location } from '@angular/common';
+import { PageCornerService } from '../shell/corners/page-corner.service';
+import { ShareButtonComponent } from '../shared/share-button/share-button.component';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -47,6 +49,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ClassChipComponent } from '../shared/class-chip/class-chip.component';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { SET_SLOT_TRANSITION_NAME, SetArsenalTransition } from './set/set-arsenal-transition';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { CodexSearchTriggerComponent } from './search/codex-search-trigger.component';
 import { CODEX_ROOT_CRUMB } from '../shared/page-header/nav-origin.service';
@@ -91,7 +94,7 @@ interface FacetOption {
 @Component({
   selector: 'sc-fps-list',
   standalone: true,
-  imports: [CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent],
+  imports: [ShareButtonComponent, CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fps-page">
@@ -162,7 +165,7 @@ interface FacetOption {
       } @else if (equipTargetError(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'fps.equip.setLoadFailed' | translate }}</strong> — {{ err | translate }}</span>
-          <button type="button" class="retry" [disabled]="equipTargetLoading()" (click)="retryTargetSet()">{{ 'errors.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" [disabled]="equipTargetLoading()" (click)="retryTargetSet()">{{ 'errors.retry' | translate }}</button>
         </div>
       } @else if (equipTargetMissing()) {
         <!-- A stale or foreign ?equipInto= used to drop the equip mode without
@@ -269,7 +272,7 @@ interface FacetOption {
       @if (error(); as err) {
         <div class="sc-card err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" (click)="reload()">{{ 'codex.error.retry' | translate }}</button>
         </div>
       } @else {
         <div class="result-head">
@@ -432,6 +435,7 @@ interface FacetOption {
       }
 
       <sc-codex-compare-tray />
+      <sc-share-button />
       <!-- Equip confirmation: the reader has usually scrolled far below the band's
            "back to the set" link, so the result of a click and the way back
            stick to the bottom of the viewport. The live region exists for the
@@ -609,7 +613,7 @@ interface FacetOption {
       position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
       display: inline-flex; align-items: center; justify-content: center;
       min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min));
-      border: none; border-radius: 6px; background: transparent; color: var(--sc-fg-2); font-size: 1.3rem; cursor: pointer;
+      border: none; border-radius: 4px; background: transparent; color: var(--sc-fg-2); font-size: 1.3rem; cursor: pointer;
     }
     /* Clearing a search is neither an error nor destructive — no danger red. */
     .search-clear:hover { color: var(--sc-accent); }
@@ -634,13 +638,13 @@ interface FacetOption {
     .facet sc-select { min-width: 160px; }
     /* Maker names run long ("Clark Defense Systems") and the list is as wide as its trigger. */
     .facet.mfr sc-select { min-width: 220px; }
-    .reset { align-self: center; padding: 7px 12px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-family: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
+    .reset { align-self: center; padding: 7px 12px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-family: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
     .reset:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
 
     .result-head { display: flex; align-items: baseline; gap: 12px; }
     .count { font-family: var(--sc-font-display); font-size: 0.82rem; letter-spacing: 0.06em; color: var(--sc-accent); text-transform: uppercase; }
     .showing { font-size: max(0.74rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .partial-note { margin: 0; font-size: max(0.74rem, var(--sc-fs-floor)); color: var(--sc-warning); padding: 6px 10px; border-radius: 6px; background: color-mix(in srgb, var(--sc-warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--sc-warning) 28%, transparent); }
+    .partial-note { margin: 0; font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-warning); padding: 8px 12px; border-radius: 4px; background: color-mix(in srgb, var(--sc-warning) 10%, transparent); border: 1px solid color-mix(in srgb, var(--sc-warning) 28%, transparent); }
 
     .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
     /* The wrapper is the visible card (frame, lift on hover); the link fills it
@@ -659,7 +663,7 @@ interface FacetOption {
     }
     .card:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
     .card .thumb { height: 96px; margin: -4px 0 2px; display: flex; align-items: center; justify-content: center;
-      border-radius: 6px; background: radial-gradient(circle at 50% 45%, var(--sc-bg-2), var(--sc-bg-0)); }
+      border-radius: 4px; background: radial-gradient(circle at 50% 45%, var(--sc-bg-2), var(--sc-bg-0)); }
     /* The previews are 64px UI renders: a little larger reads as gear, not as a speck. */
     .card .thumb img { height: 80px; width: auto; max-height: 88px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5)); }
     .card .thumb sc-codex-icon { width: 100%; height: 100%; }
@@ -715,13 +719,11 @@ interface FacetOption {
 
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); }
     .empty p { color: var(--sc-fg-2); margin: 6px 0 0; }
-    .empty .reset-all { margin-top: 12px; padding: 7px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-1); font-family: inherit; font-size: max(0.8rem, var(--sc-fs-floor)); cursor: pointer; }
+    .empty .reset-all { margin-top: 12px; padding: 8px 16px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-1); font-family: inherit; font-size: max(0.8125rem, var(--sc-fs-floor)); cursor: pointer; }
     .empty .reset-all:hover, .empty .reset-all:focus-visible { color: var(--sc-accent); border-color: var(--sc-accent); }
     /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .err .retry { margin-left: auto; }
 
     /* Phones stack the facets one per row — full width, not ragged 160/220 px boxes. */
     @media (max-width: 640px) {
@@ -1013,6 +1015,8 @@ export class FpsListComponent {
   );
 
   constructor() {
+    // The share button copies this exact view: the filters live in the query string, the anchor in the fragment.
+    inject(PageCornerService).setShare({ url: () => globalThis.location.href }, inject(DestroyRef));
     void inject(StarTriggerService).earn('cx-fps');
     // A new LIVE build replaced the one on screen (tab came back): reload.
     reloadOnBuildRefresh(this.svc, () => void this.loadCatalog(this.category(), this.includeVariants()));

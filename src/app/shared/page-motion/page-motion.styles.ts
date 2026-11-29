@@ -17,15 +17,15 @@ export const PM_ROW_STEP_MS = 70;
 
 export const PAGE_MOTION_STYLES = `
   .pm-on {
-    --pm-ease: cubic-bezier(0.16, 0.84, 0.24, 1);
+    --pm-ease: var(--sc-e-enter, cubic-bezier(0.16, 0.84, 0.24, 1));
     --pm-delay: 0ms;
     --pm-step: 120ms;
   }
   .pm-on .pm-rise {
-    animation: pm-rise 560ms var(--pm-ease) calc(var(--pm-delay) + var(--pm-i, 0) * var(--pm-step)) backwards;
+    animation: pm-rise var(--sc-t-enter, 560ms) var(--pm-ease) calc(var(--pm-delay) + var(--pm-i, 0) * var(--pm-step)) backwards;
   }
   .pm-on .pm-pop {
-    animation: pm-pop 420ms var(--pm-ease) calc(var(--pm-delay) + var(--pm-i, 0) * ${PM_ROW_STEP_MS}ms) backwards;
+    animation: pm-pop var(--sc-t-slow, 420ms) var(--pm-ease) calc(var(--pm-delay) + var(--pm-i, 0) * ${PM_ROW_STEP_MS}ms) backwards;
   }
   .pm-on .pm-glide {
     animation: pm-glide 340ms var(--pm-ease) calc(var(--pm-delay) + var(--pm-i, 0) * 60ms) backwards;
@@ -37,7 +37,7 @@ export const PAGE_MOTION_STYLES = `
     animation: pm-scan-line 900ms var(--pm-ease) var(--pm-delay) both;
   }
   .pm-on .pm-fade {
-    animation: pm-fade 420ms ease-out var(--pm-delay) backwards;
+    animation: pm-fade var(--sc-t-slow, 420ms) var(--pm-ease) var(--pm-delay) backwards;
   }
   @keyframes pm-rise {
     0% { opacity: 0; transform: translateY(14px) scale(0.985); filter: brightness(2.2); }
@@ -67,7 +67,7 @@ export const PAGE_MOTION_STYLES = `
   @keyframes pm-fade { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
     .pm-on .pm-rise, .pm-on .pm-pop, .pm-on .pm-glide, .pm-on .pm-scan, .pm-on .pm-fade {
-      animation: pm-fade 200ms ease-out backwards;
+      animation: pm-fade 200ms var(--pm-ease) backwards;
       animation-delay: 0ms;
     }
     .pm-on .pm-scan-line { animation: none; opacity: 0; }

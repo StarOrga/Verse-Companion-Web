@@ -77,6 +77,18 @@
         ]
       }
     ],
+    ".claude/project-map.md›codex›count": [
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "regenerated from the current tree",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "f355e0a4d958"
+        ]
+      }
+    ],
     ".claude/project-map.md›concepts/›count": [
       {
         "ship": "#1184",
@@ -137,6 +149,16 @@
         "at": "2026-11-15T04:18:13.845Z",
         "hunks": [
           "6ae720d571e2"
+        ]
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "regenerated from the current tree",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "7b00ba8f1a76"
         ]
       }
     ],
@@ -375,6 +397,16 @@
         "hunks": [
           "06c7d39acf99"
         ]
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "regenerated from the current tree",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "606fd79376c2"
+        ]
       }
     ],
     ".claude/project-map.md›docs/concepts/›file count": [
@@ -542,6 +574,16 @@
         "hunks": [
           "122c2ba22c9a"
         ]
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "regenerated from the current tree",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "cc9b21efb93c"
+        ]
       }
     ],
     ".claude/project-map.md›file counts›value": [
@@ -617,6 +659,16 @@
         "at": "2026-11-19T23:49:06.519Z",
         "hunks": [
           "0ed36874ee8e"
+        ]
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "regenerated from the current tree",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "3b385ba32ef1"
         ]
       }
     ],
@@ -1559,6 +1611,16 @@
         "hunks": [
           "77a156efb321"
         ]
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "regenerated from the current tree",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "c613a947c12d"
+        ]
       }
     ],
     ".claude/project-map.md›src›file count": [
@@ -2447,6 +2509,16 @@
         "hunks": [
           "8372aff307e3"
         ]
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "generated from CHANGELOG.md (0.302.7)",
+        "decided": true,
+        "at": "2026-11-29T03:45:44.332Z",
+        "hunks": [
+          "492d5366a29d"
+        ]
       }
     ],
     "public/release-notes.json›current›version": [
@@ -2759,6 +2831,38 @@
         "at": "2026-11-16T20:46:33.906Z",
         "hunks": [
           "e0b2495d4ad3"
+        ]
+      },
+      {
+        "ship": "#1299",
+        "by": "Jerry",
+        "value": "[…, ScActionDirective, PageHeaderComponent]"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "#1299's list + ScRowMenuComponent (superset)",
+        "decided": true,
+        "at": "2026-11-29T04:18:36.811Z",
+        "hunks": [
+          "294712138e4e"
+        ]
+      }
+    ],
+    "src/app/admin/feedback/admin-feedback.component.ts›span[phTitle]›attributes": [
+      {
+        "ship": "#1299",
+        "by": "Jerry",
+        "value": "<span phTitle scRoutineStatus=…>"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "#1299's slotted title + #rs scTooltip (RoutineStatus tooltip kept)",
+        "decided": true,
+        "at": "2026-11-29T04:18:36.811Z",
+        "hunks": [
+          "d2341f9b213f"
         ]
       }
     ],

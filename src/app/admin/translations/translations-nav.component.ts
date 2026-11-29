@@ -1,3 +1,4 @@
+import { usePageBarLane } from '../../core/page-bar-lane';
 import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -167,6 +168,7 @@ export class TranslationsPageBarComponent {
   protected readonly href = translationsTabHref;
 
   constructor() {
+    usePageBarLane(() => this.shellOn() && !this.hidden());
     const zone = inject(NgZone);
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {

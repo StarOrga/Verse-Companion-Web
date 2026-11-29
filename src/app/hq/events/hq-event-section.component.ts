@@ -136,7 +136,7 @@ interface AreaView {
     `
       :host { display: block; min-height: 0; overflow: auto; }
       .evs { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); }
-      .ev { border: 1px solid var(--sc-border); border-radius: 12px; padding: var(--sc-space-3, 12px); background: var(--sc-bg-0); }
+      .ev { border: 1px solid var(--sc-border); border-radius: 8px; padding: var(--sc-space-3, 12px); background: var(--sc-bg-0); }
       .ev-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); }
       .ev-head h4 { margin: 0; font: 600 1.05rem var(--sc-font-display, inherit); }
       .sp { flex: 1; }
@@ -146,7 +146,7 @@ interface AreaView {
       .chip, .gear { padding: 3px 10px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.85rem; }
       .chip.ac { border-color: var(--sc-accent); color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
       .mute, .quiet { color: var(--sc-fg-2); font-size: 0.85rem; margin: 0; }
-      .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border: 1px dashed var(--sc-border); border-radius: 10px; }
+      .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border: 1px dashed var(--sc-border); border-radius: 8px; }
       .op { font-style: normal; color: var(--sc-accent); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
       .track { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px 8px; align-items: center; margin-bottom: var(--sc-space-2, 8px); }
       .num { width: 6rem; }

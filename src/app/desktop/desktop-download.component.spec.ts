@@ -50,30 +50,20 @@ describe('DesktopDownloadComponent', () => {
     return fixture;
   }
 
-  it('renders the release entries as real anchors', async () => {
-    const f = setup();
-    await f.whenStable();
-    f.detectChanges();
-    const links = f.nativeElement.querySelectorAll('a.ap-btn') as NodeListOf<HTMLAnchorElement>;
-    expect(links.length).toBe(1);
-    expect(links[0].getAttribute('href')).toBe('https://example.test/2.0.0-stable/setup.exe');
-    expect(links[0].getAttribute('target')).toBe('_blank');
-    expect(links[0].getAttribute('rel')).toBe('noopener noreferrer');
-    expect(f.nativeElement.querySelector('h1').textContent).toContain('desktop.title');
-  });
-
-  it('the download is stable for every role, an admin included', async () => {
+  it('carries no download panel: the Apps menu offers the uploader (#416)', async () => {
     const f = setup('admin');
     await f.whenStable();
     f.detectChanges();
-    expect(f.componentInstance.release()?.version).toBe('2.0.0-stable');
-    expect(f.nativeElement.querySelector('a.ap-btn').getAttribute('href')).toContain('2.0.0-stable');
+    expect(f.nativeElement.querySelector('sc-app-download-panel')).toBeNull();
+    expect(f.nativeElement.querySelector('a.ap-btn')).toBeNull();
+    expect(f.nativeElement.querySelector('h1').textContent).toContain('desktop.title');
+    expect(f.nativeElement.querySelector('.build-tile')).not.toBeNull();
   });
 
-  it('a viewer never asks for anything but stable', async () => {
-    const f = setup('viewer');
+  it('a non-admin reads no release ring at all', async () => {
+    const f = setup('collaborator');
     await f.whenStable();
-    expect(vi.mocked(forChannel).mock.calls).toEqual([['stable']]);
+    expect(vi.mocked(forChannel).mock.calls).toEqual([]);
   });
 
   it('the admin promote row reads its own source ring and follows a switch', async () => {
@@ -87,8 +77,6 @@ describe('DesktopDownloadComponent', () => {
     await f.whenStable();
     f.detectChanges();
     expect(f.componentInstance.sourceRelease()?.version).toBe('2.0.0-beta');
-    // The download itself stays stable.
-    expect(f.componentInstance.release()?.version).toBe('2.0.0-stable');
   });
 
   it('the promote row is admin-only', async () => {
