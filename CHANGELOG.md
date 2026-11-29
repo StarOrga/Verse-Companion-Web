@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
 
+## [0.303.2] - 2026-11-29
+
+### Changed
+- Data Uploader: cargo-grid gaps of the extract roll up into one log line; only ship-interior data gaps (noDims, noPos) stay a warning (#417)
+
 ## [0.303.1] - 2026-11-29
 
 ### Added
