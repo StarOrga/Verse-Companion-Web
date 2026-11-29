@@ -4405,6 +4405,13 @@
     }
   },
   "admin": {
+    "role": {
+      "confirmTitle": "Rolle ändern?",
+      "confirm": "{{email}} auf {{role}} setzen? Der Zugriff ändert sich sofort.",
+      "confirmSelf": "Dein eigenes Konto auf {{role}} setzen? Du verlierst eventuell den Zugriff auf diese Seite.",
+      "confirmAction": "Rolle ändern",
+      "done": "{{email}} ist jetzt {{role}}."
+    },
     "retry": "Erneut versuchen",
     "title": "Admin · User-Management",
     "subtitle": "Nur Admins können Rollen ändern. Letzter Admin kann nicht demoted werden — promote vorher einen weiteren Admin.",
@@ -4474,6 +4481,9 @@
       "reports": "Meldungen"
     },
     "actions": {
+      "lockedLastAdmin": "Letzter Admin: erst einen weiteren ernennen",
+      "lockedProtected": "Geschützter Gründer-Account",
+      "more": "Weitere Aktionen für {{name}}",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",

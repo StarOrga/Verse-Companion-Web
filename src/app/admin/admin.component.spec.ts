@@ -97,6 +97,11 @@ describe('AdminComponent', () => {
     Array.from(el(f).querySelectorAll('tbody tr')).find((tr) => tr.textContent!.includes(email)) as HTMLElement;
   const button = (scope: Element, key: string) =>
     Array.from(scope.querySelectorAll('button')).find((b) => b.textContent!.trim() === key) as HTMLButtonElement;
+  /** Drives a row-menu entry the way a pick in the kebab menu does. */
+  const act = (f: ComponentFixture<AdminComponent>, email: string, id: string) =>
+    f.componentInstance.onRowMenu(f.componentInstance.users().find((u) => u.email === email)!, id);
+  const menuItem = (f: ComponentFixture<AdminComponent>, email: string, id: string) =>
+    f.componentInstance.rowMenuItems(f.componentInstance.users().find((u) => u.email === email)!).find((i) => i.id === id)!;
   const called = (target: string) => calls.filter((c) => c.target === target);
 
   beforeEach(() => {
@@ -123,9 +128,9 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       const mine = row(f, 'me@example.com');
-      expect(button(mine, 'admin.actions.demoteViewer').disabled).toBe(true);
-      expect(button(mine, 'admin.actions.promoteCollab').disabled).toBe(true);
-      expect(button(mine, 'admin.actions.leaveSelf').disabled).toBe(true);
+      expect(menuItem(f, 'me@example.com', 'role:viewer').disabled).toBe(true);
+      expect(menuItem(f, 'me@example.com', 'role:collaborator').disabled).toBe(true);
+      expect(menuItem(f, 'me@example.com', 'delete').disabled).toBe(true);
 
       const admin = f.componentInstance;
       const me = admin.users().find((u) => u.id === ME)!;
@@ -139,17 +144,19 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       const other = row(f, 'viewer@example.com');
-      expect(button(other, 'admin.actions.promoteAdmin').disabled).toBe(false);
+      // The next step stays on the row, the rest sits in the menu.
       expect(button(other, 'admin.actions.promoteCollab').disabled).toBe(false);
-      expect(button(other, 'admin.actions.delete').disabled).toBe(false);
+      expect(button(other, 'admin.actions.promoteAdmin')).toBeUndefined();
+      expect(menuItem(f, 'viewer@example.com', 'role:admin').disabled).toBeFalsy();
+      expect(menuItem(f, 'viewer@example.com', 'delete').disabled).toBeFalsy();
     });
 
     it('unlocks the demotion once a second admin exists', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
       const f = await mount();
       const mine = row(f, 'me@example.com');
-      expect(button(mine, 'admin.actions.demoteViewer').disabled).toBe(false);
-      expect(button(mine, 'admin.actions.leaveSelf').disabled).toBe(false);
+      expect(menuItem(f, 'me@example.com', 'role:viewer').disabled).toBeFalsy();
+      expect(menuItem(f, 'me@example.com', 'delete').disabled).toBeFalsy();
       expect(mine.textContent).not.toContain('admin.lastAdmin');
     });
 
@@ -160,8 +167,9 @@ describe('AdminComponent', () => {
       ];
       const f = await mount();
       const founder = row(f, 'founder@example.com');
-      expect(button(founder, 'admin.actions.demoteViewer').disabled).toBe(true);
-      expect(button(founder, 'admin.actions.delete').disabled).toBe(true);
+      expect(founder).toBeTruthy();
+      expect(menuItem(f, 'founder@example.com', 'role:viewer').disabled).toBe(true);
+      expect(menuItem(f, 'founder@example.com', 'delete').disabled).toBe(true);
       const u = f.componentInstance.users().find((x) => x.id === 'u2')!;
       expect(f.componentInstance.roleLockReason(u, 'viewer')).toBe('admin.protectedTip');
       expect(f.componentInstance.deleteLockReason(u)).toBe('admin.protectedTip');
@@ -181,10 +189,31 @@ describe('AdminComponent', () => {
       expect(called('list_users_for_admin').length).toBe(2);
     });
 
+    it('asks first and does not write when the role confirm is declined', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
+      const f = await mount();
+      confirm.mockResolvedValue(false);
+      button(row(f, 'viewer@example.com'), 'admin.actions.promoteCollab').click();
+      await settle(f);
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(
+        expect.objectContaining({ messageKey: 'admin.role.confirm', params: expect.objectContaining({ email: 'viewer@example.com' }) }),
+      );
+      expect(called('set_user_role').length).toBe(0);
+    });
+
+    it('flashes the result after a confirmed role change', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
+      const f = await mount();
+      button(row(f, 'viewer@example.com'), 'admin.actions.promoteCollab').click();
+      await settle(f);
+      expect(el(f).querySelector('.invite-msg.success')?.textContent).toContain('admin.role.done');
+    });
+
     it('refreshes the own role after changing it', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
       const f = await mount();
-      button(row(f, 'me@example.com'), 'admin.actions.demoteViewer').click();
+      act(f, 'me@example.com', 'role:viewer');
       await settle(f);
       expect(called('set_user_role')[0].args).toEqual({ target_id: ME, new_role: 'viewer' });
       expect(refreshRole).toHaveBeenCalledTimes(1);
@@ -194,7 +223,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       world.override['set_user_role'] = () => ({ error: { message: 'protected_admin: founder' } });
-      button(row(f, 'viewer@example.com'), 'admin.actions.promoteAdmin').click();
+      act(f, 'viewer@example.com', 'role:admin');
       await settle(f);
       expect(el(f).querySelector('.err')?.textContent).toContain('admin.delete.err.protected_admin');
       expect(called('list_users_for_admin').length).toBe(1);
@@ -207,7 +236,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       confirm.mockResolvedValue(false);
-      button(row(f, 'viewer@example.com'), 'admin.actions.delete').click();
+      act(f, 'viewer@example.com', 'delete');
       await settle(f);
       expect(confirm).toHaveBeenCalledTimes(1);
       expect(called('delete-user').length).toBe(0);
@@ -216,7 +245,7 @@ describe('AdminComponent', () => {
     it('deletes another user with the confirm params and reloads the list', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
-      button(row(f, 'viewer@example.com'), 'admin.actions.delete').click();
+      act(f, 'viewer@example.com', 'delete');
       await settle(f);
       expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(
         expect.objectContaining({
@@ -234,7 +263,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
       const f = await mount();
       world.override['delete-user'] = () => ({ data: { ok: true, deletedSelf: true } });
-      button(row(f, 'me@example.com'), 'admin.actions.leaveSelf').click();
+      act(f, 'me@example.com', 'delete');
       await settle(f);
       expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(
         expect.objectContaining({ messageKey: 'admin.delete.confirmSelf', confirmKey: 'admin.actions.leaveSelf' }),
@@ -247,7 +276,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       world.override['delete-user'] = () => ({ data: { error: 'user_not_found' } });
-      button(row(f, 'viewer@example.com'), 'admin.actions.delete').click();
+      act(f, 'viewer@example.com', 'delete');
       await settle(f);
       expect(el(f).querySelector('.err')?.textContent).toContain('admin.delete.err.user_not_found');
       expect(signOut).not.toHaveBeenCalled();
