@@ -23,6 +23,22 @@
       ]
     },
     {
+      "version": "0.303.1",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Admin telemetry: the AI cost card links the Claude billing page for the current credit balance (#421)"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.303.0",
       "date": "2026-11-29",
       "sections": [
