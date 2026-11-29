@@ -38,6 +38,11 @@
   --sc-fg-0: var(--text-primary);
   --sc-fg-1: var(--text-secondary);
   --sc-fg-2: var(--text-tertiary);
+  /* Radius scale 2 / 4 / 8 / pill (design-system.md). `--sc-radius` was referenced by HQ
+     panels without a definition, so those corners rendered square. */
+  --sc-radius-sm: 4px;
+  --sc-radius-md: 8px;
+  --sc-radius: var(--sc-radius-md);
   --sc-accent: var(--accent-primary);
   --sc-accent-hot: var(--accent-hot);
   /* Admin + collaborator surfaces a plain viewer never reaches: muted copper,
