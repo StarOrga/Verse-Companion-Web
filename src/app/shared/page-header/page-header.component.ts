@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { NavOriginService, PageCrumb } from './nav-origin.service';
@@ -30,9 +31,11 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
 @Component({
   selector: 'sc-page-header',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, FeedbackSpotDirective],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, FeedbackSpotDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- One [phTitle] slot for both heading levels: two <ng-content> with the same selector project into one only. -->
+    <ng-template #titleSlot><ng-content select="[phTitle]" /></ng-template>
     <div class="ph-top">
       @if (crumbs().length) {
         <nav class="crumbs" [attr.aria-label]="'pageHeader.crumbsAria' | translate">
@@ -55,9 +58,9 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
           @if (eyebrow(); as e) { <p class="eyebrow">{{ e }}</p> }
           @if (title() || slotTitle()) {
             @if (level() === 2) {
-              <h2 class="ph-h">{{ title() }}<ng-content select="[phTitle]" /></h2>
+              <h2 class="ph-h">{{ title() }}<ng-container [ngTemplateOutlet]="titleSlot" /></h2>
             } @else {
-              <h1 class="ph-h">{{ title() }}<ng-content select="[phTitle]" /></h1>
+              <h1 class="ph-h">{{ title() }}<ng-container [ngTemplateOutlet]="titleSlot" /></h1>
             }
           }
           @if (subtitle(); as s) { <p class="sub">{{ s }}</p> }

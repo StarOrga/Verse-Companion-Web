@@ -168,7 +168,7 @@ async function mount(tables: Record<string, unknown[]>, opts: FakeOpts = {}) {
       provideFakeAttachmentSigner(),
       { provide: AuthService, useValue: { user: signal({ id: SELF }), session: signal(null), ready: () => Promise.resolve(), realUser: () => null } },
       { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
-      { provide: LocaleService, useValue: { language: () => 'de', region: () => 'DE' } },
+      { provide: LocaleService, useValue: { language: () => 'de', region: () => 'DE', intlLocale: () => 'de-DE' } },
       { provide: CelebrationService, useValue: { burst: () => undefined, burstFrom: () => undefined, reducedMotion: () => true } },
       { provide: FeedbackMotionService, useValue: motion.service },
     ],
@@ -214,9 +214,8 @@ describe('AdminFeedbackComponent — the page header', () => {
   it('opens the full page with the admin page header and keeps the liveness tint on its title (#422)', async () => {
     const { fixture, el } = await mount(fixtureTables());
     expect(el.querySelector('sc-page-header'), 'docked/maximized keep the panel head').toBeNull();
+    // No whenStable(): the liveness directive polls the heartbeat while mounted.
     fixture.componentRef.setInput('embedded', false);
-    fixture.detectChanges();
-    await fixture.whenStable();
     fixture.detectChanges();
     const crumb = el.querySelector<HTMLAnchorElement>('sc-page-header nav a')!;
     expect(crumb.getAttribute('href')).toBe('/admin/hub');
