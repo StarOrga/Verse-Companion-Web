@@ -63,6 +63,22 @@
       ]
     },
     {
+      "version": "0.302.11",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The AI card on the telemetry page can show the remaining monthly AI budget (Budget $X · noch $Y frei) once the server secret AI_MONTHLY_BUDGET_USD is set."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.302.10",
       "date": "2026-11-29",
       "sections": [
