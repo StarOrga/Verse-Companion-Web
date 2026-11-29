@@ -1,4 +1,5 @@
-<section data-iteration="2" data-iteration-template="decision" data-analysis="full" data-stage="A">
+<section data-iteration="2" data-iteration-template="decision" data-analysis="full" data-stage="A" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]},"fidelity":"off"}</script>
   <style>
     .d2-shot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
     .d2-shot-pair figure { margin: 0; }
@@ -81,8 +82,8 @@
       </div>
       <textarea data-comment="r2-d-hq-built-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-r2-d-hq-built-none" value="">
-      <input type="hidden" name="dm-r2-d-hq-built-hes" value="">
-      <input type="hidden" name="dm-r2-d-hq-built-touched" value="">
+      <input type="hidden" name="dm-r2-d-hq-built-hes" value="{&quot;ms&quot;:12668,&quot;revisits&quot;:0,&quot;median&quot;:6836}">
+      <input type="hidden" name="dm-r2-d-hq-built-touched" value="1">
       <input type="hidden" name="dm-r2-d-hq-built-issue" value="">
       <input type="hidden" name="dm-r2-d-hq-built-epic" value="">
       <div data-alevel="3" data-title="Umsetzung prüfen">
@@ -155,8 +156,8 @@
       </div>
       <textarea data-comment="r2-d-hq-now-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-r2-d-hq-now-none" value="">
-      <input type="hidden" name="dm-r2-d-hq-now-hes" value="">
-      <input type="hidden" name="dm-r2-d-hq-now-touched" value="">
+      <input type="hidden" name="dm-r2-d-hq-now-hes" value="{&quot;ms&quot;:17299,&quot;revisits&quot;:0,&quot;median&quot;:6836}">
+      <input type="hidden" name="dm-r2-d-hq-now-touched" value="1">
       <input type="hidden" name="dm-r2-d-hq-now-issue" value="">
       <input type="hidden" name="dm-r2-d-hq-now-epic" value="">
       <div data-alevel="3" data-title="Jetzt-Platz">
@@ -201,8 +202,8 @@
       </div>
       <textarea data-comment="r2-d-hq-phone-area-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-r2-d-hq-phone-area-none" value="">
-      <input type="hidden" name="dm-r2-d-hq-phone-area-hes" value="">
-      <input type="hidden" name="dm-r2-d-hq-phone-area-touched" value="">
+      <input type="hidden" name="dm-r2-d-hq-phone-area-hes" value="{&quot;ms&quot;:4787,&quot;revisits&quot;:0,&quot;median&quot;:6836}">
+      <input type="hidden" name="dm-r2-d-hq-phone-area-touched" value="1">
       <input type="hidden" name="dm-r2-d-hq-phone-area-issue" value="">
       <input type="hidden" name="dm-r2-d-hq-phone-area-epic" value="">
       <div data-alevel="3" data-title="Bereichsname am Handy">
@@ -234,20 +235,20 @@
       <p data-stakes>Ob ein gespeicherter Spot später Bestand filtern und Items aufnehmen kann.</p>
       <div data-options>
         <label data-opt="later" data-recommended>
-          <input type="radio" name="dm-r2-d-hq-places" value="later" checked>
+          <input type="radio" name="dm-r2-d-hq-places" value="later">
           <span data-opt-label>So lassen, Ortsmodell später als eigenes Thema</span>
           <span data-opt-consequence>Spots sind im Lager erreichbar; die Verknüpfung kommt in einem eigenen Schritt.</span>
         </label>
         <label data-opt="now">
-          <input type="radio" name="dm-r2-d-hq-places" value="now">
+          <input type="radio" name="dm-r2-d-hq-places" value="now" checked>
           <span data-opt-label>Jetzt vor dem Ausliefern bauen</span>
           <span data-opt-consequence>≈ 1 Tag plus Migration; ein Spot wird Lagerort und Filter, das HQ kommt später.</span>
         </label>
       </div>
       <textarea data-comment="r2-d-hq-places-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-r2-d-hq-places-none" value="">
-      <input type="hidden" name="dm-r2-d-hq-places-hes" value="">
-      <input type="hidden" name="dm-r2-d-hq-places-touched" value="">
+      <input type="hidden" name="dm-r2-d-hq-places-hes" value="{&quot;ms&quot;:5259,&quot;revisits&quot;:0,&quot;median&quot;:6836}">
+      <input type="hidden" name="dm-r2-d-hq-places-touched" value="1">
       <input type="hidden" name="dm-r2-d-hq-places-issue" value="">
       <input type="hidden" name="dm-r2-d-hq-places-epic" value="">
       <div data-alevel="3" data-title="Spots-Ortsmodell">
@@ -279,12 +280,12 @@
       <p data-stakes>Ob die Beta das neue HQ bekommt oder die Scroll-Landing behält.</p>
       <div data-options>
         <label data-opt="finish" data-recommended>
-          <input type="radio" name="dm-r2-d-hq-next" value="finish" checked>
+          <input type="radio" name="dm-r2-d-hq-next" value="finish">
           <span data-opt-label>Fertig bauen und ausliefern</span>
           <span data-opt-consequence>≈ 1–1,5 Tage mit den Antworten dieser Runde; ersetzt danach die Scroll-Landing.</span>
         </label>
         <label data-opt="iterate">
-          <input type="radio" name="dm-r2-d-hq-next" value="iterate">
+          <input type="radio" name="dm-r2-d-hq-next" value="iterate" checked>
           <span data-opt-label>Noch eine Prototyp-Runde</span>
           <span data-opt-consequence>Deine Antworten gehen erst in Iteration 4; ausgeliefert wird später.</span>
         </label>
@@ -296,8 +297,8 @@
       </div>
       <textarea data-comment="r2-d-hq-next-note" placeholder="Notiz (optional)"></textarea>
       <input type="hidden" name="dm-r2-d-hq-next-none" value="">
-      <input type="hidden" name="dm-r2-d-hq-next-hes" value="">
-      <input type="hidden" name="dm-r2-d-hq-next-touched" value="">
+      <input type="hidden" name="dm-r2-d-hq-next-hes" value="{&quot;ms&quot;:6836,&quot;revisits&quot;:0,&quot;median&quot;:6836}">
+      <input type="hidden" name="dm-r2-d-hq-next-touched" value="1">
       <input type="hidden" name="dm-r2-d-hq-next-issue" value="">
       <input type="hidden" name="dm-r2-d-hq-next-epic" value="">
       <div data-alevel="3" data-title="Weiter mit dem HQ">
