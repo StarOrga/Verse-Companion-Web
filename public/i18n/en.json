@@ -2927,6 +2927,11 @@
     "stat": {
       "health": "Health",
       "distortionCapacity": "Distortion Capacity",
+      "powerOutput": "Power output",
+      "powerDraw": "Power draw",
+      "coolingRate": "Cooling rate",
+      "alphaDamage": "Damage per shot",
+      "burstDps": "Burst DPS",
       "maxShieldHealth": "Max Shield Health",
       "maxShieldRegen": "Max Shield Regen",
       "scmSpeed": "SCM Speed",

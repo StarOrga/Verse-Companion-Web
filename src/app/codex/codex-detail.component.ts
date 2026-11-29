@@ -131,6 +131,7 @@ import {
   meaningfulRows,
   unescapeText,
 } from './codex-format';
+import { weaponBallisticRows } from './codex-weapon-ballistics';
 import {
   ammoClassNameFor,
   ammoClassNamesFor,
@@ -3225,6 +3226,8 @@ export class CodexDetailComponent implements OnInit {
     new Map(),
   );
   private readonly ammoPayloads = signal<Map<string, unknown>>(new Map());
+  /** The round a standalone weapon page fires (damage, speed, range) — undefined until read / when it has none. */
+  private readonly weaponAmmo = signal<unknown>(undefined);
 
   // ── loadout draft (PR B — 06-fallen.md) ─────────────────────────────────────
   // State and mutations live in CodexLoadoutDraftStore (provided below); the
@@ -3502,6 +3505,7 @@ export class CodexDetailComponent implements OnInit {
           this.pinnedConfigId = null;
           void this.applyLoadoutSource(d.classNameSlug, seq);
         }
+        if (kind === 'weapon') void this.loadWeaponAmmo(d, seq);
         if (kind === 'item' || kind === 'weapon' || kind === 'ship') void this.loadWhereToBuy(d);
         // Ships are not crafting ingredients; skip the reverse lookup for them.
         if (kind !== 'ship') void this.loadUsedInBlueprints(d.classNameSlug, seq);
@@ -3558,6 +3562,7 @@ export class CodexDetailComponent implements OnInit {
     this.techStats.set(null);
     this.loadoutPayloads.set(new Map());
     this.ammoPayloads.set(new Map());
+    this.weaponAmmo.set(undefined);
     this.showEmptyLoadout.set(false);
     this.usedInBlueprints.set([]);
     this.itemChanges.set([]);
@@ -3718,6 +3723,22 @@ export class CodexDetailComponent implements OnInit {
     } catch (error) {
       logWarn('codex', 'ship tech failed', error);
       // tech chips are a bonus — never fail the detail page for them
+    }
+  }
+
+  /**
+   * The round a standalone weapon page fires. Without it the page showed a fire
+   * rate and no damage, speed or range — the numbers a reader compares guns by.
+   */
+  private async loadWeaponAmmo(d: CodexDetail, seq: number): Promise<void> {
+    const name = ammoClassNameFor(d.classNameSlug, d.payload);
+    if (!name) return;
+    try {
+      const ammo = await this.svc.getAmmoPayloads([name]);
+      if (this.isCurrentLoad(seq)) this.weaponAmmo.set(ammo.get(name));
+    } catch (error) {
+      logWarn('codex', 'weapon ammo lookup failed', error);
+      // projectile stats are a bonus — a failed lookup just hides those rows
     }
   }
 
@@ -4100,13 +4121,14 @@ export class CodexDetailComponent implements OnInit {
   readonly componentStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'component') return [];
-    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true, improved: true });
   });
 
   readonly weaponParams = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'weapon') return [];
-    return meaningfulRows((d.payload as WeaponPayload | undefined)?.weaponParams);
+    const params = (d.payload as WeaponPayload | undefined)?.weaponParams;
+    return [...meaningfulRows(params, { improved: true }), ...weaponBallisticRows(params, this.weaponAmmo())];
   });
 
   // Personal FPS armor / undersuit pieces carry an SCItem*Params stat block in
@@ -4114,7 +4136,7 @@ export class CodexDetailComponent implements OnInit {
   readonly armorStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'item') return [];
-    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats, { improved: true });
   });
 
   // Decision stats grouped by what the thing is FOR (Slice 3) — not a flat
@@ -5722,7 +5744,9 @@ export class CodexDetailComponent implements OnInit {
 
   readonly damage = computed<DamageRow[]>(() => {
     const d = this.detail();
-    if (!d || d.kind !== 'ammunition') return [];
+    if (!d) return [];
+    if (d.kind === 'weapon') return ammoDamage(this.weaponAmmo());
+    if (d.kind !== 'ammunition') return [];
     return ammoDamage(d.payload);
   });
 

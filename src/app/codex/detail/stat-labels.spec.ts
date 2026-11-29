@@ -13,8 +13,21 @@ describe('stat-labels (AUD-060)', () => {
       );
     });
 
+    it('finds the label of a nested field the way humanizeKey now writes it (" · " path)', () => {
+      expect(statLabelI18nKey('Spline Jump · Drive Speed')).toBe('codex.stat.splineDriveSpeed');
+      expect(statLabelI18nKey('Params · Drive Speed')).toBe('codex.stat.driveSpeed');
+      expect(statLabelI18nKey('Temperature Resistance · Max Resistance')).toBe('codex.stat.temperatureMax');
+    });
+
     it('is case-insensitive', () => {
       expect(statLabelI18nKey('health')).toBe('codex.stat.health');
+    });
+
+    it('hides the helmet lamp / camera plumbing in the " · " path form (live helmet page)', () => {
+      for (const label of ['Other · FOV', 'Legacy · Style', 'Local Player · Fog Multiplier', 'Legacy Thrust · Boost Scale']) {
+        expect(isEngineInternalStatLabel(label)).toBe(true);
+      }
+      expect(isEngineInternalStatLabel('Temperature Resistance · Max Resistance')).toBe(false);
     });
 
     it('returns undefined for an uncatalogued label (caller keeps the humanized fallback)', () => {
@@ -104,7 +117,7 @@ describe('stat-labels (AUD-060)', () => {
       expect(statLabelI18nKey('Temperature Resistance.Max Resistance')).toBe('codex.stat.temperatureMax');
       expect(statLabelI18nKey('Flight.g Force Resistance')).toBe('codex.stat.gForceResistance');
       expect(statLabelI18nKey('Params.Drive Speed')).toBe('codex.stat.driveSpeed');
-      expect(statLabelI18nKey('Spline Jump Params.Drive Speed')).toBe('codex.stat.splineDriveSpeed');
+      expect(statLabelI18nKey('Spline Jump.Drive Speed')).toBe('codex.stat.splineDriveSpeed');
       expect(statLabelI18nKey('Stun Params.Max Stun Time')).toBe('codex.stat.stunMaxTime');
     });
 

@@ -34,6 +34,7 @@ import {
   setNumberLocale,
   summarizePorts,
   unescapeText,
+  statRowFor,
   unitForField,
 } from './codex-format';
 
@@ -230,6 +231,87 @@ describe('codex-format', () => {
       expect(unitForField('scmSpeed')).toBe('m/s');
       expect(unitForField('fireRate')).toBe('rpm');
       expect(unitForField('DecayRatio')).toBeUndefined();
+    });
+
+    it('reads a dotted payload field by its leaf (quantum drive params.* / splineJumpParams.*)', () => {
+      expect(unitForField('params.spoolUpTime')).toBe('s');
+      expect(unitForField('params.cooldownTime')).toBe('s');
+      expect(unitForField('splineJumpParams.engageSpeed')).toBe('m/s');
+      expect(unitForField('disconnectRange')).toBe('m');
+      expect(unitForField('params.calibrationRate')).toBeUndefined();
+      expect(unitForField('TemperatureResistance.MaxResistance')).toBe('°C');
+    });
+  });
+
+  describe('statRowFor', () => {
+    it('shows a quantum drive speed in km/s, not as 259,054,496 unitless metres', () => {
+      expect(statRowFor('params.driveSpeed', 259054500)).toEqual({
+        key: 'Params · Drive Speed',
+        value: '259,054.5',
+        unit: 'km/s',
+      });
+      expect(statRowFor('splineJumpParams.driveSpeed', 500000).value).toBe('500');
+    });
+
+    it('keeps the significant places of a tiny fuel rate instead of rounding it to 0.01', () => {
+      expect(statRowFor('quantumFuelRequirement', 0.007546).value).toBe('0.0075');
+      expect(statRowFor('x', 12.3456).value).toBe('12.35');
+    });
+  });
+
+  describe('ship-popup path stays as it was (no opts)', () => {
+    const stats = {
+      SCItemQuantumDriveParams: { 'params.driveSpeed': 259054500, 'params.spoolUpTime': 4.2, quantumFuelRequirement: 0.007546 },
+      ItemResourceComponentParams: { 'online.power.generateSegments': 16 },
+    };
+
+    it('curateComponentStats without opts: raw metres, no new units, 2 decimals, no resource rows', () => {
+      expect(curateComponentStats(stats)).toEqual([
+        { key: 'Params · Drive Speed', value: '259,054,500', unit: undefined },
+        { key: 'Params · Spool Up Time', value: '4.2', unit: undefined },
+        { key: 'Quantum Fuel Requirement', value: '0.01', unit: undefined },
+      ]);
+    });
+
+    it('meaningfulRows without opts keeps the original unit table', () => {
+      expect(meaningfulRows({ 'params.driveSpeed': 1500, fireRate: 600 })).toEqual([
+        { key: 'Params · Drive Speed', value: '1,500', unit: undefined },
+        { key: 'Fire Rate', value: '600', unit: 'rpm' },
+      ]);
+    });
+
+    it('opting in switches to km/s, units and fine decimals', () => {
+      const rows = curateComponentStats(stats, { improved: true });
+      expect(rows[0]).toEqual({ key: 'Params · Drive Speed', value: '259,054.5', unit: 'km/s' });
+      expect(rows[1].unit).toBe('s');
+      expect(rows[2].value).toBe('0.0075');
+    });
+  });
+
+  describe('curateComponentStats resource rows', () => {
+    it('surfaces a power plant output, a cooler rate and the signatures (flat-dotted keys)', () => {
+      const plant = curateComponentStats({
+        ItemResourceComponentParams: {
+          'online.power.generateSegments': 16,
+          'online.em.nominal': 6550,
+          'online.ir.nominal': 0,
+          'online.coolant.consume': 0,
+        },
+      }, { resource: true });
+      expect(plant).toEqual([
+        { key: 'Power Output', value: '16' },
+        { key: 'EM Signature On', value: '6,550' },
+        { key: 'IR Signature On', value: '0' },
+      ]);
+      const cooler = curateComponentStats({
+        ItemResourceComponentParams: { 'online.coolant.generate': 34, 'online.power.consumeSegments': 2 },
+      }, { resource: true });
+      expect(cooler.map((r) => r.key)).toEqual(['Power Draw', 'Cooling Rate']);
+    });
+
+    it('reads nested objects too', () => {
+      const rows = curateComponentStats({ ItemResourceComponentParams: { online: { power: { generateSegments: 9 } } } }, { resource: true });
+      expect(rows).toEqual([{ key: 'Power Output', value: '9' }]);
     });
   });
 
