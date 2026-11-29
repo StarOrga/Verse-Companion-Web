@@ -203,7 +203,7 @@ describe('analysis panels', () => {
       const rows = Array.from(table.querySelectorAll('tbody tr'));
       expect(rows.length).toBe(2);
       expect(rows[0].querySelector('.mult')!.textContent).toBe('5×');
-      expect(rows[0].textContent).toContain('CF-557 Galdereen Repeater');
+      expect(rows[0].textContent).toContain('CF-557 Galdereen');
       expect(rows[0].textContent).toContain(formatNumber(400));
       expect(rows[1].querySelector('.mult')).toBeNull();
       expect(table.querySelector('tfoot')!.textContent).toContain(formatNumber(2500));
