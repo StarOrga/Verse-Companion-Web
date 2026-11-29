@@ -9630,7 +9630,8 @@
       "install": "Instalar",
       "later": "Más tarde"
     },
-    "menu": "Instalar app",
+    "menu": "Instalar Verse Companion como app web",
+    "menuDesc": "Instala este sitio web como app a través de tu navegador: ventana propia, inicio más rápido.",
     "ios": {
       "title": "Agregar a pantalla de inicio",
       "step1Iphone": "Toca Compartir en la parte inferior de Safari.",
