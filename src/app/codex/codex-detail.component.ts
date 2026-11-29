@@ -295,6 +295,7 @@ import { UpcomingShipsService } from './upcoming-ships.service';
 import { ShipLinkService } from './ship-link.service';
 import { AuthService } from '../auth/auth.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { priceAge } from './price-age';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { HoloSilhouette } from './holo-silhouette';
@@ -1307,8 +1308,12 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
                 </thead>
                 <tbody>
                   @for (opt of buyOptions(); track opt.terminal + opt.price) {
-                    <tr>
-                      <td class="buy-price">{{ fmt(opt.price) }} aUEC</td>
+                    <tr [class.buy-stale]="kind() !== 'ship' && buyAge(opt)?.stale">
+                      <td class="buy-price">{{ fmt(opt.price) }} aUEC
+                        @if (kind() !== 'ship' && buyAge(opt); as age) {
+                          <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
+                        }
+                      </td>
                       <td>{{ opt.terminal }}</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
@@ -1723,6 +1728,9 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       letter-spacing: 0.06em; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
     .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
     .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
+    /* Price age (non-ship only): a quiet line under the price; a price past the stale threshold dims. */
+    .buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .buy-stale td { opacity: 0.6; }
     .buy-attribution { margin: 10px 0 0; font-style: italic; }
 
     /* Damage bars */
@@ -5796,6 +5804,10 @@ export class CodexDetailComponent implements OnInit {
   }
   fmt(n: number): string {
     return formatNumber(n);
+  }
+  /** Age of a UEX shop price for the where-to-buy list; null without a date. Ships do not show it. */
+  buyAge(opt: BuyOption): { text: string; stale: boolean } | null {
+    return priceAge(opt.updatedAt, Date.now(), (k, v) => this.t.instant(k, v) as string);
   }
   fmtQty(n: number): string {
     return formatQuantity(n);

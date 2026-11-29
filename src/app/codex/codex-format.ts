@@ -685,6 +685,8 @@ export interface CompareTableRow {
   // UC-05: per-cell rank when the row is numerically comparable across ≥2
   // columns — 'best' = highest value, 'worst' = lowest. null = not ranked.
   highlight: ('best' | 'worst' | null)[];
+  /** true: a smaller value is the better one (recoil, delay, mass...), so 'best' sits on the lowest cell. */
+  lowerBetter: boolean;
   // Delta bar: cell value as % of the row maximum (only when the row is
   // ranked, i.e. ≥2 numeric values with a real spread). null = no bar.
   barPct: (number | null)[];
@@ -712,9 +714,10 @@ export function buildCompareTable(
   return order.map((id) => {
     const m = meta.get(id)!;
     const values = perEntity.map((attrs) => attrs.find((a) => a.id === id)?.value ?? null);
+    const lower = isLowerBetterStat(id, m.label);
     return {
       id, labelKey: m.labelKey, label: m.label, group: m.group,
-      values, highlight: rankRow(values), barPct: rowBars(values),
+      values, highlight: rankRow(values, lower), lowerBetter: lower, barPct: rowBars(values),
     };
   });
 }
@@ -761,17 +764,28 @@ function compareNumber(v: string): number | null {
 
 /**
  * Mark the highest cell 'best' and the lowest 'worst' when a row has ≥2
- * numerically comparable values (higher = better, the common stat heuristic).
+ * numerically comparable values (higher = better unless the row is a lower-is-better stat).
  * Rows that aren't uniformly numeric stay unranked.
  */
-function rankRow(values: (string | null)[]): ('best' | 'worst' | null)[] {
+function rankRow(values: (string | null)[], lowerBetter = false): ('best' | 'worst' | null)[] {
   const nums = values.map((v) => (v == null ? null : compareNumber(v)));
   const valid = nums.filter((n): n is number => n != null);
   if (valid.length < 2) return values.map(() => null);
   const max = Math.max(...valid);
   const min = Math.min(...valid);
   if (max === min) return values.map(() => null);
-  return nums.map((n) => (n == null ? null : n === max ? 'best' : n === min ? 'worst' : null));
+  const bestV = lowerBetter ? min : max;
+  const worstV = lowerBetter ? max : min;
+  return nums.map((n) => (n == null ? null : n === bestV ? 'best' : n === worstV ? 'worst' : null));
+}
+
+// Stats where a smaller number wins. Matched on the row id / raw stat key (the compare rows carry no
+// direction metadata of their own): kick and scatter, waiting times, weight, signatures, drain.
+const LOWER_BETTER_STAT = /recoil|spread|spool|delay|cooldown|reload|charge.?time|warm.?up|signature|mass|weight|draw|consumption|heat|noise|volume|cost|price/i;
+
+/** true when a lower value of this compare row is the better one. Unknown stats stay higher = better. */
+export function isLowerBetterStat(id: string, label?: string): boolean {
+  return LOWER_BETTER_STAT.test(`${id} ${label ?? ''}`);
 }
 
 /**
