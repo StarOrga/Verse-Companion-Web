@@ -9630,7 +9630,8 @@
       "install": "설치",
       "later": "나중에"
     },
-    "menu": "앱 설치",
+    "menu": "Verse Companion을 웹 앱으로 설치",
+    "menuDesc": "이 웹사이트를 브라우저를 통해 앱으로 설치합니다. 전용 창, 더 빠른 시작.",
     "ios": {
       "title": "홈 화면에 추가",
       "step1Iphone": "Safari 하단에서 공유를 탭하세요.",

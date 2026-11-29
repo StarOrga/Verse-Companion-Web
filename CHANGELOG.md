@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.302.9] - 2026-11-29
+
+### Added
+- Telemetry error findings show since when they appear next to their count (`8× · seit 2 Tg.`), with the exact first and last time in a tooltip.
+
+## [0.302.8] - 2026-11-29
+
+### Changed
+- The Apps menu names the PWA entry "Verse Companion als Web-App installieren" with a globe icon, so it no longer reads like a desktop app.
+
 ## [0.302.7] - 2026-11-29
 
 ### Changed

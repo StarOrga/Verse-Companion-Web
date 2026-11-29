@@ -9630,7 +9630,8 @@
       "install": "Yükle",
       "later": "Sonra"
     },
-    "menu": "Uygulamayı yükle",
+    "menu": "Verse Companion'ı web uygulaması olarak yükle",
+    "menuDesc": "Bu web sitesini tarayıcın üzerinden uygulama olarak yükler: kendi penceresi, daha hızlı başlangıç.",
     "ios": {
       "title": "Ana Ekrana Ekle",
       "step1Iphone": "Safari'nin altındaki Paylaş'a dokun.",

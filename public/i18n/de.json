@@ -5687,6 +5687,13 @@
       "since": "Seit deinem letzten Besuch am {{date}}",
       "firstVisit": "Erster Besuch, Rückblick auf die letzten 7 Tage"
     },
+    "seen": {
+      "m": "seit {{n}} Min.",
+      "h": "seit {{n}} Std.",
+      "d": "seit {{n}} Tg.",
+      "tipFirst": "Zuerst aufgetreten: {{first}}",
+      "tipBoth": "Zuerst aufgetreten: {{first}}; zuletzt: {{last}}"
+    },
     "level": {
       "ok": "In Ordnung",
       "warn": "Achtung",
@@ -9933,7 +9940,8 @@
       "install": "Installieren",
       "later": "Später"
     },
-    "menu": "App installieren",
+    "menu": "Verse Companion als Web-App installieren",
+    "menuDesc": "Installiert diese Website über deinen Browser als App: eigenes Fenster, schneller Start.",
     "ios": {
       "title": "Zum Home-Bildschirm",
       "step1Iphone": "Tippe unten in Safari auf „Teilen“.",
