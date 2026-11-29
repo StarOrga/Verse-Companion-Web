@@ -8,6 +8,8 @@ import {
   topicHasNews,
   topicsWithNews,
   unreadBadgeText,
+  rowUserStatus,
+  userFeedbackStatus,
 } from './user-feedback.types';
 
 function msg(
@@ -207,5 +209,25 @@ describe('unreadBadgeText', () => {
   it('caps at 9+ so the pill stays a glance', () => {
     expect(unreadBadgeText(10)).toBe('9+');
     expect(unreadBadgeText(120)).toBe('9+');
+  });
+});
+
+describe('user status path (Feedback am Ort)', () => {
+  it('mirrors the my_feedback user_status CASE', () => {
+    expect(userFeedbackStatus('open', null)).toBe('received');
+    expect(userFeedbackStatus('in_progress', null)).toBe('in_progress');
+    expect(userFeedbackStatus('needs_input', null)).toBe('in_progress');
+    expect(userFeedbackStatus('needs_input_author', null)).toBe('waiting');
+    expect(userFeedbackStatus('shipped', null)).toBe('in_progress');
+    expect(userFeedbackStatus('shipped', '2026-11-29T00:00:00Z')).toBe('live');
+    expect(userFeedbackStatus('declined', null)).toBe('declined');
+    expect(userFeedbackStatus('rejected', null)).toBe('declined');
+  });
+
+  it('falls back to the coarse author status for a row without user_status', () => {
+    expect(rowUserStatus({ author_status: 'question' })).toBe('waiting');
+    expect(rowUserStatus({ author_status: 'done' })).toBe('live');
+    expect(rowUserStatus({ author_status: 'in_progress' })).toBe('in_progress');
+    expect(rowUserStatus({ author_status: 'in_progress', user_status: 'received' })).toBe('received');
   });
 });

@@ -20,7 +20,7 @@ import { BETA_AREAS, BetaArea, BetaService } from '../../core/beta.service';
                 [disabled]="beta.locked()[a]"
                 (click)="beta.toggle(a)">
           <span class="label">{{ ('beta.area.' + a) | translate }}
-            @if (staff() && a === 'shell') { <span class="sc-sr-only">{{ 'beta.staffOnly' | translate }}</span> }
+            @if (staff() && (a === 'shell' || a === 'feedback')) { <span class="sc-sr-only">{{ 'beta.staffOnly' | translate }}</span> }
           </span>
           <span class="knob-track" aria-hidden="true"><span class="knob"></span></span>
         </button>

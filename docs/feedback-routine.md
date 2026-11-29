@@ -23,6 +23,8 @@ situation.
 | The gate reported `reaped` / `skippedLive` / a bare `in_progress`; resuming interrupted work | [`feedback-routine/reaper.md`](feedback-routine/reaper.md) |
 | Queue read **(c)** returned open review-holds, or **(e)** an answered hold | [`feedback-routine/holds.md`](feedback-routine/holds.md) |
 | An item just shipped, **(f)** owes a review reply, or **(d)**/**(e)** handed you a continuation | [`feedback-routine/continuation.md`](feedback-routine/continuation.md) |
+| Before the merge / after the live check: Abnahme images Vorher/Nachher (`scripts/routine-review-capture.mjs`) | [`feedback-routine/continuation.md`](feedback-routine/continuation.md) § Abnahme images |
+| Parking a **user** topic because the author must clarify: write a question draft with answer options | [`feedback-routine/user-feedback.md`](feedback-routine/user-feedback.md) § The routine drafts the question |
 | An item has to be parked, or **(b)** returned an answered `needs_input` topic | [`feedback-routine/needs-input.md`](feedback-routine/needs-input.md) |
 | Any topic with `source = 'user'` — untriaged, author questions, attachments, declining | [`feedback-routine/user-feedback.md`](feedback-routine/user-feedback.md) |
 | Reading an attachment (screenshot or file) of ANY topic | [`feedback-routine/user-feedback.md`](feedback-routine/user-feedback.md) |
@@ -527,6 +529,11 @@ history in [`history.md`](feedback-routine/history.md)):
   The board reads `review_reply_pending = true` as the routine's turn
   ("Wird ausgeliefert · Bestätigung folgt"), never as "Du bist dran" — the
   admin is asked for a sign-off only once there is a reply to sign off.
+- **Abnahme images (Feedback am Ort).** For a topic with a `route`, run
+  `node scripts/routine-review-capture.mjs before --id <id>` right BEFORE the merge
+  (production still shows the old state) and `… after --id <id>` once the live check
+  printed ✅, before the review reply. Both exit 0 whatever happens; they never hold a
+  merge. Details: `feedback-routine/continuation.md` § Abnahme images.
 - **Only web changes wait for the web.** `verify:ship-live` returns at once for
   a merge that touches no web file (nothing under `src/`, `public/`, the Angular
   / Vercel config): a Data Uploader fix, a workflow, an edge function or a

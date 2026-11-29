@@ -177,6 +177,32 @@ ship, but the admin is *not* sent to look at something that is not there:
 > Passt etwas nicht, oder willst du weiter dran arbeiten? Antworte einfach hier im
 > Thread — die Routine nimmt das Thema dann automatisch wieder auf.
 
+#### Abnahme images: Vorher / Nachher (Feedback am Ort, R3)
+
+For a topic filed from the new panel (it carries `route` and `spot`) the admin
+signs off in the dock's "Alle Themen" sheet with two images side by side. The
+routine produces them with `scripts/routine-review-capture.mjs`; it never blocks
+a ship and never writes anything else.
+
+| Image | Column | Taken | Why then |
+|---|---|---|---|
+| Vorher | `admin_feedback.review_before_url` | STEP 4 item 1b, **before** the squash-merge | Production still serves the old build: after the deploy the old state is gone. A change that can only be judged on its preview takes `--origin <preview URL>`. |
+| Nachher | `admin_feedback.review_after_url` | after `verify:ship-live` printed ✅ (live), **before** the review reply is posted | The deployment is verified reachable, so the shot shows the change. On ⏳ no Nachher is taken (the site would show the old state); the card says "Kein Bild aufgenommen". |
+
+How: the script reads `route` + `spot` of the topic with the service key (Management
+API, in memory only), opens `https://versecompanion-alpha.vercel.app<route>` in headless
+Chromium as the **test account** (`scripts/playwright/test-session.cjs`,
+`.claude/deep-knowledge/test-account.md`: a script reads the credential, the model never
+sees a password or token), crops to `spot.selector` when it still resolves (padded 48 px,
+otherwise the whole viewport at the viewport the author had), uploads the PNG to
+`feedback-images/routine/<topic>-<kind>-<ms>.png` and stores the bucket's public object URL
+(the stable reference the app signs at render time, like every attachment) in the column.
+Output is one JSON line, `{ok:true,…}` or `{ok:false,reason}`, exit 0 either way (2 only for a
+malformed call). A topic without `route` (old panel, desktop app) is skipped with
+`reason: "no-route"`. The script needs `playwright` from `node_modules` of the checkout it runs
+in; without it the call fails soft and the card shows no images. The columns are routine/admin
+written only; the author's insert policy pins both to NULL and `my_feedback` never projects them.
+
 ### Review reply as a checkpoint — query (f)
 
 The ✅ reply is posted only after the Production deployment for the merge SHA
