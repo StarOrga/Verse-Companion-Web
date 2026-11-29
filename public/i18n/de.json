@@ -7224,7 +7224,37 @@
         "tipApp": "Live aus der App: {{place}}",
         "tipManual": "Von dir gesetzt: {{place}}. Gilt, bis du ihn änderst."
       },
+      "move": {
+        "action": "Verschieben",
+        "one": "{{name}} verschieben",
+        "title": "An einen anderen Ort verschieben",
+        "from": "{{qty}} in {{place}}",
+        "to": "Neuer Ort",
+        "pick": "Ort wählen",
+        "spotLabel": "{{name}} (gespeicherter Spot)",
+        "amount": "Menge",
+        "of": "von {{qty}} · leer = alles",
+        "go": "Verschieben",
+        "merge": "In {{place}} liegen schon {{have}}: die Mengen werden zu {{sum}} zusammengelegt.",
+        "withReservations": "{{n}} Reservierungen ziehen mit um.",
+        "partKeepsReservations": "Reservierungen bleiben beim Rest; bis zu {{free}} sind frei zum Verschieben.",
+        "partStays": "{{qty}} bleiben in {{place}}.",
+        "multi": "{{n}} Einträge ziehen nach {{place}} um, jeder ganz und mit seinen Reservierungen.",
+        "alreadyThere": "{{n}} liegen schon in {{place}} und bleiben.",
+        "multiMerge": "{{n}} davon kommen zu einem Eintrag, der dort schon liegt.",
+        "block": {
+          "spotGone": "Diesen gespeicherten Spot gibt es nicht mehr. Wähle einen anderen Ort.",
+          "noTarget": "Wähle zuerst einen Ort.",
+          "samePlace": "Der Eintrag liegt schon an diesem Ort.",
+          "amount": "Gib eine Menge zwischen 0 und dem Bestand des Eintrags ein.",
+          "reserved": "Nur {{free}} sind frei. Verschiebe den ganzen Eintrag, dann ziehen die Reservierungen mit um.",
+          "unit": "Der Ort führt diesen Gegenstand in einer anderen Einheit (Stück und SCU mischen sich nicht).",
+          "tooManyReservations": "Zusammen hätten die beiden Einträge mehr als 50 Reservierungen.",
+          "tooManyQualities": "Zusammen hätten die beiden Einträge mehr als 20 Qualitätsstapel."
+        }
+      },
       "lager": {
+        "newEntry": "Neuer Gegenstand …",
         "aria": "Lager durchsuchen",
         "item": "Gegenstand oder Ort",
         "ort": "Ort",
@@ -7386,10 +7416,6 @@
     "title": "HQ",
     "eyebrow": "Persönlicher Bereich",
     "tabsAria": "HQ-Bereiche",
-    "nav": {
-      "nowLive": "Jetzt: das Spiel sendet Live-Daten",
-      "nowIdle": "Jetzt: gerade läuft nichts"
-    },
     "tabs": {
       "overview": "Übersicht",
       "locker": "Sets",
@@ -7498,7 +7524,8 @@
     },
     "rail": {
       "label": "HQ-Seiten",
-      "goto": "Zu {{page}}"
+      "goto": "Zu {{page}}",
+      "live": "Live: das Spiel sendet Daten"
     },
     "start": {
       "kicker": "Dein HQ",
@@ -7555,6 +7582,112 @@
         "missionsOne": "1 Mission",
         "week": "in dieser Woche",
         "open": "Statistik"
+      },
+      "next": {
+        "kicker": "Nächster Schritt",
+        "why": {
+          "live": "Live · Stand {{time}}",
+          "livePlain": "Live",
+          "off": "App aus · zuletzt gesehen {{ago}}",
+          "offPlain": "App aus",
+          "missing": "App noch nicht verbunden",
+          "ready": "App bereit · wartet auf Star Citizen"
+        },
+        "now": {
+          "at": "Du bist hier: {{place}} · {{system}}",
+          "atPlace": "Du bist hier: {{place}}",
+          "running": "Star Citizen läuft",
+          "ship": "Schiff: {{ship}}",
+          "contract": "Mission: {{name}}",
+          "more": "+{{n}} weitere",
+          "go": "Jetzt öffnen"
+        },
+        "empty": {
+          "title": "Dein Lager ist noch leer",
+          "sub": "Hol zuerst deine Schiffe herein: Lager, Planung und Statistik bauen darauf auf."
+        },
+        "stale": {
+          "title": "Inventarstand ist",
+          "age": "{{n}} Tage alt",
+          "launch": "App starten und neu zählen",
+          "manual": "Von Hand nachzählen",
+          "sub": {
+            "launch": "Die App zählt dein Lager neu, sobald sie läuft.",
+            "download": "Die App zählt dein Lager für dich, während du spielst.",
+            "manual": "Die App auf deinem PC zählt dein Lager neu. Hier kannst du es von Hand korrigieren.",
+            "ready": "Die App zählt neu, sobald Star Citizen läuft. Bis dahin kannst du von Hand korrigieren."
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} Einträge haben keinen Ort",
+          "titleOne": "1 Eintrag hat keinen Ort",
+          "sub": "Gib ihnen einen Ort, damit Lager und Planung wissen, wo sie liegen.",
+          "go": "Orte zuweisen"
+        },
+        "plan": {
+          "title": "„{{name}}“ hat noch keine Einsätze"
+        },
+        "clear": {
+          "title": "Alles erledigt",
+          "sub": "Das Lager ist gezählt und die Planung ist auf dem Stand."
+        }
+      },
+      "storage": {
+        "ship": "Schiff",
+        "ships": "Schiffe",
+        "set": "Set",
+        "sets": "Sets",
+        "item": "Item",
+        "items": "Items",
+        "topPlace": "Größter Ort"
+      },
+      "plan": {
+        "einsaetze": "{{done}} von {{total}} Einsätzen erledigt"
+      },
+      "insights": {
+        "period": "letzte {{days}} Tage",
+        "empty": "Noch keine Statistik für die letzten {{days}} Tage: Sie füllt sich, sobald die App beim Spielen mitliest.",
+        "label": {
+          "trend": "Trend",
+          "record": "Rekord",
+          "gap": "Pause",
+          "rate": "Abschlussquote",
+          "place": "Ort",
+          "cost": "Kosten",
+          "balance": "Bilanz"
+        },
+        "gap": "Seit {{n}} Tagen keine Session",
+        "gapLast": "Die letzte: {{dur}} am {{date}}",
+        "missionsWeek": "{{n}} Missionen in den letzten 7 Tagen",
+        "missionsWeekOne": "1 Mission in den letzten 7 Tagen",
+        "missionsNone": "Keine Mission in den letzten 7 Tagen",
+        "moreThanBefore": "{{d}} mehr als in der Woche davor ({{p}})",
+        "fewerThanBefore": "{{d}} weniger als in der Woche davor ({{p}})",
+        "sameAsBefore": "So viele wie in der Woche davor",
+        "noneBefore": "Keine in der Woche davor",
+        "beforeCount": "{{p}} in der Woche davor",
+        "auecWeek": "{{net}} aUEC netto in den letzten 7 Tagen",
+        "auecBefore": "Die Woche davor: {{prev}} aUEC",
+        "playWeek": "{{dur}} gespielt in den letzten 7 Tagen",
+        "playBefore": "Die Woche davor: {{dur}}",
+        "playNoneBefore": "Nichts in der Woche davor",
+        "bestDay": "Bester Tag: {{n}} Missionen am {{date}}",
+        "bestDayShare": "{{pct}} % deiner {{total}} Missionen in 30 Tagen",
+        "longest": "Längste Session: {{dur}} am {{date}}",
+        "longestAvg": "Deine {{n}} Sessions dauern im Schnitt {{dur}}",
+        "rate": "{{pct}} % deiner Verträge abgeschlossen",
+        "rateOf": "{{done}} von {{all}} · {{failed}} gescheitert, {{abandoned}} abgebrochen",
+        "shop": "Die meisten Käufe und Verkäufe bei {{shop}}",
+        "shopOf": "{{n}} deiner {{total}} Handelsvorgänge in 30 Tagen",
+        "fines": "Strafen haben dich {{amount}} aUEC gekostet",
+        "finesShare": "{{pct}} % der {{earned}} aUEC, die du verdient hast",
+        "finesCount": "{{n}} Strafen in 30 Tagen",
+        "finesCountOne": "1 Strafe in 30 Tagen",
+        "balance": "{{net}} aUEC netto in 30 Tagen",
+        "balanceOf": "Verdient {{earned}}, ausgegeben {{spent}}",
+        "missionsMonth": "{{n}} Missionen in {{days}} Tagen",
+        "missionsMonthOne": "1 Mission in {{days}} Tagen",
+        "perWeek": "Etwa {{n}} pro Woche"
       },
       "tip": "{{action}} · Hotkey: {{key}}"
     },

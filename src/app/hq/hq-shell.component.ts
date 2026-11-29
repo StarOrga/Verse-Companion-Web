@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
@@ -7,6 +7,10 @@ import { BetaService } from '../core/beta.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { NachschubService } from './nachschub/nachschub.service';
+import { HqPageBarComponent } from './hq-page-bar.component';
+import { HqPageNavService } from './hq-page-nav.service';
+import { wireHqPageHotkeys } from './hq-page-scroll';
+import { HqRailComponent } from './hq-rail.component';
 import { HQ_ROOT, hqHangar, hqLocker, hqOps, hqPage, hqSpots } from './hq-routes';
 
 /** One category tab of the HQ frame. */
@@ -35,11 +39,14 @@ export const HQ_TABS: readonly HqTab[] = [
   // No track class: the frame places it by layout — the cinematic overview spans the
   // full track (its first view A, the rest B), the sub pages sit in B.
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, ScActionDirective],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TranslatePipe, ScActionDirective, HqRailComponent, HqPageBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Beta "shell": every HQ page brings its own header and the HQ tab strip (sc-hq-nav), Planen carries the
-         Nachschub count; this classic bar stays for the classic view only. -->
+    <!-- Beta "shell": every HQ page brings its own header; the HQ navigation is the left-edge rail (>= 1024px) and
+         the phone bottom bar below it (HQ redesign, round 4). This classic bar stays for the classic view only. -->
+    @if (shell() && onPages()) {
+      <sc-hq-rail />
+    }
     <div class="hq-bar" [class.fused]="shell()" [hidden]="onPages() || shell()">
       @if (!shell()) {
         <nav class="hq-tabs" [attr.aria-label]="'hq.tabsAria' | translate">
@@ -73,10 +80,18 @@ export const HQ_TABS: readonly HqTab[] = [
     </div>
 
     <router-outlet />
+    <!-- After the page: the bar is sticky to the bottom of this frame, so it closes every HQ page. -->
+    @if (shell() && onPages()) {
+      <sc-hq-page-bar [class.bleed]="chrome.hqPage() !== 'start'" />
+    }
   `,
   styles: [
     `
       :host { display: block; }
+      /* The phone bar spans the viewport on every HQ page, as it does on Start (whose stage is full width): inside
+         the page frame it steps out of the frame's side gutter. */
+      @media (max-width: 1023px) { sc-hq-page-bar.bleed { margin-inline-start: calc(-1 * var(--sc-page-gutter, 16px)); } }
+      @media (max-width: 720px) { sc-hq-page-bar.bleed.above-bar { margin-inline-end: calc(-1 * var(--sc-page-gutter, 16px)); } }
       /* Overview (cinematic, full track): the bar belongs to the stage's first view, A. */
       :host-context([data-layout='cinematic']) .hq-bar {
         box-sizing: border-box;
@@ -123,11 +138,20 @@ export const HQ_TABS: readonly HqTab[] = [
   ],
 })
 export class HqShellComponent {
+  constructor() {
+    // Hotkeys 1 to 4 (the digits the rail announces) open a page from any HQ page of the beta shell.
+    const nav = inject(HqPageNavService);
+    const off = wireHqPageHotkeys((p) => {
+      if (this.shell() && this.onPages()) nav.open(p);
+    }, inject(NgZone));
+    inject(DestroyRef).onDestroy(off);
+  }
+
   readonly tabs = HQ_TABS;
   readonly planen = hqPage('planen');
   readonly shell = inject(BetaService).isEnabled('shell');
   private readonly nachschub = inject(NachschubService);
-  private readonly chrome = inject(ShellChromeService);
+  protected readonly chrome = inject(ShellChromeService);
   /**
    * The five-page landing is on screen (beta shell): it is the whole page — the bar with the
    * Nachschub button leaves, supplies move into Planen (web-supply / web-ops packages).

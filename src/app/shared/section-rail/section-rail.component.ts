@@ -23,6 +23,8 @@ export interface SectionRailItem {
   readonly shortcut?: string | null;
   /** A small dot on the icon (open events); the text is its accessible name. */
   readonly dot?: string | null;
+  /** A live mark on the icon (the game sends data right now): green, pulsing; the text is its accessible name. */
+  readonly live?: string | null;
 }
 
 /** What the rail reports on a click: the page decides whether the plain left click stays in the page. */
@@ -61,6 +63,7 @@ export interface SectionRailGo {
            [attr.aria-label]="it.ariaLabel ?? it.label">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="it.icon" /></svg>
           @if (it.dot; as dot) { <i class="evdot" role="img" [attr.aria-label]="dot"></i> }
+          @if (it.live; as live) { <i class="livedot" role="img" [attr.aria-label]="live"></i> }
           <span class="label" aria-hidden="true"><span class="full">{{ it.label }}</span><span class="short">{{ it.short ?? it.label }}</span></span>
         </a>
       }
@@ -73,6 +76,11 @@ export interface SectionRailGo {
       @keyframes pm-glide { 0% { opacity: 0; transform: translateX(-26px); } 100% { opacity: 1; transform: none; } }
       @media (prefers-reduced-motion: reduce) { :host-context(.pm-on) .pm-glide { animation: none; } }
       .evdot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 0 0 2px var(--sc-bg-1); }
+      /* ds-new: live mark on a rail stop (HQ "Now" while the game sends data): the event dot's place, the ticker's tracking colour. */
+      .livedot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--sc-success); box-shadow: 0 0 0 2px var(--sc-bg-0); }
+      .livedot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 var(--sc-success); animation: rail-live 2s ease-out infinite; }
+      @keyframes rail-live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-success) 60%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
+      @media (prefers-reduced-motion: reduce) { .livedot::after { animation: none; } }
       .stop { position: relative; }
       .stop svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .label .short { display: none; }

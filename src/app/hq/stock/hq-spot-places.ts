@@ -3,7 +3,7 @@
  *
  * Stock is keyed by a free location text (hq_inventory_snapshots.location, PK user_id + location), so a spot
  * becomes a place by NAMING it: the location string is "spot:<user_spots.id>". The id is stable (renaming the
- * spot relabels its stock, nothing is rewritten); migration 20261129120000 validates the reference on write.
+ * spot relabels its stock, nothing is rewritten); migration 20261129120100 validates the reference on write.
  * No new table, no change to the desktop app, which keeps writing its own catalogue strings.
  */
 export const SPOT_PLACE_PREFIX = 'spot:';

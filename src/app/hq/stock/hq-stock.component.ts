@@ -20,6 +20,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
 import { ScSelectComponent, type ScSelectOption } from '../../shared/sc-select.component';
 import { HqReserveDialog } from './hq-reserve-dialog';
+import { HqMoveDialog } from './hq-move-dialog';
 import { reservationFriends } from './hq-reserve';
 import { FriendsService } from '../../social/friends.service';
 import { SHIP_ROLES, type ShipRole } from '../../codex/codex-ship-filters';
@@ -151,13 +152,20 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       </nav>
       <!-- #354 Lager search: the Standort button right of the tab bar (concept d83b72d8 round 4 a). -->
       <sc-hq-here-button [known]="knownPlaces()" />
+      <!-- HQ redesign B9 (mock r4-d2-s2): the place select sits in row one beside the segment, not in the filter row. -->
+      @if (isDeckTab()) {
+        <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)"
+                         [spots]="spotsSvc.loaded() ? spotsSvc.spots().length : null" [spotsOn]="spotsOn()" (spotsPick)="setSpots(!spotsOn())" />
+      }
       <span class="head-r">
         @if (isDeckTab()) {
           <span class="mode" role="group" [attr.aria-label]="'hq.bestand.deck.modeAria' | translate">
             <button type="button" [attr.aria-pressed]="mode() === 'deck'" (click)="mode.set('deck')">{{ 'hq.bestand.deck.mode.deck' | translate }}</button>
             <button type="button" [attr.aria-pressed]="mode() === 'table'" (click)="mode.set('table')">{{ 'hq.bestand.deck.mode.table' | translate }}</button>
           </span>
-          <button type="button" scAction tier="secondary" (click)="add()" [attr.aria-label]="'hq.bestand.addItem' | translate">
+          <!-- B9: the add action unfolds the quick-entry line under this row (mock pin a3). -->
+          <button type="button" scAction tier="secondary" class="add-btn" (click)="quickOpen.set(!quickOpen())" [attr.aria-label]="'hq.bestand.addItem' | translate"
+                  [attr.aria-expanded]="quickOpen()" aria-controls="hq-stock-quick">
             <span class="lbl-long">{{ 'hq.bestand.addItem' | translate }}</span><span class="lbl-short" aria-hidden="true">{{ 'hq.bestand.addItemShort' | translate }}</span>
           </button>
         }
@@ -184,9 +192,18 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
     } @else {
       @if (errorKey(); as e) { <p class="err" role="alert">{{ e | translate }}</p> }
 
+      @if (isDeckTab() && quickOpen()) {
+        <!-- #354 Lager search (Gegenstand, Ort, Menge), folded behind the add action (B9); the full dialog follows at its end. -->
+        <div class="quick" id="hq-stock-quick">
+          <sc-hq-stock-search class="quick-line" [known]="knownPlaces()" (move)="moveEntries([$event])" />
+          <button type="button" scAction tier="secondary" class="quick-new" (click)="add()">{{ 'hq.bestand.lager.newEntry' | translate }}</button>
+        </div>
+      }
+
       <!-- One filter bar (brief f7): kinds, the chosen kind's sub-kinds inline, place select, toggles, reset. -->
       <div class="bar" [attr.aria-label]="'hq.bestand.filter' | translate" role="group">
         @if (isDeckTab()) {
+          <div class="line">
           <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.kindAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!kind()" [tabindex]="!kind() ? 0 : -1" (click)="setKind(null)">{{ 'hq.bestand.all' | translate }}</button>
             @for (k of deckKinds(); track k) {
@@ -205,18 +222,21 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
               }
             }
           </div>
-          <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)"
-                           [spots]="spotsSvc.loaded() ? spotsSvc.spots().length : null" [spotsOn]="spotsOn()" (spotsPick)="setSpots(!spotsOn())" />
-          <button type="button" class="tog" [attr.aria-pressed]="reserved()" (click)="setToggle(P_RES, !reserved())">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ 'hq.bestand.deck.reserved' | translate }}
-          </button>
+          <!-- B9: "Reserved" and "Dismantlable" close the filter row. -->
+          <span class="togs">
+            <button type="button" class="tog" [attr.aria-pressed]="reserved()" (click)="setToggle(P_RES, !reserved())">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ 'hq.bestand.deck.reserved' | translate }}
+            </button>
+            <button type="button" class="tog" [attr.aria-pressed]="scrapOnly()" (click)="setToggle(P_SCRAP, !scrapOnly())">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></svg>{{ 'hq.bestand.deck.scrapOnly' | translate }}
+            </button>
+          </span>
+          </div>
+          <!-- Outside the scrolling line: an open list would be clipped by it on phones. -->
           @if (reserved() && friendOptions().length) {
-            <sc-select class="place" [options]="friendOptions()" [value]="friend()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.allFriends"
+            <sc-select class="friend-sel" [options]="friendOptions()" [value]="friend()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.allFriends"
                        [ariaLabel]="'hq.bestand.deck.rsv.byFriend' | translate" (valueChange)="setParam(P_FRIEND, $event)" />
           }
-          <button type="button" class="tog" [attr.aria-pressed]="scrapOnly()" (click)="setToggle(P_SCRAP, !scrapOnly())">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></svg>{{ 'hq.bestand.deck.scrapOnly' | translate }}
-          </button>
         } @else if (tab() === 'hangar') {
           <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.originAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!origin()" [tabindex]="!origin() ? 0 : -1" (click)="setParam(P_ORIGIN, null)">{{ 'hq.bestand.all' | translate }}</button>
@@ -266,8 +286,6 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       } @else if (isDeckTab()) {
         <div class="main">
           <div class="left">
-            <!-- #354 Lager search: own search with Gegenstand, Ort, Menge (concept d83b72d8). -->
-            <sc-hq-stock-search [known]="knownPlaces()" />
             @if (bays().length) {
               <div class="bays" role="group" [attr.aria-label]="'hq.bestand.deck.baysAria' | translate">
                 @for (b of bays(); track b.location) {
@@ -369,7 +387,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
 
             @if (mode() === 'table') {
               <sc-hq-stock-table [rows]="pageCrates()" [isSelected]="isSelected" [placeLabel]="crateLabel" [scrap]="scrapOf" (rowToggle)="toggleSel($event)"
-                                 (amountChange)="setAmount($event.crate, $event.qty)" (remove)="deleteOne($event)" (reservations)="openReserve([$event])" />
+                                 (amountChange)="setAmount($event.crate, $event.qty)" (remove)="deleteOne($event)" (reservations)="openReserve([$event])" (move)="moveEntries([$event])" />
             } @else {
               <div #deck class="deck">
                 @for (l of lanes(); track l.kind) {
@@ -506,6 +524,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
           <button type="button" scAction tier="secondary" (click)="reserveSel()">{{ 'hq.bestand.deck.reserve' | translate }}</button>
           <button type="button" scAction tier="secondary" (click)="hand('sell', selectedCrates())">{{ 'hq.bestand.deck.sell' | translate }}</button>
           <button type="button" scAction tier="secondary" (click)="hand('pickup', selectedCrates())">{{ 'hq.bestand.deck.pickup' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="sel-move" (click)="moveEntries(selectedCrates())">{{ 'hq.bestand.move.action' | translate }}</button>
           <button type="button" scAction tier="secondary" tone="danger" (click)="deleteSel()">{{ 'hq.bestand.deck.delete' | translate }}</button>
           <button type="button" scAction tier="tertiary" [attr.aria-label]="'hq.bestand.deck.clearSel' | translate" [scTooltip]="'hq.bestand.deck.clearSel' | translate" scTooltipTier="label" (click)="selection.set(emptySel)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -559,7 +578,18 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         :host(.framed) .subs { display: inline-flex; gap: var(--sc-space-2, 8px); }
         :host(.framed) .grp.roles, :host(.framed) .sep { display: none; }
         :host(.framed) .role-sel { display: block; flex: 1 1 10rem; }
-        :host(.framed) .place { flex: 1 1 10rem; margin-left: 0; }
+        /* B9 phone (mock r4-d2-s4): segment line, then location + actions, then the place select full width; the chips
+           with the two toggles are one scrolling line. */
+        :host(.framed) .head sc-hq-here-button { order: 1; }
+        :host(.framed) .head .head-r { order: 1; }
+        :host(.framed) .head .place { order: 2; flex: 1 1 100%; max-width: none; }
+        :host(.framed) .line { display: flex; flex: 1 1 100%; min-width: 0; align-items: center; gap: var(--sc-space-2, 8px); overflow-x: auto; scrollbar-width: none;
+          mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-inline-end: var(--sc-space-5, 24px); } /* ds-ok: edge fade */
+        :host(.framed) .line .grp { display: contents; }
+        :host(.framed) .line .chip, :host(.framed) .line .tog { flex: none; }
+        :host(.framed) .line .togs { margin-left: 0; flex: none; }
+        :host(.framed) .friend-sel { flex: 1 1 100%; }
+        :host(.framed) .quick-new { flex: 1 1 100%; }
         :host(.framed) .lbl-long { display: none; }
         :host(.framed) .lbl-short { display: inline; }
         :host(.framed) .main { grid-template-areas: 'left' 'log'; }
@@ -606,7 +636,11 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .chip:hover { border-color: var(--sc-accent); opacity: 1; }
       .chip[aria-checked='true'] { color: var(--sc-fg); border-color: var(--sc-accent); border-style: solid; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); opacity: 1; }
       .sep { width: 1px; height: 20px; background: var(--sc-border); }
-      .place { margin-left: auto; }
+      /* B9: chips and toggles are one line; on wide frames its children lay out in the bar itself. */
+      .line { display: contents; }
+      .togs { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); margin-left: auto; }
+      .quick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 4px; }
+      .quick-line { flex: 1 1 20rem; min-width: 0; }
       .tog { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.78rem; cursor: pointer; }
       .tog svg { width: 14px; height: 14px; }
       .tog[aria-pressed='true'] { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
@@ -662,7 +696,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .codex-tier { font-size: 0.8rem; }
       .empty-area { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); padding: var(--sc-space-4, 16px); border: 1px dashed var(--sc-border); border-radius: 8px; }
       .empty-area p { margin: 0; flex-basis: 100%; }
-      .selbar { position: sticky; bottom: var(--sc-float-bottom, 12px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: var(--sc-fab-clear-inline, 0px); padding: 8px 12px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
+      /* Above the HQ page bar where there is one (phones: --sc-page-bar-top, core/page-bar-lane.ts), so no action hides under it. */
+      .selbar { position: sticky; bottom: max(var(--sc-float-bottom, 12px), calc(var(--sc-page-bar-top, 0px) + var(--sc-space-2, 8px))); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: var(--sc-fab-clear-inline, 0px); padding: 8px 12px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
       .selbar svg { width: 16px; height: 16px; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); grid-auto-rows: 112px; gap: 10px; align-content: start; }
       .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 5%, var(--sc-bg-1)), var(--sc-bg-1)); color: var(--sc-fg-0); text-decoration: none; font: inherit; text-align: start; transition: border-color var(--sc-t-fast) var(--sc-e-out), transform var(--sc-t-fast) var(--sc-e-out); }
@@ -744,6 +779,7 @@ export class HqStockComponent implements OnInit {
   private readonly confirm = inject(ScConfirmService);
   private readonly picker = inject(NachschubTargetPicker);
   private readonly reserveDialog = inject(HqReserveDialog);
+  private readonly moveDialog = inject(HqMoveDialog);
   private readonly scrapSvc = inject(ScrapInfoService);
   private readonly bpLink = inject(BlueprintLinkService);
   private readonly friends = inject(FriendsService);
@@ -804,6 +840,8 @@ export class HqStockComponent implements OnInit {
   readonly selection = signal<ReadonlySet<string>>(new Set());
   readonly popup = signal<StockStart | null>(null);
   readonly menuOpen = signal(false);
+  /** B9: the quick-entry line is folded behind "Add an entry by hand". */
+  readonly quickOpen = signal(false);
   readonly focusKey = signal<string | null>(null);
   readonly errorKey = signal<string | null>(null);
   protected readonly bpPicking = signal(false);
@@ -1336,6 +1374,12 @@ export class HqStockComponent implements OnInit {
   /** Reservieren (I8, D2): the dialog asks for the friend or a text, amount, quality stack and expiry. */
   protected async openReserve(list: readonly DeckCrate[]): Promise<void> {
     const done = await this.reserveDialog.open(list);
+    if (done) this.selection.set(new Set());
+  }
+
+  /** Verschieben (HQ redesign C1): the dialog asks for the target place (saved spots included) and confirms the move. */
+  protected async moveEntries(list: readonly { location: string; name: string }[]): Promise<void> {
+    const done = await this.moveDialog.open(list.map((c) => ({ location: c.location, name: c.name })), this.knownPlaces());
     if (done) this.selection.set(new Set());
   }
 

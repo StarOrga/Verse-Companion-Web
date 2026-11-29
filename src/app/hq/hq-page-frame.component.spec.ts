@@ -8,27 +8,33 @@ import { BetaService } from '../core/beta.service';
 import { HangarService } from '../hangar/hangar.service';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
+import { useViewport } from '../testing/viewport';
 import { HqInventoryService } from './data/hq-inventory.service';
+import { EventHqService } from './events/event-hq.service';
 import { HqLandingComponent } from './hq-landing.component';
-import { HqNavComponent } from './hq-nav.component';
 import { HqPageFrameComponent } from './hq-page-frame.component';
-import { HqPageNavService } from './hq-page-nav.service';
-import { HQ_PAGES, hqEinsatzHref, hqPage, hqPageHref, hqPageOfFragment, hqPageOfSegment, hqStockLink } from './hq-routes';
+import { HqPageNavService, hqPageHotkey } from './hq-page-nav.service';
+import { hotkeyPage } from './hq-page-scroll';
+import { HqRailComponent } from './hq-rail.component';
+import { HQ_PAGES, hqEinsatzHref, hqPage, hqPageHref, hqPageOfFragment, hqPageOfSegment, hqProposeLink, hqStockLink } from './hq-routes';
+import { HqShellComponent } from './hq-shell.component';
 import { NachschubService } from './nachschub/nachschub.service';
+import { HqAppConnectionService } from './now/hq-app-connection.service';
 import { HqLiveService } from './now/hq-live.service';
+// The app's global stylesheet as text: the phone crumb rule under test lives there, not in a component.
+// @ts-expect-error a text import of a stylesheet has no type declaration
+import globalStyles from '../../styles.scss' with { loader: 'text' };
 
 /*
- * Concept hq-redesign-prototype (2026-11-29): the five-page scroll landing (HqPagesComponent, its rail, cue,
- * hotkeys and stepwise build) is retired under the beta shell. Its coverage moves here: the route helpers,
- * the landing (Start + strip / classic overview), the HQ tab strip and the page frame.
+ * HQ redesign (2026-11-29): the five-page scroll landing is retired under the beta shell. Every HQ page is a route
+ * (Start + the page frame); the way between them is the left-edge rail and the phone bottom bar of the HQ frame.
+ * No tab row, no "Now" pill, no floating app pill.
  */
 
 @Component({ selector: 'sc-hq-start', standalone: true, template: 'start' })
-class StartStub { readonly patch = input<unknown>(null); }
+class StartStub {}
 @Component({ selector: 'sc-hq-overview', standalone: true, template: 'overview' })
 class OverviewStub {}
-@Component({ selector: 'sc-hq-live-ticker', standalone: true, template: '' })
-class TickerStub { readonly page = input<unknown>(null); }
 @Component({ selector: 'sc-hq-stock', standalone: true, template: '<p class="stub">stock</p>' })
 class StockStub { readonly headless = input(false); }
 @Component({ selector: 'sc-hq-plan', standalone: true, template: '<p class="stub">plan</p>' })
@@ -38,13 +44,18 @@ class NowStub { readonly headless = input(false); }
 @Component({ selector: 'sc-hq-stats', standalone: true, template: '<p class="stub">stats</p>' })
 class StatsStub { readonly headless = input(false); }
 
+const gameLive = signal(false);
+
 function providers(shell = true, page = 'planen') {
+  gameLive.set(false);
   return [
-    provideRouter([]),
+    provideRouter([{ path: '**', children: [] }]),
     provideLocationMocks(),
     provideTranslateService({ fallbackLang: 'en' }),
     { provide: BetaService, useValue: { isEnabled: () => signal(shell) } },
     { provide: HqLiveService, useValue: { state: signal(null), events: signal([]) } },
+    { provide: HqAppConnectionService, useValue: { gameLive } },
+    { provide: EventHqService, useValue: { hasOpen: signal(false), ensure: () => undefined } },
     { provide: NachschubService, useValue: { active: signal([{ id: 'n1' }]), loaded: signal(true), ensureLoaded: () => Promise.resolve(), reconcile: () => Promise.resolve() } },
     { provide: HqInventoryService, useValue: { items: signal([]), loaded: signal(true), error: signal(null), load: () => Promise.resolve() } },
     { provide: HangarService, useValue: { ships: signal([]), error: signal(null), loadAll: () => Promise.resolve() } },
@@ -53,16 +64,24 @@ function providers(shell = true, page = 'planen') {
 }
 
 describe('hq-routes page helpers (routed pages)', () => {
-  it('orders the pages as the tabs: Lager, Planen, Statistik after Start; Jetzt is the side element, last', () => {
-    expect([...HQ_PAGES]).toEqual(['start', 'inventar', 'planen', 'statistik', 'jetzt']);
+  it('orders the pages as the rail and the phone bar show them: Start, Storage, Now, Plan, Stats', () => {
+    expect([...HQ_PAGES]).toEqual(['start', 'inventar', 'jetzt', 'planen', 'statistik']);
+  });
+
+  it('keeps the hotkeys the rail defines: 1 Storage, 2 Now, 3 Plan, 4 Stats, none for Start', () => {
+    expect(HQ_PAGES.map((p) => hqPageHotkey(p))).toEqual([null, 1, 2, 3, 4]);
+    const key = (k: string) => hotkeyPage(new KeyboardEvent('keydown', { key: k }), false);
+    expect(['1', '2', '3', '4', '5'].map(key)).toEqual(['inventar', 'jetzt', 'planen', 'statistik', null]);
   });
 
   it('builds a real route per page; Start is /hq', () => {
     expect(hqPageHref('start')).toBe('/hq');
     expect(hqPageHref('inventar')).toBe('/hq/storage');
     expect(hqPageHref('jetzt')).toBe('/hq/now');
+    expect(hqPageHref('statistik')).toBe('/hq/stats');
     expect(hqPage('planen')).toEqual({ commands: ['/hq/plan'], fragment: undefined });
     expect(hqEinsatzHref('e 1')).toBe('/hq/plan?einsatz=e%201');
+    expect(hqProposeLink('n1')).toEqual({ commands: ['/hq/plan'], fragment: undefined, queryParams: { propose: 'n1' } });
     expect(hqStockLink({ tab: 'hangar' })).toEqual({ commands: ['/hq/storage'], fragment: undefined, queryParams: { bestand: 'hangar' } });
     expect(hqPageOfSegment('storage')).toBe('inventar');
     expect(hqPageOfSegment('lager')).toBeNull();
@@ -79,7 +98,7 @@ describe('hq-routes page helpers (routed pages)', () => {
 describe('HqLandingComponent', () => {
   function mount(shell: boolean) {
     TestBed.configureTestingModule({ providers: providers(shell) });
-    TestBed.overrideComponent(HqLandingComponent, { set: { imports: [StartStub, HqNavComponent, OverviewStub, TickerStub] } });
+    TestBed.overrideComponent(HqLandingComponent, { set: { imports: [StartStub, OverviewStub] } });
     const f = TestBed.createComponent(HqLandingComponent);
     f.detectChanges();
     return f.nativeElement as HTMLElement;
@@ -91,34 +110,102 @@ describe('HqLandingComponent', () => {
     expect(el.querySelector('sc-hq-start')).toBeNull();
   });
 
-  it('beta on: the cinematic Start with the HQ tab strip, Start marked current', () => {
+  it('beta on: the Start page, reported as the HQ page in view; no tab row, no floating app pill', () => {
     const el = mount(true);
     expect(el.querySelector('sc-hq-start')).not.toBeNull();
     expect(el.querySelector('sc-hq-overview')).toBeNull();
-    expect(el.querySelector('sc-hq-nav a[aria-current="page"]')?.getAttribute('href')).toBe('/hq');
+    expect(el.querySelector('sc-hq-nav, sc-hq-live-ticker, sc-hq-app-launch')).toBeNull();
     expect(TestBed.inject(ShellChromeService).hqPage()).toBe('start');
   });
 });
 
-describe('HqNavComponent', () => {
-  it('is Start + three real tab anchors (Jetzt is a side pill, not a tab), hotkeys 1-4, the running Nachschub count on Planen', () => {
+describe('HqRailComponent (the HQ navigation, >= 1024px)', () => {
+  function mount(active: string | null) {
     TestBed.configureTestingModule({ providers: providers() });
-    const f = TestBed.createComponent(HqNavComponent);
-    f.componentRef.setInput('active', 'jetzt');
+    TestBed.inject(ShellChromeService).setHqPage(active as never);
+    const f = TestBed.createComponent(HqRailComponent);
     f.detectChanges();
+    return f;
+  }
+  const stops = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLAnchorElement>('a.stop'));
+
+  it('five stops in today\'s order, each a real anchor to its page route, digits 1 to 4 as hotkeys', () => {
+    const el = mount('start').nativeElement as HTMLElement;
+    expect(stops(el).map((a) => a.getAttribute('href'))).toEqual(['/hq', '/hq/storage', '/hq/now', '/hq/plan', '/hq/stats']);
+    expect(stops(el).map((a) => a.getAttribute('aria-keyshortcuts'))).toEqual([null, '1', '2', '3', '4']);
+  });
+
+  it('aria-current="page" follows the route', () => {
+    const f = mount('planen');
     const el = f.nativeElement as HTMLElement;
-    const links = Array.from(el.querySelectorAll('a.tab'));
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/hq', '/hq/storage', '/hq/plan', '/hq/stats']);
-    expect(links.map((a) => a.getAttribute('aria-keyshortcuts'))).toEqual([null, '1', '2', '3']);
-    expect(links.some((a) => a.getAttribute('aria-current') === 'page')).toBe(false);
-    expect(links[2].querySelector('.n')?.textContent?.trim()).toBe('1');
-    // Jetzt: outside the tab row, reachable on every page, quiet while no game sends data
-    const pill = el.querySelector('a.now');
-    expect(pill?.getAttribute('href')).toBe('/hq/now');
-    expect(pill?.getAttribute('aria-keyshortcuts')).toBe('4');
-    expect(pill?.getAttribute('aria-current')).toBe('page');
-    expect(pill?.classList).not.toContain('live');
-    expect(el.querySelector('nav.strip')?.contains(pill!)).toBe(false);
+    expect(stops(el).map((a) => a.getAttribute('aria-current'))).toEqual([null, null, null, 'page', null]);
+    TestBed.inject(ShellChromeService).setHqPage('statistik');
+    f.detectChanges();
+    expect(stops(el).map((a) => a.getAttribute('aria-current'))).toEqual([null, null, null, null, 'page']);
+  });
+
+  it('a plain click is a router navigation, a modified click is left to the browser', () => {
+    const el = mount('start').nativeElement as HTMLElement;
+    const go = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const plan = stops(el)[3];
+    const ctrl = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true });
+    plan.addEventListener('click', (e) => e.preventDefault(), { once: true });
+    plan.dispatchEvent(ctrl);
+    expect(go).not.toHaveBeenCalled();
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
+    plan.dispatchEvent(plain);
+    expect(plain.defaultPrevented).toBe(true);
+    expect(go).toHaveBeenCalledWith(['/hq/plan'], { queryParams: {} });
+  });
+
+  it('the Now stop carries the green live dot only while the game sends live data', () => {
+    const f = mount('start');
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.livedot')).toBeNull();
+    gameLive.set(true);
+    f.detectChanges();
+    const dots = el.querySelectorAll('.livedot');
+    expect(dots.length).toBe(1);
+    expect(dots[0].closest('a')?.getAttribute('href')).toBe('/hq/now');
+    expect(dots[0].getAttribute('aria-label')).toBe('hq.rail.live');
+    gameLive.set(false);
+    f.detectChanges();
+    expect(el.querySelector('.livedot')).toBeNull();
+  });
+});
+
+describe('HqShellComponent under the beta shell', () => {
+  function mount(shell: boolean, page: string | null) {
+    TestBed.configureTestingModule({ providers: providers(shell) });
+    TestBed.inject(ShellChromeService).setHqPage(page as never);
+    const f = TestBed.createComponent(HqShellComponent);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('an HQ page gets the rail and the phone bar; the classic tab bar and the tab strip are gone', () => {
+    const el = mount(true, 'inventar');
+    expect(el.querySelector('sc-hq-rail')).not.toBeNull();
+    expect(el.querySelector('sc-hq-page-bar')).not.toBeNull();
+    expect(el.querySelector('sc-hq-nav')).toBeNull();
+    expect(el.querySelector('nav.hq-tabs')).toBeNull();
+  });
+
+  it('off the five pages (a hangar ship page) and in the classic view there is neither', () => {
+    expect(mount(true, null).querySelector('sc-hq-rail, sc-hq-page-bar')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(mount(false, null).querySelector('sc-hq-rail, sc-hq-page-bar')).toBeNull();
+  });
+
+  it('hotkeys 1 to 4 open a page as a router navigation, only on an HQ page of the beta shell', () => {
+    mount(true, 'start');
+    const go = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true, cancelable: true }));
+    expect(go).toHaveBeenCalledWith(['/hq/now'], { queryParams: {} });
+    go.mockClear();
+    TestBed.inject(ShellChromeService).setHqPage(null);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '3', bubbles: true, cancelable: true }));
+    expect(go).not.toHaveBeenCalled();
   });
 });
 
@@ -126,20 +213,20 @@ describe('HqPageFrameComponent', () => {
   function mount(page: string) {
     TestBed.configureTestingModule({ providers: providers(true, page) });
     TestBed.overrideComponent(HqPageFrameComponent, {
-      set: { imports: [TranslatePipe, PageHeaderComponent, HqNavComponent, StockStub, PlanStub, NowStub, StatsStub, TickerStub] },
+      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub] },
     });
     const f = TestBed.createComponent(HqPageFrameComponent);
     f.detectChanges();
     return f;
   }
 
-  it('renders one page header (the only h1), the tab strip and the page content headless', () => {
+  it('renders one page header (the only h1) and the page content headless; no tab row, no app pill', () => {
     const f = mount('planen');
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelectorAll('h1').length).toBe(1);
     expect(el.querySelector('h1')?.textContent).toContain('hq.pages.planen');
-    expect(el.querySelector('sc-hq-nav a[aria-current="page"]')?.getAttribute('href')).toBe('/hq/plan');
     expect(el.querySelector('sc-hq-plan')).not.toBeNull();
+    expect(el.querySelector('sc-hq-nav, sc-hq-live-ticker, sc-hq-app-launch')).toBeNull();
     expect(TestBed.inject(ShellChromeService).hqPage()).toBe('planen');
   });
 
@@ -157,5 +244,93 @@ describe('HqPageFrameComponent', () => {
     nav.routeFocus.set({ id: 'e1' });
     nav.open('planen');
     expect(go).toHaveBeenCalledWith(['/hq/plan'], { queryParams: { einsatz: 'e1' } });
+  });
+});
+
+/*
+ * The phone crumb rule (round 2: "„HQ“-Krümel über dem Titel am Handy - eine kleine Zeile „HQ ›“ nur am Handy").
+ * Under the beta shell a phone hides every page header's crumbs (the bar's route line repeats them); an HQ page opts
+ * back in with `data-phone-crumb`, because the phone bar shows no area name. The rule lives in the global
+ * stylesheet, which specs do not load: its phone block is taken from the real file and applied here.
+ */
+describe('HQ phone crumb rule', () => {
+  useViewport(390, 844);
+
+  /** The `@media (max-width: 720px)` block of styles.scss that holds the crumb rules (plain CSS inside). */
+  function phoneCrumbCss(): string {
+    const src = globalStyles as string;
+    const at = src.indexOf('sc-page-header[data-phone-crumb]');
+    const open = src.lastIndexOf('@media (max-width: 720px) {', at);
+    let depth = 0;
+    for (let i = src.indexOf('{', open); i < src.length; i++) {
+      if (src[i] === '{') depth++;
+      else if (src[i] === '}' && --depth === 0) return src.slice(open, i + 1);
+    }
+    return '';
+  }
+
+  let style: HTMLStyleElement;
+  beforeEach(() => {
+    style = document.createElement('style');
+    style.textContent = phoneCrumbCss();
+    document.head.appendChild(style);
+    document.documentElement.setAttribute('data-sc-bar', 'bar');
+  });
+  afterEach(() => {
+    style.remove();
+    document.documentElement.removeAttribute('data-sc-bar');
+  });
+
+  function mountFrame(page: string) {
+    TestBed.configureTestingModule({ providers: providers(true, page) });
+    TestBed.overrideComponent(HqPageFrameComponent, {
+      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub] },
+    });
+    const f = TestBed.createComponent(HqPageFrameComponent);
+    document.body.appendChild(f.nativeElement);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('the stylesheet still carries the rule (the block under test is the real one)', () => {
+    const css = phoneCrumbCss();
+    expect(css).toContain('html[data-sc-bar] sc-page-header nav.crumbs { display: none; }');
+    expect(css).toContain('html[data-sc-bar] sc-page-header[data-phone-crumb] nav.crumbs');
+  });
+
+  it('on a phone every HQ page keeps the one-line crumb "HQ ›" above its title, a real anchor to /hq', () => {
+    for (const page of ['inventar', 'jetzt', 'planen', 'statistik']) {
+      const el = mountFrame(page);
+      const header = el.querySelector('sc-page-header')!;
+      expect(header.hasAttribute('data-phone-crumb')).toBe(true);
+      const crumbs = header.querySelector<HTMLElement>('nav.crumbs')!;
+      expect(getComputedStyle(crumbs).display).toBe('block');
+      const link = crumbs.querySelector<HTMLAnchorElement>('a.crumb')!;
+      expect(link.getAttribute('href')).toBe('/hq');
+      expect(link.textContent).toContain('hq.title');
+      expect(getComputedStyle(link, '::after').content).toContain('›');
+      // above the title: the crumb's box ends before the h1 starts
+      expect(crumbs.getBoundingClientRect().bottom).toBeLessThanOrEqual(el.querySelector('h1')!.getBoundingClientRect().top);
+      el.remove();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('a page header that does not opt in stays without crumbs on a phone (the bar\'s route line carries them)', () => {
+    @Component({
+      standalone: true,
+      imports: [PageHeaderComponent],
+      template: `<sc-page-header [crumbs]="crumbs" title="Other" />`,
+    })
+    class Plain {
+      readonly crumbs = [{ labelKey: 'hq.title', link: ['/hq'] }];
+    }
+    TestBed.configureTestingModule({ providers: providers() });
+    const f = TestBed.createComponent(Plain);
+    document.body.appendChild(f.nativeElement);
+    f.detectChanges();
+    const crumbs = (f.nativeElement as HTMLElement).querySelector<HTMLElement>('nav.crumbs')!;
+    expect(getComputedStyle(crumbs).display).toBe('none');
+    (f.nativeElement as HTMLElement).remove();
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, computed, effect, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DesktopCapabilityService } from '../core/desktop-capability.service';
 import { logWarn } from '../core/log';
@@ -116,12 +116,18 @@ export class HqAppLaunchComponent {
   readonly look = input<'primary' | 'pill' | 'chip'>('primary');
   /** Explains the action and where the Apps menu keeps it (info tier). */
   readonly tipped = input(false);
+  /** The action's own words where the place gives it a purpose (HQ Start: "Start app and recount"); an i18n key. */
+  readonly labelKey = input<string | null>(null);
+  /** The reader used the action (a plain click that starts or downloads). */
+  readonly used = output<'launch' | 'download'>();
   protected readonly tip = computed(() => {
     if (!this.tipped()) return '';
     return this.mode() === 'download' ? 'hq.app.tipDownload' : 'hq.app.tipLaunch';
   });
   /** Beside the status chip "App aus" already names the app: there the action reads "Jetzt starten". */
   protected readonly label = computed(() => {
+    const own = this.labelKey();
+    if (own) return own;
     if (this.mode() === 'download') return 'hq.app.downloadCta';
     return this.look() === 'chip' ? 'hq.app.launchNow' : 'hq.app.launch';
   });
@@ -143,6 +149,7 @@ export class HqAppLaunchComponent {
   onClick(ev: MouseEvent): void {
     if (!isPlainLeftClick(ev)) return;
     ev.preventDefault();
+    this.used.emit(this.mode());
     if (this.mode() === 'download') this.download();
     else void this.start();
   }

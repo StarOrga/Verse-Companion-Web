@@ -107,9 +107,11 @@ export const EVENTS = {
 
   // --- hq ----------------------------------------------------------------
   'hq:page_view': ev<{ page: string }>('hq', 'Eine Seite des Hangar-Headquarters wurde geöffnet (Start, Inventar, Jetzt, Planen, Statistik).'),
+  'hq:next_step_select': ev<{ step: 'now' | 'empty' | 'stale' | 'unplaced' | 'plan'; action: 'open' | 'launch' | 'download' | 'manual' | 'propose' }>('hq', 'Auf HQ Start wurde die Aktion der Karte "Nächster Schritt" gewählt (welcher Schritt, welche Aktion).'),
   'hq:plan_create': ev<{ steps: number }>('hq', 'Ein Einsatz wurde geplant (Anzahl Schritte).'),
   'hq:plan_update': ev<{ change: 'status' | 'step' | 'remove' }>('hq', 'Ein Einsatz wurde geändert (Status, Schritt oder entfernt).'),
   'hq:inventory_add': ev<{ unit: 'pcs' | 'scu' }>('hq', 'Ein Bestand wurde ins Inventar gebucht.'),
+  'hq:inventory_update': ev<{ change: 'move'; whole: boolean; spot: boolean }>('hq', 'Ein Bestandseintrag wurde geändert (move = an einen anderen Ort verschoben; whole = der ganze Eintrag; spot = das Ziel ist ein gespeicherter Spot).'),
   'hq:supply_add': ev<{ qty: number }>('hq', 'Ein Posten einer Operation wurde angelegt.'),
   'hq:wish_add': ev<{ kind: string }>('hq', 'Ein Eintrag wurde zu den Wünschen gelegt.'),
   'hq:wishlist_open': ev<{ surface: 'popout' | 'cart' }>('hq', 'Die Wünsche wurden geöffnet (Popout in der Kopfzeile oder großes Fenster).'),

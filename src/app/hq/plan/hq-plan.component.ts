@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
-import { HQ_LIST_PARAM, HQ_PICK_PARAM, hqListTabOf, hqPicksOf } from '../hq-routes';
+import { HQ_LIST_PARAM, HQ_PICK_PARAM, HQ_PROPOSE_PARAM, hqListTabOf, hqPicksOf } from '../hq-routes';
 import { WishCartService } from '../../shell/cart/wish-cart.service';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { HqPageNavService } from '../hq-page-nav.service';
@@ -135,6 +135,8 @@ export class HqPlanComponent {
    * `listParam`: the query map emits synchronously while the fields initialise (a cart hand-off from another page).
    */
   private readonly pendingPick = signal(false);
+  /** The Operation whose Einsatz proposal a `?propose=<id>` link asks for; waits for the list like the picks. */
+  private readonly pendingPropose = signal<string | null>(null);
   /** `/hq?list=wish#planen` (the item path's anchors): open the popup on that tab. */
   private readonly listParam = this.listRoute.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
     const tab = hqListTabOf(q.get(HQ_LIST_PARAM));
@@ -147,6 +149,21 @@ export class HqPlanComponent {
       this.flowPicks.set(picks);
       this.pendingPick.set(true);
     }
+    // "Propose Einsätze" from HQ Start: that Operation is shown and its flow opens on the Einsätze step.
+    const propose = q.get(HQ_PROPOSE_PARAM);
+    if (propose) this.pendingPropose.set(propose);
+  });
+  private readonly openPropose = effect(() => {
+    const id = this.pendingPropose();
+    if (!id || (!this.ns.loaded() && !this.ns.error())) return;
+    untracked(() => {
+      this.pendingPropose.set(null);
+      // Spent with the first look: a reload or Back does not reopen the flow.
+      void this.pickRouter.navigate([], { queryParams: { [HQ_PROPOSE_PARAM]: null }, queryParamsHandling: 'merge', preserveFragment: true, replaceUrl: true });
+      if (this.flow() || !this.ns.active().some((n) => n.id === id)) return;
+      this.focus.select(id);
+      this.flow.set({ mode: 'edit', id, step: 2 });
+    });
   });
   private readonly openPick = effect(() => {
     if (!this.pendingPick() || (!this.ns.loaded() && !this.ns.error())) return;

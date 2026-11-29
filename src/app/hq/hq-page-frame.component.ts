@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
 import { HangarService } from '../hangar/hangar.service';
@@ -8,47 +8,34 @@ import { PageHeaderComponent } from '../shared/page-header/page-header.component
 import type { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { HqInventoryService } from './data/hq-inventory.service';
-import { HqNavComponent } from './hq-nav.component';
-import { HqPageNavService } from './hq-page-nav.service';
-import { HQ_EINSATZ_PARAM, HQ_ROOT, HqPageId, hqPageHref } from './hq-routes';
+import { HQ_ROOT, HqPageId } from './hq-routes';
 import { NachschubService } from './nachschub/nachschub.service';
-import { HqLiveTickerComponent } from './now/hq-live-ticker.component';
 import { HqNowComponent } from './now/hq-now.component';
 import { HqPlanComponent } from './plan/hq-plan.component';
 import { HqStatsComponent } from './stats/hq-stats.component';
 import { HqStockComponent } from './stock/hq-stock.component';
 
 /**
- * One HQ page after Start under the beta shell (concept hq-redesign-prototype, 2026-11-29): a real
- * route (`/hq/storage`, `/hq/plan`, `/hq/now`, `/hq/stats`) with the ONE page
- * header (crumb HQ - no eyebrow, the crumb carries the area - the page's only h1, a one-line subtitle) and the ONE tab strip, then the page's
- * existing feature component without its own title (`headless`). Pages are as tall as their content:
- * no viewport-tall stage, no scroll-snap, no rail, no cue, no phone page bar. Back goes to the page
- * before, because every page switch is a router navigation.
+ * One HQ page after Start under the beta shell (HQ redesign, 2026-11-29): a real route (`/hq/storage`, `/hq/plan`,
+ * `/hq/now`, `/hq/stats`) with the ONE page header (crumb HQ - no eyebrow, the crumb carries the area - the page's
+ * only h1, a one-line subtitle), then the page's existing feature component without its own title (`headless`).
+ * The way between the pages is the HQ frame's: the left-edge rail and the phone bottom bar (`HqShellComponent`);
+ * this frame has no tab row and no floating app pill (round 4). Pages are as tall as their content: no viewport-tall
+ * stage, no scroll-snap. Back goes to the page before, because every page switch is a router navigation.
  */
 @Component({
   selector: 'sc-hq-page-frame',
   standalone: true,
-  imports: [
-    TranslatePipe,
-    PageHeaderComponent,
-    HqNavComponent,
-    HqStockComponent,
-    HqPlanComponent,
-    HqNowComponent,
-    HqStatsComponent,
-    HqLiveTickerComponent,
-  ],
+  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
       class="ph"
       data-phone-crumb
       [crumbs]="crumbs"
-      [title]="titleKey() | translate"
+      [title]="'hq.pages.' + page() | translate"
       [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
-      [rememberAs]="titleKey() | translate" />
-    <sc-hq-nav class="nav" [active]="page()" />
+      [rememberAs]="'hq.pages.' + page() | translate" />
     <div class="body">
       @switch (page()) {
         @case ('inventar') { <sc-hq-stock [headless]="true" /> }
@@ -57,24 +44,27 @@ import { HqStockComponent } from './stock/hq-stock.component';
         @case ('statistik') { <sc-hq-stats [headless]="true" /> }
       }
     </div>
-    @if (hqPage(); as p) {
-      <sc-hq-live-ticker [page]="p" />
-    }
   `,
   styles: [
     `
       :host { display: block; padding-bottom: var(--sc-fab-clear-block, 0px); }
-      .ph { margin-bottom: var(--sc-space-3, 12px); }
-      .nav { margin-bottom: var(--sc-space-5, 24px); }
+      /* The rail hangs on the left screen edge (>= 1024px). Where the page frame starts under it (windows narrower
+         than the frame's centring), the page steps aside by exactly the overlap, measured in railClearance(). */
+      @media (min-width: 1024px) { :host { padding-inline-start: var(--_rail-pad, 0px); } }
+      .ph { margin-bottom: var(--sc-space-5, 24px); }
       .body { min-width: 0; }
+      /* The phone bottom bar closes the page (it is sticky right after this frame): the launcher clearance would
+         only push it away from the content. */
+      @media (max-width: 1023px) {
+        /* A short page (a loading state) still fills the view, so the bar stands in its lane and not mid-screen. */
+        :host { padding-bottom: var(--sc-space-4, 16px); box-sizing: border-box; min-height: calc(100vh - 208px); min-height: calc(100dvh - 208px); }
+      }
     `,
   ],
 })
 export class HqPageFrameComponent {
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly chrome = inject(ShellChromeService);
-  private readonly nav = inject(HqPageNavService);
   private readonly nachschub = inject(NachschubService);
   private readonly inventory = inject(HqInventoryService);
   private readonly hangar = inject(HangarService);
@@ -83,10 +73,7 @@ export class HqPageFrameComponent {
   protected readonly page = toSignal(this.route.data.pipe(map((d) => (d['page'] ?? 'inventar') as HqPageId)), {
     initialValue: (this.route.snapshot.data['page'] ?? 'inventar') as HqPageId,
   });
-  /** The page as the HQ chrome knows it (search context, app status chip); Spots has none. */
-  protected readonly hqPage = computed<HqPageId | null>(() => this.page());
-  protected readonly titleKey = computed(() => 'hq.pages.' + this.page());
-  /** Phones: the subtitle leaves, so the tab strip and the page's first row stand higher (iteration 2). */
+  /** Phones: the subtitle leaves, so the page's first row stands higher (iteration 2). */
   protected readonly narrow = (() => {
     const mq = typeof matchMedia === 'function' ? matchMedia('(max-width: 720px)') : null;
     const sig = signal(mq?.matches ?? false);
@@ -98,15 +85,11 @@ export class HqPageFrameComponent {
   protected readonly crumbs: readonly PageCrumb[] = [{ labelKey: 'hq.title', link: [HQ_ROOT] }];
 
   constructor() {
+    // Right away, not first in an effect: between two HQ pages the frame's rail and bar must never see "no page".
+    this.chrome.setHqPage(this.page());
     effect(() => {
-      const p = this.hqPage();
+      const p = this.page();
       untracked(() => this.chrome.setHqPage(p));
-    });
-    // Code that asks for a page (Planen's "Route öffnen", a stock "Jetzt" hint) navigates: one history entry per switch.
-    const detach = this.nav.attach((p) => {
-      const focus = this.nav.routeFocus();
-      const queryParams = p === 'planen' && focus ? { [HQ_EINSATZ_PARAM]: focus.id } : {};
-      void this.router.navigate([hqPageHref(p)], { queryParams });
     });
     // A finished Nachschub archives itself whenever Lager or Hangar change (was the landing's job, r4 s3-a1).
     void this.nachschub.ensureLoaded();
@@ -120,9 +103,24 @@ export class HqPageFrameComponent {
       if (!stockReady() || !this.nachschub.loaded()) return;
       untracked(() => void this.nachschub.reconcile());
     });
-    inject(DestroyRef).onDestroy(() => {
-      detach();
-      this.chrome.setHqPage(null);
+    inject(DestroyRef).onDestroy(() => this.chrome.setHqPage(null));
+
+    // Keep the page clear of the left-edge rail: the host's own left edge does not move with its padding.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const place = () => host.style.setProperty('--_rail-pad', `${railClearance(host.getBoundingClientRect().left)}px`);
+      place();
+      window.addEventListener('resize', place, { passive: true });
+      destroyRef.onDestroy(() => window.removeEventListener('resize', place));
     });
   }
+}
+
+/** Right edge of the HQ rail: its inset (24px), one 36px stop and a 12px gap to the page. */
+export const HQ_RAIL_CLEAR_PX = 72;
+
+/** How far a page whose frame starts at `left` has to step aside so nothing of it lies under the rail. */
+export function railClearance(left: number, clear: number = HQ_RAIL_CLEAR_PX): number {
+  return Math.max(0, Math.ceil(clear - left));
 }

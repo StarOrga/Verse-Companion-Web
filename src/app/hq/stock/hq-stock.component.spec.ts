@@ -23,6 +23,7 @@ import { SammlungService } from '../nachschub/sammlung.service';
 import { NachschubService } from '../nachschub/nachschub.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
+import { HqMoveDialog } from './hq-move-dialog';
 import { HqStockComponent } from './hq-stock.component';
 
 describe('HqStockComponent · Frachtdeck', () => {
@@ -55,6 +56,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       lastKnownLocation: () => Promise.resolve(null),
     };
     const picker = { open: vi.fn().mockName('open').mockResolvedValue(null) };
+    const moveDialog = { open: vi.fn().mockName('moveOpen').mockResolvedValue(true) };
     const ships = [
       { id: 'sh1', shipClassName: 'AEGS_Gladius', customName: 'Pfeil', status: 'owned', pinnedRank: 1, qty: 1, origin: 'pledge' },
       { id: 'sh2', shipClassName: 'MISC_Freelancer', customName: null, status: 'owned', pinnedRank: null, qty: 1, origin: 'ingame' },
@@ -83,6 +85,7 @@ describe('HqStockComponent · Frachtdeck', () => {
         { provide: ScrapInfoService, useValue: { info: () => ({ state: 'unknown' }), load: () => Promise.resolve() } },
         { provide: FriendsService, useValue: { graph: signal({ friends: [] }) } },
         { provide: NachschubTargetPicker, useValue: picker },
+        { provide: HqMoveDialog, useValue: moveDialog },
       ],
     });
     const router = TestBed.inject(Router);
@@ -102,7 +105,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       (b as HTMLElement).click();
       fixture.detectChanges();
     };
-    return { fixture, inv, picker, qp, el, click, chrome: TestBed.inject(ShellChromeService) };
+    return { fixture, inv, picker, moveDialog, qp, el, click, chrome: TestBed.inject(ShellChromeService) };
   }
 
   const chip = (el: HTMLElement, key: string) => [...el.querySelectorAll<HTMLElement>('.bar .chip')].find((c) => c.textContent?.includes(key));
@@ -161,11 +164,70 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(crates[0].getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('input[type=checkbox]')).toBeNull();
     const bar = el.querySelector('.selbar')!;
-    expect([...bar.querySelectorAll('button')].map((b) => b.textContent?.trim()).slice(0, 4)).toEqual(['hq.bestand.deck.reserve', 'hq.bestand.deck.sell', 'hq.bestand.deck.pickup', 'hq.bestand.deck.delete']);
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent?.trim()).slice(0, 5)).toEqual(['hq.bestand.deck.reserve', 'hq.bestand.deck.sell', 'hq.bestand.deck.pickup', 'hq.bestand.move.action', 'hq.bestand.deck.delete']);
     click([...bar.querySelectorAll('button')].find((b) => b.textContent?.includes('pickup')));
     const req = picker.open.mock.lastCall![0];
     expect(req.intent).toBe('pickup');
     expect(req.lines[0].stops.map((s: { location: string }) => s.location)).toEqual(['Area18', 'Lorville']);
+  });
+
+  it('B9 row one: segment, location, place select, then view switch, add action and menu; no primary on the page', () => {
+    const { el, fixture } = mount();
+    fixture.componentRef.setInput('headless', true);
+    fixture.detectChanges();
+    const order = [...el.querySelector('.head')!.children].map((c) => c.tagName.toLowerCase() + (c.className ? '.' + c.className.split(' ')[0] : ''));
+    expect(order).toEqual(['nav.tabs', 'sc-hq-here-button', 'sc-hq-place-select.place', 'span.head-r']);
+    const right = [...el.querySelector('.head-r')!.children].map((c) => c.className.split(' ').find((n) => ['mode', 'add-btn', 'menu-wrap'].includes(n)));
+    expect(right).toEqual(['mode', 'add-btn', 'menu-wrap']);
+    expect(el.querySelector('.add-btn')!.getAttribute('tier')).toBe('secondary');
+    expect(el.querySelector('.head [tier=primary], .bar [tier=primary]')).toBeNull();
+    expect(el.querySelector('.bar sc-hq-place-select')).toBeNull();
+  });
+
+  it('B9 row two: the kind chips, with "Reserved" and "Dismantlable" at its end', () => {
+    const { el } = mount();
+    const line = el.querySelector('.bar .line')!;
+    expect([...line.children].map((c) => c.className.split(' ')[0])).toEqual(['grp', 'togs']);
+    expect([...line.querySelectorAll('.togs .tog')].map((t) => t.textContent?.trim())).toEqual(['hq.bestand.deck.reserved', 'hq.bestand.deck.scrapOnly']);
+    expect(el.querySelectorAll('.bar').length).toBe(1);
+  });
+
+  it('B9: the quick-entry line is folded behind the add action; its last action opens the full add dialog', () => {
+    const { el, click, fixture } = mount();
+    const add = el.querySelector<HTMLButtonElement>('.add-btn')!;
+    expect(el.querySelector('sc-hq-stock-search')).toBeNull();
+    expect(add.getAttribute('aria-expanded')).toBe('false');
+    click(add);
+    expect(add.getAttribute('aria-expanded')).toBe('true');
+    const quick = el.querySelector('#hq-stock-quick')!;
+    expect(quick.querySelector('sc-hq-stock-search')).not.toBeNull();
+    expect(quick.previousElementSibling?.classList.contains('head') || quick.previousElementSibling?.classList.contains('err')).toBe(true);
+    expect(fixture.componentInstance.popup()).toBeNull();
+    quick.querySelector<HTMLElement>('.quick-new')!.click();
+    expect(fixture.componentInstance.popup()).toEqual({ mode: 'add' });
+    fixture.componentInstance.popup.set(null);
+    click(add);
+    expect(el.querySelector('#hq-stock-quick')).toBeNull();
+  });
+
+  it('C1: "Move" in the selection bar opens the move dialog with the entries and every known place', async () => {
+    const { el, click, moveDialog, fixture } = mount();
+    click([...el.querySelectorAll<HTMLElement>('sc-hq-crate button')].find((b) => b.textContent?.includes('Pembroke')));
+    click(el.querySelector('.selbar .sel-move'));
+    expect(moveDialog.open).toHaveBeenCalledWith([{ location: 'Area18', name: 'Pembroke-Helm' }], expect.arrayContaining(['Area18', 'Lorville', 'Pfeil']));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('.selbar')).toBeNull();
+  });
+
+  it('C1: the table has a "Move" action per row', () => {
+    const { el, click, moveDialog } = mount();
+    click([...el.querySelectorAll('.mode button')][1]);
+    const row = el.querySelector('sc-hq-stock-table tbody tr')!;
+    click(row.querySelector('button.mv'));
+    expect(moveDialog.open).toHaveBeenCalledTimes(1);
+    expect(moveDialog.open.mock.lastCall![0]).toEqual([{ location: 'Area18', name: 'Eisen' }]);
+    expect(row.getAttribute('aria-selected')).toBe('false');
   });
 
   it('one material selected shows its quality view with bands (I6)', () => {

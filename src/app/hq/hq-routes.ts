@@ -19,10 +19,11 @@ export const hqSpots = '/hq/spots';
 
 /**
  * The HQ pages of the beta shell (concept hq-redesign-prototype, 2026-11-29): Start is the one
- * cinematic page at `/hq`, every other page is a real route (`/hq/plan`) with one page header and
- * one tab strip. Order = tab order: what I have, what I need, what I do now, what I did.
+ * page at `/hq`, every other page is a real route (`/hq/plan`) with one page header. Order = the
+ * stops of the left-edge rail and the phone bar (round 4: "die leiste links ... koennen wir behalten"),
+ * which is also the hotkey order: 1 Storage, 2 Now, 3 Plan, 4 Stats.
  */
-export const HQ_PAGES = ['start', 'inventar', 'planen', 'statistik', 'jetzt'] as const;
+export const HQ_PAGES = ['start', 'inventar', 'jetzt', 'planen', 'statistik'] as const;
 export type HqPageId = (typeof HQ_PAGES)[number];
 
 /** The route segment of each page after Start (English since iteration 3; `inventar` is the Lager page, `/hq/storage`). */
@@ -93,6 +94,14 @@ export function hqListLink(tab: HqListTab): HqPageLink {
  * (`/hq/plan?pick=<key>~<qty>|...`). `key` is the wishlist position key (`kind:class[@for]`).
  */
 export const HQ_PICK_PARAM = 'pick';
+
+/** Query param of Planen that opens "Einsaetze vorschlagen" for one Operation (`/hq/plan?propose=<id>`, from HQ Start). */
+export const HQ_PROPOSE_PARAM = 'propose';
+
+/** The link that opens the Einsatz proposal of one Operation on Planen. */
+export function hqProposeLink(operationId: string): HqPageLink {
+  return { commands: [hqPagePath('planen')], fragment: undefined, queryParams: { [HQ_PROPOSE_PARAM]: operationId } };
+}
 
 export function hqNachschubPickLink(picks: readonly { key: string; qty: number }[]): HqPageLink {
   // Repeated params cannot ride in a Record; one comma-free joined value does (`~` and `|` never occur in a key).

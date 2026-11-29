@@ -1,6 +1,6 @@
 // #354 storage search (concept d83b72d8, round 4): the Lager-only search — fields Gegenstand, Ort, Menge; Einlagern /
 // Rausnehmen in one click; one ranked list of ways for a wanted amount (flight minutes + approach); chips per place.
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AccountPrefsService } from '../../core/account-prefs.service';
 import { toErrorKey } from '../../core/describe-error';
@@ -150,6 +150,7 @@ type Field = 'item' | 'ort';
                     <button type="button" scAction tier="secondary" [busy]="busy() === 'row-out'" [attr.aria-disabled]="rowAmount() > r.qty ? 'true' : null"
                             [scTooltip]="rowAmount() > r.qty ? ('hq.bestand.lager.why.tooMuch' | translate: { qty: fmt(r.qty, r.unit), place: label(r.location) }) : ''" scTooltipTier="label"
                             (click)="bookRow(r, 'out')">{{ 'hq.bestand.lager.out' | translate }}</button>
+                    <button type="button" scAction tier="secondary" class="mv" (click)="move.emit({ location: r.location, name: r.name })">{{ 'hq.bestand.move.action' | translate }}</button>
                   </div>
                 }
               }
@@ -215,6 +216,8 @@ export class HqStockSearchComponent {
 
   /** The reader's stored locations (for the Ort suggestions). */
   readonly known = input<readonly string[]>([]);
+  /** "Move" on a result's place row (HQ redesign C1): the page opens the move dialog for it. */
+  readonly move = output<{ location: string; name: string }>();
 
   protected readonly stopChoices = MAX_STOPS_CHOICES;
   protected readonly balances = STOCK_BALANCES;

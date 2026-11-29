@@ -409,11 +409,12 @@ export interface StockStart {
               </label>
               @if (spotOptions().length) {
                 <!-- Iteration 4 (shared place model): a saved spot is a storage place; picking one fills the place with spot:<id>. -->
-                <label class="spot-pick">
+                <!-- A div, not a label: a label hands the click on a list option on to the trigger, which opened the list again. -->
+                <div class="spot-pick">
                   <span>{{ 'hq.stock.capture.spot' | translate }}</span>
                   <sc-select [options]="spotOptions()" [value]="isSpotLocation() ? location : null" [allowEmpty]="true" placeholderKey="hq.stock.capture.spotNone"
                              [ariaLabel]="'hq.stock.capture.spot' | translate" (valueChange)="pickSpot($event)" />
-                </label>
+                </div>
               }
               <button type="submit" scAction tier="primary" [disabled]="!valid()">{{ 'hq.stock.capture.save' | translate }}</button>
             </div>

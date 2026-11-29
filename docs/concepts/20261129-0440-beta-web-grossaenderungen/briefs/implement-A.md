@@ -9,9 +9,10 @@ Decisions, one file per round (repo root = integration worktree):
 
 ## Where the work happens
 
-- Build worktree: `P:/Projects/Verse-Companion-Web/.claude/worktrees/agent-ac5f30721d431e6ba`, branch **`feat/hq-redesign`**
-  = `origin/main` (66403ada7) + the prototype's five HQ commits ported on top (typecheck green). Work only there.
-  The old prototype branch `concept/hq-redesign` stays as it is.
+- Build location: the session worktree `P:/Projects/Verse-Companion-Web/.claude/worktrees/website-design-polishing-run-eefbe8`
+  (branch `claude/website-design-polishing-run-eefbe8`). `feat/hq-redesign` (= `origin/main` 66403ada7 + the prototype's
+  five HQ commits ported on top, typecheck green) is merged into it, because agents of this session cannot write into
+  another worktree. The old prototype branch `concept/hq-redesign` stays as it is.
 - The mocks (binding spec) live in the integration worktree
   `P:/Projects/Verse-Companion-Web/.claude/worktrees/website-design-polishing-run-eefbe8/docs/concepts/20261129-0440-beta-web-grossaenderungen/`:
   - `assets/05/round.tpl.html` + `assets/05/design.css`: the readable source of round 5's mocks (new blocks carry `.b-` / `.v1-` /
@@ -107,7 +108,8 @@ under the banner (variant 2's footer line) is dropped, because the banner now ca
   confirm as the stock's other actions do it; reservations and the Load log follow the entry. Unit tests.
 - **C2 · Migration checked on a copy.** `r3-d-hq-migration` = **„Auf einer Kopie prüfen, dann einspielen —
   Schreibschutz und SQL-Join greifen; vorher läuft sie einmal gegen eine Kopie der Datenbank.“**
-  → `supabase/migrations/20261129120000_hq_spot_places.sql` runs once against a throwaway copy of the schema it touches
+  → `supabase/migrations/20261129120100_hq_spot_places.sql` (renamed during the check: version 20261129120000 collided
+  with another migration on main) runs once against a throwaway copy of the schema it touches
   (no Docker on this machine: an embedded Postgres such as PGlite fed from `supabase/migrations/`, outside the repo),
   with a test of the write guard (own live spot accepted, foreign or deleted spot rejected) and of `hq_spot_stock()`.
   Applying it to the cloud project is **not** part of this order: it happens with the ship (out-of-band deploy step).

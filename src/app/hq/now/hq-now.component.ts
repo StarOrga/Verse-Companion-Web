@@ -222,6 +222,13 @@ const UPCOMING = 4;
             @if (lastSignal(); as at) {
               <p class="fresh">{{ (gameLive() ? 'hq.now.fresh.updated' : 'hq.now.fresh.ended') | translate: { at: (at | scDate: 'datetime') } }}</p>
             }
+            <!-- The floating app pill left the HQ pages (HQ redesign round 4): its state and its action live here. -->
+            @if (!gameLive() && appAction(); as a) {
+              <p class="app-off">
+                <span class="muted">{{ 'hq.appStatus.state.' + appStatus() | translate }}</span>
+                <sc-hq-app-launch look="pill" [mode]="a" [tipped]="true" />
+              </p>
+            }
           </section>
         }
 
@@ -323,6 +330,9 @@ const UPCOMING = 4;
       .zone.warn { border-color: var(--sc-warning); color: var(--sc-warning); }
       .zone.unknown { border-color: var(--sc-border); color: var(--sc-fg-2); }
       .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
+      .app-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: var(--sc-space-2, 8px) 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      /* Phones cannot start the desktop app (the action hides itself): the state words alone say nothing new there. */
+      @media (max-width: 749px) { .app-off { display: none; } }
       .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
       .connect-title { font-weight: 600; font-size: 1rem; color: var(--sc-accent); }
       @media (max-width: 749px) { .connect { display: none; } }

@@ -91,6 +91,35 @@ describe('HqPlanComponent', () => {
     });
   });
 
+  describe('"Propose Einsätze" from HQ Start (?propose=<operation id>)', () => {
+    const nach = (i: number) => ({ id: `n${i}`, name: `N${i}`, status: 'active' as const, slot: i, snapshot: {}, createdAt: '2026-11-07T10:00:00Z', archivedAt: null });
+    const open = async (id: string) => {
+      localStorage.removeItem('sc.hq.nachschub.focus');
+      const { f, el } = make(false, [{ path: '**', children: [] }]);
+      const ns = f.componentInstance['ns'];
+      ns.packages.set([nach(1), nach(2)]);
+      ns.loaded.set(true);
+      await TestBed.inject(Router).navigateByUrl('/hq/plan?propose=' + id);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      return { f, el };
+    };
+
+    it('shows that Operation and opens its flow on the Einsätze step; the param is spent', async () => {
+      const { f, el } = await open('n2');
+      expect(f.componentInstance['focus'].selected()?.id).toBe('n2');
+      expect(el.querySelector('sc-hq-nachschub-flow .scp-title')?.textContent).toContain('hq.flow.titleEdit');
+      expect(el.querySelector('sc-hq-nachschub-flow .steps li.on b')?.textContent).toBe('2');
+      expect(TestBed.inject(Router).url).not.toContain('propose');
+    });
+
+    it('an Operation that no longer exists opens nothing', async () => {
+      const { el } = await open('gone');
+      expect(el.querySelector('sc-hq-nachschub-flow')).toBeNull();
+    });
+  });
+
   it('AUD-L01: /hq?pick=… already on the route at creation does not throw and opens the flow once the list is loaded', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({

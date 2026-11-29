@@ -942,7 +942,10 @@ export class FusionBarComponent {
     const vw = document.body.getBoundingClientRect().width;
     const w = Math.round(a.width);
     setVar(el, '--_st-top', `${Math.round(a.top - h.top)}px`);
-    setVar(el, '--_st-left', `${Math.round((vw - w) / 2 - h.left)}px`);
+    // A slot that opts in with `data-stage-inline` stands in its page's own row (HQ Start: beside the title, HQ
+    // redesign round 5), so the field takes the slot's own x instead of the viewport axis.
+    const left = anchor.hasAttribute('data-stage-inline') ? a.left : (vw - w) / 2;
+    setVar(el, '--_st-left', `${Math.round(left - h.left)}px`);
     setVar(el, '--_st-w', `${w}px`);
     if (!this.placed()) {
       this.zone.run(() => {

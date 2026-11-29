@@ -1,31 +1,25 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { BetaService } from '../core/beta.service';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
-import { HqPatchService } from './data/hq-patch.service';
-import { HqNavComponent } from './hq-nav.component';
 import { HqOverviewComponent } from './hq-overview.component';
-import { HqLiveTickerComponent } from './now/hq-live-ticker.component';
-import { HqStartFeedService } from './start/hq-start-feed.service';
 import { HqStartComponent } from './start/hq-start.component';
 
 /**
- * `/hq` — under the beta shell the cinematic Start page (hero search in the scene, the tiles, the HQ tab
- * strip); every other HQ page is its own route in {@link HqPageFrameComponent} (concept
- * hq-redesign-prototype, 2026-11-29). With the β off today's overview stays exactly as it is
- * ({@link HqOverviewComponent}).
+ * `/hq` - under the beta shell the Start page of the HQ redesign (title row with the search, Next-step card, Storage
+ * and Plan, statistics banner); every other HQ page is its own route in {@link HqPageFrameComponent}, and the way
+ * between them is the HQ frame's rail and phone bar (`HqShellComponent`). With the β off today's overview stays
+ * exactly as it is ({@link HqOverviewComponent}).
  */
 @Component({
   selector: 'sc-hq-landing',
   standalone: true,
-  imports: [HqStartComponent, HqNavComponent, HqOverviewComponent, HqLiveTickerComponent],
+  imports: [HqStartComponent, HqOverviewComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shell()) {
       <section class="start sc-stage-a">
-        <sc-hq-start [patch]="feed.patchHit()" />
-        <sc-hq-nav class="nav" active="start" />
+        <sc-hq-start />
       </section>
-      <sc-hq-live-ticker page="start" />
     } @else {
       <sc-hq-overview />
     }
@@ -33,17 +27,18 @@ import { HqStartComponent } from './start/hq-start.component';
   styles: [
     `
       :host { display: block; }
-      .start { display: flex; flex-direction: column; align-items: center; padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-fab-clear-block, 0px)); }
-      .start sc-hq-start { min-height: 0; padding-bottom: 0; width: 100%; }
-      .nav { width: min(100%, 1120px); margin-top: var(--sc-space-6, 32px); }
+      /* The page column ends above the footer line; the launchers sit outside the column. */
+      .start { padding-bottom: calc(var(--sc-footer-h, 80px) + var(--sc-space-4, 16px)); }
+      /* The rail hangs on the left screen edge (24px inset, 36px stops, 12px to the page): a window too narrow to
+         centre the column clear of it narrows the stage on both sides, so the column stays on the page axis. */
+      @media (min-width: 1024px) { .start { padding-inline: max(0px, 72px - var(--sc-rand, 24px)); } }
+      /* Phones: the bottom bar is the last element and closes the page. */
+      @media (max-width: 1023px) { .start { padding-bottom: var(--sc-space-6, 32px); min-height: calc(100vh - 240px); min-height: calc(100dvh - 240px); } }
     `,
   ],
 })
 export class HqLandingComponent {
   readonly shell = inject(BetaService).isEnabled('shell');
-  protected readonly feed = inject(HqStartFeedService);
-  /** Loads the newest patch vs the reader's ships/sets and feeds the Start hero's patch hit (P8). */
-  private readonly patch = inject(HqPatchService);
 
   constructor() {
     const chrome = inject(ShellChromeService);

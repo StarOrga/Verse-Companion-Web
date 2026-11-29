@@ -7224,7 +7224,37 @@
         "tipApp": "Live from the app: {{place}}",
         "tipManual": "Set by you: {{place}}. Holds until you change it."
       },
+      "move": {
+        "action": "Move",
+        "one": "Move {{name}}",
+        "title": "Move to another place",
+        "from": "{{qty}} at {{place}}",
+        "to": "New place",
+        "pick": "Choose a place",
+        "spotLabel": "{{name}} (saved spot)",
+        "amount": "Amount",
+        "of": "of {{qty}} · empty = all of it",
+        "go": "Move",
+        "merge": "{{place}} already holds {{have}}: the amounts are added to {{sum}}.",
+        "withReservations": "{{n}} reservations move along.",
+        "partKeepsReservations": "Reservations stay with the rest; up to {{free}} are free to move.",
+        "partStays": "{{qty}} stay at {{place}}.",
+        "multi": "{{n}} entries move to {{place}}, each as a whole with its reservations.",
+        "alreadyThere": "{{n}} already lie at {{place}} and stay.",
+        "multiMerge": "{{n}} of them are added to an entry that is already there.",
+        "block": {
+          "spotGone": "This saved spot no longer exists. Choose another place.",
+          "noTarget": "Choose a place first.",
+          "samePlace": "It already lies at this place.",
+          "amount": "Enter an amount between 0 and what the entry holds.",
+          "reserved": "Only {{free}} are free. Move the whole entry to take its reservations along.",
+          "unit": "The place holds this item in another unit (pieces and SCU do not mix).",
+          "tooManyReservations": "Together the two entries would hold more than 50 reservations.",
+          "tooManyQualities": "Together the two entries would hold more than 20 quality stacks."
+        }
+      },
       "lager": {
+        "newEntry": "New item …",
         "aria": "Search storage",
         "item": "Item or place",
         "ort": "Place",
@@ -7386,10 +7416,6 @@
     "title": "HQ",
     "eyebrow": "Personal area",
     "tabsAria": "HQ sections",
-    "nav": {
-      "nowLive": "Now: the game is sending live data",
-      "nowIdle": "Now: nothing running"
-    },
     "tabs": {
       "overview": "Overview",
       "locker": "Sets",
@@ -7498,7 +7524,8 @@
     },
     "rail": {
       "label": "HQ pages",
-      "goto": "Go to {{page}}"
+      "goto": "Go to {{page}}",
+      "live": "Live: the game is sending data"
     },
     "start": {
       "kicker": "Your HQ",
@@ -7555,6 +7582,112 @@
         "missionsOne": "1 mission",
         "week": "this week",
         "open": "Stats"
+      },
+      "next": {
+        "kicker": "Next step",
+        "why": {
+          "live": "Live · as of {{time}}",
+          "livePlain": "Live",
+          "off": "App off · last seen {{ago}}",
+          "offPlain": "App off",
+          "missing": "App not connected yet",
+          "ready": "App ready · waiting for Star Citizen"
+        },
+        "now": {
+          "at": "You are here: {{place}} · {{system}}",
+          "atPlace": "You are here: {{place}}",
+          "running": "Star Citizen is running",
+          "ship": "Ship: {{ship}}",
+          "contract": "Contract: {{name}}",
+          "more": "+{{n}} more",
+          "go": "Open Now"
+        },
+        "empty": {
+          "title": "Your storage is still empty",
+          "sub": "Bring in your ships first: Storage, planning and statistics build on them."
+        },
+        "stale": {
+          "title": "Inventory count is",
+          "age": "{{n}} days old",
+          "launch": "Start app and recount",
+          "manual": "Recount by hand",
+          "sub": {
+            "launch": "The app recounts your storage as soon as it runs.",
+            "download": "The app counts your storage for you while you play.",
+            "manual": "The app on your PC recounts your storage. Here you can correct it by hand.",
+            "ready": "The app recounts as soon as Star Citizen runs. Until then you can correct it by hand."
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} entries have no place",
+          "titleOne": "1 entry has no place",
+          "sub": "Give them a place, so Storage and planning know where they are.",
+          "go": "Assign places"
+        },
+        "plan": {
+          "title": "“{{name}}” has no Einsätze yet"
+        },
+        "clear": {
+          "title": "All set",
+          "sub": "Storage is counted and planning is up to date."
+        }
+      },
+      "storage": {
+        "ship": "ship",
+        "ships": "ships",
+        "set": "set",
+        "sets": "sets",
+        "item": "item",
+        "items": "items",
+        "topPlace": "Top place"
+      },
+      "plan": {
+        "einsaetze": "{{done}} of {{total}} Einsätze done"
+      },
+      "insights": {
+        "period": "last {{days}} days",
+        "empty": "No statistics for the last {{days}} days yet: they fill up as soon as the app reads along while you play.",
+        "label": {
+          "trend": "Trend",
+          "record": "Record",
+          "gap": "Break",
+          "rate": "Success rate",
+          "place": "Place",
+          "cost": "Costs",
+          "balance": "Balance"
+        },
+        "gap": "No session for {{n}} days",
+        "gapLast": "The last one: {{dur}} on {{date}}",
+        "missionsWeek": "{{n}} missions in the last 7 days",
+        "missionsWeekOne": "1 mission in the last 7 days",
+        "missionsNone": "No mission in the last 7 days",
+        "moreThanBefore": "{{d}} more than in the week before ({{p}})",
+        "fewerThanBefore": "{{d}} fewer than in the week before ({{p}})",
+        "sameAsBefore": "As many as in the week before",
+        "noneBefore": "None in the week before",
+        "beforeCount": "{{p}} in the week before",
+        "auecWeek": "{{net}} aUEC net in the last 7 days",
+        "auecBefore": "The week before: {{prev}} aUEC",
+        "playWeek": "{{dur}} played in the last 7 days",
+        "playBefore": "The week before: {{dur}}",
+        "playNoneBefore": "Nothing in the week before",
+        "bestDay": "Best day: {{n}} missions on {{date}}",
+        "bestDayShare": "{{pct}} % of your {{total}} missions in 30 days",
+        "longest": "Longest session: {{dur}} on {{date}}",
+        "longestAvg": "Your {{n}} sessions average {{dur}}",
+        "rate": "{{pct}} % of your contracts completed",
+        "rateOf": "{{done}} of {{all}} · {{failed}} failed, {{abandoned}} abandoned",
+        "shop": "Most trades at {{shop}}",
+        "shopOf": "{{n}} of your {{total}} trades in 30 days",
+        "fines": "Fines cost you {{amount}} aUEC",
+        "finesShare": "{{pct}} % of the {{earned}} aUEC you earned",
+        "finesCount": "{{n}} fines in 30 days",
+        "finesCountOne": "1 fine in 30 days",
+        "balance": "{{net}} aUEC net in 30 days",
+        "balanceOf": "Earned {{earned}}, spent {{spent}}",
+        "missionsMonth": "{{n}} missions in {{days}} days",
+        "missionsMonthOne": "1 mission in {{days}} days",
+        "perWeek": "About {{n}} per week"
       },
       "tip": "{{action}} · Hotkey: {{key}}"
     },

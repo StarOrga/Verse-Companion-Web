@@ -29,8 +29,9 @@ string), so no new table is needed and the desktop app keeps writing its catalog
   id to the spot's name, grouped under its system and body; a renamed spot relabels its stock, nothing is rewritten.
 - **Filter:** every saved spot is a known place of the Lager place select, also while empty.
 - **Assign:** the "add to inventory" dialog has a "Saved spot" select that sets the place to `spot:<id>`.
-- **Migration** `supabase/migrations/20261129120000_hq_spot_places.sql` — additive, **written only, not applied and not
-  validated against a database**: a generated `spot_id` column + partial index on `hq_inventory_snapshots`; a BEFORE
+- **Migration** `supabase/migrations/20261129120100_hq_spot_places.sql` — additive, **not applied to the cloud project
+  yet; validated on a throwaway copy** (PGlite, PG 17 and 19, 61 checks: clean apply on existing rows, write guard,
+  `hq_spot_stock()` under RLS, second run, rollback; the guard now also fires on a `user_id` update): a generated `spot_id` column + partial index on `hq_inventory_snapshots`; a BEFORE
   INSERT/UPDATE trigger that rejects a `spot:` location that is not one of the caller's live spots; `hq_spot_stock()`
   (security invoker) returning the caller's stock per spot. Existing owner-only RLS unchanged. The client runs against the
   current schema without it (the migration adds the write guard and the SQL join, not a new access path).
@@ -220,3 +221,22 @@ a QA pass over deep links, Back/Forward, cart/pick flows, Planen `?einsatz=` foc
 - `ds-new`: `sc-hq-nav` underline tab strip with icon + count (no catalogued tab strip yet; tabs rework pending).
 - `ds-ok`: edge fade mask on the phone tab strip and on the phone filter chip rows (iteration 2).
 - Everything else uses existing tokens, `sc-page-header`, the 4px spacing steps and the 4/8/pill radii.
+
+## 8. Built: rounds 4 and 5 (2026-11-29, concept `20261129-0440-beta-web-grossaenderungen`)
+
+Sections 1 to 7 describe the prototype. What the implement order of round 5 changed on top of it:
+
+- **Navigation:** the tab strip `sc-hq-nav` and its "Now" pill are gone. `HqShellComponent` renders the left-edge rail
+  (`sc-hq-rail`, >= 1024px) and the phone bottom bar (`sc-hq-page-bar`, below it) on every HQ page of the beta shell;
+  a stop is the page's route, `aria-current="page"` follows the route, hotkeys 1 to 4 in the rail's order
+  (Storage, Now, Plan, Stats). The Now stop and the Now tab carry a green live dot while the game sends data.
+- **Start** (`src/app/hq/start/`): one column with the title row (h1 + the bar's search slot, `data-stage-inline`),
+  the Next-step card (`hq-next-step.ts`: Now, then Storage, then Plan, else "all set"; one primary action), Storage and
+  Plan as two columns, and the statistics banner (`hq-insights.ts`: ranked insights from `hq_stats` 30d and the
+  logbook events, top three shown, one quiet line when there are none). No news, no Now band.
+- **App pill:** `sc-hq-live-ticker` is no longer rendered on HQ pages; the app's state is the status line of the
+  Next-step card, "Start app" lives in the card and on the Now page.
+- **Deep link:** `/hq/plan?propose=<operation id>` opens "Propose Einsätze" for that Operation (from Start).
+- **Design-system notes:** `ds-new` Next-step card, Start block frame, statistics banner and its quiet empty line,
+  live dot on a rail stop / bar tab; `ds-ok` the stage slot standing in the title row. The `ds-new` tab strip of
+  section 7 no longer exists.
