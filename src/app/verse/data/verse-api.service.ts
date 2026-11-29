@@ -93,6 +93,8 @@ export class VerseApiService {
   private readonly _seen = signal<ReadonlySet<string>>(new Set());
   private readonly _explorer = signal<VerseExplorerState | null>(null);
   private readonly _explorerState = signal<VerseLoadState>('idle');
+  /** The one {@link fillConstellations} run of this session; overlapping loads await the same run. */
+  private constellationsFill: Promise<void> | null = null;
   private readonly _explorerError = signal<string | null>(null);
 
   readonly digest = this._digest.asReadonly();
@@ -447,6 +449,7 @@ export class VerseApiService {
     this._explorerState.set('loading');
     this._explorerError.set(null);
     try {
+      await this.fillConstellations();
       const { data, error } = await this.sb.client.rpc('verse_explorer_state', {}, { get: true });
       if (error) throw error;
       this._explorer.set(mapExplorer(data));
@@ -454,6 +457,25 @@ export class VerseApiService {
     } catch (err) {
       this._explorerError.set(toErrorKey(SCOPE, 'loadExplorer', err));
       this._explorerState.set('error');
+    }
+  }
+
+  /**
+   * Once per session: lets the server pick a constellation for every listed
+   * patch line that has none yet (no upload of that line, the announced next
+   * line), so each map can be guessed (#414). Best effort: a failure only means
+   * those maps stay without a guess until the next session.
+   */
+  private fillConstellations(): Promise<void> {
+    return (this.constellationsFill ??= this.runConstellationFill());
+  }
+
+  private async runConstellationFill(): Promise<void> {
+    try {
+      const res = await this.sb.client.rpc('verse_constellation_fill');
+      if (res?.error) logWarn(SCOPE, 'constellation fill failed', { error: res.error });
+    } catch (err) {
+      logWarn(SCOPE, 'constellation fill failed', { error: err });
     }
   }
 

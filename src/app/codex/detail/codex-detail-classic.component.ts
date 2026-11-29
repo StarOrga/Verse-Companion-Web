@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { BetaService } from '../../core/beta.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
@@ -18,6 +18,9 @@ import { CodexSpecSheetComponent } from './codex-spec-sheet.component';
 import { NgTemplateOutlet } from '@angular/common';
 import type { CodexDetailComponent } from '../codex-detail.component';
 import { DeferErrorComponent } from '../../shared/defer-error/defer-error.component';
+
+/** Unique ids for the fold's aria-controls when several classic views mount. */
+let classicSeq = 0;
 
 /**
  * What the frozen Klassisch page may read from the page component. Anything not listed here cannot
@@ -230,19 +233,35 @@ export type CodexClassicCtx = Pick<
     }
     @if (c.hardpointGroups().length > 0) {
       <section class="sc-card block">
-        <h2>{{ 'codex.detail.hardpoints' | translate }} <span class="ct">{{ c.detail()!.ports.length }}</span></h2>
-        <p class="hint">{{ 'codex.detail.hardpointsHint' | translate }}</p>
-        <sc-codex-port-list
-          [groups]="c.hardpointGroups()"
-          [frame]="c.hardpointFrame()"
-          [showMap]="!c.hasLoadoutSection()"
-          [markers]="c.hardpointMarkers()"
-          [activePorts]="c.activePorts()"
-          [locatablePorts]="c.locatablePorts()"
-          [expandedPort]="c.expandedPort()"
-          [compat]="c.compatByPort()"
-          (portToggle)="c.togglePort($event)"
-          (hovered)="c.setActivePorts($event)" />
+        <!-- The whole Hardpoints card folds from its heading (#447); count and hint stay visible folded.
+             Open by default, remembered per page visit only. Caret wording/look as the module sections'. -->
+        <h2 class="fold-h">
+          <button type="button" class="fold-tog" [class.open]="hardpointsOpen()"
+                  [attr.aria-expanded]="hardpointsOpen()" [attr.aria-controls]="hardpointsBodyId"
+                  (click)="toggleHardpoints()">
+            {{ 'codex.detail.hardpoints' | translate }} <span class="ct">{{ c.detail()!.ports.length }}</span>
+            <span class="caret">
+              <span aria-hidden="true">{{ hardpointsOpen() ? '▴' : '▾' }}</span>
+              {{ (hardpointsOpen() ? 'codex.module.caretCollapse' : 'codex.module.caretExpand') | translate }}
+            </span>
+          </button>
+        </h2>
+        <p class="hint" [class.folded]="!hardpointsOpen()">{{ 'codex.detail.hardpointsHint' | translate }}</p>
+        <div class="fold-body" [id]="hardpointsBodyId" [hidden]="!hardpointsOpen()">
+          @if (hardpointsOpen()) {
+            <sc-codex-port-list
+              [groups]="c.hardpointGroups()"
+              [frame]="c.hardpointFrame()"
+              [showMap]="!c.hasLoadoutSection()"
+              [markers]="c.hardpointMarkers()"
+              [activePorts]="c.activePorts()"
+              [locatablePorts]="c.locatablePorts()"
+              [expandedPort]="c.expandedPort()"
+              [compat]="c.compatByPort()"
+              (portToggle)="c.togglePort($event)"
+              (hovered)="c.setActivePorts($event)" />
+          }
+        </div>
       </section>
     }
     @if (c.recipeView(); as rv) {
@@ -375,6 +394,14 @@ export type CodexClassicCtx = Pick<
 .pkg-viewer { display: block; height: clamp(18rem, 45vh, 32rem); }
 .block h2 { margin: 0 0 12px; font-size: max(10.5px, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600; color: var(--sc-accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .block h2 .ct { font-size: max(0.7rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+/* Foldable card heading (#447): the heading's look stays, the button only takes the full row. */
+.fold-h { display: block; }
+.fold-tog { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; border-radius: 2px; }
+.fold-tog:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+.fold-tog .caret { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 400; color: var(--sc-accent); font-size: max(10px, var(--sc-fs-floor)); text-transform: none; letter-spacing: 0.06em; }
+.fold-tog.open .caret { color: var(--sc-fg-2); }
+.fold-tog:hover .caret { text-decoration: underline; }
+.hint.folded { margin-bottom: 0; }
 .desc { margin: 0; color: var(--sc-fg-1); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-head { margin: 14px 0 8px; font-size: max(0.7rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.07em; color: var(--sc-fg-1); display: flex; align-items: center; gap: 8px; }
 .sg-head::after { content: ''; flex: 1; height: 1px; background: var(--sc-border); }
@@ -436,4 +463,9 @@ export class CodexDetailClassicComponent {
   protected readonly shell = inject(BetaService).isEnabled('shell');
   /** The template's handle on the page. */
   protected get c(): CodexClassicCtx { return this.ctx(); }
+
+  /** The Hardpoints card: open by default, folded state lives for this page visit only (#447). */
+  protected readonly hardpointsOpen = signal(true);
+  protected readonly hardpointsBodyId = `sc-classic-hardpoints-${++classicSeq}`;
+  protected toggleHardpoints(): void { this.hardpointsOpen.update((v) => !v); }
 }

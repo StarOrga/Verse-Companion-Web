@@ -55,6 +55,24 @@ describe('starmap model', () => {
     expect(symmetricLightOrder([])).toEqual([]);
   });
 
+  it('the fallback slot layout is a closed ship outline, never a zig-zag (#414)', () => {
+    const pts = FALLBACK_POINTS;
+    const cross = (a: readonly number[], b: readonly number[], c: readonly number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const edges = pts.map((a, i) => [a, pts[(i + 1) % pts.length]] as const);
+    for (let i = 0; i < edges.length; i++) {
+      for (let j = i + 2; j < edges.length; j++) {
+        if (i === 0 && j === edges.length - 1) continue; // neighbours through the closing edge
+        const [p1, p2] = edges[i];
+        const [q1, q2] = edges[j];
+        const crosses = cross(p1, p2, q1) * cross(p1, p2, q2) < 0 && cross(q1, q2, p1) * cross(q1, q2, p2) < 0;
+        expect(crosses).toBe(false);
+      }
+    }
+    // Nose up, mirror-symmetric about x = 0.5.
+    expect(Math.min(...pts.map((p) => p[1]))).toBe(pts[0][1]);
+    for (const [x, y] of pts) expect(pts.some(([x2, y2]) => Math.abs(x2 - (1 - x)) < 1e-9 && Math.abs(y2 - y) < 1e-9)).toBe(true);
+  });
+
   it('ranks match the order', () => {
     const order = symmetricLightOrder(FALLBACK_POINTS);
     const rank = lightRank(FALLBACK_POINTS);
