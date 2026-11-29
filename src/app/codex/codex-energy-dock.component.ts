@@ -313,10 +313,14 @@ let uidSeq = 0;
           <div class="md-facts">
             @for (f of simpleFacts(); track f.key) {
               <div class="md-fact tipw">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ico" aria-hidden="true">
-                  <path [attr.d]="factIconPath(f.key)" />
-                </svg>
-                <button type="button" class="tip-trigger k" [attr.aria-describedby]="factTipId(f.key)">{{ factTooltipTitle(f.key) | translate }}</button>
+                <!-- Icon only: the label lives in the tooltip and for screen
+                     readers, so IR · EM · CS fit one row in the narrow column. -->
+                <button type="button" class="tip-trigger k" [attr.aria-describedby]="factTipId(f.key)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ico" aria-hidden="true">
+                    <path [attr.d]="factIconPath(f.key)" />
+                  </svg>
+                  <span class="sr-only">{{ factTooltipTitle(f.key) | translate }}</span>
+                </button>
                 <span class="v">{{ fmt(f.value) }}</span>
                 @if (deltaTone(f.delta, factLowerIsBetter(f)); as tone) {
                   <span class="d" [class.up]="tone === 'up'" [class.down]="tone === 'down'">{{ f.delta! > 0 ? '+' : '' }}{{ fmt(f.delta) }}</span>
@@ -333,22 +337,23 @@ let uidSeq = 0;
                 <path [attr.d]="glyphPath('heat')" />
               </svg>
               <button type="button" class="tip-trigger k" [attr.aria-describedby]="heatTipId">{{ 'codex.energy.fact.coolingLoad' | translate }}</button>
-              @if (sheet().coolant.percent !== null) {
-                <div class="t" [class.over]="sheet().coolant.percent! > 100">
-                  <div class="fill" [style.width.%]="minPct(sheet().coolant.percent)"></div>
-                </div>
-                <span class="v" [class.over]="sheet().coolant.percent! > 100">{{ 'codex.energy.coolingPercent' | translate: { pct: sheet().coolant.percent } }}</span>
-                @if (coolMargin(); as m) {
-                  <span class="margin" [class.over]="m.over">{{ (m.over ? 'codex.energy.coolingDeficit' : 'codex.energy.coolingHeadroom') | translate: { pct: m.pct } }}</span>
-                }
-              } @else {
-                <span class="gapv">{{ coolantGapKey() | translate }}</span>
-              }
+              <!-- Scale 0–150 %: the tick marks 100 % = everything the running
+                   coolers deliver; the fill past it is the overheating share. -->
+              <div class="t" [class.over]="(sheet().coolant.percent ?? 0) > 100">
+                <div class="fill" [style.width.%]="heatFillPct(sheet().coolant.percent)"></div>
+                <span class="tick" aria-hidden="true"><span>100 %</span></span>
+              </div>
+              <span class="v" [class.over]="(sheet().coolant.percent ?? 0) > 100">{{ sheet().coolant.percent === null ? '—' : ('codex.energy.coolingPercent' | translate: { pct: sheet().coolant.percent }) }}</span>
               <div class="tipbox" [id]="heatTipId" role="tooltip">
                 <b>{{ 'codex.energy.fact.coolingLoad' | translate }}</b>
-                <p>{{ 'codex.energy.tooltip.coolingLoad' | translate }}</p>
                 @if (sheet().coolant.percent !== null) {
+                  <p>{{ 'codex.energy.tooltip.coolingLoad' | translate }}</p>
                   <p class="sub">{{ 'codex.energy.coolingValue' | translate: { used: sheet().coolant.used, total: sheet().coolant.total } }}</p>
+                  @if (coolMargin(); as m) {
+                    <p class="sub">{{ (m.over ? 'codex.energy.coolingDeficit' : 'codex.energy.coolingHeadroom') | translate: { pct: m.pct } }}</p>
+                  }
+                } @else {
+                  <p>{{ coolantGapKey() | translate }}</p>
                 }
               </div>
             </div>
@@ -832,10 +837,27 @@ let uidSeq = 0;
          instead of stretching the whole dock. */
       .md-facts {
         display: grid;
-        grid-template-columns: repeat(2, max-content);
-        gap: 3px 12px;
+        grid-template-columns: repeat(3, max-content);
+        gap: 6px 14px;
         align-content: start;
         max-inline-size: 300px;
+      }
+      .md-fact .tip-trigger {
+        display: inline-flex;
+        align-items: center;
+        padding: 0;
+        background: none;
+        border: 0;
+        color: inherit;
+        cursor: help;
+      }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
       }
       .md-heat .gapv {
         flex: 1 1 0;
@@ -843,9 +865,7 @@ let uidSeq = 0;
         font-size: max(11px, var(--sc-fs-floor));
         line-height: 1.3;
       }
-      .md-heat {
-        align-items: flex-start;
-      }
+
       .md-heat > .k,
       .md-heat > .ico {
         flex: none;
@@ -892,11 +912,40 @@ let uidSeq = 0;
         color: var(--sc-fg-2);
       }
       .md-heat .t {
-        inline-size: 120px;
-        block-size: 4px;
+        position: relative;
+        flex: 1 1 auto;
+        min-inline-size: 90px;
+        block-size: 6px;
+        margin-block-start: 10px;
         border-radius: 2px;
         background: color-mix(in srgb, var(--sc-fg-2) 22%, transparent);
-        overflow: hidden;
+      }
+      .md-heat .fill {
+        border-radius: 2px;
+      }
+      /* 100 % sits at 2/3 of the 0–150 % scale */
+      .md-heat .tick {
+        position: absolute;
+        inset-block: -3px;
+        inset-inline-start: 66.667%;
+        inline-size: 1px;
+        background: var(--sc-fg-1, var(--sc-fg));
+      }
+      .md-heat .tick > span {
+        position: absolute;
+        inset-block-end: 100%;
+        inset-inline-start: 50%;
+        transform: translateX(-50%);
+        font-size: 9px;
+        line-height: 1;
+        color: var(--sc-fg-2);
+        white-space: nowrap;
+      }
+      .md-heat .v {
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        min-inline-size: 4ch;
+        text-align: end;
       }
       .md-heat .fill {
         block-size: 100%;
@@ -933,10 +982,7 @@ let uidSeq = 0;
       @media (pointer: coarse) {
         .md-ok { min-height: max(48px, var(--sc-tap-min, 0px)); }
       }
-      .md-heat {
-        flex-wrap: wrap;
-        row-gap: 2px;
-      }
+
       /* Five values, no wrap, in a fixed 100%-wide box below 640px: the last
          two fell off the screen, and a fixed element makes no scrollbar to get
          them back. Wrapping keeps every value the minimised state exists for. */
@@ -1460,6 +1506,13 @@ export class CodexEnergyDockComponent {
   protected fmt(v: number | null | undefined): string {
     if (v === null || v === undefined) return '—';
     return formatNumber(v);
+  }
+
+  /** Cooling bar on a 0–150 % scale, so an overload stays visible past the
+   * 100 % tick instead of pinning the bar full. */
+  protected heatFillPct(pct: number | null): number {
+    if (pct === null) return 0;
+    return (Math.min(150, Math.max(0, pct)) / 150) * 100;
   }
 
   protected minPct(pct: number | null): number {
