@@ -249,6 +249,7 @@
     "enterFailedDismiss": "Dismiss"
   },
   "codex": {
+    "row": { "actions": "Row actions" },
     "detailShell": {
       "tabsAria": "Sections",
       "panelAria": "Values and information",

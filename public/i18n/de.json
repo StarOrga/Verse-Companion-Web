@@ -249,6 +249,7 @@
     "enterFailedDismiss": "Verwerfen"
   },
   "codex": {
+    "row": { "actions": "Zeilenaktionen" },
     "detailShell": {
       "tabsAria": "Abschnitte",
       "panelAria": "Werte und Informationen",
