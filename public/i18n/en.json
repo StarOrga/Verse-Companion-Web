@@ -4403,6 +4403,13 @@
     }
   },
   "admin": {
+    "role": {
+      "confirmTitle": "Change role?",
+      "confirm": "Set {{email}} to {{role}}? Their access changes immediately.",
+      "confirmSelf": "Set your own account to {{role}}? You may lose access to this page.",
+      "confirmAction": "Change role",
+      "done": "{{email}} is now {{role}}."
+    },
     "retry": "Try again",
     "title": "Admin · User Management",
     "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
@@ -4472,6 +4479,9 @@
       "reports": "Reports"
     },
     "actions": {
+      "lockedLastAdmin": "Last admin: promote another first",
+      "lockedProtected": "Protected founder account",
+      "more": "More actions for {{name}}",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
