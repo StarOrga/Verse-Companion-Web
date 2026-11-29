@@ -1922,7 +1922,6 @@
       "linkCopied": "Link skopiowany",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analiza",
-      "columnFixed": "Kadłub i systemy stałe",
       "draftLabel": "Szkic",
       "draftChanged": "Zmieniono {{n}} slot",
       "draftChangedPlural": "Zmienione sloty: {{n}}",
@@ -2428,10 +2427,6 @@
       "shieldsNote": "Każde miejsce w tym bloku to wymienialny generator tarcz, także te puste fabrycznie. Moduł sterowania tarczą należy do systemów stałych: nie jest osobną tarczą i nie można go wymienić w grze.",
       "countermeasuresNote": "Wyrzutni nie można zmienić w grze, więc ten blok służy tylko jako odniesienie. Wabiki (decoy) odciągają rakiety naprowadzane na ciepło, zakłócenia (noise/chaff) oślepiają rakiety naprowadzane radarem. Ile potrzebujesz, pokazuje karta informacyjna wyrzutni (ⓘ): zestawia sygnaturę na wystrzał z sygnaturą samego statku.",
       "infoLabel": "O tym bloku",
-      "splitRows": "Osobno",
-      "groupRows": "Grupuj",
-      "splitRowsHint": "Wyświetl każdy hardpoint w osobnym wierszu, aby zmieniać je pojedynczo",
-      "groupRowsHint": "Złóż identyczne hardpointy z powrotem w jeden wiersz",
       "unfold": "Pokaż",
       "foldAway": "Ukryj"
     },
@@ -2449,7 +2444,6 @@
         "passive": "Pasywne · poza siecią",
         "pool": "Pula"
       },
-      "shieldNote": "Wszystkie ({{count}}) to generatory tarcz i każdy można wymienić osobno — identyczne są tu zgrupowane, „Osobno” wyświetla je miejsce po miejscu.",
       "shieldPassiveNote": "Pasywny nie pobiera mocy, a mimo to w pełni liczy się do puli — ale jest zależny od aktywnych: jeśli one zawiodą, znika też zapas.",
       "peek": {
         "sustainedDpsTotal": "Całkowity ciągły DPS",
@@ -4185,7 +4179,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Zarządzanie użytkownikami",
+    "title": "Zarządzanie użytkownikami",
     "subtitle": "Tylko admini mogą zmieniać role. Ostatniego admina nie można zdegradować — najpierw awansuj innego admina.",
     "lastAdmin": "Ostatni admin",
     "lastAdminTip": "Najpierw awansuj innego admina, zanim zmienisz tę rolę — inaczej system zostałby bez admina.",
@@ -5013,8 +5007,6 @@
     },
     "steps": {
       "title": "Konfiguracja",
-      "done": "Skonfigurowano — dane zostały już wcześniej przesłane.",
-      "doneSr": "gotowe",
       "s1": "Pobierz i uruchom uploader",
       "s2": "Zaloguj się kontem Verse Companion",
       "s3": "Wybierz folder Star Citizen — uploader odczyta Data.p4k i prześle bundle"
@@ -9637,7 +9629,8 @@
       "install": "Zainstaluj",
       "later": "Później"
     },
-    "menu": "Zainstaluj aplikację",
+    "menu": "Zainstaluj Verse Companion jako aplikację webową",
+    "menuDesc": "Instaluje tę stronę jako aplikację przez przeglądarkę: własne okno, szybszy start.",
     "ios": {
       "title": "Dodaj do ekranu głównego",
       "step1Iphone": "Stuknij „Udostępnij” na dole w Safari.",

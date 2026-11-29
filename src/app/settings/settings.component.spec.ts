@@ -18,6 +18,7 @@ import { APP_LANGUAGES } from '../core/locale/locale.types';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { BetaService } from '../core/beta.service';
 import { RoutineTintPrefsService } from '../admin/feedback/routine-tint-prefs.service';
+import { ItemArtPrefsService } from '../codex/item-art-prefs.service';
 import { SettingsComponent } from './settings.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
@@ -48,8 +49,6 @@ describe('SettingsComponent layout', () => {
       ...overrides,
     } as unknown as User;
   }
-
-  const pcLightCalls: boolean[] = [];
 
   interface ConfigureOpts {
     isAdmin?: boolean;
@@ -123,13 +122,9 @@ describe('SettingsComponent layout', () => {
         // Account-synced (profiles.ui_prefs): stubbed so the spec never reads a profile.
         {
           provide: RoutineTintPrefsService,
-          useValue: {
-            binary: signal(false),
-            setBinary: () => undefined,
-            pcLight: signal(false),
-            setPcLight: (on: boolean) => pcLightCalls.push(on),
-          },
+          useValue: { binary: signal(false), setBinary: () => undefined },
         },
+        { provide: ItemArtPrefsService, useValue: { renders: signal(true), set: () => undefined } },
         {
           provide: SupabaseClientProvider,
           useValue: {
@@ -268,6 +263,47 @@ describe('SettingsComponent layout', () => {
     expect(idLine!.querySelector('button.id-copy')).toBeTruthy();
   });
 
+  describe('copyUserId', () => {
+    const stubClipboard = (value: unknown) =>
+      Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      // The stub is an own property shadowing Navigator.prototype.clipboard; drop it so later specs see the real one.
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    });
+
+    it('flags the id as copied and resets the flag after 2 s', async () => {
+      vi.useFakeTimers();
+      stubClipboard({ writeText: () => Promise.resolve() });
+      const fixture = setup();
+      await fixture.componentInstance.copyUserId('abc');
+      expect(fixture.componentInstance.idCopied()).toBe(true);
+      vi.advanceTimersByTime(2000);
+      expect(fixture.componentInstance.idCopied()).toBe(false);
+    });
+
+    it('selects the visible id when the clipboard is denied, without the copied flag', async () => {
+      stubClipboard({ writeText: () => Promise.reject(new Error('denied')) });
+      const fixture = setup();
+      document.body.appendChild(fixture.nativeElement);
+      await fixture.componentInstance.copyUserId('abc');
+      expect(fixture.componentInstance.idCopied()).toBe(false);
+      const sel = window.getSelection()!;
+      expect(sel.rangeCount).toBe(1);
+      expect(sel.containsNode(fixture.nativeElement.querySelector('.id-value'), true)).toBe(true);
+      window.getSelection()!.removeAllRanges();
+      fixture.nativeElement.remove();
+    });
+
+    it('does not throw when the clipboard API is missing and no id element exists', async () => {
+      stubClipboard(undefined);
+      const fixture = setup(null);
+      await expect(fixture.componentInstance.copyUserId('abc')).resolves.toBeUndefined();
+      expect(fixture.componentInstance.idCopied()).toBe(false);
+    });
+  });
+
   it('renders every linked identity, not just the session provider', () => {
     const fixture = setup();
     const pills = Array.from(
@@ -394,23 +430,6 @@ describe('SettingsComponent layout', () => {
     const viewer: HTMLElement = setup(makeUser(), '1100px', { isAdmin: false }).nativeElement;
     expect(viewer.textContent).toContain('settings.feedbackFab.show.label');
     expect(viewer.innerHTML).not.toContain('settings.feedbackFab.staff');
-  });
-
-  // Feedback #405: the steady green "PC on" light is a per-account opt-in that
-  // only an admin (who sees the feedback panel) is offered.
-  it('offers the PC light toggle to admins only and stores the choice', () => {
-    pcLightCalls.length = 0;
-    const admin: HTMLElement = setup(makeUser(), '1100px', { isAdmin: true }).nativeElement;
-    const toggle = admin.querySelector<HTMLInputElement>('[data-testid="routine-pc-light-toggle"]');
-    expect(toggle).toBeTruthy();
-    expect(admin.textContent).toContain('settings.feedbackFab.routinePcLight.label');
-    toggle!.checked = true;
-    toggle!.dispatchEvent(new Event('change'));
-    expect(pcLightCalls).toEqual([true]);
-
-    TestBed.resetTestingModule();
-    const viewer: HTMLElement = setup(makeUser(), '1100px', { isAdmin: false }).nativeElement;
-    expect(viewer.querySelector('[data-testid="routine-pc-light-toggle"]')).toBeNull();
   });
 
   it('mentions no friends anywhere in Settings', () => {

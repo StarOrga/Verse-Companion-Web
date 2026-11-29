@@ -1,6 +1,15 @@
 // GET /v1/news — read from news_cache.
-// Concept §5: pre-aggregated cache populated by pg_cron (cron job lands in a
-// follow-up — see TODO at bottom).
+// Concept §5: pre-aggregated cache read.
+//
+// STATUS (2026-11-29): nothing writes public.news_cache yet, so this returns an
+// empty list (X-Cache: MISS) until a refresher exists. Deliberately not built
+// here: the only news fetcher is the `fetch-verse-news` edge function, which
+// aggregates in memory per request, rewrites image URLs and warms an image
+// cache. Turning it into a 10-minute pg_cron writer needs a function deploy,
+// a cron migration and decisions on dedupe keys (source, external_id) and
+// retention, none of which can be verified without deploying. The verse
+// digest SQL already treats the table as "read only when populated", so an
+// empty cache is a safe state.
 //
 // Query:
 //   ?source=comm-link|spectrum|youtube|patch   (optional filter)
@@ -10,7 +19,7 @@
 //     meta: { count, patch_version, cached_at } }
 
 import type { Context } from '../_router.ts';
-import { json } from '../_router.ts';
+import { dbFailureMessage, json } from '../_router.ts';
 
 const VALID_SOURCES = new Set(['comm-link', 'spectrum', 'youtube', 'patch']);
 
@@ -38,7 +47,7 @@ export async function list(ctx: Context): Promise<Response> {
   const { data, error } = await query;
   if (error) {
     return json(
-      { error: { code: 'query_failed', message: error.message } },
+      { error: { code: 'query_failed', message: dbFailureMessage('news_db_error', error) } },
       500,
       ctx.responseHeaders,
     );

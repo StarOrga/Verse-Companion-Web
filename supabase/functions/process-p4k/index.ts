@@ -62,7 +62,10 @@ Deno.serve(withPosthog('process-p4k', async (req: Request) => {
       .from('p4k-uploads')
       .createSignedUrl(row.storage_path, 60);
     if (signErr || !signed?.signedUrl) throw signErr ?? new Error('sign failed');
-    const res = await fetch(signed.signedUrl, { headers: { Range: `bytes=0-${HEAD_BYTES - 1}` } });
+    const res = await fetch(signed.signedUrl, {
+      headers: { Range: `bytes=0-${HEAD_BYTES - 1}` },
+      signal: AbortSignal.timeout(60_000),
+    });
     if (!res.ok) throw new Error(`header fetch failed: ${res.status}`);
     // A server that ignores Range answers 200 with the full body: cap what we keep in memory.
     const buf = new Uint8Array(await res.arrayBuffer()).subarray(0, HEAD_BYTES);

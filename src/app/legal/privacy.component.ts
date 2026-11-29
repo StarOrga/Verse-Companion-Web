@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
 /**
@@ -23,12 +24,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'sc-privacy',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page sc-card-page">
-      <h1>{{ 'legal.privacy.title' | translate }}</h1>
-      <p class="subtitle">{{ 'legal.privacy.updated' | translate }}</p>
+      <sc-page-header [title]="'legal.privacy.title' | translate" [subtitle]="'legal.privacy.updated' | translate" />
 
       <div class="sc-card summary wide">
         <h2>{{ 'legal.privacy.summary.title' | translate }}</h2>
@@ -112,8 +112,6 @@ import { TranslatePipe } from '@ngx-translate/core';
   styles: [`
     /* Layout: the shared .sc-card-page (styles.scss) — full page frame, the
        sections paired in two columns, the summary across both. */
-    h1 { margin: 0; }
-    .subtitle { color: var(--sc-fg-2); margin: -8px 0 0; font-size: 0.85rem; }
     h2 {
       margin: 0 0 10px;
       font-size: 1rem;

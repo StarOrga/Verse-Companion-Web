@@ -99,7 +99,6 @@ function isComplete(p: VerseExplorerPatch): boolean {
       <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
       <section class="card note"><p>{{ 'starmap.empty' | translate }}</p></section>
     } @else {
-      @let st = state()!;
       @let p = selected()!;
       @let v = view()!;
       @let ranked = rankTierNo() >= 1;
@@ -267,15 +266,22 @@ export class ExplorerPageComponent {
     const p = this.selected();
     return p ? patchMapView(p) : null;
   });
-  /** Patch switcher: the live patch first (marked), then the older maps. */
+  /**
+   * Patch switcher, newest first: the announced next patch (its own map, so its
+   * constellation can be guessed before it goes LIVE, #414), the live patch
+   * (marked), then the older maps. The live map stays the one opened by default.
+   */
   readonly patchOptions = computed<ScSelectOption[]>(() => {
     const st = this.state();
     const up = st?.upcoming?.patchLine;
     const live = this.fallback();
     return (st?.patches ?? [])
-      .filter((p) => p.patchLine !== up || p.liveAt)
       .slice(0, MAX_PATCH_OPTIONS)
-      .map((p) => ({ value: p.patchLine, labelKey: p === live ? 'starmap.map.patchLive' : 'starmap.map.patchOld', labelParams: { patch: this.name(p.patchLine) } }));
+      .map((p) => ({
+        value: p.patchLine,
+        labelKey: p === live ? 'starmap.map.patchLive' : p.patchLine === up && !p.liveAt ? 'starmap.map.patchNext' : 'starmap.map.patchOld',
+        labelParams: { patch: this.name(p.patchLine) },
+      }));
   });
   /** Display name of a patch line (CIG renames: 4.11 became 5.0); the stored key stays. */
   readonly name = currentPatchName;

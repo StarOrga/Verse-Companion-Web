@@ -528,7 +528,10 @@ dropped.
 - Public-read tables: `verse_constellations` (written only by
   `ingest-catalog` with the service role; the Data Uploader precomputes
   7 points per hull; locked per patch line: the first pick stays, later
-  builds of the same patch insert with `on conflict do nothing`), `verse_pins` (admin write), `verse_suggestions`
+  builds of the same patch insert with `on conflict do nothing`; lines with
+  no upload of their own and the announced next line get the same rule's pick
+  through `verse_constellation_fill()`, which the client calls once per
+  session before the explorer load), `verse_pins` (admin write), `verse_suggestions`
   (Kartograph rank inserts, admin promotes via `verse_promote_suggestion`).
 - Read RPCs: `verse_digest()` (anon + authenticated, must stay inside the
   anon 3 s budget), `verse_explorer_state()`, `patch_prediction_median()`

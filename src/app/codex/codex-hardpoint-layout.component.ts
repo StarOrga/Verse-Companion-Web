@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
   untracked,
 } from '@angular/core';
 import { ItemPathComponent } from '../shared/item-path/item-path.component';
@@ -50,6 +51,8 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { AreaSymbolComponent } from '../shared/area-symbol/area-symbol.component';
 import { FeedbackSpotDirective } from '../feedback/feedback-spot.directive';
 import { CodexSwapCandidatesService, swapPreloadQueries } from './codex-swap-candidates.service';
+import { ANALYSIS_ANCHOR_BLOCKS } from './analysis-scroll-sync';
+import { ScRowMenuComponent, ScRowMenuItem } from '../shared/row-menu/sc-row-menu.component';
 
 /**
  * A sub-slot the installed mount itself exposes: the gun port inside a VariPuck
@@ -74,6 +77,12 @@ export interface LayoutChild {
   rawPorts: string[];
   /** Raw (un-humanized) engine type strings the sub-port declares. */
   rawTypes: string[];
+  /**
+   * False when the game locks this sub-port (`uneditable`, e.g. a PDC turret's
+   * gun): the row reads like a part of a fixed block — stats, no swap (#450).
+   * Absent = swappable whenever its block is.
+   */
+  swappable?: boolean;
   /**
    * The carried item's own identity and numbers, resolved exactly like a
    * top-level slot's. The gun inside a gimbal IS the weapon on this ship, so
@@ -240,7 +249,7 @@ interface RenderSection {
   rows: GroupedSlot<LayoutSlot>[];
   configurable: boolean;
   notes: SectionNote[];
-  /** Collapsing this block actually hides hardpoints → offer the split toggle. */
+  /** Collapsing this block actually hides hardpoints → offer the split toggle (classic view only). */
   splittable: boolean;
   /** Currently listing every hardpoint on its own row. */
   split: boolean;
@@ -255,6 +264,8 @@ interface RenderSection {
  * Raketen, Schilde …) or the merged "Antrieb & Systeme" block, which nests its
  * five sections one level deeper (see `ship-module-sections.ts`).
  */
+const NO_CARDS: readonly TemplateRef<unknown>[] = [];
+
 interface RenderGroup {
   group: ShipModuleGroup;
   /** i18n key of the block heading. */
@@ -270,6 +281,10 @@ interface RenderGroup {
   /** The block itself is open. */
   open: boolean;
 }
+
+/** Placeholder height of a not yet built slot row / of each sub-slot under it, measured on the Idris at 1280 (P2). */
+const PH_ROW_PX = 112;
+const PH_KID_PX = 112;
 
 /**
  * Blocks that start folded away. The airframe block is a hull inventory — a
@@ -310,7 +325,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
 @Component({
   selector: 'sc-codex-hardpoint-layout',
   standalone: true,
-  imports: [ItemPathComponent, FeedbackSpotDirective, TranslatePipe, NgTemplateOutlet, ScTooltipDirective, ScActionDirective, AreaSymbolComponent],
+  imports: [ItemPathComponent, FeedbackSpotDirective, TranslatePipe, NgTemplateOutlet, ScTooltipDirective, ScActionDirective, AreaSymbolComponent, ScRowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.calm]': 'calm()' },
   template: `
@@ -354,13 +369,16 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                       <ng-container *ngTemplateOutlet="secSummary; context: { $implicit: sec }"></ng-container>
                     </summary>
                     @if (sec.open) {
-                      <ng-container *ngTemplateOutlet="secBody; context: { $implicit: sec }"></ng-container>
+                      <ng-container *ngTemplateOutlet="secBodyHost; context: { $implicit: sec }"></ng-container>
                     }
                   </details>
                 }
               </div>
             }
           </details>
+          @for (card of cardsAfter(grp.group); track $index) {
+            <div class="an-after"><ng-container [ngTemplateOutlet]="card" /></div>
+          }
         } @else {
           @for (sec of grp.subs; track sec.section) {
             <details class="mod-sec" [attr.data-sec]="sec.section" [class.fixed]="!sec.configurable"
@@ -370,18 +388,24 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                 <ng-container *ngTemplateOutlet="secSummary; context: { $implicit: sec }"></ng-container>
               </summary>
               @if (sec.open) {
-                <ng-container *ngTemplateOutlet="secBody; context: { $implicit: sec }"></ng-container>
+                <ng-container *ngTemplateOutlet="secBodyHost; context: { $implicit: sec }"></ng-container>
               }
             </details>
+            @for (card of cardsAfter(sec.section); track $index) {
+              <div class="an-after"><ng-container [ngTemplateOutlet]="card" /></div>
+            }
           }
         }
+      }
+      @for (card of tailCards(); track $index) {
+        <div class="an-after"><ng-container [ngTemplateOutlet]="card" /></div>
       }
     </div>
 
     <!-- One block heading, used at both nesting levels. -->
     <ng-template #secSummary let-sec>
             <sc-area-symbol class="sec-glyph" [area]="sec.section" />
-            {{ ('codex.moduleSection.' + sec.section) | translate }}
+            {{ sectionLabelKey(sec) | translate }}
             <span class="sec-ct">{{ censusKey(sec) | translate: censusParams(sec) }}</span>
             <!-- What this block can and cannot tell you sits behind an info
                  icon at its heading, not as running text in the block (#349). -->
@@ -390,12 +414,15 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                       [attr.aria-label]="'codex.moduleSection.infoLabel' | translate"
                       [scTooltip]="noteText(sec.notes)"><span aria-hidden="true">i</span></button>
             }
-            @if (!sec.configurable) {
+            <!-- The Holotable drops the "nicht konfigurierbar" tag (#411): a fixed
+                 part opens its stat sheet on click like every other row. -->
+            @if (!sec.configurable && !calm()) {
               <span class="sec-tag">{{ 'codex.moduleSection.fixedTag' | translate }}</span>
             }
-            <!-- "Alle oder einzeln" (32659942): a block that folds identical
+            <!-- "Alle oder einzeln" (32659942): a classic block that folds identical
                  mounts into one row says so, and hands over the choice. Only
-                 shown when collapsing actually hides a hardpoint. -->
+                 shown when collapsing actually hides a hardpoint; the Holotable
+                 always groups (#411: *"immer zusammengefasst"*). -->
             @if (sec.splittable) {
               <button type="button" class="sec-btn" (click)="$event.stopPropagation(); toggleSplit(sec.section)"
                       [attr.aria-expanded]="sec.split"
@@ -432,6 +459,21 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                 <span class="fp-lock">{{ preview(sec).lockKey | translate }}</span>
               </span>
             }
+    </ng-template>
+
+    <!-- P2 (Holotisch only): a ship like the Idris lists ~80 slot rows with ~40 elements each, and the table sits
+         below the stage, off screen on load. The rows are built when their block nears the viewport; until then a
+         placeholder of about the right height holds the place (the classic page renders its rows at once). -->
+    <ng-template #secBodyHost let-sec>
+      @if (calm()) {
+        @defer (on viewport({ rootMargin: '900px 0px' })) {
+          <ng-container *ngTemplateOutlet="secBody; context: { $implicit: sec }"></ng-container>
+        } @placeholder {
+          <div class="sec-ph" aria-hidden="true" [style.min-height.px]="placeholderHeight(sec)"></div>
+        }
+      } @else {
+        <ng-container *ngTemplateOutlet="secBody; context: { $implicit: sec }"></ng-container>
+      }
     </ng-template>
 
     <!-- One block body, used at both nesting levels. -->
@@ -526,7 +568,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                       @if (calm() && rowShare(row); as sh) {
                         <!-- ds-new: Anteilsbalken — the row's share of the category total -->
                         <span class="hx-share" data-testid="part-share">
-                          <span>{{ 'codex.holo.part.share' | translate: { pct: sh.pct, total: partShareOf() ?? '' } }}</span>
+                          <span>{{ (partShareOf() ? 'codex.holo.part.share' : 'codex.holo.part.shareOnly') | translate: { pct: sh.pct, total: partShareOf() } }}</span>
                           <span class="hx-share-b" aria-hidden="true"><i [style.width.%]="sh.pct"></i></span>
                         </span>
                       }
@@ -641,7 +683,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                       @if (row.slot.kind) {
                         <sc-item-path [kind]="row.slot.kind" [className]="row.slot.className" [name]="row.slot.name" />
                       }
-                      @if (craftable().has(row.slot.className)) {
+                      @if (calm() && craftable().has(row.slot.className)) {
                         <button type="button" class="slot-craft" [class.set]="rowQuality(row) !== null"
                                 (click)="craftRow(row)"
                                 [attr.aria-label]="'codex.craft.open' | translate"
@@ -658,9 +700,17 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                         </button>
                       }
                     </span>
-                    <button type="button" class="slot-swap" (click)="inspectRow(row)"
-                            [attr.aria-label]="'codex.inspect.openStats' | translate"
-                            [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                    @if (calm()) {
+                      <button type="button" class="slot-swap" (click)="inspectRow(row)"
+                              [attr.aria-label]="'codex.inspect.openStats' | translate"
+                              [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                    } @else {
+                      <!-- #1311: stats and crafting share one overflow menu;
+                           swap stays the one always-visible action. -->
+                      <sc-row-menu class="slot-menu" [items]="rowMenu(row.slot.className, rowQuality(row))"
+                                   [label]="'codex.row.actions' | translate"
+                                   (picked)="onRowMenu($event, row, null)" />
+                    }
                     @if (sec.configurable) {
                       <button type="button" class="slot-swap-action" (click)="openSlot(row, true)" (pointerdown)="warmSlot(row, true)" (focus)="warmSlot(row, true)"
                               [attr.aria-label]="'codex.swap.open' | translate"
@@ -760,7 +810,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                               @if (kid.kind) {
                                 <sc-item-path [kind]="kid.kind" [className]="kid.className" [name]="kid.name" />
                               }
-                              @if (kid.className && craftable().has(kid.className)) {
+                              @if (calm() && kid.className && craftable().has(kid.className)) {
                                 <button type="button" class="slot-craft" [class.set]="kidQuality(row, kid) !== null"
                                         (click)="craftKid(row, kid)"
                                         [attr.aria-label]="'codex.craft.open' | translate"
@@ -778,10 +828,25 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                                 </button>
                               }
                             </span>
-                            <button type="button" class="slot-swap kid-swap" (click)="inspectChild(row, kid)"
-                                    [attr.aria-label]="'codex.inspect.openStats' | translate"
-                                    [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
-                          } @else if (kid.rawTypes.length > 0 && sec.configurable) {
+                            @if (calm()) {
+                              <button type="button" class="slot-swap kid-swap" (click)="inspectChild(row, kid)"
+                                      [attr.aria-label]="'codex.inspect.openStats' | translate"
+                                      [scTooltip]="'codex.inspect.openStats' | translate" scTooltipTier="label">ⓘ</button>
+                            } @else {
+                              <sc-row-menu class="slot-menu" [items]="rowMenu(kid.className, kidQuality(row, kid))"
+                                           [label]="'codex.row.actions' | translate"
+                                           (picked)="onRowMenu($event, row, kid)" />
+                            }
+                            <!-- #1311: the gun in a mount swaps on its own, with
+                                 the picker filtered to what fits the mount —
+                                 unless the game locks its port (#450). -->
+                            @if (sec.configurable && kid.swappable !== false) {
+                              <button type="button" class="slot-swap-action kid-swap-action"
+                                      (click)="openChild(row, kid, true)" (pointerdown)="warmChild(row, kid)" (focus)="warmChild(row, kid)"
+                                      [attr.aria-label]="'codex.swap.open' | translate"
+                                      [scTooltip]="'codex.swap.open' | translate" scTooltipTier="label">⇄</button>
+                            }
+                          } @else if (kid.rawTypes.length > 0 && sec.configurable && kid.swappable !== false) {
                             <!-- An unfitted sub-slot we know the accepted engine
                                  type(s) for is still a real choice (Falle 3). -->
                             <button type="button" class="kid-btn linked open-bay"
@@ -838,20 +903,22 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     .layout { display: flex; flex-direction: column; gap: 14px; }
 
     /* A block box is built like the Offensive / Defensive cards beside it in
-       the Analyse column (codex-detail .detail-page .sc-card): the same 4px
-       corner, the same even 1px border all round and the same bg-2 to bg-1
+       the Analyse column (their app-wide .sc-card): the same 8px corner (#408:
+       the boxes had 4px while the cards beside them drew 8px — the
+       page-scoped 4px rule in codex-detail never reaches into the panel
+       components — so every box now takes the rounder 8px of the cards), the same even 1px border all round and the same bg-2 to bg-1
        card surface (#346). The 2px accent bar a configurable block used to
        carry on its top edge squared off the top corners, so the boxes read as
        a different build from the cards next to them; the airframe still steps
        back through .fixed below. Concept section 0 keeps the hot accent and
        mock literals off this page. */
-    .mod-sec { border-radius: 4px; background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1));
+    .mod-sec { border-radius: 8px; background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1));
       border: 1px solid var(--sc-border); padding: 10px 12px; }
     /* Area colours (feedback #330, concept 2026-11-10-bereichs-symbole-umrandung):
        every block carries its Holotable area — Offensive, Verteidigung,
        Bewegung, Signatur & Kühlung — as a 2px line on top at --sc-area-line
        strength and in its heading. The line is an inset shadow, so it follows
-       the 4px corners instead of squaring them off. "Antrieb & Systeme" stays
+       the 8px corners instead of squaring them off. "Antrieb & Systeme" stays
        neutral outside; its sub-blocks carry their own area. */
     .mod-sec, .mod-sub { --p: var(--sc-accent); --pb: color-mix(in srgb, var(--p) var(--sc-area-line), transparent);
       box-shadow: inset 0 2px 0 var(--pb); }
@@ -864,7 +931,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     .mod-sec.fixed { --pb: color-mix(in srgb, var(--p) 30%, transparent); }
     /* "Antrieb & Systeme": the merged block and its nested sections. */
     .sub-stack { display: flex; flex-direction: column; gap: 8px; }
-    .mod-sub { border-radius: 4px; background: var(--sc-bg-2); border: 1px solid var(--sc-border);
+    .mod-sub { border-radius: 8px; background: var(--sc-bg-2); border: 1px solid var(--sc-border);
       padding: 8px 10px; }
     .mod-sub > .sub-head { margin: 0; }
     .mod-sub[open] > .sub-head { margin-bottom: 8px; }
@@ -927,8 +994,8 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
       background: color-mix(in srgb, var(--sc-fg-2) 18%, transparent); color: var(--sc-fg-2); }
     .sec-tag { font-size: max(0.56rem, var(--sc-fs-floor)); letter-spacing: 0.06em; color: var(--sc-fg-2);
       font-weight: 400; border: 1px solid var(--sc-border); border-radius: 2px; padding: 0 5px; }
-    /* "Einzeln / zusammen" and the airframe fold. Quiet by default — the block
-       heading must stay a heading — but a real 32px-tall target. */
+    /* "Einzeln / zusammen" (classic) and the Holotable's "Detail" switch. Quiet
+       by default — the block heading must stay a heading — but a real 32px-tall target. */
     .sec-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
       min-height: 32px; padding: 2px 8px; border-radius: 6px; cursor: pointer;
       background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2);
@@ -982,6 +1049,16 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     .slot-swap, .slot-swap-action { flex: 0 0 auto; padding: 0 9px; border-radius: 6px; background: var(--sc-bg-0);
       border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-size: 0.9rem; cursor: pointer; }
     .slot-swap:hover, .slot-swap-action:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
+    /* #1311: the overflow trigger stands where the ⓘ stood, swap beside it. */
+    .slot-menu { flex: 0 0 auto; align-self: center; }
+    /* Phones: the gun's card takes the full width and its tools wrap under it
+       in one row, like the mount's, instead of squeezing the card (#1311). */
+    @media (max-width: 560px) {
+      :host(:not(.calm)) .kid-line > .kid-btn { flex-basis: 100%; }
+    }
+    @media (pointer: coarse) {
+      :host(:not(.calm)) .slot-swap-action { min-width: max(44px, var(--sc-tap-min)); min-height: max(44px, var(--sc-tap-min)); }
+    }
 
     /* The row's ONE headline figure (MASTER §6) — number, unit, absolute
        delta chip. It used to sit OUTSIDE the card between the identity block
@@ -1144,7 +1221,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
 
     /* ── Holotable "calm" variant (concept round 5, hv5-s3): keine Boxen, keine
        Rahmen — Gruppenlinien, gedämpfte Namen, Werte im Mono ohne Glow. Only
-       the hovered/located row lights up. Every control stays (split, caret,
+       the hovered/located row lights up. Every control stays (caret,
        ⓘ, ⇄, revert); the per-row stats fold behind the group's "Detail ▾". ── */
     :host(.calm) .layout { gap: 8px; }
     :host(.calm) .mod-sec, :host(.calm) .mod-sub { background: transparent; border: 0; border-radius: 0; padding: 0 0 6px; box-shadow: none; }
@@ -1172,10 +1249,20 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     :host(.calm) button.slot-btn:hover, :host(.calm) button.kid-btn:hover { background: color-mix(in srgb, var(--sc-accent) 6%, transparent); border: 0; }
     :host(.calm) .slot.located .slot-btn { border-left: 2px solid transparent; }
     :host(.calm) .slot.located.on .slot-btn { border-left-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 8%, transparent); }
+    /* U1: the column is a size container; below ~300px the headline figure drops under the name instead of
+       squeezing it (names never break mid-word). P2: the rows of a far block are built on viewport (@defer). */
+    :host(.calm) { container-type: inline-size; container-name: hxcol; }
+    :host(.calm) .slot-item { overflow-wrap: break-word; hyphens: none; word-break: normal; }
+    @container hxcol (max-width: 300px) {
+      :host(.calm) .slot-top { flex-wrap: wrap; row-gap: 4px; }
+      :host(.calm) .slot-top > .slot-head { flex: 1 1 100%; }
+      :host(.calm) .fig { flex: 1 1 100%; margin-left: 0; padding-left: 0; text-align: left; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+      :host(.calm) .fig .u { text-align: left; display: inline; }
+    }
     :host(.calm) .slot-item { color: var(--sc-fg-0); font-weight: 500; }
     :host(.calm) .slot.on .slot-item { color: var(--sc-accent); }
     :host(.calm) .fig .n { font-family: var(--font-monospace, monospace); font-size: 14px; color: var(--sc-accent); }
-    :host(.calm) .fig .u, :host(.calm) .fig .fig-l { font-family: var(--sc-font-display); font-size: max(7.5px, var(--sc-fs-floor)); }
+    :host(.calm) .fig .u, :host(.calm) .fig .fig-l { font-family: var(--sc-font-display); font-size: max(13px, var(--sc-fs-floor)); }
     :host(.calm) .size-tag { font-family: var(--font-monospace, monospace); color: var(--sc-fg-2); }
     :host(.calm) .slot-swap, :host(.calm) .slot-swap-action, :host(.calm) .slot-revert { background: transparent; border-color: transparent; opacity: 0.55; }
     :host(.calm) .slot:hover .slot-swap, :host(.calm) .slot:hover .slot-swap-action, :host(.calm) .slot:hover .slot-revert,
@@ -1198,6 +1285,14 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     :host(.calm) .slot-stats { border-top: 0; padding-top: 2px; gap: 2px 18px; }
     :host(.calm) .slot-stats dd { font-family: var(--font-monospace, monospace); color: var(--sc-fg-0); }
     :host(.calm) .kids { border-left-color: color-mix(in srgb, var(--sc-accent) 30%, transparent); }
+    /* U7: every text in the Holotisch columns reads at 13px or more (the classic page keeps its denser 9-11.5px scale). */
+    :host(.calm) .sec-head { font-size: max(13px, var(--sc-fs-floor)); letter-spacing: 0.1em; }
+    :host(.calm) .sec-ct, :host(.calm) .sec-tag, :host(.calm) .sec-btn, :host(.calm) .sec-info, :host(.calm) .caret,
+    :host(.calm) .size-tag, :host(.calm) .tag, :host(.calm) .meta-txt, :host(.calm) .slot-port, :host(.calm) .slot-note,
+    :host(.calm) .slot-stats dt, :host(.calm) .slot-stats dd, :host(.calm) .slot-craft, :host(.calm) .fp-chip,
+    :host(.calm) .fp-lock, :host(.calm) .fold-preview, :host(.calm) .fig .dl, :host(.calm) .mult, :host(.calm) .derived,
+    :host(.calm) .slot-stats .derived.hint {
+      font-size: max(13px, var(--sc-fs-floor)); }
   `],
 })
 export class CodexHardpointLayoutComponent {
@@ -1236,7 +1331,7 @@ export class CodexHardpointLayoutComponent {
       const v = shares.get(n);
       if (v !== undefined && !seen.has(n)) { seen.add(n); sum += v; }
     }
-    return seen.size > 0 ? { pct: Math.round(sum * 100) } : null;
+    return seen.size > 0 && sum > 0 ? { pct: Math.max(1, Math.min(100, Math.round(sum * 100))) } : null;
   }
   /** Merged groups ("Antrieb & Systeme") nest their sections; false = every section stands as its own block (the Holotable's area columns). */
   readonly nestGroups = input(true);
@@ -1280,6 +1375,16 @@ export class CodexHardpointLayoutComponent {
    * 04-rules-v2 §7.7) — null keeps the default configurable-first order.
    */
   readonly sectionOrder = input<readonly ShipModuleSection[] | null>(null);
+  /**
+   * Phones (#1310): the Analyse cards keyed like ANALYSIS_ANCHOR_BLOCKS
+   * (offense / defense / ship). Each renders right after the first run of
+   * top-level blocks it belongs to, so it stands under its own section; a card whose
+   * blocks are all absent goes to the end. Null (the default, desktop and
+   * the Holotable) renders nothing extra.
+   */
+  /** The ship's quantum fuel tank (SCU): the quantum fold chip computes its range from it (#1313). */
+  readonly fuelQuantum = input<number | null>(null);
+  readonly trailingCards = input<Readonly<Record<string, TemplateRef<unknown>>> | null>(null);
   /**
    * Sections the active mission folds away by default (in addition to
    * `structure`, which is always foldable). Changing this set resets any
@@ -1374,12 +1479,13 @@ export class CodexHardpointLayoutComponent {
           // Everything open except the airframe: "Zelle & feste Systeme" is a
           // hull inventory, not a decision, and starts folded even under
           // "Alles" (#333: *"Standardgemäß eingeklappt!"*). A click opens it.
-          const open = present.filter((sec) => !FOLDABLE_SECTIONS.has(sec));
+          const always = this.alwaysFolded();
+          const open = present.filter((sec) => !always.has(sec));
           this.openGroups.set(new Set(open.map((sec) => shipModuleGroupOf(sec))));
           this.openSections.set(new Set(open));
           return;
         }
-        const closedDefault = new Set<ShipModuleSection>([...FOLDABLE_SECTIONS, ...folded]);
+        const closedDefault = new Set<ShipModuleSection>([...this.alwaysFolded(), ...folded]);
         // Sections that end up NESTED inside a merged block start closed: the
         // block is the decision, a reactor is one level below it. Their fold
         // preview still names what is installed, so nothing is hidden.
@@ -1398,19 +1504,49 @@ export class CodexHardpointLayoutComponent {
           }
           if (members.some((sec) => !closedDefault.has(sec))) openGroups.add(group);
         }
+        let openNow = present.filter((sec) => !closedDefault.has(sec) && !nested.has(sec));
+        // T1 (Holotisch only): on a phone the stacked columns would be one 18,000 px page. Only the first
+        // block of each column starts open; the rest sit folded behind their summary and open with a tap.
+        if (this.calm() && this.isPhoneWidth() && openNow.length > 1) {
+          openNow = openNow.slice(0, 1);
+          openGroups.clear();
+          openGroups.add(shipModuleGroupOf(openNow[0]));
+        }
         this.openGroups.set(openGroups);
-        this.openSections.set(
-          new Set<ShipModuleSection>(
-            present.filter((sec) => !closedDefault.has(sec) && !nested.has(sec)),
-          ),
-        );
+        this.openSections.set(new Set<ShipModuleSection>(openNow));
       });
     });
   }
 
+  /**
+   * Blocks that start folded whatever the lens says. The Holotable spreads the
+   * fixed systems over its four area columns (#411) and lists them open and
+   * clickable — no "Anzeigen" step first; the classic loadout keeps its folded
+   * airframe block.
+   */
+  private isPhoneWidth(): boolean {
+    return typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches;
+  }
+
+  private alwaysFolded(): ReadonlySet<ShipModuleSection> {
+    return this.calm() ? new Set<ShipModuleSection>() : FOLDABLE_SECTIONS;
+  }
+
+  /** Height reserved for a block body that is not built yet: a row's own lines plus one per sub-slot. */
+  placeholderHeight(sec: RenderSection): number {
+    let h = 0;
+    for (const row of sec.rows) h += PH_ROW_PX + (row.slot.children?.length ?? 0) * PH_KID_PX;
+    return h;
+  }
+
+  /** Block heading. On the Holotable a fixed-systems block sits inside an area column, so "Zelle &" would mislead. */
+  sectionLabelKey(sec: RenderSection): string {
+    return this.calm() && sec.section === 'structure' ? 'codex.moduleSection.fixedSystems' : `codex.moduleSection.${sec.section}`;
+  }
+
   /** Folded-preview chips + aggregate + census for this block's `<summary>`. */
   preview(sec: RenderSection): FoldPreview {
-    return buildFoldPreview(sec.section, this.occupantsBySection().get(sec.section) ?? []);
+    return buildFoldPreview(sec.section, this.occupantsBySection().get(sec.section) ?? [], this.fuelQuantum());
   }
 
   /** The active/passive split only means something for shields (or any block
@@ -1501,8 +1637,10 @@ export class CodexHardpointLayoutComponent {
       child,
       rawPorts: this.childRawPorts(row, child),
     };
-    // A known accepted type opens the picker for an unfitted seat too (Falle 3).
-    (configurable && (child.className || child.rawTypes.length > 0) ? this.swapRequested : this.inspected).emit(
+    // A known accepted type opens the picker for an unfitted seat too (Falle 3);
+    // a sub-port the game locks opens the stat sheet, like a fixed block (#450).
+    const swappable = configurable && child.swappable !== false;
+    (swappable && (child.className || child.rawTypes.length > 0) ? this.swapRequested : this.inspected).emit(
       target,
     );
   }
@@ -1514,6 +1652,33 @@ export class CodexHardpointLayoutComponent {
   /** #345: a sub-slot's own reset icon — emits only that sub-slot's draft paths. */
   revertChild(kid: LayoutChild): void {
     if (kid.draftPaths?.length) this.reverted.emit(kid.draftPaths);
+  }
+
+  /** #1311: the overflow menu of a card — its stat sheet, and crafting where the item has a recipe. */
+  rowMenu(className: string | null, quality: number | null): ScRowMenuItem[] {
+    const items: ScRowMenuItem[] = [{ id: 'stats', label: this.translate.instant('codex.inspect.openStats') }];
+    if (className && this.craftable().has(className)) {
+      const q = quality ?? this.translate.instant('codex.craft.chipStock');
+      items.push({ id: 'craft', label: `${this.translate.instant('codex.craft.open')} · ${this.translate.instant('codex.craft.chipLabel')} ${q}` });
+    }
+    return items;
+  }
+
+  onRowMenu(id: string, row: GroupedSlot<LayoutSlot>, kid: LayoutChild | null): void {
+    if (id === 'stats') {
+      if (kid) this.inspectChild(row, kid);
+      else this.inspectRow(row);
+    } else if (id === 'craft') {
+      if (kid) this.craftKid(row, kid);
+      else this.craftRow(row);
+    }
+  }
+
+  /** Press / focus on a sub-slot's swap button: start its picker list now (see warmSlot). */
+  warmChild(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): void {
+    if (kid.swappable === false || (!kid.className && kid.rawTypes.length === 0)) return;
+    this.swapSource.prefetch({ installed: kid.className, types: kid.rawTypes, size: kid.size });
+    this.swapWarm.emit({ slot: row.slot, count: row.count * kid.count, child: kid, rawPorts: this.childRawPorts(row, kid) });
   }
 
   /** The ⓘ side button: always the full stat sheet for the mount itself. */
@@ -1557,12 +1722,12 @@ export class CodexHardpointLayoutComponent {
   }
 
   /**
-   * Blocks the pilot asked to see hardpoint-by-hardpoint. Identical mounts are
-   * folded into one "3× S3 VariPuck" row by default — right when all three
-   * carry the same gun, wrong the moment one of them should not (32659942:
-   * *"da die Waffen aufhängungen einzeln sind müsste es möglich sein, dass man
-   * alle Gimbal Mounts manuell entscheiden kann"*). The toggle is per block and
-   * per visit; nothing about the ship changes, only how many rows it takes.
+   * Classic blocks the pilot asked to see hardpoint-by-hardpoint. Identical
+   * mounts are folded into one "3× S3 VariPuck" row by default — right when all
+   * three carry the same gun, wrong the moment one of them should not
+   * (32659942: *"da die Waffen aufhängungen einzeln sind müsste es möglich
+   * sein, dass man alle Gimbal Mounts manuell entscheiden kann"*). The toggle
+   * is per block and per visit. The Holotable always groups (#411).
    */
   private readonly splitSections = signal<ReadonlySet<ShipModuleSection>>(new Set());
   /** Foldable blocks currently open (the airframe starts folded). */
@@ -1611,7 +1776,8 @@ export class CodexHardpointLayoutComponent {
   }
 
   private ordered = computed<RenderSection[]>(() => {
-    const split = this.splitSections();
+    const calm = this.calm();
+    const split = calm ? new Set<ShipModuleSection>() : this.splitSections();
     const open = this.openSections();
     const lens = this.sectionOrder() ?? SHIP_MODULE_SECTION_ORDER;
     // Concept §7: the lens REORDERS and may FOLD — it never removes a module.
@@ -1622,7 +1788,7 @@ export class CodexHardpointLayoutComponent {
       ...lens,
       ...SHIP_MODULE_SECTION_ORDER.filter((s) => !lens.includes(s)),
     ];
-    const foldable = new Set<ShipModuleSection>([...FOLDABLE_SECTIONS, ...this.foldedSections()]);
+    const foldable = new Set<ShipModuleSection>([...this.alwaysFolded(), ...this.foldedSections()]);
     return order
       .map((s) => this.sections().find((g) => g.section === s))
       .filter((g): g is LayoutSection => !!g && g.slots.length > 0)
@@ -1633,11 +1799,11 @@ export class CodexHardpointLayoutComponent {
           section: g.section,
           count: g.slots.length,
           // Splitting is just "don't group": every hardpoint gets its own row,
-          // each standing for exactly itself.
+          // each standing for exactly itself. The Holotable never splits (#411).
           rows: isSplit ? g.slots.map((slot) => ({ slot, count: 1, ports: [slot] })) : grouped,
           configurable: isConfigurableSection(g.section),
           notes: g.notes ?? [],
-          splittable: grouped.length < g.slots.length,
+          splittable: !calm && grouped.length < g.slots.length,
           split: isSplit,
           foldable: foldable.has(g.section),
           open: open.has(g.section),
@@ -1686,6 +1852,39 @@ export class CodexHardpointLayoutComponent {
   });
 
   readonly renderGroups = this.grouped;
+
+  /** Where each trailing card goes: after which top-level block, or at the end (#1310). */
+  private readonly cardPlacement = computed(() => {
+    const cards = this.trailingCards();
+    const after = new Map<string, TemplateRef<unknown>[]>();
+    const tail: TemplateRef<unknown>[] = [];
+    if (!cards) return { after, tail };
+    const blocks: { key: string; covers: readonly string[] }[] = [];
+    for (const grp of this.renderGroups()) {
+      if (grp.nested) blocks.push({ key: grp.group, covers: [grp.group, ...grp.subs.map((s) => s.section)] });
+      else for (const s of grp.subs) blocks.push({ key: s.section, covers: [s.section] });
+    }
+    for (const [card, tpl] of Object.entries(cards)) {
+      const anchors = ANALYSIS_ANCHOR_BLOCKS[card] ?? [];
+      // The end of the card's FIRST run of blocks: Verteidigung stays under the
+      // shields even when Antrieb & Systeme sits between them and the
+      // countermeasures.
+      let at: string | null = null;
+      for (const b of blocks) {
+        if (b.covers.some((c) => anchors.includes(c))) at = b.key;
+        else if (at !== null) break;
+      }
+      if (at === null) tail.push(tpl);
+      else after.set(at, [...(after.get(at) ?? []), tpl]);
+    }
+    return { after, tail };
+  });
+
+  cardsAfter(key: string): readonly TemplateRef<unknown>[] {
+    return this.cardPlacement().after.get(key) ?? NO_CARDS;
+  }
+
+  readonly tailCards = computed(() => this.cardPlacement().tail);
 
   /** "3× S3" / "S3" / "3×" — never a guessed size (see sizeBadge). */
   badge(row: GroupedSlot<LayoutSlot>): string | null {

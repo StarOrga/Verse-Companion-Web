@@ -46,6 +46,10 @@ describe('Shell scene — model', () => {
     expect(sceneTargetOf('/hq/')).toEqual({ pose: 'hq', depth: 0 });
     expect(sceneTargetOf('/hq/lager')).toEqual({ pose: 'hq-sub', depth: 0 });
     expect(sceneTargetOf('/admin/hub')).toEqual({ pose: 'admin', depth: 0 });
+    expect(sceneTargetOf('/admin')).toEqual({ pose: 'admin-sub', depth: 0 });
+    // The admin tools below the hub show no station: it would peek out between two cards.
+    expect(sceneTargetOf('/admin/users')).toEqual({ pose: 'admin-sub', depth: 0 });
+    expect(POSES['admin-sub'].show).toEqual({});
     expect(sceneTargetOf('/settings')).toEqual({ pose: 'deep', depth: 0 });
   });
 

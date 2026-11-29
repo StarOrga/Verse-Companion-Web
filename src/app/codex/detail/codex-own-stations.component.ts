@@ -29,7 +29,7 @@ const FLASH_MS = 1400;
   standalone: true,
   imports: [TranslatePipe, RouterLink, ScActionDirective, ScTooltipDirective, ItemPathComponent, CodexOwnShipActionsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'sc-own-stations' },
+  host: { class: 'sc-own-stations', '[class.is-ship]': 'isShip()' },
   template: `
     @if (!state().signedIn) {
       <div #signedOut class="os-out" tabindex="-1" [class.flash]="flashing()">
@@ -88,7 +88,8 @@ const FLASH_MS = 1400;
       font-size: max(0.74rem, var(--sc-fs-floor)); }
     .os-err { margin: 0; color: var(--sc-danger); font-size: max(0.76rem, var(--sc-fs-floor)); }
     svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-    @media (max-width: 720px) { :host { padding-inline-end: var(--sc-fab-clear-inline); } }
+    /* Ship page keeps its launcher lane at the side; every other kind uses the full width (the page bottom clears the launcher). */
+    @media (max-width: 720px) { :host(.is-ship) { padding-inline-end: var(--sc-fab-clear-inline); } }
     @media (prefers-reduced-motion: reduce) { .os-out { transition: none; } }
   `],
 })

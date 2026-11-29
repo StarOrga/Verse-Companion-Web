@@ -20,6 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { fixedSystemArea } from './fixed-system-area';
 import { ShipSkinsService } from '../ship-skins.service';
 import { RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
@@ -101,13 +102,25 @@ import { HoloPhase, JournalEntry, PinGroup, PinRing, StagePin, ringPositions, sh
 import type { CodexKind } from '../codex.service';
 import { anchorKey } from './codex-holo-leader';
 import type { CodexBuild } from '../codex.types';
-import type { PowerSheet } from '../codex-power';
+import { computePowerSheet, withPowerSignature, type PowerSheet } from '../codex-power';
+import {
+  buildHoloColumns,
+  compareToWerk,
+  groupGuns,
+  type HoloColumnGap,
+  type HoloColumnGroup,
+  type HoloColumnRow,
+  type HoloColumnView,
+  type HoloGun,
+  type HoloMetric,
+  type HoloMetricId,
+} from './codex-holo-columns';
 import type { SummaryOccupant } from '../ship-summary-panels';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { AreaSymbolComponent } from '../../shared/area-symbol/area-symbol.component';
 import { CodexHoloEnergyComponent } from './codex-holo-energy.component';
 import { CodexHoloCategoryHeadComponent } from './codex-holo-category-head.component';
-import { EnergyConsequences, buildHoloCategoryModels } from './holo-category-model';
+import { EnergyConsequences, HoloCategoryId, buildHoloCategoryModels } from './holo-category-model';
 import { KpiShipInput } from '../codex-loadout-stats';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScSegmentedComponent, ScSegmentOption } from '../../shared/segmented-control.component';
@@ -207,7 +220,7 @@ const VIEW_ICONS: Readonly<Record<HoloView, { box: string; paths: readonly strin
 /** Which column of "Bauteile im Detail" a section stands in: the strip area it moves. */
 const PART_AREAS: readonly { id: Perspective; sections: readonly ShipModuleSection[] }[] = [
   { id: 'offensive', sections: ['weapons', 'remoteTurrets', 'mannedTurrets', 'missiles', 'pod'] },
-  { id: 'defensive', sections: ['shields', 'countermeasures', 'structure'] },
+  { id: 'defensive', sections: ['shields', 'countermeasures'] },
   { id: 'movement', sections: ['quantum', 'powerPlants'] },
   { id: 'signature', sections: ['coolers', 'radar', 'lifeSupport'] },
 ];
@@ -263,6 +276,60 @@ function pinLabel(slot: LayoutSlot | null, section: ShipModuleSection | null, ra
   if (held?.name) return (held.count > 1 ? held.count + '× ' : '') + displayItemName(held.name);
   return slot?.name ? displayItemName(slot.name) : (slot?.port ?? humanizeClassName(raw));
 }
+
+/** One loadout's signature and cooling, as the columns compare them. */
+interface SignatureSide {
+  ir: number | null;
+  emLoad: number | null;
+  crossSection: number | null;
+  coolingLoad: number | null;
+  emIdle: number | null;
+  emMax: number | null;
+  emQuantum: number | null;
+  /** "13 / 18" — coolant used of installed. */
+  coolant: string | null;
+}
+
+/** Sheet keys the dock's power model fills when the extract has no scalar for them. */
+const SIGNATURE_KEYS: ReadonlySet<string> = new Set(['ir', 'emLoad', 'crossSection', 'emIdle']);
+/** Attach types of the work tools that stand in Offensive (`r3-d-werkzeug`). */
+const TOOL_ATTACH: ReadonlySet<string> = new Set(['WeaponMining', 'SalvageHead']);
+type StatFormat = Parameters<typeof formatEquippedStat>[0]['format'];
+/** Formats of the metrics the KPI sheet does not carry. */
+const METRIC_FORMAT: Partial<Record<HoloMetricId, StatFormat>> = {
+  ir: 'int', emLoad: 'int', crossSection: 'int', emIdle: 'int', emMax: 'int', emQuantum: 'int',
+  beamPower: 'int', salvageRange: 'metres',
+};
+
+function toFiniteOrNull(v: unknown): number | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+/** A tool's schema-7 weaponParams value over every fitted tool of one attach type: summed, or the largest. */
+function toolParam(occupants: readonly SummaryOccupant[], attach: string, key: string, sum: boolean): number | null {
+  const vals: number[] = [];
+  for (const o of occupants) {
+    const p = o.payload as { attachType?: string | null; weaponParams?: Record<string, unknown> } | null;
+    if ((p?.attachType ?? '') !== attach) continue;
+    const v = toFiniteOrNull(p?.weaponParams?.[key]);
+    if (v != null) for (let i = 0; i < Math.max(1, o.count); i++) vals.push(v);
+  }
+  if (vals.length === 0) return null;
+  return sum ? vals.reduce((a, b) => a + b, 0) : Math.max(...vals);
+}
+/** Column labels that differ from the strip's short label: the mock's plain "EM", and which mass. */
+const COLUMN_LABEL: Partial<Record<string, string>> = { emLoad: 'codex.kpi.short.em', mass: 'codex.hull.equippedMass' };
+
+/** kg as tonnes, the hero chip's rule: hundredths only on a light hull ("2.339 t", not "2,339,240.06 kg"). */
+function tonnes(kg: number, unit: boolean): string {
+  const t = kg / 1000;
+  const n = formatNumber(Math.abs(t) >= 100 ? Math.round(t) : t);
+  return unit ? `${n} t` : n;
+}
+
+const RATE_FACTS = ['codex.hull.pitch', 'codex.hull.yaw', 'codex.hull.roll'] as const;
+const TANK_FACTS = ['codex.detail.quantumFuel', 'codex.detail.fuelCapacity'] as const;
 
 /** The headline key per perspective, in preference order (first with a value wins). */
 const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'][]>> = {
@@ -649,7 +716,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                  located SCU on its chip, and an open cargo gap said aloud (r1-gaps = show). -->
             <div class="vf vd" role="group" [attr.aria-label]="'codex.holo.interior.deckFilterAria' | translate">
               <span class="vw-gl">{{ 'codex.holo.interior.deckFilter' | translate }}</span>
-              <div class="vf-row vd-row">
+              <div class="vf-row vd-row" (wheel)="wheelSideways($event)">
                 @for (c of deckFilterChips(); track c.id) {
                   <button type="button" class="vf-chip vd-chip" [attr.data-deck]="c.id"
                           [class.on]="c.key === deckFilter()" [attr.aria-pressed]="c.key === deckFilter()"
@@ -706,12 +773,13 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
           <section class="below-area" [attr.data-p]="a.id" [attr.aria-label]="a.labelKey | translate">
             <h3 class="area-h"><sc-area-symbol [area]="a.id" />{{ a.labelKey | translate }}</h3>
             <sc-codex-holo-category-head [area]="a.id" [models]="categoryModels()"
-              [off]="a.id === 'offensive' && weaponsOff()" />
+              [off]="a.id === 'offensive' && weaponsOff()"
+              [editedLead]="a.id === 'offensive' ? (energyEdit()?.offensiveLead ?? null) : null" />
             @if (a.sections.length > 0) {
               <sc-codex-hardpoint-layout
                 [calm]="true"
-                [partShares]="a.id === 'offensive' ? offensiveShares() : emptyShares"
-                [partShareOf]="a.id === 'offensive' ? offensiveShareOf() : null"
+                [partShares]="areaShares()[a.id]"
+                [partShareOf]="areaShareOf()[a.id]"
                 [nestGroups]="false"
                 [sections]="a.sections"
                 [foldedSections]="foldedModuleSections()"
@@ -749,7 +817,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
           </div>
           @if (detailsOpen()) {
             <div class="details-body" animate.leave="fold-leave">
-              <ng-content></ng-content>
+              <div class="details-in"><ng-content></ng-content></div>
             </div>
           }
         </section>
@@ -809,13 +877,9 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
           hsDock
           class="in-dock"
           layout="row"
-          [tiles]="perspectiveViews()"
-          [missionLabelKey]="missionLabelKey()"
-          [cohortSize]="rankResult()?.cohortSize ?? null"
-          [pulse]="pulseTile()"
-          [offensivePanel]="offensivePanel()"
-          [defensivePanel]="defensivePanel()"
-          [shipFactGroups]="shipFactGroups()" />
+          [columns]="holoColumns()"
+          [missionId]="activeMissionId()"
+          [pulse]="pulseTile()" />
       </sc-codex-holo-strip>
     </div></ng-template>
   `,
@@ -853,7 +917,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .ht-models:empty { display: none; }
   .mobile-tabs { display: none; gap: 6px; }
   .mobile-tabs button { flex: 1; min-height: var(--sc-tap-min, 32px); padding: 6px 10px; border-radius: 3px; border: 1px solid var(--l2); background: var(--glass); color: var(--sc-fg-1); cursor: pointer;
-  font-size: max(10px, var(--f)); letter-spacing: 0.14em; transition: color 160ms ease, border-color 160ms ease; }
+  font-size: max(13px, var(--f)); letter-spacing: 0.14em; transition: color 160ms ease, border-color 160ms ease; }
   .mobile-tabs button[aria-selected="true"] { color: var(--sc-accent); border-color: var(--sc-accent); }
 
   /* ── Model | panel. Exactly the height the first screen has left above the
@@ -887,19 +951,19 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   @keyframes dk-push { from { transform: scale(0.965); } }
   .dock:not(.first) .holo-table { transform-origin: 35% 55%; animation: dk-holo 1000ms linear 260ms backwards; }
   @keyframes dk-holo {
-    0% { opacity: 0; transform: scale(1.03); filter: brightness(2) saturate(0.4); }
+    0% { opacity: 0; transform: scale(1.03); }
     10% { opacity: 0.6; }
     17% { opacity: 0.15; }
     28% { opacity: 0.9; }
     38% { opacity: 0.4; }
-    62%, 100% { opacity: 1; transform: none; filter: none; }
+    62%, 100% { opacity: 1; transform: none; }
   }
   .dock:is(:not(.first), .ph-reveal) .holo-panel { animation: dk-dock 900ms var(--dk-ease) 560ms backwards; }
   @keyframes dk-dock {
-    0% { opacity: 0; transform: translateX(46px); filter: brightness(1.7); }
-    52% { opacity: 1; transform: translateX(-6px); filter: brightness(1.4); }
+    0% { opacity: 0; transform: translateX(46px); }
+    52% { opacity: 1; transform: translateX(-6px); }
     76% { transform: translateX(1.5px); }
-    100% { transform: none; filter: none; }
+    100% { transform: none; }
   }
   .dock:is(:not(.first), .ph-reveal) .holo-panel::after { content: ''; position: absolute; z-index: 2; inset-block: 8% 8%; inset-inline-start: 0; width: 2px; pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--sc-accent), transparent); box-shadow: 0 0 12px var(--sc-accent); animation: dk-edge 1100ms ease-out 560ms both; }
@@ -910,12 +974,11 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .below-area[data-p="movement"] { --dk-i: 2; }
   .below-area[data-p="signature"] { --dk-i: 3; }
   @keyframes dk-ignite {
-    0% { opacity: 0; transform: translateY(6px) scale(0.985); filter: brightness(2.4); }
-    40% { opacity: 1; transform: none; filter: brightness(1.7); }
-    100% { opacity: 1; transform: none; filter: none; }
+    0% { opacity: 0; transform: translateY(6px) scale(0.985); }
+    100% { opacity: 1; transform: none; }
   }
   .pdetails { flex: none; display: block; width: 100%; min-height: max(30px, var(--sc-tap-min, 0px)); background: none; border: 0; border-block-start: 1px solid var(--hair); color: var(--sc-fg-2); cursor: pointer;
-  font: inherit; font-size: max(11px, var(--f)); transition: color 160ms ease; }
+  font: inherit; font-size: max(13px, var(--f)); transition: color 160ms ease; }
   .pdetails:hover { color: var(--sc-accent); }
   .pdetails:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
 
@@ -925,23 +988,24 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .rh strong { display: inline-block; font-size: 22px; font-weight: 500; letter-spacing: 0.02em; color: var(--sc-fg-0); line-height: 1.15; }
   .rh strong::first-letter { text-transform: uppercase; }
   .rh span { font-family: var(--m); font-size: 14px; color: var(--sc-fg-1); }
-  .statics { display: flex; gap: 18px; min-width: 0; }
+  /* Reserved height (two lines of 13px): the chips fill in after the data arrives without moving the card (CLS, P3). */
+  .statics { display: flex; gap: 18px; min-width: 0; min-block-size: 40px; }
   .statics div { display: grid; gap: 1px; min-width: 0; }
-  .statics .k { font-family: inherit; text-transform: none; font-size: max(9.5px, var(--f)); color: var(--sc-fg-2); white-space: nowrap; }
-  .statics .v { font-family: var(--m); font-size: 12.5px; color: var(--sc-fg-0); white-space: nowrap; }
+  .statics .k { font-family: inherit; text-transform: none; font-size: max(13px, var(--f)); color: var(--sc-fg-2); white-space: nowrap; }
+  .statics .v { font-family: var(--m); font-size: 13px; color: var(--sc-fg-0); white-space: nowrap; }
   /* Touch: the focusable chips carry the tooltip, so they are tap targets. */
   @media (pointer: coarse) { .statics div { min-width: var(--sc-tap-min); min-height: var(--sc-tap-min); align-content: center; } }
-  .cohort-link { font-size: max(10.5px, var(--f)); color: var(--sc-fg-2); text-decoration: none; text-align: center; transition: color 160ms ease; }
+  .cohort-link { display: block; min-block-size: 20px; font-size: max(13px, var(--f)); color: var(--sc-fg-2); text-decoration: none; text-align: center; transition: color 160ms ease; }
   .cohort-link:hover { color: var(--sc-accent); }
   /* The patch Δ fits the fixed card: no column wider than the card, the card scrolls inside (C18). */
   .patchdiff { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; overflow-x: auto; }
-  .patchdiff ::ng-deep .delta-table thead th { letter-spacing: 0; font-size: max(9.5px, var(--sc-fs-floor)); }
+  .patchdiff ::ng-deep .delta-table thead th { letter-spacing: 0; font-size: max(13px, var(--sc-fs-floor)); }
   .patchdiff ::ng-deep .delta-table th[scope="row"] { white-space: normal; hyphens: auto; }
-  .patchdiff ::ng-deep .delta-table { font-size: max(11px, var(--f)); }
+  .patchdiff ::ng-deep .delta-table { font-size: max(13px, var(--f)); }
   .patchdiff ::ng-deep .delta-table th, .patchdiff ::ng-deep .delta-table td { padding: 4px 3px; }
   .patchdiff ::ng-deep .delta-head { flex-wrap: wrap; }
   .patchdiff ::ng-deep .admin-schema-row { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
-  .patchhint { margin: 0; font-size: max(12px, var(--f)); color: var(--sc-fg-2); }
+  .patchhint { margin: 0; font-size: max(13px, var(--f)); color: var(--sc-fg-2); }
 
   /* ── Table head: the classic shell's hangar dock and the no-geometry note; nothing else (C1, C2) ── */
   .table-head { position: relative; z-index: 5; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 4px; }
@@ -961,7 +1025,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
      between-groups step; without it "22 Bauteile" sat flush under "Bauteil suchen" (#386). */
   sc-codex-holo-interior + sc-codex-holo-inspector { margin-block-start: var(--sc-space-4); }
   .hangar-dock { flex: none; display: flex; align-items: center; }
-  .no-geometry-badge { margin: 0; cursor: help; font-size: max(10px, var(--f)); color: var(--sc-fg-2); }
+  .no-geometry-badge { margin: 0; cursor: help; font-size: max(13px, var(--f)); color: var(--sc-fg-2); }
   /* The Akte (slot [holoAkte]) lies over the table; the table keeps its size under it (no canvas re-layout). */
   .holo-akte { position: absolute; inset: 0; z-index: 4; display: none; min-width: 0; min-height: 0; }
   .holo-akte.on { display: flex; flex-direction: column; }
@@ -977,7 +1041,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--sc-bg-0) 88%, var(--sc-accent) 4%); }
   .vw { display: flex; align-items: flex-end; gap: 6px; min-width: 0; flex: none; }
   .vw-grp { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .vw-gl { font-family: var(--d); font-size: max(9px, var(--f)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-fg-2); padding-inline-start: 2px; min-height: 1.2em; white-space: nowrap; }
+  .vw-gl { font-family: var(--d); font-size: max(13px, var(--f)); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-fg-2); padding-inline-start: 2px; min-height: 1.2em; line-height: 1.2; white-space: nowrap; }
   .vw-row { display: flex; gap: 5px; }
   .vw-div { width: 1px; align-self: stretch; background: var(--l1); margin: 0 3px; }
   .vw-thumb { flex: none; width: 62px; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 0; background: none; border: 0; cursor: pointer; color: var(--sc-fg-2); font: inherit; }
@@ -986,7 +1050,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .vw-ic svg { display: block; width: 100%; height: 100%; }
   .vw-ic path { fill: var(--a12); stroke: color-mix(in srgb, var(--sc-accent) 70%, var(--sc-fg-0)); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
   .vw-ic.akte { background: linear-gradient(170deg, var(--sc-bg-1), color-mix(in srgb, var(--holo-gold) 45%, var(--sc-bg-1)) 60%, color-mix(in srgb, var(--holo-gold) 70%, var(--sc-bg-1))); }
-  .vw-l { font-size: max(10px, var(--f)); text-align: center; overflow: hidden; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .vw-l { font-size: max(13px, var(--f)); text-align: center; overflow: hidden; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
   .vw-thumb:hover:not(.dis) .vw-ic { border-color: var(--l2); }
   .vw-thumb:hover:not(.dis) .vw-l { color: var(--sc-fg-0); }
   .vw-thumb.on .vw-ic { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent); }
@@ -999,7 +1063,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .vf { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
   .vf-row { display: flex; gap: 6px; flex-wrap: nowrap; justify-content: flex-start; padding-bottom: 4px; min-width: 0; }
   .vf-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 8px; border: 1px solid var(--l1); border-radius: 13px; background: none;
-  color: var(--sc-fg-2); font: inherit; font-size: max(11.5px, var(--f)); white-space: nowrap; cursor: pointer; transition: color 160ms ease, border-color 160ms ease, background 160ms ease; }
+  color: var(--sc-fg-2); font: inherit; font-size: max(13px, var(--f)); white-space: nowrap; cursor: pointer; transition: color 160ms ease, border-color 160ms ease, background 160ms ease; }
   .vf-chip .ck { width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 3px; flex: none; }
   .vf-chip.on { color: var(--sc-fg-0); border-color: var(--sc-accent); background: var(--a22); }
   .vf-chip.on .ck { background: var(--sc-accent); border-color: var(--sc-accent); box-shadow: inset 0 0 0 2px var(--sc-bg-0); }
@@ -1014,11 +1078,15 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .vd-row { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; align-items: center;
   mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); padding-inline-end: 32px; }
   .vd-chip { padding: 0 11px; scroll-snap-align: start; }
-  .vd-chip small { font-size: max(10px, var(--f)); color: var(--sc-fg-2); }
+  .vd-chip small { font-size: max(13px, var(--f)); color: var(--sc-fg-2); }
   .vd-chip .vd-scu { color: var(--sc-int-cargo); font-family: var(--font-monospace, monospace); }
-  .vd-gap { flex: none; white-space: nowrap; font-size: max(11px, var(--f)); color: var(--sc-warning); padding: 0 8px; line-height: 24px;
+  .vd-gap { flex: none; white-space: nowrap; font-size: max(13px, var(--f)); color: var(--sc-warning); padding: 0 8px; line-height: 24px;
   border: 1px dashed color-mix(in srgb, var(--sc-warning) 55%, transparent); border-radius: 13px; }
   .vd-gap:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
+  /* Every chip in reach (N6): a tall desktop wraps the chips onto a second line; a short one (1280 x 800) keeps one row, because a
+     second line takes its height from the fixed card and clipped the Standing radar (QA round 3, R1). There the fade marks the
+     overflow and the mouse wheel scrolls the row sideways (wheelSideways). */
+  @media (min-width: 641px) and (min-height: 901px) { .vd-row { flex-wrap: wrap; row-gap: 6px; overflow: visible; mask-image: none; padding-inline-end: 0; } }
   /* The fixed card's patch slot (C18): only on the Änderungen tab. */
   .patch-slot { margin-bottom: 10px; }
   .chg-sw { display: block; margin-bottom: 10px; }
@@ -1037,30 +1105,37 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .below-area[data-p="defensive"] { --p: var(--holo-p-defensive); }
   .below-area[data-p="movement"] { --p: var(--holo-p-movement); }
   .below-area[data-p="signature"] { --p: var(--holo-p-signature); border-inline-end: 1px solid var(--l1); }
-  .area-h { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; font-family: var(--d); font-weight: 400; text-transform: uppercase; font-size: max(9.5px, var(--f)); letter-spacing: 0.14em; color: var(--p, var(--sc-accent)); }
-  .area-empty { margin: 4px 0; font-size: max(11.5px, var(--f)); color: var(--sc-fg-2); }
+  .area-h { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px; font-family: var(--d); font-weight: 400; text-transform: uppercase; font-size: max(13px, var(--f)); letter-spacing: 0.14em; color: var(--p, var(--sc-accent)); }
+  .area-empty { margin: 4px 0; font-size: max(13px, var(--f)); color: var(--sc-fg-2); }
   .holo-below .holo-details { grid-column: 1 / 5; grid-row: 4; min-width: 0; }
   /* The strip ends before the launcher lane (it measures --holo-fab-clear): what stands on its columns ends there too, or the four columns drift apart. */
-  @media (min-width: 641px) { .holo-below { margin-inline-end: var(--holo-fab-clear, 0px); } }
+  @media (min-width: 641px) { .holo-below { margin-inline-end: max(var(--holo-fab-clear, 0px), var(--sc-fab-clear-inline)); } }
+  /* ...and before the "continue on the phone" button's lane in the bottom-left corner (the strip measures it; U2 round 2). */
+  @media (min-width: 641px) { .holo-below { margin-inline-start: var(--holo-fab-clear-start, 0px); } }
+  /* The views / deck bar stops before the launcher lane too (U2): the floating buttons covered its last tiles and chips. */
+  @media (min-width: 641px) { .holo-views { margin-inline-end: max(var(--holo-fab-clear, 0px), var(--sc-fab-clear-inline)); margin-inline-start: var(--holo-fab-clear-start, 0px); } }
   .holo-scope.first:is(.ph-wait, .ph-hero) .holo-below { opacity: 0; }
   .first.ph-reveal .holo-below { animation: rise 600ms var(--e-out) 440ms backwards; }
   .holo-below { transition: opacity var(--holo-t-fast) var(--e-io); }
-  .sh { display: flex; align-items: center; gap: 10px; font-size: max(9.5px, var(--f)); letter-spacing: 0.14em; color: var(--sc-accent); margin-bottom: 8px; min-height: 28px; }
+  .sh { display: flex; align-items: center; gap: 10px; font-size: max(13px, var(--f)); letter-spacing: 0.14em; color: var(--sc-accent); margin-bottom: 8px; min-height: 28px; }
   .sh .t { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
   .holo-details .sh { margin-bottom: 0; flex-wrap: wrap; }
   .details-toggle { background: none; border: 1px solid var(--l2); border-radius: 3px; color: var(--sc-fg-1); cursor: pointer; padding: 5px 12px; min-height: var(--sc-tap-min, 32px);
-  font-size: max(9.5px, var(--f)); letter-spacing: 0.14em; transition: color 160ms ease, border-color 160ms ease; }
+  font-size: max(13px, var(--f)); letter-spacing: 0.14em; transition: color 160ms ease, border-color 160ms ease; }
   .details-toggle:hover, .details-toggle[aria-expanded="true"] { color: var(--sc-accent); border-color: var(--sc-accent); }
   /* The drawer unfolds to its own height and folds back — the content below
      glides instead of jumping. Clipped only while it moves: at rest a select
      menu inside must still overflow it. Without interpolate-size support the
      height step is skipped and only the fade remains. */
-  .details-body { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; interpolate-size: allow-keywords;
+  .details-body { margin-top: 12px; display: grid; grid-template-rows: 1fr;
   animation: unfold var(--holo-t-base) var(--e-out) backwards; }
+  .details-in { min-height: 0; display: flex; flex-direction: column; gap: 12px; animation: clip-moving var(--holo-t-base) var(--e-out) backwards; }
   .fold-leave { animation: fold var(--holo-t-fast) var(--e-io) forwards; }
-  @keyframes unfold { from { height: 0; margin-top: 0; opacity: 0; overflow: clip; } to { overflow: clip; } }
-  @keyframes fold { from { overflow: clip; } to { height: 0; margin-top: 0; opacity: 0; overflow: clip; } }
-  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: max(8.5px, var(--f)); letter-spacing: 0.14em; color: var(--sc-fg-2); cursor: pointer; min-height: var(--sc-tap-min, 24px); white-space: nowrap; }
+  .fold-leave .details-in { animation: clip-moving var(--holo-t-fast) var(--e-io) forwards; }
+  @keyframes unfold { from { grid-template-rows: 0fr; opacity: 0; } }
+  @keyframes fold { to { grid-template-rows: 0fr; opacity: 0; } }
+  @keyframes clip-moving { from, to { overflow: clip; } }
+  .switch { display: inline-flex; align-items: center; gap: 8px; font-size: max(13px, var(--f)); letter-spacing: 0.14em; color: var(--sc-fg-2); cursor: pointer; min-height: var(--sc-tap-min, 24px); white-space: nowrap; }
   .switch.mobile-only { display: none; }
   .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .switch .track { width: 28px; height: 14px; border-radius: 7px; border: 1px solid var(--l2); background: var(--sc-bg-0); position: relative; transition: background 160ms ease, border-color 160ms ease; }
@@ -1080,7 +1155,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
      codex-loadout-save-bar.component.ts, :host(.draft-card) / :host(.draft-float) — stage CSS budget (B13). */
   .undo-toast { pointer-events: auto;
   display: flex; align-items: center; gap: 10px; background: var(--sc-bg-0); border: 1px solid var(--sc-accent);
-  border-radius: 4px; padding: 8px 12px; font-size: max(12px, var(--f)); color: var(--sc-fg-0); box-shadow: 0 8px 24px rgb(0 0 0 / 0.4), 0 0 0 1px var(--a10); }
+  border-radius: 4px; padding: 8px 12px; font-size: max(13px, var(--f)); color: var(--sc-fg-0); box-shadow: 0 8px 24px rgb(0 0 0 / 0.4), 0 0 0 1px var(--a10); }
   .copy-toast.failed { border-color: var(--sc-danger); }
   .toast-enter { animation: toast-in var(--holo-t-base) var(--e-out); }
   .toast-leave { animation: toast-out var(--holo-t-fast) var(--e-io) forwards; }
@@ -1136,7 +1211,16 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .vw-grp { gap: 0; }
   .vw, .vf-row { scroll-snap-type: x proximity; }
   .vw-thumb, .vf-chip { scroll-snap-align: start; }
-  .vf-row { mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%); padding-inline: 6px 18px; }
+  /* Rows scroll sideways with a fade at both ends; the end padding keeps the last tile/chip clear of the FAB dial (U2, T3). */
+  .vf-row { mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%); padding-inline: 6px 18px; scroll-padding-inline: 6px; }
+  .vw { padding-inline-end: 18px; mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent 100%); }
+  .ig-host { padding-inline-end: 0; }
+  /* The whole views / deck box ends before the FAB dial's lane (U2 round 2): end padding only helped after scrolling to the end, the dial still lay over the Side tile and the chips. */
+  .holo-views { margin-inline-end: var(--sc-fab-clear-inline); }
+  /* The mission pill on a phone (T2, N1): the label word gives way; the einsatz component keeps the name whole and lets the count shorten first. */
+  .holo-topbar:not(.slim) ::ng-deep sc-codex-holo-einsatz .lab { display: none; }
+  .holo-topbar:not(.slim) ::ng-deep sc-codex-holo-einsatz .einsatz { gap: 6px; padding-inline: 10px; overflow: hidden; }
+  .holo-topbar:not(.slim) ::ng-deep sc-codex-holo-einsatz .caret { flex: none; }
   .switch.mobile-only { display: inline-flex; }
   .holo-body { gap: 10px; }
   .table-head { flex-wrap: wrap; gap: 6px; padding: 0; }
@@ -1313,7 +1397,6 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly holoCohort = input<readonly RankShipInput[] | null>(null);
   /** The ship's own sheet input (hull, armour, flight, stats) the category model reads. */
   readonly kpiShip = input<KpiShipInput | null>(null);
-  protected readonly emptyShares: ReadonlyMap<string, number> = new Map();
   /** What the energy zone's what-if currently does (null = untouched). */
   protected readonly energyEdit = signal<EnergyConsequences | null>(null);
   protected readonly weaponsOff = computed(() => this.energyEdit()?.energy.sheet.weaponsCut === true);
@@ -1338,12 +1421,42 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const v = this.categoryModels().offensive.detail.weapons.reduce((s, w) => s + w.burstDps, 0);
     return v > 0 ? formatEquippedStat({ labelKey: '', value: v, format: 'perSec' }) : null;
   });
+  /** Every column's row shares by className: Offensive from its guns, the others from the per-row model. */
+  protected readonly areaShares = computed<Record<HoloCategoryId, ReadonlyMap<string, number>>>(() => {
+    const out: Record<HoloCategoryId, Map<string, number>> = {
+      offensive: new Map(this.offensiveShares()), defensive: new Map(), movement: new Map(), signature: new Map(),
+    };
+    for (const g of this.categoryModels().rowShares) {
+      for (const p of g.parts) if (p.share !== null) out[g.category].set(p.id, (out[g.category].get(p.id) ?? 0) + p.share);
+    }
+    return out;
+  });
+  /** What each column's bars refer to, in words ("211.200 Schild-HP"); several kinds in one column are joined. */
+  protected readonly areaShareOf = computed<Record<HoloCategoryId, string | null>>(() => {
+    this.deckLang(); // the sentence is built with `instant`: re-run when the language changes
+    const out: Record<HoloCategoryId, string[]> = { offensive: [], defensive: [], movement: [], signature: [] };
+    const off = this.offensiveShareOf();
+    if (off) out.offensive.push(off);
+    for (const g of this.categoryModels().rowShares) {
+      out[g.category].push(this.t.instant(`codex.holo.part.of.${g.kind}`, { n: formatEquippedStatNumber({ labelKey: '', value: g.total, format: g.kind === 'driveSpeed' ? 'kms' : 'int' }) }));
+    }
+    const text = (ids: string[]): string | null => (ids.length > 0 ? ids.join(' · ') : null);
+    return { offensive: text(out.offensive), defensive: text(out.defensive), movement: text(out.movement), signature: text(out.signature) };
+  });
   readonly recentlyViewedShips = input<readonly string[]>([]);
 
-  // ── Perspectives (reuse today's analysis panels for "Alle Werte") ──
+  // ── The four columns: current (draft) vs. factory loadout, the saved config as a tick ──
   readonly offensivePanel = input<OffensivePanel | null>(null);
   readonly defensivePanel = input<DefensivePanel | null>(null);
   readonly shipFactGroups = input<readonly ShipFactGroup[]>([]);
+  /** The same panels for the factory loadout (Werk) — the baseline of every column row. */
+  readonly factoryOffensivePanel = input<OffensivePanel | null>(null);
+  readonly factoryDefensivePanel = input<DefensivePanel | null>(null);
+  /** The factory loadout's occupants (tools, signature, cooling of Werk). */
+  readonly factoryOccupants = input<readonly SummaryOccupant[]>([]);
+  /** The saved hangar configuration's occupants and sheet; null = the ship has none on the table. */
+  readonly savedOccupants = input<readonly SummaryOccupant[] | null>(null);
+  readonly savedKpiSheet = input<KpiSheet | null>(null);
 
   // ── Patch chooser / Δ (slot: patch-delta) ──────────────────────────
   readonly channel = input('LIVE');
@@ -1640,6 +1753,18 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     }
     return chips;
   });
+
+  /** A plain mouse wheel over the one-row deck chips scrolls them sideways while they can still move; at either end the page
+   *  scrolls. A mostly vertical trackpad swipe stays the page's (deltaY must clearly dominate); line-mode wheels (Firefox) count 16px a line. */
+  wheelSideways(e: WheelEvent): void {
+    const row = e.currentTarget as HTMLElement;
+    if (e.shiftKey || e.ctrlKey || e.deltaMode === 2 || Math.abs(e.deltaY) <= 2 * Math.abs(e.deltaX) || row.scrollWidth <= row.clientWidth) return;
+    const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    const max = row.scrollWidth - row.clientWidth;
+    if ((dy < 0 && row.scrollLeft <= 0) || (dy > 0 && row.scrollLeft >= max - 1)) return;
+    e.preventDefault();
+    row.scrollLeft += dy;
+  }
 
   /** A deck filter chip; on Oben/Seite/Front or the Akte it brings Einfach back, where a deck shows. */
   pickDeckChip(c: DeckFilterChip): void {
@@ -2479,14 +2604,34 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   /** The layout component wants a mutable array type; same content. */
   readonly allSectionsMutable = computed<LayoutSection[]>(() => [...this.allSections()]);
 
-  /** The parts in four columns over the strip's four areas (concept r1 d2), each section where it counts. */
-  readonly partAreas = computed(() =>
-    PART_AREAS.map((a) => ({
-      id: a.id,
-      labelKey: `codex.holo.strip.${a.id}`,
-      sections: this.allSections().filter((s) => a.sections.includes(s.section)),
-    })),
-  );
+  /**
+   * The parts in four columns over the strip's four areas (concept r1 d2), each section where it counts.
+   * The fixed systems (`structure`) are not one airframe block any more: each part joins the column
+   * its job belongs to — thrusters and tanks under Bewegung, the fire-group controller under
+   * Offensive … (#411, `fixedSystemArea`) — as that column's last block.
+   */
+  readonly partAreas = computed(() => {
+    const all = this.allSections();
+    const fixed = new Map<Perspective, LayoutSection>();
+    for (const sec of all) {
+      if (sec.section !== 'structure') continue;
+      for (const slot of sec.slots) {
+        const area = fixedSystemArea(slot);
+        const hit = fixed.get(area);
+        if (hit) hit.slots.push(slot);
+        else fixed.set(area, { section: 'structure', slots: [slot], notes: sec.notes });
+      }
+    }
+    return PART_AREAS.map((a) => {
+      const own = all.filter((s) => a.sections.includes(s.section));
+      const rest = fixed.get(a.id);
+      return {
+        id: a.id,
+        labelKey: `codex.holo.strip.${a.id}`,
+        sections: rest ? [...own, rest] : own,
+      };
+    });
+  });
 
   /** rawPort → slot, in ports-list order — the pin numbering source. Only
    * the configurable blocks (weapons … countermeasures) pin the table; the
@@ -3030,6 +3175,257 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       };
     }),
   );
+
+  // ── The four columns (concept 2026-11-23: value list per Einsatz, bar against Werk) ──
+  /** IR / EM / cross-section / cooling of one loadout under the dock's current mode, preset and cuts. */
+  private signatureOf(occupants: readonly SummaryOccupant[] | null, live: PowerSheet | null): SignatureSide | null {
+    if (!occupants) return null;
+    const stats = this.shipStats() as Record<string, Record<string, unknown>> | null;
+    const schema = this.schemaVersion();
+    const dock = this.powerSheet();
+    const sheet = live ?? computePowerSheet({
+      occupants, shipStats: stats, schemaVersion: schema,
+      mode: dock?.mode, preset: dock?.preset, cutGroups: dock?.cutGroups,
+    });
+    const fact = (k: string): number | null => sheet.facts.find((f) => f.key === k)?.value ?? null;
+    const em = withPowerSignature({} as KpiSheet, occupants, stats, schema);
+    const { used, total } = sheet.coolant;
+    return {
+      ir: fact('ir'), emLoad: fact('em'), crossSection: fact('crossSection'), coolingLoad: sheet.coolant.percent,
+      emIdle: em.emIdle ?? null, emMax: em.emMax ?? null, emQuantum: em.emQuantum ?? null,
+      coolant: used != null && total != null ? `${formatNumber(Math.round(used))} / ${formatNumber(Math.round(total))}` : null,
+    };
+  }
+
+  private readonly signatureSides = computed(() => ({
+    current: this.signatureOf(this.occupants(), this.powerSheet()),
+    factory: this.signatureOf(this.factoryOccupants().length > 0 ? this.factoryOccupants() : null, null),
+    saved: this.signatureOf(this.savedOccupants(), null),
+  }));
+
+  /** className → the name the ports list prints (draft names included). */
+  private readonly nameByClass = computed(() => {
+    const out = new Map<string, string>();
+    for (const sec of this.allSections()) {
+      for (const slot of sec.slots) {
+        if (slot.className && slot.name) out.set(slot.className, displayItemName(slot.name));
+        for (const c of slot.children ?? []) if (c.className && c.name) out.set(c.className, displayItemName(c.name));
+      }
+    }
+    return out;
+  });
+
+  private nameOf(className: string): string {
+    return this.nameByClass().get(className) ?? humanizeClassName(className);
+  }
+
+  /** "2 × Arbor MH1" for one tool kind, read off the occupants' attach type. */
+  private toolText(occupants: readonly SummaryOccupant[], attach: string): string | null {
+    const counts = new Map<string, number>();
+    for (const o of occupants) {
+      const p = o.payload as { attachType?: string | null; className?: string | null } | null;
+      if (!p?.className || (p.attachType ?? '') !== attach) continue;
+      counts.set(p.className, (counts.get(p.className) ?? 0) + o.count);
+    }
+    if (counts.size === 0) return null;
+    return [...counts].map(([cn, n]) => `${n} × ${this.nameOf(cn)}`).join(', ');
+  }
+
+  private readonly toolClasses = computed(() => {
+    const out = new Set<string>();
+    for (const o of this.occupants()) {
+      const p = o.payload as { attachType?: string | null; className?: string | null } | null;
+      if (p?.className && TOOL_ATTACH.has(p.attachType ?? '')) out.add(p.className);
+    }
+    return out;
+  });
+
+  /** Every metric of the four columns: current, Werk and saved, resolved once. */
+  private readonly holoMetrics = computed<HoloMetric[]>(() => {
+    const saved = this.savedKpiSheet();
+    const sig = this.signatureSides();
+    const out: HoloMetric[] = this.allKpiCells().map((c) => {
+      // The cell carries current and current − Werk; Werk is what is left.
+      const factory = c.value == null ? null : c.delta ? c.value - c.delta.raw : c.value;
+      const base: HoloMetric = { id: c.key, labelKey: COLUMN_LABEL[c.key] ?? `codex.kpi.short.${c.key}`, current: c.value, factory, saved: saved?.[c.key] ?? null, gapKey: c.gapKey };
+      if (c.value == null && SIGNATURE_KEYS.has(c.key) && sig.current) {
+        const k = c.key as 'ir' | 'emLoad' | 'crossSection' | 'emIdle';
+        const cur = sig.current[k];
+        return { ...base, current: cur, factory: sig.factory?.[k] ?? cur, saved: sig.saved?.[k] ?? null, gapKey: cur == null ? c.gapKey : null };
+      }
+      return base;
+    });
+    for (const k of ['emMax', 'emQuantum'] as const) {
+      const cur = sig.current?.[k] ?? null;
+      out.push({ id: k, labelKey: `codex.kpi.short.${k}`, current: cur, factory: sig.factory?.[k] ?? cur, saved: sig.saved?.[k] ?? null, gapKey: null });
+    }
+    const cool = sig.current?.coolingLoad ?? null;
+    out.push({
+      id: 'coolingLoad', labelKey: 'codex.holo.col.metric.coolingLoad', current: cool, factory: sig.factory?.coolingLoad ?? cool,
+      saved: sig.saved?.coolingLoad ?? null, gapKey: cool == null ? 'codex.holo.col.gap.noCooling' : null,
+    });
+    const factoryOcc = this.factoryOccupants();
+    for (const [id, attach] of [['miningTool', 'WeaponMining'], ['salvageTool', 'SalvageHead']] as const) {
+      const text = this.toolText(this.occupants(), attach);
+      const factoryText = factoryOcc.length > 0 ? this.toolText(factoryOcc, attach) : text;
+      out.push({ id, labelKey: `codex.holo.col.metric.${id}`, current: null, factory: null, saved: null, text, factoryText, gapKey: null });
+    }
+    // Schema-7 tool values (weaponParams `mining.beamPower`, `salvage.maxBeamDistance`): an older
+    // extract lacks them and the row simply stays away — never a "missing" message (r3-d-luecke).
+    const savedOcc = this.savedOccupants();
+    const side = (occ: readonly SummaryOccupant[] | null, attach: string, key: string, sum: boolean): number | null =>
+      occ ? toolParam(occ, attach, key, sum) : null;
+    for (const [id, attach, key, sum] of [['beamPower', 'WeaponMining', 'mining.beamPower', true], ['salvageRange', 'SalvageHead', 'salvage.maxBeamDistance', false]] as const) {
+      const cur = side(this.occupants(), attach, key, sum);
+      out.push({ id, labelKey: `codex.holo.col.metric.${id}`, current: cur, factory: factoryOcc.length > 0 ? side(factoryOcc, attach, key, sum) : cur,
+        saved: side(savedOcc, attach, key, sum), gapKey: null });
+    }
+    // Ore rides in the hull's cargo grid (`cargoScu`); the salvage hold has its own figure (`salvageScu`).
+    const cargo = this.allKpiCells().find((c) => c.key === 'cargo')?.value ?? null;
+    out.push({ id: 'ore', labelKey: 'codex.holo.col.metric.ore', current: cargo, factory: cargo, saved: null, gapKey: null });
+    const salvageScu = toFiniteOrNull((this.detail().payload as { salvageScu?: unknown } | null)?.salvageScu);
+    out.push({ id: 'salvageScu', labelKey: 'codex.holo.col.metric.salvageScu', current: salvageScu, factory: salvageScu, saved: null, gapKey: null });
+    return out;
+  });
+
+  private fmtMetric(m: HoloMetric, v: number, unit: boolean): string {
+    if (m.id === 'coolingLoad') return unit ? `${formatNumber(Math.round(v))} %` : formatNumber(Math.round(v));
+    if (m.id === 'cargo' || m.id === 'ore' || m.id === 'salvageScu') return unit ? `${formatNumber(v)} SCU` : formatNumber(v);
+    if (m.id === 'mass') return tonnes(v, unit);
+    const format: StatFormat = METRIC_FORMAT[m.id] ?? this.allKpiCells().find((c) => c.key === m.id)?.format ?? 'dec';
+    const stat = { labelKey: m.labelKey, value: v, format };
+    return unit ? formatEquippedStat(stat) : formatEquippedStatNumber(stat);
+  }
+
+  /** A numeric detail row with its comparison against Werk. */
+  private detailRow(key: string, labelKey: string, cur: number | null, fac: number | null, lowerIsBetter: boolean, format: StatFormat): HoloColumnRow | null {
+    if (cur == null) return null;
+    const fmt = (v: number, unit: boolean) => (unit ? formatEquippedStat : formatEquippedStatNumber)({ labelKey, value: v, format });
+    const cmp = compareToWerk(cur, fac, null, lowerIsBetter);
+    return { key, labelKey, value: fmt(cur, true), cmp, deltaText: cmp?.delta != null ? (cmp.delta > 0 ? '+' : '−') + fmt(Math.abs(cmp.delta), false) : null, savedText: null };
+  }
+
+  /** "Alle Werte" beyond the KPI rows: grouped guns, missiles, shield timings, rates, cooling. */
+  private readonly holoDetail = computed(() => {
+    const off = this.offensivePanel();
+    const offF = this.factoryOffensivePanel();
+    const def = this.defensivePanel();
+    const defF = this.factoryDefensivePanel();
+    const tools = this.toolClasses();
+    const gunValue = (p: OffensivePanel | null, cn: string): number | null => {
+      const r = p?.weaponRows.find((w) => w.className === cn);
+      return r ? (r.sustainedDps ?? r.burstDps) : null;
+    };
+    const guns: HoloGun[] = [];
+    for (const sec of this.allSections()) {
+      if (sec.section !== 'weapons' && sec.section !== 'remoteTurrets' && sec.section !== 'mannedTurrets') continue;
+      for (const slot of sec.slots) {
+        // A mount (gimbal, turret) is no gun: what it carries is. A mount without a carried gun has no figure of its own.
+        const held = (slot.children ?? []).filter((c) => !!c.className && c.kind !== 'item' && !tools.has(c.className));
+        if ((slot.children ?? []).some((c) => !!c.className)) {
+          for (const c of held) {
+            for (let i = 0; i < Math.max(1, c.count); i++) {
+              guns.push({ className: c.className!, name: this.nameOf(c.className!), port: `${slot.port} · ${c.port}`, value: gunValue(off, c.className!) });
+            }
+          }
+        } else if (slot.className && slot.kind === 'weapon' && !tools.has(slot.className)) {
+          guns.push({ className: slot.className, name: this.nameOf(slot.className), port: slot.port, value: gunValue(off, slot.className) });
+        }
+      }
+    }
+    const factoryByClass = new Map<string, number>();
+    for (const w of offF?.weaponRows ?? []) {
+      const v = w.sustainedDps ?? w.burstDps;
+      if (v != null) factoryByClass.set(w.className, (factoryByClass.get(w.className) ?? 0) + v);
+    }
+    const dpsFmt = (v: number, unit: boolean) => (unit ? formatEquippedStat : formatEquippedStatNumber)({ labelKey: 'codex.kpi.sustainedDps', value: v, format: 'perSec' });
+    const gunRows: HoloColumnRow[] = groupGuns(guns).map((g) => {
+      const fac = factoryByClass.get(g.className);
+      const cmp = g.total != null && fac != null ? compareToWerk(g.total, fac, null, false) : null;
+      return {
+        key: 'gun:' + g.className,
+        labelKey: null,
+        label: `${g.count} × ${g.name}`,
+        value: g.total != null ? dpsFmt(g.total, true) : '',
+        cmp,
+        deltaText: cmp?.delta != null ? (cmp.delta > 0 ? '+' : '−') + dpsFmt(Math.abs(cmp.delta), false) : null,
+        savedText: null,
+        ports: g.count > 1 ? g.ports.map((p) => ({ label: p.port, value: p.value != null ? dpsFmt(p.value, true) : '' })) : undefined,
+      };
+    });
+    const missileRows: HoloColumnRow[] = (off?.missileRows ?? []).map((r) => ({
+      key: 'missile:' + r.className, labelKey: null, label: `${r.count} × ${this.nameOf(r.className)}`,
+      value: r.size != null ? `S${r.size}` : '—', cmp: null, deltaText: null, savedText: null,
+    }));
+    const keep = (rows: (HoloColumnRow | null)[]): HoloColumnRow[] => rows.filter((r): r is HoloColumnRow => !!r);
+    const offensive: HoloColumnGroup[] = [
+      { topic: 'weapons', rows: gunRows },
+      {
+        topic: 'missiles',
+        rows: [...missileRows, ...keep([
+          this.detailRow('salvo', 'codex.analysis.offensive.salvoDamage', off?.missileSalvoDamage ?? null, offF?.missileSalvoDamage ?? null, false, 'int'),
+          this.detailRow('lock', 'codex.analysis.offensive.lockTime', off?.missileLockTime ?? null, offF?.missileLockTime ?? null, true, 'seconds'),
+          this.detailRow('mrange', 'codex.analysis.offensive.range', off?.missileRange ?? null, offF?.missileRange ?? null, false, 'metres'),
+        ])],
+      },
+      {
+        topic: 'damage',
+        rows: keep([
+          this.detailRow('range', 'codex.analysis.offensive.effectiveRange', off?.effectiveRange ?? null, offF?.effectiveRange ?? null, false, 'metres'),
+          this.detailRow('speed', 'codex.holo.col.metric.projectileSpeed', off?.projectileSpeed ?? null, offF?.projectileSpeed ?? null, false, 'mps'),
+        ]),
+      },
+    ];
+    const defensive: HoloColumnGroup[] = [
+      {
+        topic: 'shield',
+        rows: keep([
+          this.detailRow('fullIn', 'codex.analysis.defensive.fullIn', def?.fullInSeconds ?? null, defF?.fullInSeconds ?? null, true, 'seconds'),
+          this.detailRow('regenDelay', 'codex.analysis.defensive.regenDelay', def?.regenDelay ?? null, defF?.regenDelay ?? null, true, 'seconds'),
+          this.detailRow('downedDelay', 'codex.analysis.defensive.downedDelay', def?.downedDelay ?? null, defF?.downedDelay ?? null, true, 'seconds'),
+          def && def.shieldGeneratorCount > 0
+            ? { key: 'generators', labelKey: 'codex.holo.col.metric.shieldGenerators', value: String(def.shieldGeneratorCount), cmp: null, deltaText: null, savedText: null }
+            : null,
+        ]),
+      },
+    ];
+    // Ship constants (rates, tanks, hull mass): one value — the loadout never moves them.
+    const facts = this.shipFactGroups().flatMap((g) => g.rows);
+    const pick = (keys: readonly string[]) => keys.map((k) => facts.find((r) => r.labelKey === k)).filter((r): r is NonNullable<typeof r> => !!r);
+    const factRows = (keys: readonly string[]): HoloColumnRow[] =>
+      pick(keys).filter((r) => r.value != null).map((r) => ({ key: r.labelKey, labelKey: r.labelKey, value: r.value!, cmp: null, deltaText: null, savedText: null }));
+    const factGaps = (keys: readonly string[]): HoloColumnGap[] =>
+      pick(keys).filter((r) => r.value == null && !!r.gapKey).map((r) => ({ labelKey: r.labelKey, reasonKey: r.gapKey! }));
+    const hullMass = (this.detail().payload as ShipPayload | null)?.hull?.mass ?? null;
+    const movement: HoloColumnGroup[] = [
+      { topic: 'rates', rows: factRows(RATE_FACTS) },
+      { topic: 'quantum', rows: factRows(TANK_FACTS) },
+      { topic: 'mass', rows: hullMass != null && hullMass > 0 ? [{ key: 'hullMass', labelKey: 'codex.hull.hullMass', value: tonnes(hullMass, true), cmp: null, deltaText: null, savedText: null }] : [] },
+    ];
+    const coolant = this.signatureSides().current?.coolant ?? null;
+    const signature: HoloColumnGroup[] = [
+      { topic: 'cooling', rows: coolant ? [{ key: 'coolant', labelKey: 'codex.holo.col.metric.coolant', value: coolant, cmp: null, deltaText: null, savedText: null }] : [] },
+    ];
+    return {
+      detail: { offensive, defensive, movement, signature },
+      gaps: { movement: factGaps([...RATE_FACTS, ...TANK_FACTS]) },
+    };
+  });
+
+  /** The four columns as the row renders them. */
+  readonly holoColumns = computed<HoloColumnView[]>(() => {
+    const d = this.holoDetail();
+    return buildHoloColumns({
+      mission: this.activeMissionId(),
+      metrics: this.holoMetrics(),
+      detail: d.detail,
+      detailGaps: d.gaps,
+      fmt: (m, v) => this.fmtMetric(m, v, true),
+      fmtDelta: (m, v) => this.fmtMetric(m, v, false),
+      wasText: (was) => this.t.instant('codex.holo.col.was', { was }),
+      savedText: (v) => this.t.instant('codex.holo.col.saved', { v }),
+    });
+  });
 
   // ── Change journal ───────────────────────────────────────────────
   readonly journal = computed<JournalEntry[]>(() => {

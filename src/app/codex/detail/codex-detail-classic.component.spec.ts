@@ -1,8 +1,22 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexDetailClassicComponent, type CodexClassicCtx } from './codex-detail-classic.component';
+import { CodexPortListComponent } from './codex-port-list.component';
+
+/** Stands in for the port list: the fold is the classic view's, not the list's. */
+@Component({ selector: 'sc-codex-port-list', standalone: true, template: '<div class="stub-ports"></div>' })
+class PortListStub {
+  readonly groups = input<unknown>();
+  readonly frame = input<unknown>();
+  readonly showMap = input<unknown>();
+  readonly markers = input<unknown>();
+  readonly activePorts = input<unknown>();
+  readonly locatablePorts = input<unknown>();
+  readonly expandedPort = input<unknown>();
+  readonly compat = input<unknown>();
+}
 
 /** A page stand-in with only what a weapon's Klassisch view reads; everything else is empty. */
 function weaponCtx(over: Record<string, unknown> = {}): CodexClassicCtx {
@@ -96,5 +110,66 @@ describe('CodexDetailClassicComponent (frozen Klassisch, non-ship)', () => {
   it('shows no Holotisch pieces: no item stage, no tabs', () => {
     const el = mount(weaponCtx());
     expect(el.querySelector('sc-codex-item-stage, sc-codex-detail-shell, .dt-tabs')).toBeNull();
+  });
+});
+
+describe('CodexDetailClassicComponent (frozen Klassisch, ship hardpoints fold)', () => {
+  const shipCtx = (): CodexClassicCtx => weaponCtx({
+    detail: () => ({ kind: 'ship', classNameSlug: 'aegs_idris_m', ports: [{}, {}, {}] }),
+    kind: () => 'ship',
+    hardpointGroups: () => [{ key: 'weapons', ports: [] }],
+    hardpointFrame: () => null,
+    hardpointMarkers: () => [],
+    activePorts: () => [],
+    locatablePorts: () => [],
+    expandedPort: () => null,
+    compatByPort: () => new Map(),
+    togglePort: () => undefined,
+    setActivePorts: () => undefined,
+  });
+  let fixture: ComponentFixture<CodexDetailClassicComponent>;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      imports: [CodexDetailClassicComponent],
+      providers: [provideRouter([]), provideTranslateService()],
+    });
+    TestBed.overrideComponent(CodexDetailClassicComponent, {
+      remove: { imports: [CodexPortListComponent] },
+      add: { imports: [PortListStub] },
+    });
+    // The override recompiles a component with @defer blocks: their
+    // dependencies resolve asynchronously, so createComponent must wait.
+    await TestBed.compileComponents();
+    fixture = TestBed.createComponent(CodexDetailClassicComponent);
+    fixture.componentRef.setInput('ctx', shipCtx());
+    fixture.detectChanges();
+  });
+
+  const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
+  const tog = (): HTMLButtonElement => el().querySelector('section.block > h2 > button.fold-tog') as HTMLButtonElement;
+
+  it('starts open: the heading is a real button that controls the port list', () => {
+    expect(tog()).toBeTruthy();
+    expect(tog().getAttribute('aria-expanded')).toBe('true');
+    const body = el().querySelector('#' + tog().getAttribute('aria-controls')) as HTMLElement;
+    expect(body).toBeTruthy();
+    expect(body.hidden).toBe(false);
+    expect(body.querySelector('sc-codex-port-list')).toBeTruthy();
+  });
+
+  it('folds the whole card on click and keeps the count and hint visible', () => {
+    tog().click();
+    fixture.detectChanges();
+    expect(tog().getAttribute('aria-expanded')).toBe('false');
+    expect(el().querySelector('sc-codex-port-list')).toBeNull();
+    expect((el().querySelector('#' + tog().getAttribute('aria-controls')) as HTMLElement).hidden).toBe(true);
+    expect(tog().querySelector('.ct')?.textContent?.trim()).toBe('3');
+    expect(el().querySelector('section.block > p.hint')).toBeTruthy();
+
+    tog().click();
+    fixture.detectChanges();
+    expect(tog().getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('sc-codex-port-list')).toBeTruthy();
   });
 });

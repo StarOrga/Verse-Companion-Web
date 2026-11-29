@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -71,6 +72,7 @@ describe('AdminComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AdminComponent],
       providers: [
+        provideRouter([]),
         fake.provider,
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: ScConfirmService, useValue: { confirm } },
@@ -95,6 +97,11 @@ describe('AdminComponent', () => {
     Array.from(el(f).querySelectorAll('tbody tr')).find((tr) => tr.textContent!.includes(email)) as HTMLElement;
   const button = (scope: Element, key: string) =>
     Array.from(scope.querySelectorAll('button')).find((b) => b.textContent!.trim() === key) as HTMLButtonElement;
+  /** Drives a row-menu entry the way a pick in the kebab menu does. */
+  const act = (f: ComponentFixture<AdminComponent>, email: string, id: string) =>
+    f.componentInstance.onRowMenu(f.componentInstance.users().find((u) => u.email === email)!, id);
+  const menuItem = (f: ComponentFixture<AdminComponent>, email: string, id: string) =>
+    f.componentInstance.rowMenuItems(f.componentInstance.users().find((u) => u.email === email)!).find((i) => i.id === id)!;
   const called = (target: string) => calls.filter((c) => c.target === target);
 
   beforeEach(() => {
@@ -102,6 +109,17 @@ describe('AdminComponent', () => {
   });
 
   afterEach(() => TestBed.resetTestingModule());
+
+  describe('page header', () => {
+    it('opens with the admin page header: hub crumb, hub group eyebrow, the only <h1> (#422)', async () => {
+      const f = await mount();
+      const crumb = el(f).querySelector<HTMLAnchorElement>('sc-page-header nav a')!;
+      expect(crumb.getAttribute('href')).toBe('/admin/hub');
+      expect(crumb.textContent!.trim()).toBe('adminHub.title');
+      expect(el(f).querySelector('sc-page-header .eyebrow')!.textContent!.trim()).toBe('adminHub.groups.people');
+      expect(Array.from(el(f).querySelectorAll('h1')).map((h) => h.textContent!.trim())).toEqual(['admin.title']);
+    });
+  });
 
   describe('empty lists', () => {
     it('loads all four feeds on init and shows the empty states', async () => {
@@ -116,14 +134,46 @@ describe('AdminComponent', () => {
     });
   });
 
+  describe('sortable headers', () => {
+    it('are real buttons inside the th, with aria-sort on the th', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin')];
+      const f = await mount();
+      const ths = Array.from(el(f).querySelectorAll<HTMLElement>('thead th.sortable'));
+      expect(ths.length).toBe(6);
+      for (const th of ths) {
+        const btn = th.querySelector('button.th-sort');
+        expect(btn).toBeTruthy();
+        expect(th.hasAttribute('aria-sort')).toBe(true);
+        expect(btn!.hasAttribute('aria-sort')).toBe(false);
+        expect(th.hasAttribute('tabindex')).toBe(false);
+      }
+      // "Since" is the default sort (newest first).
+      expect(ths[4].getAttribute('aria-sort')).toBe('descending');
+      expect(ths[0].getAttribute('aria-sort')).toBe('none');
+    });
+
+    it('a click on the button re-sorts and flips aria-sort', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin')];
+      const f = await mount();
+      const ths = () => Array.from(el(f).querySelectorAll<HTMLElement>('thead th.sortable'));
+      ths()[0].querySelector<HTMLButtonElement>('button.th-sort')!.click();
+      await settle(f);
+      expect(ths()[0].getAttribute('aria-sort')).toBe('ascending');
+      expect(ths()[4].getAttribute('aria-sort')).toBe('none');
+      ths()[0].querySelector<HTMLButtonElement>('button.th-sort')!.click();
+      await settle(f);
+      expect(ths()[0].getAttribute('aria-sort')).toBe('descending');
+    });
+  });
+
   describe('role lock matrix', () => {
     it('locks demoting and deleting the last admin, with the last-admin tip', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       const mine = row(f, 'me@example.com');
-      expect(button(mine, 'admin.actions.demoteViewer').disabled).toBe(true);
-      expect(button(mine, 'admin.actions.promoteCollab').disabled).toBe(true);
-      expect(button(mine, 'admin.actions.leaveSelf').disabled).toBe(true);
+      expect(menuItem(f, 'me@example.com', 'role:viewer').disabled).toBe(true);
+      expect(menuItem(f, 'me@example.com', 'role:collaborator').disabled).toBe(true);
+      expect(menuItem(f, 'me@example.com', 'delete').disabled).toBe(true);
 
       const admin = f.componentInstance;
       const me = admin.users().find((u) => u.id === ME)!;
@@ -137,17 +187,19 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       const other = row(f, 'viewer@example.com');
-      expect(button(other, 'admin.actions.promoteAdmin').disabled).toBe(false);
+      // The next step stays on the row, the rest sits in the menu.
       expect(button(other, 'admin.actions.promoteCollab').disabled).toBe(false);
-      expect(button(other, 'admin.actions.delete').disabled).toBe(false);
+      expect(button(other, 'admin.actions.promoteAdmin')).toBeUndefined();
+      expect(menuItem(f, 'viewer@example.com', 'role:admin').disabled).toBeFalsy();
+      expect(menuItem(f, 'viewer@example.com', 'delete').disabled).toBeFalsy();
     });
 
     it('unlocks the demotion once a second admin exists', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
       const f = await mount();
       const mine = row(f, 'me@example.com');
-      expect(button(mine, 'admin.actions.demoteViewer').disabled).toBe(false);
-      expect(button(mine, 'admin.actions.leaveSelf').disabled).toBe(false);
+      expect(menuItem(f, 'me@example.com', 'role:viewer').disabled).toBeFalsy();
+      expect(menuItem(f, 'me@example.com', 'delete').disabled).toBeFalsy();
       expect(mine.textContent).not.toContain('admin.lastAdmin');
     });
 
@@ -158,8 +210,9 @@ describe('AdminComponent', () => {
       ];
       const f = await mount();
       const founder = row(f, 'founder@example.com');
-      expect(button(founder, 'admin.actions.demoteViewer').disabled).toBe(true);
-      expect(button(founder, 'admin.actions.delete').disabled).toBe(true);
+      expect(founder).toBeTruthy();
+      expect(menuItem(f, 'founder@example.com', 'role:viewer').disabled).toBe(true);
+      expect(menuItem(f, 'founder@example.com', 'delete').disabled).toBe(true);
       const u = f.componentInstance.users().find((x) => x.id === 'u2')!;
       expect(f.componentInstance.roleLockReason(u, 'viewer')).toBe('admin.protectedTip');
       expect(f.componentInstance.deleteLockReason(u)).toBe('admin.protectedTip');
@@ -179,10 +232,31 @@ describe('AdminComponent', () => {
       expect(called('list_users_for_admin').length).toBe(2);
     });
 
+    it('asks first and does not write when the role confirm is declined', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
+      const f = await mount();
+      confirm.mockResolvedValue(false);
+      button(row(f, 'viewer@example.com'), 'admin.actions.promoteCollab').click();
+      await settle(f);
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(
+        expect.objectContaining({ messageKey: 'admin.role.confirm', params: expect.objectContaining({ email: 'viewer@example.com' }) }),
+      );
+      expect(called('set_user_role').length).toBe(0);
+    });
+
+    it('flashes the result after a confirmed role change', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
+      const f = await mount();
+      button(row(f, 'viewer@example.com'), 'admin.actions.promoteCollab').click();
+      await settle(f);
+      expect(el(f).querySelector('.invite-msg.success')?.textContent).toContain('admin.role.done');
+    });
+
     it('refreshes the own role after changing it', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
       const f = await mount();
-      button(row(f, 'me@example.com'), 'admin.actions.demoteViewer').click();
+      act(f, 'me@example.com', 'role:viewer');
       await settle(f);
       expect(called('set_user_role')[0].args).toEqual({ target_id: ME, new_role: 'viewer' });
       expect(refreshRole).toHaveBeenCalledTimes(1);
@@ -192,7 +266,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       world.override['set_user_role'] = () => ({ error: { message: 'protected_admin: founder' } });
-      button(row(f, 'viewer@example.com'), 'admin.actions.promoteAdmin').click();
+      act(f, 'viewer@example.com', 'role:admin');
       await settle(f);
       expect(el(f).querySelector('.err')?.textContent).toContain('admin.delete.err.protected_admin');
       expect(called('list_users_for_admin').length).toBe(1);
@@ -205,7 +279,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       confirm.mockResolvedValue(false);
-      button(row(f, 'viewer@example.com'), 'admin.actions.delete').click();
+      act(f, 'viewer@example.com', 'delete');
       await settle(f);
       expect(confirm).toHaveBeenCalledTimes(1);
       expect(called('delete-user').length).toBe(0);
@@ -214,7 +288,7 @@ describe('AdminComponent', () => {
     it('deletes another user with the confirm params and reloads the list', async () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
-      button(row(f, 'viewer@example.com'), 'admin.actions.delete').click();
+      act(f, 'viewer@example.com', 'delete');
       await settle(f);
       expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(
         expect.objectContaining({
@@ -232,7 +306,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
       const f = await mount();
       world.override['delete-user'] = () => ({ data: { ok: true, deletedSelf: true } });
-      button(row(f, 'me@example.com'), 'admin.actions.leaveSelf').click();
+      act(f, 'me@example.com', 'delete');
       await settle(f);
       expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(
         expect.objectContaining({ messageKey: 'admin.delete.confirmSelf', confirmKey: 'admin.actions.leaveSelf' }),
@@ -245,7 +319,7 @@ describe('AdminComponent', () => {
       world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'viewer@example.com', 'viewer')];
       const f = await mount();
       world.override['delete-user'] = () => ({ data: { error: 'user_not_found' } });
-      button(row(f, 'viewer@example.com'), 'admin.actions.delete').click();
+      act(f, 'viewer@example.com', 'delete');
       await settle(f);
       expect(el(f).querySelector('.err')?.textContent).toContain('admin.delete.err.user_not_found');
       expect(signOut).not.toHaveBeenCalled();
@@ -283,6 +357,26 @@ describe('AdminComponent', () => {
       ...extra,
     });
     const requestRow = (f: ComponentFixture<AdminComponent>) => el(f).querySelector('.req') as HTMLElement;
+
+    it('collapses to one idle row when there are no open requests', async () => {
+      world.requests = [];
+      const f = await mount();
+      const card = el(f).querySelector('.access-card') as HTMLElement;
+      expect(card.classList).toContain('is-idle');
+      expect(card.querySelector('.access-none')?.textContent?.trim()).toBe('admin.requests.empty');
+      // The + (and share) actions stay; the long how-to paragraph and the empty block are gone.
+      expect(card.querySelector('.invite-toggle')).toBeTruthy();
+      expect(card.querySelector('.hint')).toBeNull();
+      expect(card.querySelector('.empty')).toBeNull();
+    });
+
+    it('keeps the full card while a request is open', async () => {
+      world.requests = [request()];
+      const f = await mount();
+      const card = el(f).querySelector('.access-card') as HTMLElement;
+      expect(card.classList).not.toContain('is-idle');
+      expect(card.querySelector('.access-none')).toBeNull();
+    });
 
     it('lists the pending request', async () => {
       world.requests = [request()];
@@ -388,6 +482,134 @@ describe('AdminComponent', () => {
       await settle(f);
       expect(called('remove_allowed_email')[0].args).toEqual({ target_email: 'invited@example.com' });
       expect(called('list_allowed_emails').length).toBe(2);
+    });
+  });
+  describe('copyShareLink', () => {
+    const stubClipboard = (writeText: () => Promise<void>) =>
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    afterEach(() => {
+      vi.useRealTimers();
+      // The stub is an own property shadowing Navigator.prototype.clipboard; drop it so later specs see the real one.
+      delete (navigator as { clipboard?: unknown }).clipboard;
+    });
+
+    it('confirms, then clears the message after 3 s', async () => {
+      stubClipboard(() => Promise.resolve());
+      const f = await mount();
+      vi.useFakeTimers();
+      await f.componentInstance.copyShareLink();
+      expect(f.componentInstance.shareMsg()?.kind).toBe('success');
+      vi.advanceTimersByTime(3000);
+      expect(f.componentInstance.shareMsg()).toBeNull();
+    });
+
+    it('arms no timer when the page was destroyed while the clipboard was pending', async () => {
+      let release!: () => void;
+      stubClipboard(() => new Promise<void>((res) => (release = res)));
+      const f = await mount();
+      vi.useFakeTimers();
+      const pending = f.componentInstance.copyShareLink();
+      f.destroy();
+      release();
+      await pending;
+      expect(vi.getTimerCount()).toBe(0);
+      expect(f.componentInstance.shareMsg()).toBeNull();
+    });
+  });
+
+  describe('people helpers', () => {
+    const pick = (f: ComponentFixture<AdminComponent>, email: string) => f.componentInstance.users().find((u) => u.email === email)!;
+
+    it('nextRole steps viewer to collaborator to admin and stops at admin', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'v@example.com', 'viewer'), user('u3', 'c@example.com', 'collaborator')];
+      const f = await mount();
+      expect(f.componentInstance.nextRole(pick(f, 'v@example.com'))).toBe('collaborator');
+      expect(f.componentInstance.nextRole(pick(f, 'c@example.com'))).toBe('admin');
+      expect(f.componentInstance.nextRole(pick(f, 'me@example.com'))).toBeNull();
+    });
+
+    it('isUserSuspended is true only for a confirmed suspension', async () => {
+      world.users = [
+        user(ME, 'me@example.com', 'admin'),
+        user('u2', 'on@example.com', 'viewer', { suspended: true }),
+        user('u3', 'off@example.com', 'viewer', { suspended: false }),
+      ];
+      const f = await mount();
+      expect(f.componentInstance.isUserSuspended(pick(f, 'on@example.com'))).toBe(true);
+      expect(f.componentInstance.isUserSuspended(pick(f, 'off@example.com'))).toBe(false);
+      expect(f.componentInstance.isUserSuspended(pick(f, 'me@example.com'))).toBe(false);
+    });
+
+    it('toggleSort flips the direction on the same key and resets it on a new one', async () => {
+      const f = await mount();
+      const c = f.componentInstance;
+      expect(c.ariaSort('joined')).toBe('descending');
+      c.toggleSort('joined');
+      expect(c.ariaSort('joined')).toBe('ascending');
+      c.toggleSort('email');
+      expect(c.ariaSort('email')).toBe('ascending');
+      expect(c.ariaSort('joined')).toBe('none');
+      c.toggleSort('lastSeen');
+      expect(c.ariaSort('lastSeen')).toBe('descending');
+    });
+
+    it('roleLocked is false for a free change and true for the last admin', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'v@example.com', 'viewer')];
+      const f = await mount();
+      expect(f.componentInstance.roleLocked(pick(f, 'v@example.com'), 'collaborator')).toBe(false);
+      expect(f.componentInstance.roleLocked(pick(f, 'me@example.com'), 'viewer')).toBe(true);
+      expect(f.componentInstance.roleLocked(pick(f, 'me@example.com'), 'admin')).toBe(false);
+    });
+
+    it('changeRole on yourself asks with the danger tone and the self message', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'second@example.com', 'admin')];
+      const f = await mount();
+      await f.componentInstance.changeRole(pick(f, 'me@example.com'), 'collaborator');
+      expect(vi.mocked(confirm).mock.lastCall![0]).toEqual(expect.objectContaining({ messageKey: 'admin.role.confirmSelf', tone: 'danger' }));
+      expect(called('set_user_role').length).toBe(1);
+    });
+
+    it('changeRole neither asks nor writes for a locked change', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin')];
+      const f = await mount();
+      await f.componentInstance.changeRole(pick(f, 'me@example.com'), 'viewer');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(called('set_user_role').length).toBe(0);
+    });
+
+    it('changeRole does nothing while another action is busy', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'v@example.com', 'viewer')];
+      const f = await mount();
+      f.componentInstance.busy.set(true);
+      await f.componentInstance.changeRole(pick(f, 'v@example.com'), 'collaborator');
+      expect(confirm).not.toHaveBeenCalled();
+      expect(called('set_user_role').length).toBe(0);
+    });
+
+    it('approveAccount invites as viewer without a mail, then reloads', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'new@example.com', 'viewer', { is_approved: false })];
+      world.override['invite-user'] = () => ({ data: { status: 'approved_existing' } });
+      const f = await mount();
+      await f.componentInstance.approveAccount(pick(f, 'new@example.com'));
+      expect(called('invite-user')[0].args).toEqual({ body: { email: 'new@example.com', role: 'viewer', sendInvite: false } });
+      expect(called('list_users_for_admin').length).toBe(2);
+      expect(f.componentInstance.busy()).toBe(false);
+    });
+
+    it('approveAccount does nothing when the confirm is declined', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'new@example.com', 'viewer', { is_approved: false })];
+      const f = await mount();
+      confirm.mockResolvedValue(false);
+      await f.componentInstance.approveAccount(pick(f, 'new@example.com'));
+      expect(called('invite-user').length).toBe(0);
+    });
+
+    it('approveAccount keeps the list and frees the button when the invite is not approved_existing', async () => {
+      world.users = [user(ME, 'me@example.com', 'admin'), user('u2', 'new@example.com', 'viewer', { is_approved: false })];
+      const f = await mount();
+      await f.componentInstance.approveAccount(pick(f, 'new@example.com'));
+      expect(called('list_users_for_admin').length).toBe(1);
+      expect(f.componentInstance.busy()).toBe(false);
     });
   });
 });

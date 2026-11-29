@@ -5,7 +5,7 @@ import { logWarn } from './log';
 export type { BetaArea } from './analytics.service';
 
 /** Every β switch, in menu order: the top-level nav items, then the app-wide `shell`. */
-export const BETA_AREAS: readonly BetaArea[] = ['verse', 'codex', 'shell'];
+export const BETA_AREAS: readonly BetaArea[] = ['verse', 'codex', 'shell', 'feedback'];
 
 /** The β switches that belong to a nav item (and so to a URL prefix); `shell` is app-wide. */
 const NAV_BETA_AREAS: readonly BetaArea[] = ['verse', 'codex'];
@@ -14,9 +14,10 @@ const NAV_BETA_AREAS: readonly BetaArea[] = ['verse', 'codex'];
  * State without an explicit choice or flag. Verse's new view is still opt-in;
  * the Codex/HQ split was live for everyone before it got its switch, so it
  * stays on until the reader turns it off. `shell` (header/footer/page-type
- * redesign, layout contract) is opt-in and app-wide.
+ * redesign, layout contract) is opt-in and app-wide. `feedback` ("Feedback am Ort": the pin dock instead of the FAB panel) is opt-in, per person,
+ * and only ever offered to staff (the panels show it to admins and collaborators).
  */
-const BETA_DEFAULTS: Readonly<Record<BetaArea, boolean>> = { verse: false, codex: true, shell: false };
+const BETA_DEFAULTS: Readonly<Record<BetaArea, boolean>> = { verse: false, codex: true, shell: false, feedback: false };
 
 /** localStorage key of the per-nav-item β opt-ins. */
 export const BETA_STORAGE_KEY = 'sc.beta';

@@ -1922,7 +1922,6 @@
       "linkCopied": "Bağlantı kopyalandı",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analiz",
-      "columnFixed": "Gövde ve sabit sistemler",
       "draftLabel": "Taslak",
       "draftChanged": "{{n}} slot değişti",
       "draftChangedPlural": "{{n}} slot değişti",
@@ -2428,10 +2427,6 @@
       "shieldsNote": "Bu bloktaki her yuva, fabrikadan boş gelenler dahil değiştirilebilir bir kalkan jeneratörüdür. Kalkan kontrol modülü sabit sistemlerin yanında durur: kendi başına bir kalkan değildir ve oyunda değiştirilemez.",
       "countermeasuresNote": "Fırlatıcılar oyunda değiştirilemez, bu yüzden bu blok yalnızca bilgi içindir. Yemler (decoy) ısı güdümlü füzeleri saptırır, parazit (noise/chaff) radar güdümlü olanları kör eder. Kaç tanesine ihtiyacın olduğunu fırlatıcının bilgi sayfasında (ⓘ) görürsün: atım başına imzayı geminin kendi imzasıyla karşılaştırır.",
       "infoLabel": "Bu blok hakkında",
-      "splitRows": "Tek tek",
-      "groupRows": "Grupla",
-      "splitRowsHint": "Her hardpoint'i ayrı satırda listele, böylece tek tek değiştirebilirsin",
-      "groupRowsHint": "Aynı hardpoint'leri tek satırda birleştir",
       "unfold": "Göster",
       "foldAway": "Gizle"
     },
@@ -2449,7 +2444,6 @@
         "passive": "Pasif · şebekede değil",
         "pool": "Havuz"
       },
-      "shieldNote": "{{count}} adedin hepsi kalkan jeneratörüdür ve her biri ayrı değiştirilebilir — aynı olanlar burada üst üste gösterilir, „Tek tek“ yuva yuva listeler.",
       "shieldPassiveNote": "Pasif olan güç harcamaz ve yine de havuza tam sayılır — ama aktif olanlara bağlıdır: onlar devre dışı kalırsa yedek de gider.",
       "peek": {
         "sustainedDpsTotal": "Toplam sürekli DPS",
@@ -4185,7 +4179,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Kullanıcı yönetimi",
+    "title": "Kullanıcı yönetimi",
     "subtitle": "Rolleri yalnızca adminler değiştirebilir. Son admin'in yetkisi düşürülemez — önce başka bir admin ata.",
     "lastAdmin": "Son admin",
     "lastAdminTip": "Bu rolü değiştirmeden önce başka bir admin ata — aksi halde sistemde hiç admin kalmaz.",
@@ -5013,8 +5007,6 @@
     },
     "steps": {
       "title": "Kurulum",
-      "done": "Kurulum tamam — daha önce yükleme yaptın.",
-      "doneSr": "tamam",
       "s1": "Uploader'ı indir ve başlat",
       "s2": "Verse Companion hesabınla giriş yap",
       "s3": "Star Citizen klasörünü seç — uploader Data.p4k dosyasını okur ve bundle'ları yükler"
@@ -9637,7 +9629,8 @@
       "install": "Yükle",
       "later": "Sonra"
     },
-    "menu": "Uygulamayı yükle",
+    "menu": "Verse Companion'ı web uygulaması olarak yükle",
+    "menuDesc": "Bu web sitesini tarayıcın üzerinden uygulama olarak yükler: kendi penceresi, daha hızlı başlangıç.",
     "ios": {
       "title": "Ana Ekrana Ekle",
       "step1Iphone": "Safari'nin altındaki Paylaş'a dokun.",

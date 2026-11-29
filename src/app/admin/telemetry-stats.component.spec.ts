@@ -7,7 +7,7 @@ import { FeedbackComposerSeedService } from '../feedback/feedback-composer-seed.
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { FakeCall, FakeResult, fakeSupabase } from '../testing/fake-supabase';
 import { TelemetryStatsComponent } from './telemetry-stats.component';
-import { mergeRefresh, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
+import { CLAUDE_BILLING_URL, mergeRefresh, seenAge, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
 
 const P = 'https://eu.posthog.com/project/7';
 const FB = (title: string) => ({ title, body: `${title}\n\nProblem\n\nPostHog: ${P}/x` });
@@ -116,6 +116,33 @@ describe('TelemetryStatsComponent', () => {
     expect(el.querySelector('[data-card="usage"] .delta')!.textContent).toBe('+12 %');
   });
 
+  it('renders the AI card without a budget line when the server sent none (#421)', async () => {
+    const { el } = await mount(answerWith(ATTENTION));
+    expect(el.querySelector('[data-card="ai"] [data-budget]')).toBeNull();
+    expect(el.querySelector('[data-card="ai"] .bar')).toBeNull();
+  });
+
+  it('links the Claude billing page on the AI card only, as a new-tab anchor (#421)', async () => {
+    const { el } = await mount(answerWith(ATTENTION));
+    const a = el.querySelector(`[data-card="ai"] .cta a[href="${CLAUDE_BILLING_URL}"]`) as HTMLAnchorElement;
+    expect(a).not.toBeNull();
+    expect(a.textContent).toContain('telemetry.link.claudeBilling');
+    expect(a.target).toBe('_blank');
+    expect(a.rel).toBe('noopener noreferrer');
+    expect(el.querySelectorAll(`a[href="${CLAUDE_BILLING_URL}"]`).length).toBe(1);
+    expect(el.querySelector('[data-card="ai"] .cta a[href$="/llm-observability"]')).not.toBeNull();
+  });
+
+  it('shows what is left of the AI budget, the forecast warning and the used bar (#421)', async () => {
+    const withBudget: Overview = { ...ATTENTION, cards: ATTENTION.cards.map((c) => (c.id === 'ai' ? { ...c, level: 'warn', forecast: { display: '$11.20', pct: 112 }, bar: { pct: 64, monthPct: 50 }, budget: { limitUsd: 10, remainingUsd: 3.6, limit: '$10.00', remaining: '$3.60', over: false, forecastOver: true } } : c)) };
+    const { el } = await mount(answerWith(withBudget));
+    const line = el.querySelector('[data-card="ai"] [data-budget]')!;
+    expect(line.textContent).toContain('telemetry.budget.left');
+    expect(line.textContent).toContain('telemetry.budget.forecastOver');
+    expect(line.classList).toContain('worse');
+    expect((el.querySelector('[data-card="ai"] .bar span') as HTMLElement).style.width).toBe('64%');
+  });
+
   it('lists the top three with badges and PostHog links as new-tab anchors', async () => {
     const { el } = await mount(answerWith(ATTENTION));
     const rows = el.querySelectorAll('[data-card="errors"] .list li');
@@ -128,6 +155,23 @@ describe('TelemetryStatsComponent', () => {
     expect(el.querySelector('[data-card="errors"] .badge.board')!.textContent).toContain('telemetry.boardWaitingOne');
   });
 
+  it('shows when a finding first appeared next to its count, the exact times in a tooltip (#420)', async () => {
+    const withSeen: Overview = {
+      ...ATTENTION,
+      cards: ATTENTION.cards.map((c) => c.id !== 'errors' ? c : {
+        ...c, top: c.top.map((it, i) => (i === 0 ? { ...it, firstSeen: '2026-11-13T01:00:00.000Z', lastSeen: '2026-11-15T01:00:00.000Z' } : it)),
+      }),
+    };
+    const { el } = await mount(answerWith(withSeen));
+    const rows = el.querySelectorAll('[data-card="errors"] .list li');
+    const seen = rows[0].querySelector('[data-seen]') as HTMLElement;
+    expect(rows[0].querySelector('.val')!.textContent!.trim()).toBe('9×');
+    expect(seen.textContent).toContain('telemetry.seen.d');
+    expect(seen.tabIndex).toBe(0);
+    // An older answer without the times keeps the plain count.
+    expect(rows[1].querySelector('[data-seen]')).toBeNull();
+  });
+
   it('seeds the admin composer with the finding text when a top item becomes feedback', async () => {
     const { el, harness } = await mount(answerWith(ATTENTION));
     const seeds = TestBed.inject(FeedbackComposerSeedService);
@@ -137,6 +181,26 @@ describe('TelemetryStatsComponent', () => {
     expect(seed.body).toBe(FB('Fehler: zstd').body);
     expect(seed.body).toContain(`PostHog: ${P}`);
     expect(seed.area).toBe('desktop');
+  });
+
+  it('lists every external service with its state and counts the healthy ones (#419)', async () => {
+    const services: OverviewCard = {
+      ...ATTENTION.cards[2],
+      kpi: { value: 2, display: '2/3', unitKey: 'servicesOk' },
+      services: [{ service: 'uex', level: 'warn', note: '25 % Fehler' }, { service: 'rsi', level: 'unknown', note: 'nicht konfiguriert' }, { service: 'claude', level: 'ok' }],
+    };
+    const { el } = await mount(answerWith({ ...ATTENTION, cards: ATTENTION.cards.map((c) => (c.id === 'services' ? services : c)) }));
+    const card = el.querySelector('[data-card="services"]')!;
+    expect(card.querySelector('.kpi-val')!.textContent!.trim()).toBe('2/3');
+    expect(card.querySelector('.kpi small')!.textContent).toContain('telemetry.unit.servicesOk');
+    const rows = Array.from(card.querySelectorAll('.list li'));
+    expect(rows.map((r) => r.getAttribute('data-level'))).toEqual(['warn', 'unknown', 'ok']);
+    expect(rows.map((r) => r.querySelector('.tick')!.textContent!.trim())).toEqual(['!', '?', '✓']);
+    expect(rows[0].querySelector('.to-fb')).toBeTruthy();
+    expect(rows[0].querySelector('.val')!.textContent).toContain('25 % Fehler');
+    expect(rows[2].querySelector('.to-fb')).toBeNull();
+    expect(rows[2].querySelector('.val')!.textContent).toContain('telemetry.level.ok');
+    expect(card.querySelector('.badge')).toBeNull();
   });
 
   it('shows a checked speech bubble linking the topic a finding already became, and opens it in the panel', async () => {
@@ -255,6 +319,17 @@ describe('telemetry overview helpers', () => {
     );
     expect(map.get('Fehler: A')).toEqual({ id: 'new', seq: 9 });
     expect(map.has('Fehler: B')).toBe(false);
+  });
+
+  it('measures the age of a finding against the answer time in the largest whole unit', () => {
+    const now = '2026-11-29T12:00:00.000Z';
+    expect(seenAge(undefined, now)).toBeNull();
+    expect(seenAge('junk', now)).toBeNull();
+    expect(seenAge('2026-11-29T13:00:00.000Z', now)).toBeNull();
+    expect(seenAge('2026-11-29T11:59:50.000Z', now)).toEqual({ unit: 'm', n: 1 });
+    expect(seenAge('2026-11-29T11:15:00.000Z', now)).toEqual({ unit: 'm', n: 45 });
+    expect(seenAge('2026-11-29T07:00:00.000Z', now)).toEqual({ unit: 'h', n: 5 });
+    expect(seenAge('2026-11-27T09:00:00.000Z', now)).toEqual({ unit: 'd', n: 2 });
   });
 
   it('draws a flat series as a centred line', () => {

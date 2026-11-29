@@ -214,7 +214,7 @@ function setup(
       { provide: SharedLoadoutAdopter, useValue: { adoptAndOpen } },
       { provide: AuthService, useValue: { user: signal(null), whenReady: async () => undefined } as unknown as Partial<AuthService> },
       { provide: HqOwnershipService, useValue: fakeOwnership() },
-      { provide: RoleService, useValue: {} as Partial<RoleService> },
+      { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
         useValue: { listSkins: async () => ({ skins: [], error: false }), assetUrl: (p: string | null) => p } as Partial<ShipSkinsService>,

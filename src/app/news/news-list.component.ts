@@ -344,7 +344,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
     <!-- Enlarged in-app detail (CDK overlay, portaled to <body>). -->
     <ng-template #detailTpl>
       @if (selected(); as item) {
-        <sc-popup kind="large" [eyebrow]="'news.detail.eyebrow' | translate" [title]="item.title" (closed)="closeDetail()">
+        <sc-popup [closeBeside]="true" kind="large" [eyebrow]="'news.detail.eyebrow' | translate" [title]="item.title" (closed)="closeDetail()">
           <div class="thumb-wrap nd-media">
             <sc-news-thumb
               [images]="imagesOf(item)"
@@ -412,7 +412,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
        the frame, and the picture fills it whatever its own ratio is. */
     .stage {
       position: relative; overflow: hidden;
-      border: 1px solid var(--sc-border); border-radius: 12px;
+      border: 1px solid var(--sc-border); border-radius: 8px;
       background: color-mix(in srgb, var(--sc-bg-1) 40%, transparent);
       display: flex; align-items: flex-end;
       /* ~1/3 of the viewport; the headline always fits. */
@@ -464,7 +464,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
     .stage-actions > * { pointer-events: auto; }
     .cta {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 9px 18px; border-radius: 6px; min-height: var(--sc-tap-min);
+      padding: 9px 18px; border-radius: 8px; min-height: var(--sc-tap-min);
       background: var(--sc-accent); color: var(--sc-bg-0); text-decoration: none;
       font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor));
       letter-spacing: 0.1em; text-transform: uppercase;
@@ -611,7 +611,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
       .card { content-visibility: auto; contain-intrinsic-size: auto 300px; }
     }
     .card-link-touch-target { position: absolute; inset: 0; z-index: 5; }
-    .card-link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 3px; }
+    .card-link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
     .card:hover {
       border-color: var(--sc-accent);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4),
@@ -676,7 +676,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
        stream tile and detail view use the same glyph and the same label; only
        the tile hides the label, where the foot row has no room for it. */
     .act {
-      background: transparent; border: 1px solid transparent; border-radius: 6px;
+      background: transparent; border: 1px solid transparent; border-radius: 8px;
       cursor: pointer; color: var(--sc-fg-2); font-family: inherit;
       font-size: max(0.72rem, var(--sc-fs-floor)); line-height: 1; letter-spacing: 0.04em;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -759,7 +759,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
 
     .empty { text-align: center; color: var(--sc-fg-2); padding: 36px; margin: 0; background: transparent; border-style: dashed; }
     .err { color: var(--sc-danger); padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
+    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 8px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
     .err .retry:hover:not(:disabled) { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
     .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .err .retry:disabled { opacity: 0.5; cursor: default; }
@@ -808,7 +808,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
        stream tile and detail view use the same glyph and the same label; only
        the tile hides the label, where the foot row has no room for it. */
     .act {
-      background: transparent; border: 1px solid transparent; border-radius: 6px;
+      background: transparent; border: 1px solid transparent; border-radius: 8px;
       cursor: pointer; color: var(--sc-fg-2); font-family: inherit;
       font-size: max(0.72rem, var(--sc-fs-floor)); line-height: 1; letter-spacing: 0.04em;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -891,7 +891,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
 
     .empty { text-align: center; color: var(--sc-fg-2); padding: 36px; margin: 0; background: transparent; border-style: dashed; }
     .err { color: var(--sc-danger); padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
+    .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 8px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
     .err .retry:hover:not(:disabled) { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
     .err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .err .retry:disabled { opacity: 0.5; cursor: default; }

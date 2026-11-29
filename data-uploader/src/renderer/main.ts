@@ -38,6 +38,7 @@ import { whenDoneChipHtml, wireWhenDoneChip, closeWhenDonePopoverIfOpen } from '
 import { beginRunEta, endRunEta, initRunEta, noteRunEta, refreshRunEta, setRunSizeBytes } from './run-eta.js';
 import { RUN_STEP_KEYS, type RunStepKey } from '../lib/run-estimate.js';
 import { createLogBudget, type LogBudget } from '../lib/log-budget.js';
+import { classifyExtractError } from '../lib/extract-error.js';
 import {
   bannerModel,
   INSTALL_REPLY_TIMEOUT_MS,
@@ -1421,6 +1422,8 @@ function paintNav(): void {
   if (back) back.hidden = !canGoBack();
   const cancel = $('#btn-cancel-extract') as HTMLButtonElement | null;
   if (cancel) cancel.hidden = !extractRunning;
+  const retry = $('#btn-retry-extract') as HTMLButtonElement | null;
+  if (retry) retry.hidden = !(lastExtractFailure && canGoBack() && state.runPlan);
 }
 
 function render(): void {
@@ -1507,6 +1510,7 @@ export async function startRun(plan: RunPlan): Promise<void> {
   resetLog();
   resetUploadCategories();
   clearUploadFeedback();
+  lastExtractFailure = null;
   state.view = 'codex';
   render();
   if (await runRealExtract()) await continueAfterExtract();
@@ -1701,6 +1705,7 @@ function renderPipeline(step: PipelineStep): string {
       <div class="btn-row view-footer" id="upload-footer">
         <button type="button" id="btn-upload-back" class="btn" data-tip="${t('common.back')}" data-tip-key="Esc">${t('common.back')}</button>
         <button type="button" id="btn-cancel-extract" class="btn btn-danger-ghost" hidden data-tip="${t('run.cancel')}" data-tip-key="Esc">${t('run.cancel')}</button>
+        <button type="button" id="btn-retry-extract" class="btn btn-primary" hidden>${t('run.retry')}</button>
         <button type="button" id="btn-start-upload" class="btn btn-primary" hidden data-tip-key="Enter"></button>
         <button type="button" id="btn-resume-upload" class="btn btn-primary" hidden data-tip="${t('upload.job.resumeAction')}" data-tip-key="Space">▶ ${t('upload.job.resumeAction')}</button>
         <button type="button" id="btn-pause-upload" class="btn" hidden data-tip="${t('upload.job.pause')}" data-tip-key="Space">⏸ ${t('upload.job.pause')}</button>
@@ -1773,6 +1778,8 @@ function wirePipeline(step: PipelineStep): void {
   $('#btn-resume-upload')?.addEventListener('click', () => void doResumeUpload());
   $('#btn-discard-upload')?.addEventListener('click', () => void doDiscardUpload());
   $('#btn-upload-back')?.addEventListener('click', () => goBack());
+  $('#btn-retry-extract')?.addEventListener('click', () => retryExtract());
+  if (step === 'codex') paintExtractFailure();
   $('#btn-cancel-extract')?.addEventListener('click', (e) => void cancelExtract(e.currentTarget as HTMLButtonElement));
   const note = $('#run-ready-note');
   if (note && state.extractDone && step === 'codex' && !uploadRunning) {
@@ -2005,6 +2012,10 @@ async function runRealExtract(): Promise<boolean> {
           detail: ev.detail,
           hint,
         });
+        // The row carries the numbers like every other stage row ("n / total").
+        if (typeof ev.current === 'number' && typeof ev.total === 'number' && ev.total > 0) {
+          setStageMeta('extract', `${ev.current.toLocaleString()} / ${ev.total.toLocaleString()}`);
+        }
         return;
       }
       case 'file':
@@ -2077,10 +2088,11 @@ async function runRealExtract(): Promise<boolean> {
       tipStage('extract', summary);
       return true;
     }
-    appendLog(final.error ?? t('run.failedUnknown'), 'error');
-    setStage('extract', 'failed');
-    tipStage('extract', final.error ?? t('run.failedUnknown'));
-    return false;
+    return failExtract(final.error);
+  } catch (err) {
+    // An IPC failure (main gone, channel closed) must end in the same failed
+    // state with a retry, not as an unhandled rejection under a spinning card.
+    return failExtract(err instanceof Error ? err.message : String(err));
   } finally {
     extractRunning = false;
     currentExtractJobId = null;
@@ -2091,6 +2103,35 @@ async function runRealExtract(): Promise<boolean> {
     paintNav();
     paintJobNotice();
   }
+}
+
+/** The last failed extraction, as the sentence + next step the run card shows (null = none). */
+let lastExtractFailure: { msg: string; detail: string } | null = null;
+
+/** Paint the extraction failure (translated) and offer "Try again" next to Back. */
+function paintExtractFailure(): void {
+  if (!lastExtractFailure) return;
+  setAuthStatus(`${t('run.fail.title')} — ${lastExtractFailure.msg}`, 'error', { detail: lastExtractFailure.detail });
+  paintNav();
+}
+
+/** A failed extraction: raw text to the log, a sentence to the card, the row red. */
+function failExtract(raw: string | undefined): false {
+  const code = classifyExtractError(raw);
+  const msg = t(`run.fail.${code}`);
+  drawerAppendLog(raw ?? t('run.failedUnknown'), 'error');
+  setStage('extract', 'failed');
+  tipStage('extract', msg);
+  lastExtractFailure = { msg, detail: raw ?? '' };
+  paintExtractFailure();
+  return false;
+}
+
+/** "Try again" after a failed extraction — the same plan, a fresh run. */
+function retryExtract(): void {
+  const plan = state.runPlan;
+  if (!plan || extractRunning || uploadRunning) return;
+  void startRun(plan);
 }
 
 /**

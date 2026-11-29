@@ -38,6 +38,11 @@
   --sc-fg-0: var(--text-primary);
   --sc-fg-1: var(--text-secondary);
   --sc-fg-2: var(--text-tertiary);
+  /* Radius scale 2 / 4 / 8 / pill (design-system.md). `--sc-radius` was referenced by HQ
+     panels without a definition, so those corners rendered square. */
+  --sc-radius-sm: 4px;
+  --sc-radius-md: 8px;
+  --sc-radius: var(--sc-radius-md);
   --sc-accent: var(--accent-primary);
   --sc-accent-hot: var(--accent-hot);
   /* Admin + collaborator surfaces a plain viewer never reaches: muted copper,
@@ -649,12 +654,17 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
   --sc-tap-primary: 52px;
   --sc-tap-gap: 8px;
   --sc-fab-mini: 44px;
+  --sc-page-bar-top: 0px; /* top edge of a page's own bottom bar, measured from the viewport bottom (core/page-bar-lane.ts) */
   --sc-lane-bottom: calc(var(--sc-bar-stack-h, 0px) + var(--sc-float-bottom) + var(--sc-sheet-peek-h, 0px));
   --sc-lane-right: max(var(--sc-fab-inset), env(safe-area-inset-right, 0px));
   --sc-dial-bottom: calc(var(--sc-fab-clear-block) + var(--sc-beta-fab-lane) - var(--sc-fab-mini));
   --sc-t-fast: var(--holo-t-fast);
   --sc-t-base: var(--holo-t-base);
   --sc-t-slow: 420ms;
+  /* Route entry (page-motion rise) and the loading shimmer: one family with the tokens above. */
+  --sc-t-enter: 560ms;
+  --sc-t-shimmer: 1400ms;
+  --sc-e-enter: cubic-bezier(0.16, 0.84, 0.24, 1);
   --sc-e-out: var(--holo-e-out);
   --sc-e-io: var(--holo-e-io);
 }
@@ -663,7 +673,7 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
     /* First paint before the header measured itself: brand row + nav row. */
     --sc-header-h: calc(var(--sc-chrome-top) + 2 * var(--sc-head-item-h) + var(--sc-space-2));
     /* Never lower than the feedback launcher's lane: on a page with no bottom bar (--sc-bar-stack-h 0) the dial used to sit on the launcher. */
-    --sc-dial-bottom: max(calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
+    --sc-dial-bottom: max(calc(var(--sc-page-bar-top) + var(--sc-space-2)), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
     --sc-toast-bottom: calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2));
   }
 }
@@ -691,7 +701,7 @@ html[data-sc-bar-off][data-sc-phone]:not([data-sc-compact]) sc-fusion-bar:not([d
 
 /* A coarse tablet (iPad, Galaxy Tab) takes the dial too: 3 extra FABs over a sheet are 3 too many. Same lane maths as the phone. */
 html[data-sc-tablet] {
-  --sc-dial-bottom: max(calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
+  --sc-dial-bottom: max(calc(var(--sc-page-bar-top) + var(--sc-space-2)), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
   --sc-toast-bottom: calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2));
 }
 /* On a phone, a phone on its side or a coarse tablet the β / view FABs live in the Tools dial, the QR hand-off is gone. */
@@ -809,6 +819,11 @@ html.sc-immersive { overflow: hidden; overscroll-behavior: none; }
 }
 .sc-head-strip__seg.mono { font-family: var(--font-monospace, 'Share Tech Mono', monospace); }
 .sc-head-strip__seg em { font-style: normal; color: var(--sc-fg-2); font-family: var(--sc-font-body, inherit); }
+
+/* ---- The storage notice (core/consent-banner) ----
+   A fixed bar over the bottom edge: while it is open the page ends above it (its height is published as
+   --sc-consent-h), so it never covers the last action or the footer. */
+html body { padding-bottom: var(--sc-consent-h, 0px); }
 
 /* ---- A bar docked to the bottom on a phone ----
    `.sc-dock-phone` pins a page's own bottom bar (a composer, a confirmation)
@@ -1574,28 +1589,6 @@ button {
 [scRoutineStatus].sc-routine-tint.is-paused {
   color: var(--sc-warning, #e0b452);
   color: color-mix(in srgb, var(--sc-warning, #e0b452) 80%, var(--sc-fg-0));
-}
-/* The opt-in "PC on" light (feedback #405, `RoutineTintPrefsService.pcLight`):
-   while the watcher on the dev PC keeps ticking the title is full success
-   green with a steady halo, so it reads as a light that is on, not as a
-   tint. Steady on purpose — no pulse, nothing to switch off for
-   prefers-reduced-motion except the colour fade itself.
-   ds-new: text-shadow halo from --status-success-rgb; StarUI has a glow
-   shadow (--sc-glow) for surfaces but none for a status word. */
-[scRoutineStatus].sc-routine-tint.is-online.is-glow {
-  color: var(--sc-success);
-  text-shadow:
-    0 0 6px rgba(var(--status-success-rgb), 0.55),
-    0 0 14px rgba(var(--status-success-rgb), 0.3);
-}
-.sc-routine-tint.is-glow {
-  transition: color 0.4s ease, text-shadow 0.4s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sc-routine-tint,
-  .sc-routine-tint.is-glow {
-    transition: none;
-  }
 }
 /* No rule for hidden wording here on purpose. An earlier round put the
    state into a clip-rect <span> inside the title; it showed up on screen

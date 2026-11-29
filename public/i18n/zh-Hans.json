@@ -1922,7 +1922,6 @@
       "linkCopied": "链接已复制",
       "columnLoadout": "装载配置",
       "columnAnalysis": "分析",
-      "columnFixed": "机体与固定系统",
       "draftLabel": "草稿",
       "draftChanged": "{{n}} 个槽位已更改",
       "draftChangedPlural": "{{n}} 个槽位已更改",
@@ -2428,10 +2427,6 @@
       "shieldsNote": "此区块中的每个舱位都是可更换的护盾发生器，包括出厂时为空的舱位。护盾控制模块属于固定系统：它不是独立的护盾，在游戏中无法更换。",
       "countermeasuresNote": "发射器在游戏中无法更换，因此此区块仅供参考。诱饵会引开热追踪导弹，噪声（箔条）会干扰雷达制导导弹。所需数量请查看发射器的信息页（ⓘ）：它会将每次发射的信号与舰船自身的信号进行对比。",
       "infoLabel": "关于此区块",
-      "splitRows": "逐个",
-      "groupRows": "合并",
-      "splitRowsHint": "将每个挂点单独列为一行，以便逐个更改",
-      "groupRowsHint": "将相同的挂点重新合并为一行",
       "unfold": "显示",
       "foldAway": "隐藏"
     },
@@ -2449,7 +2444,6 @@
         "passive": "被动 · 未接入电网",
         "pool": "池"
       },
-      "shieldNote": "全部 {{count}} 个都是护盾发生器，且每个都可单独更换——相同的在此合并显示，“逐个”则按舱位逐一列出。",
       "shieldPassiveNote": "被动的不消耗电力，但仍完全计入护盾池——不过它依附于主动的：如果主动的失效，备用也随之失效。",
       "peek": {
         "sustainedDpsTotal": "总持续 DPS",
@@ -4185,7 +4179,7 @@
     }
   },
   "admin": {
-    "title": "管理 · 用户管理",
+    "title": "用户管理",
     "subtitle": "只有管理员可以更改角色。最后一名管理员无法被降级，请先提升另一名管理员。",
     "lastAdmin": "最后一名管理员",
     "lastAdminTip": "更改此角色之前，请先提升另一名管理员，否则系统将没有任何管理员。",
@@ -5013,8 +5007,6 @@
     },
     "steps": {
       "title": "设置",
-      "done": "已设置——你之前上传过。",
-      "doneSr": "已完成",
       "s1": "下载并启动上传器",
       "s2": "使用你的 Verse Companion 账号登录",
       "s3": "选择你的 Star Citizen 文件夹——上传器会读取 Data.p4k 并上传数据包"
@@ -9637,7 +9629,8 @@
       "install": "安装",
       "later": "稍后"
     },
-    "menu": "安装应用",
+    "menu": "将 Verse Companion 安装为网页应用",
+    "menuDesc": "通过浏览器将本网站安装为应用：独立窗口，启动更快。",
     "ios": {
       "title": "添加到主屏幕",
       "step1Iphone": "点按 Safari 底部的“分享”。",

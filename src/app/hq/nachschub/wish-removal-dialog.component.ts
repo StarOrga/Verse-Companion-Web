@@ -124,7 +124,7 @@ export interface WishRemovalChoice {
     /* One bar, one style: every segment has the same background and border; the Route icon and the text mark an Operation. */
     .wr-bar { display: flex; gap: 3px; min-width: 0; margin: 0; padding: 0; list-style: none; }
     .wr-sg { position: relative; flex: var(--w) 1 0; min-inline-size: 56px; display: flex; align-items: center; gap: 6px; block-size: 30px; padding: 0 10px;
-      border: 1px solid var(--sc-border); border-radius: 6px; background: color-mix(in srgb, var(--sc-accent) 8%, transparent);
+      border: 1px solid var(--sc-border); border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 8%, transparent);
       color: var(--sc-fg-1); font-size: 0.75rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
     .wr-sl { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
     /* A label that does not fit hangs under its segment on a tick. */

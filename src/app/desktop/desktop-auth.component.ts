@@ -106,6 +106,10 @@ const DONE_ERRORS: Record<string, string> = {
             <div class="actions">
               <a scAction tier="secondary" [href]="returnUrl">{{ 'desktopAuth.retry' | translate }}</a>
             </div>
+          } @else {
+            <div class="actions">
+              <a scAction tier="secondary" routerLink="/">{{ 'notFoundPage.home' | translate }}</a>
+            </div>
           }
         }
       }

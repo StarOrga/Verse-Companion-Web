@@ -157,6 +157,24 @@ let nextDeckPlanId = 0;
                 }
               }
             </svg>
+            <!-- Every room by name, inside the plan's frame on its left edge (feedback #451): the
+                 plan's own labels only fit the larger rooms, and a list reads on a phone where
+                 hovering does not. Narrow frames put it below the plan, still inside the frame. -->
+            @if (!bare()) {
+            <ul class="legend" [attr.aria-label]="'codex.deckPlan.roomsAria' | translate: { deck: d.label }">
+              @for (r of legend(); track r.key) {
+                <li>
+                  <!-- The chips are the keyboard path through the rooms; the plan's
+                       own shapes stay out of the tab order. -->
+                  <button type="button" class="chip" [class.on]="r.label === activeLabel()" [class.link]="r.connects.length > 0"
+                          [attr.aria-pressed]="r.label === pinnedLabel()"
+                          (mouseenter)="hovered.set(r.key)" (mouseleave)="hovered.set(null)"
+                          (focus)="hovered.set(r.key)" (blur)="hovered.set(null)"
+                          (click)="pin(r)">@if (r.connects.length) {<span class="up" aria-hidden="true">↕</span>}{{ r.label }}</button>
+                </li>
+              }
+            </ul>
+            }
           </div>
           <!-- The active room in words: a tooltip needs a long press on touch,
                this line answers a plain tap too. Bare (holo table) names it in the nose line. -->
@@ -167,23 +185,6 @@ let nextDeckPlanId = 0;
               · {{ 'codex.deckPlan.connects' | translate: { decks: activeConnects().join(', ') } }}
             }
           </p>
-          }
-          <!-- Every room by name: the plan's own labels only fit the larger
-               rooms, and a list reads on a phone where hovering does not. -->
-          @if (!bare()) {
-          <ul class="legend" [attr.aria-label]="'codex.deckPlan.roomsAria' | translate: { deck: d.label }">
-            @for (r of legend(); track r.key) {
-              <li>
-                <!-- The chips are the keyboard path through the rooms; the plan's
-                     own shapes stay out of the tab order. -->
-                <button type="button" class="chip" [class.on]="r.label === activeLabel()" [class.link]="r.connects.length > 0"
-                        [attr.aria-pressed]="r.label === pinnedLabel()"
-                        (mouseenter)="hovered.set(r.key)" (mouseleave)="hovered.set(null)"
-                        (focus)="hovered.set(r.key)" (blur)="hovered.set(null)"
-                        (click)="pin(r)">@if (r.connects.length) {<span class="up" aria-hidden="true">↕</span>}{{ r.label }}</button>
-              </li>
-            }
-          </ul>
           }
         }
       </section>
@@ -265,12 +266,29 @@ let nextDeckPlanId = 0;
     .chip .up { margin-right: 4px; }
 
 
-    .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; }
-    .chip { min-height: 32px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--sc-border);
-      background: transparent; color: var(--sc-fg-1); font: inherit; font-size: max(0.7rem, var(--sc-fs-floor)); cursor: pointer; }
+    /* The room list sits in the plan's frame (feedback #451). Narrow frames: below the plan,
+       chips wrapping. From 560px of frame width: a column over the plan's left edge — a nose-up
+       hull is centred and tall, so its left margin is mostly empty floor. */
+    .deck-plan:not(.bare) .stage { position: relative; flex-direction: column; align-items: center; container-type: inline-size; }
+    .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; padding: 0; align-self: stretch; }
+    .chip { min-height: 32px; padding: 2px 8px; border-radius: 4px; border: 1px solid var(--sc-border);
+      background: transparent; color: var(--sc-fg-1); font: inherit; font-size: max(13px, var(--sc-fs-floor)); cursor: pointer;
+      text-align: left; }
     .chip:hover, .chip.on { border-color: var(--sc-accent); color: var(--sc-accent); }
     .chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     @media (pointer: coarse) { .chip { min-height: 48px; } }
+    @container (min-width: 560px) {
+      /* ds-new: translucent in-frame legend over a plan — candidate for a StarUI overlay-panel entry */
+      .legend { position: absolute; top: 8px; left: 8px; z-index: 1; max-height: calc(100% - 16px); margin: 0; padding: 4px;
+        flex-direction: column; flex-wrap: nowrap; align-self: auto; width: max-content; max-width: min(240px, 34%);
+        overflow-y: auto; overscroll-behavior: contain; border-radius: 4px; border: 1px solid var(--sc-border);
+        background: color-mix(in srgb, var(--sc-bg-0) 78%, transparent); backdrop-filter: blur(4px); }
+      .legend:empty { display: none; }
+      .chip { display: block; width: 100%; border-color: transparent; }
+      .chip:hover, .chip.on { border-color: var(--sc-accent); }
+      .chip.link { border-color: transparent; border-style: dashed; }
+      .chip.link:hover, .chip.link.on { border-color: var(--sc-accent); }
+    }
 
     .readout { margin: 6px 0 0; min-height: 1.1em; font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-accent); }
     .readout.empty { color: var(--sc-fg-2); font-style: italic; }
@@ -357,7 +375,9 @@ export class ShipDeckPlanComponent {
     const pad = Math.max(w0, h0) * 0.06;
     const w = w0 + 2 * pad, h = h0 + 2 * pad;
     const r2 = (n: number) => Math.round(n * 100) / 100;
-    return { viewBox: `${r2(minX - pad)} ${r2(minY - pad)} ${r2(w)} ${r2(h)}`, w, h };
+    // Centre on the content: the 4 m floor pads a tiny deck (Gladius, one 1.3 x 2.6 m room) on both sides, not only to the right and bottom.
+    const x0 = (minX + maxX) / 2 - w / 2, y0 = (minY + maxY) / 2 - h / 2;
+    return { viewBox: `${r2(x0)} ${r2(y0)} ${r2(w)} ${r2(h)}`, w, h };
   });
 
   /** The interior of the deck on the plan, in viewBox space; null without an interior. */

@@ -14,8 +14,30 @@ import {
   draftScopes,
   feedbackIdFromScope,
   isEmptyDraft,
+  isPinScope,
   parseDraftRow,
 } from './feedback-draft.types';
+import type { FeedbackSpot } from './feedback-context';
+
+/** Columns every client reads; `route, spot` came with the pin drafts (migration 20261129010000). */
+const DRAFT_COLUMNS = 'scope, feedback_id, body, images, updated_at';
+const PIN_DRAFT_COLUMNS = `${DRAFT_COLUMNS}, route, spot`;
+
+/**
+ * PostgREST/Postgres answer for a column the database does not have yet: the
+ * pin migration may land after this client, so the select falls back to the
+ * old column list instead of losing every draft.
+ */
+export function isMissingColumnError(error: { code?: string; message?: string } | null | undefined): boolean {
+  if (!error) return false;
+  return error.code === '42703' || error.code === 'PGRST204' || /column .* does not exist/i.test(error.message ?? '');
+}
+
+/** Where a pin draft hangs: the route it was written on and the element it points at. */
+export interface PinLocation {
+  route: string;
+  spot: FeedbackSpot | null;
+}
 
 /** Quiet period after the last keystroke before a draft is written. */
 const SAVE_DEBOUNCE_MS = 700;
@@ -44,6 +66,9 @@ export interface DraftEntry {
   dirty: boolean;
   /** The last write attempt failed; the value is still held locally. */
   failed: boolean;
+  /** Pin drafts only (`user:pin:<uuid>`): where the draft pin hangs. */
+  route?: string | null;
+  spot?: FeedbackSpot | null;
 }
 
 /**
@@ -95,6 +120,8 @@ export class FeedbackDraftService {
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly writes = new Map<string, Promise<void>>();
   private readonly retries = new Map<string, number>();
+  /** Location of a pin whose first keystroke has not arrived yet (see `placePin`). */
+  private readonly pinLocations = new Map<string, PinLocation>();
 
   constructor() {
     // A sign-out/sign-in must not leak one account's drafts into the next.
@@ -146,9 +173,10 @@ export class FeedbackDraftService {
 
   private async load(): Promise<void> {
     const forUid = this.loadedFor;
-    const { data, error } = await this.sb.client
-      .from('feedback_drafts')
-      .select('scope, feedback_id, body, images, updated_at');
+    let { data, error } = await this.sb.client.from('feedback_drafts').select(PIN_DRAFT_COLUMNS);
+    if (isMissingColumnError(error)) {
+      ({ data, error } = await this.sb.client.from('feedback_drafts').select(DRAFT_COLUMNS));
+    }
     // Signed out (or switched accounts) while the request was in flight — the
     // result belongs to somebody else now and must not be applied.
     if (this.loadedFor !== forUid) return;
@@ -175,6 +203,7 @@ export class FeedbackDraftService {
     this.timers.clear();
     this.writes.clear();
     this.retries.clear();
+    this.pinLocations.clear();
     this._entries.set(new Map());
     this._loaded.set(false);
     this.loadPromise = null;
@@ -216,6 +245,9 @@ export class FeedbackDraftService {
    */
   stage(scope: string, body: string, images: readonly DraftImageRef[]): void {
     if (!this.uid) return;
+    // A composer only knows text and attachments; a pin draft keeps the place it
+    // hangs on across every keystroke (from the stored row or from placePin).
+    const location = isPinScope(scope) ? this.locationOf(scope) : null;
     const entry: DraftEntry = {
       scope,
       feedbackId: feedbackIdFromScope(scope),
@@ -224,10 +256,33 @@ export class FeedbackDraftService {
       updatedAt: new Date().toISOString(),
       dirty: true,
       failed: false,
+      ...(location ? { route: location.route, spot: location.spot } : {}),
     };
     this.put(entry);
     this.retries.set(scope, 0);
     this.schedule(scope, SAVE_DEBOUNCE_MS);
+  }
+
+  /**
+   * Fix where a pin draft hangs ("Feedback am Ort", A7). Called when the user
+   * picks a spot, before the composer has written anything: the location is
+   * held here and joins the row with the first staged value. An existing pin
+   * draft is moved and re-written.
+   */
+  placePin(scope: string, route: string, spot: FeedbackSpot | null): void {
+    if (!isPinScope(scope)) return;
+    this.pinLocations.set(scope, { route, spot });
+    const entry = this._entries().get(scope);
+    if (!entry) return;
+    this.put({ ...entry, route, spot, dirty: true });
+    this.schedule(scope, SAVE_DEBOUNCE_MS);
+  }
+
+  /** Where a pin draft hangs: the stored row first, then a location placed this session. */
+  locationOf(scope: string): PinLocation | null {
+    const entry = this._entries().get(scope);
+    if (entry?.route) return { route: entry.route, spot: entry.spot ?? null };
+    return this.pinLocations.get(scope) ?? null;
   }
 
   private schedule(scope: string, delay: number): void {
@@ -269,7 +324,7 @@ export class FeedbackDraftService {
     if (!entry || !entry.dirty || !uid) return;
     // Snapshot: anything typed while the request is in flight stays dirty and
     // is picked up by the next write instead of being marked clean here.
-    const snapshot = { body: entry.body, images: entry.images };
+    const snapshot = { body: entry.body, images: entry.images, route: entry.route, spot: entry.spot };
 
     if (isEmptyDraft(snapshot.body, snapshot.images)) {
       const { error } = await this.sb.client
@@ -291,6 +346,9 @@ export class FeedbackDraftService {
           feedback_id: entry.feedbackId,
           body: snapshot.body,
           images: snapshot.images,
+          // Only a pin row names the new columns, so the composer drafts keep
+          // writing even before the pin migration is live.
+          ...(snapshot.route ? { route: snapshot.route, spot: snapshot.spot ?? null } : {}),
         },
         { onConflict: 'user_id,scope' },
       );
@@ -352,6 +410,8 @@ export class FeedbackDraftService {
     if (timer) clearTimeout(timer);
     this.timers.delete(scope);
     this.retries.delete(scope);
+    // pinLocations survive: a pin emptied by hand and typed into again still
+    // hangs where it was picked.
   }
 
   private async deleteRow(scope: string): Promise<void> {
@@ -427,17 +487,24 @@ export class FeedbackDraftService {
     const token = this.auth.session()?.access_token;
     if (!uid || !token || typeof fetch === 'undefined') return;
 
-    const rows = [...this._entries().values()]
-      .filter((e) => e.dirty && !isEmptyDraft(e.body, e.images))
-      .map((e) => ({
-        user_id: uid,
-        scope: e.scope,
-        feedback_id: e.feedbackId,
-        body: e.body,
-        images: e.images,
-      }));
-    if (rows.length === 0) return;
+    const dirty = [...this._entries().values()].filter((e) => e.dirty && !isEmptyDraft(e.body, e.images));
+    const row = (e: DraftEntry) => ({
+      user_id: uid,
+      scope: e.scope,
+      feedback_id: e.feedbackId,
+      body: e.body,
+      images: e.images,
+    });
+    // PostgREST wants one key set per bulk insert: pin rows carry route/spot,
+    // the others must not name columns an older database lacks.
+    const plain = dirty.filter((e) => !e.route).map(row);
+    const pins = dirty.filter((e) => !!e.route).map((e) => ({ ...row(e), route: e.route, spot: e.spot ?? null }));
+    for (const rows of [plain, pins]) {
+      if (rows.length > 0) this.beacon(token, rows);
+    }
+  }
 
+  private beacon(token: string, rows: readonly object[]): void {
     try {
       void fetch(
         `${environment.supabase.url}/rest/v1/feedback_drafts?on_conflict=user_id,scope`,

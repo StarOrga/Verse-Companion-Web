@@ -6,7 +6,7 @@ import { isPlainLeftClick } from '../../core/modified-click.util';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { comparePatchVersion } from '../codex-format';
-import { CATEGORY_GLYPH } from './codex-landing-holotable.component';
+import { ICON_PATHS } from '../codex-category-icon.component';
 import { LANDING_CATEGORIES, LandingCategory, LandingCodex, LandingCodexEntry, LandingItem } from './codex-landing-data.types';
 
 /** Index filter per category: "Alle <Kategorie>" and, outside ships, the search link. */
@@ -22,6 +22,22 @@ export const CATEGORY_INDEX_QUERY: Record<LandingCategory, Params> = {
 export function searchQueryFor(category: LandingCategory): Params {
   return { ...CATEGORY_INDEX_QUERY[category], fresh: '1' };
 }
+
+/**
+ * Line icon per category (24-unit grid, stroked in `currentColor`; decorative, the name carries
+ * the meaning). The codex's own category glyphs (`ICON_PATHS`, the list cards and detail heroes),
+ * so a ship reads as the same ship silhouette here as everywhere else (admin feedback #412: the
+ * old Unicode glyphs - a gear for ships, a star for weapons - were not recognisable).
+ */
+export const CATEGORY_ICON: Record<LandingCategory, string> = {
+  ship: ICON_PATHS['ship'],
+  // ds-new: a pistol silhouette - the codex's crosshair glyph means "shoots", not "hand weapon".
+  fpsWeapon: 'M3 6.5h17v4H3z M20 6.5V5 M8 10.5L6.3 19h4.2l1.2-5.5h3.3v-3 M12.8 10.5v1.6',
+  armor: ICON_PATHS['helmet'],
+  component: ICON_PATHS['component'],
+  // Ship utility (mining, tractor, salvage heads): the codex's tool wrench.
+  tool: ICON_PATHS['gadget'],
+};
 
 /** Rows shown before the pane has been measured, and on a phone (the pane there grows with its content). */
 export const DEFAULT_ROWS = 5;
@@ -86,51 +102,31 @@ interface RowView {
 }
 
 /**
- * One row of the wheel: an entry of any category, tagged with it. `head` marks a header row:
- * `headKind` 'patch' opens an earlier patch's group (`head` = its patch), 'category' a
- * category's block of the current patch (`head` = the category).
+ * One row of the list, tagged with its category. `head` marks a header row that opens an
+ * earlier patch's group (`head` = its patch).
  */
-export type WheelEntry = LandingCodexEntry & { onTable: boolean; category: LandingCategory; head?: string; headKind?: 'patch' | 'category' };
+export type WheelEntry = LandingCodexEntry & { onTable: boolean; category: LandingCategory; head?: string };
 
 /**
- * The current patch's rows grouped by category, `cats` in the given order, each block new
- * before updated (#328). Every block but the active category's own (its tab already names
- * it) opens with a header naming its category: a tab whose category brought nothing must
- * not seem to hold the ships listed under it (feedback #360).
+ * The list under a tab: that category's entries only, new before updated (#328). A ship never
+ * stands under the tools tab (admin feedback #446): every category already has its own tab, so
+ * the list follows the tab instead of mixing in the other categories' news (#318, #360).
  */
-export function groupByCategory(
-  cats: readonly { category: LandingCategory; entries: readonly (LandingCodexEntry & { onTable: boolean })[] }[],
-  active: LandingCategory | null,
-): WheelEntry[] {
-  return cats.flatMap((r) => {
-    const rows = r.entries.map((e) => ({ ...e, category: r.category }));
-    const ordered = [...rows.filter((e) => e.isNew), ...rows.filter((e) => !e.isNew)];
-    if (r.category === active || !ordered.length) return ordered;
-    const head: WheelEntry = {
-      id: `cat:${r.category}`,
-      name: r.category,
-      route: [],
-      announced: false,
-      onTable: false,
-      category: r.category,
-      head: r.category,
-      headKind: 'category',
-    };
-    return [head, ...ordered];
-  });
+export function activeBlock(category: LandingCategory, entries: readonly (LandingCodexEntry & { onTable: boolean })[]): WheelEntry[] {
+  const rows = entries.map((e) => ({ ...e, category }));
+  return [...rows.filter((e) => e.isNew), ...rows.filter((e) => !e.isNew)];
 }
 
 /**
  * The Codex list (round 4, "Zugewandte Kante"): a light pane, its glowing
  * edge facing the hologram. A horizontal category bar on top (d-tabs `active`:
  * icons, the active one with its name, the others name in a tooltip); below it
- * every new and updated item of the current patch — ships, FPS weapons, armour,
- * components, tools, each row tagged with its category glyph (admin feedback #318) —
- * stands in one fixed list, the completely new ones first (tagged "neu"), then the updated
- * ones (#328), the active category first in each group: no wheel, the mouse wheel stays
+ * the active category's new and updated items of the current patch (only that category:
+ * a ship never stands under the tools tab, #446), the completely new ones first (tagged
+ * "neu"), then the updated ones (#328), then its entries of earlier patches (#318): no wheel, the mouse wheel stays
  * with the page, as many rows as the pane's height holds (the entry on the table always
- * among them). The pane is as tall as its content, at most the shared height. A patch with
- * nothing new at all offers entries of the active category to discover instead (title
+ * among them). The pane is as tall as its content, at most the shared height. A category with
+ * nothing new at all offers entries of its own to discover instead (title
  * without "neu", never an empty middle). "+ N neue & aktualisierte" (discovery: "+ N weitere")
  * counts the active category's entries off the list, "Alle <Kategorie>" closes the pane. A tab click
  * puts that category on the table and holds it; the held tab again resumes the
@@ -181,28 +177,23 @@ export function groupByCategory(
       @if (entries().length) {
           <div class="open" #openList>
             <ul class="new">
-              @for (e of shown(); track e.head ? e.id : e.category + ':' + e.id; let i = $index) {
+              @for (e of shown(); track e.id; let i = $index) {
                 @if (e.head) {
-                  <li class="grp" [class.grp-cat]="e.headKind === 'category'" [class.cut]="i >= visibleRows()" [attr.aria-hidden]="i >= visibleRows() ? 'true' : null">
-                    @if (e.headKind === 'category') {
-                      <i class="grp-gl" aria-hidden="true">{{ glyph(e.category) }}</i>
-                      <span class="grp-nm">{{ 'codex.landing.categories.' + e.category | translate }}</span>
-                    } @else {
-                      <span class="grp-nm">{{ 'codex.landing.codex.patchGroup' | translate: { patch: e.head } }}</span>
-                    }
+                  <li class="grp" [class.cut]="i >= visibleRows()" [attr.aria-hidden]="i >= visibleRows() ? 'true' : null">
+                    <span class="grp-nm">{{ 'codex.landing.codex.patchGroup' | translate: { patch: e.head } }}</span>
                   </li>
                 } @else {
                 <li [class.table]="e.onTable" [class.own]="e.category === active()" [class.flash]="e.onTable && switchNo() > 0"
                     [class.cut]="i >= visibleRows()" [attr.aria-hidden]="i >= visibleRows() ? 'true' : null">
                   <a class="ent" [href]="href(e.route)" [attr.aria-current]="e.onTable ? 'true' : null"
                      [scTooltip]="e.name" scTooltipTier="label" (click)="onEntry($event, e)">
-                    <i class="cat" aria-hidden="true">{{ glyph(e.category) }}</i>
+                    <svg class="cat" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="glyph(e.category)" /></svg>
                     <span class="sc-sr-only">{{ 'codex.landing.categories.' + e.category | translate }}:</span>
                     <span class="nm">{{ e.name }}</span>
                     @if (e.announced) { <em class="soon">{{ 'codex.landing.codex.announced' | translate }}</em> }
                     @if (e.isNew) { <em class="upd fresh">{{ 'codex.landing.codex.new' | translate }}</em> }
                     @if (e.updated) { <em class="upd">{{ 'codex.landing.codex.updated' | translate }}</em> }
-                    @if (e.onTable) { <span class="here">{{ 'codex.landing.codex.onTable' | translate }}</span> }
+                    @if (e.onTable) { <span class="here sc-sr-only">{{ 'codex.landing.codex.onTable' | translate }}</span> }
                   </a>
                   <a class="go" [routerLink]="e.route"
                      [attr.aria-label]="'codex.landing.codex.openPage' | translate: { name: e.name }"
@@ -237,7 +228,7 @@ export function groupByCategory(
       </div>
     </nav>
     <ng-template #head let-r let-on="on" let-name="name">
-      <i class="gl" aria-hidden="true">{{ glyph(r.category) }}</i>
+      <svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="glyph(r.category)" /></svg>
       @if (on) { <span class="nm" aria-hidden="true">{{ name }}</span> }
     </ng-template>
   `,
@@ -284,55 +275,44 @@ export class CodexLandingCodexPaneComponent {
 
   readonly activeRow = computed(() => this.rows().find((r) => r.category === this.active()) ?? null);
   /**
-   * The list: every category's completely new entries first, then the updated ones (#328);
-   * inside each group the active category first, then the others in rotation order (#318). Only when no category has anything new: the active
-   * category's picks to discover.
+   * The list: the active category's new entries of the current patch, new before updated
+   * (#328), then that category's entries of the patches before it, each under its patch's
+   * header (#318). Neither: the category's picks to discover. Another category's entries
+   * never stand under a tab (#446).
    */
   readonly entries = computed<WheelEntry[]>(() => {
-    const rows = this.rows();
-    const real = rows.filter((r) => !r.discover && r.entries.length);
-    const from = Math.max(0, LANDING_CATEGORIES.indexOf(this.active() ?? LANDING_CATEGORIES[0]));
-    const order = (c: LandingCategory) => (LANDING_CATEGORIES.indexOf(c) - from + LANDING_CATEGORIES.length) % LANDING_CATEGORIES.length;
-    const earlier = this.earlier(order);
-    if (!real.length && !earlier.length) {
-      const r = this.activeRow();
-      return r ? r.entries.map((e) => ({ ...e, category: r.category })) : [];
-    }
-    // One block per category, the active one first, each new before updated (#328), under its name (#360).
-    const current = groupByCategory([...real].sort((a, b) => order(a.category) - order(b.category)), this.active());
-    // The space the current patch leaves goes to the patches before it, each under its own header (#318).
-    return withEarlierPatches<WheelEntry>(current, earlier, (patch, first) => ({
+    const r = this.activeRow();
+    if (!r) return [];
+    const earlier = this.earlier(r.category);
+    if (r.discover && !earlier.length) return r.entries.map((e) => ({ ...e, category: r.category }));
+    const current = r.discover ? [] : activeBlock(r.category, r.entries);
+    return withEarlierPatches<WheelEntry>(current, earlier, (patch) => ({
       id: `patch:${patch}`,
       name: patch,
       route: [],
       announced: false,
       onTable: false,
-      category: first.category,
+      category: r.category,
       head: patch,
-      headKind: 'patch',
     }));
   });
-  /** The earlier patches' entries of every category, newest patch first, each patch in rotation order. */
-  private earlier(order: (c: LandingCategory) => number): WheelEntry[] {
-    const cats = [...(this.codex()?.categories ?? [])].sort((a, b) => order(a.category) - order(b.category));
+  /** The category's entries of the earlier patches, newest patch first. */
+  private earlier(category: LandingCategory): WheelEntry[] {
+    const c = (this.codex()?.categories ?? []).find((x) => x.category === category);
     const cur = this.current();
-    const all = cats.flatMap((c) =>
-      (c.earlier ?? []).map((e) => ({ ...e, onTable: !!cur && cur.category === c.category && e.id === cur.className, category: c.category })),
-    );
+    const all = (c?.earlier ?? []).map((e) => ({ ...e, onTable: !!cur && cur.category === category && e.id === cur.className, category }));
     const patches = [...new Set(all.map((e) => e.patch ?? ''))].sort((a, b) => comparePatchVersion(b, a));
     return patches.flatMap((p) => all.filter((e) => (e.patch ?? '') === p));
   }
   /** The whole list is nothing but discovery picks (title without "neu"). */
-  readonly discovering = computed(
-    () =>
-      !this.rows().some((r) => !r.discover && r.entries.length) &&
-      !(this.codex()?.categories ?? []).some((c) => c.earlier?.length) &&
-      !!this.activeRow()?.discover,
-  );
+  readonly discovering = computed(() => {
+    const r = this.activeRow();
+    return !!r?.discover && !this.earlier(r.category).length;
+  });
   /** The current patch brought nothing, the list shows earlier patches only (title "zuletzt neu"). */
   readonly onlyEarlier = computed(() => {
     const list = this.entries();
-    return list.length > 0 && list[0].headKind === 'patch';
+    return list.length > 0 && !!list[0].head;
   });
   /** How many rows the pane's height holds; rows past it stay laid out but hidden, so the height never feeds back. */
   readonly capacity = signal(DEFAULT_ROWS);
@@ -351,7 +331,7 @@ export class CodexLandingCodexPaneComponent {
   });
   /** Entries of the active category beyond the visible rows ("+ N neue & aktualisierte" opens them in the index). */
   readonly more = computed(() => {
-    // A category with nothing new while others have news: its discovery picks are not in the list, nothing "weitere".
+    // A category with nothing new but earlier patches: its discovery picks are not in the list, nothing "weitere".
     if (this.activeRow()?.discover && !this.discovering()) return 0;
     const cat = this.active();
     const visible = this.shown()
@@ -383,7 +363,7 @@ export class CodexLandingCodexPaneComponent {
   }
 
   glyph(cat: LandingCategory): string {
-    return CATEGORY_GLYPH[cat];
+    return CATEGORY_ICON[cat];
   }
   searchQuery(cat: LandingCategory): Params {
     return searchQueryFor(cat);

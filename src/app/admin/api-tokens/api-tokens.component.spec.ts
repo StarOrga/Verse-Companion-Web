@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -41,6 +42,7 @@ describe('ApiTokensComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ApiTokensComponent],
       providers: [
+        provideRouter([]),
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: ApiTokensService, useValue: svc },
         { provide: ScConfirmService, useValue: { confirm } },
@@ -63,6 +65,15 @@ describe('ApiTokensComponent', () => {
     Array.from((f.nativeElement as HTMLElement).querySelectorAll(sel));
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('opens with the admin page header: hub crumb, hub group eyebrow, the only <h1> (#422)', async () => {
+    const f = await mount();
+    const crumb = q(f, 'sc-page-header nav a') as HTMLAnchorElement;
+    expect(crumb.getAttribute('href')).toBe('/admin/hub');
+    expect(crumb.textContent!.trim()).toBe('adminHub.title');
+    expect(q(f, 'sc-page-header .eyebrow')!.textContent!.trim()).toBe('adminHub.groups.people');
+    expect(qa(f, 'h1').map((h) => h.textContent!.trim())).toEqual(['admin.tokens.title']);
+  });
 
   it('renders one row per token with its prefix and scopes', async () => {
     const f = await mount();
@@ -87,6 +98,11 @@ describe('ApiTokensComponent', () => {
     await settle(f);
     expect(q(f, '.err')?.textContent).toContain('errors.server');
     expect(f.componentInstance.loadError()).toBe('errors.server');
+    // A load failure offers a retry that reloads the list and clears the error.
+    svc.list.mockResolvedValue([ROW_A]);
+    (q(f, '.err button') as HTMLButtonElement).click();
+    await settle(f);
+    expect(f.componentInstance.loadError()).toBeNull();
   });
 
   it('create shows the plaintext token exactly once', async () => {

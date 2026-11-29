@@ -88,13 +88,13 @@ import type { NachschubTargetIntent, NachschubTargetResult } from './nachschub-t
   styles: [
     HQ_POPUP_CONTENT_STYLES,
     `
-      .mix { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 10px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
+      .mix { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 8px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       .mix small { color: var(--sc-fg-2); }
       .seg { display: block; }
       .hint { margin: 0; color: var(--sc-fg-2); font-size: 0.82rem; }
       .sc-input[aria-invalid='true'] { border-color: var(--sc-warning); }
       .lines, .stops { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
-      .lines > li { padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); }
+      .lines > li { padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
       .ln { margin: 0 0 4px; }
       .amt, .route { color: var(--sc-fg-2); font-size: 0.82rem; margin-left: 6px; }
       .stops { counter-reset: stop; gap: 2px; }

@@ -691,6 +691,7 @@ async function translationAfterPublish(
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${serviceKey}` },
         body: JSON.stringify({ op: 'tick' }),
+        signal: AbortSignal.timeout(120_000),
       });
       console.log(`ingest-catalog: translate tick ${buildId}: ${res.status}`);
     },
@@ -1230,6 +1231,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
           method: 'POST',
           headers: { 'content-type': 'application/json', authorization: `Bearer ${serviceKey}` },
           body: JSON.stringify({ build_id: buildId }),
+          signal: AbortSignal.timeout(120_000),
         })
           .then(async (r) => console.log(`ingest-catalog: patch summary ${buildId}: ${r.status} ${(await r.text()).slice(0, 120)}`))
           .catch((e) => console.error(`ingest-catalog: patch summary ${buildId} failed: ${(e as Error).message}`)),

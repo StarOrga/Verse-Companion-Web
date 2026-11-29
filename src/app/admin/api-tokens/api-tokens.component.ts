@@ -12,6 +12,8 @@ import {
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import {
   API_TOKEN_SCOPES,
@@ -34,16 +36,16 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
 @Component({
   selector: 'sc-api-tokens',
   standalone: true,
-  imports: [ScDatePipe, TranslatePipe, ScPopupComponent, ScActionDirective],
+  imports: [ScDatePipe, TranslatePipe, ScPopupComponent, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <header class="head">
-        <div>
-          <h1>{{ 'admin.tokens.title' | translate }}</h1>
-          <p class="hint">{{ 'admin.tokens.subtitle' | translate }}</p>
-        </div>
-      </header>
+      <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+      <sc-page-header
+        [crumbs]="crumbs"
+        [eyebrow]="'adminHub.groups.people' | translate"
+        [title]="'admin.tokens.title' | translate"
+        [subtitle]="'admin.tokens.subtitle' | translate" />
 
       <!--
         App connections. There is NO link between this account and the desktop
@@ -93,6 +95,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       @if (loadError(); as e) {
         <div class="err">
           <strong>{{ 'admin.tokens.errorTitle' | translate }}:</strong> {{ e | translate }}
+          <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.tokens.retry' | translate }}</button>
         </div>
       }
 
@@ -232,13 +235,6 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
   styles: [`
     :host { display: block; }
     .page { display: flex; flex-direction: column; gap: 20px; }
-    .head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; max-width: 70ch; }
 
@@ -320,6 +316,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       border: 1px solid var(--sc-danger);
       color: var(--sc-danger);
       border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 40px; }
 
@@ -450,7 +447,6 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
     }
 
     @media (max-width: 640px) {
-      .head { flex-direction: column; align-items: stretch; }
       .head-actions .sc-action { flex: 1; justify-content: center; }
       /* Checkbox in its own column, code and description stacked beside it:
          one row per scope instead of three. */
@@ -465,6 +461,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
   `],
 })
 export class ApiTokensComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly svc = inject(ApiTokensService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(ScConfirmService);

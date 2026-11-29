@@ -1922,7 +1922,6 @@
       "linkCopied": "Link copiato",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analisi",
-      "columnFixed": "Scafo e sistemi fissi",
       "draftLabel": "Bozza",
       "draftChanged": "{{n}} slot modificato",
       "draftChangedPlural": "{{n}} slot modificati",
@@ -2428,10 +2427,6 @@
       "shieldsNote": "Ogni alloggiamento di questo blocco è un generatore di scudi sostituibile, compresi quelli forniti vuoti. Il modulo di controllo scudi è tra i sistemi fissi: non è uno scudo a sé e non si può sostituire nel gioco.",
       "countermeasuresNote": "I lanciatori non si possono cambiare nel gioco, quindi questo blocco è solo di consultazione. Le esche (decoy) allontanano i missili a ricerca di calore, il disturbo (chaff) acceca quelli a guida radar. Quanti te ne servono lo trovi nella scheda info (ⓘ) del lanciatore: confronta la firma per lancio con quella della nave.",
       "infoLabel": "Informazioni su questo blocco",
-      "splitRows": "Singoli",
-      "groupRows": "Raggruppa",
-      "splitRowsHint": "Elenca ogni hardpoint su una riga a sé, così puoi modificarli uno per uno",
-      "groupRowsHint": "Riunisci gli hardpoint identici in un'unica riga",
       "unfold": "Mostra",
       "foldAway": "Nascondi"
     },
@@ -2449,7 +2444,6 @@
         "passive": "Passivo · fuori rete",
         "pool": "Pool"
       },
-      "shieldNote": "Tutti i {{count}} sono generatori di scudi e ognuno si può sostituire singolarmente: quelli identici sono raggruppati qui, «Singoli» li elenca alloggiamento per alloggiamento.",
       "shieldPassiveNote": "Quello passivo non consuma energia e conta comunque per intero nel pool, ma dipende dagli attivi: se questi si guastano, salta anche il backup.",
       "peek": {
         "sustainedDpsTotal": "DPS sostenuto totale",
@@ -4185,7 +4179,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestione utenti",
+    "title": "Gestione utenti",
     "subtitle": "Solo gli admin possono cambiare i ruoli. L'ultimo admin non può essere retrocesso — promuovi prima un altro admin.",
     "lastAdmin": "Ultimo admin",
     "lastAdminTip": "Promuovi prima un altro admin prima di cambiare questo ruolo — altrimenti il sistema resterebbe senza admin.",
@@ -5013,8 +5007,6 @@
     },
     "steps": {
       "title": "Configurazione",
-      "done": "Configurato — hai già caricato in precedenza.",
-      "doneSr": "fatto",
       "s1": "Scarica e avvia l'uploader",
       "s2": "Accedi con il tuo account Verse Companion",
       "s3": "Scegli la cartella di Star Citizen — l'uploader legge Data.p4k e carica i bundle"
@@ -9637,7 +9629,8 @@
       "install": "Installa",
       "later": "Più tardi"
     },
-    "menu": "Installa l'app",
+    "menu": "Installa Verse Companion come web app",
+    "menuDesc": "Installa questo sito come app tramite il browser: finestra propria, avvio più rapido.",
     "ios": {
       "title": "Aggiungi alla schermata Home",
       "step1Iphone": "Tocca Condividi in basso in Safari.",

@@ -52,7 +52,7 @@ export interface SammlungStripItem {
   styles: [
     `
       :host { display: block; min-width: 0; }
-      .coll { padding: 8px 12px 6px; border: 1px solid var(--sc-border); border-radius: 12px; background: color-mix(in srgb, var(--sc-bg-0) 40%, transparent); }
+      .coll { padding: 8px 12px 6px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 40%, transparent); }
       h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 600 max(0.75rem, 12px)/1.2 var(--sc-font-display, inherit); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-accent); }
       h3 svg { width: 16px; height: 16px; fill: color-mix(in srgb, currentColor 28%, transparent); stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       h3 small { font: 500 0.78rem var(--sc-font-body, inherit); letter-spacing: 0; color: var(--sc-fg-2); }
@@ -62,11 +62,11 @@ export interface SammlungStripItem {
       }
       .row.wide { grid-auto-columns: 252px; }
       .row > li { scroll-snap-align: start; min-width: 0; }
-      .tile { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 6px; border: 1px solid var(--sc-border); border-radius: 10px; color: var(--sc-fg-0); text-decoration: none; background: color-mix(in srgb, var(--sc-bg-1) 80%, transparent); }
+      .tile { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 6px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-fg-0); text-decoration: none; background: color-mix(in srgb, var(--sc-bg-1) 80%, transparent); }
       .row.wide .tile { flex-direction: row; align-items: center; }
       .tile:hover, .tile:focus-visible { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 8%, transparent); outline: none; }
       .tile:focus-visible { box-shadow: inset 0 0 0 2px var(--sc-accent); }
-      .thumb { position: relative; display: block; flex: none; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: 7px; background: color-mix(in srgb, var(--sc-accent) 8%, transparent); }
+      .thumb { position: relative; display: block; flex: none; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 8%, transparent); }
       .row.wide .thumb { width: 84px; }
       .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
       .got { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--sc-bg-0) 80%, transparent); color: var(--sc-accent); }

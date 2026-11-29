@@ -128,7 +128,16 @@
     "noChannel": "No channel selected — back to Setup.",
     "warningFallback": "Warning",
     "errorFallback": "Extraction error",
-    "failedUnknown": "Extraction failed for an unknown reason."
+    "failedUnknown": "Extraction failed for an unknown reason.",
+    "retry": "Try again",
+    "fail": {
+      "title": "Extraction failed",
+      "locked": "Data.p4k is in use by another program (the game or the launcher). Close it and try again.",
+      "missing": "Data.p4k was not found. Check that the game is still installed in that folder.",
+      "disk_full": "Not enough free disk space for the extraction. Free some space and try again.",
+      "memory": "Not enough memory for the extraction. Close other programs or lower the RAM limit, then try again.",
+      "unknown": "The extraction stopped with an error. Nothing was uploaded; you can try again."
+    }
   },
   "upload": {
     "title": "Upload",

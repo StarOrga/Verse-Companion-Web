@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextInstallStep, effectiveUpdateEventType, bannerModel, classifyUpdateError } from '../src/lib/update-install.js';
+import { nextInstallStep, effectiveUpdateEventType, bannerModel, classifyUpdateError, updateTelemetry } from '../src/lib/update-install.js';
 
 const base = { staged: '0.9.0', feedVersion: null, superseded: false, workBusy: false };
 
@@ -89,5 +89,26 @@ describe('update errors reach the window as a code, never as the raw message', (
   });
   it('falls back to other', () => {
     expect(classifyUpdateError('sha512 checksum mismatch')).toBe('other');
+  });
+});
+
+describe('update failures reach telemetry bucketed by cause', () => {
+  it('reports a revoked release token as update-unknown-build with its status', () => {
+    expect(updateTelemetry('HttpError: 401 "invalid_or_revoked_release_token"')).toEqual({
+      errorType: 'update-unknown-build',
+      statusCode: 401,
+    });
+  });
+  it('prefers the statusCode electron-updater puts on its HttpError', () => {
+    expect(updateTelemetry('Service Unavailable', 503)).toEqual({ errorType: 'update-server', statusCode: 503 });
+    expect(updateTelemetry('HttpError: 500 Internal Server Error')).toEqual({ errorType: 'update-server', statusCode: 500 });
+  });
+  it('keeps a 404 and non-HTTP failures in update-other', () => {
+    expect(updateTelemetry('404 "no_release"')).toEqual({ errorType: 'update-other', statusCode: 404 });
+    expect(updateTelemetry('sha512 checksum mismatch')).toEqual({ errorType: 'update-other', statusCode: null });
+  });
+  it('does not report an offline machine', () => {
+    expect(updateTelemetry('net::ERR_INTERNET_DISCONNECTED')).toBeNull();
+    expect(updateTelemetry('getaddrinfo ENOTFOUND hcnqhvzlavdycidqyaai.supabase.co')).toBeNull();
   });
 });

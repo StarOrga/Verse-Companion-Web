@@ -81,14 +81,14 @@ type LandingState = 'loading' | 'available' | 'unavailable' | 'error';
         }
         @case ('error') {
           <div class="sc-card state" role="alert">
-            <p class="state__title">{{ 'hangar.shared.loadError' | translate }}</p>
+            <h1 class="state__title">{{ 'hangar.shared.loadError' | translate }}</h1>
             <p>{{ loadErrorKey() | translate }}</p>
             <button type="button" scAction tier="secondary" class="retry" (click)="load()">{{ 'codex.error.retry' | translate }}</button>
           </div>
         }
         @case ('unavailable') {
           <div class="sc-card state">
-            <p class="state__title">{{ 'hangar.shared.unavailable.title' | translate }}</p>
+            <h1 class="state__title">{{ 'hangar.shared.unavailable.title' | translate }}</h1>
             <p>{{ 'hangar.shared.unavailable.body' | translate }}</p>
             <a scAction tier="secondary" routerLink="/about">{{ 'hangar.shared.aboutCta' | translate }}</a>
           </div>
@@ -117,7 +117,7 @@ type LandingState = 'loading' | 'available' | 'unavailable' | 'error';
     .slot-item { font-size: 0.9rem; overflow-wrap: anywhere; }
     .state { color: var(--sc-fg-2); text-align: center; padding: 28px; }
     .state.inline { padding: 12px 0; text-align: left; }
-    .state__title { color: var(--sc-fg-0); font-weight: 600; margin: 0 0 6px; }
+    .state__title { color: var(--sc-fg-0); font: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; margin: 0 0 6px; }
     .err { margin: 0; flex-basis: 100%; color: var(--sc-danger, #ff5252); font-size: max(0.76rem, var(--sc-fs-floor)); }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .state .sc-action { align-self: center; margin-top: 14px; }

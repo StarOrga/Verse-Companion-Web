@@ -181,7 +181,7 @@ const STALE_AFTER_MS = 5 * 60 * 1000;
     .app-dl {
       display: flex; align-items: center; gap: 10px;
       margin-top: 2px; padding: 9px 10px;
-      border: 1px solid var(--sc-border); border-radius: 6px;
+      border: 1px solid var(--sc-border); border-radius: 8px;
       background: var(--sc-bg-1); color: var(--sc-fg-0);
       text-decoration: none;
       transition: border-color .18s ease, background .18s ease;

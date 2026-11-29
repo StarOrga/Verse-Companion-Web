@@ -117,6 +117,8 @@ export interface BaseEntityPayload {
   tags: string[];
   iconPath: null;
   previewImage: string | null; // WebP filename in the codex-previews bucket
+  /** Colour still of the item's 3D model, a WebP name in the same bucket (#402); absent when the build has none. */
+  renderImage?: string | null;
   source: ExtractSource;
   entityKind: EntityKind;
   /** Traverse of a turret / gimbal mount (#793); absent on every other entity and on older extracts. */
@@ -365,6 +367,8 @@ export interface ShipPayload extends BaseEntityPayload {
   armorHp?: number | null;
   /** Cargo grid capacity in SCU (interiorDimensions ÷ 1.25³). */
   cargoScu?: number | null;
+  /** Σ stock fuel tanks in SCU; `quantum` is the quantum range's numerator. */
+  fuel?: { hydrogen: number | null; quantum: number | null } | null;
   /**
    * Why `cargoScu` is what it is — `cargoScu` alone cannot say it, because a
    * fighter and a Nomad are both `null`:

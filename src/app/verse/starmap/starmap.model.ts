@@ -60,17 +60,20 @@ export const SINGLE_STAR: readonly VersePoint[] = [[0.5, 0.5]];
 
 /**
  * Task-slot layout of the dome when a patch has no uploaded constellation yet
- * (the 7 tasks need 7 places): a calm, mirror-symmetric "arrow" in 0..1.
- * Never used for emblems or images, see {@link SINGLE_STAR}.
+ * (the 7 tasks need 7 places): a single-seat fighter seen from above, nose up
+ * (a Gladius-like delta: nose, wing roots, swept wingtips, twin engines), in
+ * 0..1. Stored in OUTLINE order (clockwise from the nose) because every renderer
+ * closes the figure in stored order — the old "arrow" was listed row by row and
+ * drew as a zig-zag (#414). Never used for emblems or images, see {@link SINGLE_STAR}.
  */
 export const FALLBACK_POINTS: readonly VersePoint[] = [
-  [0.5, 0.08],
-  [0.36, 0.38],
-  [0.64, 0.38],
-  [0.14, 0.62],
-  [0.86, 0.62],
-  [0.4, 0.9],
-  [0.6, 0.9],
+  [0.5, 0.06],
+  [0.6, 0.4],
+  [0.92, 0.7],
+  [0.62, 0.9],
+  [0.38, 0.9],
+  [0.08, 0.7],
+  [0.4, 0.4],
 ];
 
 /**

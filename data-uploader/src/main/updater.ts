@@ -32,6 +32,7 @@ import {
   CLOSING_NOTICE_MS,
   effectiveUpdateEventType,
   classifyUpdateError,
+  updateTelemetry,
   nextInstallStep,
   type InstallPhase,
   type InstallReply,
@@ -128,12 +129,16 @@ function reportUpdateError(err: unknown): void {
   const message = err instanceof Error ? err.message : String(err);
   if (message === lastReportedError) return;
   lastReportedError = message;
+  // Offline checks are not reported (noise); the rest is bucketed by cause so a
+  // revoked build, a feed outage and anything else land in separate issues.
+  const bucket = updateTelemetry(message, (err as { statusCode?: unknown } | null)?.statusCode);
+  if (!bucket) return;
   void reportCrash({
-    errorType: 'update',
+    errorType: bucket.errorType,
     name: err instanceof Error ? err.name : null,
     message,
     stack: err instanceof Error ? (err.stack ?? null) : null,
-    extra: { feed: FEED_URL, toolVersion: TOOL_VERSION },
+    extra: { feed: FEED_URL, toolVersion: TOOL_VERSION, statusCode: bucket.statusCode },
   });
 }
 

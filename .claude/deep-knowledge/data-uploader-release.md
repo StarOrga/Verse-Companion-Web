@@ -23,10 +23,23 @@ A data-uploader release is not visible to users until ALL of:
    build each ring serves. A new uploader release defaults to the **alpha** ring;
    promotion to beta/stable is a deliberate later step via the
    `/admin/desktop-releases` panel or `promote_desktop_channel(version, channel)`.
-   The row needs `release_token` matching the build's `release-token` artifact +
+   **CI registers the row itself** (since 2026-11-29): the step "Register in
+   Supabase" runs `scripts/register-desktop-release.mjs` after the mirror guards
+   and the "mirror serves THIS build" check, with the repo secrets
+   `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, then runs
+   `verify-uploader-release.mjs` with the run's own token. The release token is
+   generated in the run and never leaves it — there is no `release-token`
+   artefact and no SQL to paste. A "Require Supabase registration secrets"
+   preflight fails the run before building when a secret is missing. The script
+   refuses a `(product, version)` that already has a row and rolls back an
+   inserted row when the alpha pointer cannot be set. **Only alpha** is pointed;
+   promotion to beta/stable stays the separate step below. Secrets (user sets
+   them once): `gh secret set SUPABASE_URL -R StarOrga/Verse-Companion-Web` and
+   `gh secret set SUPABASE_SERVICE_ROLE_KEY -R StarOrga/Verse-Companion-Web`.
+   The row needs `release_token` (the baked UUID) +
    `platforms` (`win-x64-setup` / `win-x64-portable`: `url`, `kind`, `sha512`,
-   `size_bytes`). Register with the CTE the CI prints (its "Print catalog-register
-   SQL" step) — insert the build and point alpha at it in one statement:
+   `size_bytes`). The hand-written equivalent (manual fallback, below) is this
+   CTE — insert the build and point alpha at it in one statement:
 
        WITH new_rel AS (
          INSERT INTO public.desktop_releases (version, release_token, platforms, notes)
@@ -73,9 +86,11 @@ Fixes now in place:
   built again. A dispatch also refuses a version that is already on the mirror.
 - "Verify the public mirror serves THIS build": the run fails when the mirror's
   `latest.yml` is not its own build — such a run must not be registered.
-- Register only after the run is green, with that run's token, then
-  `node scripts/verify-uploader-release.mjs --version <v> --run <run id>` proves
-  token accepted, ring serves the version, sha512 = mirror.
+- Registration happens inside the run, after those guards, with that run's own
+  token; the last step runs `node scripts/verify-uploader-release.mjs --version <v>
+  --token <token>` (token accepted, ring serves the version, sha512 = mirror).
+  A failed run therefore registers nothing. The mirror also gets `SHA256SUMS.txt`
+  and `fail_on_unmatched_files: true` on both publish steps.
 - A stuck build is rescued with a token-alias row (no platforms, never promoted):
   `0.84.3-dispatch` carries `268abf3e…`. The feed then serves the ring's current
   release to it.
@@ -123,7 +138,7 @@ mirror the already-built assets directly with admin `gh` auth (no PAT, no
 Then register the release the same way as a normal ship — the `desktop_releases`
 row + `desktop_channels` alpha pointer (the CTE in "What a release needs" point
 3): the `sha512` + `size_bytes` come from the downloaded assets, the
-`release_token` UUID from the `release-token` workflow artifact of the build run.
+`release_token` UUID cannot be recovered any more (CI no longer stores it): a build whose CI registration failed must be re-built (bump the version) - never register a hand-made token for already-built files.
 
 ## The `desktop_releases` row is the usual headless blocker (Supabase auth)
 
@@ -138,7 +153,7 @@ automated sessions** (it needs interactive OAuth). When it isn't:
 - Register it through an authenticated path instead: interactive Supabase MCP
   (`/mcp` in a terminal session), the Supabase SQL editor, or a linked
   `supabase` CLI / psql with the project connection. The `release_token` UUID
-  comes from the build run's `release-token` artifact; `sha512` / `size_bytes`
+  cannot come from an artefact any more (see above); `sha512` / `size_bytes`
   from the built assets — so the row can only be written **after** the build.
 - Until the row lands, report the release as "binary built + mirrored but NOT
   live", never as done. (Observed 2026-07-09 shipping uploader 0.13.0: Supabase

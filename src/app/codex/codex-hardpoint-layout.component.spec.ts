@@ -101,6 +101,20 @@ describe('CodexHardpointLayoutComponent', () => {
     return el;
   }
 
+  /** #1311: a card's stat sheet sits in its overflow menu — open it and pick "stats". */
+  function pickStats(menu: Element | null): void {
+    expect(menu).toBeTruthy();
+    menu!.querySelector<HTMLButtonElement>('button')!.click();
+    fixture.detectChanges();
+    const item = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .rm-item'))
+      .find((b) => b.textContent?.includes('codex.inspect.openStats'));
+    expect(item).toBeTruthy();
+    item!.click();
+    fixture.detectChanges();
+  }
+
+  afterEach(() => document.querySelector('.cdk-overlay-container')?.replaceChildren());
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CodexHardpointLayoutComponent],
@@ -470,9 +484,10 @@ describe('CodexHardpointLayoutComponent', () => {
         ],
       },
     ]);
-    expect(el.querySelector('.main > .slot-swap')).toBeTruthy();
+    expect(el.querySelector('.main > .slot-menu')).toBeTruthy();
     expect(el.querySelector('.main > .slot-swap-action')).toBeTruthy();
-    expect(el.querySelector('.kids .slot-swap-action')).toBeNull();
+    // The mount's own swap stays on the mount line; the gun only gets its own (#1311).
+    expect(el.querySelectorAll('.kids .slot-swap-action:not(.kid-swap-action)').length).toBe(0);
   });
 
   it('gives the gun inside a mount its OWN stat sheet button', () => {
@@ -498,9 +513,7 @@ describe('CodexHardpointLayoutComponent', () => {
         ],
       },
     ]);
-    const kidInfo = el.querySelector('.kid .slot-swap') as HTMLButtonElement;
-    expect(kidInfo).toBeTruthy();
-    kidInfo.click();
+    pickStats(el.querySelector('.kid .slot-menu'));
     expect(inspects.length).toBe(1);
     // The GUN, not the gimbal it sits in.
     expect(inspects[0].child?.className).toBe('KLWE_LaserRepeater_S3');
@@ -622,8 +635,7 @@ describe('CodexHardpointLayoutComponent', () => {
     // …but its numbers are as worth reading as a gun's, so the ⓘ stays
     // (feedback dbdb2ffe: "die anderen Module auch überprüfen … ob alles
     // alles hat"). It was configurable-only before.
-    expect(el.querySelector('.slot-swap')).toBeTruthy();
-    (el.querySelector('.slot-swap') as HTMLButtonElement).click();
+    pickStats(el.querySelector('.slot-menu'));
     expect(inspects.length).toBe(2);
     expect(inspects[1].slot.className).toBe('T');
     expect(inspects[1].child).toBeNull();
@@ -633,9 +645,57 @@ describe('CodexHardpointLayoutComponent', () => {
     const inspects: LayoutTarget[] = [];
     fixture.componentInstance.inspected.subscribe((v) => inspects.push(v));
     const el = render([{ section: 'weapons', slots: [PANTHER] }]);
-    (el.querySelector('.slot-swap') as HTMLButtonElement).click();
+    pickStats(el.querySelector('.slot-menu'));
     expect(inspects.length).toBe(1);
     expect(inspects[0].slot.className).toBe('KLWE_LaserRepeater_S3');
+  });
+
+  // #1311: the gun inside a mount swaps on its own, through the same picker.
+  it('gives the gun inside a configurable mount its own swap button', () => {
+    const swaps: LayoutTarget[] = [];
+    const warms: LayoutTarget[] = [];
+    fixture.componentInstance.swapRequested.subscribe((v) => swaps.push(v));
+    fixture.componentInstance.swapWarm.subscribe((v) => warms.push(v));
+    const gun = child({
+      port: 'Hardpoint Class 3', rawTypes: ['WeaponGun'], className: 'KLWE_LaserRepeater_S3',
+      kind: 'weapon' as const, name: 'CF-337 Panther Repeater', size: 3,
+    });
+    const el = render([{ section: 'weapons', slots: [{ ...VARIPUCK, children: [gun] }] }]);
+    const btn = el.querySelector<HTMLButtonElement>('.kid .kid-swap-action');
+    expect(btn).toBeTruthy();
+    expect(btn!.getAttribute('aria-label')).toBe('codex.swap.open');
+    btn!.dispatchEvent(new Event('pointerdown'));
+    btn!.click();
+    expect(warms.at(-1)?.child?.className).toBe('KLWE_LaserRepeater_S3');
+    expect(swaps.length).toBe(1);
+    expect(swaps[0].child?.className).toBe('KLWE_LaserRepeater_S3');
+    expect(swaps[0].child?.rawTypes).toEqual(['WeaponGun']);
+    expect(swaps[0].slot.className).toBe('Mount_Gimbal_S3');
+  });
+
+  // #450: a PDC turret's gun sits on an `uneditable` port — readable, never swappable.
+  it('gives a locked sub-slot in a configurable block no swap, its click opens the sheet', () => {
+    const swaps: LayoutTarget[] = [];
+    const inspects: LayoutTarget[] = [];
+    fixture.componentInstance.swapRequested.subscribe((v) => swaps.push(v));
+    fixture.componentInstance.inspected.subscribe((v) => inspects.push(v));
+    const gun = child({
+      port: 'Hardpoint Class 2', rawTypes: ['WeaponGun'], className: 'BEHR_LaserRepeater_PDC_S1',
+      kind: 'weapon' as const, name: 'PDC Repeater', size: 1, swappable: false,
+    });
+    const el = render([{ section: 'remoteTurrets', slots: [{ ...VARIPUCK, children: [gun] }] }]);
+    expect(el.querySelector('.kid-swap-action')).toBeNull();
+    expect(el.querySelector('.kid .slot-menu')).toBeTruthy();
+    el.querySelector<HTMLButtonElement>('.kid .kid-btn')!.click();
+    expect(swaps.length).toBe(0);
+    expect(inspects.at(-1)?.child?.className).toBe('BEHR_LaserRepeater_PDC_S1');
+  });
+
+  it('a fixed block gives the gun inside a mount no swap button', () => {
+    const gun = child({ port: 'Hardpoint Class 3', className: 'G', kind: 'weapon' as const, name: 'G', size: 3 });
+    const el = renderUnfolded([{ section: 'structure', slots: [{ ...VARIPUCK, children: [gun] }] }]);
+    expect(el.querySelector('.kid-swap-action')).toBeNull();
+    expect(el.querySelector('.kid .slot-menu')).toBeTruthy();
   });
 
   it('targets the gun INSIDE a mount when its sub-slot is clicked', () => {
@@ -1187,7 +1247,7 @@ describe('CodexHardpointLayoutComponent', () => {
     for (const b of resets) {
       const cell = b.closest('.tools');
       expect(cell).toBeTruthy();
-      expect(cell!.nextElementSibling?.classList.contains('slot-swap')).toBe(true);
+      expect(cell!.nextElementSibling?.classList.contains('slot-menu')).toBe(true);
     }
     el.querySelector<HTMLButtonElement>('.kid button.kid-revert')!.click();
     resets.find((b) => !b.classList.contains('kid-revert'))!.click();
@@ -1205,7 +1265,7 @@ describe('CodexHardpointLayoutComponent', () => {
       const el = render([
         { section: 'weapons', slots: [swapped ? { ...PANTHER, draftState: 'changed', draftPaths: ['Hardpoint Weapon Top Left'] } : PANTHER] },
       ]);
-      const info = el.querySelector<HTMLElement>('.main > button.slot-swap')!;
+      const info = el.querySelector<HTMLElement>('.main > .slot-menu')!;
       return info.getBoundingClientRect().left;
     };
     const stock = infoLeft(false);
@@ -1215,15 +1275,39 @@ describe('CodexHardpointLayoutComponent', () => {
 
   describe('calm cards (Holotable)', () => {
     const calmSlot = { ...PANTHER, grade: 'C', roleKey: 'codex.module.badge.active' };
-    function renderCalm(): HTMLElement {
+    // P2: the Holotisch builds a block's rows when the block nears the viewport (@defer on viewport). The stub
+    // reports every observed block as visible, so a test only has to wait for the deferred part to arrive.
+    const RealIO = globalThis.IntersectionObserver;
+    beforeEach(() => {
+      globalThis.IntersectionObserver = class {
+        constructor(private readonly cb: IntersectionObserverCallback) {}
+        observe(target: Element): void {
+          setTimeout(() => this.cb([{ target, isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+        }
+        unobserve(): void {}
+        disconnect(): void {}
+        takeRecords(): IntersectionObserverEntry[] { return []; }
+      } as unknown as typeof IntersectionObserver;
+    });
+    afterEach(() => {
+      globalThis.IntersectionObserver = RealIO;
+    });
+    async function renderDeferred(sections: LayoutSection[]): Promise<HTMLElement> {
+      const el = render(sections);
+      await new Promise((r) => setTimeout(r, 30));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return el;
+    }
+    async function renderCalm(): Promise<HTMLElement> {
       fixture.componentRef.setInput('calm', true);
       fixture.componentRef.setInput('partShares', new Map([['KLWE_LaserRepeater_S3', 0.12]]));
       fixture.componentRef.setInput('partShareOf', '506/s');
-      return render([{ section: 'weapons', slots: [calmSlot] }]);
+      return renderDeferred([{ section: 'weapons', slots: [calmSlot] }]);
     }
 
-    it('shows the grade as a word with a four-step scale, a quiet status dot and no English type label', () => {
-      const el = renderCalm();
+    it('shows the grade as a word with a four-step scale, a quiet status dot and no English type label', async () => {
+      const el = await renderCalm();
       expect(el.querySelector('.hx-grade b')?.textContent).toContain('codex.holo.part.grade');
       const steps = el.querySelectorAll('.hx-gbar i');
       expect(steps.length).toBe(4);
@@ -1233,13 +1317,63 @@ describe('CodexHardpointLayoutComponent', () => {
       expect(el.querySelector('.meta-txt')?.textContent?.trim()).toBe('KLA');
     });
 
-    it('carries the row\'s share of the category total as a bar', () => {
-      const el = renderCalm();
+    it('a sliver reads 1 %, and a share without a total uses the bare phrase (no dangling "of")', async () => {
+      fixture.componentRef.setInput('calm', true);
+      fixture.componentRef.setInput('partShares', new Map([['KLWE_LaserRepeater_S3', 0.002]]));
+      fixture.componentRef.setInput('partShareOf', null);
+      const el = await renderDeferred([{ section: 'weapons', slots: [calmSlot] }]);
+      expect(el.querySelector('[data-testid="part-share"]')!.textContent).toContain('codex.holo.part.shareOnly');
+      expect(el.querySelector('[data-testid="part-share"] .hx-share-b i')!.getAttribute('style')).toContain('1%');
+    });
+
+    it('carries the row\'s share of the category total as a bar', async () => {
+      const el = await renderCalm();
       expect(el.querySelector('[data-testid="part-share"] .hx-share-b i')?.getAttribute('style')).toContain('12%');
     });
 
-    it('leaves the classic row as it was', () => {
-      const el = render([{ section: 'weapons', slots: [calmSlot] }]);
+    it('always groups identical hardpoints and offers no split toggle (#411)', async () => {
+      fixture.componentRef.setInput('calm', true);
+      const el = await renderDeferred([
+        {
+          section: 'weapons',
+          slots: [PANTHER, { ...PANTHER, port: 'Hardpoint Weapon Top Right' }, { ...PANTHER, port: 'Hardpoint Weapon Nose' }],
+        },
+      ]);
+      expect(el.querySelectorAll('li.slot').length).toBe(1);
+      expect(el.querySelector('.mod-sec[data-sec="weapons"] .sec-btn:not(.detail-btn)')).toBeNull();
+    });
+
+    it('lists the fixed systems open and clickable, without the "nicht konfigurierbar" tag (#411)', async () => {
+      const inspects: LayoutTarget[] = [];
+      fixture.componentInstance.inspected.subscribe((v) => inspects.push(v));
+      fixture.componentRef.setInput('calm', true);
+      const thruster = slot({ port: 'Hardpoint Thruster Main', className: 'THR_Main', kind: 'component', name: 'Main Thruster' });
+      const el = await renderDeferred([{ section: 'structure', slots: [thruster] }]);
+      const fixed = el.querySelector('.mod-sec[data-sec="structure"]') as HTMLDetailsElement;
+      expect(fixed.open).toBe(true);
+      expect(fixed.querySelector('.sec-tag')).toBeNull();
+      expect(fixed.querySelector('.sec-head')?.textContent).toContain('codex.moduleSection.fixedSystems');
+      (fixed.querySelector('button.slot-btn') as HTMLButtonElement).click();
+      expect(inspects.length).toBe(1);
+    });
+
+    it('draws bars in the other columns\' sections too, and none on a row without a share', async () => {
+      fixture.componentRef.setInput('calm', true);
+      fixture.componentRef.setInput('partShares', new Map([['SHLD_A', 0.6], ['COOL_A', 0.25]]));
+      fixture.componentRef.setInput('partShareOf', '211.200 Schild-HP');
+      const mk = (className: string, port: string) => ({ ...calmSlot, className, rawPort: port, portName: port });
+      const el = await renderDeferred([
+        { section: 'shields', slots: [mk('SHLD_A', 'hardpoint_shield_a'), mk('SHLD_B', 'hardpoint_shield_b')] },
+        { section: 'coolers', slots: [mk('COOL_A', 'hardpoint_cooler_a')] },
+      ]);
+      const bars = [...el.querySelectorAll('[data-testid="part-share"] .hx-share-b i')].map((i) => i.getAttribute('style'));
+      expect(bars.length).toBe(2);
+      expect(bars[0]).toContain('60%');
+      expect(bars[1]).toContain('25%');
+    });
+
+    it('leaves the classic row as it was', async () => {
+      const el = await renderDeferred([{ section: 'weapons', slots: [calmSlot] }]);
       expect(el.querySelector('.hx-grade')).toBeNull();
       expect(el.querySelector('.slot-meta .tag.role')).toBeTruthy();
       expect(el.querySelector('.meta-txt')?.textContent).toContain('Gun');

@@ -64,6 +64,7 @@ import {
   ByClassName,
   CARD_PAYLOAD_KEYS,
   INTERNAL_ITEM_ATTACH_TYPES,
+  OPTIONAL_CARD_PAYLOAD_KEYS,
   ListSnapshot,
   ListSnapshotName,
   NON_SHIP_VEHICLE_PREFIXES,
@@ -553,12 +554,20 @@ export type ListPayload = 'full' | 'card' | 'none' | readonly string[];
 
 const PAYLOAD_ALIAS = 'p_';
 
+/** Kinds whose rows can carry `renderImage` (#402): the item-like tables. */
+const RENDER_IMAGE_KINDS: ReadonlySet<CodexKind> = new Set<CodexKind>(['weapon', 'component', 'item']);
+
 /** The select string of one kind's list read with the requested payload slice. */
 export function listSelect(kind: CodexKind, payload: ListPayload = 'card'): string {
   const full = LIST_SELECT[kind];
   if (payload === 'full') return full;
   const columns = full.replace(/,\s*payload$/, '');
-  const keys = payload === 'card' ? CARD_PAYLOAD_KEYS : payload === 'none' ? [] : payload;
+  const keys =
+    payload === 'card'
+      ? [...CARD_PAYLOAD_KEYS, ...(RENDER_IMAGE_KINDS.has(kind) ? OPTIONAL_CARD_PAYLOAD_KEYS : [])]
+      : payload === 'none'
+        ? []
+        : payload;
   return [columns, ...keys.map((k) => `${PAYLOAD_ALIAS}${k}:payload->${k}`)].join(', ');
 }
 
@@ -1653,6 +1662,7 @@ export class CodexService {
         attachType: at(r, 'attach_type'),
         subType: at(r, 'sub_type'),
         isVariant: r[snap.col.get('is_variant')!] === true,
+        size: snap.col.has('size') ? ((r[snap.col.get('size')!] as number | null) ?? null) : null,
       }));
     });
     if (fromFile) {
@@ -1665,7 +1675,7 @@ export class CodexService {
     for (let offset = 0; offset < WEAPON_FACET_HARD_CAP; offset += page) {
       const { data, error } = await this.sb.client
         .from(CODEX_ENTITY_TABLES['weapon'])
-        .select('weapon_class, attach_type, sub_type, is_variant')
+        .select('weapon_class, attach_type, sub_type, is_variant, size')
         .eq('build_id', build.id)
         .order('class_name', { ascending: true })
         .range(offset, offset + page - 1);
@@ -1677,6 +1687,7 @@ export class CodexService {
           attachType: (r['attach_type'] as string | null) ?? null,
           subType: (r['sub_type'] as string | null) ?? null,
           isVariant: r['is_variant'] === true,
+          size: (r['size'] as number | null) ?? null,
         });
       }
       if (rows.length < page) break;
@@ -2966,6 +2977,7 @@ export class CodexService {
       hull: payload.hull ?? null,
       armorHp: payload.armorHp ?? null,
       cargoScu: payload.cargoScu ?? null,
+      fuelQuantum: payload.fuel?.quantum ?? null,
       stats: payload.stats ?? null,
     };
   }

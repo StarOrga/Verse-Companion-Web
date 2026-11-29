@@ -26,6 +26,7 @@ import { PwaInstallService } from '../core/pwa/pwa-install.service';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { RoutineTintPrefsService } from '../admin/feedback/routine-tint-prefs.service';
 import { CodexPrefsService } from '../codex/codex-prefs.service';
+import { ItemArtPrefsService } from '../codex/item-art-prefs.service';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { AnalyticsService } from '../core/analytics.service';
 import { LocaleService } from '../core/locale/locale.service';
@@ -39,6 +40,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { BetaService } from '../core/beta.service';
 import { PAGE_MOTION_STYLES } from '../shared/page-motion/page-motion.styles';
 import { translateTick } from '../shared/section-rail/translate-tick';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { SectionRailComponent, SectionRailGo, SectionRailItem } from '../shared/section-rail/section-rail.component';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { memberSince } from './member-since';
@@ -93,12 +95,12 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'sc-settings',
   standalone: true,
-  imports: [ScActionDirective, PasswordFormComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent],
+  imports: [ScActionDirective, PasswordFormComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page" [class.pm-on]="shellOn()">
       <div class="pm-scrim" aria-hidden="true"></div>
-      <h1 class="pm-scan">{{ 'settings.title' | translate }}</h1>
+      <sc-page-header class="pm-scan" [title]="'settings.title' | translate" [subtitle]="'settings.subtitle' | translate" />
 
       <div class="layout">
         <!-- Section rail (feedback af058ca4 follow-up; camera world: the HQ-style icon rail at the screen edge, the same
@@ -175,7 +177,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                   <p class="id-line">
                     <span class="id-label">{{ 'profile.id' | translate }}</span>
                     <code class="id-value">{{ user.id }}</code>
-                    <button type="button" class="id-copy" (click)="copyUserId(user.id)">
+                    <button type="button" scAction tier="secondary" class="id-copy" (click)="copyUserId(user.id)">
                       {{ (idCopied() ? 'profile.idCopied' : 'profile.idCopy') | translate }}
                     </button>
                   </p>
@@ -377,32 +379,6 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                         : 'settings.feedbackFab.routineTint.descOff') | translate
                     }}
                   </p>
-                  <!-- The steady green "PC on" light (feedback #405): green with a
-                       halo for as long as the watcher on the dev PC ticks, in
-                       place of the cyan a working run shows. Per account. -->
-                  <div class="row">
-                    <span class="label elevated-hot">
-                      {{ 'settings.feedbackFab.routinePcLight.label' | translate }}
-                      <span class="sc-sr-only">{{ 'settings.feedbackFab.routineTint.audience' | translate }}</span>
-                    </span>
-                    <span class="value">
-                      <label class="consent-toggle">
-                        <input
-                          type="checkbox"
-                          data-testid="routine-pc-light-toggle"
-                          [checked]="routineTintPrefs.pcLight()"
-                          (change)="onRoutinePcLightToggle($event)" />
-                        {{ (routineTintPrefs.pcLight() ? 'consent.settings.on' : 'consent.settings.off') | translate }}
-                      </label>
-                    </span>
-                  </div>
-                  <p class="consent-desc">
-                    {{
-                      (routineTintPrefs.pcLight()
-                        ? 'settings.feedbackFab.routinePcLight.descOn'
-                        : 'settings.feedbackFab.routinePcLight.descOff') | translate
-                    }}
-                  </p>
                 }
               </div>
 
@@ -429,6 +405,19 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                       ? 'settings.codex.showNonUsable.descOn'
                       : 'settings.codex.showNonUsable.descOff') | translate
                   }}
+                </p>
+                <!-- #402: model renders or the flat icons in search rows and on item pages (per account). -->
+                <div class="row">
+                  <span class="label">{{ 'settings.codex.itemArt.label' | translate }}</span>
+                  <span class="value">
+                    <label class="consent-toggle">
+                      <input type="checkbox" [checked]="itemArt.renders()" (change)="onItemArtToggle($event)" />
+                      {{ (itemArt.renders() ? 'settings.codex.itemArt.renders' : 'settings.codex.itemArt.icons') | translate }}
+                    </label>
+                  </span>
+                </div>
+                <p class="consent-desc">
+                  {{ (itemArt.renders() ? 'settings.codex.itemArt.descRenders' : 'settings.codex.itemArt.descIcons') | translate }}
                 </p>
               </div>
             </div>
@@ -520,7 +509,6 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
        af058ca4). It now fills the same width and spends it on a two-column
        card grid instead of stretching label/value rows across 1280px. */
     .page { display: flex; flex-direction: column; gap: 20px; }
-    h1 { margin: 0; }
 
     /* The section rail hangs on the screen edge (shared sc-section-rail, like HQ), so the cards own the whole frame: title and
        cards start at the same left edge, no column is left over from the old text menu (camera world M2). Past 1024px the
@@ -673,20 +661,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
       min-width: 0;
       flex: 1 1 auto;
     }
-    .id-copy {
-      flex: 0 0 auto;
-      background: none;
-      border: 1px solid var(--sc-border);
-      border-radius: 999px;
-      color: var(--sc-fg-2);
-      cursor: pointer;
-      font: inherit;
-      letter-spacing: 0.04em;
-      /* 44px+ touch target without inflating the visual pill (mobile gate). */
-      padding: 4px 12px;
-      min-height: 32px;
-    }
-    .id-copy:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
+    .id-copy { flex: 0 0 auto; }
 
     .hint { color: var(--sc-fg-2); margin: 0 0 12px; font-size: 0.85rem; }
 
@@ -808,7 +783,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
     /* rounds/05 d5-pb-minor: rail 0.2 s, title 0.45 s, cards from 0.7 s. The shell reveal no longer moves <main>,
        so the fixed rail starts on its own beat instead of waiting for the reveal to end. */
     .pm-on sc-section-rail { --pm-delay: 200ms; }
-    .pm-on h1 { --pm-delay: 450ms; }
+    .pm-on sc-page-header { --pm-delay: 450ms; }
     .pm-on .group-title { animation: pm-fade 420ms ease-out calc(620ms + var(--pm-g, 0) * 110ms) backwards; }
     .pm-on .grid > * {
       animation: pm-rise 560ms var(--pm-ease) calc(700ms + (var(--pm-g, 0) + var(--pm-c, 0)) * var(--pm-step)) backwards;
@@ -821,12 +796,6 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
     .grid > :nth-child(n + 4) { --pm-c: 3; }
     @media (prefers-reduced-motion: reduce) {
       .pm-on .grid > *, .pm-on .group-title { animation: pm-fade 200ms ease-out backwards; }
-    }
-
-    /* Touch baseline: 44px is the project threshold, but the shell's loading
-       scale animations shave a pixel off a measured target — so ask for 48. */
-    @media (pointer: coarse) {
-      .id-copy { min-height: 48px; padding: 8px 16px; }
     }
 
     @media (max-width: 560px) {
@@ -854,6 +823,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly feedbackFabPrefs = inject(FeedbackFabPrefsService);
   readonly routineTintPrefs = inject(RoutineTintPrefsService);
   readonly codexPrefs = inject(CodexPrefsService);
+  readonly itemArt = inject(ItemArtPrefsService);
   readonly locale = inject(LocaleService);
   private readonly sb = inject(SupabaseClientProvider);
   private readonly translate = inject(TranslateService);
@@ -1044,8 +1014,10 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
    * a page mid-glide reads as a rendering glitch, not as guidance.
    */
   private jumpToInitialFragment() {
-    const anchor = this.route.snapshot.fragment;
-    if (!anchor || !this.groups.some((g) => g.anchor === anchor)) return;
+    const fragment = this.route.snapshot.fragment;
+    // `/settings#privacy` is as good as `/settings#settings-privacy`: the short group id is the natural thing to type or share.
+    const anchor = this.groups.find((g) => g.anchor === fragment || g.id === fragment)?.anchor;
+    if (!anchor) return;
     requestAnimationFrame(() => {
       this.host.nativeElement
         .querySelector<HTMLElement>(`#${anchor}`)
@@ -1257,16 +1229,16 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.analytics.track('settings:routine_tint_toggle', { on });
   }
 
-  onRoutinePcLightToggle(e: Event) {
-    const on = (e.target as HTMLInputElement).checked;
-    this.routineTintPrefs.setPcLight(on);
-    this.analytics.track('settings:routine_pc_light_toggle', { on });
-  }
-
   onShowNonUsableToggle(e: Event) {
     const on = (e.target as HTMLInputElement).checked;
     this.codexPrefs.setShowNonUsable(on);
     this.analytics.track('settings:codex_non_usable_toggle', { on });
+  }
+
+  onItemArtToggle(e: Event) {
+    const renders = (e.target as HTMLInputElement).checked;
+    this.itemArt.set(renders ? 'renders' : 'icons');
+    this.analytics.track('settings:codex_item_art_change', { art: renders ? 'renders' : 'icons' });
   }
 
   onConsentToggle(e: Event) {

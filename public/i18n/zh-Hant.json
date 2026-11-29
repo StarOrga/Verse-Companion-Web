@@ -1922,7 +1922,6 @@
       "linkCopied": "連結已複製",
       "columnLoadout": "配裝",
       "columnAnalysis": "分析",
-      "columnFixed": "機身與固定系統",
       "draftLabel": "草稿",
       "draftChanged": "{{n}} 個欄位已變更",
       "draftChangedPlural": "{{n}} 個欄位已變更",
@@ -2428,10 +2427,6 @@
       "shieldsNote": "這個區塊中的每個位置都是可更換的護盾產生器，包括出廠時為空的位置。護盾控制模組屬於固定系統：它不是獨立的護盾，在遊戲中無法更換。",
       "countermeasuresNote": "發射器在遊戲中無法更換，因此這個區塊僅供參考。誘餌（Decoy）會引開熱追蹤飛彈，雜訊（Chaff）則會干擾雷達導引飛彈。需要多少數量，可參考發射器的資訊頁（ⓘ）：它會將每次發射的訊號與艦船本身的訊號做比較。",
       "infoLabel": "此區塊說明",
-      "splitRows": "逐一",
-      "groupRows": "合併",
-      "splitRowsHint": "每個掛點各列一行，方便你逐一更改",
-      "groupRowsHint": "將相同的掛點合併回一行",
       "unfold": "顯示",
       "foldAway": "隱藏"
     },
@@ -2449,7 +2444,6 @@
         "passive": "被動 · 未接電網",
         "pool": "池"
       },
-      "shieldNote": "全部 {{count}} 個都是護盾產生器，且每個都能單獨更換——相同的在此合併顯示，「逐一」則會依位置逐一列出。",
       "shieldPassiveNote": "被動的那個不消耗電力，仍完整計入護盾池——但它依附於啟用中的產生器：若它們失效，備援也會一併失效。",
       "peek": {
         "sustainedDpsTotal": "總持續 DPS",
@@ -4185,7 +4179,7 @@
     }
   },
   "admin": {
-    "title": "管理 · 使用者管理",
+    "title": "使用者管理",
     "subtitle": "只有管理員可以變更角色。最後一位管理員無法被降級，請先提升另一位管理員。",
     "lastAdmin": "最後一位管理員",
     "lastAdminTip": "變更此角色前請先提升另一位管理員，否則系統將沒有任何管理員。",
@@ -5013,8 +5007,6 @@
     },
     "steps": {
       "title": "設定",
-      "done": "已完成設定 — 你之前已上傳過。",
-      "doneSr": "完成",
       "s1": "下載並啟動 Uploader",
       "s2": "使用你的 Verse Companion 帳號登入",
       "s3": "選擇你的 Star Citizen 資料夾 — Uploader 會讀取 Data.p4k 並上傳資料包"
@@ -9637,7 +9629,8 @@
       "install": "安裝",
       "later": "稍後"
     },
-    "menu": "安裝應用程式",
+    "menu": "將 Verse Companion 安裝為網頁應用程式",
+    "menuDesc": "透過瀏覽器將本網站安裝為應用程式：獨立視窗，啟動更快。",
     "ios": {
       "title": "加入主畫面",
       "step1Iphone": "點選 Safari 底部的「分享」。",

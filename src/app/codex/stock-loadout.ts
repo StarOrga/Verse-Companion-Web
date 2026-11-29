@@ -13,6 +13,7 @@
 import { ItemPort, LoadoutEntry } from './codex.types';
 import { humanizePortType } from './codex-format';
 import { CodexKind } from './codex.service';
+import { isFixtureSubSlot, isLockedPortFlags } from './loadout-swappable';
 
 /** Slack against a malformed/cyclic payload; the live extract nests 2 deep. */
 const MAX_DEPTH = 8;
@@ -91,6 +92,8 @@ export interface CarriedEntity {
   kind: CodexKind;
   size?: number | null;
   displayName?: string | null;
+  /** The item's own `attachType` (`WeaponGun`, `Display`, …) — tells a screen from a part (#450). */
+  attachType?: string | null;
 }
 
 /** One sub-slot row — mirrors `LayoutChild` without importing the component. */
@@ -111,6 +114,11 @@ export interface CarriedSlot {
   rawPorts: string[];
   /** Raw (un-humanized) engine type strings the sub-port declares. */
   rawTypes: string[];
+  /**
+   * False when the game locks the sub-port (bare `uneditable` flag, e.g. a PDC
+   * turret's gun): the row stays, the swap does not (#450).
+   */
+  swappable: boolean;
 }
 
 /**
@@ -126,6 +134,10 @@ export interface CarriedSlot {
  *   * an untyped sub-port is skipped ONLY while nothing is installed in it;
  *   * a sub-port the loadout fills but the occupant never declares is appended
  *     with no type rather than dropped (91 of 9 317 sub-entries on 4.9.0).
+ * The one thing it does leave out is hull furniture inside a mount — a manned
+ * turret's MFDs and radar screen, a seat (`isFixtureSubSlot`, feedback #450):
+ * those are no loadout entries, and listing them offered a swap the game
+ * never allows. A locked sub-port stays, flagged `swappable: false`.
  */
 export function carriedSlots(
   ports: readonly ItemPort[] | null | undefined,
@@ -144,8 +156,9 @@ export function carriedSlots(
     portSize: number | null,
     installed: string | null,
     rawTypes: string[],
+    swappable: boolean,
   ): void => {
-    const key = `${typeLabel ?? ''}|${portSize ?? ''}|${installed ?? ''}`;
+    const key = `${typeLabel ?? ''}|${portSize ?? ''}|${installed ?? ''}|${swappable ? '' : 'locked'}`;
     const hit = index.get(key);
     if (hit) {
       hit.count += 1;
@@ -163,6 +176,7 @@ export function carriedSlots(
       count: 1,
       rawPorts: portName ? [portName] : [],
       rawTypes,
+      swappable,
     };
     index.set(key, slot);
     out.push(slot);
@@ -173,12 +187,25 @@ export function carriedSlots(
     const installed = byPort.get(key) ?? null;
     const types = (p.types ?? []).filter(Boolean);
     if (types.length === 0 && !installed) continue;
+    // A port the game hides from the pilot (`invisible`, e.g. the radar's
+    // BatteryPort) is no slot to show while empty — a bare "—" card. Kept
+    // whenever the stock loadout installs something in it.
+    if (!installed && p.flags?.some((f) => f.replace(/^\$/, '').toLowerCase() === 'invisible')) continue;
     seen.add(key);
+    const fixture = isFixtureSubSlot({
+      portName: p.portName,
+      portTypes: types,
+      className: installed,
+      attachType: installed ? resolve(installed)?.attachType : null,
+    });
+    if (fixture) continue;
     const size = p.minSize != null && p.minSize === p.maxSize ? p.minSize : null;
-    add(p.portName ?? null, types.length > 0 ? humanizePortType(types[0]) : null, size, installed, types);
+    add(p.portName ?? null, types.length > 0 ? humanizePortType(types[0]) : null, size, installed, types, !isLockedPortFlags(p.flags));
   }
   for (const [portName, installed] of carried) {
-    if (!seen.has(portName.toLowerCase())) add(portName, null, null, installed, []);
+    if (seen.has(portName.toLowerCase())) continue;
+    if (isFixtureSubSlot({ portName, className: installed, attachType: resolve(installed)?.attachType })) continue;
+    add(portName, null, null, installed, [], true);
   }
   return out;
 }

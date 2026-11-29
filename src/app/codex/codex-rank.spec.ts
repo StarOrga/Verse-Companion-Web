@@ -359,3 +359,29 @@ describe('cohort cache — an oversized fleet must not be retried every visit', 
     localStorage.removeItem('scc-cohort-test-lean');
   });
 });
+
+describe('rankShip verdict band follows the place, not the mean percentile', () => {
+  const scaled = (f: number): RankShipInput['sheet'] => ({
+    alpha: 100 * f,
+    sustainedDps: 100 * f,
+    missiles: 100 * f,
+    shieldHp: 100 * f,
+    agility: 10 * f,
+    boost: 10 * f,
+  });
+  const field = [1, 2, 3, 4, 5].map((f) => ship(`S${f}`, 2, 'Combat', scaled(f)));
+  const rank = (i: number) => rankShip(field[i], field, { profile: 'combat', scope: 'all' });
+
+  it('reads "high" for the top place even though the mean percentile is below 100', () => {
+    const top = rank(4);
+    expect(top.rank).toBe(1);
+    expect(top.overall).toBeLessThan(95);
+    expect(top.bandKey).toBe('codex.rank.band.high');
+    expect(top.band).toBe('high');
+  });
+
+  it('reads "mid" for a real middle place and "low" for the last', () => {
+    expect(rank(2).bandKey).toBe('codex.rank.band.mid');
+    expect(rank(0).bandKey).toBe('codex.rank.band.low');
+  });
+});

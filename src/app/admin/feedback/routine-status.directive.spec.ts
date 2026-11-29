@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { TranslateService, provideTranslateService, TranslatePipe } from '@ngx-translate/core';
 import { HeartbeatState, RoutineHeartbeatService } from './routine-heartbeat.service';
 import { RoutineStatusDirective } from './routine-status.directive';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { RoutineTintPrefsService } from './routine-tint-prefs.service';
 
 const MIN = 60_000;
@@ -12,9 +14,9 @@ const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString();
 /** Stands in for the two real hosts: a title the panel renders anyway. */
 @Component({
   standalone: true,
-  imports: [TranslatePipe, RoutineStatusDirective],
+  imports: [TranslatePipe, RoutineStatusDirective, ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<h1 scRoutineStatus="feedbackFab.title">{{ 'feedbackFab.title' | translate }}</h1>`,
+  template: `<h1 scRoutineStatus="feedbackFab.title" #rs="scRoutineStatus" [scTooltip]="rs.detail()">{{ 'feedbackFab.title' | translate }}</h1>`,
 })
 class HostComponent {}
 
@@ -38,25 +40,18 @@ describe('RoutineStatusDirective', () => {
   let state: WritableSignal<HeartbeatState>;
   let note: WritableSignal<string | null>;
   let binary: WritableSignal<boolean>;
-  let pcLight: WritableSignal<boolean>;
-  let pcState: WritableSignal<HeartbeatState>;
 
   async function setup(
     initial: HeartbeatState,
     seenAt: string | null,
     initialNote: string | null = null,
     binaryTint = false,
-    pcLightOn = false,
-    initialPcState: HeartbeatState = initial,
   ) {
     binary = signal(binaryTint);
-    pcLight = signal(pcLightOn);
-    pcState = signal(initialPcState);
     state = signal(initial);
     note = signal<string | null>(initialNote);
     const stub = {
       state,
-      pcState,
       lastSeen: signal(seenAt),
       note,
       nextRunAt: signal<string | null>(null),
@@ -68,7 +63,7 @@ describe('RoutineStatusDirective', () => {
     await TestBed.configureTestingModule({
       imports: [HostComponent],
       providers: [provideTranslateService({ fallbackLang: 'en' }), { provide: RoutineHeartbeatService, useValue: stub },
-        { provide: RoutineTintPrefsService, useValue: { binary, pcLight, setBinary: (on: boolean) => binary.set(on) } },
+        { provide: RoutineTintPrefsService, useValue: { binary, setBinary: (on: boolean) => binary.set(on) } },
       ],
     }).compileComponents();
 
@@ -100,6 +95,8 @@ describe('RoutineStatusDirective', () => {
   }
 
   const title = () => fixture.nativeElement.querySelector('h1') as HTMLElement;
+  /** The hover text: what the host feeds to [scTooltip] - never a native title attribute. */
+  const tip = () => fixture.debugElement.query(By.directive(RoutineStatusDirective)).injector.get(RoutineStatusDirective).detail();
 
   it('tints the existing title green and adds no wording of its own', async () => {
     await setup('online', iso(5 * MIN));
@@ -112,6 +109,12 @@ describe('RoutineStatusDirective', () => {
     // the component-scoped `color` on those titles — so it has to reach the DOM.
     // A static attribute value keeps it there; a binding would not.
     expect(title().hasAttribute('scRoutineStatus')).toBe(true);
+  });
+
+  it('uses the app tooltip, never a native title attribute', async () => {
+    await setup('offline', iso(3 * 60 * MIN));
+    expect(title().hasAttribute('title')).toBe(false);
+    expect(tip()).toContain('Dev PC unreachable');
   });
 
   it('puts nothing at all inside the title element', async () => {
@@ -128,28 +131,28 @@ describe('RoutineStatusDirective', () => {
     await setup('offline', iso(3 * 60 * MIN));
     expect(title().classList).toContain('is-offline');
     expect(title().textContent).toBe('Feedback');
-    expect(title().getAttribute('title')).toContain('last checked in');
+    expect(tip()).toContain('last checked in');
   });
 
   it('says on hover that the routine depends on the dev PC whenever it is not simply online', async () => {
     await setup('offline', iso(3 * 60 * MIN));
-    expect(title().getAttribute('title')).toContain('only runs while the dev PC is on');
+    expect(tip()).toContain('only runs while the dev PC is on');
     await setup('online', iso(5 * MIN));
-    expect(title().getAttribute('title')).not.toContain('only runs while');
+    expect(tip()).not.toContain('only runs while');
   });
 
   it("translates the gate's note keys and shows a free-text note verbatim", async () => {
     await setup('online', iso(5 * MIN), 'work:3');
-    expect(title().getAttribute('title')).toContain('picked up 3 topic(s)');
+    expect(tip()).toContain('picked up 3 topic(s)');
     await setup('online', iso(5 * MIN), 'queue empty, keine Holds');
-    expect(title().getAttribute('title')).toContain('queue empty, keine Holds');
+    expect(tip()).toContain('queue empty, keine Holds');
   });
 
   it('paints a working run in the accent and a paused routine amber, each with its own wording', async () => {
     await setup('running', iso(MIN));
     expect(title().classList).toContain('is-running');
     expect(title().getAttribute('aria-label')).toBe('Feedback - Dev PC is working right now');
-    expect(title().getAttribute('title')).toContain('working right now');
+    expect(tip()).toContain('working right now');
     await setup('paused', iso(MIN));
     expect(title().classList).toContain('is-paused');
     expect(title().classList).not.toContain('is-running');
@@ -161,13 +164,13 @@ describe('RoutineStatusDirective', () => {
     expect(title().classList).toContain('sc-routine-tint');
     expect(title().classList).not.toContain('is-online');
     expect(title().classList).not.toContain('is-offline');
-    expect(title().getAttribute('title')).toBe('Status unknown. · The routine only runs while the dev PC is on.');
+    expect(tip()).toBe('Status unknown. · The routine only runs while the dev PC is on.');
   });
 
   it('falls back to the neutral sentence when a known state has no timestamp', async () => {
     await setup('offline', null);
     expect(title().classList).toContain('is-offline');
-    expect(title().getAttribute('title')).toContain('Status unknown.');
+    expect(tip()).toContain('Status unknown.');
   });
 
   it('never leaves colour as the only carrier', async () => {
@@ -175,7 +178,7 @@ describe('RoutineStatusDirective', () => {
     // Off-screen but part of the accessible name — and it still names the
     // heading, so the state does not replace "Feedback" for a screen reader.
     expect(title().getAttribute('aria-label')).toBe('Feedback - Dev PC unreachable');
-    expect(title().getAttribute('title')).toContain('Dev PC unreachable');
+    expect(tip()).toContain('Dev PC unreachable');
   });
 
   it('repaints when the state flips, without the host re-rendering', async () => {
@@ -213,39 +216,5 @@ describe('RoutineStatusDirective', () => {
     fixture.detectChanges();
     expect(title().classList).toContain('is-online');
     expect(title().classList).not.toContain('is-running');
-  });
-
-  // Feedback #405: "grün leuchten, wenn der PC an ist … dauerhaftes Grün". With
-  // the PC light on, every live state is green with a halo — the cyan of a
-  // working run is exactly what it replaces — and the verdict comes from the
-  // tighter-grace `pcState`.
-  it('glows green for every live state when the account turned the PC light on', async () => {
-    for (const live of ['online', 'running', 'paused'] as HeartbeatState[]) {
-      await setup(live, iso(MIN), null, false, true);
-      expect(title().classList).toContain('is-online');
-      expect(title().classList).toContain('is-glow');
-      expect(title().classList).not.toContain('is-running');
-      expect(title().classList).not.toContain('is-paused');
-    }
-    expect(title().getAttribute('aria-label')).toBe('Feedback - Routine paused');
-  });
-
-  it('reads the tighter PC verdict and turns red without a glow once the ticks stop', async () => {
-    await setup('online', iso(6 * MIN), null, false, true, 'offline');
-    expect(title().classList).toContain('is-offline');
-    expect(title().classList).not.toContain('is-glow');
-    await setup('unknown', null, null, false, true);
-    expect(title().classList).not.toContain('is-online');
-    expect(title().classList).not.toContain('is-glow');
-  });
-
-  it('outranks the two-colour tint and drops the glow when switched off', async () => {
-    await setup('paused', iso(MIN), null, true, true);
-    expect(title().classList).toContain('is-online');
-    expect(title().classList).toContain('is-glow');
-    pcLight.set(false);
-    fixture.detectChanges();
-    expect(title().classList).toContain('is-offline');
-    expect(title().classList).not.toContain('is-glow');
   });
 });

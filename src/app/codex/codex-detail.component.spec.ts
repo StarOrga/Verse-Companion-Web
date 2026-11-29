@@ -229,7 +229,7 @@ function configureSetup(
       },
       { provide: AuthService, useValue: { user: signal(null) } as Partial<AuthService> },
       { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
-      { provide: RoleService, useValue: {} as Partial<RoleService> },
+      { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
         useValue: {
@@ -333,7 +333,7 @@ describe('CodexDetailComponent — ship load skeleton', () => {
     expect(c.holoStageOn()).toBe(true);
   });
 
-  it('draws only the real silhouette (no backdrop) while a ship with a silhouette loads', async () => {
+  it('draws the real silhouette inside the stage skeleton (no backdrop) while a ship with a silhouette loads', async () => {
     configureSetup('ship', [], NOMAD_PAYLOAD, { getDetail: () => new Promise(() => undefined) });
     TestBed.overrideProvider(SilThumbsService, {
       useValue: {
@@ -348,8 +348,9 @@ describe('CodexDetailComponent — ship load skeleton', () => {
     expect(stage).not.toBeNull();
     expect(stage.getAttribute('role')).toBe('status');
     expect(stage.querySelector('sc-ship-arrival svg path.outline')).not.toBeNull();
-    expect(stage.querySelector('.skel-ring, .skel-scan, .sun, .star, .streak, canvas, img')).toBeNull();
-    expect(Array.from(stage.querySelectorAll('i')).map((i) => i.className)).toEqual(['flash']);
+    expect(stage.querySelector('.sun, .star, .streak, .flash, canvas, img')).toBeNull();
+    // The same skeleton box as before the silhouette was known: its ring and scan line stay, the hull joins them.
+    expect(Array.from(stage.querySelectorAll('i')).map((i) => i.className)).toEqual(['skel-ring', 'skel-scan']);
   });
 
   it('keeps the stage skeleton when the ship has no silhouette', async () => {
@@ -578,6 +579,20 @@ const NOMAD_SIDED_RACKS_PAYLOAD: ShipPayload = {
 };
 
 describe('CodexDetailComponent — missile rack grouping (feedback #235)', () => {
+  // The Holotisch builds an open block's rows when it nears the viewport (@defer on viewport); the stub reports every block visible.
+  const RealIO = globalThis.IntersectionObserver;
+  beforeEach(() => {
+    globalThis.IntersectionObserver = class {
+      constructor(private readonly cb: IntersectionObserverCallback) {}
+      observe(target: Element): void {
+        setTimeout(() => this.cb([{ target, isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): IntersectionObserverEntry[] { return []; }
+    } as unknown as typeof IntersectionObserver;
+  });
+  afterEach(() => { globalThis.IntersectionObserver = RealIO; });
   it('groups two racks with per-side class names into one row, like the weapons', async () => {
     const fixture = await setup('ship', [], NOMAD_SIDED_RACKS_PAYLOAD);
     const missiles = fixture.componentInstance
@@ -589,8 +604,9 @@ describe('CodexDetailComponent — missile rack grouping (feedback #235)', () =>
     const keys = new Set(missiles?.slots.map((s) => s.groupKey));
     expect(keys.size).toBe(1);
     const el: HTMLElement = fixture.nativeElement;
-    const rows = el.querySelectorAll('sc-codex-hardpoint-layout .mod-sec[data-sec="missiles"] li.slot');
-    expect(rows.length).toBe(1);
+    // The Holotisch defers an open block's rows until it nears the viewport (@defer on viewport).
+    const rows = () => el.querySelectorAll('sc-codex-hardpoint-layout .mod-sec[data-sec="missiles"] li.slot');
+    await vi.waitFor(() => { fixture.detectChanges(); expect(rows().length).toBe(1); });
   });
 
   it('still keeps two DIFFERENT racks apart', async () => {
@@ -1292,18 +1308,22 @@ describe('CodexDetailComponent — Holotable (Nomad fixture)', () => {
     const fixture = renderOnFakeClock();
     arrive(fixture);
     const el: HTMLElement = fixture.nativeElement;
-    // The tiles live in the strip's dock: open it, then unfold every perspective tile — the ship panel is one of them.
+    // The columns live in the strip's dock: open it, then unfold every column ("Alle Werte"): the mass row sits in Bewegung.
     el.querySelector<HTMLButtonElement>('.hs-toggle')?.click();
     fixture.detectChanges();
     el.querySelectorAll<HTMLButtonElement>('.tile-expand').forEach((b) => b.click());
     fixture.detectChanges();
-    const massRows = Array.from(el.querySelectorAll('dt')).filter((dt) =>
-      dt.textContent?.includes('codex.hull.equippedMass'),
-    );
-    // Two perspective tiles unfold the same ship panel, so the row may show
-    // twice — but always from the one source (the draft), never two values.
-    expect(massRows.length).toBeGreaterThan(0);
-    const values = new Set(massRows.map((dt) => dt.nextElementSibling?.textContent?.trim()));
+    const massRows = Array.from(el.querySelectorAll('.ptile[data-p="movement"] .vr[data-key="mass"]'));
+    // The row stands in the page-end row and in the strip's dock — always
+    // from the one source (the draft), never two values.
+    if (massRows.length === 0) {
+      // No equipment mass in this fixture: the value is hidden and named behind the gap counter.
+      el.querySelectorAll<HTMLButtonElement>('.ptile[data-p="movement"] .gaps').forEach((b) => b.click());
+      fixture.detectChanges();
+      expect(el.querySelector('.ptile[data-p="movement"] .gap-list')?.textContent).toContain('codex.hull.equippedMass');
+      return;
+    }
+    const values = new Set(massRows.map((r) => r.querySelector('.v')?.textContent?.trim()));
     expect(values.size).toBe(1);
   }));
 

@@ -75,7 +75,7 @@ import type { DeckCrate } from './hq-stock-deck';
       tbody tr:hover { background: color-mix(in srgb, var(--sc-accent) 6%, transparent); }
       tbody tr:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
       tbody tr.sel { background: color-mix(in srgb, var(--sc-accent) 18%, transparent); box-shadow: inset 3px 0 0 var(--sc-accent); }
-      .amt { width: 7ch; min-height: 30px; padding: 0 6px; border: 1px solid var(--sc-border); border-radius: 6px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; text-align: end; }
+      .amt { width: 7ch; min-height: 30px; padding: 0 6px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: inherit; text-align: end; }
       .amt:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .scr[data-scrap='unknown'] { color: var(--sc-fg-2); }
       .scr[data-scrap='no'] { color: var(--sc-warning); }

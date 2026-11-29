@@ -121,6 +121,52 @@ function cell(key: KpiStripCell['key'], value: number | null): KpiStripCell {
 beforeEach(() => resetHoloArrivalSession());
 
 describe('CodexHoloStageComponent', () => {
+  describe('wheelSideways (deck chips on one row)', () => {
+    function row(scrollLeft = 0): HTMLElement {
+      const el = document.createElement('div');
+      Object.defineProperty(el, 'scrollWidth', { value: 900 });
+      Object.defineProperty(el, 'clientWidth', { value: 500 });
+      let left = scrollLeft;
+      Object.defineProperty(el, 'scrollLeft', { get: () => left, set: (v: number) => { left = v; } });
+      return el;
+    }
+    function wheel(target: HTMLElement, init: WheelEventInit): WheelEvent {
+      const e = new WheelEvent('wheel', { cancelable: true, ...init });
+      Object.defineProperty(e, 'currentTarget', { value: target });
+      return e;
+    }
+
+    it('turns a vertical wheel into a sideways scroll while the row can move', async () => {
+      const c = (await setup()).componentInstance;
+      const el = row();
+      const e = wheel(el, { deltaY: 100 });
+      c.wheelSideways(e);
+      expect(el.scrollLeft).toBe(100);
+      expect(e.defaultPrevented).toBe(true);
+    });
+
+    it('leaves the page its scroll at the row end, for a trackpad swipe and with Shift', async () => {
+      const c = (await setup()).componentInstance;
+      const end = row(400);
+      const atEnd = wheel(end, { deltaY: 100 });
+      c.wheelSideways(atEnd);
+      expect(atEnd.defaultPrevented).toBe(false);
+      const diagonal = wheel(row(), { deltaY: 30, deltaX: 20 });
+      c.wheelSideways(diagonal);
+      expect(diagonal.defaultPrevented).toBe(false);
+      const shifted = wheel(row(), { deltaY: 100, shiftKey: true });
+      c.wheelSideways(shifted);
+      expect(shifted.defaultPrevented).toBe(false);
+    });
+
+    it('counts a line-mode wheel (Firefox) as 16px a line', async () => {
+      const c = (await setup()).componentInstance;
+      const el = row();
+      c.wheelSideways(wheel(el, { deltaY: 3, deltaMode: 1 }));
+      expect(el.scrollLeft).toBe(48);
+    });
+  });
+
   it('renders the neutral placeholder when there is no silhouette', async () => {
     const fixture = await setup({ silhouette: null });
     const el: HTMLElement = fixture.nativeElement;
@@ -230,7 +276,7 @@ describe('CodexHoloStageComponent', () => {
   });
 
   // The tiles read the FULL sheet: a combat Einsatz still fills "Bewegung".
-  it('fills every perspective tile from allKpiCells with formatted values', async () => {
+  it('fills every column from allKpiCells with formatted values, the Einsatz lead first', async () => {
     const fixture = await setup({
       allKpiCells: [cell('sustainedDps', 1944.58), cell('shieldHp', 6336), cell('boost', 520), cell('ir', 14520)],
     });
@@ -239,11 +285,25 @@ describe('CodexHoloStageComponent', () => {
     fixture.detectChanges();
     const tiles = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.ptile'));
     expect(tiles.length).toBe(4);
-    const nums = tiles.map((t) => t.querySelector('.big .num')!.textContent!.trim());
+    const nums = tiles.map((t) => t.querySelector('.vr.first .v')!.textContent!.trim());
     expect(nums[0]).toBe('1,945');
     expect(nums[2]).toBe('520');
     expect(nums[3]).toBe('14,520');
     expect(nums.some((n) => n.includes('1944.58'))).toBe(false);
+  });
+});
+
+describe('CodexHoloStageComponent — column values (QA D2–D4)', () => {
+  it('prints the equipment mass in tonnes under its own name and EM as plain "EM"', async () => {
+    const fixture = await setup({ allKpiCells: [cell('mass', 1039397), cell('emLoad', 11200)] });
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.hs-toggle')!.click();
+    fixture.detectChanges();
+    const mass = el.querySelector('.ptile[data-p="movement"] .vr[data-key="mass"]')!;
+    expect(mass.querySelector('.v')!.textContent!.trim()).toBe('1,039 t');
+    expect(mass.querySelector('.k')!.textContent).toContain('codex.hull.equippedMass');
+    const em = el.querySelector('.ptile[data-p="signature"] .vr[data-key="emLoad"]')!;
+    expect(em.querySelector('.k')!.textContent).toContain('codex.kpi.short.em');
   });
 });
 

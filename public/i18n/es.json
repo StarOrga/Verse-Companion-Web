@@ -1922,7 +1922,6 @@
       "linkCopied": "Enlace copiado",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Análisis",
-      "columnFixed": "Fuselaje y sistemas fijos",
       "draftLabel": "Borrador",
       "draftChanged": "{{n}} ranura modificada",
       "draftChangedPlural": "{{n}} ranuras modificadas",
@@ -2428,10 +2427,6 @@
       "shieldsNote": "Cada hueco de este bloque es un generador de escudo intercambiable, incluidos los que vienen vacíos de serie. El módulo de control de escudo está con los sistemas fijos: no es un escudo en sí y no se puede cambiar en el juego.",
       "countermeasuresNote": "Los lanzadores no se pueden cambiar en el juego, así que este bloque es solo de consulta. Los señuelos (decoy) desvían misiles termodirigidos; el ruido (chaff) ciega a los guiados por radar. Cuántos necesitas aparece en la ficha de información (ⓘ) de un lanzador: compara la firma por lanzamiento con la de la propia nave.",
       "infoLabel": "Sobre este bloque",
-      "splitRows": "Individual",
-      "groupRows": "Agrupar",
-      "splitRowsHint": "Mostrar cada hardpoint en su propia fila para cambiarlos uno a uno",
-      "groupRowsHint": "Volver a agrupar los hardpoints idénticos en una sola fila",
       "unfold": "Mostrar",
       "foldAway": "Ocultar"
     },
@@ -2449,7 +2444,6 @@
         "passive": "Pasivo · fuera de la red",
         "pool": "Reserva"
       },
-      "shieldNote": "Los {{count}} son generadores de escudo y cada uno se puede cambiar por separado: aquí aparecen agrupados los idénticos; «Individual» los lista hueco a hueco.",
       "shieldPassiveNote": "El pasivo no consume energía y aun así cuenta por completo en la reserva, pero depende de los activos: si estos fallan, la compensación también desaparece.",
       "peek": {
         "sustainedDpsTotal": "DPS sostenido total",
@@ -4185,7 +4179,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestión de usuarios",
+    "title": "Gestión de usuarios",
     "subtitle": "Solo los admins pueden cambiar roles. No se puede degradar al último admin: asciende antes a otro admin.",
     "lastAdmin": "Último admin",
     "lastAdminTip": "Asciende antes a otro admin para poder cambiar este rol; de lo contrario, el sistema se quedaría sin admin.",
@@ -5013,8 +5007,6 @@
     },
     "steps": {
       "title": "Configuración",
-      "done": "Configurado: ya has subido datos antes.",
-      "doneSr": "hecho",
       "s1": "Descarga e inicia el uploader",
       "s2": "Inicia sesión con tu cuenta de Verse Companion",
       "s3": "Elige tu carpeta de Star Citizen: el uploader lee Data.p4k y sube los bundles"
@@ -9637,7 +9629,8 @@
       "install": "Instalar",
       "later": "Más tarde"
     },
-    "menu": "Instalar app",
+    "menu": "Instalar Verse Companion como app web",
+    "menuDesc": "Instala este sitio web como app a través de tu navegador: ventana propia, inicio más rápido.",
     "ios": {
       "title": "Añadir a pantalla de inicio",
       "step1Iphone": "Toca Compartir en la parte inferior de Safari.",

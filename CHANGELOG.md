@@ -4,6 +4,202 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.306.0] - 2026-11-29
+
+### Added
+- Every star map can be guessed: patch lines without their own upload and the announced next patch ("5.0 · Nächster Patch") get a constellation from the same ship rule.
+
+### Fixed
+- A star map without a constellation shows a fighter outline instead of a zig-zag pattern.
+
+### Changed
+- Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
+
+## [0.305.0] - 2026-11-29
+
+### Added
+- Codex ship page: the gun inside a gimbal or turret mount can be swapped directly; stats and crafting sit in one menu per card (#1311)
+- Codex ship page on phones: each analysis card stands under its own loadout section (#1310)
+
+### Fixed
+- Codex ship page: the docked KPI band sits flush under the search bar, nothing scrolls through the gap (#1312)
+- Codex ship page: quantum range shows the real distance instead of "∞ Gm", the ranking word follows the ship's place, and the radar's hidden battery port no longer shows an empty card (#1313)
+- Item path: the wish animation test runs again (#1314)
+
+## [0.304.0] - 2026-11-29
+
+### Added
+- Feedback „Am Ort“ (beta area `feedback`): report at the clicked spot with a bubble, draft pins stored in the account, the „Alle Themen“ overview, a status path for authors, and for admins routine-drafted questions with one-click send plus batch acceptance with before/after images.
+- Feedback topics carry route, view, device, app version and spot as own fields; collaborators' topics skip the manual release.
+
+## [0.303.4] - 2026-11-29
+
+### Fixed
+- Codex landing: "new in this patch" lists only the active tab's category, so ships no longer appear under Tools (#446)
+
+## [0.303.3] - 2026-11-29
+
+### Changed
+- Data Uploader 0.87.1: update-check failures reach telemetry by cause (unknown build, server, other, not installed) with the HTTP status; offline failures are no longer reported (#418)
+
+## [0.303.2] - 2026-11-29
+
+### Changed
+- Data Uploader: cargo-grid gaps of the extract roll up into one log line; only ship-interior data gaps (noDims, noPos) stay a warning (#417)
+
+## [0.303.1] - 2026-11-29
+
+### Added
+- Admin telemetry: the AI cost card links the Claude billing page for the current credit balance (#421)
+
+## [0.303.0] - 2026-11-29
+
+### Added
+- Codex: price age on item pages, compare legend ("lower is better"), share button on the index and FPS list, weapon ballistics and component resource rows
+- Style guide (`docs/design/STYLEGUIDE.md`) and radius tokens
+- Concept review page for the planned HQ redesign, crew work orders and StarHead ideas
+
+### Changed
+- Beta shell: reliable anchor scroll and share links, scroll restore on Back/Forward, smoother background, calmer motion
+- Admin and settings pages share one page header, retry states and date format; role changes ask first
+- HQ: wish list rows take half the height; labels lifted to the 13px floor
+- Data Uploader: spacing and type polish
+
+### Fixed
+- Codex stat units, phone rows, dismantle yield and locale gaps
+- Edge functions: api, process-p4k and ingest-catalog fixes
+
+## [0.302.11] - 2026-11-29
+
+### Added
+- The AI card on the telemetry page can show the remaining monthly AI budget (`Budget $X · noch $Y frei`) once the server secret `AI_MONTHLY_BUDGET_USD` is set.
+
+## [0.302.10] - 2026-11-29
+
+### Changed
+- The ordinary admin pages (users, integrations, feedback board, events) open with the same page header as Telemetry: a Kommandozentrale crumb, eyebrow, title and subtitle.
+
+### Fixed
+- The page header now projects a custom title into its heading.
+
+## [0.302.9] - 2026-11-29
+
+### Added
+- Telemetry error findings show since when they appear next to their count (`8× · seit 2 Tg.`), with the exact first and last time in a tooltip.
+
+## [0.302.8] - 2026-11-29
+
+### Changed
+- The Apps menu names the PWA entry "Verse Companion als Web-App installieren" with a globe icon, so it no longer reads like a desktop app.
+
+## [0.302.7] - 2026-11-29
+
+### Changed
+- The Data Uploader page drops its download panel (the download lives in the Apps menu); the latest build and the Holotable silhouette coverage get the space.
+
+## [0.302.6] - 2026-11-29
+
+### Changed
+- Admin › Telemetrie: the services card counts healthy services ("7/7 Dienste ok") and lists every external service with its status.
+
+## [0.302.5] - 2026-11-29
+
+### Changed
+- The "Einrichtung" steps on the Data Uploader page show only until you have uploaded; afterwards the card is gone.
+
+## [0.302.4] - 2026-11-29
+
+### Changed
+- "Codex: neu in diesem Patch" no longer labels the entry on the table "auf dem Tisch" (the highlight already shows it); "neu" stays.
+- On desktop the codex list and the values panel beside the holo table are wider, so entry names are cut off less; the table keeps its size, the labels next to the hologram give up the room.
+
+## [0.302.3] - 2026-11-28
+
+### Changed
+- Beta Holotisch loads big ships faster: the Idris builds half the page elements up front, and the parts picker opens quicker.
+- Holotisch columns keep part names whole, fold to one open block per column on phones, and no longer slide under the floating buttons.
+- Smoother Holotisch motion that respects reduced-motion settings.
+
+### Fixed
+- The Gladius plan in "Einfach / Alle Räume" is centred instead of cut off in a corner.
+- The parts picker no longer lists Low Poly duplicates and sits below the top bar.
+- The page no longer jumps when the Holotisch replaces its loading view on large screens.
+
+## [0.302.2] - 2026-11-28
+
+### Fixed
+- The start screen no longer restarts when a new release loads on opening: its animation runs on across the reload, holds briefly and fades into the page instead of cutting
+- Holotisch loading states share one look (lock ring and scan line); the loading ship's outline is drawn whole and nose up, as on the table
+
+## [0.302.1] - 2026-11-28
+
+### Fixed
+- The Codex „neu in diesem Patch“ navigation shows recognisable category icons (ship, pistol, helmet, component, tool)
+
+## [0.302.0] - 2026-11-28
+
+### Added
+- Holotisch columns follow the chosen Einsatz and compare every value against the factory loadout, with saved configurations marked on the same bar
+- Einsätze a ship is not equipped for are disabled with their reason
+- Data Uploader extracts mining laser, salvage head and salvage hold figures (extract schema 8)
+- Usage dashboard tiles for the Einsatz choice and „Alle Werte“
+
+### Fixed
+- Hull HP, armour, cargo and the quantum range now appear on the ship page
+
+## [0.301.1] - 2026-11-28
+
+### Changed
+- Holotable view: identical hardpoints are always grouped (no split toggle there; the classic view keeps it), and the fixed systems sit in the area columns they belong to — Bewegung, Offensive, Signatur & Kühlung, Verteidigung — open and clickable, without the "nicht konfigurierbar" tag (#411).
+
+## [0.301.0] - 2026-11-28
+
+### Added
+- Ship page, Holotisch view: part cards in every column (defence, movement, signature) show their share of the column, e.g. a shield generator's share of the shield HP.
+
+### Changed
+- Ship page, Holotisch view: lowering the weapons column in the energy zone lowers the firepower figure step by step for energy weapons, in the chip and in the column head; ballistic weapons keep firing until the column is off.
+- Ship page, Holotisch view: one wording per value in German and English (e.g. "Klassenmitte", "Kühllast").
+
+### Fixed
+- Ship page, Holotisch view: a class without ships reads "Kein Klassenrang" instead of "only 0 ships"; missing missiles and tiny shares no longer show as "0"; long German labels in the energy columns no longer break mid-word; screen readers hear energy changes.
+
+## [0.300.6] - 2026-11-28
+
+### Added
+- Search and item detail pages show a small rendered image of each item (FPS weapons, armour, ship components) instead of the category icon; a new setting under Settings → Codex switches between rendered images and icons. The renders are untextured material-colour previews for now; they appear after Data Uploader 0.87.0 has rebuilt the parts (#402).
+
+## [0.300.5] - 2026-11-27
+
+### Changed
+- Classic ship view: the analysis cards follow their loadout sections while scrolling — Offensive stays pinned until the missiles end, Verteidigung starts at the shield generators, and the ship card is pulled up smoothly to Antrieb & Systeme (#409).
+
+### Fixed
+- Classic ship view: a leftover 16px gap no longer pushes the Offensive card below Bewaffnung (#408).
+
+## [0.300.4] - 2026-11-27
+
+### Fixed
+- Classic ship view: the Analyse column's first card (Offensive) starts at the same height as Bewaffnung in the Loadout column, and every Loadout box shares the analysis cards' rounder 8px corner (#408).
+
+## [0.300.3] - 2026-11-27
+
+### Changed
+- Classic ship view: career, crew and cargo sit as a short list on the right under the 3D switch; mass, systems and countermeasure counts are gone, the remaining counts ("3 Waffen", "8 Raketen", tractor beam, shield generators) are smaller chips on the picture's bottom edge (#407).
+
+### Fixed
+- Ships whose cargo bed the extract lists without SCU (Nomad, Mustang, Reliant …) no longer claim "Kein Laderaum"; they show "Laderaum · ?" with an explanation (#407).
+
+## [0.300.2] - 2026-11-27
+
+### Changed
+- Info windows (component window, craft dialog, weapon detail, compare tray, news detail, patch dossier, HQ log/stats) close on a click beside them, past a 20px safety margin around the frame; windows with input still close only via X, Cancel or Escape (#406).
+
+## [0.300.1] - 2026-11-27
+
+### Removed
+- Feedback board: the opt-in "green light while the PC is on" setting is gone again; the routine title tint works as before (#405).
+
 ## [0.300.0] - 2026-11-27
 
 ### Added

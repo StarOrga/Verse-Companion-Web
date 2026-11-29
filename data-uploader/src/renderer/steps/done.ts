@@ -16,14 +16,23 @@ export function renderDone(): string {
   // app right away, so a "shutting down in 60 s — Esc" line would be a lie.
   const countdown =
     wd === 'shutdown' ? `<div class="done-countdown" id="done-shutdown-notice"></div>` : '';
-  const counts = result
+  const label = (k: string): string => (t('run.counter.' + k) === 'run.counter.' + k ? k : t('run.counter.' + k));
+  const chips = result
     ? orderedCounts(result.entity_counts)
         .filter(([k]) => k !== 'records_total')
-        .map(([k, v]) => `${t('run.counter.' + k, {}) === 'run.counter.' + k ? k : t('run.counter.' + k)}: ${v.toLocaleString()}`)
-        .join(' · ')
+        .map(([k, v]) => `<li><strong>${escapeHtml(label(k))}</strong> ${v.toLocaleString()}</li>`)
+        .join('')
     : '';
-  const summary = result
-    ? `${result.channel} v${result.patch_version} · ${t('upload.completeness', { pct: result.quality_score.toFixed(0) })} · ${counts}`
+  // What was read from the game, at a glance: channel · patch · build · completeness.
+  const meta = result
+    ? [
+        result.channel,
+        `v${result.patch_version}`,
+        result.build_number ? `${t('upload.meta.build')} ${result.build_number}` : '',
+        t('upload.completeness', { pct: result.quality_score.toFixed(0) }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
     : '';
 
   return `
@@ -32,7 +41,8 @@ export function renderDone(): string {
         <span class="done-check">✓</span>
         <h1>${t('done.title')}</h1>
       </div>
-      <p class="done-summary">${escapeHtml(summary)}</p>
+      <p class="done-summary">${escapeHtml(meta)}</p>
+      ${chips ? `<ul class="entity-strip done-counts">${chips}</ul>` : ''}
       ${countdown}
       <div class="btn-row view-footer">
         <button type="button" id="done-open-web" class="btn">${t('done.openWeb')} ↗</button>

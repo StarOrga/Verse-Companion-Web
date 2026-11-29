@@ -1,7 +1,7 @@
 import { ShipArrivalComponent } from './ship-arrival/ship-arrival.component';
 import { PATH_ICONS } from '../shared/item-path/path-icons';
 import { SilThumbsService } from '../shared/sil-thumb/sil-thumbs.service';
-import { SILHOUETTE_HOLD_MS, arrivalThumbOf } from './ship-arrival/arrival-thumb';
+import { SILHOUETTE_HOLD_MS, arrivalThumbOf, uprightThumb } from './ship-arrival/arrival-thumb';
 import { StarTriggerService } from '../verse/starmap/star-trigger.service';
 import { PageCornerService, type PageShare, type PageViewToggle } from '../shell/corners/page-corner.service';
 import { CodexOwnStationsComponent } from './detail/codex-own-stations.component';
@@ -12,6 +12,7 @@ import { noteOpenedPage } from '../shell/merkliste/merkliste-opened';
 import { CompareIconComponent } from './compare-icon.component';
 import { ingredientTokenOfCrate } from '../hq/stock/hq-stock-ref';
 import { logWarn } from '../core/log';
+import { defaultMissionForClass } from './holo/codex-holo-columns';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { AccountPrefsService } from '../core/account-prefs.service';
@@ -26,6 +27,7 @@ import {
   inject,
   input,
   signal,
+  TemplateRef,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -101,6 +103,7 @@ import {
   shipDecksDerived,
 } from './detail/codex-detail-facts';
 import { ShipLinkFormStore } from './detail/ship-link-form.store';
+import { CodexBuySourcesComponent } from './detail/codex-buy-sources.component';
 import { CodexLoadoutDraftStore } from './detail/codex-loadout-draft.store';
 import {
   computeLoadoutStats,
@@ -130,6 +133,7 @@ import {
   meaningfulRows,
   unescapeText,
 } from './codex-format';
+import { weaponBallisticRows } from './codex-weapon-ballistics';
 import {
   ammoClassNameFor,
   ammoClassNamesFor,
@@ -180,6 +184,7 @@ import {
   CapabilityPort,
   MissionId,
   detectShipCapabilities,
+  resolveShipCapabilities,
   foldedSectionsFor,
   loadStoredMission,
   missionById,
@@ -187,12 +192,14 @@ import {
 } from './codex-mission';
 import {
   KpiShipInput,
+  type KpiSheet,
   armorSignalMultipliers,
   buildDefensivePanel,
   buildOffensivePanel,
   computeKpiSheet,
   crossSectionAxes,
   findArmorPayload,
+  quantumRangeGm,
 } from './codex-loadout-stats';
 import { CodexKpiBandComponent } from './codex-kpi-band.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -209,6 +216,7 @@ import {
   rankMissile,
 } from './codex-missile';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
+import { AnalysisScrollSyncDirective } from './analysis-scroll-sync';
 import { HeightVarDirective } from '../shared/height-var.directive';
 import type { DockPosition } from './codex-power';
 import { CodexMissionBarComponent } from './codex-mission-bar.component';
@@ -245,6 +253,7 @@ import {
   writeRankScopePref,
 } from './codex-rank';
 import { CodexPrefsService } from './codex-prefs.service';
+import { ItemArtPrefsService } from './item-art-prefs.service';
 import {
   CodexDefensivePanelComponent,
   CodexOffensivePanelComponent,
@@ -289,6 +298,7 @@ import { UpcomingShipsService } from './upcoming-ships.service';
 import { ShipLinkService } from './ship-link.service';
 import { AuthService } from '../auth/auth.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { priceAge } from './price-age';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { HoloSilhouette } from './holo-silhouette';
@@ -321,12 +331,14 @@ function loadoutSourceKey(q: ParamMap): string | null {
   return variant ? `v:${variant}` : null;
 }
 
+/** Below this width the Analyse cards move under their loadout blocks (#1310). */
+const INLINE_ANALYSIS_MQ = '(max-width: 767px)';
 const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other']);
 
 @Component({
   selector: 'sc-codex-detail',
   standalone: true,
-  imports: [ScSkeletonComponent, DeferErrorComponent, ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent],
+  imports: [ScSkeletonComponent, DeferErrorComponent, ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
   providers: [ShipLinkFormStore, CodexLoadoutDraftStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -352,18 +364,17 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
         <sc-codex-personal-uses class="personal-uses" [ownership]="myOwnership()" [personal]="personalMode()" />
       }
 
-      @if (loading() && !holdStage() && skeletonStage() && arrivalThumb(); as arrival) {
-        <!-- The loading ship's real silhouette (silhouette only, no backdrop) when the build has it. -->
-        <div class="sc-card skel-stage arrival" [class.bare]="shellBeta()" animate.leave="skel-leave" role="status" [attr.aria-label]="'codex.detail.loadingStage' | translate">
-          <sc-ship-arrival [thumb]="arrival" />
-        </div>
-      } @else if (loading() && !holdStage() && skeletonStage()) {
-        <!-- Holodeck skeleton: the page frame + header are already up; the
-             stage's own lock ring and scan line run until the ship arrives and
-             the real stage replaces this box in place (same min-height). -->
-        <div class="sc-card skel-stage" [class.bare]="shellBeta()" animate.leave="skel-leave" role="status" [attr.aria-label]="'codex.detail.loadingStage' | translate">
+      @if (loading() && !holdStage() && skeletonStage()) {
+        <!-- Holodeck skeleton: the page frame + header are already up; the stage's own lock ring and scan line
+             run until the ship arrives and the real stage replaces this box in place (same min-height). One box
+             for the whole wait: once the build's silhouette is known the ring widens around it and the hull's
+             real outline materialises inside, so the loader grows into the hologram instead of being swapped. -->
+        <div class="sc-card skel-stage" [class.arrival]="!!arrivalThumb()" [class.bare]="shellBeta()" animate.leave="skel-leave" role="status" [attr.aria-label]="'codex.detail.loadingStage' | translate">
           <i class="skel-ring" aria-hidden="true"></i>
           <i class="skel-scan" aria-hidden="true"></i>
+          @if (arrivalThumb(); as arrival) {
+            <sc-ship-arrival [thumb]="arrival" />
+          }
         </div>
       } @else if (loading() && requestKind() !== 'ship') {
         <!-- Item page: reserved boxes of the final panel heights, so the late shell does not push what follows. -->
@@ -420,7 +431,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
           <sc-codex-item-stage shellStage class="it-stage ce" style="--ce: 1"
             [kind]="detail()!.kind" [className]="detail()!.classNameSlug" [displayName]="displayName()"
             [heroArt]="heroArt()" [heroSub]="heroSub()" [heroAttachType]="heroAttachType()" [package]="itemPackage()"
-            [still]="prefersReducedMotion()">
+            [render]="itemRenderUrl()" [still]="prefersReducedMotion()">
             @if (!shareFab()) {
               <button stageTools type="button" class="tt-share" (click)="copyShareLink()">
                 ↗ {{ 'codex.detail.actionCopyLink' | translate }}
@@ -758,34 +769,56 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
               [craftable]="craftable()"
               [craftQualities]="craftQualities()"
               (craftRequested)="openCraft($event)"
-                (swapWarm)="prepareSwapPicker($event)" />
+                (swapWarm)="prepareSwapPicker($event)"
+                [trailingCards]="inlineAnalysisCards()"
+                [fuelQuantum]="shipFuelQuantum()" />
             </section>
           }
 
           <!-- ── Analyse: offensive / defensive / ship facts (PR C) ── -->
-          @if (kind() === 'ship') {
+          <!-- #1310: on phones the cards stand inside the loadout column, each
+               right under its own blocks (inlineAnalysisCards), so this column
+               is not drawn there. -->
+          @if (kind() === 'ship' && !(inlineAnalysisCards() && primaryModuleSections().length > 0)) {
             <!-- col-stick (both columns): whichever column is SHORTER stays
                  on screen while the longer one scrolls on — it parks under
                  the KPI strip, or, when taller than the viewport, with its
                  bottom at the viewport edge, so it never runs out to an
                  empty column. The energy dock can sit in here at a slot the
                  pilot picks (position "Analyse"). -->
-            <div class="analysis-col col-analyse col-stick" scHeightVar="--_h" [scFeedbackSpot]="'codex.detail.columnAnalysis'">
+            <!-- #409: on desktop each card also follows its own loadout
+                 blocks (scAnalysisScrollSync): Offensive stays until the
+                 missiles end, Verteidigung starts at the shield generators,
+                 Schiff at Antrieb & Systeme. The slots are what it moves; an
+                 energy dock rides in the slot of the card it stands before
+                 (or, at the end, after). -->
+            <div class="analysis-col col-analyse col-stick" scHeightVar="--_h" scAnalysisScrollSync [scFeedbackSpot]="'codex.detail.columnAnalysis'">
               <h2 class="col-head">
                 <span class="label">{{ 'codex.detail.columnAnalysis' | translate }}</span>
                 <span class="n">3</span>
                 <span class="rule" aria-hidden="true"></span>
               </h2>
-              @if (dockInAnalysis(0)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-              <sc-codex-offensive-panel [panel]="offensivePanel()" [startCollapsed]="offensiveStartsCollapsed()" />
-              @if (dockInAnalysis(1)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-              <sc-codex-defensive-panel [panel]="defensivePanel()" />
-              @if (dockInAnalysis(2)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-              <sc-codex-ship-panel [groups]="shipFactGroups()" />
-              @if (dockInAnalysis(3)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+              <div class="an-slot" data-an-anchor="offense"><ng-container [ngTemplateOutlet]="anOffense" /></div>
+              <div class="an-slot" data-an-anchor="defense"><ng-container [ngTemplateOutlet]="anDefense" /></div>
+              <div class="an-slot" data-an-anchor="ship"><ng-container [ngTemplateOutlet]="anShip" /></div>
             </div>
           }
         </div>
+        <!-- The three Analyse cards, drawn either in the Analyse column
+             (desktop, tablet) or under their loadout blocks (phones, #1310). -->
+        <ng-template #anOffense>
+          @if (dockInAnalysis(0)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+          <sc-codex-offensive-panel [panel]="offensivePanel()" [startCollapsed]="offensiveStartsCollapsed()" />
+        </ng-template>
+        <ng-template #anDefense>
+          @if (dockInAnalysis(1)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+          <sc-codex-defensive-panel [panel]="defensivePanel()" />
+        </ng-template>
+        <ng-template #anShip>
+          @if (dockInAnalysis(2)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+          <sc-codex-ship-panel [groups]="shipFactGroups()" />
+          @if (dockInAnalysis(3)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+        </ng-template>
 
         <!-- ── Below the concept skeleton ─────────────────────────
              The concept draws exactly crumbrow › m-top › m-kpis ›
@@ -872,6 +905,11 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
             [offensivePanel]="offensivePanel()"
             [defensivePanel]="defensivePanel()"
             [shipFactGroups]="shipFactGroups()"
+            [factoryOffensivePanel]="factoryOffensivePanel()"
+            [factoryDefensivePanel]="factoryDefensivePanel()"
+            [factoryOccupants]="factorySummaryOccupants()"
+            [savedOccupants]="savedSummaryOccupants()"
+            [savedKpiSheet]="savedKpiSheet()"
             [reducedMotion]="prefersReducedMotion()"
             [seenThisSession]="holoSeenThisSession()"
             [rankCohort]="rankCohort()"
@@ -1285,8 +1323,12 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
                 </thead>
                 <tbody>
                   @for (opt of buyOptions(); track opt.terminal + opt.price) {
-                    <tr>
-                      <td class="buy-price">{{ fmt(opt.price) }} aUEC</td>
+                    <tr [class.buy-stale]="kind() !== 'ship' && buyAge(opt)?.stale">
+                      <td class="buy-price">{{ fmt(opt.price) }} aUEC
+                        @if (kind() !== 'ship' && buyAge(opt); as age) {
+                          <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
+                        }
+                      </td>
                       <td>{{ opt.terminal }}</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
@@ -1295,6 +1337,10 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
               </table>
             }
             <p class="hint buy-attribution">{{ 'codex.detail.whereToBuyAttribution' | translate }}</p>
+            <!-- #452: RSI pledge store and the Wikelo trade with its guide, beside the in-game shops. -->
+            @if (kind() === 'ship') {
+              <sc-codex-buy-sources [classNameSlug]="detail()!.classNameSlug" [name]="displayName()" [rsiHref]="shipLinkForm.pledgeLink() ?? rsiShipsUrl" />
+            }
           </section>
         }
       </ng-template>
@@ -1307,12 +1353,14 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
            ship-module-sections.ts — the countermeasures moved back up into
            the loadout card with #237, now that their rounds carry values).
            Same layout component as the loadout card above, fed the tail
-           sections instead. -->
+           sections instead. Card heading "Feste Hardpoints" (#448): the
+           block is part of the ship's hardpoints, and its one section
+           already reads "Zelle & feste Systeme", so the card no longer repeats it. -->
       <ng-template #tailLoadout>
         @if (tailModuleSections().length > 0) {
           <section class="sc-card block col-loadout col-loadout-tail">
             <h2 class="col-head">
-              <span class="label">{{ 'codex.detail.columnFixed' | translate }}</span>
+              <span class="label">{{ 'codex.detail.fixedHardpoints' | translate }}</span>
               <span class="n">{{ tailModuleCount() }}</span>
               <span class="rule" aria-hidden="true"></span>
               @if (hiddenEmptyCount() > 0) {
@@ -1478,7 +1526,20 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       .col-head .head-reset-slot { flex-basis: 48px; height: 24px; }
       .col-head .head-reset { width: 48px; height: 48px; }
     }
-    .col-analyse { display: flex; flex-direction: column; gap: 12px; }
+    /* #408: both columns' first boxes start on one line. The Analyse column
+       used to space its children with a 12px flex gap, which also pushed the
+       Offensive card 12px further below its heading than Bewaffnung sits below
+       the Loadout heading (5px, the heading's own margin). The 12px now goes
+       only between the cards, never between the heading and the first one. */
+    .col-analyse { display: flex; flex-direction: column; gap: 0; }
+    .col-analyse > * + * { margin-top: 12px; }
+    .col-analyse > .col-head + * { margin-top: 0; }
+    .an-slot { display: flex; flex-direction: column; gap: 12px; position: relative; }
+    /* The two headings must be one height too: the Loadout one holds the 18px
+       ⓘ dot and the reset slot (24px on touch), the Analyse one only text, so
+       both rows are held at the taller of the two. */
+    .m-cols > .col-stick > .col-head { min-height: 18px; }
+    @media (pointer: coarse) { .m-cols > .col-stick > .col-head { min-height: 24px; } }
     /* The shorter column stays on screen (the longer one fills the grid row,
        so it has no sticky travel at all). It parks under the sticky KPI strip
        (same top as the strip + its height + a gap); a column taller than the
@@ -1486,10 +1547,15 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
        its end is reachable and it never scrolls away into an empty column.
        --_h / --_kpi-h are published by [scHeightVar]. */
     .m-cols:not(.single) > .col-stick {
-      --_stick-top: calc(max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + 8px)) + var(--_kpi-h, 0px) + 12px);
+      --_stick-top: calc(max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) - 5px)) + var(--_kpi-h, 0px) + 12px); /* same line as the KPI band's top (#1312) */
       position: sticky;
       top: min(var(--_stick-top), calc(100dvh - var(--_h, 0px) - 16px));
+      /* Carries the stick line, resolved to px, to scAnalysisScrollSync (#409). */
+      scroll-margin-top: var(--_stick-top);
     }
+    /* #409: while scAnalysisScrollSync drives the cards, the column spans the
+       whole row and each slot is offset (relative top) on its own. */
+    .m-cols:not(.single) > .col-analyse.an-synced { position: relative; top: auto; align-self: stretch; }
 
     @media (max-width: 1100px) {
       .m-top.ship-mode, .m-top.missile-mode { grid-template-columns: 1fr; }
@@ -1609,6 +1675,10 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .hero-body h1 { margin: 2px 0 0; font-size: 1.7rem; line-height: 1.15; overflow-wrap: anywhere; }
     .hero-body .mfr { margin: 0; color: var(--sc-fg-1); font-size: 0.96rem; overflow-wrap: anywhere; }
     .cls { align-self: flex-start; }
+    /* ds-ok: the class name is datamining reference data (the real record key, _SCItem tails included) — it
+       steps back until pointed at or focused, so it never competes with the name. */
+    .it-name .cls { opacity: 0.55; transition: opacity var(--sc-t-fast) var(--sc-e-out); }
+    .it-name .cls:hover, .it-name .cls:focus-within { opacity: 1; }
 
     /* Missile: half the masthead like a ship, so the model takes the full card
        width above the name instead of a narrow column beside it. */
@@ -1679,6 +1749,9 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       letter-spacing: 0.06em; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
     .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
     .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
+    /* Price age (non-ship only): a quiet line under the price; a price past the stale threshold dims. */
+    .buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .buy-stale td { opacity: 0.6; }
     .buy-attribution { margin: 10px 0 0; font-style: italic; }
 
     /* Damage bars */
@@ -1724,15 +1797,18 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .skel-card { height: 260px; }
     /* Item path only: the page holds one viewport while its shell loads, so the footer starts below the fold (layout shift). */
     .detail-page.reserve { min-height: 100vh; min-height: 100dvh; }
-    .item-skel { display: block; }
+    .item-skel { display: flex; }
     .skel-stage { position: relative; min-height: 520px; overflow: hidden; }
     .skel-stage > i { position: absolute; pointer-events: none; }
     /* β shell: the scene behind is the stage while the ship loads - no card slab before the hologram (QA D11). */
     .skel-stage.bare { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-    .skel-ring { left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%;
+    .skel-ring { left: 50%; top: 50%; width: 76px; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
       border: 1px solid color-mix(in srgb, var(--sc-accent) 60%, transparent);
       box-shadow: 0 0 22px color-mix(in srgb, var(--sc-accent) 30%, transparent), inset 0 0 14px color-mix(in srgb, var(--sc-accent) 20%, transparent);
-      animation: skel-lock 1.6s ease-in-out infinite; }
+      animation: skel-lock 1.6s ease-in-out infinite;
+      transition: width 700ms var(--holo-e-out, ease-out), border-color 700ms ease; }
+    /* The hull is known: the lock ring opens around it (the table's own ring, quieter) and keeps breathing. */
+    .skel-stage.arrival .skel-ring { width: min(430px, 68%); border-color: color-mix(in srgb, var(--sc-accent) 26%, transparent); }
     .skel-scan { left: 16%; right: 16%; bottom: 14%; height: 2px; border-radius: 2px;
       background: linear-gradient(90deg, transparent, var(--sc-accent), transparent); box-shadow: 0 0 14px var(--sc-accent);
       animation: skel-scan 2.4s ease-in-out infinite; }
@@ -1743,8 +1819,13 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
        leaves (the stage enters in its place) and fades out under the stage's own view-in (D11). */
     .skel-stage.skel-leave { margin-bottom: -520px; pointer-events: none; animation: skel-out 420ms var(--holo-e-out, ease-out) forwards; }
     @media (max-width: 720px) { .skel-stage.skel-leave { margin-bottom: -360px; } }
+    /* β shell: the skeleton reserves the stage's own height (holo-body: viewport minus head and strip, 460px floor), so the hand-over does not shift the page (QA round 2, N5). */
+    @media (min-width: 721px) {
+      .skel-stage.bare { min-height: max(460px, calc(100dvh - 260px)); }
+      .skel-stage.bare.skel-leave { margin-bottom: calc(-1 * max(460px, calc(100dvh - 260px))); }
+    }
     @keyframes skel-out { to { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .skel-ring, .skel-scan { animation: none; } .skel-stage.skel-leave { animation-duration: 160ms; } }
+    @media (prefers-reduced-motion: reduce) { .skel-ring, .skel-scan { animation: none; } .skel-ring { transition: none; } .skel-stage.skel-leave { animation-duration: 160ms; } }
     /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .err .retry { margin-left: auto; padding: 6px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
@@ -1990,6 +2071,30 @@ export class CodexDetailComponent implements OnInit {
     });
   });
   private readonly swapPicker = viewChild<CodexSwapPickerComponent>('swapPicker');
+  private readonly anOffense = viewChild<TemplateRef<unknown>>('anOffense');
+  private readonly anDefense = viewChild<TemplateRef<unknown>>('anDefense');
+  private readonly anShip = viewChild<TemplateRef<unknown>>('anShip');
+  /** Phones (< 768 px, #1310): each Analyse card stands under its own loadout blocks. */
+  private readonly phoneCols = (() => {
+    const mq = typeof matchMedia === 'function' ? matchMedia(INLINE_ANALYSIS_MQ) : null;
+    const on = signal(mq?.matches ?? false);
+    if (mq) {
+      const change = (e: MediaQueryListEvent): void => on.set(e.matches);
+      mq.addEventListener('change', change);
+      inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', change));
+    }
+    return on.asReadonly();
+  })();
+  /** Quantum fuel tank of the ship on show (SCU), for the quantum fold chip's range (#1313). */
+  readonly shipFuelQuantum = computed(() => (this.kind() === 'ship' ? ((this.detail()?.payload as ShipPayload | undefined)?.fuel?.quantum ?? null) : null));
+  /** The cards handed to the loadout column on phones, or null (they stay in the Analyse column). */
+  readonly inlineAnalysisCards = computed<Readonly<Record<string, TemplateRef<unknown>>> | null>(() => {
+    if (!this.phoneCols() || this.kind() !== 'ship') return null;
+    const offense = this.anOffense();
+    const defense = this.anDefense();
+    const ship = this.anShip();
+    return offense && defense && ship ? { offense, defense, ship } : null;
+  });
   /** The head's "Nicht im Hangar / Inventar": the ownership station comes into view and lights up (C2, R5). */
   revealOwnCard(): void {
     this.ownCardRef()?.reveal();
@@ -2084,7 +2189,7 @@ export class CodexDetailComponent implements OnInit {
   readonly arrivalThumb = computed(() => {
     const cls = this.requestClass();
     if (!cls || this.requestKind() !== 'ship') return null;
-    return this.silThumbs.thumbOf('ship', cls) ?? arrivalThumbOf(this.shipSilhouette());
+    return uprightThumb(this.silThumbs.thumbOf('ship', cls)) ?? arrivalThumbOf(this.shipSilhouette());
   });
   readonly skeletonStage = computed(() => this.requestKind() === 'ship' && this.holoView());
   private static readonly HOLO_VIEW_STORAGE_KEY = 'sc.codex.holoView';
@@ -2176,7 +2281,7 @@ export class CodexDetailComponent implements OnInit {
       const section = classifyShipModule(e.itemPortName, occ) as ShipModuleSection;
       summary.push({ section, kind: hit?.kind ?? null, payload: pl, ammoPayload: undefined, count: 1, passive: false });
     }
-    const kpiShipInput: KpiShipInput = { flight: payload.flight, stats: payload.stats ?? null };
+    const kpiShipInput: KpiShipInput = { flight: payload.flight, fuelQuantum: payload.fuel?.quantum ?? null, stats: payload.stats ?? null };
     return { kpiSheet: computeKpiSheet(summary, kpiShipInput), occupants };
   };
 
@@ -3165,6 +3270,8 @@ export class CodexDetailComponent implements OnInit {
     new Map(),
   );
   private readonly ammoPayloads = signal<Map<string, unknown>>(new Map());
+  /** The round a standalone weapon page fires (damage, speed, range) — undefined until read / when it has none. */
+  private readonly weaponAmmo = signal<unknown>(undefined);
 
   // ── loadout draft (PR B — 06-fallen.md) ─────────────────────────────────────
   // State and mutations live in CodexLoadoutDraftStore (provided below); the
@@ -3431,12 +3538,18 @@ export class CodexDetailComponent implements OnInit {
         if (kind === 'ship') await Promise.race([silEarly, new Promise<void>((r) => setTimeout(r, SILHOUETTE_HOLD_MS))]);
         if (seq !== this.loadSeq) return;
         if (kind === 'ship') {
-          this.activeMissionId.set(loadStoredMission(d.classNameSlug) ?? 'all');
+          // The reader's choice per ship wins; else the Holotisch opens on the Einsatz of the
+          // ship's class (concept r2-d-default = role). The classic page keeps "Alles".
+          const stored = loadStoredMission(d.classNameSlug);
+          const derived = this.holoView() ? defaultMissionForClass(this.rankShipClass(), this.shipCapabilities()) : 'all';
+          this.activeMissionId.set(stored ?? derived);
+          if (!stored && this.holoView()) this.analytics.track('codex:einsatz_select', { mission: derived, source: 'default' });
         }
         if (kind === 'ship') {
           this.pinnedConfigId = null;
           void this.applyLoadoutSource(d.classNameSlug, seq);
         }
+        if (kind === 'weapon') void this.loadWeaponAmmo(d, seq);
         if (kind === 'item' || kind === 'weapon' || kind === 'ship') void this.loadWhereToBuy(d);
         // Ships are not crafting ingredients; skip the reverse lookup for them.
         if (kind !== 'ship') void this.loadUsedInBlueprints(d.classNameSlug, seq);
@@ -3493,6 +3606,7 @@ export class CodexDetailComponent implements OnInit {
     this.techStats.set(null);
     this.loadoutPayloads.set(new Map());
     this.ammoPayloads.set(new Map());
+    this.weaponAmmo.set(undefined);
     this.showEmptyLoadout.set(false);
     this.usedInBlueprints.set([]);
     this.itemChanges.set([]);
@@ -3638,8 +3752,14 @@ export class CodexDetailComponent implements OnInit {
           qdClassName = line.className;
         }
       }
+      // Range = the ship's quantum tank over this drive's fuel use (the extract's
+      // own jumpRange is FLT_MAX and stays only a fallback). Unit: km, see fmtGm.
+      const rangeGm = quantumRangeGm(
+        (d.payload as ShipPayload | undefined)?.fuel?.quantum ?? qtFuel,
+        stats.quantum.fuelCapacity,
+      );
       this.techStats.set({
-        quantum: stats.quantum,
+        quantum: rangeGm !== null ? { ...stats.quantum, jumpRangeMm: rangeGm * 1_000_000 } : stats.quantum,
         quantumDriveClassName: qdClassName,
         hydrogenCapacity: hydrogen,
         quantumFuelCapacity: qtFuel,
@@ -3647,6 +3767,22 @@ export class CodexDetailComponent implements OnInit {
     } catch (error) {
       logWarn('codex', 'ship tech failed', error);
       // tech chips are a bonus — never fail the detail page for them
+    }
+  }
+
+  /**
+   * The round a standalone weapon page fires. Without it the page showed a fire
+   * rate and no damage, speed or range — the numbers a reader compares guns by.
+   */
+  private async loadWeaponAmmo(d: CodexDetail, seq: number): Promise<void> {
+    const name = ammoClassNameFor(d.classNameSlug, d.payload);
+    if (!name) return;
+    try {
+      const ammo = await this.svc.getAmmoPayloads([name]);
+      if (this.isCurrentLoad(seq)) this.weaponAmmo.set(ammo.get(name));
+    } catch (error) {
+      logWarn('codex', 'weapon ammo lookup failed', error);
+      // projectile stats are a bonus — a failed lookup just hides those rows
     }
   }
 
@@ -3899,10 +4035,22 @@ export class CodexDetailComponent implements OnInit {
    * not always rendered, so the list goes to `sc-fallback-image`, which walks
    * it and only projects the glyph once every candidate has actually failed.
    */
+  /**
+   * The colour still of a non-ship entity's 3D model (`payload.renderImage`,
+   * #402), unless the reader chose icons in Settings. Null = none.
+   */
+  readonly itemRenderUrl = computed<string | null>(() => {
+    const d = this.detail();
+    if (!d || d.kind === 'ship' || !this.itemArt.renders()) return null;
+    return this.svc.previewUrl((d.payload as BaseEntityPayload | undefined)?.renderImage);
+  });
+
   readonly heroArt = computed<readonly string[]>(() => {
     const d = this.detail();
     if (!d) return [];
     const out: string[] = [];
+    const render = this.itemRenderUrl();
+    if (render) out.push(render);
     // Ships lead with the RSI render (a photo of the hull) and keep the
     // datamined silhouette as the fallback. Other kinds have no RSI
     // counterpart, so their datamined render is all there is.
@@ -4017,13 +4165,14 @@ export class CodexDetailComponent implements OnInit {
   readonly componentStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'component') return [];
-    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true, improved: true });
   });
 
   readonly weaponParams = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'weapon') return [];
-    return meaningfulRows((d.payload as WeaponPayload | undefined)?.weaponParams);
+    const params = (d.payload as WeaponPayload | undefined)?.weaponParams;
+    return [...meaningfulRows(params, { improved: true }), ...weaponBallisticRows(params, this.weaponAmmo())];
   });
 
   // Personal FPS armor / undersuit pieces carry an SCItem*Params stat block in
@@ -4031,7 +4180,7 @@ export class CodexDetailComponent implements OnInit {
   readonly armorStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'item') return [];
-    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats, { improved: true });
   });
 
   // Decision stats grouped by what the thing is FOR (Slice 3) — not a flat
@@ -4492,10 +4641,35 @@ export class CodexDetailComponent implements OnInit {
    * feeds aggregate stats), so a swapped mount's own sub-slots are skipped —
    * the draft write path does not track them separately at this stage.
    */
-  readonly draftSummaryOccupants = computed<SummaryOccupant[]>(() =>
-    this.resolvedLoadout().flatMap((r) => {
+  readonly draftSummaryOccupants = computed<SummaryOccupant[]>(() => this.occupantsForDraft(this.draft()));
+
+  /** The saved configuration's occupants (Holotisch columns: the tick on each bar); null = none on the table. */
+  readonly savedSummaryOccupants = computed<SummaryOccupant[] | null>(() => {
+    const saved = this.draftStore.savedDraft();
+    if (!saved || this.kind() !== 'ship') return null;
+    return this.occupantsForDraft(saved);
+  });
+
+  /** The saved configuration's KPI sheet, same maths as the draft's. */
+  readonly savedKpiSheet = computed<KpiSheet | null>(() => {
+    const occ = this.savedSummaryOccupants();
+    return occ ? computeKpiSheet(occ, this.kpiShipInput()) : null;
+  });
+
+  /** The factory loadout's panels: the baseline of the Holotisch columns' "Alle Werte". */
+  readonly factoryOffensivePanel = computed(() => (this.kind() === 'ship' ? buildOffensivePanel(this.summaryOccupants()) : null));
+  readonly factoryDefensivePanel = computed(() => {
+    if (this.kind() !== 'ship') return null;
+    const hull = (this.detail()?.payload as ShipPayload | undefined)?.hull;
+    return buildDefensivePanel(this.summaryOccupants(), this.armorPayload(), hull?.hp ?? null);
+  });
+  /** Public alias of the stock occupants for the stage. */
+  readonly factorySummaryOccupants = computed(() => this.summaryOccupants());
+
+  private occupantsForDraft(draft: ReadonlyMap<string, string | null>): SummaryOccupant[] {
+    return this.resolvedLoadout().flatMap((r) => {
       const configurable = isConfigurableSection(r.section);
-      const draftEntry = configurable ? this.draft().get(r.item.port) : undefined;
+      const draftEntry = configurable ? draft.get(r.item.port) : undefined;
       const item = { kind: r.kind, payload: r.payload, ammoPayload: r.ammoPayload };
       const overlay = this.draftOverlayFor(r.item.port, draftEntry, item);
       const pending = overlay.state === 'pending';
@@ -4511,18 +4685,24 @@ export class CodexDetailComponent implements OnInit {
         },
       ];
       if (draftEntry === undefined) {
-        out.push(...this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, r.item.nested ?? [], configurable));
+        out.push(...this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, r.item.nested ?? [], configurable, draft));
       }
       return out;
-    }),
-  );
+    });
+  }
 
   /** What this hull can even attempt — drives the mission bar's disabled chips. */
   readonly shipCapabilities = computed(() => {
     const d = this.detail();
     const ports: CapabilityPort[] = (d?.ports ?? []).map((p) => ({ portName: p.portName, types: p.types }));
-    const classNames = this.loadoutAll().map((l) => l.className);
-    return detectShipCapabilities(ports, classNames);
+    // A modular hull follows the module it carries: the draft's classes count, not only the stock ones.
+    const draft = this.draft();
+    const fitted = [
+      ...this.loadoutAll().map((l) => (draft.has(l.port) ? draft.get(l.port) : l.className)),
+      ...[...draft.entries()].filter(([path]) => path.includes('.')).map(([, v]) => v),
+    ];
+    const detected = detectShipCapabilities(ports, fitted);
+    return resolveShipCapabilities(detected, d?.payload, this.draftSummaryOccupants().map((o) => o.payload));
   });
 
   /** The ship's own ARMR_ item payload, resolved from the STOCK loadout. */
@@ -4743,6 +4923,7 @@ export class CodexDetailComponent implements OnInit {
   /** The stored/picked group; null = never chosen. */
   readonly rankScopeChosen = signal<RankScope | null>(readRankScopePref(null));
   private readonly codexPrefs = inject(CodexPrefsService);
+  private readonly itemArt = inject(ItemArtPrefsService);
   /** The Holotable's default group: the narrowest one this ship belongs to. */
   private readonly holoNarrowestScope = computed<RankScope>(() => {
     const target = this.rankShipInput();
@@ -5181,8 +5362,10 @@ export class CodexDetailComponent implements OnInit {
       carried,
       (cn) => {
         const hit = resolved.get(cn);
+        // The occupant's own attachType tells a turret's MFD (`Display`) from a part (#450).
+        const attachType = (this.loadoutPayloads().get(cn)?.payload as { attachType?: string | null } | undefined)?.attachType ?? null;
         return hit
-          ? { kind: hit.kind, size: hit.size, displayName: cleanLocaleValue(hit.nameLocalized) }
+          ? { kind: hit.kind, size: hit.size, displayName: cleanLocaleValue(hit.nameLocalized), attachType }
           : undefined;
       },
       (portName) => this.humanizePort(portName),
@@ -5258,6 +5441,7 @@ export class CodexDetailComponent implements OnInit {
     carried: ReadonlyMap<string, string>,
     nested: readonly string[],
     configurable: boolean,
+    draft: ReadonlyMap<string, string | null> = this.draft(),
   ): SummaryOccupant[] {
     if (!configurable) return this.carriedOccupants(section, carried, nested);
     const ammo = this.ammoPayloads();
@@ -5265,7 +5449,7 @@ export class CodexDetailComponent implements OnInit {
     const items = carriedWithDraft(
       topPort,
       carried,
-      this.draft(),
+      draft,
       (className) => {
         const hit = payloads.get(className);
         return hit ? { kind: hit.kind, payload: hit.payload, ammoPayload: ammo.get(ammoClassNameFor(className, hit.payload) ?? '') } : null;
@@ -5606,7 +5790,9 @@ export class CodexDetailComponent implements OnInit {
 
   readonly damage = computed<DamageRow[]>(() => {
     const d = this.detail();
-    if (!d || d.kind !== 'ammunition') return [];
+    if (!d) return [];
+    if (d.kind === 'weapon') return ammoDamage(this.weaponAmmo());
+    if (d.kind !== 'ammunition') return [];
     return ammoDamage(d.payload);
   });
 
@@ -5688,6 +5874,10 @@ export class CodexDetailComponent implements OnInit {
   }
   fmt(n: number): string {
     return formatNumber(n);
+  }
+  /** Age of a UEX shop price for the where-to-buy list; null without a date. Ships do not show it. */
+  buyAge(opt: BuyOption): { text: string; stale: boolean } | null {
+    return priceAge(opt.updatedAt, Date.now(), (k, v) => this.t.instant(k, v) as string);
   }
   fmtQty(n: number): string {
     return formatQuantity(n);

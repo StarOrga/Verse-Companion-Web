@@ -1,0 +1,212 @@
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../../../core/analytics.service';
+import { toErrorKey } from '../../../core/describe-error';
+import { logWarn } from '../../../core/log';
+import { SupabaseClientProvider } from '../../../core/supabase.client';
+import { AuthService } from '../../../auth/auth.service';
+import { BoardDelta, BoardState, FULL_RESYNC_MS, applyBoardDelta, sinceFrom } from '../feedback-delta';
+import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
+import { TurnItem, buildTurnItems } from './admin-turn.logic';
+
+/** How often the rows re-read the board while a consumer holds them open. */
+export const ADMIN_TURN_POLL_MS = 60_000;
+
+/**
+ * The admin board as the dock sees it: the same `admin_feedback_board_delta` read the Feedback-Board
+ * page uses, folded into the rows that wait on an admin (Freigabe, Rueckfrage-Entwurf, Abnahme) and
+ * the writes that settle them. `sc-feedback-admin-turn` is its only view; the dock may read `count()`
+ * for its "Du bist dran" counter. Consumers call `hold()` and release the returned function; polling
+ * runs only while at least one holder exists.
+ */
+@Injectable({ providedIn: 'root' })
+export class AdminTurnService {
+  private readonly sb = inject(SupabaseClientProvider);
+  private readonly auth = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
+
+  private boardState: BoardState | null = null;
+  private since: string | null = null;
+  private lastFullAt = 0;
+  private holders = 0;
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  private readonly rows = signal<readonly FeedbackRow[]>([]);
+  private readonly threads = signal<BoardState['threads']>(new Map());
+  private readonly drafts = signal<readonly AuthorQuestionDraft[]>([]);
+
+  readonly loaded = signal(false);
+  /** An `errors.*` key while the last read or write failed; null otherwise. */
+  readonly errorKey = signal<string | null>(null);
+  /** Topic id (or draft id) a write is running for. */
+  readonly busyId = signal<string | null>(null);
+
+  readonly items = computed<TurnItem[]>(() => buildTurnItems(this.rows(), this.threads(), this.drafts()));
+  readonly count = computed(() => this.items().length);
+  readonly reviews = computed(() => this.items().filter((i) => i.kind === 'review'));
+
+  /** Start polling for one consumer; call the returned function when it goes away. */
+  hold(destroyRef?: DestroyRef): () => void {
+    this.holders += 1;
+    if (this.holders === 1) {
+      void this.refresh();
+      this.timer = setInterval(() => void this.refresh(), ADMIN_TURN_POLL_MS);
+    }
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      this.holders = Math.max(0, this.holders - 1);
+      if (this.holders === 0 && this.timer) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+    };
+    destroyRef?.onDestroy(release);
+    return release;
+  }
+
+  async refresh(): Promise<void> {
+    let full = !this.boardState || Date.now() - this.lastFullAt > FULL_RESYNC_MS;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data, error } = await this.sb.client.rpc('admin_feedback_board_delta', {
+        p_since: full ? null : this.since,
+      });
+      if (error) {
+        this.errorKey.set(toErrorKey('admin-turn', 'load board', error));
+        return;
+      }
+      const delta = data as BoardDelta;
+      const { state, changed, consistent } = applyBoardDelta(this.boardState, delta);
+      if (!consistent && !full) {
+        full = true;
+        continue;
+      }
+      this.boardState = state;
+      this.since = sinceFrom(delta.now);
+      if (delta.full) this.lastFullAt = Date.now();
+      this.errorKey.set(null);
+      if (changed || !this.loaded()) {
+        this.rows.set(state.topics);
+        this.threads.set(state.threads);
+      }
+      this.drafts.set(delta.question_drafts ?? []);
+      this.loaded.set(true);
+      return;
+    }
+  }
+
+  // ---- Freigabe ---------------------------------------------------------------------------
+
+  /** Release a plain-user topic to the routine. */
+  async release(row: FeedbackRow): Promise<boolean> {
+    return this.write(row.id, 'release', async () => {
+      const { error } = await this.sb.client.from('admin_feedback').update({ triaged: true }).eq('id', row.id);
+      return error;
+    });
+  }
+
+  /** Decline with a note the author reads (same two writes as the board's "Nicht umsetzen"). */
+  async decline(row: FeedbackRow, note: string): Promise<boolean> {
+    const text = note.trim();
+    if (!text) return false;
+    const uid = this.auth.user()?.id ?? null;
+    return this.write(row.id, 'decline', async () => {
+      const { error } = await this.sb.client
+        .from('admin_feedback')
+        .update({ status: 'declined', decision_note: text, processed_at: new Date().toISOString() })
+        .eq('id', row.id);
+      if (error) return error;
+      if (!uid) return null;
+      const { error: noteErr } = await this.sb.client.from('feedback_author_messages').insert({
+        feedback_id: row.id,
+        author_id: uid,
+        from_admin: true,
+        is_question: false,
+        body: text,
+      });
+      return noteErr;
+    });
+  }
+
+  // ---- Rueckfrage -------------------------------------------------------------------------
+
+  /** "An Nutzer senden": the RPC copies the draft into the author channel and parks the topic. */
+  async publishQuestion(draft: AuthorQuestionDraft): Promise<boolean> {
+    return this.write(draft.id, 'publish question', async () => {
+      const { error } = await this.sb.client.rpc('publish_feedback_author_question', { p_draft_id: draft.id });
+      return error;
+    });
+  }
+
+  /** Drop the routine's proposal without asking the author. */
+  async dismissDraft(draft: AuthorQuestionDraft): Promise<boolean> {
+    return this.write(draft.id, 'dismiss question draft', async () => {
+      const { error } = await this.sb.client
+        .from('feedback_author_question_drafts')
+        .update({ state: 'dismissed', decided_at: new Date().toISOString(), decided_by: this.auth.user()?.id ?? null })
+        .eq('id', draft.id);
+      return error;
+    });
+  }
+
+  // ---- Abnahme ----------------------------------------------------------------------------
+
+  async acceptReview(row: FeedbackRow): Promise<boolean> {
+    const ok = await this.write(row.id, 'accept review', async () => {
+      const { error } = await this.sb.client
+        .from('admin_feedback')
+        .update({ reviewed_at: new Date().toISOString() })
+        .eq('id', row.id);
+      return error;
+    });
+    if (ok) this.analytics.track('feedback:review_accept');
+    return ok;
+  }
+
+  /**
+   * "Nachbessern": the reason goes into the thread first (the routine's continuation reads it),
+   * then the topic returns to the routine's queue - the order of the board's reply-reopens.
+   */
+  async reopenReview(row: FeedbackRow, note: string): Promise<boolean> {
+    const text = note.trim();
+    const uid = this.auth.user()?.id ?? null;
+    if (!text || !uid) return false;
+    const ok = await this.write(row.id, 'reopen review', async () => {
+      const { error: msgErr } = await this.sb.client
+        .from('admin_feedback_messages')
+        .insert({ feedback_id: row.id, author_id: uid, is_system: false, body: text });
+      if (msgErr) return msgErr;
+      const { error } = await this.sb.client
+        .from('admin_feedback')
+        .update({ status: 'open', reviewed_at: null, processing_note: null, processed_at: null })
+        .eq('id', row.id);
+      return error;
+    });
+    if (ok) this.analytics.track('feedback:review_reopen');
+    return ok;
+  }
+
+  private async write(
+    id: string,
+    op: string,
+    run: () => Promise<{ code?: string | null; message?: string } | null>,
+  ): Promise<boolean> {
+    this.busyId.set(id);
+    this.errorKey.set(null);
+    try {
+      const error = await run();
+      if (error) {
+        this.errorKey.set(toErrorKey('admin-turn', op, error, { id }));
+        return false;
+      }
+      await this.refresh();
+      return true;
+    } catch (err) {
+      logWarn('admin-turn', `${op} threw`, err);
+      this.errorKey.set(toErrorKey('admin-turn', op, err, { id }));
+      return false;
+    } finally {
+      this.busyId.set(null);
+    }
+  }
+}

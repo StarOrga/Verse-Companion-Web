@@ -17,18 +17,17 @@ import { AuthService } from '../auth/auth.service';
 import { P4kHistoryComponent, compareVersion } from '../p4k/p4k-history.component';
 import { P4kBundleRow, P4kService } from '../p4k/p4k.service';
 import { SilhouetteCoverageComponent } from '../admin/silhouette-coverage.component';
-import { AppDownloadEntry, AppDownloadPanelComponent } from './app-download-panel.component';
-import { DOWNLOAD_RING, ReleaseRing } from './desktop-access';
-import { DesktopReleaseService, ReleaseInfo, hashFingerprint } from './desktop-release.service';
+import { ReleaseRing } from './desktop-access';
+import { DesktopReleaseService, ReleaseInfo } from './desktop-release.service';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 
 /**
  * The Data Upload page (`/apps/uploader`), rebuilt after the concept direction
- * "Zeitleiste" (2026-11-15, B4.1): a head strip — the SHARED
- * `sc-app-download-panel` (same panel as the Starscape download), the current
- * build and, for admins, the Holotable silhouette coverage (moved here from
- * Admin → Benutzer, B4.2) — then the setup steps, which fold away once the
- * reader has uploaded anything (B4.3), and the bundle history INLINE as the
+ * "Zeitleiste" (2026-11-15, B4.1): a head strip — the current build and, for
+ * admins, the Holotable silhouette coverage (moved here from Admin → Benutzer,
+ * B4.2); the uploader download itself lives in the header's Apps menu (#416) —
+ * then the setup steps, which leave the page once
+ * the reader has uploaded anything (B4.3, #415), and the bundle history INLINE as the
  * page's spine (no popup any more). The page is admin + collaborator, so its
  * accent is copper; the admin-only parts (coverage, promote row, history
  * actions) carry the admin red edge, never a visible "Nur Admin" (B4.10).
@@ -42,7 +41,6 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
     DecimalPipe,
     P4kHistoryComponent,
     SilhouetteCoverageComponent,
-    AppDownloadPanelComponent,
     ScActionDirective,
     ScSelectComponent,
   ],
@@ -55,23 +53,9 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
         <p class="hint">{{ 'desktop.subtitle' | translate }}</p>
       </header>
 
-      @if (errorMsg()) {
-        <div class="err" role="alert">{{ errorMsg()! | translate }}</div>
-      }
-
+      <!-- No download panel here (#416): the header's Apps menu already offers
+           the uploader download, so the strip is the build and the coverage. -->
       <div class="strip" [class.with-cov]="roles.isAdmin()">
-        <sc-app-download-panel
-          class="strip-app"
-          app="uploader"
-          icon="⬆"
-          [title]="'desktop.appTitle'"
-          desc="desktop.appDesc"
-          [version]="release()?.version ?? null"
-          [entries]="entries()"
-          [busy]="busy()"
-          [notes]="notes"
-          [releaseNotes]="release()?.notes ?? null" />
-
         <div class="sc-card tile build-tile">
           <span class="k">{{ 'desktop.build.title' | translate }}</span>
           @if (currentBuild(); as b) {
@@ -84,9 +68,6 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
           } @else {
             <span class="s">{{ 'desktop.build.none' | translate }}</span>
           }
-          @if (release(); as r) {
-            <span class="s rel-when">{{ 'desktop.released' | translate }} · v{{ r.version }} · {{ r.created_at | scDate }}</span>
-          }
         </div>
 
         @if (roles.isAdmin()) {
@@ -95,32 +76,28 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
         }
       </div>
 
-      <!-- Setup: open and unmarked until this reader has uploaded anything (P12),
-           then folded to one line with every step ticked (r1-d4-spalten-a1). -->
-      <details class="sc-card steps" [open]="!hasUploaded()">
-        <summary>
-          <span class="steps-t">{{ 'desktop.steps.title' | translate }}</span>
-          @if (hasUploaded()) {
-            <span class="steps-done">{{ 'desktop.steps.done' | translate }}</span>
-          }
-        </summary>
-        <ol>
-          @for (step of steps; track step; let i = $index) {
-            <li [class.ok]="hasUploaded()">
-              <b aria-hidden="true">{{ hasUploaded() ? '✓' : i + 1 }}</b>
-              <span>{{ step | translate }}</span>
-              @if (hasUploaded()) { <span class="sc-sr-only">({{ 'desktop.steps.doneSr' | translate }})</span> }
-            </li>
-          }
-        </ol>
-      </details>
+      <!-- Setup: shown only until this reader has uploaded anything (P12);
+           once done it has nothing left to say and leaves the page (#415). -->
+      @if (!hasUploaded()) {
+        <section class="sc-card steps" aria-labelledby="u-steps-t">
+          <h2 class="steps-t" id="u-steps-t">{{ 'desktop.steps.title' | translate }}</h2>
+          <ol>
+            @for (step of steps; track step; let i = $index) {
+              <li>
+                <b aria-hidden="true">{{ i + 1 }}</b>
+                <span>{{ step | translate }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
 
       <!-- The bundle history is the page's spine — inline, no popup (#8, B4.1). -->
       <sc-p4k-history [embedded]="true" [timeline]="true" class="spine" />
 
       <!-- Admin-only inline promotion (feedback 446c245e): pick a ring, see its
-           version, roll it forward — no separate admin page. The download above
-           is always stable, so the promote row reads its source ring itself.
+           version, roll it forward — no separate admin page. The promote row
+           reads its source ring itself.
            The server-side RPC also enforces admin + monotonicity, so this is a
            convenience gate. -->
       @if (roles.isAdmin()) {
@@ -175,9 +152,9 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
     .u-head h1 { margin: 0; }
     .u-head .hint { color: var(--sc-fg-2); margin: 0; }
 
-    /* Head strip (spec d4-zeit .fb-strip2): app · build · coverage. */
-    .strip { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--sc-space-3); align-items: stretch; }
-    .strip.with-cov { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.4fr); }
+    /* Head strip: build · coverage (the app download lives in the Apps menu, #416). */
+    .strip { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sc-space-3); align-items: stretch; }
+    .strip.with-cov { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); }
     .tile { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
     .k { font-size: max(0.66rem, var(--sc-fs-floor)); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-fg-2); }
     .big { font-family: var(--sc-font-display); font-size: 1.6rem; font-weight: 700; color: var(--sc-fg-0); line-height: 1; }
@@ -186,22 +163,16 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
     .mono { font-family: monospace; }
     .qbar { position: relative; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--sc-fg-2) 22%, transparent); }
     .qbar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--sc-success); }
-    @media (max-width: 1100px) {
-      .strip.with-cov { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .strip-cov { grid-column: 1 / -1; }
-    }
-    @media (max-width: 720px) {
-      .strip, .strip.with-cov { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 900px) {
+      .strip.with-cov { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* Setup steps (spec d4-spalten .fb-steps). */
     .steps { padding: 0; }
-    .steps summary {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-      padding: 12px 16px; cursor: pointer; min-height: max(44px, var(--sc-tap-min));
+    .steps-t {
+      margin: 0; padding: 12px 16px; font-weight: 400;
+      font-family: var(--sc-font-display); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-1);
     }
-    .steps-t { font-family: var(--sc-font-display); font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-1); }
-    .steps-done { color: var(--sc-fg-2); font-size: max(0.76rem, var(--sc-fs-floor)); }
     .steps ol { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .steps li {
       display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px;
@@ -209,9 +180,8 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
     }
     .steps li b {
       flex: none; width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center;
-      border: 1px solid color-mix(in srgb, var(--sc-accent-collab) 55%, transparent); color: var(--sc-accent-collab); font-size: 0.72rem;
+      border: 1px solid color-mix(in srgb, var(--sc-accent-collab) 55%, transparent); color: var(--sc-accent-collab); font-size: 0.8125rem;
     }
-    .steps li.ok b { background: var(--sc-accent-collab); color: var(--sc-bg-0); }
     @media (max-width: 720px) { .steps ol { grid-template-columns: minmax(0, 1fr); } }
 
     .spine { display: block; }
@@ -223,8 +193,6 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
       color: var(--sc-danger);
       border-radius: 4px;
     }
-
-    .rel-when { letter-spacing: 0.04em; }
 
     /* Admin-only inline promote row (feedback 446c245e) — the admin red edge (spec .fb-prom). */
     .promote {
@@ -252,14 +220,9 @@ export class DesktopDownloadComponent {
   private readonly p4k = inject(P4kService);
   private readonly auth = inject(AuthService);
 
-  readonly release = signal<ReleaseInfo | null>(null);
-  readonly busy = signal(false);
-  /** i18n key, never raw text. */
-  readonly errorMsg = signal<string | null>(null);
-
   readonly steps = ['desktop.steps.s1', 'desktop.steps.s2', 'desktop.steps.s3'] as const;
 
-  /** Has this reader ever uploaded a bundle? Then the setup folds away (P12). */
+  /** Has this reader ever uploaded a bundle? Then the setup is hidden (P12, #415). */
   readonly hasUploaded = computed(() => {
     const id = this.auth.user()?.id;
     return !!id && this.p4k.bundles().some((b) => b.uploaded_by_id === id);
@@ -267,9 +230,6 @@ export class DesktopDownloadComponent {
 
   /** The bundle the codex uses now: newest active LIVE upload of the highest patch, else any channel. */
   readonly currentBuild = computed<P4kBundleRow | null>(() => currentBundle(this.p4k.bundles()));
-
-  /** Platform caveat + where beta/alpha went, kept behind the panel's ⓘ toggle. */
-  readonly notes = ['desktop.access.note', 'appMenu.prerelease'] as const;
 
   // Admin-only inline release promotion (feedback 446c245e).
   /** Ring whose current version the admin is about to roll forward. */
@@ -283,32 +243,12 @@ export class DesktopDownloadComponent {
     (c) => ({ value: c, labelKey: 'desktop.channel.' + c }),
   );
 
-  readonly entries = computed<AppDownloadEntry[]>(() =>
-    Object.entries(this.release()?.platforms ?? {}).map(([key, value]) => ({
-      key,
-      label: key,
-      url: value.url,
-      sizeBytes: value.size_bytes,
-      hash: hashFingerprint(value),
-    })),
-  );
-
   constructor() {
-    // The download is always the stable ring — beta/alpha are picked inside the
-    // app after sign-in (DOWNLOAD_RING). Only the admin promote row reads others.
-    void this.load();
+    // The download itself lives in the header's Apps menu (#416); this page
+    // reads a release ring only for the admin promote row.
     effect(() => {
       if (this.roles.isAdmin()) void this.loadSource(this.promoteSource());
     });
-  }
-
-  private async load(): Promise<void> {
-    this.busy.set(true);
-    this.errorMsg.set(null);
-    const { release, error } = await this.releases.forChannel(DOWNLOAD_RING);
-    if (error) this.errorMsg.set(error);
-    else this.release.set(release);
-    this.busy.set(false);
   }
 
   private async loadSource(ring: ReleaseRing): Promise<void> {
@@ -334,8 +274,8 @@ export class DesktopDownloadComponent {
   /**
    * Roll the source ring's version forward to the selected ring via
    * `promote_desktop_channel`. Admin + monotonicity are enforced server-side;
-   * any violation surfaces inline. Both the stable download and the source row
-   * are re-read on success so the new pointers show immediately.
+   * any violation surfaces inline. The source row is re-read on success so the
+   * new pointer shows immediately.
    */
   async promote(version: string): Promise<void> {
     this.promoting.set(true);
@@ -349,7 +289,7 @@ export class DesktopDownloadComponent {
       this.promoteMsg.set({ kind: 'error', text: toErrorKey('desktop', 'promote', error, { version, to }) });
     } else {
       this.promoteMsg.set({ kind: 'success', text: `v${version} → ${to}` });
-      await Promise.all([this.load(), this.loadSource(this.promoteSource())]);
+      await this.loadSource(this.promoteSource());
     }
     this.promoting.set(false);
   }

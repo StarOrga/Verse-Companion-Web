@@ -25,9 +25,14 @@ export type EventArea = (typeof EVENT_AREAS)[number];
 export const EVENT_VERBS = [
   'view', 'open', 'close', 'create', 'add', 'remove', 'update', 'change', 'submit', 'send', 'start', 'finish', 'fail',
   'share', 'search', 'select', 'toggle', 'import', 'export', 'earn', 'request', 'sign_in', 'sign_out', 'show', 'accept', 'deselect',
-  'assign', 'release',
+  'assign', 'release', 'restore', 'answer', 'reopen',
 ] as const;
 export type EventVerb = (typeof EVENT_VERBS)[number];
+
+/** Where a feedback was filed from: the old panel or the "Feedback am Ort" dock. */
+export type FeedbackSurface = 'panel' | 'dock';
+/** The state a feedback pin shows when opened. */
+export type FeedbackPinState = 'draft' | 'received' | 'in_progress' | 'waiting' | 'review' | 'live' | 'declined';
 
 /** Phantom type: the property object an event carries (`undefined` = no properties). */
 export interface EventDef<P> {
@@ -43,7 +48,7 @@ function ev<P = undefined>(area: EventArea, desc: string): EventDef<P> {
 }
 
 /** Top-level nav items with a β switch (`BetaService`). */
-export type BetaArea = 'verse' | 'codex' | 'shell';
+export type BetaArea = 'verse' | 'codex' | 'shell' | 'feedback';
 
 export const EVENTS = {
   // --- app ---------------------------------------------------------------
@@ -72,6 +77,7 @@ export const EVENTS = {
   'codex:part_deselect': ev<{ via: 'empty' | 'again' | 'panel' | 'escape' }>('codex', 'Die Bauteil-Auswahl auf dem Holotisch wurde aufgehoben (Klick ins Leere, zweiter Klick aufs Bauteil, Zurück im Seitenpanel oder Escape).'),
   'codex:detail_tab_select': ev<{ kind: string; tab: 'einordnung' | 'werte' | 'bezug' | 'verbaut' | 'aenderungen' | 'bauteile' }>('codex', 'Im Seitenpanel einer Detailseite (Holotisch-Beta, Gegenstand oder Schiff) wurde ein Reiter gewählt (Art, Reiter; bauteile nur beim Schiff).'),
   'codex:buy_open': ev<{ kind: string; tab_remembered: boolean }>('codex', 'Der Reiter Kaufen der Holotisch-Akte wurde geöffnet (Art; ob er die gemerkte Wahl war).'),
+  'codex:buy_source_open': ev<{ source: 'rsi' | 'wikelo_guide' }>('codex', 'In der Karte Wo zu kaufen einer Schiffsseite wurde eine weitere Bezugsquelle geöffnet (RSI-Pledge-Seite oder die Wikelo-Anleitung).'),
   'codex:wish_add': ev<{ kind: string; source: 'shop' | 'wikelo' }>('codex', 'Ein Eintrag wurde aus dem Reiter Kaufen auf die Wunschliste gesetzt (Quelle: Laden oder Wikelo-Tausch).'),
   'codex:deck_select': ev<{ ship: string; deck: string; view: '2d' | '3d' }>('codex', 'Im Holotisch wurde im Deck-Filter ein Deck gewählt (Schiff, Deck-Schlüssel oder hull/all, Ansicht 2D oder 3D).'),
   'codex:interior_filter_toggle': ev<{ group: string; on: boolean }>('codex', 'Im Holotisch wurde eine Innen-Elementgruppe (Fracht, Wege, Medizin …) ein- oder ausgeschaltet.'),
@@ -81,6 +87,8 @@ export const EVENTS = {
   'codex:stats_panel_open': ev<{ area: 'offensive' | 'defensive' | 'movement' | 'signature' }>('codex', 'Im Holotisch wurde die Übersicht eines Bereichs der Werteleiste (Offensive, Verteidigung, Bewegung, Signatur) aufgeklappt.'),
   'codex:interior_element_select': ev<{ ship: string; kind: string; deck: string }>('codex', 'Im Holotisch wurde ein Innen-Element gewählt (Schiff, Art des Elements, Deck).'),
   'codex:parts_search': ev<{ scope: 'outer' | 'inner' | 'both'; hits: number }>('codex', 'Die Bauteile-Suche des Holotischs lieferte ein Ergebnis (Außen-, Innen- oder beide Treffer, Anzahl; nie der Suchtext).'),
+  'codex:einsatz_select': ev<{ mission: 'all' | 'combat' | 'transport' | 'travel' | 'stealth' | 'mining' | 'salvage'; source: 'default' | 'user' }>('codex', 'Auf dem Holotisch wurde ein Einsatz aktiv (Einsatz; default = beim Öffnen aus der Schiffsrolle abgeleitet, user = im Einsatz-Wähler gewählt).'),
+  'codex:perspective_detail_open': ev<{ perspective: 'offensive' | 'defensive' | 'movement' | 'signature' | 'all'; mission: string }>('codex', 'Unter dem Holotisch wurde „Alle Werte“ einer Spalte aufgeklappt (Spalte oder all = alle vier, aktiver Einsatz).'),
   'codex:filter_change': ev<{ kind: string; filter_count: number }>('codex', 'Im Codex-Index wurden Filter angewendet (Art, Anzahl aktiver Filter, nie die Werte).'),
   'codex:ship_link_create': ev<{ shipSlug: string }>('codex', 'Ein Codex-Schiff wurde mit einem Hangar-Schiff verknüpft.'),
   'codex:ship_link_remove': ev<{ shipSlug: string }>('codex', 'Die Verknüpfung eines Codex-Schiffs wurde gelöst.'),
@@ -123,8 +131,8 @@ export const EVENTS = {
   'settings:send_on_enter_toggle': ev<{ on: boolean }>('settings', 'Enter-sendet im Composer wurde umgeschaltet.'),
   'settings:feedback_fab_toggle': ev<{ on: boolean }>('settings', 'Der Feedback-Knopf wurde ein- oder ausgeblendet.'),
   'settings:routine_tint_toggle': ev<{ on: boolean }>('settings', 'Die Routine-Färbung wurde umgeschaltet.'),
-  'settings:routine_pc_light_toggle': ev<{ on: boolean }>('settings', 'Das grüne PC-Licht der Routine wurde umgeschaltet.'),
   'settings:codex_non_usable_toggle': ev<{ on: boolean }>('settings', 'Nicht nutzbare Codex-Einträge wurden ein- oder ausgeblendet.'),
+  'settings:codex_item_art_change': ev<{ art: 'renders' | 'icons' }>('settings', 'Bilder in Suche & Item-Seiten: Originalbilder oder Icons gewählt.'),
   'settings:language_change': ev<{ lang: string }>('settings', 'Die Sprache wurde geändert (Einstellung, auch „auto“).'),
   'settings:region_change': ev<{ region: string }>('settings', 'Die Region wurde geändert (Einstellung, auch „auto“).'),
   'settings:beta_toggle': ev<{ area: BetaArea; enabled: boolean }>('settings', 'Der β-Schalter eines Navigationspunkts wurde umgelegt.'),
@@ -154,7 +162,13 @@ export const EVENTS = {
 
   // --- feedback ----------------------------------------------------------
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
-  'feedback:item_submit': ev<{ kind: string; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
+  'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
+  'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
+  'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
+  'feedback:overview_open': ev<{ scope: 'page' | 'all' }>('feedback', 'Die Übersicht „Alle Themen“ wurde geöffnet (Diese Seite oder Überall).'),
+  'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
+  'feedback:review_accept': ev('feedback', 'Eine Abnahme wurde bestätigt („Passt“).'),
+  'feedback:review_reopen': ev('feedback', 'Eine Abnahme wurde zur Nachbesserung zurückgegeben.'),
   'feedback:reply_view': ev('feedback', 'Eine Antwort auf das eigene Feedback wurde gelesen.'),
   'feedback:dictation_start': ev<{ via: 'button' | 'hotkey' }>('feedback', 'Im Feedback-Eingabefeld wurde das Diktieren per Mikrofon gestartet (Knopf oder Tastenkürzel; nie der Text).'),
 

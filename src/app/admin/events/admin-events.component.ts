@@ -15,6 +15,7 @@ import {
 } from '../../hq/events/event-sheet';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 
 interface AdminEventRow {
   readonly id: string;
@@ -58,7 +59,12 @@ export function rejectField(sheet: EventSheet, key: EventSheetFieldKey): EventSh
   imports: [TranslatePipe, ScActionDirective, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sc-page-header [eyebrow]="'adminEvents.eyebrow' | translate" [title]="'adminEvents.title' | translate" [subtitle]="'adminEvents.subtitle' | translate">
+    <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+    <sc-page-header
+      [crumbs]="crumbs"
+      [eyebrow]="'adminHub.groups.content' | translate"
+      [title]="'adminEvents.title' | translate"
+      [subtitle]="'adminEvents.subtitle' | translate">
       <button phActions type="button" scAction tier="secondary" [busy]="backfilling()" [disabled]="reextracting()" (click)="backfill()">{{ 'adminEvents.backfill' | translate }}</button>
     </sc-page-header>
     @if (backfillNote(); as n) { <p class="mute" role="status">{{ n.key | translate: { n: n.n } }}</p> }
@@ -178,12 +184,14 @@ export function rejectField(sheet: EventSheet, key: EventSheetFieldKey): EventSh
       .kind { padding: 1px 8px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.74rem; }
       .kind.ai { border-color: var(--sc-accent-hot); color: var(--sc-accent-hot); }
       h3 { margin: var(--sc-space-3, 12px) 0 4px; font-size: 1rem; }
-      .err { color: var(--sc-warning); margin: 0; display: flex; gap: var(--sc-space-3, 12px); align-items: center; }
+      /* Same error box as the other admin pages (users, integrations, translations). */
+      .err { margin: 0; padding: 12px 16px; background: color-mix(in srgb, var(--sc-danger) 10%, transparent); border: 1px solid var(--sc-danger); border-radius: 4px; color: var(--sc-danger); display: flex; gap: var(--sc-space-3, 12px); align-items: center; justify-content: space-between; flex-wrap: wrap; }
       .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     `,
   ],
 })
 export class AdminEventsComponent {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
 

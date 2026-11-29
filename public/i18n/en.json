@@ -249,6 +249,7 @@
     "enterFailedDismiss": "Dismiss"
   },
   "codex": {
+    "row": { "actions": "Row actions" },
     "detailShell": {
       "tabsAria": "Sections",
       "panelAria": "Values and information",
@@ -1485,6 +1486,47 @@
           "cell": "Cell door"
         }
       },
+      "col": {
+        "focusSr": "Lead column of this Einsatz",
+        "quietSr": "Secondary for this Einsatz",
+        "empty": "No values for this column",
+        "gapsOne": "{{n}} value missing",
+        "gapsMany": "{{n}} values missing",
+        "betterSr": "better than factory",
+        "worseSr": "worse than factory",
+        "was": "instead of {{was}}",
+        "saved": "Saved: {{v}}",
+        "topic": {
+          "weapons": "Weapons",
+          "tools": "Tools",
+          "missiles": "Missiles",
+          "damage": "Damage & range",
+          "shield": "Shield",
+          "hull": "Hull",
+          "flight": "Flight",
+          "rates": "Turn rates",
+          "quantum": "Quantum",
+          "cargo": "Cargo",
+          "mass": "Mass",
+          "signature": "Signature",
+          "cooling": "Cooling"
+        },
+        "metric": {
+          "coolingLoad": "Cooling load",
+          "miningTool": "Mining laser",
+          "salvageTool": "Salvage tool",
+          "beamPower": "Beam power",
+          "salvageRange": "Beam range",
+          "salvageScu": "Salvage hold",
+          "ore": "Ore",
+          "projectileSpeed": "Projectile speed",
+          "shieldGenerators": "Shield generators",
+          "coolant": "Cooling used"
+        },
+        "gap": {
+          "noCooling": "The game data gives no cooling output for these coolers."
+        }
+      },
       "energy": {
         "title": "Energy",
         "used": "{{used}} / {{total}} segments used",
@@ -1508,16 +1550,24 @@
         "thin": "Only {{n}} ships in this class – too few for a rank",
         "betterThan": "better than {{n}} % of the class",
         "quieterThan": "quieter than {{n}} % of the class",
-        "median": "Median",
+        "median": "Class median",
         "firstReveals": "gives you away first",
         "emKm": "EM detected from",
         "irKm": "IR detected from",
-        "csKm": "Cross-section",
-        "maxSpeed": "Maximum"
+        "csKm": "Cross section",
+        "maxSpeed": "Max speed"
       },
       "part": {
         "grade": "Grade {{grade}}",
-        "share": "{{pct}} % of {{total}}"
+        "share": "{{pct}} % of {{total}}",
+        "shareOnly": "{{pct}} %",
+        "of": {
+          "shieldHp": "{{n}} shield HP",
+          "driveSpeed": "{{n}} km/s quantum speed",
+          "plantEm": "{{n}} EM (power plant)",
+          "coolerRate": "{{n}} cooling rate",
+          "radarEm": "{{n}} EM (radar)"
+        }
       },
       "panel": {
         "close": "Close overview",
@@ -1574,7 +1624,7 @@
           "title": "Speed and agility",
           "scm": "SCM",
           "boost": "Boost",
-          "max": "Top speed",
+          "max": "Max speed",
           "pitch": "Pitch",
           "yaw": "Yaw",
           "roll": "Roll",
@@ -1908,7 +1958,7 @@
       "grade": "Grade",
       "subType": "Sub-type",
       "attachType": "Attach type",
-      "weaponClass": "Weapon class",
+      "weaponClass": "Used on",
       "componentKind": "Component type",
       "dimensions": "Dimensions",
       "speed": "Speed",
@@ -2001,7 +2051,25 @@
       "whereToBuyPrice": "Price",
       "whereToBuyTerminal": "Terminal",
       "whereToBuyLocation": "Location",
+      "whereToBuyStale": "Older than 30 days - the price may be out of date",
+      "whereToBuyAgeHint": "Last updated at UEX",
       "whereToBuyAttribution": "Prices from UEX Corp — community-maintained, may not reflect live servers. Not affiliated with Cloud Imperium Games.",
+      "buySources": {
+        "title": "Other sources",
+        "rsi": "RSI pledge store",
+        "rsiHint": "For real money on the RSI website, while RSI has the ship on offer.",
+        "wikelo": "Unlockable in-game through Wikelo",
+        "wikeloHint": "Trade contract “{{contract}}” at the Wikelo Emporium, reward:",
+        "guideShow": "Show guide",
+        "guideHide": "Hide guide",
+        "guidePrereq": "First finish the contract “{{contract}}” so Wikelo offers his trade contracts.",
+        "guideRank": "Reach the rank “{{rank}}” with Wikelo (reputation from his smaller contracts).",
+        "guideAccept": "Accept the contract “{{contract}}” at the Wikelo Emporium.",
+        "guideNeeds": "Collect and hand in these {{count}} entries:",
+        "guideDeliver": "Only the player who accepted the contract receives the reward “{{reward}}”.",
+        "guideSource": "As of patch {{version}}. Wikelo changes his contracts with patches, double-check in game.",
+        "sourceLink": "Source: Star Citizen Wiki"
+      },
       "moduleOrderHint": "Configurable modules come first — weapons and their mounts, turrets, ordnance, pods, shields, power plant, quantum drive, radar, coolers, life support. Everything fixed sits below. Click any module for its full stat table.",
       "loadoutEmptyWeaponMount": "Weapon mount — no stock weapon in this extract",
       "chipCrew": "{{n}} crew",
@@ -2029,10 +2097,13 @@
       "stageMannedTurret": "Manned turret",
       "stageTractorBeam": "Tractor beam",
       "stageTractorBeams": "Tractor beams",
+      "stageWeapon": "Weapon",
+      "stageWeapons": "Weapons",
+      "chipCargoGap": "Cargo hold · ?",
       "linkCopied": "Link copied",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analysis",
-      "columnFixed": "Airframe & Fixed Systems",
+      "fixedHardpoints": "Fixed hardpoints",
       "draftLabel": "Draft",
       "draftChanged": "{{n}} slot changed",
       "draftChangedPlural": "{{n}} slots changed",
@@ -2217,6 +2288,10 @@
       "property": "Property",
       "close": "Close",
       "noCommon": "No comparable values for this mix of entries.",
+      "best": "Best value",
+      "worst": "Weakest value",
+      "lowerBetterHint": "Lower is better",
+      "limit": "Limit of {{max}} reached - pinning another replaces the oldest.",
       "diffOnly": "Differences only",
       "mixedKind": "Like-for-like only: the tray already holds {{kind}} entries. Clear it to compare something else."
     },
@@ -2537,6 +2612,7 @@
       "coolers": "Coolers",
       "lifeSupport": "Life support",
       "structure": "Airframe & fixed systems",
+      "fixedSystems": "Fixed systems",
       "systems": "Propulsion & systems",
       "fixedTag": "not configurable",
       "countermeasures": "Countermeasures",
@@ -2564,7 +2640,7 @@
         "passive": "Passive · off the grid",
         "pool": "Pool"
       },
-      "shieldNote": "All {{count}} are shield generators and each can be swapped on its own — identical ones are stacked here, “Individually” lists them bay by bay.",
+      "shieldNote": "All {{count}} are shield generators and each can be swapped on its own — identical ones are stacked here in one row.",
       "shieldPassiveNote": "The passive one costs no power and still counts fully towards the pool — but it hangs off the active ones: if they fail, the backup goes with them.",
       "peek": {
         "sustainedDpsTotal": "Total sustained DPS",
@@ -2868,6 +2944,11 @@
     "stat": {
       "health": "Health",
       "distortionCapacity": "Distortion Capacity",
+      "powerOutput": "Power output",
+      "powerDraw": "Power draw",
+      "coolingRate": "Cooling rate",
+      "alphaDamage": "Damage per shot",
+      "burstDps": "Burst DPS",
       "maxShieldHealth": "Max Shield Health",
       "maxShieldRegen": "Max Shield Regen",
       "scmSpeed": "SCM Speed",
@@ -3413,6 +3494,7 @@
       "tier": "Tier",
       "craftTime": "Craft time",
       "dismantleTime": "Dismantle time",
+      "dismantleYield": "Dismantle yield",
       "outputQty": "Output qty",
       "ingredients": "Ingredients",
       "noIngredients": "No ingredients recorded.",
@@ -4172,6 +4254,7 @@
   },
   "settings": {
     "title": "Settings",
+    "subtitle": "Account, language, appearance and privacy in one place.",
     "toc": {
       "label": "Sections"
     },
@@ -4298,6 +4381,13 @@
         "label": "Show items you cannot use",
         "descOn": "Doors, seats, displays and other game objects sit under “Not usable” and appear in the search after every usable hit.",
         "descOff": "Doors, seats, displays and other game objects you cannot use are hidden — in the area tree, the lists and the search."
+      },
+      "itemArt": {
+        "label": "Pictures in search & item pages",
+        "renders": "Original pictures",
+        "icons": "Icons",
+        "descRenders": "Items, weapons and components show a colour picture of their 3D model where one exists — otherwise their icon.",
+        "descIcons": "Items, weapons and components show their icon everywhere. Ships keep their pictures."
       }
     },
     "feedbackFab": {
@@ -4321,11 +4411,6 @@
         "audience": "(admins only)",
         "descOn": "The “Feedback” title glows green while the routine is up or working, and red while nothing is being worked on. Applies to your account only.",
         "descOff": "The “Feedback” title shows four states: green ready, blue working right now, amber paused, red unreachable."
-      },
-      "routinePcLight": {
-        "label": "Green light while the PC is on",
-        "descOn": "The “Feedback” title glows steady green while the routine on the dev PC keeps ticking – also while it is working or paused – and turns red a few minutes after the last tick. Applies to your account only.",
-        "descOff": "Off: the “Feedback” title follows the setting above."
       }
     },
     "danger": {
@@ -4348,7 +4433,15 @@
     }
   },
   "admin": {
-    "title": "Admin · User Management",
+    "role": {
+      "confirmTitle": "Change role?",
+      "confirm": "Set {{email}} to {{role}}? Their access changes immediately.",
+      "confirmSelf": "Set your own account to {{role}}? You may lose access to this page.",
+      "confirmAction": "Change role",
+      "done": "{{email}} is now {{role}}."
+    },
+    "retry": "Try again",
+    "title": "User Management",
     "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
     "lastAdmin": "Last admin",
     "lastAdminTip": "Promote another admin first before changing this role — otherwise the system would be left without any admin.",
@@ -4416,6 +4509,9 @@
       "reports": "Reports"
     },
     "actions": {
+      "lockedLastAdmin": "Last admin: promote another first",
+      "lockedProtected": "Protected founder account",
+      "more": "More actions for {{name}}",
       "promoteCollab": "→ Collaborator",
       "promoteAdmin": "→ Admin",
       "demoteViewer": "→ Viewer",
@@ -4442,6 +4538,7 @@
       }
     },
     "tokens": {
+      "retry": "Try again",
       "navLink": "Integrations",
       "docsLink": "API documentation ↗",
       "title": "Integrations",
@@ -4512,6 +4609,7 @@
       "noMatches": "Nothing matches the filters."
     },
     "requests": {
+      "loading": "Loading requests …",
       "title": "Access requests",
       "subtitle": "Applications from the landing page. Accepting registers the email just like the invite form behind the + — plus an invite mail whose link leads straight to the page where the person picks their own password. We never issue a password.",
       "empty": "No open requests.",
@@ -5182,8 +5280,6 @@
     },
     "steps": {
       "title": "Setup",
-      "done": "Set up — you have uploaded before.",
-      "doneSr": "done",
       "s1": "Download and start the uploader",
       "s2": "Sign in with your Verse Companion account",
       "s3": "Choose your Star Citizen folder — the uploader reads Data.p4k and uploads the bundles"
@@ -5635,6 +5731,13 @@
       "since": "Since your last visit on {{date}}",
       "firstVisit": "First visit, looking back over the last 7 days"
     },
+    "seen": {
+      "m": "for {{n}} min",
+      "h": "for {{n}} h",
+      "d": "for {{n}} d",
+      "tipFirst": "First seen: {{first}}",
+      "tipBoth": "First seen: {{first}}; last seen: {{last}}"
+    },
     "level": {
       "ok": "OK",
       "warn": "Warning",
@@ -5653,9 +5756,15 @@
       "quotaPct": "of the tightest free quota",
       "newErrors": "new error groups",
       "servicesDown": "disrupted",
+      "servicesOk": "services ok",
       "activeUsers": "active users today",
       "aiCostUsd": "this month",
       "desktopInstalls": "active installations"
+    },
+    "budget": {
+      "left": "Budget {{limit}} · {{remaining}} left",
+      "over": "Budget {{limit}} · {{remaining}} over",
+      "forecastOver": "forecast above budget"
     },
     "forecast": "forecast {{value}}",
     "barLabel": "{{pct}} % used, {{month}} % of the month elapsed",
@@ -5680,6 +5789,7 @@
       "desktopCalm": "No desktop data in the last 7 days."
     },
     "link": {
+      "claudeBilling": "Claude credit balance ↗",
       "billing": "Billing ↗",
       "errorTracking": "Errors in PostHog ↗",
       "serviceHealth": "Services in PostHog ↗",
@@ -5699,6 +5809,37 @@
     }
   },
   "adminFeedback": {
+    "amOrt": {
+      "retry": "Reload",
+      "empty": "Nothing is waiting for you right now.",
+      "toSpot": "To the spot ↗",
+      "adminOnly": " (admin only)",
+      "assessment": "Routine assessment:",
+      "noAssessment": "The routine has not assessed this topic yet.",
+      "decline": "Decline",
+      "release": "Release",
+      "options": "Answer options",
+      "dismissQuestion": "Discard",
+      "sendQuestion": "Send to user",
+      "reviewOf": "{{n}} of {{total}}",
+      "before": "Before",
+      "after": "Live now",
+      "beforeAlt": "The spot before the change",
+      "afterAlt": "The spot after the change",
+      "imageLoading": "Loading image …",
+      "noImage": "No image captured",
+      "reopenPlaceholder": "What should be different? The routine reads this.",
+      "reopenSend": "Back to the routine",
+      "accept": "✓ Looks good",
+      "reopen": "↩ Rework",
+      "nextReview": "Next review ›",
+      "heartbeatLabel": "Routine: {{state}}",
+      "baton": {
+        "release": "Release",
+        "question": "Question, drafted by the routine",
+        "review": "Review pending"
+      }
+    },
     "title": "Feedback Board",
     "deployLag": "Deploy pending",
     "deployLagHint": "Merged, but production does not carry the change yet. It appears as soon as the Vercel deploy finishes.",
@@ -8443,6 +8584,7 @@
       "chipTip": "Star map {{patch}} · {{lit}} of {{total}} stars",
       "mine": "My star maps",
       "patchLive": "{{patch}} · Live",
+      "patchNext": "{{patch}} · Next patch",
       "patchOld": "{{patch}}"
     },
     "tour": {
@@ -8708,7 +8850,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex & HQ",
-      "shell": "Page shell"
+      "shell": "Page shell",
+      "feedback": "Feedback on the spot"
     },
     "staffOnly": "Team only",
     "fab": {
@@ -9880,7 +10023,8 @@
       "install": "Install",
       "later": "Later"
     },
-    "menu": "Install app",
+    "menu": "Install Verse Companion as a web app",
+    "menuDesc": "Installs this website as an app through your browser: its own window, faster start.",
     "ios": {
       "title": "Add to Home Screen",
       "step1Iphone": "Tap Share at the bottom of Safari.",
@@ -9895,6 +10039,116 @@
     "eyebrow": "Collaborator",
     "translations": {
       "subtitle": "Help the AI translation: flash cards in the languages you speak."
+    }
+  },
+  "feedbackDock": {
+    "label": "Feedback dock",
+    "title": "Feedback",
+    "report": "Report",
+    "reportKey": "Point at a spot and report · Alt+Shift+F",
+    "counts": "Drafts {{drafts}} · here {{here}}",
+    "waiting": "{{count}} waiting for you",
+    "yourTurn": "Your turn {{count}}",
+    "adminOnly": "(admin only)",
+    "minimize": "Minimise feedback",
+    "open": "Open feedback",
+    "openWaiting": "Open feedback – {{count}} waiting for you",
+    "aim": {
+      "hint": "Click the spot it is about",
+      "wholePage": "Whole page",
+      "cancel": "Cancel",
+      "capturing": "Capturing the page …"
+    },
+    "bubble": {
+      "new": "New topic",
+      "draft": "Draft",
+      "topic": "Your topic",
+      "close": "Close",
+      "closeDraft": "Close, keeps it as a draft",
+      "placeholder": "What is going on here? Drop images here or paste with Ctrl+V",
+      "send": "Send",
+      "context": "Attached to: {{spot}} · page, device and version go along",
+      "wholePage": "Whole page",
+      "declined": "Why not:",
+      "question": "Question from the team",
+      "ownAnswer": "Write your own answer …",
+      "answer": "Answer"
+    },
+    "ctx": {
+      "page": "Page",
+      "view": "View",
+      "device": "Device",
+      "phone": "phone",
+      "desktop": "not a phone",
+      "version": "Version",
+      "spot": "Spot"
+    },
+    "path": {
+      "label": "Where your topic stands",
+      "done": "(done)",
+      "waitDay": "Usually handled within a day.",
+      "waitDayShort": "Usually within a day.",
+      "waitAnswer": "It goes on once you answer. Usually handled within a day.",
+      "waitAnswerShort": "Goes on once you answer, usually within a day.",
+      "short": {
+        "received": "In",
+        "in_progress": "Work",
+        "waiting": "You",
+        "live": "Live",
+        "declined": "No"
+      }
+    },
+    "status": {
+      "draft": "Draft",
+      "received": "Received",
+      "in_progress": "In progress",
+      "waiting": "Waiting for you",
+      "review": "Review",
+      "approval": "Release",
+      "live": "Live",
+      "declined": "Not done"
+    },
+    "pin": {
+      "untitled": "No text",
+      "topGroup": "Topics without a spot on this page",
+      "gone": "spot is gone",
+      "wholePage": "whole page"
+    },
+    "group": {
+      "waiting": "Waiting for you",
+      "received": "Received",
+      "in_progress": "In progress",
+      "live": "Live",
+      "drafts": "Drafts"
+    },
+    "filter": {
+      "all": "All {{count}}",
+      "waiting": "Waiting for you {{count}}",
+      "received": "Received {{count}}",
+      "in_progress": "In progress {{count}}",
+      "live": "Live {{count}}",
+      "drafts": "Drafts {{count}}"
+    },
+    "overview": {
+      "title": "All topics",
+      "open": "All topics",
+      "close": "Close overview",
+      "showPins": "Show pins",
+      "scope": "Scope",
+      "thisPage": "This page",
+      "everywhere": "Everywhere",
+      "filter": "Filter by state",
+      "retry": "Load again",
+      "empty": "No topics and no drafts yet.",
+      "emptyPage": "Nothing hangs on this page yet.",
+      "withdraw": "Withdraw",
+      "discard": "Discard",
+      "discardQuestion": "Discard this draft? Its text and images are gone then.",
+      "discardConfirm": "Yes, discard",
+      "continue": "Continue writing",
+      "goTo": "Go to spot",
+      "noSpot": "no spot",
+      "draftWhere": "only you, on all your devices"
     }
   }
 }

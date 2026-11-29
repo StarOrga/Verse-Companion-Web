@@ -110,10 +110,10 @@ import type { DeckCrate } from './hq-stock-deck';
   styles: [
     HQ_POPUP_CONTENT_STYLES,
     `
-      .have, .form { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 10px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
+      .have, .form { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 8px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       .have > small, .form > small { color: var(--sc-fg-2); }
       .have ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
-      .have li { display: flex; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); }
+      .have li { display: flex; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
       .have li.on { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
       .who em { font-style: normal; color: var(--sc-fg-2); font-size: 0.8rem; }
