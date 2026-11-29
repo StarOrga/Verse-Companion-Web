@@ -264,20 +264,25 @@ describe('ItemPathComponent: the two-node path', () => {
       });
     }
 
-    // Skipped: this case crashes the headless test browser (Vitest
-    // "Browser connection was closed") — on main too (web-ci on 7871cf90,
-    // 2026-11-26). The other add-moment cases still pin the one-shot. Re-enable
-    // once the crash is found.
-    it.skip('plays on the wish node when the reader adds, then ends (one shot) and the node keeps its wished look', async () => {
+    it('plays on the wish node when the reader adds, then ends (one shot) and the node keeps its wished look', async () => {
       const t = setup();
       wishing(t);
       expect(adding(t).length).toBe(0);
-      await t.click(t.node('wish')!);
-      expect(adding(t).length).toBe(1);
-      expect(t.node('wish')!.hasAttribute('data-adding')).toBe(true);
-      expect(t.node('wish')!.classList).toContain('is-adding');
-      await new Promise((r) => setTimeout(r, 1800));
-      t.fixture.detectChanges();
+      // Fake clock for the 1.7 s add moment: a real wait here crashed the test
+      // browser (Vitest "Browser connection was closed", #1314).
+      vi.useFakeTimers();
+      try {
+        t.node('wish')!.click();
+        await vi.advanceTimersByTimeAsync(0);
+        t.fixture.detectChanges();
+        expect(adding(t).length).toBe(1);
+        expect(t.node('wish')!.hasAttribute('data-adding')).toBe(true);
+        expect(t.node('wish')!.classList).toContain('is-adding');
+        await vi.advanceTimersByTimeAsync(1800);
+        t.fixture.detectChanges();
+      } finally {
+        vi.useRealTimers();
+      }
       expect(adding(t).length).toBe(0);
       expect(t.node('wish')!.classList).toContain('on');
     });
