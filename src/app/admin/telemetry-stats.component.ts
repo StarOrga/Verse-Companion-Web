@@ -20,6 +20,7 @@ import {
   deltaText,
   mergeRefresh,
   posthogRoot,
+  serviceItems,
   sparkPoints,
   topicsByTitle,
   type FeedbackText,
@@ -27,6 +28,7 @@ import {
   type Overview,
   type OverviewCard,
   type OverviewItem,
+  type OverviewLevel,
 } from './telemetry-overview';
 
 /** How far back a finding's topic is looked for — older ones are history, a recurrence deserves a new topic. */
@@ -128,12 +130,16 @@ type StatusKind = 'attention' | 'blind' | 'calm';
               </svg>
             }
 
-            @if (c.top.length) {
-              <ul class="list">
-                @for (it of c.top; track $index) {
-                  <li>
-                    @if (it.badge) { <span class="badge">{{ 'telemetry.badge.' + it.badge | translate }}</span> }
-                    @else if (c.id === 'services' && it.level) { <span class="tick sm" [class]="'tick sm lv-' + it.level" aria-hidden="true">{{ glyph(it.level) }}</span> }
+            @let rows = itemsOf(c);
+            @if (rows.length) {
+              <ul class="list" [attr.data-list]="c.id">
+                @for (it of rows; track $index) {
+                  <li [attr.data-level]="c.id === 'services' ? it.level : null">
+                    @if (c.id === 'services' && it.level) {
+                      <span class="tick sm" [class]="'tick sm lv-' + it.level" aria-hidden="true">{{ glyph(it.level) }}</span>
+                      <span class="sc-sr-only">{{ 'telemetry.level.' + it.level | translate }}: </span>
+                    }
+                    @else if (it.badge) { <span class="badge">{{ 'telemetry.badge.' + it.badge | translate }}</span> }
                     <span class="name">
                       @if (it.url) {
                         <a class="item-link" [href]="it.url" target="_blank" rel="noopener noreferrer">{{ itemLabel(c, it) }}<span class="sc-sr-only"> ↗</span></a>
@@ -351,6 +357,11 @@ export class TelemetryStatsComponent {
   itemLabel(c: OverviewCard, it: OverviewItem): string {
     if (c.id === 'services' && (KNOWN_SERVICES as readonly string[]).includes(it.label)) return this.translate.instant(`telemetry.service.${it.label}`);
     return it.label;
+  }
+
+  /** The card's list: the services card names every service with its state, the others their top findings. */
+  itemsOf(c: OverviewCard): OverviewItem[] {
+    return serviceItems(c, (level: OverviewLevel) => this.translate.instant(`telemetry.level.${level}`));
   }
 
   spark(c: OverviewCard): string { return sparkPoints(c.spark ?? []); }

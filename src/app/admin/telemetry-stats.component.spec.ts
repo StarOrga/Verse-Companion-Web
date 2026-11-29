@@ -139,6 +139,26 @@ describe('TelemetryStatsComponent', () => {
     expect(seed.area).toBe('desktop');
   });
 
+  it('lists every external service with its state and counts the healthy ones (#419)', async () => {
+    const services: OverviewCard = {
+      ...ATTENTION.cards[2],
+      kpi: { value: 2, display: '2/3', unitKey: 'servicesOk' },
+      services: [{ service: 'uex', level: 'warn', note: '25 % Fehler' }, { service: 'rsi', level: 'unknown', note: 'nicht konfiguriert' }, { service: 'claude', level: 'ok' }],
+    };
+    const { el } = await mount(answerWith({ ...ATTENTION, cards: ATTENTION.cards.map((c) => (c.id === 'services' ? services : c)) }));
+    const card = el.querySelector('[data-card="services"]')!;
+    expect(card.querySelector('.kpi-val')!.textContent!.trim()).toBe('2/3');
+    expect(card.querySelector('.kpi small')!.textContent).toContain('telemetry.unit.servicesOk');
+    const rows = Array.from(card.querySelectorAll('.list li'));
+    expect(rows.map((r) => r.getAttribute('data-level'))).toEqual(['warn', 'unknown', 'ok']);
+    expect(rows.map((r) => r.querySelector('.tick')!.textContent!.trim())).toEqual(['!', '?', '✓']);
+    expect(rows[0].querySelector('.to-fb')).toBeTruthy();
+    expect(rows[0].querySelector('.val')!.textContent).toContain('25 % Fehler');
+    expect(rows[2].querySelector('.to-fb')).toBeNull();
+    expect(rows[2].querySelector('.val')!.textContent).toContain('telemetry.level.ok');
+    expect(card.querySelector('.badge')).toBeNull();
+  });
+
   it('shows a checked speech bubble linking the topic a finding already became, and opens it in the panel', async () => {
     const topics = [
       { id: 'other', seq: 3, body: 'Something else' },
