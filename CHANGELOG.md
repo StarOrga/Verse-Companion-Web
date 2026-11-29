@@ -4,6 +4,12 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.302.4] - 2026-11-29
+
+### Changed
+- "Codex: neu in diesem Patch" no longer labels the entry on the table "auf dem Tisch" (the highlight already shows it); "neu" stays.
+- On desktop the codex list and the values panel beside the holo table are wider, so entry names are cut off less; the table keeps its size, the labels next to the hologram give up the room.
+
 ## [0.302.3] - 2026-11-28
 
 ### Changed

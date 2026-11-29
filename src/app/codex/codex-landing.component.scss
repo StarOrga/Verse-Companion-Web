@@ -9,7 +9,12 @@
   // Narrow since admin feedback #392: the hologram between them is the stage's subject.
   --cx-side: clamp(230px, 17cqw, 290px);
   --cx-gut: var(--sc-page-gutter);
-  --cx-pane: calc(var(--cx-side) - var(--cx-gut) - 22px);
+  // The side panes reach this far into the stage (admin feedback #413: the entry names were cut).
+  // The stage keeps its width, so the table and the hologram stay the same size; the callout
+  // column and the Kennung beside the hologram give the room up (the holotable reads --cx-claim).
+  --cx-reach: 40px;
+  --cx-claim: var(--cx-reach);
+  --cx-pane: calc(var(--cx-side) - var(--cx-gut) - 22px + var(--cx-reach));
   --cx-pb: max(var(--sc-space-2), calc(var(--sc-footer-h) - var(--sc-space-6) + var(--sc-space-1)));
   // Holotable height (its --tw * 0.23) and the hologram box (its --ht/--hh, % of the air above it):
   // the side panes take exactly the box's height.
@@ -167,7 +172,7 @@
 @keyframes wave {
   0% { width: 8%; height: 16%; opacity: 0; }
   10% { opacity: 1; }
-  100% { width: calc(100% - 2 * var(--cx-gut) - 2 * var(--cx-pane) + 160px); height: 92%; opacity: 0; }
+  100% { width: calc(100% - 2 * var(--cx-gut) - 2 * (var(--cx-pane) - var(--cx-reach)) + 160px); height: 92%; opacity: 0; }
 }
 :host(.still) .wave { display: none; }
 @media (pointer: coarse) {
@@ -181,12 +186,12 @@
 // Below ~1100px the stage gets the middle; the panes narrow, the callouts give
 // way to the bars pane (it then lists every value).
 @media (min-width: 721px) and (max-width: 1099px) {
-  :host { --cx-side: 220px; --cx-pane: 186px; }
+  :host { --cx-side: 220px; --cx-reach: 0px; --cx-pane: 186px; }
 }
 
 // ── Phone: one column, the page scrolls. ──
 @media (max-width: 720px) {
-  :host { --cx-side: 0px; --cx-gut: 0px; }
+  :host { --cx-side: 0px; --cx-gut: 0px; --cx-reach: 0px; }
   // The table's floor shadow and radar sweep reach past a phone's width: clip them here,
   // never let the page scroll sideways (mobile gate).
   .landing { height: auto; min-height: 0; padding-bottom: calc(var(--sc-float-bottom, 0px) + var(--sc-space-4)); gap: var(--sc-space-3); overflow-x: clip; }
