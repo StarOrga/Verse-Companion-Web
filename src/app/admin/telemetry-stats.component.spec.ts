@@ -294,7 +294,7 @@ describe('telemetry overview helpers', () => {
     expect(map.has('Fehler: B')).toBe(false);
   });
 
-  it('measures a finding's age against the answer time in the largest whole unit', () => {
+  it('measures the age of a finding against the answer time in the largest whole unit', () => {
     const now = '2026-11-29T12:00:00.000Z';
     expect(seenAge(undefined, now)).toBeNull();
     expect(seenAge('junk', now)).toBeNull();
