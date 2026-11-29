@@ -165,6 +165,12 @@ export function humanizeKey(raw: string): string {
   if (raw.includes('.')) {
     return raw.split('.').filter(Boolean).map(humanizeKey).join(' · ');
   }
+  return humanizeKeyLegacy(raw);
+}
+
+/** The label as it read before the dotted-key split: the ship page's component popup keeps it. */
+function humanizeKeyLegacy(raw: string): string {
+  if (!raw) return '';
   let s = raw.replace(/Params$/, '').replace(/Component$/, '');
   if (STRUCT_NOISE.test(s) && s.length > 3) s = s.replace(STRUCT_NOISE, '');
   s = s
@@ -395,7 +401,7 @@ function statDecimals(v: number): number {
 
 /** One display row for a raw field/value pair: scaled to the unit players read, unit attached. */
 export function statRowFor(raw: string, v: string | number, improved = true): StatRow {
-  if (!improved) return { key: humanizeKey(raw), value: formatValue(v), unit: legacyUnitForField(raw) };
+  if (!improved) return { key: humanizeKeyLegacy(raw), value: formatValue(v), unit: legacyUnitForField(raw) };
   const scale = typeof v === 'number' ? SCALED_FIELDS[fieldLeaf(raw)] : undefined;
   const n = scale && typeof v === 'number' ? v / scale.divisor : v;
   return {

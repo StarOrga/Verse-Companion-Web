@@ -267,15 +267,15 @@ describe('codex-format', () => {
 
     it('curateComponentStats without opts: raw metres, no new units, 2 decimals, no resource rows', () => {
       expect(curateComponentStats(stats)).toEqual([
-        { key: 'Params · Drive Speed', value: '259,054,500', unit: undefined },
-        { key: 'Params · Spool Up Time', value: '4.2', unit: undefined },
+        { key: 'Params.drive Speed', value: '259,054,500', unit: undefined },
+        { key: 'Params.spool Up Time', value: '4.2', unit: undefined },
         { key: 'Quantum Fuel Requirement', value: '0.01', unit: undefined },
       ]);
     });
 
     it('meaningfulRows without opts keeps the original unit table', () => {
       expect(meaningfulRows({ 'params.driveSpeed': 1500, fireRate: 600 })).toEqual([
-        { key: 'Params · Drive Speed', value: '1,500', unit: undefined },
+        { key: 'Params.drive Speed', value: '1,500', unit: undefined },
         { key: 'Fire Rate', value: '600', unit: 'rpm' },
       ]);
     });
