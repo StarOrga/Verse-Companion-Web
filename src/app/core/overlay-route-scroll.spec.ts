@@ -134,7 +134,7 @@ describe('OverlayRouteScrollService (feedback #245)', () => {
     await go('/board/4.10');
     toTop.mockClear();
     await go('/other');
-    expect(toTop).toHaveBeenCalledWith([0, 0]);
+    expect(toTop).toHaveBeenCalledWith([0, 0], { behavior: 'instant' });
     toTop.mockClear();
     await settled(() => location.back());
     expect(toTop).toHaveBeenCalledWith([0, 0], { behavior: 'instant' });

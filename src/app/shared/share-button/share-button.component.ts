@@ -14,11 +14,19 @@ const SHARE_ICON = 'M18 2a3 3 0 1 1 0 6a3 3 0 1 1 0-6M6 9a3 3 0 1 1 0 6a3 3 0 1 
 const READING_LINE_PX = 140;
 const TOAST_MS = 2400;
 
+/** The reading line: just under the sticky header (the page's `scroll-padding-top`), so a shared anchor lands on the section the reader sees at the top. */
+export function readingLine(doc: ParentNode): number {
+  const root = (doc as Document).documentElement ?? (doc as Node).ownerDocument?.documentElement;
+  const view = root?.ownerDocument.defaultView;
+  const pad = root && view ? parseFloat(view.getComputedStyle(root).scrollPaddingTop) : NaN;
+  return Number.isFinite(pad) && pad > 0 ? pad + 24 : READING_LINE_PX;
+}
+
 /**
  * Anchor of the section the reader is currently in: the last heading with an
  * `id` (h2/h3) whose top has passed the reading line. `null` above the first.
  */
-export function currentAnchor(doc: ParentNode, line = READING_LINE_PX): string | null {
+export function currentAnchor(doc: ParentNode, line = readingLine(doc)): string | null {
   let hit: string | null = null;
   for (const h of Array.from(doc.querySelectorAll<HTMLElement>('section[id], h2[id], h3[id]'))) {
     if (h.getBoundingClientRect().top <= line) hit = h.id;
@@ -29,7 +37,7 @@ export function currentAnchor(doc: ParentNode, line = READING_LINE_PX): string |
 
 /** The share URL: the page's own URL (no old fragment) plus the section anchor. */
 export function shareUrl(loc: Pick<Location, 'origin' | 'pathname' | 'search'>, anchor: string | null): string {
-  return `${loc.origin}${loc.pathname}${loc.search}${anchor ? `#${anchor}` : ''}`;
+  return `${loc.origin}${loc.pathname}${loc.search}${anchor ? `#${encodeURIComponent(anchor)}` : ''}`;
 }
 
 /**
