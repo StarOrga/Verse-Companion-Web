@@ -2921,6 +2921,8 @@
     "stat": {
       "health": "Lebenspunkte",
       "distortionCapacity": "Störungskapazität",
+      "alphaDamage": "Schaden pro Schuss",
+      "burstDps": "Burst-DPS",
       "maxShieldHealth": "Max. Schildstärke",
       "maxShieldRegen": "Schildregeneration",
       "scmSpeed": "SCM-Geschwindigkeit",

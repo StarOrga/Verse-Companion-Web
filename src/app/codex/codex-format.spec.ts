@@ -33,6 +33,7 @@ import {
   setNumberLocale,
   summarizePorts,
   unescapeText,
+  statRowFor,
   unitForField,
 } from './codex-format';
 
@@ -229,6 +230,31 @@ describe('codex-format', () => {
       expect(unitForField('scmSpeed')).toBe('m/s');
       expect(unitForField('fireRate')).toBe('rpm');
       expect(unitForField('DecayRatio')).toBeUndefined();
+    });
+
+    it('reads a dotted payload field by its leaf (quantum drive params.* / splineJumpParams.*)', () => {
+      expect(unitForField('params.spoolUpTime')).toBe('s');
+      expect(unitForField('params.cooldownTime')).toBe('s');
+      expect(unitForField('splineJumpParams.engageSpeed')).toBe('m/s');
+      expect(unitForField('disconnectRange')).toBe('m');
+      expect(unitForField('params.calibrationRate')).toBeUndefined();
+      expect(unitForField('TemperatureResistance.MaxResistance')).toBe('°C');
+    });
+  });
+
+  describe('statRowFor', () => {
+    it('shows a quantum drive speed in km/s, not as 259,054,496 unitless metres', () => {
+      expect(statRowFor('params.driveSpeed', 259054500)).toEqual({
+        key: 'Params · Drive Speed',
+        value: '259,054.5',
+        unit: 'km/s',
+      });
+      expect(statRowFor('splineJumpParams.driveSpeed', 500000).value).toBe('500');
+    });
+
+    it('keeps the significant places of a tiny fuel rate instead of rounding it to 0.01', () => {
+      expect(statRowFor('quantumFuelRequirement', 0.007546).value).toBe('0.0075');
+      expect(statRowFor('x', 12.3456).value).toBe('12.35');
     });
   });
 

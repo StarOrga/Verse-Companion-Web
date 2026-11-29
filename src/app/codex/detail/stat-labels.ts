@@ -59,6 +59,8 @@ const STAT_LABEL_KEYS: Record<string, string> = {
   'Ammo Capacity': 'ammoCapacity',
   'Magazine Size': 'magazineSize',
   Damage: 'damage',
+  'Alpha Damage': 'alphaDamage',
+  'Burst DPS': 'burstDps',
   Range: 'range',
   'Effective Range': 'effectiveRange',
   // Live walk 2026-09-26 (helmet, undersuit, FPS weapon, shield, quantum drive
@@ -83,17 +85,17 @@ const STAT_LABEL_KEYS: Record<string, string> = {
   'Min Alpha Damage Ratio': 'stunMinAlphaRatio',
   'Max Stun Time': 'stunMaxTime',
   'Min Stun Time': 'stunMinTime',
-  'Spline Jump Params.Drive Speed': 'splineDriveSpeed',
-  'Spline Jump Params.Engage Speed': 'splineEngageSpeed',
-  'Spline Jump Params.Spool Up Time': 'splineSpoolUpTime',
-  'Spline Jump Params.Cooldown Time': 'splineCooldownTime',
-  'Spline Jump Params.Calibration Rate': 'splineCalibrationRate',
-  'Spline Jump Params.Stage One Accel Rate': 'splineAccelStageOne',
-  'Spline Jump Params.Stage Two Accel Rate': 'splineAccelStageTwo',
-  'Spline Jump Params.Interdiction Effect Time': 'splineInterdictionTime',
-  'Spline Jump Params.Calibration Delay In Seconds': 'splineCalibrationDelay',
-  'Spline Jump Params.Max Calibration Requirement': 'splineCalibrationMax',
-  'Spline Jump Params.Min Calibration Requirement': 'splineCalibrationMin',
+  'Spline Jump.Drive Speed': 'splineDriveSpeed',
+  'Spline Jump.Engage Speed': 'splineEngageSpeed',
+  'Spline Jump.Spool Up Time': 'splineSpoolUpTime',
+  'Spline Jump.Cooldown Time': 'splineCooldownTime',
+  'Spline Jump.Calibration Rate': 'splineCalibrationRate',
+  'Spline Jump.Stage One Accel Rate': 'splineAccelStageOne',
+  'Spline Jump.Stage Two Accel Rate': 'splineAccelStageTwo',
+  'Spline Jump.Interdiction Effect Time': 'splineInterdictionTime',
+  'Spline Jump.Calibration Delay In Seconds': 'splineCalibrationDelay',
+  'Spline Jump.Max Calibration Requirement': 'splineCalibrationMax',
+  'Spline Jump.Min Calibration Requirement': 'splineCalibrationMin',
   'Drive Speed': 'driveSpeed',
   'Engage Speed': 'engageSpeed',
   'Spool Up Time': 'spoolUpTime',
@@ -146,8 +148,8 @@ const ENGINE_INTERNAL_DENYLIST: RegExp[] = [
   /\bbinding\b/i,
   /\bicon\b/i,
   // Live walk 2026-09-26, build 4.9 — whole families of plumbing on real pages:
-  /^(?:other|legacy|local player) params\./i, // helmet lamp: fov, style, fog multiplier, shadow quality cap …
-  /^legacy thrust params\./i, // undersuit EVA thrust tuning
+  /^(?:other|legacy|local player)(?: params)?\./i, // helmet lamp: fov, style, fog multiplier, shadow quality cap …
+  /^legacy thrust(?: params)?\./i, // undersuit EVA thrust tuning
   /\bv?fx\b/i, // "VFX Thruster Threshold", "Params.VFX Pinch Max Velocity" (quantum drive)
   /\bshader\b/i, // "Params.Shader Node Engage Velocity"
   /^(?:f stop|max fov|min fov|focal distance|motion modifier)$/i, // helmet camera
@@ -175,13 +177,19 @@ function leafOf(key: string): string {
 
 /** Whether a (humanized) stat label is engine/asset internals that must never reach the UI. */
 export function isEngineInternalStatLabel(label: string): boolean {
-  return ENGINE_INTERNAL_DENYLIST.some((re) => re.test(label));
+  // The path separator is " · " since humanizeKey joined nested fields that way; the
+  // prefix patterns above are written against ".", so compare the dotted form too.
+  const dotted = label.replace(/\s·\s/g, '.');
+  return ENGINE_INTERNAL_DENYLIST.some((re) => re.test(label) || re.test(dotted));
 }
 
 /** i18n key for a known stat label, or undefined if uncatalogued (caller keeps the humanized fallback). */
 export function statLabelI18nKey(label: string): string | undefined {
+  // `humanizeKey` joins a nested path with " · " ("Spline Jump · Drive Speed"); the
+  // catalogue is keyed with "." — read both so a dotted payload field finds its label.
+  const dotted = label.replace(/\s·\s/g, '.');
   const suffix =
-    STAT_LABEL_LOOKUP.get(label.toLowerCase()) ?? STAT_LABEL_LOOKUP.get(leafOf(label).toLowerCase());
+    STAT_LABEL_LOOKUP.get(dotted.toLowerCase()) ?? STAT_LABEL_LOOKUP.get(leafOf(dotted).toLowerCase());
   return suffix ? `codex.stat.${suffix}` : undefined;
 }
 

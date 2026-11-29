@@ -335,11 +335,62 @@ const UNIT_MAP: Record<string, string> = {
   roundsperminute: 'rpm',
   rpm: 'rpm',
   lifetime: 's',
+  engagespeed: 'm/s',
+  spooluptime: 's',
+  cooldowntime: 's',
+  calibrationdelayinseconds: 's',
+  interdictioneffecttime: 's',
+  disconnectrange: 'm',
+  damagedregendelay: 's',
+  downedregendelay: 's',
 };
 
-/** Unit string for a known engine field leaf name, or undefined. */
+/** Units of fields whose leaf name alone is ambiguous ("Max Resistance"), keyed by the lower-cased dotted tail. */
+const PATH_UNIT_MAP: Record<string, string> = {
+  'temperatureresistance.maxresistance': '°C',
+  'temperatureresistance.minresistance': '°C',
+};
+
+/**
+ * Fields the engine stores in one unit and players read in another: the quantum
+ * drive's `driveSpeed` is metres per second (259,054,496 on an Atlas) but every
+ * tool and the ship page show kilometres per second.
+ */
+const SCALED_FIELDS: Record<string, { divisor: number; unit: string }> = {
+  drivespeed: { divisor: 1000, unit: 'km/s' },
+};
+
+/** The last segment of a (possibly dotted `params.driveSpeed`) payload field name, lower-cased. */
+function fieldLeaf(raw: string): string {
+  const i = raw.lastIndexOf('.');
+  return (i >= 0 ? raw.slice(i + 1) : raw).toLowerCase().replace(/params$/, '');
+}
+
+/**
+ * Unit string for a known engine field, or undefined. A nested field
+ * (`params.spoolUpTime`) is looked up by its leaf — the extractor flattens a
+ * struct into dotted keys, so the full path never matches the table.
+ */
 export function unitForField(raw: string): string | undefined {
-  return UNIT_MAP[raw.toLowerCase().replace(/params$/, '')];
+  const leaf = fieldLeaf(raw);
+  return SCALED_FIELDS[leaf]?.unit ?? PATH_UNIT_MAP[raw.toLowerCase().split('.').slice(-2).join('.')] ?? UNIT_MAP[leaf];
+}
+
+/** Decimals a stat shows: tiny values (a quantum fuel rate of 0.0075) keep their significant places. */
+function statDecimals(v: number): number {
+  const a = Math.abs(v);
+  return a > 0 && a < 0.1 ? 4 : 2;
+}
+
+/** One display row for a raw field/value pair: scaled to the unit players read, unit attached. */
+export function statRowFor(raw: string, v: string | number): StatRow {
+  const scale = typeof v === 'number' ? SCALED_FIELDS[fieldLeaf(raw)] : undefined;
+  const n = scale && typeof v === 'number' ? v / scale.divisor : v;
+  return {
+    key: humanizeKey(raw),
+    value: typeof n === 'number' ? formatNumber(n, undefined, statDecimals(n)) : String(n),
+    unit: unitForField(raw),
+  };
 }
 
 // Struct names inside component `stats` that carry genuinely useful, kind-
@@ -399,7 +450,7 @@ export function curateComponentStats(
     for (const [k, v] of Object.entries(struct)) {
       if (FIELD_BLACKLIST.has(k) || isNoiseKey(k)) continue;
       if (!isMeaningfulValue(v)) continue;
-      rows.push({ key: humanizeKey(k), value: formatValue(v), unit: unitForField(k) });
+      rows.push(statRowFor(k, v));
     }
   };
 
@@ -427,7 +478,7 @@ export function meaningfulRows(
   for (const [k, v] of Object.entries(obj)) {
     if (isNoiseKey(k)) continue;
     if (!isMeaningfulValue(v)) continue;
-    rows.push({ key: humanizeKey(k), value: formatValue(v), unit: unitForField(k) });
+    rows.push(statRowFor(k, v));
   }
   return rows;
 }
