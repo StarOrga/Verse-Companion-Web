@@ -2442,6 +2442,23 @@
         ]
       }
     ],
+    "package.json›scripts›test:gate": [
+      {
+        "ship": "PR #1302",
+        "by": "Jerry",
+        "value": "added scripts/routine-review-capture.test.mjs"
+      },
+      {
+        "ship": "release/unified-distribution",
+        "by": "JerryT2T",
+        "value": "union: upstream routine-review-capture.test.mjs + this branch's register-desktop-release.test.mjs",
+        "decided": true,
+        "at": "2026-11-29T13:47:38.311Z",
+        "hunks": [
+          "01c508b82fd2"
+        ]
+      }
+    ],
     "public/i18n/de.json›starmap.comet›rule/ruleVersion/modeAria": [
       {
         "ship": "claude/focus-borders-starmap-4c0ef0",
