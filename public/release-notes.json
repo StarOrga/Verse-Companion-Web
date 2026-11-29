@@ -63,6 +63,22 @@
       ]
     },
     {
+      "version": "0.302.9",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Telemetry error findings show since when they appear next to their count (8× · seit 2 Tg.), with the exact first and last time in a tooltip."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.302.8",
       "date": "2026-11-29",
       "sections": [
