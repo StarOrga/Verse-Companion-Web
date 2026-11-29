@@ -7,6 +7,8 @@ import { ImpersonationService } from '../auth/impersonation.service';
 import type { ComposerPayload } from '../admin/feedback/feedback-composer.component';
 import { buildFeedbackBody, uploadFeedbackImages } from './feedback-images.util';
 import { withViewMarker } from './feedback-area.types';
+import { FeedbackContext, contextColumns } from './feedback-context';
+import { isMissingColumnError } from './feedback-draft.service';
 import {
   AuthorFeedbackMessage,
   AuthorFeedbackRow,
@@ -92,10 +94,14 @@ export class UserFeedbackService {
     }
     this._busy.set(true);
     this._error.set(null);
-    const { data, error } = await this.sb.client
-      .from('my_feedback')
-      .select('id, body, created_at, updated_at, decision_note, author_status, area, can_delete')
-      .order('created_at', { ascending: false });
+    const base = 'id, body, created_at, updated_at, decision_note, author_status, area, can_delete';
+    // `route, spot, user_status` arrived with "Feedback am Ort" (migration
+    // 20261129010000). Until that migration is live the old projection is
+    // read, so the panel never breaks on a column the view lacks yet.
+    const read = (cols: string) =>
+      this.sb.client.from('my_feedback').select(cols).order('created_at', { ascending: false });
+    let { data, error } = await read(`${base}, route, spot, user_status`);
+    if (isMissingColumnError(error)) ({ data, error } = await read(base));
     if (error) {
       this._error.set(toErrorKey('feedback', 'list', error));
       this._busy.set(false);
@@ -114,11 +120,15 @@ export class UserFeedbackService {
       this._threads.set(new Map());
       return;
     }
-    const { data, error } = await this.sb.client
-      .from('feedback_author_messages')
-      .select('id, feedback_id, author_id, from_admin, is_question, body, created_at')
-      .in('feedback_id', ids)
-      .order('created_at', { ascending: true });
+    const base = 'id, feedback_id, author_id, from_admin, is_question, body, created_at';
+    const read = (cols: string) =>
+      this.sb.client
+        .from('feedback_author_messages')
+        .select(cols)
+        .in('feedback_id', ids)
+        .order('created_at', { ascending: true });
+    let { data, error } = await read(`${base}, answer_options, routine_drafted`);
+    if (isMissingColumnError(error)) ({ data, error } = await read(base));
     // Threads are additive — a load failure must not blank the topic list.
     if (error) return;
     this._threads.set(groupAuthorMessages((data ?? []) as unknown as AuthorFeedbackMessage[]));
@@ -269,6 +279,61 @@ export class UserFeedbackService {
     });
     await this.refresh();
     return true;
+  }
+
+  /**
+   * File a topic from the "Feedback am Ort" dock (A6): the same insert as
+   * {@link submit}, plus the context as its own columns (route, view, device,
+   * app version, spot) instead of the body trailer. An admin's topic goes in as
+   * an admin topic (the column default `source = 'admin'`, admin insert policy),
+   * everybody else's as a user topic. Until the migration is live the insert
+   * falls back to the old shape (body only), so nothing is lost.
+   */
+  async submitAtSpot(payload: ComposerPayload, ctx: FeedbackContext, asAdmin: boolean): Promise<boolean> {
+    const uid = this.uid;
+    if (!uid) return false;
+    if (this.blockedByPreview()) return false;
+    this._error.set(null);
+    let body: string;
+    try {
+      const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, asAdmin);
+      body = buildFeedbackBody(payload.text, payload.images, urls);
+    } catch {
+      this._error.set('upload');
+      return false;
+    }
+    if (!body) return false;
+    const base: Record<string, unknown> = asAdmin
+      ? { body, author_id: uid, area: null }
+      : { body, author_id: uid, source: 'user', status: 'open', triaged: false, area: null };
+    let { error } = await this.sb.client.from('admin_feedback').insert({ ...base, ...contextColumns(ctx) });
+    if (isMissingColumnError(error)) {
+      ({ error } = await this.sb.client.from('admin_feedback').insert(base));
+    }
+    if (error) {
+      this._error.set(error.code === '54000' ? 'rate' : toErrorKey('feedback', 'submit', error));
+      return false;
+    }
+    const len = payload.text.trim().length;
+    this.analytics.track('feedback:item_submit', {
+      kind: 'none',
+      surface: 'dock',
+      length_bucket: len < 80 ? 'short' : len < 400 ? 'medium' : 'long',
+      attachments: payload.images.length,
+    });
+    if (!asAdmin) await this.refresh();
+    return true;
+  }
+
+  /**
+   * Answer a published question from the dock (R4/R5): one of the question's
+   * answer buttons or free text. The same insert as {@link reply}; only the
+   * event differs, so the funnel can tell a one-tap answer from a typed one.
+   */
+  async answerQuestion(feedbackId: string, text: string, via: 'option' | 'text'): Promise<boolean> {
+    const ok = await this.reply(feedbackId, { text, images: [] });
+    if (ok) this.analytics.track('feedback:question_answer', { via });
+    return ok;
   }
 
   /**
