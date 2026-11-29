@@ -425,7 +425,7 @@ describe('CodexBrowseComponent', () => {
     expect(uex.whereToBuyEntity).toHaveBeenCalledWith('weapon', 'P4-AR Rifle');
     const panel = (fixture.nativeElement as HTMLElement).querySelector('.buy') as HTMLElement;
     expect(panel.querySelectorAll('.offer').length).toBe(1);
-    expect(panel.querySelector('.to-plan')?.getAttribute('href')).toBe('/hq#planen');
+    expect(panel.querySelector('.to-plan')?.getAttribute('href')).toBe('/hq/planen');
     // "Zum Nachschub" is the item path's step (#972), offered in the panel as its next step.
     const path = panel.querySelector('sc-item-path');
     expect(path).not.toBeNull();

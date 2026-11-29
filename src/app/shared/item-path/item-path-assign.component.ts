@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from 
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { AssignTargets } from '../../hq/nachschub/nachschub.service';
-import { HQ_ROOT } from '../../hq/hq-routes';
+import { hqPageHref } from '../../hq/hq-routes';
 import { ScPopupComponent } from '../popup/sc-popup.component';
 import { PATH_ICONS } from './path-icons';
 
@@ -92,7 +92,7 @@ export interface AssignPick {
       <p class="mut ap-foot">
         {{ 'pathCtl.assign.slots' | translate: { used: targets().slotsUsed, max: targets().slotsMax } }} ·
         {{ 'pathCtl.assign.planHint' | translate }}
-        <a class="ap-link" [routerLink]="hqRoot" fragment="planen" (click)="leave.emit($event)">{{ 'pathCtl.assign.inHq' | translate }}</a>
+        <a class="ap-link" [routerLink]="hqRoot" (click)="leave.emit($event)">{{ 'pathCtl.assign.inHq' | translate }}</a>
       </p>
     </sc-popup>
   `,
@@ -175,7 +175,8 @@ export class ItemPathAssignComponent {
   readonly leave = output<MouseEvent>();
 
   readonly icons = PATH_ICONS;
-  readonly hqRoot = [HQ_ROOT];
+  /** Planen, where Operations live (concept hq-redesign-prototype: a route, no longer /hq#planen). */
+  readonly hqRoot = [hqPageHref('planen')];
   readonly qty = linkedSignal(() => Math.max(1, this.free()));
 
   marks(done: number, total: number): boolean[] {

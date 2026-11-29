@@ -153,7 +153,9 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
             <button type="button" [attr.aria-pressed]="mode() === 'deck'" (click)="mode.set('deck')">{{ 'hq.bestand.deck.mode.deck' | translate }}</button>
             <button type="button" [attr.aria-pressed]="mode() === 'table'" (click)="mode.set('table')">{{ 'hq.bestand.deck.mode.table' | translate }}</button>
           </span>
-          <button type="button" scAction tier="secondary" (click)="add()">{{ 'hq.bestand.addItem' | translate }}</button>
+          <button type="button" scAction tier="secondary" (click)="add()" [attr.aria-label]="'hq.bestand.addItem' | translate">
+            <span class="lbl-long">{{ 'hq.bestand.addItem' | translate }}</span><span class="lbl-short" aria-hidden="true">{{ 'hq.bestand.addItemShort' | translate }}</span>
+          </button>
         }
         <span class="menu-wrap">
           <button type="button" scAction tier="tertiary" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="'hq.bestand.menu' | translate"
@@ -220,7 +222,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
             }
           </div>
           <span class="sep" aria-hidden="true"></span>
-          <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.roleAria' | translate" (keydown)="rove($event)">
+          <!-- Narrow HQ frame (phones): the role chips give way to one select, so the filter is one row (concept hq-redesign D6). -->
+          <sc-select class="role-sel" [options]="roleOptions()" [value]="role()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.allRoles"
+                     [ariaLabel]="'hq.bestand.deck.roleAria' | translate" (valueChange)="setParam(P_ROLE, $event)" />
+          <div class="grp roles" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.roleAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!role()" [tabindex]="!role() ? 0 : -1" (click)="setParam(P_ROLE, null)">{{ 'hq.bestand.deck.allRoles' | translate }}</button>
             @for (r of roles; track r) {
               <button type="button" role="radio" class="chip" [class.zero]="!roleCounts().get(r)" [attr.aria-checked]="role() === r" [tabindex]="role() === r ? 0 : -1" (click)="setParam(P_ROLE, role() === r ? null : r)">
@@ -535,7 +540,24 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         :host(.framed) .tab { flex: none; padding: 0 12px; }
         :host(.framed) .head-r { margin-left: auto; flex: 0 1 auto; flex-wrap: nowrap; }
         :host(.framed) .head-r [scAction][tier='secondary'] { white-space: nowrap; }
+        /* D6 (iteration 2): one scrolling chip row per filter group; roles behind a select; the view switch (a table on a
+           phone is a desktop tool) leaves; the add action says its short word; the load log follows the items. */
+        :host(.framed) .head .tabs { flex: 1 1 100%; }
+        :host(.framed) .mode { display: none; }
+        :host(.framed) .bar { gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px); }
+        :host(.framed) .grp { display: flex; flex: 1 1 100%; gap: var(--sc-space-2, 8px); overflow-x: auto; scrollbar-width: none; min-width: 0;
+          mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-inline-end: var(--sc-space-5, 24px); } /* ds-ok: edge fade */
+        :host(.framed) .grp .chip, :host(.framed) .subs { flex: none; }
+        :host(.framed) .subs { display: inline-flex; gap: var(--sc-space-2, 8px); }
+        :host(.framed) .grp.roles, :host(.framed) .sep { display: none; }
+        :host(.framed) .role-sel { display: block; flex: 1 1 10rem; }
+        :host(.framed) .place { flex: 1 1 10rem; margin-left: 0; }
+        :host(.framed) .lbl-long { display: none; }
+        :host(.framed) .lbl-short { display: inline; }
+        :host(.framed) .main { grid-template-areas: 'left' 'log'; }
       }
+      .role-sel { display: none; }
+      .lbl-short { display: none; }
       svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
       .ti { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-accent); }
@@ -729,6 +751,10 @@ export class HqStockComponent implements OnInit {
   protected readonly cartIcon = WISH_CART_ICON;
   protected readonly origins = ORIGINS;
   protected readonly roles = SHIP_ROLES;
+  /** The roles as select options (narrow HQ frame). */
+  protected readonly roleOptions = computed<ScSelectOption[]>(() =>
+    this.roles.map((r) => ({ value: r, labelKey: 'hq.bestand.deck.role.' + r })),
+  );
   protected readonly sammlungKinds = SAMMLUNG_KINDS;
   protected readonly importLink = '/hq/hangar/import';
   protected readonly wishLink = hqListLink('wish');

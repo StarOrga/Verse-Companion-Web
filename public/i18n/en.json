@@ -6999,6 +6999,7 @@
       "catchUpAll": "Catch up on all",
       "catchUpOne": "\"{{name}}\" to your wishes",
       "addItem": "Add an entry by hand",
+      "addItemShort": "Add",
       "addShip": "Add a ship",
       "addShipLabel": "Name of the ship",
       "addBlueprint": "Add a blueprint",
