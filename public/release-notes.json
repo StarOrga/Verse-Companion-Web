@@ -23,6 +23,22 @@
       ]
     },
     {
+      "version": "0.303.2",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader: cargo-grid gaps of the extract roll up into one log line; only ship-interior data gaps (noDims, noPos) stay a warning (#417)"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.303.1",
       "date": "2026-11-29",
       "sections": [
