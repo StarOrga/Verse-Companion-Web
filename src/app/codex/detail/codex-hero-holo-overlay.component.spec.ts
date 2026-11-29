@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexHeroHoloOverlayComponent } from './codex-hero-holo-overlay.component';
 import { AssetPackageService } from '../asset-package/asset-package.service';
+import { ShipSkinsService } from '../ship-skins.service';
 
 @Component({
   standalone: true,
@@ -23,14 +24,26 @@ class HostComponent {
 }
 
 describe('CodexHeroHoloOverlayComponent', () => {
-  function setup() {
+  function setup(known: null | undefined = undefined) {
+    const lookups: string[] = [];
     TestBed.configureTestingModule({
       imports: [HostComponent],
       providers: [
         provideRouter([]),
         provideTranslateService({ fallbackLang: 'en' }),
         // The lookup never answers: the overlay holds its placeholder and no WebGL scene starts.
-        { provide: AssetPackageService, useValue: { findRow: () => new Promise(() => undefined) } },
+        {
+          provide: AssetPackageService,
+          useValue: {
+            knownRow: () => known,
+            findRow: (_k: unknown, ship: string) => {
+              lookups.push(ship);
+              return new Promise(() => undefined);
+            },
+          },
+        },
+        // The legacy viewer's skin catalog never answers either: nothing is downloaded.
+        { provide: ShipSkinsService, useValue: { listSkins: () => new Promise(() => undefined), assetUrl: () => null } },
       ],
     });
     const fixture = TestBed.createComponent(HostComponent);
@@ -41,8 +54,24 @@ describe('CodexHeroHoloOverlayComponent', () => {
       (el.querySelector('.opener') as HTMLButtonElement).click();
       fixture.detectChanges();
     };
-    return { fixture, el, overlay, open };
+    const instance = () =>
+      fixture.debugElement.query((d) => d.name === 'sc-codex-hero-holo-overlay').componentInstance as CodexHeroHoloOverlayComponent;
+    return { fixture, el, overlay, open, instance, lookups };
   }
+
+  it('asks for the package row when the prefetch has not answered it yet', () => {
+    const { open, instance, lookups } = setup();
+    open();
+    expect(instance().packageRow()).toBeUndefined();
+    expect(lookups).toEqual(['AEGS_Gladius']);
+  });
+
+  it('uses the row the idle prefetch already answered on the first frame, without a lookup tick (#404)', () => {
+    const { open, instance, lookups } = setup(null);
+    open();
+    expect(instance().packageRow()).toBeNull();
+    expect(lookups).toEqual([]);
+  });
 
   it('opens over its box without a scrim and leaves the page usable', () => {
     const { el, overlay, open } = setup();
