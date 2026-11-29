@@ -3018,6 +3018,16 @@
         "hunks": [
           "03cd6aac5f47"
         ]
+      },
+      {
+        "ship": "feat/feedback-7e7139d4",
+        "by": "JerryT2T",
+        "value": "0.306.0 (generated from CHANGELOG, after main's 0.305.0)",
+        "decided": true,
+        "at": "2026-11-29T13:07:44.678Z",
+        "hunks": [
+          "d7ad1699307a"
+        ]
       }
     ],
     "src/app/admin/admin.component.ts›.share-btn›tier": [
