@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.0] - 2026-11-29
+
+### Changed
+- Codex energy dock: coolers run at the state their pips reach (for example 70 %, 85 %, 100 %), the cooling load counts the reactor's work like in game, and the IR signature rises with the cooling load, also above 100 % (#1316)
+
 ## [0.306.1] - 2026-11-29
 
 ### Fixed
