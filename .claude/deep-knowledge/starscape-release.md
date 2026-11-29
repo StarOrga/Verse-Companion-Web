@@ -17,13 +17,21 @@ data-uploader's, so do not assume the Electron flow applies
    publishes: it runs `cargo test`, generates + bakes a fresh `SC_RELEASE_TOKEN`,
    builds `--release`, publishes the versioned exe **plus one identically-byte
    copy per ring** to the PUBLIC mirror `StarOrga/Verse-Companion-Binaries`
-   via `BINARIES_RELEASE_TOKEN`, refreshes the `wallpaper-app-latest` alias (the
-   fixed fallback URL), and prints the register SQL. A plain main-push only
+   via `BINARIES_RELEASE_TOKEN` (plus `SHA256SUMS.txt`; every publish step has
+   `fail_on_unmatched_files: true`) and **registers the build itself** (point 3).
+   It does NOT touch the `wallpaper-app-latest` alias — that follows the STABLE
+   ring: after `promote_starscape_channel('<X.Y.Z>','stable')` run the workflow
+   manually (`gh workflow run wallpaper-app-build.yml -f stable_alias_version=<X.Y.Z>`);
+   its `stable-alias` job verifies the stable ring really serves that version
+   before copying the asset to the alias. A plain main-push only
    build-checks it (path-filtered) — no publish.
 3. **`desktop_releases` row registered + `desktop_channels` alpha pointer set** in
-   Supabase (`hcnqhvzlavdycidqyaai`) with `product = 'starscape'`. Copy the CTE the
-   CI prints; the full `release_token` UUID comes from the run's `release-token`
-   artefact (only its 8-char fingerprint is ever logged). Promotion afterwards is
+   Supabase (`hcnqhvzlavdycidqyaai`) with `product = 'starscape'` — **by CI**
+   (step "Register in Supabase", `scripts/register-desktop-release.mjs`, repo
+   secrets `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, preflight-checked
+   before the build). The baked release token never leaves the run (only its
+   8-char fingerprint is logged); no token artefact. Refuses an already-registered
+   version. The SQL below is the manual fallback / what the script does. Promotion afterwards is
    `select promote_starscape_channel('<X.Y.Z>','beta')` then `…,'stable')` — the
    same monotonic stable ⊆ beta ⊆ alpha rule as the uploader.
 
@@ -123,7 +131,7 @@ The differences that matter:
 - `starscape_latest_release()` (newest-by-`created_at`, anon) still exists and is
   the page's fallback when no ring pointer is registered.
 
-Register SQL (the CI prints this filled-in; or compute it — `gh release download
+Register SQL (manual fallback; CI does this itself — compute it with `gh release download
 wallpaper-app-v<ver> --repo StarOrga/Verse-Companion-Binaries`, then
 `sha256sum` + byte size). All four platform keys share one sha256/size:
 

@@ -1,8 +1,12 @@
 name: wallpaper-app
 
 # Native Windows tray app (Rust). PRs build-check it; a `wallpaper-app-v*` tag
-# builds the release binary and publishes it to the PUBLIC binaries-mirror repo
-# via BINARIES_RELEASE_TOKEN — the same handoff the data-uploader uses.
+# builds the release binary, publishes it to the PUBLIC binaries-mirror repo
+# via BINARIES_RELEASE_TOKEN and registers it in Supabase `desktop_releases`
+# (ALPHA ring) with the same CI-written row the data-uploader uses. The
+# `wallpaper-app-latest` alias is NOT touched by a tag build: it follows the
+# STABLE ring and is refreshed by a manual dispatch (`stable_alias_version`)
+# once a version has been promoted to stable.
 
 on:
   push:
@@ -17,6 +21,11 @@ on:
       - 'wallpaper-app/**'
       - '.github/workflows/wallpaper-app-build.yml'
   workflow_dispatch:
+    inputs:
+      stable_alias_version:
+        description: 'Version already promoted to stable (e.g. 0.12.0) - re-points the wallpaper-app-latest alias at it. Leave empty for a plain build-check.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -27,6 +36,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch' || inputs.stable_alias_version == ''
     runs-on: windows-latest
     defaults:
       run:
@@ -43,6 +53,19 @@ jobs:
       SC_TELEMETRY_HMAC_KEY: ${{ secrets.SC_TELEMETRY_HMAC_KEY }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Require Supabase registration secrets
+        if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
+        # The tag run registers its own build in desktop_releases. Fail BEFORE
+        # building and mirroring - a mirrored build that cannot be registered is
+        # not live.
+        shell: pwsh
+        working-directory: .
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if ([string]::IsNullOrEmpty($env:SUPABASE_URL) -or [string]::IsNullOrEmpty($env:SUPABASE_SERVICE_ROLE_KEY)) { Write-Error 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY repo secrets missing - see .claude/deep-knowledge/starscape-release.md'; exit 1 }
 
       - name: Rust toolchain (MSVC, preinstalled on the runner)
         shell: pwsh
@@ -71,7 +94,8 @@ jobs:
       # desktop_releases row to be accepted, and a PR build has no such row.
       # The full UUID is masked from the log; only the 8-char fingerprint may be
       # printed. Subsequent steps read it from the environment, so `option_env!`
-      # in src/update.rs bakes it into the binary.
+      # in src/update.rs bakes it into the binary. The "Register in Supabase"
+      # step writes it to desktop_releases in this same run - no artefact.
       - name: Generate release token
         id: token
         if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
@@ -81,21 +105,6 @@ jobs:
           Write-Host "::add-mask::$token"
           "SC_RELEASE_TOKEN=$token" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "fingerprint=$($token.Substring(0,8))" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-
-      - name: Persist full token as a private artefact
-        if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
-        shell: pwsh
-        env:
-          SC_RELEASE_TOKEN: ${{ env.SC_RELEASE_TOKEN }}
-        run: '"$env:SC_RELEASE_TOKEN" | Out-File -FilePath release-token.txt -Encoding utf8 -NoNewline'
-
-      - name: Upload full token artefact (repo collaborators only)
-        if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-token
-          path: wallpaper-app/release-token.txt
-          retention-days: 7
 
       - name: Build (release)
         run: cargo build --release
@@ -127,8 +136,8 @@ jobs:
           foreach ($ring in 'stable','beta','alpha') {
             Copy-Item $src "starscape-wallpaper-$v-$ring.exe"
           }
-          # Version-less alias for the never-stale 'latest' download URL.
-          Copy-Item $src "starscape-wallpaper.exe"
+          # Plain `sha256sum -c` file for the versioned + ring copies.
+          Get-ChildItem "starscape-wallpaper-$v*.exe" | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii SHA256SUMS.txt
           $sha = (Get-FileHash -Algorithm SHA256 "starscape-wallpaper-$v.exe").Hash.ToLower()
           $size = (Get-Item "starscape-wallpaper-$v.exe").Length
           Write-Host "asset: starscape-wallpaper-$v.exe  size=$size  sha256=$sha"
@@ -142,70 +151,112 @@ jobs:
           token: ${{ secrets.BINARIES_RELEASE_TOKEN }}
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
-          files: wallpaper-app/starscape-wallpaper-*.exe
-          fail_on_unmatched_files: false
+          files: |
+            wallpaper-app/starscape-wallpaper-*.exe
+            wallpaper-app/SHA256SUMS.txt
+          fail_on_unmatched_files: true
           body: |
             **Starscape Wallpaper** — tiny native Windows tray app that rotates your
             desktop background through the Verse Companion "Starscape" gallery
             (original-resolution RSI news art), with an optional crossfade and
             one-click autostart. No installer, ~0.3 MB, runs from the tray.
 
-            Unsigned (Phase-2 limitation) — Windows SmartScreen will warn on first
-            run: choose **More info → Run anyway**.
+            Unsigned (no code-signing certificate) — Windows SmartScreen will warn on
+            first run: choose **More info → Run anyway**. Verify the download against
+            `SHA256SUMS.txt` (`certutil -hashfile <file> SHA256` on Windows). The
+            built-in updater checks the SHA-256 from the Verse Companion catalog.
 
-            Source: [Star-Citizen-Companion-Web](https://github.com/StarOrga/Star-Citizen-Companion-Web) (private).
+            Source: [Verse-Companion-Web](https://github.com/StarOrga/Verse-Companion-Web) (MIT).
 
-      - name: Update stable 'latest' alias release (never-stale download URL)
+      - name: Register in Supabase - desktop_releases row + ALPHA ring pointer
+        id: register
+        # Writes the row itself (service-role key, repo secrets SUPABASE_URL +
+        # SUPABASE_SERVICE_ROLE_KEY); the baked release token never leaves the
+        # runner. Registers product='starscape' and points the ALPHA ring only -
+        # promote with: select promote_starscape_channel('<ver>','beta'); then
+        # ...,'stable'). The script refuses a version that already has a row.
         if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          $v = "${{ github.ref_name }}" -replace '^wallpaper-app-v', ''
+          $base = "https://github.com/StarOrga/Verse-Companion-Binaries/releases/download/${{ github.ref_name }}"
+          $asset = {
+            param($n)
+            $p = "starscape-wallpaper-$v$n.exe"
+            [ordered]@{ url = "$base/$p"; kind = 'exe'; sha256 = (Get-FileHash -Algorithm SHA256 $p).Hash.ToLower(); size_bytes = (Get-Item $p).Length }
+          }
+          $platforms = [ordered]@{
+            'win-x64'        = (& $asset '')
+            'win-x64-stable' = (& $asset '-stable')
+            'win-x64-beta'   = (& $asset '-beta')
+            'win-x64-alpha'  = (& $asset '-alpha')
+          }
+          $platforms | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 platforms.json
+          node ../scripts/register-desktop-release.mjs --product starscape --version $v --platforms platforms.json --notes "Starscape wallpaper $v" --state "$env:RUNNER_TEMP/register-state.json"
+          exit $LASTEXITCODE
+
+      - name: Roll back the registration when a later step failed
+        # Same rule as the data-uploader workflow: a run that failed after the
+        # row went in must not leave a half-live row + alpha pointer, because a
+        # re-run mints a new token and register refuses an existing version.
+        if: failure() && steps.register.outcome == 'success'
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node ../scripts/register-desktop-release.mjs --rollback "$env:RUNNER_TEMP/register-state.json"
+          exit $LASTEXITCODE
+
+  # Manual: refresh the never-stale download alias once a build is STABLE.
+  # Tag builds never touch it, so an alpha/beta build cannot become what the
+  # website's "Download for Windows" button serves.
+  stable-alias:
+    if: github.event_name == 'workflow_dispatch' && inputs.stable_alias_version != ''
+    runs-on: windows-latest
+    steps:
+      - name: Require the version to be the stable ring's current build
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VER: ${{ inputs.stable_alias_version }}
+        run: |
+          if ($env:VER -notmatch '^\d+\.\d+\.\d+$') { Write-Error "invalid version '$env:VER'"; exit 1 }
+          if ([string]::IsNullOrEmpty($env:SUPABASE_URL) -or [string]::IsNullOrEmpty($env:SUPABASE_SERVICE_ROLE_KEY)) { Write-Error 'SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY repo secrets missing'; exit 1 }
+          $h = @{ apikey = $env:SUPABASE_SERVICE_ROLE_KEY; Authorization = "Bearer $env:SUPABASE_SERVICE_ROLE_KEY" }
+          $r = Invoke-RestMethod -Headers $h -Uri "$($env:SUPABASE_URL.TrimEnd('/'))/rest/v1/desktop_channels?product=eq.starscape&channel=eq.stable&select=desktop_releases(version)"
+          $stable = $r[0].desktop_releases.version
+          if ($stable -ne $env:VER) { Write-Error "stable ring serves '$stable', not $env:VER - promote it first (promote_starscape_channel)"; exit 1 }
+      - name: Fetch the promoted build from the mirror
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.BINARIES_RELEASE_TOKEN }}
+          VER: ${{ inputs.stable_alias_version }}
+        run: |
+          gh release download "wallpaper-app-v$env:VER" --repo StarOrga/Verse-Companion-Binaries --pattern "starscape-wallpaper-$env:VER.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "starscape-wallpaper-$env:VER.exe" starscape-wallpaper.exe
+      - name: Update stable 'latest' alias release (never-stale download URL)
         uses: softprops/action-gh-release@v3
         with:
           repository: StarOrga/Verse-Companion-Binaries
           token: ${{ secrets.BINARIES_RELEASE_TOKEN }}
           tag_name: wallpaper-app-latest
-          name: Starscape Wallpaper (latest)
-          # Version-less asset → the website links a fixed URL that always resolves
-          # to the newest build: …/releases/download/wallpaper-app-latest/starscape-wallpaper.exe
-          files: wallpaper-app/starscape-wallpaper.exe
-          fail_on_unmatched_files: false
+          name: Starscape Wallpaper (latest stable)
+          # Version-less asset -> the website links a fixed URL that always resolves
+          # to the newest STABLE build: .../releases/download/wallpaper-app-latest/starscape-wallpaper.exe
+          files: starscape-wallpaper.exe
+          fail_on_unmatched_files: true
           body: |
-            Always the newest **Starscape Wallpaper** build — an alias of the most
-            recent `wallpaper-app-v*` release. The website's "Download for Windows"
-            button points here so the link never goes stale.
+            Always the newest **stable** **Starscape Wallpaper** build (currently
+            `${{ inputs.stable_alias_version }}`) - an alias refreshed only when a version is
+            promoted to stable, never by alpha/beta builds. The website's
+            "Download for Windows" button points here so the link never goes stale.
 
-            Unsigned (Phase-2 limitation) — Windows SmartScreen will warn on first
-            run: choose **More info → Run anyway**.
-
-      # Registers the build in Supabase `desktop_releases` (product='starscape')
-      # AND points the ALPHA ring at it — same promotion model as the uploader
-      # (alpha → beta → stable via promote_starscape_channel). The routine env's
-      # Supabase MCP is authenticated, so copy this SQL into the MCP/SQL editor
-      # after the release. The full release token is a masked secret and is NEVER
-      # printed: download the `release-token` workflow artefact for it.
-      - name: Print Starscape desktop_releases register SQL
-        if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
-        shell: pwsh
-        run: |
-          $v = "${{ github.ref_name }}" -replace '^wallpaper-app-v', ''
-          $exe = "starscape-wallpaper-$v.exe"
-          $sha = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
-          $size = (Get-Item $exe).Length
-          $base = "https://github.com/StarOrga/Verse-Companion-Binaries/releases/download/${{ github.ref_name }}"
-          $asset = { param($n) "jsonb_build_object('url','$base/$n','kind','exe','sha256','$sha','size_bytes',$size)" }
-          # Single-quoted tail: a backtick inside a PowerShell double-quoted string
-          # is the escape character, so "`release-token`" would emit a CR.
-          Write-Host ("=== Release token fingerprint: ${{ steps.token.outputs.fingerprint }}… " + '(full UUID = the "release-token" workflow artefact) ===')
-          Write-Host "=== Register this Starscape build + point ALPHA at it (Supabase SQL editor / MCP) ==="
-          Write-Host "WITH new_rel AS ("
-          Write-Host "  INSERT INTO public.desktop_releases (product, version, release_token, platforms, notes)"
-          Write-Host "  VALUES ('starscape', '$v', '<full-release-token-uuid>', jsonb_build_object("
-          Write-Host "    'win-x64',        $(& $asset $exe),"
-          Write-Host "    'win-x64-stable', $(& $asset "starscape-wallpaper-$v-stable.exe"),"
-          Write-Host "    'win-x64-beta',   $(& $asset "starscape-wallpaper-$v-beta.exe"),"
-          Write-Host "    'win-x64-alpha',  $(& $asset "starscape-wallpaper-$v-alpha.exe")"
-          Write-Host "  ), 'Starscape wallpaper $v') RETURNING id"
-          Write-Host ")"
-          Write-Host "INSERT INTO public.desktop_channels (product, channel, release_id)"
-          Write-Host "SELECT 'starscape', 'alpha', id FROM new_rel"
-          Write-Host "ON CONFLICT (product, channel) DO UPDATE"
-          Write-Host "  SET release_id = EXCLUDED.release_id, updated_at = now();"
-          Write-Host "=== Then promote:  select promote_starscape_channel('$v','beta');  … ('$v','stable'); ==="
+            Unsigned (no code-signing certificate) - Windows SmartScreen will warn on
+            first run: choose **More info -> Run anyway**. Verify against the
+            `SHA256SUMS.txt` of the `wallpaper-app-v${{ inputs.stable_alias_version }}` release.
