@@ -98,7 +98,7 @@ export const IDEA_MIN = 3;
       .ico { fill: none; stroke: currentColor; stroke-width: 1.4; }
       p { margin: 0; }
       .muted { color: var(--sc-fg-2); }
-      .small { font-size: 0.75rem; }
+      .small { font-size: 0.8125rem; }
       .err { color: var(--sc-danger); }
       .compose { display: flex; flex-direction: column; gap: 4px; }
       .compose label { font-size: 0.8rem; color: var(--sc-fg-2); }
@@ -114,7 +114,7 @@ export const IDEA_MIN = 3;
       .body { flex: 1 1 14rem; overflow-wrap: anywhere; color: var(--sc-fg-1); }
       .vote.on { border-color: var(--sc-accent); color: var(--sc-accent); }
       .archived .body { color: var(--sc-fg-2); text-decoration: line-through; }
-      .tag { font-size: 0.7rem; color: var(--sc-fg-2); font-style: normal; border: 1px solid var(--sc-border); border-radius: 999px; padding: 0 8px; }
+      .tag { font-size: 0.8125rem; color: var(--sc-fg-2); font-style: normal; border: 1px solid var(--sc-border); border-radius: 999px; padding: 0 8px; }
       .archived.admin .tag { color: var(--sc-accent-hot); border-color: var(--sc-accent-hot); }
     `,
   ],
