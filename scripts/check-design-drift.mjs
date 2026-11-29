@@ -56,7 +56,10 @@ for (const p of [...walk(join(ROOT, SURFACES.web)), join(ROOT, 'src/styles.scss'
 const report = {};
 for (const [surface, dir] of Object.entries(SURFACES)) {
   const r = { radius: 0, font: 0, hex: 0, spacing: 0, undefinedVar: 0, undefinedVars: {}, byFile: {}, dsNew: [] };
-  for (const p of walk(join(ROOT, dir))) {
+  const files = [...walk(join(ROOT, dir))];
+  // The web's global stylesheet (scAction, .sc-card, tokens) lives outside src/app.
+  if (surface === 'web') files.push(join(ROOT, 'src/styles.scss'));
+  for (const p of files) {
     const ext = extname(p);
     if (!['.css', '.scss', '.ts', '.html'].includes(ext) || p.endsWith('.spec.ts')) continue;
     const text = readFileSync(p, 'utf8');
