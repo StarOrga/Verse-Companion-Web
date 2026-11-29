@@ -27,7 +27,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     :host { display: flex; flex-direction: column; gap: var(--sc-sk-gap, var(--sc-space-3)); contain: layout paint; }
     .blk {
       position: relative; display: block; overflow: hidden; block-size: var(--sc-sk-h, 96px);
-      border-radius: var(--sc-radius-md, 10px);
+      border-radius: var(--sc-radius-md, 8px);
       background: color-mix(in srgb, var(--sc-fg-0, #fff) 6%, var(--sc-bg-1, #111));
     }
     .blk::after {

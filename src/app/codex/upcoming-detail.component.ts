@@ -141,7 +141,7 @@ import { NavOriginService, PageCrumb, originTrail } from '../shared/page-header/
         <!-- The RSI feed could not be read: that is not "this ship is gone". -->
         <div class="sc-card load-err" role="alert">
           <span><strong>{{ 'codex.error.title' | translate }}:</strong> {{ err | translate }}</span>
-          <button type="button" class="retry" [disabled]="retrying()" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="retry" [disabled]="retrying()" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
         </div>
       } @else {
         <div class="sc-card empty">
@@ -170,7 +170,7 @@ import { NavOriginService, PageCrumb, originTrail } from '../shared/page-header/
     .hero-text { align-self: center; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge { font-size: max(0.64rem, var(--sc-fs-floor)); letter-spacing: 0.05em; text-transform: uppercase;
-      padding: 3px 8px; border-radius: 6px; background: var(--sc-bg-2); color: var(--sc-fg-1);
+      padding: 3px 8px; border-radius: 4px; background: var(--sc-bg-2); color: var(--sc-fg-1);
       border: 1px solid var(--sc-border); }
     .badge.status.concept {
       background: color-mix(in srgb, var(--sc-accent) 16%, transparent);
@@ -194,11 +194,7 @@ import { NavOriginService, PageCrumb, originTrail } from '../shared/page-header/
     .empty { text-align: center; padding: 40px 20px; color: var(--sc-fg-1); display: flex; flex-direction: column; gap: 8px; align-items: center; }
     .err { color: var(--sc-danger); margin: 4px 0 0; font-size: 0.84rem; }
     .load-err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .load-err .retry { margin-left: auto; min-height: max(36px, var(--sc-tap-min)); padding: 6px 14px; border-radius: 6px; background: transparent;
-      border: 1px solid var(--sc-danger); color: var(--sc-danger); cursor: pointer; font-family: inherit; }
-    .load-err .retry:hover:not(:disabled) { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-    .load-err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-    .load-err .retry:disabled { opacity: 0.5; cursor: default; }
+    .load-err .retry { margin-left: auto; }
 
   `],
 })

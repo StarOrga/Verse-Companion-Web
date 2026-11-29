@@ -1764,7 +1764,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .skel-card { height: 260px; }
     /* Item path only: the page holds one viewport while its shell loads, so the footer starts below the fold (layout shift). */
     .detail-page.reserve { min-height: 100vh; min-height: 100dvh; }
-    .item-skel { display: block; }
+    .item-skel { display: flex; }
     .skel-stage { position: relative; min-height: 520px; overflow: hidden; }
     .skel-stage > i { position: absolute; pointer-events: none; }
     /* β shell: the scene behind is the stage while the ship loads - no card slab before the hologram (QA D11). */
