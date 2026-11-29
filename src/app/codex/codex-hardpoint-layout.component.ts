@@ -1044,6 +1044,11 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     .slot-swap:hover, .slot-swap-action:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
     /* #1311: the overflow trigger stands where the ⓘ stood, swap beside it. */
     .slot-menu { flex: 0 0 auto; align-self: center; }
+    /* Phones: the gun's card takes the full width and its tools wrap under it
+       in one row, like the mount's, instead of squeezing the card (#1311). */
+    @media (max-width: 560px) {
+      :host(:not(.calm)) .kid-line > .kid-btn { flex-basis: 100%; }
+    }
     @media (pointer: coarse) {
       :host(:not(.calm)) .slot-swap-action { min-width: max(44px, var(--sc-tap-min)); min-height: max(44px, var(--sc-tap-min)); }
     }
@@ -1365,8 +1370,8 @@ export class CodexHardpointLayoutComponent {
   readonly sectionOrder = input<readonly ShipModuleSection[] | null>(null);
   /**
    * Phones (#1310): the Analyse cards keyed like ANALYSIS_ANCHOR_BLOCKS
-   * (offense / defense / ship). Each renders right after the LAST top-level
-   * block it belongs to, so it stands under its own section; a card whose
+   * (offense / defense / ship). Each renders right after the first run of
+   * top-level blocks it belongs to, so it stands under its own section; a card whose
    * blocks are all absent goes to the end. Null (the default, desktop and
    * the Holotable) renders nothing extra.
    */
@@ -1852,8 +1857,14 @@ export class CodexHardpointLayoutComponent {
     }
     for (const [card, tpl] of Object.entries(cards)) {
       const anchors = ANALYSIS_ANCHOR_BLOCKS[card] ?? [];
+      // The end of the card's FIRST run of blocks: Verteidigung stays under the
+      // shields even when Antrieb & Systeme sits between them and the
+      // countermeasures.
       let at: string | null = null;
-      for (const b of blocks) if (b.covers.some((c) => anchors.includes(c))) at = b.key;
+      for (const b of blocks) {
+        if (b.covers.some((c) => anchors.includes(c))) at = b.key;
+        else if (at !== null) break;
+      }
       if (at === null) tail.push(tpl);
       else after.set(at, [...(after.get(at) ?? []), tpl]);
     }

@@ -64,6 +64,17 @@ describe('CodexHardpointLayoutComponent: Analyse cards under their blocks (#1310
     expect(o.indexOf('card:defense')).toBe(o.indexOf('sec:shields') + 1);
   });
 
+  it('keeps Verteidigung under the shields when another block splits its run', () => {
+    const el = setup([
+      { section: 'shields', slots: [slot('s1')] },
+      { section: 'powerPlants', slots: [slot('p1')] },
+      { section: 'countermeasures', slots: [slot('c1')] },
+    ]);
+    const o = order(el);
+    expect(o.indexOf('card:defense')).toBe(o.indexOf('sec:shields') + 1);
+    expect(o.filter((x) => x === 'card:defense').length).toBe(1);
+  });
+
   it('a card whose blocks are absent goes to the end, every card once', () => {
     const el = setup([{ section: 'weapons', slots: [slot('w1')] }]);
     const o = order(el);
