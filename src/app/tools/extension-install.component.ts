@@ -3,6 +3,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ExtensionBridgeService } from '../hangar/extension-bridge.service';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 
 /** Where the unpacked extension lives until the Web Store review is through. */
 const REPO_URL = 'https://github.com/StarOrga/Star-Citizen-Companion-Web/tree/main/browser-extension';
@@ -30,12 +31,11 @@ const EXTENSION_ZIP_URL =
 @Component({
   selector: 'sc-extension-install',
   standalone: true,
-  imports: [ScActionDirective, TranslatePipe, RouterLink],
+  imports: [ScActionDirective, TranslatePipe, RouterLink, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page sc-card-page">
-      <h1>{{ 'extension.install.title' | translate }}</h1>
-      <p class="subtitle">{{ 'extension.install.subtitle' | translate }}</p>
+      <sc-page-header [title]="'extension.install.title' | translate" [subtitle]="'extension.install.subtitle' | translate" />
 
       @if (installed()) {
         <div class="sc-card ok wide">
@@ -121,9 +121,7 @@ const EXTENSION_ZIP_URL =
          four cards paired in two columns; title, subtitle, the "detected"
          notice and the disclaimer keep the full row. */
       .page { padding-bottom: 48px; }
-      h1 { margin: 0; font-size: 1.35rem; font-family: var(--sc-font-display); letter-spacing: 0.04em; }
       h2 { margin: 0 0 8px; font-size: 0.95rem; font-family: var(--sc-font-display); letter-spacing: 0.04em; }
-      .subtitle { margin: 0; color: var(--sc-fg-2); font-size: 0.9rem; line-height: 1.6; max-width: var(--sc-measure); }
       p { line-height: 1.6; font-size: 0.86rem; }
       .hint { color: var(--sc-fg-2); font-size: 0.8rem; }
       .ok { border-color: color-mix(in srgb, var(--sc-success) 45%, transparent); }

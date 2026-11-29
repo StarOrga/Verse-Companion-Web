@@ -221,7 +221,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
       background: var(--sc-bg-0);
       color: var(--sc-fg-0);
       border: 1px solid var(--sc-border);
-      border-radius: 6px;
+      border-radius: 8px;
       font: inherit;
       font-size: max(0.84rem, var(--sc-fs-input));
     }

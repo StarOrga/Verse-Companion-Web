@@ -288,7 +288,7 @@ type Slide =
     .cad-play {
       display: inline-flex; align-items: center; justify-content: center;
       min-width: var(--sc-tap-min); min-height: var(--sc-tap-min);
-      padding: 0 6px; border-radius: 6px;
+      padding: 0 6px; border-radius: 8px;
       background: transparent; border: 1px solid transparent; color: var(--sc-fg-2);
       font-family: inherit; font-size: max(0.7rem, var(--sc-fs-floor)); line-height: 1; cursor: pointer;
     }
