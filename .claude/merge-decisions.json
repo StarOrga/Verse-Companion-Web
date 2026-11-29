@@ -1155,6 +1155,16 @@
         "hunks": [
           "40814965035e"
         ]
+      },
+      {
+        "ship": "feat/feedback-7e7139d4",
+        "by": "JerryT2T",
+        "value": "regenerated count for the merged tree (3852)",
+        "decided": true,
+        "at": "2026-11-29T10:02:46.815Z",
+        "hunks": [
+          "8e0251041c51"
+        ]
       }
     ],
     ".claude/project-map.md›header›tracked-files-count": [
@@ -1673,6 +1683,18 @@
         "at": "2026-11-22T01:53:28.123Z",
         "hunks": [
           "46af9a84f8af"
+        ]
+      }
+    ],
+    ".claude/project-map.md›structure›supabase-count": [
+      {
+        "ship": "feat/feedback-7e7139d4",
+        "by": "JerryT2T",
+        "value": "regenerated count for the merged tree (505)",
+        "decided": true,
+        "at": "2026-11-29T10:02:46.815Z",
+        "hunks": [
+          "e3a29ee091c1"
         ]
       }
     ],
