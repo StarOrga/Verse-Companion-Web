@@ -67,7 +67,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
                    tech through aria-label, never as text on screen. The
                    attribute's value is the title's own i18n key, so that
                    accessible name can keep saying "Feedback" too. -->
-              <span class="panel-title" scRoutineStatus="feedbackFab.title">{{ 'feedbackFab.title' | translate }}</span>
+              <span class="panel-title" role="heading" aria-level="2" scRoutineStatus="feedbackFab.title" #rs="scRoutineStatus" [scTooltip]="rs.detail()">{{ 'feedbackFab.title' | translate }}</span>
               <div class="panel-actions">
                 <button
                   type="button"

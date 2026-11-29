@@ -27,6 +27,7 @@ import { SetSuppliesComponent } from './set-supplies.component';
 import { ArmorRatingRow, SET_LENSES, SetLensId, setLensStorageKey } from './set-rating';
 import { LoadoutSharePanelComponent } from '../../social/loadout-share-panel.component';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import {
   EntityPayloadEntry,
   armorSlotsFromLoadout,
@@ -76,6 +77,7 @@ export const HQ_LOCKER_CRUMB: PageCrumb = { labelKey: 'hq.tabs.locker', link: hq
     LoadoutSharePanelComponent,
     ScTooltipDirective,
     NotFoundComponent,
+    ScActionDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -116,7 +118,7 @@ export const HQ_LOCKER_CRUMB: PageCrumb = { labelKey: 'hq.tabs.locker', link: hq
              this branch a failed read read as "no set commissioned yet". -->
         <div class="sc-card load-err" role="alert">
           <span>{{ 'codex.set.loadFailed' | translate }}</span>
-          <button type="button" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
+          <button type="button" scAction tier="secondary" tone="danger" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
         </div>
       } @else if (notFound()) {
         <!-- The read worked and the id is not among the user's sets: say so, never show another set under this URL. -->
@@ -193,12 +195,7 @@ export const HQ_LOCKER_CRUMB: PageCrumb = { labelKey: 'hq.tabs.locker', link: hq
       .hint a { color: var(--sc-accent); }
       /* No own padding: .sc-card's density scale (--sc-pad-1) tightens it on phones. */
       .load-err { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--sc-danger); }
-      .load-err .retry {
-        margin-left: auto; padding: 6px 14px; border-radius: 6px; cursor: pointer;
-        background: transparent; border: 1px solid var(--sc-danger); color: var(--sc-danger); font-family: inherit;
-      }
-      .load-err .retry:hover { background: color-mix(in srgb, var(--sc-danger) 12%, transparent); }
-      .load-err .retry:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+      .load-err .retry { margin-left: auto; }
       /* The empty state's only action: a real thumb target, not a line of running text. */
       .hint .create-set { display: inline-flex; align-items: center; min-height: var(--sc-tap-min); }
 
