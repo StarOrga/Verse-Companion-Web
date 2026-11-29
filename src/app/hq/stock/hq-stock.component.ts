@@ -88,6 +88,7 @@ import {
 } from './hq-stock-deck';
 import { type LogLine, HqStockLogComponent } from './hq-stock-log.component';
 import { placeInfo, placeSub } from './hq-stock-places';
+import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 import { parseStockRef } from './hq-stock-ref';
 import { HqStockSharedComponent } from './hq-stock-shared.component';
@@ -848,7 +849,8 @@ export class HqStockComponent implements OnInit {
     return [...m.entries()].map(([id, n]) => ({ id, n }));
   });
   protected readonly placeAmounts = computed(() => placeCounts(this.crates(), this.filter(), this.scrapYes));
-  protected readonly knownPlaces = computed(() => [...new Set(this.crates().map((c) => c.location))]);
+  /** Every place the stock names, plus every saved spot (a spot is a place you can filter by even while empty). */
+  protected readonly knownPlaces = computed(() => [...new Set([...this.crates().map((c) => c.location), ...this.spotsSvc.spots().map((s) => spotPlaceId(s.id))])]);
 
   protected readonly sets = computed(() => this.hangar.roleLoadouts());
   protected readonly showSets = computed(() => this.isDeckTab() && this.mode() === 'deck' && (this.kind() === 'sets' || (!this.kind() && this.sets().length > 0 && !this.query().text && !this.place())));

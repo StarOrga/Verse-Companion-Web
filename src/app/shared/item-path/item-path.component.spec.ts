@@ -27,7 +27,8 @@ function setup(o: Opts = {}) {
     imports: [ItemPathComponent],
     providers: [
       // The strip's link goes to Planen; a route there keeps a plain click from failing the run.
-      provideRouter([{ path: 'hq', children: [] }]),
+      // The Operation strip is a real link to /hq/plan?einsatz=…: every HQ URL must match, or the click is an unhandled NG04002.
+      provideRouter([{ path: 'hq', children: [{ path: '**', children: [] }] }]),
       provideTranslateService(),
       { provide: ItemPathService, useValue: path },
       { provide: WishCartService, useValue: cart },
