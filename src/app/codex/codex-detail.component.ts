@@ -4113,7 +4113,7 @@ export class CodexDetailComponent implements OnInit {
   readonly componentStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'component') return [];
-    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true });
   });
 
   readonly weaponParams = computed<StatRow[]>(() => {

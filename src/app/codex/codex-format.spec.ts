@@ -258,6 +258,33 @@ describe('codex-format', () => {
     });
   });
 
+  describe('curateComponentStats resource rows', () => {
+    it('surfaces a power plant output, a cooler rate and the signatures (flat-dotted keys)', () => {
+      const plant = curateComponentStats({
+        ItemResourceComponentParams: {
+          'online.power.generateSegments': 16,
+          'online.em.nominal': 6550,
+          'online.ir.nominal': 0,
+          'online.coolant.consume': 0,
+        },
+      }, { resource: true });
+      expect(plant).toEqual([
+        { key: 'Power Output', value: '16' },
+        { key: 'EM Signature On', value: '6,550' },
+        { key: 'IR Signature On', value: '0' },
+      ]);
+      const cooler = curateComponentStats({
+        ItemResourceComponentParams: { 'online.coolant.generate': 34, 'online.power.consumeSegments': 2 },
+      }, { resource: true });
+      expect(cooler.map((r) => r.key)).toEqual(['Power Draw', 'Cooling Rate']);
+    });
+
+    it('reads nested objects too', () => {
+      const rows = curateComponentStats({ ItemResourceComponentParams: { online: { power: { generateSegments: 9 } } } }, { resource: true });
+      expect(rows).toEqual([{ key: 'Power Output', value: '9' }]);
+    });
+  });
+
   describe('curateComponentStats', () => {
     it('attaches units to known fields', () => {
       const rows = curateComponentStats({

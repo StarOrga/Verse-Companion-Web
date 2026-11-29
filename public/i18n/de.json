@@ -2921,6 +2921,9 @@
     "stat": {
       "health": "Lebenspunkte",
       "distortionCapacity": "Störungskapazität",
+      "powerOutput": "Leistungsabgabe",
+      "powerDraw": "Leistungsaufnahme",
+      "coolingRate": "Kühlleistung",
       "alphaDamage": "Schaden pro Schuss",
       "burstDps": "Burst-DPS",
       "maxShieldHealth": "Max. Schildstärke",
