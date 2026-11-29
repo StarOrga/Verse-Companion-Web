@@ -1,0 +1,133 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AnalyticsService } from '../../../core/analytics.service';
+import { SupabaseClientProvider } from '../../../core/supabase.client';
+import { AuthService } from '../../../auth/auth.service';
+import { BoardDelta } from '../feedback-delta';
+import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
+import { AdminTurnService } from './admin-turn.service';
+
+const topic: FeedbackRow = {
+  id: 't1',
+  seq: 399,
+  author_id: 'u1',
+  body: 'Suche findet Pisces nicht',
+  status: 'needs_input',
+  ship_ref: null,
+  processing_note: null,
+  created_at: '2026-11-20T10:00:00Z',
+  updated_at: '2026-11-20T10:00:00Z',
+  shipped_at: null,
+  processed_at: null,
+  author: null,
+  source: 'user',
+  triaged: true,
+};
+
+const draft: AuthorQuestionDraft = {
+  id: 'd1',
+  feedback_id: 't1',
+  body: 'Meinst du die C8 oder die C8X?',
+  options: ['C8', 'C8X'],
+  state: 'draft',
+  created_at: '2026-11-21T10:00:00Z',
+};
+
+function delta(drafts: AuthorQuestionDraft[]): BoardDelta {
+  return {
+    now: '2026-11-29T10:00:00Z',
+    full: true,
+    topics: [topic],
+    messages: [],
+    author_messages: [],
+    topic_ids: ['t1'],
+    message_count: 0,
+    author_message_count: 0,
+    question_drafts: drafts,
+  };
+}
+
+describe('AdminTurnService question flow', () => {
+  let rpcCalls: { fn: string; args: unknown }[];
+  let drafts: AuthorQuestionDraft[];
+  let rpcError: { code: string; message: string } | null;
+  let updates: { table: string; patch: unknown; id: unknown }[];
+  let track: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    rpcCalls = [];
+    updates = [];
+    drafts = [draft];
+    rpcError = null;
+    track = vi.fn();
+    const client = {
+      rpc: (fn: string, args: unknown) => {
+        rpcCalls.push({ fn, args });
+        if (fn === 'publish_feedback_author_question') {
+          if (rpcError) return Promise.resolve({ data: null, error: rpcError });
+          drafts = [];
+          return Promise.resolve({ data: 'msg-1', error: null });
+        }
+        return Promise.resolve({ data: delta(drafts), error: null });
+      },
+      from: (table: string) => ({
+        update: (patch: unknown) => ({
+          eq: (_c: string, id: unknown) => {
+            updates.push({ table, patch, id });
+            return Promise.resolve({ error: null });
+          },
+        }),
+      }),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SupabaseClientProvider, useValue: { client } },
+        { provide: AuthService, useValue: { user: signal({ id: 'admin-1' }) } },
+        { provide: AnalyticsService, useValue: { track } },
+      ],
+    });
+  });
+
+  it('shows the routine draft as a question row after the first read', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(svc.items().map((i) => i.kind)).toEqual(['question']);
+    expect(svc.count()).toBe(1);
+  });
+
+  it('publishes through the RPC with the draft id and the row leaves the list', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(await svc.publishQuestion(draft)).toBe(true);
+    expect(rpcCalls.find((c) => c.fn === 'publish_feedback_author_question')?.args).toEqual({ p_draft_id: 'd1' });
+    expect(svc.items()).toEqual([]);
+    expect(svc.errorKey()).toBeNull();
+  });
+
+  it('keeps the row and reports an error key when the RPC fails', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    rpcError = { code: '42501', message: 'denied' };
+    expect(await svc.publishQuestion(draft)).toBe(false);
+    expect(svc.errorKey()).toMatch(/^errors\./);
+    expect(svc.count()).toBe(1);
+    expect(svc.busyId()).toBeNull();
+  });
+
+  it('dismisses a draft by state update, not by the RPC', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    await svc.dismissDraft(draft);
+    expect(updates[0]).toMatchObject({ table: 'feedback_author_question_drafts', id: 'd1' });
+    expect((updates[0].patch as { state: string }).state).toBe('dismissed');
+  });
+
+  it('tracks accept and refuses a reopen without a note', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    await svc.acceptReview(topic);
+    expect(track).toHaveBeenCalledWith('feedback:review_accept');
+    expect(await svc.reopenReview(topic, '  ')).toBe(false);
+    expect(track).not.toHaveBeenCalledWith('feedback:review_reopen');
+  });
+});
