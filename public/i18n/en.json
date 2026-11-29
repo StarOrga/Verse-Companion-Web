@@ -249,6 +249,7 @@
     "enterFailedDismiss": "Dismiss"
   },
   "codex": {
+    "row": { "actions": "Row actions" },
     "detailShell": {
       "tabsAria": "Sections",
       "panelAria": "Values and information",
@@ -1957,7 +1958,7 @@
       "grade": "Grade",
       "subType": "Sub-type",
       "attachType": "Attach type",
-      "weaponClass": "Weapon class",
+      "weaponClass": "Used on",
       "componentKind": "Component type",
       "dimensions": "Dimensions",
       "speed": "Speed",
@@ -3465,6 +3466,7 @@
       "tier": "Tier",
       "craftTime": "Craft time",
       "dismantleTime": "Dismantle time",
+      "dismantleYield": "Dismantle yield",
       "outputQty": "Output qty",
       "ingredients": "Ingredients",
       "noIngredients": "No ingredients recorded.",

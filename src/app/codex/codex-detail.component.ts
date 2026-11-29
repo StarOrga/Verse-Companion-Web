@@ -1649,6 +1649,10 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .hero-body h1 { margin: 2px 0 0; font-size: 1.7rem; line-height: 1.15; overflow-wrap: anywhere; }
     .hero-body .mfr { margin: 0; color: var(--sc-fg-1); font-size: 0.96rem; overflow-wrap: anywhere; }
     .cls { align-self: flex-start; }
+    /* ds-ok: the class name is datamining reference data (the real record key, _SCItem tails included) — it
+       steps back until pointed at or focused, so it never competes with the name. */
+    .it-name .cls { opacity: 0.55; transition: opacity 0.16s; }
+    .it-name .cls:hover, .it-name .cls:focus-within { opacity: 1; }
 
     /* Missile: half the masthead like a ship, so the model takes the full card
        width above the name instead of a narrow column beside it. */

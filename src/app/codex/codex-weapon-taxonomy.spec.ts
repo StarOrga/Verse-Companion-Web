@@ -4,6 +4,7 @@ import {
   countWeaponGroups,
   weaponGroupKey,
   weaponGroupQuery,
+  weaponGroupSizes,
   weaponSubGroupOf,
   weaponSuperGroup,
   weaponSuperGroupOf,
@@ -122,5 +123,19 @@ describe('codex weapon taxonomy', () => {
   it('ignores records with no weapon_class instead of inventing a bucket', () => {
     const counts = countWeaponGroups([facet(null, null, 'Medium')]);
     expect(counts.size).toBe(0);
+  });
+
+  it('offers only the sizes of the picked group (FPS stops at S5, ship goes higher)', () => {
+    const rows: WeaponFacetRow[] = [
+      { ...facet('FPS', null, 'Small'), size: 1 },
+      { ...facet('FPS', null, 'Large'), size: 5 },
+      { ...facet('Ship', 'WeaponGun', 'Gun'), size: 3 },
+      { ...facet('Ship', 'Turret', 'Ball'), size: 12 },
+      facet('Ship', 'WeaponGun', 'Gun'),
+    ];
+    expect(weaponGroupSizes(rows, 'fps', '')).toEqual(['1', '5']);
+    expect(weaponGroupSizes(rows, 'ship', '')).toEqual(['3', '12']);
+    expect(weaponGroupSizes(rows, 'ship', 'turret')).toEqual(['12']);
+    expect(weaponGroupSizes(rows, 'nope', '')).toEqual([]);
   });
 });

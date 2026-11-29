@@ -1662,6 +1662,7 @@ export class CodexService {
         attachType: at(r, 'attach_type'),
         subType: at(r, 'sub_type'),
         isVariant: r[snap.col.get('is_variant')!] === true,
+        size: snap.col.has('size') ? ((r[snap.col.get('size')!] as number | null) ?? null) : null,
       }));
     });
     if (fromFile) {
@@ -1674,7 +1675,7 @@ export class CodexService {
     for (let offset = 0; offset < WEAPON_FACET_HARD_CAP; offset += page) {
       const { data, error } = await this.sb.client
         .from(CODEX_ENTITY_TABLES['weapon'])
-        .select('weapon_class, attach_type, sub_type, is_variant')
+        .select('weapon_class, attach_type, sub_type, is_variant, size')
         .eq('build_id', build.id)
         .order('class_name', { ascending: true })
         .range(offset, offset + page - 1);
@@ -1686,6 +1687,7 @@ export class CodexService {
           attachType: (r['attach_type'] as string | null) ?? null,
           subType: (r['sub_type'] as string | null) ?? null,
           isVariant: r['is_variant'] === true,
+          size: (r['size'] as number | null) ?? null,
         });
       }
       if (rows.length < page) break;

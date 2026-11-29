@@ -64,6 +64,7 @@ import {
   WeaponSuperGroup,
   countWeaponGroups,
   weaponGroupKey,
+  weaponGroupSizes,
   weaponGroupQuery,
   weaponSuperGroup,
 } from './codex-weapon-taxonomy';
@@ -325,7 +326,8 @@ export function blueprintCategoriesForGroup(
               } @else {
                 <ul class="rows" role="list">
                   @for (r of shownRows(); track r.classNameSlug; let i = $index) {
-                    <li class="row" [class.pm-pop]="i < ROW_POPS" [style.--pm-i]="i < ROW_POPS ? i : null">
+                    <li class="row" [class.pm-pop]="i < ROW_POPS" [style.--pm-i]="i < ROW_POPS ? i : null"
+                        [class.acts-open]="actsOpen() === r.classNameSlug">
                       <a class="row-link" [routerLink]="['/codex', kind(), r.classNameSlug]">
                         @if (silhouetteOf(r); as s) {
                           <span class="sil" aria-hidden="true">
@@ -367,7 +369,17 @@ export function blueprintCategoriesForGroup(
                           @if (r.grade) { <span class="grade">{{ 'codex.card.grade' | translate: { grade: r.grade } }}</span> }
                         </span>
                       </a>
-                      <span class="acts">
+                      <span class="acts" [id]="'acts-' + r.classNameSlug">
+                        <!-- Phones only (CSS): the row's actions fold behind one toggle, so a row stays one compact line. -->
+                        <button type="button" scAction tier="tertiary" class="acts-toggle"
+                                [attr.aria-expanded]="actsOpen() === r.classNameSlug"
+                                [attr.aria-controls]="'acts-' + r.classNameSlug"
+                                [attr.aria-label]="'codex.row.actions' | translate"
+                                (click)="toggleActs(r.classNameSlug)">
+                          <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+                          </svg>
+                        </button>
                         @if (ownedAvailable()) {
                           @let owned = isOwned(r.classNameSlug);
                           @let ownLabel = ((owned ? 'blueprint.owned.unmark' : 'blueprint.owned.mark') | translate: { name: cardName(r) });
@@ -748,6 +760,7 @@ export function blueprintCategoriesForGroup(
     .soon { display: inline-flex; align-items: center; min-height: 28px; color: var(--sc-accent); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
     .acts { flex: none; display: flex; align-items: center; gap: 4px; padding-right: 10px; }
     /* The path shows its state at all times; only the compare toggle waits for the row. */
+    .acts-toggle { display: none; }
     .acts .act { opacity: 0; transition: opacity 120ms ease; }
     .row:hover .acts .act, .row:focus-within .acts .act { opacity: 1; }
     .act {
@@ -778,6 +791,15 @@ export function blueprintCategoriesForGroup(
          same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
       .rows .row-link { flex-basis: 100%; }
       .rows .acts { margin-left: auto; padding-bottom: 6px; }
+      /* Compact phone row: the actions fold behind one toggle at the row's end (≈56px row instead of ≈120px);
+         unfolded they sit on a second line as before. ds-ok: a disclosure toggle, no new action tier. */
+      .rows .row-link { padding-inline-end: calc(max(32px, var(--sc-tap-min, 0px)) + 4px); }
+      .rows .acts { display: contents; }
+      .rows .acts-toggle { display: inline-flex; position: absolute; inset-block-start: 4px; inset-inline-end: 4px; z-index: 1; }
+      .rows .row:not(.acts-open) .acts > :not(.acts-toggle) { display: none; }
+      .rows .row.acts-open .acts > :not(.acts-toggle) { margin-inline-start: 0; }
+      .rows .row.acts-open { padding-inline-end: 10px; }
+      .rows .row.acts-open .acts > :first-of-type + * { margin-inline-start: auto; }
       .rows .row-link:has(.c-where) {
         grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'sil main spec' 'sil where where';
         row-gap: 0; height: 72px;
@@ -1562,6 +1584,11 @@ export class CodexBrowseComponent implements OnInit {
   private readonly shipOffersAsked = new Set<string>();
   /** The row whose "where to buy" panel is open. */
   readonly buyOpen = signal<string | null>(null);
+  /** The row whose action line is unfolded on a phone (one at a time). */
+  readonly actsOpen = signal<string | null>(null);
+  toggleActs(slug: string): void {
+    this.actsOpen.update((cur) => (cur === slug ? null : slug));
+  }
   /** Offers per row for the open panel (ships reuse `shipOffers`); absent = loading. */
   private readonly entityOffers = signal<ReadonlyMap<string, BuyOption[]>>(new Map());
   /** Rows of these kinds can be bought in game (UEX). */
@@ -1710,6 +1737,10 @@ export class CodexBrowseComponent implements OnInit {
       .sort((a, b) => a.label.localeCompare(b.label));
   });
   readonly sizeOptions = computed(() => {
+    if (this.kind() === 'weapon' && this.weaponGroup()) {
+      const groupSizes = weaponGroupSizes(this.weaponFacets(), this.weaponGroup(), this.weaponSubGroup());
+      if (groupSizes.length > 0) return groupSizes;
+    }
     const server = this.serverFacets();
     if (server) return server.sizes.map(String);
     return uniqSorted(this.rows().map((r) => (r.size != null ? String(r.size) : null))).sort(
