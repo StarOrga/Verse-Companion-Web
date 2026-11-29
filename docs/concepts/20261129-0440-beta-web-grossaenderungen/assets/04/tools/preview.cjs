@@ -9,22 +9,23 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { compose, liveStyle, A } = require('./compose.cjs');
+const { compose, liveStyle, R, SRC } = require('./compose.cjs'); // --round=05: template and _preview/ under assets/05
 const PLUGIN = process.argv[2];
-const PW = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'P:/Projects/Verse-Companion-Web/.claude/worktrees/agent-ac5f30721d431e6ba';
+const PW = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : path.resolve(SRC, '..', '..', '..');
 const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 if (!PLUGIN) { console.error('usage: preview.cjs <PLUGIN_ROOT> [playwright root] [--only <design id>]'); process.exit(1); }
 const { chromium } = require(path.join(PW, 'node_modules', 'playwright'));
-const OUT = path.join(A, '_preview');
+const OUT = path.join(R, '_preview');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-const tpl = fs.readFileSync(path.join(A, 'round.tpl.html'), 'utf8');
+const tpl = fs.readFileSync(path.join(R, 'round.tpl.html'), 'utf8');
 // split the template into its designs
 const marks = [...tpl.matchAll(/<section\b[^>]*\bdata-design="([\w-]+)"[^>]*>/g)];
 if (!marks.length) { console.error('no <section data-design="…"> in round.tpl.html'); process.exit(1); }
 const designs = marks.map((m, i) => ({ id: m[1], src: tpl.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : tpl.length) }));
-const fixUrls = (s) => s.replace(/\{\{slug\}\}\/assets\/04\//g, '../').replace(/url\((["']?)files\//g, 'url($1../files/');
+const SRC_URL = 'file:///' + SRC.replace(/\\/g, '/') + '/';
+const fixUrls = (s) => s.replace(/\{\{slug\}\}\//g, SRC_URL).replace(/url\((["']?)files\//g, 'url($1' + SRC_URL + 'assets/04/files/');
 
 (async () => {
   const browser = await chromium.launch({ headless: true });

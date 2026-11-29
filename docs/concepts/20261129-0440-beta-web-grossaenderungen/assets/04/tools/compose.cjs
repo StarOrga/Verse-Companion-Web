@@ -22,18 +22,33 @@
  *   - a file only one design names (design-b.css) under that design's wrapper `.mk-<design id>`, so a rule
  *     like "hide the frame's own search" stays inside its design.
  *
- *   node assets/04/tools/compose.cjs "<PLUGIN_ROOT>"            (any cwd)
+ *   <!--@part name="rail-desktop"-->
+ *       a captured element on its own (snap/<name>.html), e.g. the live HQ rail.
+ *
+ *   node assets/04/tools/compose.cjs "<PLUGIN_ROOT>" [--round=05]   (any cwd)
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const A = path.resolve(__dirname, '..');
 const SRC = path.resolve(A, '..', '..');
-const read = (rel) => fs.readFileSync(path.join(A, rel), 'utf8');
+// A later round reuses this round's captures: --round=05 (or LV_ROUND=05) reads assets/05/round.tpl.html, writes
+// rounds/05.html and looks a snap up in assets/05/snap first, then here.
+const ROUND = ((process.argv.find((a) => /^--round=\d+$/.test(a)) || '').split('=')[1]) || process.env.LV_ROUND || '04';
+const R = path.resolve(SRC, 'assets', ROUND);
+const DIRS = R === A ? [A] : [R, A];
+const read = (rel) => {
+  for (const d of DIRS) { const f = path.join(d, rel); if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8'); }
+  throw new Error('not found in ' + DIRS.map((d) => path.basename(d)).join(' / ') + ': ' + rel);
+};
 
 function snapIds() {
   const ids = new Set();
-  for (const f of fs.readdirSync(path.join(A, 'snap'))) for (const m of read('snap/' + f).matchAll(/\sid="([^"]+)"/g)) ids.add(m[1]);
+  for (const d of DIRS) {
+    const s = path.join(d, 'snap');
+    if (!fs.existsSync(s)) continue;
+    for (const f of fs.readdirSync(s)) for (const m of fs.readFileSync(path.join(s, f), 'utf8').matchAll(/\sid="([^"]+)"/g)) ids.add(m[1]);
+  }
   return ids;
 }
 function prefixIds(html, ids, prefix) {
@@ -79,6 +94,8 @@ function compose(tpl, pluginRoot, design) {
   const ids = snapIds();
   let n = 0;
   let out = tpl.replace(/<!--@content name="([\w-]+)"-->/g, (m, name) => read(`snap/${name}.content.html`));
+  // <!--@part name="rail-desktop"--> : a captured element on its own (snap/<name>.html), e.g. the live HQ rail
+  out = out.replace(/<!--@part name="([\w-]+)"-->/g, (m, name) => read(`snap/${name}.html`));
   out = out.replace(/<!--@live shell="([\w-]+)"( phone)?-->([\s\S]*?)<!--@\/live-->/g, (m, name, phone, inner, offset, whole) => {
     n++;
     const shell = read(`snap/${name}.shell.html`);
@@ -88,7 +105,7 @@ function compose(tpl, pluginRoot, design) {
     const id = design || (before.length ? before[before.length - 1][1] : '');
     return `<div class="mk-live${id ? ' mk-' + id : ''}">${phone ? `<div class="lv-phone">${html}</div>` : html}</div>`;
   });
-  if (/<!--@(live|content|\/live)/.test(out)) throw new Error('an @live / @content directive did not resolve (check the spelling and the closing <!--@/live-->)');
+  if (/<!--@(live|content|part|\/live)/.test(out)) throw new Error('an @live / @content directive did not resolve (check the spelling and the closing <!--@/live-->)');
   let files = [];
   if (pluginRoot) {
     const style = liveStyle(tpl, pluginRoot);
@@ -100,14 +117,14 @@ function compose(tpl, pluginRoot, design) {
   }
   return { html: out, screens: n, files };
 }
-module.exports = { compose, liveStyle, A };
+module.exports = { compose, liveStyle, A, R, SRC, ROUND };
 
 if (require.main === module) {
   const plugin = process.argv[2] || process.env.LV_PLUGIN_ROOT;
   if (!plugin) { console.error('usage: compose.cjs "<PLUGIN_ROOT>"'); process.exit(1); }
-  const tplPath = path.join(A, 'round.tpl.html');
+  const tplPath = path.join(R, 'round.tpl.html');
   const { html, screens, files } = compose(fs.readFileSync(tplPath, 'utf8'), plugin);
-  const target = path.resolve(SRC, 'rounds', '04.html');
+  const target = path.resolve(SRC, 'rounds', ROUND + '.html');
   fs.writeFileSync(target, html);
   console.log(`composed ${screens} live screens, css ${files.join(' + ')} → ${path.relative(process.cwd(), target)} (${html.length} bytes)`);
 }
