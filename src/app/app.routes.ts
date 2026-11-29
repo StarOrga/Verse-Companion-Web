@@ -304,6 +304,13 @@ export const routes: Routes = [
           import('./codex/upcoming-detail.component').then((m) => m.UpcomingDetailComponent),
       },
       {
+        // PROTOTYPE (concept/mining-crew-ops, not shipped): refinery & material reference, sample data.
+        path: 'codex/refinery',
+        data: { layout: 'tool' },
+        loadComponent: () =>
+          import('./codex/refinery/refinery-reference.component').then((m) => m.RefineryReferenceComponent),
+      },
+      {
         path: 'codex/:kind/:className',
         data: { layout: 'content', [PRELOAD_ROUTE_DATA]: true },
         loadComponent: () =>
@@ -385,6 +392,23 @@ export const routes: Routes = [
             path: 'spots',
             data: { layout: 'tool' },
             loadComponent: () => import('./hq/spots/hq-spots.component').then((m) => m.HqSpotsComponent),
+          },
+          // PROTOTYPE (concept/mining-crew-ops, not shipped): crew work orders, localStorage only.
+          {
+            path: 'mining',
+            pathMatch: 'full',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-orders.component').then((m) => m.MiningOrdersComponent),
+          },
+          {
+            path: 'mining/new',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-order-edit.component').then((m) => m.MiningOrderEditComponent),
+          },
+          {
+            path: 'mining/:id',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-order.component').then((m) => m.MiningOrderComponent),
           },
         ],
       },

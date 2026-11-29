@@ -16,6 +16,9 @@ export const hqHangar = '/hq/hangar';
 export const hqLocker = '/hq/locker';
 export const hqOps = '/hq/ops';
 export const hqSpots = '/hq/spots';
+/** PROTOTYPE (concept/mining-crew-ops): crew work orders. */
+export const hqMining = '/hq/mining';
+export const codexRefinery = '/codex/refinery';
 
 /**
  * The five HQ pages of the beta landing (`/hq`): one route, five scroll stages.

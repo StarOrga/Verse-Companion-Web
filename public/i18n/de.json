@@ -249,7 +249,9 @@
     "enterFailedDismiss": "Verwerfen"
   },
   "codex": {
-    "row": { "actions": "Zeilenaktionen" },
+    "row": {
+      "actions": "Zeilenaktionen"
+    },
     "detailShell": {
       "tabsAria": "Abschnitte",
       "panelAria": "Werte und Informationen",
@@ -1542,7 +1544,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}\u00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}} %"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",
@@ -7306,7 +7308,8 @@
       "locker": "Sets",
       "hangar": "Hangar",
       "ops": "Einsätze",
-      "spots": "Spots"
+      "spots": "Spots",
+      "mining": "Crew-Aufträge"
     },
     "supplies": {
       "button": "Operationen",
@@ -9953,6 +9956,262 @@
     "eyebrow": "Collaborator",
     "translations": {
       "subtitle": "Hilf der KI-Übersetzung: Karteikarten in den Sprachen, die du sprichst."
+    }
+  },
+  "mining": {
+    "sample": "Beispieldaten",
+    "kind": {
+      "ship": "Schiff",
+      "roc": "ROC",
+      "fps": "Zu Fuß",
+      "salvage": "Bergung"
+    },
+    "status": {
+      "refining": "In Raffinerie",
+      "ready": "Abholbereit",
+      "collected": "Eingesammelt",
+      "sold": "Verkauft",
+      "paid": "Ausgezahlt"
+    },
+    "advance": {
+      "ready": "Abholen",
+      "sold": "Verkauf eintragen",
+      "paid": "Alle auszahlen"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Bergbau",
+      "turret": "Turm",
+      "scout": "Scout",
+      "hauler": "Transport",
+      "refiner": "Raffinerie",
+      "salvager": "Bergung"
+    },
+    "split": {
+      "equal": "Gleich",
+      "role": "Nach Rolle",
+      "custom": "Eigene Anteile",
+      "hint": {
+        "equal": "Jedes Crew-Mitglied bekommt denselben Anteil am Gewinn. Ausgaben werden vorher erstattet.",
+        "role": "Anteile nach Rolle: Pilot 1,25 · Bergbau, Bergung, Turm 1 · Scout, Transport 0,75 · Raffinerie 0,5. Ausgaben werden vorher erstattet.",
+        "custom": "Du legst die Anteile pro Person fest (z. B. 2 für den Schiffseigner). Ausgaben werden vorher erstattet."
+      }
+    },
+    "tier": {
+      "1": "Hoch",
+      "2": "Mittel",
+      "3": "Niedrig"
+    },
+    "tierCost": {
+      "1": "Günstig",
+      "2": "Mittel",
+      "3": "Teuer"
+    },
+    "tierSpeed": {
+      "1": "Schnell",
+      "2": "Mittel",
+      "3": "Langsam"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "Min."
+    },
+    "timer": {
+      "left": "noch {{h}} h {{m}} min",
+      "done": "Fertig – abholbereit"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Zerfällt nach dem Abbau – zügig zur Raffinerie",
+        "inert": "Kein Verkaufswert, belegt aber Laderaum"
+      }
+    },
+    "crew": {
+      "you": "Du",
+      "guest": "Gast",
+      "roleOf": "Rolle von {{name}}",
+      "shares": "Anteile",
+      "sharesLess": "Ein Anteil weniger",
+      "sharesMore": "Ein Anteil mehr",
+      "remove": "{{name}} aus der Crew nehmen",
+      "pickFriend": "Freund wählen …",
+      "noFriends": "Noch keine Freunde – füge Gäste hinzu",
+      "addFriend": "Freund hinzufügen",
+      "guestPlaceholder": "Gast ohne Konto (Name)",
+      "addGuest": "Gast hinzufügen"
+    },
+    "list": {
+      "title": "Crew-Aufträge",
+      "subtitle": "Bergbau und Bergung mit Crew: Ausbeute, Raffinerie-Timer, Ausgaben und wer wie viel bekommt.",
+      "reference": "Raffinerie & Material",
+      "new": "Neuer Auftrag",
+      "kpiAria": "Überblick",
+      "kpi": {
+        "open": "Offen",
+        "refining": "In Raffinerie",
+        "nextReady": "nächster fertig in {{h}} h {{m}} min",
+        "owed": "Noch auszuzahlen",
+        "owedHint": "an die Crew, aus verkauften Aufträgen"
+      },
+      "filterAria": "Aufträge filtern",
+      "filter": {
+        "open": "Offen",
+        "done": "Ausgezahlt",
+        "all": "Alle"
+      },
+      "empty": "Kein offener Auftrag",
+      "emptyDone": "Noch nichts ausgezahlt",
+      "emptyBody": "Leg nach dem Abbau einen Auftrag an: Crew, Ausbeute und Raffinerie – die Aufteilung rechnet sich selbst.",
+      "crewCount": "{{n}} in der Crew",
+      "net": "Gewinn",
+      "netEstimate": "Gewinn (geschätzt)",
+      "protoNote": "Prototyp: Aufträge liegen nur in diesem Browser und werden mit niemandem geteilt.",
+      "resetDemo": "Demo zurücksetzen",
+      "resetTitle": "Demo zurücksetzen?",
+      "resetBody": "Deine Aufträge werden gelöscht und die drei Beispielaufträge wiederhergestellt."
+    },
+    "edit": {
+      "title": "Neuer Crew-Auftrag",
+      "subtitle": "Ein Auftrag = ein Raffinerie-Job oder ein Verkauf. Alles ist später noch änderbar.",
+      "sec": {
+        "kind": "Art",
+        "crew": "Crew",
+        "lines": "Ausbeute",
+        "refinery": "Raffinerie",
+        "split": "Kosten & Aufteilung"
+      },
+      "kindHint": {
+        "ship": "Schiffsbergbau: Erz geht in die Raffinerie, du trägst Station, Methode und Laufzeit ein.",
+        "roc": "ROC-Bergbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
+        "fps": "Handabbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
+        "salvage": "Bergung: RMC und Baumaterial werden direkt verkauft."
+      },
+      "name": "Name",
+      "namePlaceholder": "z. B. Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Menge",
+      "addLine": "Material hinzufügen",
+      "removeLine": "Zeile entfernen",
+      "refinery": "Station",
+      "method": "Methode",
+      "compareMethods": "Methoden vergleichen",
+      "timer": "Laufzeit",
+      "useSuggestion": "Vorschlag: {{min}} Min.",
+      "timerHint": "Trag die Zeit vom Raffinerie-Terminal ein. Der Timer startet beim Speichern; später soll ihn die Desktop-App aus dem Spiel-Log setzen.",
+      "expenses": "Ausgaben",
+      "expenseLabel": "Wofür (z. B. Treibstoff)",
+      "expenseAmount": "Betrag",
+      "claimant": "Bezahlt von",
+      "paidBy": "bezahlt von {{name}}",
+      "addExpense": "Ausgabe hinzufügen",
+      "removeExpense": "Ausgabe entfernen",
+      "splitMode": "Aufteilung",
+      "cancel": "Abbrechen",
+      "save": "Auftrag anlegen"
+    },
+    "payout": {
+      "gross": "Verkaufserlös",
+      "grossEstimate": "Erlös (geschätzt)",
+      "fee": "Raffineriegebühr",
+      "expenses": "Ausgaben",
+      "net": "Gewinn zum Teilen",
+      "caption": "Auszahlung pro Crew-Mitglied",
+      "col": {
+        "member": "Crew",
+        "role": "Rolle",
+        "share": "Anteil",
+        "amount": "Gewinnanteil",
+        "reimburse": "Erstattung",
+        "total": "Auszahlung",
+        "paid": "Bezahlt"
+      },
+      "self": "du selbst",
+      "markPaid": "{{name}} als bezahlt markieren"
+    },
+    "detail": {
+      "subtitle": "{{n}} in der Crew · angelegt am {{date}}",
+      "delete": "Auftrag löschen",
+      "deleteTitle": "„{{name}}“ löschen?",
+      "deleteBody": "Der Auftrag und seine Auszahlungsliste verschwinden aus diesem Browser.",
+      "copy": "Auszahlung kopieren",
+      "copied": "Kopiert",
+      "stepsAria": "Status des Auftrags",
+      "started": "Gestartet",
+      "timerAria": "Raffinerie-Timer",
+      "ofTotal": "von {{min}} Min.",
+      "refineDone": "Raffinerie fertig – das Material ist abgeholt.",
+      "raw": "Roh",
+      "refined": "Raffiniert",
+      "value": "Wert (aUEC)",
+      "sum": "Summe",
+      "prices": "Preise und Boni im Raffinerie-Überblick",
+      "payout": "Auszahlung",
+      "owed": "{{n}} Crew-Mitglieder warten noch auf ihre Auszahlung.",
+      "soldTitle": "Verkauf eintragen",
+      "soldBody": "Was hat der Verkauf eingebracht? Vorausgefüllt ist die Schätzung.",
+      "soldInput": "Erlös in aUEC",
+      "missingTitle": "Auftrag nicht gefunden",
+      "missingBody": "Diesen Auftrag gibt es in diesem Browser nicht (mehr).",
+      "backToList": "Zu den Crew-Aufträgen",
+      "waitTimer": "Erst wenn der Raffinerie-Timer abgelaufen ist"
+    },
+    "ref": {
+      "eyebrow": "Codex · Bergbau",
+      "title": "Raffinerie & Material",
+      "subtitle": "Was ein Erz wert ist, welche Methode sich lohnt und welche Station Boni gibt.",
+      "toOrders": "Zu den Crew-Aufträgen",
+      "calc": {
+        "title": "Ausbeute-Rechner",
+        "raw": "Roh-Erz",
+        "profit": "Gewinn nach Gebühr",
+        "formula": "Raffiniert = Roh × {{base}} % × (1 + Stationsbonus) × Methodenfaktor. Gebühren und Laufzeiten sind Schätzungen."
+      },
+      "tabsAria": "Bereich",
+      "tab": {
+        "materials": "Materialien",
+        "methods": "Methoden",
+        "refineries": "Stationen",
+        "sources": "Datenquellen"
+      },
+      "groupAria": "Materialgruppe",
+      "group": {
+        "all": "Alle",
+        "ore": "Erz",
+        "gem": "Edelstein",
+        "salvage": "Bergung"
+      },
+      "from": "Abbau mit",
+      "rarity": "Seltenheit",
+      "rarityOf": "Seltenheit {{n}} von 5",
+      "price": "Preis / SCU",
+      "best": "Bester Stationsbonus",
+      "noRefine": "wird roh verkauft",
+      "yield": "Ausbeute",
+      "cost": "Kosten",
+      "speed": "Tempo",
+      "factor": "Faktor",
+      "feePerScu": "Gebühr / SCU",
+      "methodsHint": "Neun Methoden, drei Abwägungen: mehr Ausbeute kostet Zeit oder Geld. Faktor = Grundausbeute × Methodenstufe.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro"
+      },
+      "sourcesHint": "Woher die echten Zahlen kommen, sobald der Prototyp Produkt wird.",
+      "state": {
+        "have": "extrahiert",
+        "raw": "im Rohdump",
+        "live": "live (UEX)",
+        "crowd": "Crowd"
+      },
+      "src": {
+        "lasers": "Bergbaulaser & Module",
+        "salvage": "Bergungsköpfe",
+        "materials": "Erze, Edelsteine, Bergungsmaterial",
+        "methods": "Raffinerie-Methoden",
+        "prices": "Verkaufspreise",
+        "bonus": "Stationsboni & Gebühren"
+      }
     }
   }
 }

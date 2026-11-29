@@ -249,7 +249,9 @@
     "enterFailedDismiss": "Dismiss"
   },
   "codex": {
-    "row": { "actions": "Row actions" },
+    "row": {
+      "actions": "Row actions"
+    },
     "detailShell": {
       "tabsAria": "Sections",
       "panelAria": "Values and information",
@@ -7306,7 +7308,8 @@
       "locker": "Sets",
       "hangar": "Hangar",
       "ops": "Ops",
-      "spots": "Spots"
+      "spots": "Spots",
+      "mining": "Crew orders"
     },
     "supplies": {
       "button": "Operations",
@@ -9953,6 +9956,262 @@
     "eyebrow": "Collaborator",
     "translations": {
       "subtitle": "Help the AI translation: flash cards in the languages you speak."
+    }
+  },
+  "mining": {
+    "sample": "Sample data",
+    "kind": {
+      "ship": "Ship",
+      "roc": "ROC",
+      "fps": "On foot",
+      "salvage": "Salvage"
+    },
+    "status": {
+      "refining": "Refining",
+      "ready": "Ready",
+      "collected": "Collected",
+      "sold": "Sold",
+      "paid": "Paid out"
+    },
+    "advance": {
+      "ready": "Collect",
+      "sold": "Record sale",
+      "paid": "Pay out everyone"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Miner",
+      "turret": "Turret",
+      "scout": "Scout",
+      "hauler": "Hauler",
+      "refiner": "Refiner",
+      "salvager": "Salvager"
+    },
+    "split": {
+      "equal": "Equal",
+      "role": "By role",
+      "custom": "Custom shares",
+      "hint": {
+        "equal": "Every crew member gets the same share of the profit. Expenses are reimbursed first.",
+        "role": "Shares by role: pilot 1.25 · miner, salvager, turret 1 · scout, hauler 0.75 · refiner 0.5. Expenses are reimbursed first.",
+        "custom": "You set the shares per person (e.g. 2 for the ship owner). Expenses are reimbursed first."
+      }
+    },
+    "tier": {
+      "1": "High",
+      "2": "Medium",
+      "3": "Low"
+    },
+    "tierCost": {
+      "1": "Cheap",
+      "2": "Medium",
+      "3": "Expensive"
+    },
+    "tierSpeed": {
+      "1": "Fast",
+      "2": "Medium",
+      "3": "Slow"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "min"
+    },
+    "timer": {
+      "left": "{{h}} h {{m}} min left",
+      "done": "Done – ready to collect"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Decays after mining – get it to a refinery fast",
+        "inert": "No sale value, but takes cargo space"
+      }
+    },
+    "crew": {
+      "you": "You",
+      "guest": "Guest",
+      "roleOf": "Role of {{name}}",
+      "shares": "Shares",
+      "sharesLess": "One share less",
+      "sharesMore": "One share more",
+      "remove": "Remove {{name}} from the crew",
+      "pickFriend": "Pick a friend …",
+      "noFriends": "No friends yet – add guests",
+      "addFriend": "Add friend",
+      "guestPlaceholder": "Guest without an account (name)",
+      "addGuest": "Add guest"
+    },
+    "list": {
+      "title": "Crew work orders",
+      "subtitle": "Mining and salvage with a crew: haul, refinery timer, expenses and who gets how much.",
+      "reference": "Refinery & materials",
+      "new": "New work order",
+      "kpiAria": "Overview",
+      "kpi": {
+        "open": "Open",
+        "refining": "Refining",
+        "nextReady": "next ready in {{h}} h {{m}} min",
+        "owed": "Still to pay out",
+        "owedHint": "to the crew, from sold orders"
+      },
+      "filterAria": "Filter work orders",
+      "filter": {
+        "open": "Open",
+        "done": "Paid out",
+        "all": "All"
+      },
+      "empty": "No open work order",
+      "emptyDone": "Nothing paid out yet",
+      "emptyBody": "Create an order after the run: crew, haul and refinery – the split works itself out.",
+      "crewCount": "{{n}} in the crew",
+      "net": "Profit",
+      "netEstimate": "Profit (estimate)",
+      "protoNote": "Prototype: orders live only in this browser and are not shared with anyone.",
+      "resetDemo": "Reset demo",
+      "resetTitle": "Reset the demo?",
+      "resetBody": "Your orders are deleted and the three sample orders come back."
+    },
+    "edit": {
+      "title": "New crew work order",
+      "subtitle": "One order = one refinery job or one sale. Everything can be changed later.",
+      "sec": {
+        "kind": "Kind",
+        "crew": "Crew",
+        "lines": "Haul",
+        "refinery": "Refinery",
+        "split": "Costs & split"
+      },
+      "kindHint": {
+        "ship": "Ship mining: ore goes to a refinery; you enter station, method and run time.",
+        "roc": "ROC mining: gems sell directly, quantity in cSCU.",
+        "fps": "Hand mining: gems sell directly, quantity in cSCU.",
+        "salvage": "Salvage: RMC and construction materials sell directly."
+      },
+      "name": "Name",
+      "namePlaceholder": "e.g. Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Quantity",
+      "addLine": "Add material",
+      "removeLine": "Remove line",
+      "refinery": "Station",
+      "method": "Method",
+      "compareMethods": "Compare methods",
+      "timer": "Run time",
+      "useSuggestion": "Suggested: {{min}} min",
+      "timerHint": "Enter the time from the refinery terminal. The timer starts on save; later the desktop app will set it from the game log.",
+      "expenses": "Expenses",
+      "expenseLabel": "What for (e.g. fuel)",
+      "expenseAmount": "Amount",
+      "claimant": "Paid by",
+      "paidBy": "paid by {{name}}",
+      "addExpense": "Add expense",
+      "removeExpense": "Remove expense",
+      "splitMode": "Split",
+      "cancel": "Cancel",
+      "save": "Create order"
+    },
+    "payout": {
+      "gross": "Sale",
+      "grossEstimate": "Sale (estimate)",
+      "fee": "Refinery fee",
+      "expenses": "Expenses",
+      "net": "Profit to split",
+      "caption": "Payout per crew member",
+      "col": {
+        "member": "Crew",
+        "role": "Role",
+        "share": "Share",
+        "amount": "Profit share",
+        "reimburse": "Reimbursed",
+        "total": "Payout",
+        "paid": "Paid"
+      },
+      "self": "yourself",
+      "markPaid": "Mark {{name}} as paid"
+    },
+    "detail": {
+      "subtitle": "{{n}} in the crew · created {{date}}",
+      "delete": "Delete order",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteBody": "The order and its payout list are removed from this browser.",
+      "copy": "Copy payout",
+      "copied": "Copied",
+      "stepsAria": "Order status",
+      "started": "Started",
+      "timerAria": "Refinery timer",
+      "ofTotal": "of {{min}} min",
+      "refineDone": "Refinery done – the material is collected.",
+      "raw": "Raw",
+      "refined": "Refined",
+      "value": "Value (aUEC)",
+      "sum": "Total",
+      "prices": "Prices and bonuses in the refinery reference",
+      "payout": "Payout",
+      "owed": "{{n}} crew members are still waiting for their payout.",
+      "soldTitle": "Record the sale",
+      "soldBody": "What did the sale bring in? The estimate is prefilled.",
+      "soldInput": "Sale in aUEC",
+      "missingTitle": "Work order not found",
+      "missingBody": "This order does not exist in this browser (any more).",
+      "backToList": "To the crew work orders",
+      "waitTimer": "Only once the refinery timer has run out"
+    },
+    "ref": {
+      "eyebrow": "Codex · Mining",
+      "title": "Refinery & materials",
+      "subtitle": "What an ore is worth, which method pays off and which station gives a bonus.",
+      "toOrders": "To crew work orders",
+      "calc": {
+        "title": "Yield calculator",
+        "raw": "Raw ore",
+        "profit": "Profit after fee",
+        "formula": "Refined = raw × {{base}} % × (1 + station bonus) × method factor. Fees and run times are estimates."
+      },
+      "tabsAria": "Section",
+      "tab": {
+        "materials": "Materials",
+        "methods": "Methods",
+        "refineries": "Stations",
+        "sources": "Data sources"
+      },
+      "groupAria": "Material group",
+      "group": {
+        "all": "All",
+        "ore": "Ore",
+        "gem": "Gem",
+        "salvage": "Salvage"
+      },
+      "from": "Mined by",
+      "rarity": "Rarity",
+      "rarityOf": "Rarity {{n}} of 5",
+      "price": "Price / SCU",
+      "best": "Best station bonus",
+      "noRefine": "sold raw",
+      "yield": "Yield",
+      "cost": "Cost",
+      "speed": "Speed",
+      "factor": "Factor",
+      "feePerScu": "Fee / SCU",
+      "methodsHint": "Nine methods, three trade-offs: more yield costs time or money. Factor = base recovery × method tier.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro"
+      },
+      "sourcesHint": "Where the real numbers come from once the prototype becomes a product.",
+      "state": {
+        "have": "extracted",
+        "raw": "in the raw dump",
+        "live": "live (UEX)",
+        "crowd": "Crowd"
+      },
+      "src": {
+        "lasers": "Mining lasers & modules",
+        "salvage": "Salvage heads",
+        "materials": "Ores, gems, salvage materials",
+        "methods": "Refining methods",
+        "prices": "Sale prices",
+        "bonus": "Station bonuses & fees"
+      }
     }
   }
 }
