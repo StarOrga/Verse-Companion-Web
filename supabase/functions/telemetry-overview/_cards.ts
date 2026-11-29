@@ -24,7 +24,11 @@ export interface Card {
   calmKey?: string;
   /** Services card: every probed service, problems first — the healthy ones too, so the admin sees all of them. */
   services?: ServiceStatus[];
+  /** AI card (#421): the project's own monthly AI budget (`AI_MONTHLY_BUDGET_USD`) and what is left of it. Absent without the secret. */
+  budget?: AiBudget;
 }
+/** Spend vs the configured monthly AI budget. `over` = spent beyond it; `forecastOver` = the linear forecast passes it. */
+export interface AiBudget { limitUsd: number; remainingUsd: number; limit: string; remaining: string; over: boolean; forecastOver: boolean }
 
 const ORDER: Record<Level, number> = { error: 0, warn: 1, ok: 2, unknown: 3 };
 /** error → warn → ok → unknown; stable inside a level (the design's fixed card order). */
@@ -156,17 +160,38 @@ export function usageCard(daily: number[], movers: Mover[], reachable: boolean, 
   };
 }
 
-export function aiCard(i: { monthCostUsd: number; day: number; daysInMonth: number; errorRate24h: number | null; top: { fn: string; cost: number }[]; reachable: boolean }, projectUrl: string): Card {
+/** `AI_MONTHLY_BUDGET_USD` → a positive number, else null (absent, empty, zero or garbage ⇒ no budget line). */
+export function parseBudgetUsd(raw: string | undefined | null): number | null {
+  if (raw == null) return null;
+  const n = Number(String(raw).trim().replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+const usd = (n: number) => `$${n.toFixed(2)}`;
+
+export function aiCard(i: { monthCostUsd: number; day: number; daysInMonth: number; errorRate24h: number | null; top: { fn: string; cost: number }[]; reachable: boolean; budgetUsd?: number | null }, projectUrl: string): Card {
   const links = [{ labelKey: 'llmObservability', url: `${projectUrl}/llm-observability` }];
   if (!i.reachable) return { id: 'ai', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'aiCostUsd' }, top: [], links };
   const forecast = (i.monthCostUsd / Math.max(1, i.day)) * i.daysInMonth;
-  return {
-    id: 'ai', level: (i.errorRate24h ?? 0) >= 0.1 ? 'warn' : 'ok',
-    kpi: { value: Math.round(i.monthCostUsd * 100) / 100, display: `$${i.monthCostUsd.toFixed(2)}`, unitKey: 'aiCostUsd' },
-    forecast: { display: `$${forecast.toFixed(2)}` },
-    top: i.top.slice(0, 3).map((t) => ({ label: t.fn, value: `$${t.cost.toFixed(2)}`, badge: 'server' as const })),
+  const errLevel: Level = (i.errorRate24h ?? 0) >= 0.1 ? 'warn' : 'ok';
+  const card: Card = {
+    id: 'ai', level: errLevel,
+    kpi: { value: Math.round(i.monthCostUsd * 100) / 100, display: usd(i.monthCostUsd), unitKey: 'aiCostUsd' },
+    forecast: { display: usd(forecast) },
+    top: i.top.slice(0, 3).map((t) => ({ label: t.fn, value: usd(t.cost), badge: 'server' as const })),
     links, calmKey: 'aiCalm',
   };
+  const b = i.budgetUsd;
+  if (b && b > 0) {
+    const remainingUsd = Math.round((b - i.monthCostUsd) * 100) / 100;
+    const over = i.monthCostUsd >= b;
+    const forecastOver = forecast > b;
+    card.budget = { limitUsd: b, remainingUsd, limit: usd(b), remaining: usd(Math.abs(remainingUsd)), over, forecastOver };
+    card.forecast = { display: usd(forecast), pct: Math.round((forecast / b) * 100) };
+    card.bar = { pct: Math.min(100, Math.round((i.monthCostUsd / b) * 100)), monthPct: Math.round((i.day / i.daysInMonth) * 100) };
+    card.level = worst([errLevel, over ? 'error' : forecastOver ? 'warn' : 'ok']);
+  }
+  return card;
 }
 
 /** A desktop job-diagnostics report: `logLink` is a presigned 24 h URL of the stored r2:// log (null when R2 is not configured). */

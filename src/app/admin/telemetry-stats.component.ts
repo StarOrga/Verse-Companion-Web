@@ -120,6 +120,13 @@ type StatusKind = 'attention' | 'blind' | 'calm';
               }
             </div>
 
+            @if (c.budget; as bu) {
+              <p class="budget" data-budget [class.worse]="bu.over || bu.forecastOver">
+                {{ (bu.over ? 'telemetry.budget.over' : 'telemetry.budget.left') | translate: { limit: bu.limit, remaining: bu.remaining } }}
+                @if (bu.forecastOver && !bu.over) { <span>· {{ 'telemetry.budget.forecastOver' | translate }}</span> }
+              </p>
+            }
+
             @if (c.bar; as b) {
               <div class="bar" role="img" [class]="'bar bar-' + c.level" [attr.aria-label]="'telemetry.barLabel' | translate: { pct: b.pct, month: b.monthPct }">
                 <span [style.width.%]="b.pct"></span><i [style.left.%]="b.monthPct"></i>
@@ -238,6 +245,8 @@ type StatusKind = 'attention' | 'blind' | 'calm';
     .delta { font-size: max(0.82rem, var(--sc-fs-floor)); }
     .delta.better { color: var(--sc-success); }
     .delta.worse { color: var(--sc-warning); }
+    .budget { margin: 0; font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .budget.worse { color: var(--sc-warning); }
     .spark { height: 26px; width: 100%; color: var(--sc-accent); }
     .bar { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-fg-2) 25%, transparent); position: relative; margin-block: 4px; }
     .bar span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--sc-success); }

@@ -40,7 +40,12 @@ export interface OverviewCard {
   calmKey?: string;
   /** Services card only: every probed service, problems first. Absent from an older server answer. */
   services?: ServiceStatus[];
+  /** AI card only (#421): spend vs the project's monthly AI budget. Absent without the server secret or from an older answer. */
+  budget?: AiBudget;
 }
+
+/** `limit` / `remaining` are display strings; `remaining` is the overrun amount when `over`. */
+export interface AiBudget { limitUsd: number; remainingUsd: number; limit: string; remaining: string; over: boolean; forecastOver: boolean }
 
 export interface Overview {
   generatedAt: string;

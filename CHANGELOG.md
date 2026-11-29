@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Codex stat units, phone rows, dismantle yield and locale gaps
 - Edge functions: api, process-p4k and ingest-catalog fixes
 
+## [0.302.11] - 2026-11-29
+
+### Added
+- The AI card on the telemetry page can show the remaining monthly AI budget (`Budget $X · noch $Y frei`) once the server secret `AI_MONTHLY_BUDGET_USD` is set.
+
 ## [0.302.10] - 2026-11-29
 
 ### Changed

@@ -5,7 +5,7 @@ import {
   buildItemBody, canAutoCloseServiceItem, checkSignalSecret, constantTimeEqual, decideBoardAction, funnelSignal, intervalToSec,
   httpFailureNote, lcpSignal, nextHealth, parseBilling, quotaRef, quotaStatus, saverTarget, serviceLevel, serviceTransition, ROUTINE_LINE,
 } from './posthog-guard.ts';
-import { aiCard, attentionCount, errorsCard, hogIso, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
+import { aiCard, parseBudgetUsd, attentionCount, errorsCard, hogIso, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
 
 const NOW = new Date('2026-11-15T12:00:00Z');
 
@@ -254,4 +254,25 @@ test('httpFailureNote appends the provider reason, masks keys, ignores HTML', ()
   assert.equal(httpFailureNote(500, ''), 'HTTP 500');
   assert.equal(httpFailureNote(500, '{}'), 'HTTP 500');
   assert.ok(httpFailureNote(403, JSON.stringify({ error: 'x'.repeat(500) })).length <= 200);
+});
+
+test('AI card budget: remaining, bar, forecast vs the monthly cap (#421)', () => {
+  const base = { day: 10, daysInMonth: 30, errorRate24h: 0, top: [], reachable: true };
+  const none = aiCard({ ...base, monthCostUsd: 3 }, 'p');
+  assert.equal(none.budget, undefined);
+  assert.equal(none.bar, undefined);
+  const ok = aiCard({ ...base, monthCostUsd: 3, budgetUsd: 50 }, 'p');
+  assert.deepEqual(ok.budget, { limitUsd: 50, remainingUsd: 47, limit: '$50.00', remaining: '$47.00', over: false, forecastOver: false });
+  assert.deepEqual(ok.bar, { pct: 6, monthPct: 33 });
+  assert.deepEqual(ok.forecast, { display: '$9.00', pct: 18 });
+  assert.equal(ok.level, 'ok');
+  const tight = aiCard({ ...base, monthCostUsd: 20, budgetUsd: 50 }, 'p');
+  assert.equal(tight.budget!.forecastOver, true);
+  assert.equal(tight.level, 'warn');
+  const over = aiCard({ ...base, monthCostUsd: 55.5, budgetUsd: 50 }, 'p');
+  assert.deepEqual([over.budget!.over, over.budget!.remainingUsd, over.budget!.remaining, over.bar!.pct, over.level], [true, -5.5, '$5.50', 100, 'error']);
+  assert.equal(aiCard({ ...base, monthCostUsd: 3, budgetUsd: 50, reachable: false }, 'p').budget, undefined);
+  assert.equal(parseBudgetUsd('50'), 50);
+  assert.equal(parseBudgetUsd(' 12,5 '), 12.5);
+  for (const bad of [undefined, null, '', '0', '-3', 'abc']) assert.equal(parseBudgetUsd(bad), null);
 });

@@ -5744,6 +5744,11 @@
       "aiCostUsd": "this month",
       "desktopInstalls": "active installations"
     },
+    "budget": {
+      "left": "Budget {{limit}} · {{remaining}} left",
+      "over": "Budget {{limit}} · {{remaining}} over",
+      "forecastOver": "forecast above budget"
+    },
     "forecast": "forecast {{value}}",
     "barLabel": "{{pct}} % used, {{month}} % of the month elapsed",
     "sparkLabel": "Active users per day, last 7 days",

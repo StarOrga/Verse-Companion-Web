@@ -5744,6 +5744,11 @@
       "aiCostUsd": "diesen Monat",
       "desktopInstalls": "aktive Installationen"
     },
+    "budget": {
+      "left": "Budget {{limit}} · noch {{remaining}} frei",
+      "over": "Budget {{limit}} · {{remaining}} überschritten",
+      "forecastOver": "Prognose über Budget"
+    },
     "forecast": "Prognose {{value}}",
     "barLabel": "{{pct}} % verbraucht, {{month}} % des Monats vorbei",
     "sparkLabel": "Aktive Nutzer pro Tag, letzte 7 Tage",
