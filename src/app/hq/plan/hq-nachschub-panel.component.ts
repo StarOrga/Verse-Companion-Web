@@ -220,7 +220,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
   styles: [
     `
       :host { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-      .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); border: 1px solid var(--sc-border); border-radius: 14px; background: color-mix(in srgb, var(--sc-bg-1) 92%, transparent); }
+      .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 92%, transparent); }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); margin-bottom: var(--sc-space-2, 8px); flex: none; }
       .ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); flex: none; }
       .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -230,7 +230,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .pen svg, .acts svg, .good svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .prog { display: inline-flex; align-items: center; gap: 8px; color: var(--sc-fg-2); font-size: 0.82rem; }
       .prog b { color: var(--sc-fg-0); font-family: var(--sc-font-display, inherit); }
-      .track { width: 120px; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); overflow: hidden; }
+      .track { width: 120px; height: 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); overflow: hidden; }
       .track i { display: block; height: 100%; background: var(--sc-accent); border-radius: inherit; transition: width 0.3s; }
       .acts { display: flex; align-items: center; gap: var(--sc-space-2, 8px); margin-left: auto; flex-wrap: wrap; }
       .acts button[scAction] svg { margin-right: 4px; }
@@ -239,11 +239,11 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .h4 { margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); flex: none; }
       .h4 small { text-transform: none; letter-spacing: 0; margin-left: 6px; color: var(--sc-fg-2); }
       .cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding-right: 4px; }
-      .ecard { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, var(--sc-border)); border-radius: 10px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); flex: none; transition: border-color 0.2s, background 0.2s; }
+      .ecard { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, var(--sc-border)); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); flex: none; transition: border-color 0.2s, background 0.2s; }
       .ecard.on { border-color: color-mix(in srgb, var(--sc-accent) 70%, var(--sc-border)); background: color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg-0)); box-shadow: inset 3px 0 0 var(--sc-accent); }
       .ecard.fin .pick { text-decoration: line-through; color: var(--sc-fg-2); }
       .ecard header { display: flex; align-items: center; gap: 8px; }
-      .eid { padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); font: 700 0.72rem var(--sc-font-display, inherit); }
+      .eid { padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); font: 700 0.72rem var(--sc-font-display, inherit); }
       .pick { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--sc-fg); font: 600 0.9rem var(--sc-font-body, inherit); text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .erename { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: 600 0.9rem var(--sc-font-body, inherit); }
       .erename[aria-invalid='true'] { border-color: var(--sc-warning); }
@@ -253,7 +253,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .eerr { margin: 2px 0 0; color: var(--sc-warning); font-size: max(0.78rem, var(--sc-fs-floor, 0.75rem)); }
       .pick:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
       .kinds { display: inline-flex; gap: 3px; }
-      .kic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--sc-accent) 12%, transparent); color: var(--sc-accent); }
+      .kic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 12%, transparent); color: var(--sc-accent); }
       .kic svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .meta { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
       .goods { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -264,7 +264,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .map { flex: 1; min-height: 0; }
       .none { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; }
       .add-wrap { width: min(100%, 420px); text-align: start; }
-      .add-e { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px dashed color-mix(in srgb, var(--sc-accent) 40%, var(--sc-border)); border-radius: 10px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.85rem; cursor: pointer; width: 100%; }
+      .add-e { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px dashed color-mix(in srgb, var(--sc-accent) 40%, var(--sc-border)); border-radius: 8px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.85rem; cursor: pointer; width: 100%; }
       .add-e:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 6%, transparent); }
       .add-e:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .add-e svg { width: 16px; height: 16px; fill: none; stroke: var(--sc-accent); stroke-width: 2; stroke-linecap: round; }
@@ -280,7 +280,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .af-acts { display: flex; justify-content: flex-end; gap: var(--sc-space-2, 8px); flex-wrap: wrap; }
       .seg { align-self: flex-start; }
       @media (pointer: coarse) { .add-e { min-height: 48px; } }
-      .plain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); margin-bottom: var(--sc-space-3, 12px); }
+      .plain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); margin-bottom: var(--sc-space-3, 12px); }
       .plain-ic svg { width: 20px; height: 20px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
       .plain-txt { margin: 0; flex: 1 1 18rem; min-width: 0; color: var(--sc-fg-2); font-size: 0.85rem; overflow-wrap: anywhere; }
       .plain-txt b { color: var(--sc-fg); font-weight: 600; }

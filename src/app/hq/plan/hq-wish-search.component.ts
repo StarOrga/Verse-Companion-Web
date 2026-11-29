@@ -70,14 +70,14 @@ const LABELLED = ['ship', 'vehicle', 'upcoming', 'weapon', 'component', 'item', 
       .ws { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); }
       .field { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); max-width: 460px; }
       .field span { color: var(--sc-fg-2); font-size: max(0.82rem, var(--sc-fs-floor, 0.75rem)); }
-      .field input { min-height: 40px; padding: 0 var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; }
+      .field input { min-height: 40px; padding: 0 var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; }
       .field input:hover { border-color: var(--sc-accent); }
       .field input:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .msg { margin: 0; min-height: 1.2em; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor, 0.75rem)); }
       .msg:empty { min-height: 0; }
       .err { color: var(--sc-warning); }
       .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
-      .list li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: 4px 4px 4px 10px; border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-0); }
+      .list li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: 4px 4px 4px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
       .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .nm small { margin-left: 6px; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor, 0.75rem)); }
       .have { padding-right: 8px; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor, 0.75rem)); }
