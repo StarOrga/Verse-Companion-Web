@@ -8194,6 +8194,23 @@
       "note": "Sessions of the last {{days}} days from the VC App. The aUEC balance is sells minus buys.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "What you own: items, sets and ships, by place."
+      },
+      "planen": {
+        "subtitle": "What you still need: wishes, supplies and the operations that fetch them."
+      },
+      "jetzt": {
+        "subtitle": "What is running: your active operation and the app's live data."
+      },
+      "statistik": {
+        "subtitle": "What you got done: numbers and the logbook of your sessions."
+      },
+      "spots": {
+        "subtitle": "Your saved places from the desktop app."
+      }
     }
   },
   "verse": {

@@ -16,7 +16,7 @@ import type { PolyHitKind } from '../../codex/codex-poly-search';
 import { KIND_PRIORITY } from '../../codex/codex-poly-search';
 import type { CodexSearchGroup, SearchTarget } from '../../codex/search/codex-search-model';
 import { normalizeSearch } from '../../codex/codex-search';
-import type { HqPageId } from '../../hq/hq-routes';
+import { hqPageOfSegment, type HqPageId } from '../../hq/hq-routes';
 import type { SearchChip, SearchGroupId } from '../../codex/search/search-result-model';
 
 /** Where the reader stands, as far as search weighting cares. */
@@ -107,7 +107,12 @@ function routeContext(urlNoHash: string, hqPage: HqPageId | null): SearchContext
     if (seg[1] === 'gallery') return { ...ctx('gallery', [], true), chips: [routeChip('gallery', ['gallery'])] };
     return ctx('verse', ['ship', 'upcoming'], false);
   }
-  if (seg[0] === 'hq') return hqContext(seg.length === 1 ? hqPage : null, seg[1] ?? null, params.get('bestand'));
+  if (seg[0] === 'hq') {
+    // Beta: every page after Start is its own route (/hq/planen); the old landing reported its page in view.
+    const routed = seg.length === 2 ? hqPageOfSegment(seg[1]) : null;
+    if (routed) return hqContext(routed, null, params.get('bestand'));
+    return hqContext(seg.length === 1 ? hqPage : null, seg[1] ?? null, params.get('bestand'));
+  }
   if (seg[0] === 'codex') {
     if (seg.length === 1) return ctx('codex', ['ship'], false);
     if (seg[1] === 'index' || seg[1] === 'upcoming') {

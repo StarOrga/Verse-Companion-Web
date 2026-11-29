@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -130,11 +130,13 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
+      @if (!headless()) {
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24">@for (d of tabIcon(tab()); track $index) { <path [attr.d]="d" /> }</svg></span>
       <div class="ttl">
         <small>{{ 'hq.bestand.title' | translate }}</small>
         <h2 class="page-title" id="hq-stock-title">{{ 'hq.bestand.tab.' + tab() | translate }}</h2>
       </div>
+      }
       <nav class="tabs" [attr.aria-label]="'hq.bestand.tabsAria' | translate">
         @for (t of tabs; track t) {
           <a class="tab" [routerLink]="tabLink(t).commands" [queryParams]="tabLink(t).queryParams" [fragment]="tabLink(t).fragment" [attr.aria-current]="tab() === t ? 'page' : null">
@@ -729,6 +731,8 @@ export class HqStockComponent implements OnInit {
   protected readonly P_ROLE = P_ROLE;
   protected readonly P_ART = P_ART;
 
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly tab = signal<HqStockTab>('inventar');
   /** The subheader path names the Lager tab in view (HQ › Lager › Inventar, batch note #5). */
   private readonly stockTabPublish = (() => {
