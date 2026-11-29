@@ -7,6 +7,9 @@
 // (403 otherwise). Data: PostHog billing API (quota) + HogQL query API (errors / usage / desktop), ai_calls (AI cost),
 // service_health (services), admin_feedback (machine items waiting). Without POSTHOG_PERSONAL_API_KEY every PostHog-backed
 // card is level 'unknown' and posthogReachable=false - services + AI cost still render.
+// AI_MONTHLY_BUDGET_USD (optional secret, #421): the project's monthly AI budget in USD; the AI card then shows what is
+// left of it, a used/month bar and the forecast against it (warn when the forecast passes it, error once spent). The
+// providers (Anthropic, OpenAI, xAI) offer no prepaid-balance read for the inference keys we hold, so this cap is the source.
 // Cache: in-memory per isolate, 5 min per admin (no table: a cold isolate only costs a few extra PostHog calls; the
 // "seen" POST invalidates that admin's entry). Cards are sorted error → warn → ok → unknown.
 
@@ -17,7 +20,7 @@ import { diagR2, presignDiagLog } from '../_shared/diag-log.ts';
 import { billing, hogql, personalKey, projectId } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
 import { fromDbHealth, parseBilling, quotaStatus, type QuotaRow } from '../_shared/posthog-guard.ts';
-import { aiCard, attentionCount, desktopCard, queryReachable, diagKeyOf, errorsCard, hogIso, projectUrl, quotaCard, servicesCard, sortCards, usageCard, type Card, type DiagItem, type Mover, type NewIssue } from './_cards.ts';
+import { aiCard, attentionCount, parseBudgetUsd, desktopCard, queryReachable, diagKeyOf, errorsCard, hogIso, projectUrl, quotaCard, servicesCard, sortCards, usageCard, type Card, type DiagItem, type Mover, type NewIssue } from './_cards.ts';
 
 const FN = 'telemetry-overview';
 const CACHE_MS = 5 * 60_000;
@@ -97,6 +100,8 @@ async function build(db: Db, userId: string): Promise<unknown> {
       monthCostUsd: total, day: now.getUTCDate(), daysInMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate(),
       errorRate24h: last.length >= 5 ? last.filter((r) => !r.ok).length / last.length : null,
       top: [...byFn.entries()].map(([fn, cost]) => ({ fn, cost })).sort((a, b) => b.cost - a.cost), reachable: true,
+      // #421: no provider exposes a prepaid balance to the keys we hold, so the budget is the project's own cap
+      budgetUsd: parseBudgetUsd(Deno.env.get('AI_MONTHLY_BUDGET_USD')),
     }, base);
   }
 
