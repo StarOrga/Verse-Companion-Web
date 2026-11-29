@@ -242,7 +242,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       @if (!embedded()) {
         <!-- The heading doubles as the dev-PC liveness light (feedback
              a7573f0e); the FAB panel's own title carries it when embedded. -->
-        <sc-page-header scRoutineStatus="adminFeedback.title" [crumbs]="crumbs" [title]="'adminFeedback.title' | translate" [subtitle]="'adminFeedback.subtitle' | translate" />
+        <sc-page-header scRoutineStatus="adminFeedback.title" #rs="scRoutineStatus" [scTooltip]="rs.detail()" [crumbs]="crumbs" [title]="'adminFeedback.title' | translate" [subtitle]="'adminFeedback.subtitle' | translate" />
       }
 
       @if (errorMsg()) {

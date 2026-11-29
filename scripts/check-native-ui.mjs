@@ -60,7 +60,8 @@ export const PATTERNS = [
   },
   {
     id: 'native-title',
-    re: /\[attr\.title\]\s*=/g,
+    // Also a programmatic `setAttribute('title', ...)` (the routine-status directive did this).
+    re: /\[attr\.title\]\s*=|setAttribute\(\s*['"`]title['"`]/g,
     hint: 'use [scTooltip] (src/app/shared/tooltip/sc-tooltip.directive.ts)',
   },
   {
@@ -183,6 +184,8 @@ function selftest() {
     ['const t = `\n${window.confirm("x")}`;', [2]],
     // Native title tooltip: the attribute binding counts, a component input does not.
     ['<span [attr.title]="hint">x</span>', [1]],
+    ["this.renderer.setAttribute(host, 'title', detail);", [1]],
+    ["el.setAttribute('aria-label', label);", []],
     ['<sc-app-download-panel [title]="appTitle" />', []],
     ['<!-- no [attr.title]="x" here -->', []],
     // SVG title child.
