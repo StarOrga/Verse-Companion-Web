@@ -5236,8 +5236,6 @@
     },
     "steps": {
       "title": "Einrichtung",
-      "done": "Eingerichtet — du hast schon hochgeladen.",
-      "doneSr": "erledigt",
       "s1": "Uploader herunterladen und starten",
       "s2": "Mit deinem Verse-Companion-Konto anmelden",
       "s3": "Star-Citizen-Ordner wählen — der Uploader liest Data.p4k und lädt die Bundles hoch"

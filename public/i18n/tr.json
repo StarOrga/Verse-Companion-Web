@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Kurulum",
-      "done": "Kurulum tamam — daha önce yükleme yaptın.",
-      "doneSr": "tamam",
       "s1": "Uploader'ı indir ve başlat",
       "s2": "Verse Companion hesabınla giriş yap",
       "s3": "Star Citizen klasörünü seç — uploader Data.p4k dosyasını okur ve bundle'ları yükler"

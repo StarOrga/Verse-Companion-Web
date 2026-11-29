@@ -120,14 +120,14 @@ describe('DesktopDownloadComponent', () => {
     expect(admin.nativeElement.querySelector('sc-silhouette-coverage .cov-card.hot')).not.toBeNull();
   });
 
-  it('setup steps stay open until this reader uploaded, then fold with every step ticked (B4.3)', async () => {
+  it('setup steps show until this reader uploaded, then leave the page (B4.3, #415)', async () => {
     bundles = [];
     const fresh = setup('collaborator');
     await fresh.whenStable();
     fresh.detectChanges();
-    const open = fresh.nativeElement.querySelector('details.steps') as HTMLDetailsElement;
-    expect(open.open).toBe(true);
-    expect(open.querySelectorAll('li.ok').length).toBe(0);
+    const open = fresh.nativeElement.querySelector('.steps') as HTMLElement;
+    expect(open).not.toBeNull();
+    expect(open.querySelectorAll('li').length).toBe(3);
     TestBed.resetTestingModule();
     bundles = [{
       id: 'b1', channel: 'live', patch_version: '4.10.0', build_number: '1', schema_version: 1, quality_score: 90,
@@ -138,9 +138,7 @@ describe('DesktopDownloadComponent', () => {
     const done = setup('collaborator');
     await done.whenStable();
     done.detectChanges();
-    const folded = done.nativeElement.querySelector('details.steps') as HTMLDetailsElement;
-    expect(folded.open).toBe(false);
-    expect(folded.querySelectorAll('li.ok').length).toBe(3);
+    expect(done.nativeElement.querySelector('.steps')).toBeNull();
     expect(done.nativeElement.querySelector('.build-tile .big').textContent).toContain('4.10.0');
     bundles = [];
   });
