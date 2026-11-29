@@ -129,7 +129,7 @@ describe('CodexDetailClassicComponent (frozen Klassisch, ship hardpoints fold)',
   });
   let fixture: ComponentFixture<CodexDetailClassicComponent>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
       imports: [CodexDetailClassicComponent],
       providers: [provideRouter([]), provideTranslateService()],
@@ -138,6 +138,7 @@ describe('CodexDetailClassicComponent (frozen Klassisch, ship hardpoints fold)',
       remove: { imports: [CodexPortListComponent] },
       add: { imports: [PortListStub] },
     });
+    await TestBed.compileComponents();
     fixture = TestBed.createComponent(CodexDetailClassicComponent);
     fixture.componentRef.setInput('ctx', shipCtx());
     fixture.detectChanges();

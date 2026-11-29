@@ -229,7 +229,7 @@ function configureSetup(
       },
       { provide: AuthService, useValue: { user: signal(null) } as Partial<AuthService> },
       { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
-      { provide: RoleService, useValue: {} as Partial<RoleService> },
+      { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
         useValue: {
