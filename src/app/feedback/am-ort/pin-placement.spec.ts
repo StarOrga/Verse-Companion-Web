@@ -1,0 +1,93 @@
+import { locateSpot, pinPoint, placeBubble, placePin, selectorFor, spotOf } from './pin-placement';
+
+describe('pin placement', () => {
+  let host: HTMLElement;
+
+  beforeEach(() => {
+    host = document.createElement('main');
+    host.innerHTML = `
+      <section><h2>Holotisch</h2></section>
+      <section data-feedback-name="Loadout">
+        <div class="row"><span>S5</span></div>
+        <div class="row"><span id="target">S4</span></div>
+      </section>
+      <section><ul><li>a</li><li><button>b</button></li></ul></section>`;
+    document.body.appendChild(host);
+  });
+
+  afterEach(() => host.remove());
+
+  it('finds an element again by its selector', () => {
+    const btn = host.querySelector('button')!;
+    const sel = selectorFor(btn);
+    expect(document.querySelector(sel)).toBe(btn);
+  });
+
+  it('prefers what the page names itself', () => {
+    const span = host.querySelector('[data-feedback-name] .row:nth-of-type(1) span')!;
+    expect(selectorFor(span).startsWith('[data-feedback-name="Loadout"]')).toBe(true);
+    expect(selectorFor(host.querySelector('#target')!)).toBe('#target');
+  });
+
+  it('anchors a pin while its element is on the page', () => {
+    const spot = spotOf(host.querySelector('button')!, 'b', window);
+    const where = placePin(spot, document);
+    expect(where.kind).toBe('anchored');
+  });
+
+  it('falls back to the page top when the spot is gone (A9)', () => {
+    const btn = host.querySelector('button')!;
+    const spot = spotOf(btn, 'b', window);
+    btn.remove();
+    expect(placePin(spot, document)).toEqual({ kind: 'top', reason: 'gone' });
+  });
+
+  it('treats hidden elements, broken selectors and missing spots as not placeable', () => {
+    const btn = host.querySelector('button')!;
+    const spot = spotOf(btn, 'b', window);
+    btn.style.display = 'none';
+    expect(locateSpot(spot, document)).toBeNull();
+    expect(placePin({ ...spot, selector: 'div[[' }, document)).toEqual({ kind: 'top', reason: 'gone' });
+    expect(placePin(null, document)).toEqual({ kind: 'top', reason: 'none' });
+  });
+
+  it('keeps an anchored pin on screen', () => {
+    expect(pinPoint({ x: 1270, y: -40, w: 20, h: 60 }, { w: 1280, h: 800 })).toEqual({ x: 1248, y: 4, visible: true });
+    expect(pinPoint({ x: 10, y: 900, w: 20, h: 20 }, { w: 1280, h: 800 }).visible).toBe(false);
+  });
+});
+
+describe('bubble placement (A1: edge flip, never clipped)', () => {
+  const vp = { w: 1280, h: 800 };
+  const size = { w: 392, h: 300 };
+
+  it('opens below the anchor when there is room', () => {
+    const p = placeBubble({ x: 600, y: 100, w: 80, h: 20 }, size, vp);
+    expect(p.side).toBe('below');
+    expect(p.top).toBe(134);
+    expect(p.left).toBe(444);
+  });
+
+  it('flips above near the bottom edge', () => {
+    const p = placeBubble({ x: 600, y: 700, w: 80, h: 20 }, size, vp);
+    expect(p.side).toBe('above');
+    expect(p.top + Math.min(size.h, p.maxHeight)).toBeLessThanOrEqual(700 - 14);
+  });
+
+  it('clamps into the viewport at the side edges and keeps the tail on the anchor', () => {
+    const p = placeBubble({ x: 1260, y: 100, w: 20, h: 20 }, size, vp);
+    expect(p.left + size.w).toBeLessThanOrEqual(vp.w - 8);
+    expect(p.tailX).toBeGreaterThan(size.w / 2);
+  });
+
+  it('caps the height so a tall bubble scrolls instead of being cut off', () => {
+    const p = placeBubble({ x: 600, y: 380, w: 80, h: 20 }, { w: 392, h: 2000 }, vp);
+    expect(p.maxHeight).toBeLessThan(800);
+    expect(p.top).toBeGreaterThanOrEqual(8);
+  });
+
+  it('never gets wider than a phone', () => {
+    const p = placeBubble({ x: 100, y: 100, w: 20, h: 20 }, size, { w: 360, h: 700 });
+    expect(p.left).toBe(8);
+  });
+});

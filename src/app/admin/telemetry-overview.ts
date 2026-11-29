@@ -116,6 +116,20 @@ export function posthogRoot(cards: readonly OverviewCard[]): string {
   return 'https://eu.posthog.com';
 }
 
+/**
+ * Where the AI providers show the prepaid credit balance (#421). No provider lets the inference keys read it, so the
+ * AI card links the Claude Console billing page instead of a live figure. Client-side, so it shows even while the
+ * server could not reach the cost data.
+ */
+export const CLAUDE_BILLING_URL = 'https://platform.claude.com/settings/billing';
+
+/** The card's outbound links: what the server sent, plus the Claude billing page on the AI card. */
+export function cardLinks(card: OverviewCard): OverviewCard['links'] {
+  const links = card.links ?? [];
+  if (card.id !== 'ai' || links.some((l) => l.url === CLAUDE_BILLING_URL)) return links;
+  return [{ labelKey: 'claudeBilling', url: CLAUDE_BILLING_URL }, ...links];
+}
+
 /** Services the server names by id; anything else renders verbatim. */
 export const KNOWN_SERVICES = ['claude', 'posthog', 'supabase', 'r2', 'uex', 'rsi', 'readme'] as const;
 

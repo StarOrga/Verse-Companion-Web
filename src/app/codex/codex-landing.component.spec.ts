@@ -176,8 +176,8 @@ describe('CodexLandingComponent', () => {
     expect(pane.querySelectorAll('.tabs .tab').length).toBe(4);
     const open = pane.querySelector<HTMLElement>('.open')!;
     const entries = Array.from(open.querySelectorAll<HTMLAnchorElement>('.new a.ent'));
-    // Every category's new items in one list (#318), the active category first: the two FPS weapons, then the announced ship.
-    expect(entries.map((a) => a.getAttribute('href'))).toEqual(['/codex/weapon/BEHR_Rifle', '/codex/weapon/KSAR_Smg', '/codex/upcoming/polaris']);
+    // Only the active category's items (#446): the two FPS weapons, never the announced ship of the ships tab.
+    expect(entries.map((a) => a.getAttribute('href'))).toEqual(['/codex/weapon/BEHR_Rifle', '/codex/weapon/KSAR_Smg']);
     expect(entries[0].closest('li')!.classList).toContain('table');
     expect(entries[0].querySelector('.here')).not.toBeNull();
     // The highlight marks the entry on the table; the words stay for assistive tech only (#413).

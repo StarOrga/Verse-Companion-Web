@@ -529,7 +529,7 @@ export function feedbackObjectPath(input) {
 }
 
 /** Service key from the Management API — kept in memory, never printed. */
-async function serviceKey() {
+export async function serviceKey() {
   if (!TOKEN) TOKEN = resolveToken();
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/api-keys?reveal=true`, {
     headers: { Authorization: `Bearer ${TOKEN}` },

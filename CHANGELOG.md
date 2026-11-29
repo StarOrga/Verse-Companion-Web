@@ -4,6 +4,54 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.306.0] - 2026-11-29
+
+### Added
+- Every star map can be guessed: patch lines without their own upload and the announced next patch ("5.0 · Nächster Patch") get a constellation from the same ship rule.
+
+### Fixed
+- A star map without a constellation shows a fighter outline instead of a zig-zag pattern.
+
+### Changed
+- Dependencies: Angular group, npm-dependencies group and the data-uploader dev dependencies updated.
+
+## [0.305.0] - 2026-11-29
+
+### Added
+- Codex ship page: the gun inside a gimbal or turret mount can be swapped directly; stats and crafting sit in one menu per card (#1311)
+- Codex ship page on phones: each analysis card stands under its own loadout section (#1310)
+
+### Fixed
+- Codex ship page: the docked KPI band sits flush under the search bar, nothing scrolls through the gap (#1312)
+- Codex ship page: quantum range shows the real distance instead of "∞ Gm", the ranking word follows the ship's place, and the radar's hidden battery port no longer shows an empty card (#1313)
+- Item path: the wish animation test runs again (#1314)
+
+## [0.304.0] - 2026-11-29
+
+### Added
+- Feedback „Am Ort“ (beta area `feedback`): report at the clicked spot with a bubble, draft pins stored in the account, the „Alle Themen“ overview, a status path for authors, and for admins routine-drafted questions with one-click send plus batch acceptance with before/after images.
+- Feedback topics carry route, view, device, app version and spot as own fields; collaborators' topics skip the manual release.
+
+## [0.303.4] - 2026-11-29
+
+### Fixed
+- Codex landing: "new in this patch" lists only the active tab's category, so ships no longer appear under Tools (#446)
+
+## [0.303.3] - 2026-11-29
+
+### Changed
+- Data Uploader 0.87.1: update-check failures reach telemetry by cause (unknown build, server, other, not installed) with the HTTP status; offline failures are no longer reported (#418)
+
+## [0.303.2] - 2026-11-29
+
+### Changed
+- Data Uploader: cargo-grid gaps of the extract roll up into one log line; only ship-interior data gaps (noDims, noPos) stay a warning (#417)
+
+## [0.303.1] - 2026-11-29
+
+### Added
+- Admin telemetry: the AI cost card links the Claude billing page for the current credit balance (#421)
+
 ## [0.303.0] - 2026-11-29
 
 ### Added

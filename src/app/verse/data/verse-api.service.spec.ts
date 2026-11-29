@@ -147,6 +147,26 @@ describe('VerseApiService', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it('runs the constellation fill once and lets overlapping loads wait for it', async () => {
+    let releaseFill!: () => void;
+    const order: string[] = [];
+    rpc.mockImplementation((fn: string) => {
+      order.push(fn);
+      if (fn === 'verse_constellation_fill') return new Promise((r) => (releaseFill = () => r({ data: { filled: [] }, error: null })));
+      return Promise.resolve({ data: { patches: [], total_stars: 0, streak: {}, kartograph: {}, rewards: {} }, error: null });
+    });
+    const svc = TestBed.inject(VerseApiService);
+    const a = svc.loadExplorer();
+    const b = svc.loadExplorer();
+    await new Promise((r) => setTimeout(r));
+    expect(order).toEqual(['verse_constellation_fill']);
+    releaseFill();
+    await Promise.all([a, b]);
+    expect(order).toEqual(['verse_constellation_fill', 'verse_explorer_state', 'verse_explorer_state']);
+    await svc.loadExplorer();
+    expect(order.filter((f) => f === 'verse_constellation_fill').length).toBe(1);
+  });
+
   it('maps the anon community aggregate (counts only)', async () => {
     rpc.mockResolvedValue({ data: { patch_line: '4.4', explorers: 3, stars: { notes: 2, bogus: 9 } }, error: null });
     const r = await TestBed.inject(VerseApiService).communityStars('4.4');

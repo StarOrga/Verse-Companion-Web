@@ -46,7 +46,7 @@
 .tab:hover, .tab:focus-visible { color: var(--sc-fg-0); background: rgba(82, 193, 230, 0.06); }
 .tab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
 // The category icons (#412): line icons of the codex's set, one stroke style in every size.
-.gl, .cat, .grp-gl { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gl, .cat { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .gl { flex: 0 0 auto; width: 16px; height: 16px; color: var(--holo, #8fe3ff); opacity: 0.75; }
 .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab.on .nm { overflow: visible; text-overflow: clip; }
@@ -80,9 +80,6 @@
 .new li.grp { align-items: flex-end; min-height: 28px; padding: 0 8px 3px; border-top: 1px solid var(--sc-border); }
 .new li.grp:first-child { border-top: 0; }
 .new li.grp:hover { background: none; }
-// A category block's header (#360): its glyph before the name, so the rows under it read as that category.
-.new li.grp-cat { align-items: center; gap: 6px; padding-bottom: 0; }
-.grp-gl { flex: 0 0 auto; width: 12px; height: 12px; color: var(--sc-fg-2); }
 .grp-nm {
   font: 600 max(9.5px, 0.58rem) / 1.2 var(--sc-font-display); letter-spacing: 0.18em; text-transform: uppercase;
   color: var(--sc-fg-2); white-space: nowrap;

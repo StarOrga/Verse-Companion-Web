@@ -61,14 +61,17 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
        column, which runs the full length of the classic view.
        --sc-topbar-h is the height the shell header parks at (0px whenever the
        header itself scrolls away, below 1080px).
-       It parks UNDER the bar with a small gap, and never closer to the
+       It parks flush UNDER the bar's visible capsule, and never closer to the
        viewport top than the search bar itself stands (--sc-chrome-top) — so
        with no bar above it, it still floats free of the edge instead of
-       sticking flush to it. */
+       sticking flush to it. --sc-topbar-h counts the bar host's transparent
+       4px bottom padding; the band starts 1px above the capsule's bottom edge
+       (-5px), so no content scrolls through a strip between them, also at
+       fractional zoom (the bar's z-index 20 paints over the overlap, #1312). */
     :host {
       display: block;
       position: sticky;
-      top: max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + 8px));
+      top: max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) - 5px));
       z-index: 10; /* below the energy dock (14), compare tray (40) and every dialog backdrop */
       --_r: 12px;
     }

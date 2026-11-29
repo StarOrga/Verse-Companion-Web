@@ -14,6 +14,7 @@
 import { alphaDamage, damagePerSecond, EquippedStatFormat } from './codex-equipped-stats';
 import { cleanLocaleValue, humanizeClassName } from './codex-format';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
+import { quantumRangeGm } from './codex-loadout-stats';
 import { isPassiveShield, occupantDraw } from './codex-power';
 import type { SummaryOccupant } from './ship-summary-panels';
 import type { ShipModuleSection } from './ship-module-sections';
@@ -318,11 +319,22 @@ export function buildCoolerPreview(occupants: readonly SummaryOccupant[]): FoldP
 }
 
 /** Quantum drive: jump range per drive, no aggregate (two drives do not add up). */
-export function buildQuantumPreview(occupants: readonly SummaryOccupant[]): FoldPreview {
+export function buildQuantumPreview(
+  occupants: readonly SummaryOccupant[],
+  fuelQuantum?: number | null,
+): FoldPreview {
   const out = empty('quantum');
   for (const o of occupants) {
     const count = Math.max(1, o.count || 1);
-    const range = findStat(statsOf(o.payload), 'quantum', ['jumpRange']);
+    // Same derivation as the stats sheet: the ship's quantum tank / this drive's
+    // fuel use, in the sheet's unit (the `gm` formatter divides by 1e6). The
+    // extract's `jumpRange` is the FLT_MAX sentinel, so it is never read: no
+    // tank or requirement means no figure, never an infinity.
+    const gm = quantumRangeGm(
+      fuelQuantum,
+      findStat(statsOf(o.payload), 'quantum', ['params.quantumFuelRequirement', 'quantumFuelRequirement']),
+    );
+    const range = gm !== null ? gm * 1_000_000 : null;
     out.chips.push(chip(o, null, range, 'gm', 'codex.equipped.jumpRange'));
     out.census.slots += count;
     out.census.active += count;
@@ -349,6 +361,7 @@ export function buildGenericPreview(
 export function buildFoldPreview(
   section: ShipModuleSection,
   occupants: readonly SummaryOccupant[],
+  fuelQuantum?: number | null,
 ): FoldPreview {
   switch (section) {
     case 'shields':
@@ -364,7 +377,7 @@ export function buildFoldPreview(
     case 'coolers':
       return buildCoolerPreview(occupants);
     case 'quantum':
-      return buildQuantumPreview(occupants);
+      return buildQuantumPreview(occupants, fuelQuantum);
     default:
       return buildGenericPreview(occupants, section);
   }
