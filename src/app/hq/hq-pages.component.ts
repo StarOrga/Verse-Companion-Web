@@ -133,6 +133,8 @@ const BUILD_IDLE_TIMEOUT_MS = 400;
       @media (min-width: 1024px) { .follow { padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-space-5, 24px)); } }
       /* The app-status chip floats bottom-left above the footer: the last page ends clear of it, so its closing line never stands under the chip. */
       @media (min-width: 1024px) { .last { padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-space-7, 48px)); } }
+      /* Phone header (64px) is taller than --sc-bar-h (56px): a landed page keeps 16px more under it, so its eyebrow is not cut off. */
+      @media (max-width: 1023px) { .follow { scroll-margin-top: calc(-1 * var(--sc-bar-h, 56px) + var(--sc-space-4, 16px)); } }
       @media (max-width: 1023px) { .page-cue { display: none; } }
       /* From the rail's breakpoint the left page rail (24px inset + 36px wide) stands in the page margin. Where that margin is
          narrower than the rail's lane (up to ~1440px) the content's left edge makes room for it, so no card lies under an icon;
