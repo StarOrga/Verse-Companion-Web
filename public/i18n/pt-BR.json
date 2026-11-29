@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gerenciamento de usuários",
+    "title": "Gerenciamento de usuários",
     "subtitle": "Só admins podem alterar funções. O último admin não pode ser rebaixado — promova outro admin antes.",
     "lastAdmin": "Último admin",
     "lastAdminTip": "Promova outro admin antes de alterar esta função — caso contrário, o sistema ficaria sem nenhum admin.",

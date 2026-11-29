@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestión de usuarios",
+    "title": "Gestión de usuarios",
     "subtitle": "Solo los admins pueden cambiar roles. No se puede degradar al último admin; promueve primero a otro admin.",
     "lastAdmin": "Último admin",
     "lastAdminTip": "Promueve primero a otro admin antes de cambiar este rol; de lo contrario, el sistema se quedaría sin admin.",

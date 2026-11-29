@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Kullanıcı yönetimi",
+    "title": "Kullanıcı yönetimi",
     "subtitle": "Rolleri yalnızca adminler değiştirebilir. Son admin'in yetkisi düşürülemez — önce başka bir admin ata.",
     "lastAdmin": "Son admin",
     "lastAdminTip": "Bu rolü değiştirmeden önce başka bir admin ata — aksi halde sistemde hiç admin kalmaz.",

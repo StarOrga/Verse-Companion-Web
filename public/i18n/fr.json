@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestion des utilisateurs",
+    "title": "Gestion des utilisateurs",
     "subtitle": "Seuls les admins peuvent modifier les rôles. Le dernier admin ne peut pas être rétrogradé — promeus d'abord un autre admin.",
     "lastAdmin": "Dernier admin",
     "lastAdminTip": "Promeus d'abord un autre admin avant de modifier ce rôle — sinon le système n'aurait plus aucun admin.",

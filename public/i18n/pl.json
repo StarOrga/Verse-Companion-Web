@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Zarządzanie użytkownikami",
+    "title": "Zarządzanie użytkownikami",
     "subtitle": "Tylko admini mogą zmieniać role. Ostatniego admina nie można zdegradować — najpierw awansuj innego admina.",
     "lastAdmin": "Ostatni admin",
     "lastAdminTip": "Najpierw awansuj innego admina, zanim zmienisz tę rolę — inaczej system zostałby bez admina.",
