@@ -169,6 +169,7 @@ jobs:
             Source: [Verse-Companion-Web](https://github.com/StarOrga/Verse-Companion-Web) (MIT).
 
       - name: Register in Supabase - desktop_releases row + ALPHA ring pointer
+        id: register
         # Writes the row itself (service-role key, repo secrets SUPABASE_URL +
         # SUPABASE_SERVICE_ROLE_KEY); the baked release token never leaves the
         # runner. Registers product='starscape' and points the ALPHA ring only -
@@ -194,7 +195,20 @@ jobs:
             'win-x64-alpha'  = (& $asset '-alpha')
           }
           $platforms | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 platforms.json
-          node ../scripts/register-desktop-release.mjs --product starscape --version $v --platforms platforms.json --notes "Starscape wallpaper $v"
+          node ../scripts/register-desktop-release.mjs --product starscape --version $v --platforms platforms.json --notes "Starscape wallpaper $v" --state "$env:RUNNER_TEMP/register-state.json"
+          exit $LASTEXITCODE
+
+      - name: Roll back the registration when a later step failed
+        # Same rule as the data-uploader workflow: a run that failed after the
+        # row went in must not leave a half-live row + alpha pointer, because a
+        # re-run mints a new token and register refuses an existing version.
+        if: failure() && steps.register.outcome == 'success'
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node ../scripts/register-desktop-release.mjs --rollback "$env:RUNNER_TEMP/register-state.json"
           exit $LASTEXITCODE
 
   # Manual: refresh the never-stale download alias once a build is STABLE.

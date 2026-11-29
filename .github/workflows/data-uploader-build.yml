@@ -373,9 +373,28 @@ jobs:
             'win-x64-portable' = [ordered]@{ url = "$base/$($portableFile.Name)"; kind = 'portable'; sha512 = (Get-FileHash -Algorithm SHA512 $portableFile.FullName).Hash.ToLower(); size_bytes = $portableFile.Length }
           }
           $platforms | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 platforms.json
-          node ../scripts/register-desktop-release.mjs --product uploader --version $binVersion --platforms platforms.json --notes "Data Uploader $binVersion"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # Prove it the way an install sees it: token accepted, ring serves the
-          # version, catalog sha512 = mirror.
-          node ../scripts/verify-uploader-release.mjs --version $binVersion --token $env:SC_RELEASE_TOKEN
+          "BIN_VERSION=$binVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          node ../scripts/register-desktop-release.mjs --product uploader --version $binVersion --platforms platforms.json --notes "Data Uploader $binVersion" --state "$env:RUNNER_TEMP/register-state.json"
+          exit $LASTEXITCODE
+
+      - name: Verify the registered release the way an install sees it
+        # Token accepted, ring serves the version, catalog sha512 = mirror.
+        id: verify
+        shell: pwsh
+        run: |
+          node ../scripts/verify-uploader-release.mjs --version $env:BIN_VERSION --token $env:SC_RELEASE_TOKEN
+          exit $LASTEXITCODE
+
+      - name: Roll back the registration when verification failed
+        # A failed verify must not leave a half-live row + alpha pointer behind:
+        # the next run mints a new token and register refuses an existing
+        # (product, version). Restores the previous alpha pointer and deletes
+        # the just-created row so the run can simply be re-run.
+        if: failure() && steps.verify.outcome == 'failure'
+        shell: pwsh
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          node ../scripts/register-desktop-release.mjs --rollback "$env:RUNNER_TEMP/register-state.json"
           exit $LASTEXITCODE

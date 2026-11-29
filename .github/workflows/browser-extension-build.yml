@@ -108,7 +108,13 @@ jobs:
 
       - name: Compute checksum
         id: sum
-        run: echo "sha256=$(sha256sum sc-hangar-extension.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          echo "sha256=$(sha256sum sc-hangar-extension.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          # Plain `sha256sum -c` format so an unsigned download can be verified.
+          sha256sum sc-hangar-extension.zip "sc-hangar-extension-${{ steps.manifest.outputs.version }}.zip" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
 
       # Lets a reviewer install the exact artefact a PR would publish.
       - name: Upload package as a workflow artefact
@@ -138,6 +144,7 @@ jobs:
           files: |
             sc-hangar-extension.zip
             sc-hangar-extension-${{ steps.manifest.outputs.version }}.zip
+            SHA256SUMS.txt
           fail_on_unmatched_files: true
           body: |
             **Verse Companion — Hangar Import**, the Chrome MV3 extension that reads
@@ -150,6 +157,11 @@ jobs:
 
             **Version:** `${{ steps.manifest.outputs.version }}`
             **SHA-256:** `${{ steps.sum.outputs.sha256 }}`
+
+            **Verify:** download `SHA256SUMS.txt` next to the zip and run
+            `sha256sum -c --ignore-missing SHA256SUMS.txt` (Linux/macOS) or
+            `certutil -hashfile sc-hangar-extension.zip SHA256` on Windows and
+            compare it with the value above.
 
             **Install (developer mode — the Chrome Web Store listing is still in review):**
             unpack the zip, open `chrome://extensions`, enable **Developer mode**,
