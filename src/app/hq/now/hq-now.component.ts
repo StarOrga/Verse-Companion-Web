@@ -117,7 +117,7 @@ const UPCOMING = 4;
         <button type="button" scAction tier="secondary" (click)="waveOff()">{{ 'hq.events.offer.notNow' | translate }}</button>
       </div>
     }
-    <div class="now">
+    <div class="now" [class.idle]="!graphSteps().length">
       <section class="panel mapcol" [attr.aria-label]="'hq.panel.route' | translate">
         @if (graphSteps().length) {
           <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
@@ -340,6 +340,8 @@ const UPCOMING = 4;
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       }
       @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 46svh) auto; } }
+      /* Nothing to draw yet (no Einsatz): the empty state is as tall as its three lines, not half a phone screen (concept hq-redesign, iteration 2). */
+      @media (max-width: 1023px) { .now.idle { grid-template-rows: auto auto; } .now.idle .empty { padding: var(--sc-space-5, 24px) var(--sc-space-4, 16px); } }
       @media (max-width: 760px) {
         .toast { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; }
       }

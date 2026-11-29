@@ -93,15 +93,18 @@ const TICK_MS = 30_000;
         /* The way-on cue stands centred on the same line: the chip ends before the middle. */
         .dock:not(.above-footer) { max-width: min(36rem, calc(50vw - var(--_left) - 5rem)); }
       }
-      /* Tablet width: the HQ page bar owns the bottom row (12px + one 58px bar); the chip stands one row above it,
-         and on the last page above the footer that ends on that bar. */
+      /* Bottom lane (concept hq-redesign D4, iteration 2): HQ has no page bar any more. Tablet width: the chip keeps the
+         launcher's line. Phone width: row 1 is the fused search capsule + feedback launcher, row 2 holds this chip on the
+         left and the Tools dial on the right (--sc-dial-bottom), so nothing floats on top of anything else. */
       @media (max-width: 1023px) {
-        .dock { bottom: calc(12px + var(--sc-safe-bottom, 0px) + 58px + var(--sc-space-2, 8px)); }
-        .dock.above-footer { bottom: calc(12px + var(--sc-safe-bottom, 0px) + 58px + var(--sc-footer-h, 80px) + var(--sc-space-2, 8px)); }
+        .dock.above-footer { bottom: calc(var(--sc-float-bottom, 24px) + var(--sc-fab-size, 56px) + var(--sc-space-6, 32px)); }
       }
-      /* Phone width (a narrow desktop window): the page bar rides above the fusion bar, the chip above both. */
       @media (max-width: 720px) {
-        .dock { --_left: var(--sc-space-3, 12px); bottom: calc(var(--sc-float-bottom, 16px) + var(--sc-bar-h, 56px) + var(--sc-space-2, 8px) + 58px + var(--sc-space-2, 8px)); }
+        .dock, .dock.above-footer {
+          --_left: var(--sc-space-3, 12px);
+          bottom: calc(var(--sc-float-bottom, 16px) + var(--sc-bar-h, 56px) + var(--sc-space-2, 8px));
+          max-width: calc(100vw - var(--_left) - var(--sc-fab-clear-inline, 92px));
+        }
       }
 
       .chip {

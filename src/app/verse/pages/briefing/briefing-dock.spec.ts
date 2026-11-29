@@ -1,6 +1,5 @@
 import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { wireHqPageScroll } from '../../../hq/hq-page-scroll';
 import { dockEase, dockProgress, dockState, footerEnd, glideTarget, labelMove, planetMove, snapStepTarget, wireSnap } from './briefing-dock';
 
 describe('snapStepTarget (a wheel step that mandatory snapping would bounce)', () => {
@@ -123,12 +122,14 @@ describe('briefing-dock', () => {
     release();
   });
 
-  it('snaps every HQ page and the footer end, with the late re-checks outside the zone', () => {
+  it('snaps every page and the footer end, with the late re-checks outside the zone (was the HQ landing, now any snap host)', () => {
     const zone = TestBed.inject(NgZone);
     const pages = [document.createElement('section'), document.createElement('section'), document.createElement('section')];
     const footer = document.createElement('sc-footer');
     document.body.append(footer);
-    const release = zone.run(() => wireHqPageScroll(() => pages, zone));
+    const release = zone.run(() =>
+      wireSnap(() => pages, { minWidth: 1024, end: () => document.querySelector<HTMLElement>('sc-footer'), zone }),
+    );
     expect(zone.hasPendingMacrotasks, 'no timer keeps the app busy').toBe(false);
     if (matchMedia('(min-width: 1024px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       expect(pages.every((p) => p.style.scrollSnapAlign.includes('start'))).toBe(true);

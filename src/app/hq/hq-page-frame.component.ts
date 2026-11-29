@@ -48,7 +48,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
       [crumbs]="crumbs"
       [eyebrow]="'hq.title' | translate"
       [title]="titleKey() | translate"
-      [subtitle]="('hq.frame.' + page() + '.subtitle') | translate"
+      [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
       [rememberAs]="titleKey() | translate" />
     <sc-hq-nav class="nav" [active]="page()" />
     <div class="body">
@@ -89,6 +89,15 @@ export class HqPageFrameComponent {
   /** The page as the HQ chrome knows it (search context, app status chip); Spots has none. */
   protected readonly hqPage = computed<HqPageId | null>(() => (this.page() === 'spots' ? null : (this.page() as HqPageId)));
   protected readonly titleKey = computed(() => (this.page() === 'spots' ? 'hq.spots.title' : 'hq.pages.' + this.page()));
+  /** Phones: the subtitle leaves, so the tab strip and the page's first row stand higher (iteration 2). */
+  protected readonly narrow = (() => {
+    const mq = typeof matchMedia === 'function' ? matchMedia('(max-width: 720px)') : null;
+    const sig = signal(mq?.matches ?? false);
+    const on = (e: MediaQueryListEvent) => sig.set(e.matches);
+    mq?.addEventListener('change', on);
+    inject(DestroyRef).onDestroy(() => mq?.removeEventListener('change', on));
+    return sig.asReadonly();
+  })();
   protected readonly crumbs: readonly PageCrumb[] = [{ labelKey: 'hq.title', link: [HQ_ROOT] }];
 
   constructor() {
