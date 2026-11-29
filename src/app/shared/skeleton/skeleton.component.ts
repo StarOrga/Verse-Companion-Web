@@ -33,7 +33,7 @@ import { TranslatePipe } from '@ngx-translate/core';
     .blk::after {
       content: ''; position: absolute; inset: 0; translate: -100% 0;
       background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sc-fg-0, #fff) 9%, transparent), transparent);
-      animation: sc-sk-shimmer 1.4s var(--sc-e-out, ease-out) infinite;
+      animation: sc-sk-shimmer var(--sc-t-shimmer, 1400ms) var(--sc-e-io, ease-in-out) infinite;
     }
     @keyframes sc-sk-shimmer { to { translate: 100% 0; } }
     @media (prefers-reduced-motion: reduce) { .blk::after { animation: none; display: none; } }

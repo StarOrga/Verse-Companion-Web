@@ -649,12 +649,17 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
   --sc-tap-primary: 52px;
   --sc-tap-gap: 8px;
   --sc-fab-mini: 44px;
+  --sc-page-bar-top: 0px; /* top edge of a page's own bottom bar, measured from the viewport bottom (core/page-bar-lane.ts) */
   --sc-lane-bottom: calc(var(--sc-bar-stack-h, 0px) + var(--sc-float-bottom) + var(--sc-sheet-peek-h, 0px));
   --sc-lane-right: max(var(--sc-fab-inset), env(safe-area-inset-right, 0px));
   --sc-dial-bottom: calc(var(--sc-fab-clear-block) + var(--sc-beta-fab-lane) - var(--sc-fab-mini));
   --sc-t-fast: var(--holo-t-fast);
   --sc-t-base: var(--holo-t-base);
   --sc-t-slow: 420ms;
+  /* Route entry (page-motion rise) and the loading shimmer: one family with the tokens above. */
+  --sc-t-enter: 560ms;
+  --sc-t-shimmer: 1400ms;
+  --sc-e-enter: cubic-bezier(0.16, 0.84, 0.24, 1);
   --sc-e-out: var(--holo-e-out);
   --sc-e-io: var(--holo-e-io);
 }
@@ -663,7 +668,7 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
     /* First paint before the header measured itself: brand row + nav row. */
     --sc-header-h: calc(var(--sc-chrome-top) + 2 * var(--sc-head-item-h) + var(--sc-space-2));
     /* Never lower than the feedback launcher's lane: on a page with no bottom bar (--sc-bar-stack-h 0) the dial used to sit on the launcher. */
-    --sc-dial-bottom: max(calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
+    --sc-dial-bottom: max(calc(var(--sc-page-bar-top) + var(--sc-space-2)), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
     --sc-toast-bottom: calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2));
   }
 }
@@ -691,7 +696,7 @@ html[data-sc-bar-off][data-sc-phone]:not([data-sc-compact]) sc-fusion-bar:not([d
 
 /* A coarse tablet (iPad, Galaxy Tab) takes the dial too: 3 extra FABs over a sheet are 3 too many. Same lane maths as the phone. */
 html[data-sc-tablet] {
-  --sc-dial-bottom: max(calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
+  --sc-dial-bottom: max(calc(var(--sc-page-bar-top) + var(--sc-space-2)), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
   --sc-toast-bottom: calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2));
 }
 /* On a phone, a phone on its side or a coarse tablet the β / view FABs live in the Tools dial, the QR hand-off is gone. */
