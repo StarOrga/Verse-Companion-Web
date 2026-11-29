@@ -8762,7 +8762,8 @@
     "area": {
       "verse": "Verse",
       "codex": "Codex & HQ",
-      "shell": "Seiten-Rahmen"
+      "shell": "Seiten-Rahmen",
+      "feedback": "Feedback am Ort"
     },
     "staffOnly": "Nur Team",
     "fab": {
