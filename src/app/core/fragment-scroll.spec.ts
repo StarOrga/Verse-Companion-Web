@@ -27,20 +27,20 @@ describe('fragment scroll', () => {
   });
 
   it('waits for a target that renders late', async () => {
-    const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
     let cancel: () => void = () => undefined;
+    // end the settle phase as soon as the first scroll lands: that scroll is what matters.
+    // A fixed 300 ms cancel raced the observer's animation frame on a loaded CI runner.
+    const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => queueMicrotask(() => cancel()));
     const settled = new Promise<boolean>((res) => {
-      cancel = scrollToFragmentWhenReady(window, 'late', res);
+      cancel = scrollToFragmentWhenReady(window, 'late', (found) => res(found));
+      setTimeout(() => {
+        host.innerHTML = '<section id="late">later</section>';
+      }, 30);
+      setTimeout(() => cancel(), 3000);
     });
-    setTimeout(() => {
-      host.innerHTML = '<section id="late">later</section>';
-    }, 30);
-    // The scroll runs in a requestAnimationFrame after the mutation, which a
-    // loaded CI runner can delay well past a fixed timer: wait for the scroll
-    // itself, then end the settle phase early (a cancel is not "found").
-    await vi.waitFor(() => expect(spy).toHaveBeenCalled(), { timeout: 5000 });
-    cancel();
+    // the cancel ends the settle phase early: a cancel is not "found"
     expect(await settled).toBe(false);
+    expect(spy).toHaveBeenCalled();
     spy.mockRestore();
   });
 

@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Feedback „Am Ort“ (beta area `feedback`): report at the clicked spot with a bubble, draft pins stored in the account, the „Alle Themen“ overview, a status path for authors, and for admins routine-drafted questions with one-click send plus batch acceptance with before/after images.
 - Feedback topics carry route, view, device, app version and spot as own fields; collaborators' topics skip the manual release.
 
+## [0.303.4] - 2026-11-29
+
+### Fixed
+- Codex landing: "new in this patch" lists only the active tab's category, so ships no longer appear under Tools (#446)
+
+## [0.303.3] - 2026-11-29
+
+### Changed
+- Data Uploader 0.87.1: update-check failures reach telemetry by cause (unknown build, server, other, not installed) with the HTTP status; offline failures are no longer reported (#418)
+
 ## [0.303.2] - 2026-11-29
 
 ### Changed
