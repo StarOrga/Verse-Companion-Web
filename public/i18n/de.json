@@ -2103,7 +2103,7 @@
       "linkCopied": "Link kopiert",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analyse",
-      "columnFixed": "Zelle & feste Systeme",
+      "fixedHardpoints": "Feste Hardpoints",
       "draftLabel": "Entwurf",
       "draftChanged": "{{n}} Slot geändert",
       "draftChangedPlural": "{{n}} Slots geändert",

@@ -673,6 +673,24 @@ describe('CodexHardpointLayoutComponent', () => {
     expect(swaps[0].slot.className).toBe('Mount_Gimbal_S3');
   });
 
+  // #450: a PDC turret's gun sits on an `uneditable` port — readable, never swappable.
+  it('gives a locked sub-slot in a configurable block no swap, its click opens the sheet', () => {
+    const swaps: LayoutTarget[] = [];
+    const inspects: LayoutTarget[] = [];
+    fixture.componentInstance.swapRequested.subscribe((v) => swaps.push(v));
+    fixture.componentInstance.inspected.subscribe((v) => inspects.push(v));
+    const gun = child({
+      port: 'Hardpoint Class 2', rawTypes: ['WeaponGun'], className: 'BEHR_LaserRepeater_PDC_S1',
+      kind: 'weapon' as const, name: 'PDC Repeater', size: 1, swappable: false,
+    });
+    const el = render([{ section: 'remoteTurrets', slots: [{ ...VARIPUCK, children: [gun] }] }]);
+    expect(el.querySelector('.kid-swap-action')).toBeNull();
+    expect(el.querySelector('.kid .slot-menu')).toBeTruthy();
+    el.querySelector<HTMLButtonElement>('.kid .kid-btn')!.click();
+    expect(swaps.length).toBe(0);
+    expect(inspects.at(-1)?.child?.className).toBe('BEHR_LaserRepeater_PDC_S1');
+  });
+
   it('a fixed block gives the gun inside a mount no swap button', () => {
     const gun = child({ port: 'Hardpoint Class 3', className: 'G', kind: 'weapon' as const, name: 'G', size: 3 });
     const el = renderUnfolded([{ section: 'structure', slots: [{ ...VARIPUCK, children: [gun] }] }]);

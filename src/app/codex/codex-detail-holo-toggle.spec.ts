@@ -169,7 +169,7 @@ async function setup(queryParams: Record<string, string> = {}): Promise<Componen
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(null) } as Partial<AuthService> },
-      { provide: RoleService, useValue: {} as Partial<RoleService> },
+      { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
         useValue: { listSkins: async () => ({ skins: [], error: false }), assetUrl: (p: string | null) => p } as Partial<ShipSkinsService>,
