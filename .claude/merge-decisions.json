@@ -2832,6 +2832,38 @@
         "hunks": [
           "e0b2495d4ad3"
         ]
+      },
+      {
+        "ship": "#1299",
+        "by": "Jerry",
+        "value": "[…, ScActionDirective, PageHeaderComponent]"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "#1299's list + ScRowMenuComponent (superset)",
+        "decided": true,
+        "at": "2026-11-29T04:18:36.811Z",
+        "hunks": [
+          "294712138e4e"
+        ]
+      }
+    ],
+    "src/app/admin/feedback/admin-feedback.component.ts›span[phTitle]›attributes": [
+      {
+        "ship": "#1299",
+        "by": "Jerry",
+        "value": "<span phTitle scRoutineStatus=…>"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "Claude (autonomous run)",
+        "value": "#1299's slotted title + #rs scTooltip (RoutineStatus tooltip kept)",
+        "decided": true,
+        "at": "2026-11-29T04:18:36.811Z",
+        "hunks": [
+          "d2341f9b213f"
+        ]
       }
     ],
     "src/app/admin/search-misses.component.ts›file›existence": [
