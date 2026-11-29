@@ -24,6 +24,7 @@
  * "Kein Bild aufgenommen". Exit 2 is for a malformed call only.
  */
 import { createRequire } from 'node:module';
+import { randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serviceKey } from './routine-gate.mjs';
@@ -41,10 +42,49 @@ const PAD = 48;
 export const COLUMN = { before: 'review_before_url', after: 'review_after_url' };
 
 /** Object path inside the bucket. `routine/` keeps it out of every user's uid folder. */
-export function reviewImagePath(topicId, kind, now = Date.now(), ext = 'png') {
+export function reviewImagePath(topicId, kind, now = Date.now(), ext = 'png', rand = randomBytes(8).toString('hex')) {
   if (!UUID_RE.test(topicId)) throw new Error('topic id must be a uuid');
   if (!(kind in COLUMN)) throw new Error('kind must be before or after');
-  return `routine/${topicId}-${kind}-${now}.${ext}`;
+  if (!/^[0-9a-f]{8,32}$/.test(rand)) throw new Error('random suffix must be hex');
+  // The suffix makes the name unguessable: the bucket is private, but an object name is the capability
+  // an admin message vouches for, so it must not be derivable from the topic id and a timestamp.
+  return `routine/${topicId}-${kind}-${now}-${rand}.${ext}`;
+}
+
+/**
+ * Routes a review capture must never open, whatever a topic's `route` says. The capture runs as the
+ * test account: these pages hand out tokens (connect/auth/handoff), are shared by link (shared, invite),
+ * set credentials (set-password), are not app pages (concept) or are admin surfaces. Mirrored by
+ * REFUSED_ROUTES in src/app/admin/feedback/am-ort/admin-turn.logic.ts (parity is tested).
+ * Matching is per path SEGMENT, so `/administrator` is not `/admin`.
+ */
+export const REFUSED_FIRST_SEGMENTS = ['admin', 'desktop', 'handoff', 'concept', 'set-password', 'invite', 'shared'];
+
+export function isRefusedRoute(route) {
+  let path = String(route ?? '').split(/[?#]/, 1)[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return true;
+  }
+  const seg = path.toLowerCase().split('/').filter(Boolean);
+  if (seg.includes('..') || seg.includes('.')) return true;
+  if (REFUSED_FIRST_SEGMENTS.includes(seg[0])) return true;
+  if (seg[0] === 'hangar' && seg[1] === 'shared') return true;
+  if (seg[0] === 'apps' && (seg[2] === 'connect' || (seg[1] === 'uploader' && seg[2] === 'auth'))) return true;
+  return false;
+}
+
+/**
+ * The beta switches (`sc.beta`) the topic was filed under, derived from what the topic carries: the
+ * pin only exists with the `feedback` area on, and a route under /verse or /codex is that nav item's
+ * new view. Without this the headless browser (no choices stored) would show the OFF view of an area.
+ */
+export function betaSeedFor(route) {
+  const seed = { feedback: true };
+  const first = String(route ?? '').split(/[?#]/, 1)[0].split('/').filter(Boolean)[0];
+  if (first === 'verse' || first === 'codex') seed[first] = true;
+  return seed;
 }
 
 /** The public object URL the app stores as an attachment reference. */
@@ -66,6 +106,7 @@ export function targetUrl(route, origin = DEFAULT_ORIGIN) {
     return null;
   }
   const url = new URL(r, base);
+  if (isRefusedRoute(url.pathname)) return null;
   return url.origin === base.origin ? url.href : null;
 }
 
@@ -105,7 +146,9 @@ async function rest(key, path, init = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-async function screenshot({ url, spot }) {
+const SELECTOR_WAIT_MS = 8_000;
+
+async function screenshot({ url, spot, route }) {
   const { chromium } = await import('playwright');
   process.chdir(REPO); // the init page resolves the Supabase config from the cwd
   const testSession = createRequire(import.meta.url)('./playwright/test-session.cjs');
@@ -116,27 +159,41 @@ async function screenshot({ url, spot }) {
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext({ viewport });
+    // Before any page script: the choices the topic was filed under, never overwriting a stored one.
+    await context.addInitScript((seed) => {
+      try {
+        if (!localStorage.getItem('sc.beta')) localStorage.setItem('sc.beta', JSON.stringify(seed));
+      } catch {
+        /* storage blocked: the capture shows the default view */
+      }
+    }, betaSeedFor(route));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await testSession({ page });
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 45_000 });
-    await page.waitForTimeout(1500);
+    // networkidle never settles on a page with a live subscription; the document plus the spot's own
+    // selector is the signal that matters.
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     let clip;
+    let selectorMiss = false;
     if (spot?.selector && isSafeSelector(spot.selector)) {
       const target = page.locator(spot.selector).first();
-      if ((await target.count()) > 0 && (await target.isVisible())) {
+      try {
+        await target.waitFor({ state: 'visible', timeout: SELECTOR_WAIT_MS });
         await target.scrollIntoViewIfNeeded();
         const box = await target.boundingBox();
         if (box) clip = clipAround(box, viewport) ?? undefined;
+      } catch {
+        selectorMiss = true;
       }
     }
+    await page.waitForTimeout(800); // let the layout settle after the scroll
     let bytes = await page.screenshot({ type: 'png', clip });
     let ext = 'png';
     if (bytes.length > MAX_IMAGE_BYTES) {
       bytes = await page.screenshot({ type: 'jpeg', quality: 80, clip });
       ext = 'jpg';
     }
-    return { bytes, ext, cropped: !!clip };
+    return { bytes, ext, cropped: !!clip, selectorMiss };
   } finally {
     await browser.close();
   }
@@ -159,7 +216,8 @@ async function main() {
     if (!url) return emit({ ok: false, reason: 'no-route' });
     if (argv.includes('--dry-run')) return emit({ ok: true, dryRun: true, kind, url, column: COLUMN[kind] });
 
-    const { bytes, ext, cropped } = await screenshot({ url, spot: row.spot });
+    const route = flag('route') ?? row.route;
+    const { bytes, ext, cropped, selectorMiss } = await screenshot({ url, spot: row.spot, route });
     const path = reviewImagePath(id, kind, Date.now(), ext);
     const up = await fetch(`https://${PROJECT_REF}.supabase.co/storage/v1/object/${BUCKET}/${path}`, {
       method: 'POST',
@@ -174,8 +232,9 @@ async function main() {
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({ [COLUMN[kind]]: ref }),
     });
-    log(`${kind}: ${row.seq ?? id} -> ${path} (${bytes.length} bytes, ${cropped ? 'cropped' : 'viewport'})`);
-    emit({ ok: true, kind, path, ref, bytes: bytes.length, cropped });
+    log(`${kind}: ${row.seq ?? id} -> ${path} (${bytes.length} bytes, ${cropped ? 'cropped' : selectorMiss ? 'selector-miss' : 'viewport'})`);
+    const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : 'viewport';
+    emit({ ok: true, kind, path, ref, bytes: bytes.length, cropped, selectorMiss, note });
   } catch (err) {
     log(`${kind} failed: ${err.message}`);
     emit({ ok: false, reason: 'error', error: String(err.message).slice(0, 200) });

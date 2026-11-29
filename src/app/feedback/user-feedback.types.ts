@@ -47,7 +47,7 @@ export interface AuthorFeedbackMessage {
   created_at: string;
   /** 1-6 answer buttons offered with a question (`answer_options`); null/absent = free text only. */
   answer_options?: string[] | null;
-  /** The question was drafted by the routine and sent by an admin; the answer needs no second release. */
+  /** Never selected by authors (column not readable for them); only the admin board delta derives it. */
   routine_drafted?: boolean;
 }
 

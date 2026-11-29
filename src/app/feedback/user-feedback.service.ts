@@ -127,7 +127,7 @@ export class UserFeedbackService {
         .select(cols)
         .in('feedback_id', ids)
         .order('created_at', { ascending: true });
-    let { data, error } = await read(`${base}, answer_options, routine_drafted`);
+    let { data, error } = await read(`${base}, answer_options`);
     if (isMissingColumnError(error)) ({ data, error } = await read(base));
     // Threads are additive — a load failure must not blank the topic list.
     if (error) return;

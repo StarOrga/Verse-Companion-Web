@@ -64,13 +64,36 @@ export function buildTurnItems(
 }
 
 /**
+ * First path segments "Zur Stelle" never opens, and the same list the review capture refuses
+ * (scripts/routine-review-capture.mjs, parity tested there): token hand-outs, link-shared pages,
+ * credential pages, concept pages and the admin surface. Besides these: /hangar/shared and
+ * /apps/<x>/connect, /apps/uploader/auth, see `isRefusedRoute`.
+ */
+export const REFUSED_FIRST_SEGMENTS = ['admin', 'desktop', 'handoff', 'concept', 'set-password', 'invite', 'shared'];
+
+/** True for a stored route that must not be opened from a topic (see REFUSED_FIRST_SEGMENTS). */
+export function isRefusedRoute(route: string): boolean {
+  let path = route.split(/[?#]/, 1)[0];
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return true;
+  }
+  const seg = path.toLowerCase().split('/').filter(Boolean);
+  if (seg.includes('..') || seg.includes('.')) return true;
+  if (REFUSED_FIRST_SEGMENTS.includes(seg[0])) return true;
+  if (seg[0] === 'hangar' && seg[1] === 'shared') return true;
+  return seg[0] === 'apps' && (seg[2] === 'connect' || (seg[1] === 'uploader' && seg[2] === 'auth'));
+}
+
+/**
  * A stored `route` (path + query, e.g. `/codex/ships?q=c8`) as router inputs for "Zur Stelle".
  * Anything that is not an in-app path (foreign origin, protocol-relative, empty) yields null, so
  * the link is never a way out of the app.
  */
 export function splitRoute(route: string | null | undefined): { path: string; query: Record<string, string> } | null {
   const raw = (route ?? '').trim();
-  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+  if (!raw.startsWith('/') || raw.startsWith('//') || /[\u0000-\u001f\\]/.test(raw) || isRefusedRoute(raw)) return null;
   const noHash = raw.split('#')[0];
   const cut = noHash.indexOf('?');
   const pathPart = cut < 0 ? noHash : noHash.slice(0, cut);

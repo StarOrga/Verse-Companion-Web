@@ -1,5 +1,5 @@
 import { AuthorQuestionDraft, FeedbackRow, FeedbackStatus } from '../feedback.types';
-import { buildTurnItems, splitRoute, walkReviews } from './admin-turn.logic';
+import { buildTurnItems, isRefusedRoute, splitRoute, walkReviews } from './admin-turn.logic';
 
 function row(id: string, status: FeedbackStatus, extra: Partial<FeedbackRow> = {}): FeedbackRow {
   return {
@@ -107,5 +107,23 @@ describe('splitRoute', () => {
     expect(splitRoute('//evil.example')).toBeNull();
     expect(splitRoute('')).toBeNull();
     expect(splitRoute(null)).toBeNull();
+  });
+
+  it('refuses token hand-outs, link-shared pages, credential pages and the admin surface', () => {
+    for (const r of [
+      '/apps/uploader/connect', '/apps/starscape/connect?code=1', '/apps/uploader/auth', '/desktop/', '/desktop/login',
+      '/handoff/abc', '/concept/x', '/set-password', '/invite/tok', '/shared/abc', '/hangar/shared/abc',
+      '/admin', '/admin/feedback', '/ADMIN', '/%61dmin', '/codex/../admin', '/a/%zz', '/a\\b',
+    ]) {
+      expect(splitRoute(r), r).toBeNull();
+    }
+  });
+
+  it('keeps ordinary routes, a longer first segment is no prefix match', () => {
+    for (const r of ['/', '/codex/ships?q=c8', '/hangar', '/hangar/ships', '/apps/uploader', '/administrator']) {
+      expect(splitRoute(r), r).not.toBeNull();
+    }
+    expect(isRefusedRoute('/admin/x')).toBe(true);
+    expect(isRefusedRoute('/codex')).toBe(false);
   });
 });

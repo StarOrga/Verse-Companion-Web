@@ -23,6 +23,7 @@
 -- 6) collaborator release bypass      (R2)  triaged = true on insert for collaborators
 -- 7) my_feedback: route, spot, user_status (R4)
 -- 8) admin board delta carries the new columns
+-- 9) redteam fixes: author-insert pins, answer routing, topic locks, image read gate
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -227,8 +228,9 @@ security definer
 set search_path = ''
 as $$
 declare
-  d   public.feedback_author_question_drafts%rowtype;
-  mid uuid;
+  d       public.feedback_author_question_drafts%rowtype;
+  mid     uuid;
+  tstatus text;
 begin
   if not public.is_admin() then
     raise exception 'admin only' using errcode = '42501';
@@ -242,10 +244,19 @@ begin
     raise exception 'question draft not found or already decided' using errcode = 'P0002';
   end if;
 
-  if not exists (
-    select 1 from public.admin_feedback f where f.id = d.feedback_id and f.source = 'user'
-  ) then
+  -- Lock the topic row: a concurrent decline/ship cannot slip between this
+  -- check and the question insert, and a terminal topic is never parked on
+  -- needs_input_author (the trigger skips terminal ones, so the author would
+  -- see an open question on a closed topic).
+  select f.status into tstatus
+    from public.admin_feedback f
+   where f.id = d.feedback_id and f.source = 'user'
+   for update;
+  if not found then
     raise exception 'topic has no author to ask' using errcode = '22023';
+  end if;
+  if tstatus in ('shipped', 'issue_created', 'rejected', 'declined') then
+    raise exception 'topic is already closed (%)', tstatus using errcode = '22023';
   end if;
 
   insert into public.feedback_author_messages
@@ -274,17 +285,25 @@ grant execute on function public.publish_feedback_author_question(uuid) to authe
 --
 -- DELIBERATE CHANGE of 20260726170000's rule "an answer sets triaged = false".
 -- That rule exists because an answer is fresh outside text arriving at an
--- agent that implements on its own, so an admin re-read it. For a question the
--- routine itself proposed and an admin explicitly sent, the admin has already
--- seen the exact question and the offered options; making them release the
--- topic AGAIN after a button press is pure friction and was explicitly
--- rejected (r1-ask = approve, "without a second release"). So:
---   * answer to a routine_drafted question  -> triaged is left as it was
---   * answer to any other (admin-written) question -> triaged = false, as before
---   * author is staff (collaborator) -> left as it was (they bypass the
---     release gate altogether, see 6)
--- It can only keep `triaged` or move it towards more review, never open a gate
--- that was closed: a topic that was untriaged stays untriaged.
+-- agent that implements on its own. For a question the routine itself proposed
+-- and an admin explicitly sent, the admin has already seen the exact question
+-- and the offered options, so a button press needs no second release. But ONLY
+-- the button press: the release is kept when the answer text EQUALS one of the
+-- offered answer_options of that question. Free text (or an image link) is new
+-- outside text and re-arms the gate like any other answer.
+--   * "routine-drafted" is derived from feedback_author_question_drafts
+--     (message_id = the question, state = 'sent'), never from a flag an author
+--     could read or forge;
+--   * the answer to such a question puts the topic back on `open` (NOT onto the
+--     memorised status: the routine parked it as needs_input, and a needs_input
+--     topic is only picked up when the latest admin_feedback_messages row is
+--     human) and writes a human marker row into admin_feedback_messages, so
+--     the routine's existing queues (a)/(b) find the answer without having to
+--     read the author channel first;
+--   * answer to any other (admin-written) question -> memo restored,
+--     triaged = false, as before;
+--   * author is staff (collaborator) -> triaged left as it was (they bypass the
+--     release gate altogether, see 6).
 -- ------------------------------------------------------------
 create or replace function public.feedback_author_channel_sync_status()
 returns trigger
@@ -293,7 +312,11 @@ security definer
 set search_path = ''
 as $$
 declare
+  q            record;
+  was_drafted  boolean;
+  exact_option boolean;
   keep_release boolean;
+  touched      integer;
 begin
   if new.from_admin and new.is_question then
     update public.admin_feedback
@@ -308,26 +331,44 @@ begin
        and source = 'user'
        and status not in ('shipped', 'issue_created', 'rejected', 'declined');
   elsif not new.from_admin then
-    select coalesce((
-             select m.routine_drafted
-               from public.feedback_author_messages m
-              where m.feedback_id = new.feedback_id
-                and m.from_admin and m.is_question
-                and m.id <> new.id
-              order by m.created_at desc
-              limit 1), false)
-           or exists (
-             select 1 from public.admin_feedback f
-               join public.profiles p on p.id = f.author_id
-              where f.id = new.feedback_id and p.role in ('collaborator', 'admin'))
-      into keep_release;
+    select m.id, m.answer_options into q
+      from public.feedback_author_messages m
+     where m.feedback_id = new.feedback_id
+       and m.from_admin and m.is_question
+       and m.id <> new.id
+     order by m.created_at desc
+     limit 1;
+
+    was_drafted := q.id is not null and exists (
+      select 1 from public.feedback_author_question_drafts d
+       where d.message_id = q.id and d.state = 'sent');
+
+    exact_option := was_drafted
+      and q.answer_options is not null
+      and jsonb_typeof(q.answer_options) = 'array'
+      and exists (
+        select 1 from jsonb_array_elements_text(q.answer_options) o(v) where o.v = new.body);
+
+    keep_release := exact_option or exists (
+      select 1 from public.admin_feedback f
+        join public.profiles p on p.id = f.author_id
+       where f.id = new.feedback_id and p.role in ('collaborator', 'admin'));
 
     update public.admin_feedback
-       set status = coalesce(status_before_author_question, 'open'),
+       set status = case when was_drafted then 'open' else coalesce(status_before_author_question, 'open') end,
            status_before_author_question = null,
            triaged = case when keep_release then triaged else false end
      where id = new.feedback_id
        and status = 'needs_input_author';
+    get diagnostics touched = row_count;
+
+    if touched > 0 and was_drafted then
+      insert into public.admin_feedback_messages (feedback_id, author_id, is_system, body)
+      values (new.feedback_id, new.author_id, false,
+              'Antwort des Nutzers: ' || left(new.body, 1500)
+              || case when exact_option then ''
+                      else E'\n(Freitext - braucht die Freigabe, bevor die Routine es aufgreift)' end);
+    end if;
   end if;
   return null;
 end;
@@ -336,11 +377,56 @@ $$;
 comment on function public.feedback_author_channel_sync_status() is
   'Keeps admin_feedback.status in sync with the author channel: an admin question '
   'parks a USER topic as needs_input_author (author-visible, out of the routine''s '
-  'open queue) after memorising its previous status; the author''s answer restores '
-  'that status. triaged is reset to false (admin re-reads outside text) EXCEPT when '
-  'the answered question was routine-drafted and admin-sent, or the author is staff '
-  '(then triaged is left untouched - no second release). Security definer because '
-  'the answering author has no UPDATE right on admin_feedback.';
+  'open queue) after memorising its previous status. The author''s answer restores '
+  'that status and resets triaged = false (admin re-reads outside text) EXCEPT '
+  '(a) a collaborator/admin author, or (b) an answer that exactly equals an offered '
+  'option of a routine-drafted, admin-sent question (feedback_author_question_drafts '
+  'state sent): then triaged is kept, the topic goes to open and a human marker row '
+  'lands in admin_feedback_messages so the routine''s queues pick the answer up. '
+  'Security definer because the answering author has no UPDATE right on admin_feedback.';
+
+-- R10: parallel answers. Without a lock, N concurrent author inserts all pass
+-- the policy (feedback_awaits_author reads a snapshot taken before the first
+-- one committed) and each fires the sync trigger. Lock the topic row first and
+-- re-check, so exactly one answer per open question gets in.
+create or replace function public.feedback_author_messages_lock_topic()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  tstatus text;
+begin
+  if new.from_admin
+     or nullif(current_setting('request.jwt.claims', true), '') is null then
+    return new;
+  end if;
+  select f.status into tstatus
+    from public.admin_feedback f
+   where f.id = new.feedback_id and f.source = 'user' and f.author_id = new.author_id
+   for update;
+  if tstatus is distinct from 'needs_input_author' then
+    raise exception 'no open question to answer' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.feedback_author_messages_lock_topic() from public, anon, authenticated;
+
+drop trigger if exists feedback_author_messages_lock_topic on public.feedback_author_messages;
+create trigger feedback_author_messages_lock_topic
+  before insert on public.feedback_author_messages
+  for each row execute function public.feedback_author_messages_lock_topic();
+
+-- R8: an author must not be able to tell a routine proposal from an admin's own
+-- question. `routine_drafted` stays on the table (the trigger/RLS use it) but is
+-- unreadable for authenticated sessions (column grant); the board delta derives
+-- the fact from feedback_author_question_drafts instead.
+revoke select on public.feedback_author_messages from authenticated;
+grant select (id, feedback_id, author_id, from_admin, is_question, body, created_at, answer_options)
+  on public.feedback_author_messages to authenticated;
 
 -- ------------------------------------------------------------
 -- 6) Collaborator release bypass (R2)
@@ -370,6 +456,19 @@ begin
   new.triaged := coalesce((
     select p.role = 'collaborator' from public.profiles p where p.id = new.author_id
   ), false);
+  -- Fields only the routine or an admin may set. An author insert through the
+  -- API gets them pinned neutral (a forged summary would show up as the
+  -- routine's own assessment on the admin's Freigabe row; reviewed_at / live_at
+  -- / external_ref / origin / review_reply_pending steer the routine's queues
+  -- and the machine-item rules). Service-role and migration inserts keep control.
+  if via_api and coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '') = 'authenticated' then
+    new.summary := null;
+    new.reviewed_at := null;
+    new.live_at := null;
+    new.external_ref := null;
+    new.origin := 'human';
+    new.review_reply_pending := false;
+  end if;
   -- How much thinking a topic gets is the admin board's call, never the
   -- submitter's (feedback 423e5130).
   new.complex := false;
@@ -394,7 +493,7 @@ end;
 $$;
 
 comment on function public.admin_feedback_normalize_user_insert() is
-  'BEFORE INSERT guard for user-submitted feedback: triaged = true only for a collaborator author (release bypass), false for everyone else; complex = false, assigns the topic number (seq) server-side, pins the timestamps of API inserts to now() and rate-limits an author to 10 topics per hour. Admin/routine inserts pass through.';
+  'BEFORE INSERT guard for user-submitted feedback: author API inserts get summary/reviewed_at/live_at/external_ref/origin/review_reply_pending pinned neutral; triaged = true only for a collaborator author (release bypass), false for everyone else; complex = false, assigns the topic number (seq) server-side, pins the timestamps of API inserts to now() and rate-limits an author to 10 topics per hour. Admin/routine inserts pass through.';
 
 drop trigger if exists admin_feedback_normalize_user_insert on public.admin_feedback;
 create trigger admin_feedback_normalize_user_insert
@@ -506,7 +605,10 @@ as $$
       select jsonb_agg(jsonb_build_object(
         'id', a.id, 'feedback_id', a.feedback_id, 'author_id', a.author_id,
         'from_admin', a.from_admin, 'is_question', a.is_question,
-        'answer_options', a.answer_options, 'routine_drafted', a.routine_drafted,
+        'answer_options', a.answer_options,
+        'routine_drafted', exists (
+          select 1 from public.feedback_author_question_drafts d
+           where d.message_id = a.id and d.state = 'sent'),
         'body', a.body, 'created_at', a.created_at
       ) order by a.created_at)
       from public.feedback_author_messages a
@@ -528,3 +630,35 @@ $$;
 
 revoke all on function public.admin_feedback_board_delta(timestamptz) from public, anon;
 grant execute on function public.admin_feedback_board_delta(timestamptz) to authenticated;
+
+-- ------------------------------------------------------------
+-- 9) Image read gate (R9)
+--
+-- 20260928211217 let the author of a user topic read any object whose name
+-- appears in ANY author-channel message body - including their own answer, so
+-- an author could quote a guessed routine/ review path and read it. Only an
+-- ADMIN message can vouch for an object now. (Review images additionally carry
+-- a random suffix, see scripts/routine-review-capture.mjs.)
+-- ------------------------------------------------------------
+create or replace function public.can_read_feedback_image(p_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select (storage.foldername(p_name))[1] = auth.uid()::text
+      or public.is_admin()
+      or exists (
+           select 1
+           from public.feedback_author_messages m
+           join public.admin_feedback f on f.id = m.feedback_id
+           where f.source = 'user'
+             and f.author_id = auth.uid()
+             and m.from_admin
+             and strpos(m.body, p_name) > 0
+         );
+$$;
+
+revoke all on function public.can_read_feedback_image(text) from public, anon, authenticated;
+grant execute on function public.can_read_feedback_image(text) to authenticated;
