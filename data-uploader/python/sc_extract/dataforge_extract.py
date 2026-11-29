@@ -564,6 +564,8 @@ class CodexExtractor:
         self._vehicle_xml_cache: Dict[str, Any] = {}
         # className -> port names whose only mesh match was the hull origin (#794).
         self._hp_unresolved: Dict[str, List[str]] = {}
+        # className -> gap reasons of its cargo grids, rolled into one line (#417).
+        self._cargo_gaps: Dict[str, List[str]] = {}
         # guid -> manufacturer code, built lazily
         self._manu_cache: Dict[str, Dict[str, Any]] = {}
         # Ship-skin (livery) catalog discovery — built lazily on the first ship,
@@ -1225,6 +1227,7 @@ class CodexExtractor:
         # shrinking the ship catalog again.
         n_offroot = 0
         self._hp_unresolved = {}
+        self._cargo_gaps = {}
         ents = self.df.records_by_type_name("EntityClassDefinition")
         total = len(ents)
         for key, n in self.plan_entity_totals(ents).items():
@@ -1306,6 +1309,7 @@ class CodexExtractor:
 
         self.on_progress("entities", current=total, total=total, pct=self._pct_entities[1])
         self._log_unresolved_hardpoints()
+        self._log_cargo_grid_gaps()
         self.on_log("info", f"catalog: {n_ship} ships · {n_wpn} weapons · "
                             f"{n_comp} components · {n_item} items · "
                             f"{self._skins_total} skins "
@@ -1509,6 +1513,48 @@ class CodexExtractor:
         more = f" … +{len(worst) - 20} more" if len(worst) > 20 else ""
         self.on_log("warn", f"hardpoints: {len(worst)} ship(s) with ports resolved only "
                             f"to the hull origin (no position emitted): {listed}{more}")
+
+    # Gap reasons that leave the holotable without a grid it should show. noClass
+    # (port empty in the default loadout) and a bare sum difference (cargoScu also
+    # counts ore/resource containers, which are no cargo grids) are expected (#417).
+    _CARGO_GAP_WARN = ("noDims", "noPos")
+
+    def _note_cargo_grids(self, cls: str, total: Any, located: Any, gaps: List[Dict[str, str]]) -> None:
+        """Per-ship cargo-grid line at `info`; the gaps are kept for the one
+        rollup `_log_cargo_grid_gaps` writes at the end of the run (#417)."""
+        differs = isinstance(total, (int, float)) and total and located != total
+        if not (gaps or differs):
+            return
+        unplaced = ", ".join(g["port"] + " (" + g["reason"] + ")" for g in gaps) or "none (sum differs)"
+        self.on_log("info", f"cargo grids of {cls}: {located} of {total if total is not None else '?'} SCU "
+                            f"located; unplaced ports: {unplaced}")
+        if gaps:
+            self._cargo_gaps.setdefault(cls, []).extend(g["reason"] for g in gaps)
+
+    def _log_cargo_grid_gaps(self) -> None:
+        """One line for every ship with unplaced cargo-grid ports: count per reason
+        and the 20 worst ships. `warn` only while a noDims/noPos gap exists — those
+        are the holotable's real data gaps; the rest is expected and stays `info`."""
+        found = getattr(self, "_cargo_gaps", None) or {}
+        if not found:
+            return
+        counts: Dict[str, int] = {}
+        for reasons in found.values():
+            for r in reasons:
+                counts[r] = counts.get(r, 0) + 1
+
+        def severity(reasons: List[str]) -> int:
+            return sum(1 for r in reasons if r in self._CARGO_GAP_WARN)
+
+        worst = sorted(found.items(), key=lambda kv: (-severity(kv[1]), -len(kv[1]), kv[0]))
+        level = "warn" if any(severity(r) for r in found.values()) else "info"
+        by_reason = ", ".join(f"{r} {n}" for r, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+        listed = ", ".join(
+            f"{cls} (" + ", ".join(f"{r} {reasons.count(r)}" for r in sorted(set(reasons))) + ")"
+            for cls, reasons in worst[:20])
+        more = f" … +{len(worst) - 20} more" if len(worst) > 20 else ""
+        self.on_log(level, f"cargo grids: {len(worst)} ship(s) with unplaced grid ports ({by_reason}): "
+                           f"{listed}{more}")
 
     def _skin_catalog(self, class_name: str, comps) -> List[Dict[str, Any]]:
         """Liveries (paint skins) for a ship, as a sub-property of its record.
@@ -2019,12 +2065,8 @@ class CodexExtractor:
             decks.append({"key": FALLBACK_DECK_KEY, "name": FALLBACK_DECK_NAMES["all"], "order": 0, "fallback": True})
         out = sint.assemble(decks=decks, floors=floors, entities=entities, loadout_pois=lo_pois,
                             grids=grids, gaps=gaps)
-        total = base.get("cargoScu")
         located = out["cargoScuLocated"]
-        if gaps or (isinstance(total, (int, float)) and total and located != total):
-            unplaced = ", ".join(g["port"] + " (" + g["reason"] + ")" for g in gaps) or "none (sum differs)"
-            self.on_log("warn", f"cargo grids of {cls}: {located} of {total if total is not None else '?'} SCU "
-                                f"located; unplaced ports: {unplaced}")
+        self._note_cargo_grids(cls, base.get("cargoScu"), located, gaps)
         if not (out["pois"] or out["cargoGrids"] or out["lifts"]):
             if len(decks) == 1 and decks[0].get("fallback") and not decks[0].get("rooms"):
                 decks.clear()
