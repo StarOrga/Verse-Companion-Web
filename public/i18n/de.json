@@ -5705,6 +5705,7 @@
       "quotaPct": "des knappsten Freikontingents",
       "newErrors": "neue Fehlergruppen",
       "servicesDown": "gestört",
+      "servicesOk": "Dienste ok",
       "activeUsers": "aktive Nutzer heute",
       "aiCostUsd": "diesen Monat",
       "desktopInstalls": "aktive Installationen"

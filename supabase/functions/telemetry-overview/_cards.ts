@@ -2,6 +2,8 @@
 import { BILLING_URL, POSTHOG_HOST, ROUTINE_LINE, type HealthRow, type Level, type QuotaRow } from '../_shared/posthog-guard.ts';
 
 export interface TopItem { label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string; feedback?: { title: string; body: string } }
+/** One probed external service with its current state (services card only). */
+export interface ServiceStatus { service: string; level: Level; note?: string }
 export interface Card {
   id: 'quota' | 'errors' | 'services' | 'usage' | 'ai' | 'desktop';
   level: Level;
@@ -16,6 +18,8 @@ export interface Card {
   upgradeUrl?: string;
   boardWaiting?: number;
   calmKey?: string;
+  /** Services card: every probed service, problems first — the healthy ones too, so the admin sees all of them. */
+  services?: ServiceStatus[];
 }
 
 const ORDER: Record<Level, number> = { error: 0, warn: 1, ok: 2, unknown: 3 };
@@ -94,15 +98,24 @@ export function errorsCard(issues: NewIssue[], reachable: boolean, boardWaiting:
 
 export function servicesCard(rows: HealthRow[], projectUrl: string): Card {
   const links = [{ labelKey: 'serviceHealth', url: `${projectUrl}/error_tracking` }];
-  if (!rows.length) return { id: 'services', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'servicesDown' }, top: [], links };
+  if (!rows.length) return { id: 'services', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'servicesOk' }, top: [], links };
   const bad = rows.filter((r) => r.level === 'warn' || r.level === 'error').sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+  // The KPI counts the healthy ones: "7/7 ok" reads as all fine, where "0/7 gestört" read like something was wrong.
+  const healthy = rows.filter((r) => r.level === 'ok').length;
+  // Problems first (error, warn), then unknown, then ok; stable inside a level.
+  const rank: Record<Level, number> = { error: 0, warn: 1, unknown: 2, ok: 3 };
+  const services = rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => rank[a.r.level] - rank[b.r.level] || a.i - b.i)
+    .map(({ r }) => (r.level === 'ok' || !r.note ? { service: r.service, level: r.level } : { service: r.service, level: r.level, note: r.note }));
   return {
     id: 'services', level: worst(rows.map((r) => r.level).filter((l) => l !== 'unknown')),
-    kpi: { value: bad.length, display: `${bad.length}/${rows.length}`, unitKey: 'servicesDown' },
+    kpi: { value: healthy, display: `${healthy}/${rows.length}`, unitKey: 'servicesOk' },
     top: bad.slice(0, 3).map((r) => ({
       label: r.service, value: r.note ?? (r.level === 'error' ? 'nicht erreichbar' : 'auffällig'), level: r.level, badge: 'server' as const,
       feedback: feedbackPrefill(`Dienst ${r.service}: ${r.level === 'error' ? 'ausgefallen' : 'auffällig'}`, `Der Dienst ${r.service} meldet ${r.level} (${r.note ?? 'ohne Details'}), ${r.consecutive_failures} Fehlversuche in Folge.`),
     })),
+    services,
     links, calmKey: 'servicesCalm',
   };
 }

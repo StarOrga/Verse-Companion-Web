@@ -18,6 +18,9 @@ export interface OverviewItem {
   feedback?: FeedbackText;
 }
 
+/** One probed external service and its state — the services card lists every one of them (#419). */
+export interface ServiceStatus { service: string; level: OverviewLevel; note?: string }
+
 export interface OverviewCard {
   id: CardId;
   level: OverviewLevel;
@@ -32,6 +35,8 @@ export interface OverviewCard {
   upgradeUrl?: string;
   boardWaiting?: number;
   calmKey?: string;
+  /** Services card only: every probed service, problems first. Absent from an older server answer. */
+  services?: ServiceStatus[];
 }
 
 export interface Overview {
@@ -105,6 +110,21 @@ export function posthogRoot(cards: readonly OverviewCard[]): string {
 
 /** Services the server names by id; anything else renders verbatim. */
 export const KNOWN_SERVICES = ['claude', 'posthog', 'supabase', 'r2', 'uex', 'rsi', 'readme'] as const;
+
+/**
+ * The services card's rows: every service the server probed, each with its state. A service that is also a top
+ * finding takes that item (its note and its feedback action); a healthy or unprobed one shows its level text.
+ * Without the list (an older server answer) the card keeps its top findings.
+ */
+export function serviceItems(card: OverviewCard, levelText: (level: OverviewLevel) => string): OverviewItem[] {
+  if (card.id !== 'services' || !card.services?.length) return card.top;
+  const findings = new Map(card.top.map((it) => [it.label, it]));
+  return card.services.map((s) => {
+    const finding = findings.get(s.service);
+    if (finding) return { ...finding, level: s.level };
+    return { label: s.service, level: s.level, value: s.note ?? levelText(s.level) };
+  });
+}
 
 /** A feedback topic a finding already became — what the checked speech bubble links to. */
 export interface LinkedTopic { id: string; seq: number | null }
