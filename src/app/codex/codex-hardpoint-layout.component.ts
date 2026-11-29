@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  TemplateRef,
   untracked,
 } from '@angular/core';
 import { ItemPathComponent } from '../shared/item-path/item-path.component';
@@ -50,6 +51,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { AreaSymbolComponent } from '../shared/area-symbol/area-symbol.component';
 import { FeedbackSpotDirective } from '../feedback/feedback-spot.directive';
 import { CodexSwapCandidatesService, swapPreloadQueries } from './codex-swap-candidates.service';
+import { ANALYSIS_ANCHOR_BLOCKS } from './analysis-scroll-sync';
 
 /**
  * A sub-slot the installed mount itself exposes: the gun port inside a VariPuck
@@ -255,6 +257,8 @@ interface RenderSection {
  * Raketen, Schilde …) or the merged "Antrieb & Systeme" block, which nests its
  * five sections one level deeper (see `ship-module-sections.ts`).
  */
+const NO_CARDS: readonly TemplateRef<unknown>[] = [];
+
 interface RenderGroup {
   group: ShipModuleGroup;
   /** i18n key of the block heading. */
@@ -365,6 +369,9 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
               </div>
             }
           </details>
+          @for (card of cardsAfter(grp.group); track $index) {
+            <div class="an-after"><ng-container [ngTemplateOutlet]="card" /></div>
+          }
         } @else {
           @for (sec of grp.subs; track sec.section) {
             <details class="mod-sec" [attr.data-sec]="sec.section" [class.fixed]="!sec.configurable"
@@ -377,8 +384,14 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                 <ng-container *ngTemplateOutlet="secBodyHost; context: { $implicit: sec }"></ng-container>
               }
             </details>
+            @for (card of cardsAfter(sec.section); track $index) {
+              <div class="an-after"><ng-container [ngTemplateOutlet]="card" /></div>
+            }
           }
         }
+      }
+      @for (card of tailCards(); track $index) {
+        <div class="an-after"><ng-container [ngTemplateOutlet]="card" /></div>
       }
     </div>
 
@@ -1323,6 +1336,14 @@ export class CodexHardpointLayoutComponent {
    */
   readonly sectionOrder = input<readonly ShipModuleSection[] | null>(null);
   /**
+   * Phones (#1310): the Analyse cards keyed like ANALYSIS_ANCHOR_BLOCKS
+   * (offense / defense / ship). Each renders right after the LAST top-level
+   * block it belongs to, so it stands under its own section; a card whose
+   * blocks are all absent goes to the end. Null (the default, desktop and
+   * the Holotable) renders nothing extra.
+   */
+  readonly trailingCards = input<Readonly<Record<string, TemplateRef<unknown>>> | null>(null);
+  /**
    * Sections the active mission folds away by default (in addition to
    * `structure`, which is always foldable). Changing this set resets any
    * per-visit "unfold" the pilot made under the previous mission — a mission
@@ -1760,6 +1781,33 @@ export class CodexHardpointLayoutComponent {
   });
 
   readonly renderGroups = this.grouped;
+
+  /** Where each trailing card goes: after which top-level block, or at the end (#1310). */
+  private readonly cardPlacement = computed(() => {
+    const cards = this.trailingCards();
+    const after = new Map<string, TemplateRef<unknown>[]>();
+    const tail: TemplateRef<unknown>[] = [];
+    if (!cards) return { after, tail };
+    const blocks: { key: string; covers: readonly string[] }[] = [];
+    for (const grp of this.renderGroups()) {
+      if (grp.nested) blocks.push({ key: grp.group, covers: [grp.group, ...grp.subs.map((s) => s.section)] });
+      else for (const s of grp.subs) blocks.push({ key: s.section, covers: [s.section] });
+    }
+    for (const [card, tpl] of Object.entries(cards)) {
+      const anchors = ANALYSIS_ANCHOR_BLOCKS[card] ?? [];
+      let at: string | null = null;
+      for (const b of blocks) if (b.covers.some((c) => anchors.includes(c))) at = b.key;
+      if (at === null) tail.push(tpl);
+      else after.set(at, [...(after.get(at) ?? []), tpl]);
+    }
+    return { after, tail };
+  });
+
+  cardsAfter(key: string): readonly TemplateRef<unknown>[] {
+    return this.cardPlacement().after.get(key) ?? NO_CARDS;
+  }
+
+  readonly tailCards = computed(() => this.cardPlacement().tail);
 
   /** "3× S3" / "S3" / "3×" — never a guessed size (see sizeBadge). */
   badge(row: GroupedSlot<LayoutSlot>): string | null {

@@ -27,6 +27,7 @@ import {
   inject,
   input,
   signal,
+  TemplateRef,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -329,6 +330,8 @@ function loadoutSourceKey(q: ParamMap): string | null {
   return variant ? `v:${variant}` : null;
 }
 
+/** Below this width the Analyse cards move under their loadout blocks (#1310). */
+const INLINE_ANALYSIS_MQ = '(max-width: 767px)';
 const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other']);
 
 @Component({
@@ -765,12 +768,16 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
               [craftable]="craftable()"
               [craftQualities]="craftQualities()"
               (craftRequested)="openCraft($event)"
-                (swapWarm)="prepareSwapPicker($event)" />
+                (swapWarm)="prepareSwapPicker($event)"
+                [trailingCards]="inlineAnalysisCards()" />
             </section>
           }
 
           <!-- ── Analyse: offensive / defensive / ship facts (PR C) ── -->
-          @if (kind() === 'ship') {
+          <!-- #1310: on phones the cards stand inside the loadout column, each
+               right under its own blocks (inlineAnalysisCards), so this column
+               is not drawn there. -->
+          @if (kind() === 'ship' && !(inlineAnalysisCards() && primaryModuleSections().length > 0)) {
             <!-- col-stick (both columns): whichever column is SHORTER stays
                  on screen while the longer one scrolls on — it parks under
                  the KPI strip, or, when taller than the viewport, with its
@@ -789,22 +796,27 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
                 <span class="n">3</span>
                 <span class="rule" aria-hidden="true"></span>
               </h2>
-              <div class="an-slot" data-an-anchor="offense">
-                @if (dockInAnalysis(0)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-                <sc-codex-offensive-panel [panel]="offensivePanel()" [startCollapsed]="offensiveStartsCollapsed()" />
-              </div>
-              <div class="an-slot" data-an-anchor="defense">
-                @if (dockInAnalysis(1)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-                <sc-codex-defensive-panel [panel]="defensivePanel()" />
-              </div>
-              <div class="an-slot" data-an-anchor="ship">
-                @if (dockInAnalysis(2)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-                <sc-codex-ship-panel [groups]="shipFactGroups()" />
-                @if (dockInAnalysis(3)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
-              </div>
+              <div class="an-slot" data-an-anchor="offense"><ng-container [ngTemplateOutlet]="anOffense" /></div>
+              <div class="an-slot" data-an-anchor="defense"><ng-container [ngTemplateOutlet]="anDefense" /></div>
+              <div class="an-slot" data-an-anchor="ship"><ng-container [ngTemplateOutlet]="anShip" /></div>
             </div>
           }
         </div>
+        <!-- The three Analyse cards, drawn either in the Analyse column
+             (desktop, tablet) or under their loadout blocks (phones, #1310). -->
+        <ng-template #anOffense>
+          @if (dockInAnalysis(0)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+          <sc-codex-offensive-panel [panel]="offensivePanel()" [startCollapsed]="offensiveStartsCollapsed()" />
+        </ng-template>
+        <ng-template #anDefense>
+          @if (dockInAnalysis(1)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+          <sc-codex-defensive-panel [panel]="defensivePanel()" />
+        </ng-template>
+        <ng-template #anShip>
+          @if (dockInAnalysis(2)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+          <sc-codex-ship-panel [groups]="shipFactGroups()" />
+          @if (dockInAnalysis(3)) { <ng-container [ngTemplateOutlet]="energyDock" /> }
+        </ng-template>
 
         <!-- ── Below the concept skeleton ─────────────────────────
              The concept draws exactly crumbrow › m-top › m-kpis ›
@@ -2051,6 +2063,28 @@ export class CodexDetailComponent implements OnInit {
     });
   });
   private readonly swapPicker = viewChild<CodexSwapPickerComponent>('swapPicker');
+  private readonly anOffense = viewChild<TemplateRef<unknown>>('anOffense');
+  private readonly anDefense = viewChild<TemplateRef<unknown>>('anDefense');
+  private readonly anShip = viewChild<TemplateRef<unknown>>('anShip');
+  /** Phones (< 768 px, #1310): each Analyse card stands under its own loadout blocks. */
+  private readonly phoneCols = (() => {
+    const mq = typeof matchMedia === 'function' ? matchMedia(INLINE_ANALYSIS_MQ) : null;
+    const on = signal(mq?.matches ?? false);
+    if (mq) {
+      const change = (e: MediaQueryListEvent): void => on.set(e.matches);
+      mq.addEventListener('change', change);
+      inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', change));
+    }
+    return on.asReadonly();
+  })();
+  /** The cards handed to the loadout column on phones, or null (they stay in the Analyse column). */
+  readonly inlineAnalysisCards = computed<Readonly<Record<string, TemplateRef<unknown>>> | null>(() => {
+    if (!this.phoneCols() || this.kind() !== 'ship') return null;
+    const offense = this.anOffense();
+    const defense = this.anDefense();
+    const ship = this.anShip();
+    return offense && defense && ship ? { offense, defense, ship } : null;
+  });
   /** The head's "Nicht im Hangar / Inventar": the ownership station comes into view and lights up (C2, R5). */
   revealOwnCard(): void {
     this.ownCardRef()?.reveal();
