@@ -116,6 +116,22 @@ describe('TelemetryStatsComponent', () => {
     expect(el.querySelector('[data-card="usage"] .delta')!.textContent).toBe('+12 %');
   });
 
+  it('renders the AI card without a budget line when the server sent none (#421)', async () => {
+    const { el } = await mount(answerWith(ATTENTION));
+    expect(el.querySelector('[data-card="ai"] [data-budget]')).toBeNull();
+    expect(el.querySelector('[data-card="ai"] .bar')).toBeNull();
+  });
+
+  it('shows what is left of the AI budget, the forecast warning and the used bar (#421)', async () => {
+    const withBudget: Overview = { ...ATTENTION, cards: ATTENTION.cards.map((c) => (c.id === 'ai' ? { ...c, level: 'warn', forecast: { display: '$11.20', pct: 112 }, bar: { pct: 64, monthPct: 50 }, budget: { limitUsd: 10, remainingUsd: 3.6, limit: '$10.00', remaining: '$3.60', over: false, forecastOver: true } } : c)) };
+    const { el } = await mount(answerWith(withBudget));
+    const line = el.querySelector('[data-card="ai"] [data-budget]')!;
+    expect(line.textContent).toContain('telemetry.budget.left');
+    expect(line.textContent).toContain('telemetry.budget.forecastOver');
+    expect(line.classList).toContain('worse');
+    expect((el.querySelector('[data-card="ai"] .bar span') as HTMLElement).style.width).toBe('64%');
+  });
+
   it('lists the top three with badges and PostHog links as new-tab anchors', async () => {
     const { el } = await mount(answerWith(ATTENTION));
     const rows = el.querySelectorAll('[data-card="errors"] .list li');

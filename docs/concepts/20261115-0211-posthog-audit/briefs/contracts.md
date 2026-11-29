@@ -45,7 +45,7 @@ interface Card {
   delta?: { value: number; unit: 'pct' | 'abs' | 'pt'; better: 'up' | 'down' };
   forecast?: { display: string; pct?: number };
   spark?: number[];                                     // 7 points, usage card only
-  bar?: { pct: number; monthPct: number };              // quota card
+  bar?: { pct: number; monthPct: number };              // quota card; ai card with a budget
   top: TopItem[];                                       // max 3
   links: { labelKey: string; url: string }[];           // PostHog deep links, first = primary
   feedbackCta?: { title: string; body: string };        // quota card: „Sparvorschlag als Feedback“
@@ -54,6 +54,8 @@ interface Card {
   calmKey?: string;                                     // shown when level ok and top empty
   services?: { service: string; level: Level; note?: string }[];  // services card: every probed service, problems first (#419);
                                                         // its KPI counts the healthy ones ("7/7", unitKey servicesOk)
+  budget?: { limitUsd: number; remainingUsd: number; limit: string; remaining: string; over: boolean; forecastOver: boolean };
+                                                        // ai card, only with AI_MONTHLY_BUDGET_USD (#421); remaining = overrun when over
 }
 interface Overview {
   generatedAt: string; lastVisitAt: string | null;
@@ -64,7 +66,7 @@ interface Overview {
 }
 ```
 
-Data sources: PostHog billing API (`billing:read`) for quotas; HogQL query API (`query:read`) for errors (new issues since last visit by source), usage (7-day actives + delta + spark + three movers), desktop (installs by product/version from forwarded events); `ai_calls` for AI cost (month to date + linear forecast + top 3 functions); `service_health` for services. Without `POSTHOG_PERSONAL_API_KEY` the PostHog-backed cards come back `level: 'unknown'` with `posthogReachable: false`, the rest still works.
+Data sources: PostHog billing API (`billing:read`) for quotas; HogQL query API (`query:read`) for errors (new issues since last visit by source), usage (7-day actives + delta + spark + three movers), desktop (installs by product/version from forwarded events); `ai_calls` for AI cost (month to date + linear forecast + top 3 functions; with the optional secret `AI_MONTHLY_BUDGET_USD` also `budget` = what is left of that monthly cap, a used/month `bar` and `forecast.pct` against it — warn when the forecast passes it, error once spent; Anthropic/OpenAI/xAI offer no prepaid-balance read for inference keys, #421); `service_health` for services. Without `POSTHOG_PERSONAL_API_KEY` the PostHog-backed cards come back `level: 'unknown'` with `posthogReachable: false`, the rest still works.
 
 ## 6. Analytics client API (owner: frontend-A, consumer: frontend-B)
 

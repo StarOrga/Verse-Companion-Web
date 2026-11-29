@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.302.11] - 2026-11-29
+
+### Added
+- The AI card on the telemetry page can show the remaining monthly AI budget (`Budget $X · noch $Y frei`) once the server secret `AI_MONTHLY_BUDGET_USD` is set.
+
 ## [0.302.10] - 2026-11-29
 
 ### Changed
