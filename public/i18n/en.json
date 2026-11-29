@@ -2087,7 +2087,7 @@
       "linkCopied": "Link copied",
       "columnLoadout": "Loadout",
       "columnAnalysis": "Analysis",
-      "columnFixed": "Airframe & Fixed Systems",
+      "fixedHardpoints": "Fixed hardpoints",
       "draftLabel": "Draft",
       "draftChanged": "{{n}} slot changed",
       "draftChangedPlural": "{{n}} slots changed",
