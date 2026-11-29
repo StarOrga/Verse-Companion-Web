@@ -74,7 +74,7 @@ export const SOCIAL_NOTICE_KEY = 'sc.social.visibility-notice.dismissed';
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
     .notice {
-      padding: 14px 16px; border-radius: 6px; border: 1px solid var(--sc-accent); background: rgba(0, 212, 255, 0.07);
+      padding: 14px 16px; border-radius: 8px; border: 1px solid var(--sc-accent); background: rgba(0, 212, 255, 0.07);
     }
     .notice p { margin: 0 0 10px; color: var(--sc-fg-1); }
     .notice-actions { display: flex; gap: 10px; flex-wrap: wrap; }

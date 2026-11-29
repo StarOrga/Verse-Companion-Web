@@ -167,7 +167,7 @@ const DAY_MS = 86_400_000;
 
     .scale { display: flex; flex-direction: column; gap: 6px; }
     .track { position: relative; display: flex; gap: 2px; height: 12px; }
-    .band { flex: 1 1 0; min-width: 0; border-radius: 3px; }
+    .band { flex: 1 1 0; min-width: 0; border-radius: 4px; }
     .band[data-word='instabil'] { background: var(--sc-warning); }
     .band[data-word='wackelig'] { background: color-mix(in srgb, var(--sc-warning) 40%, transparent); }
     .band[data-word='stabil'] { background: var(--sc-success); }
@@ -191,7 +191,7 @@ const DAY_MS = 86_400_000;
     .sum b { text-align: right; font-variant-numeric: tabular-nums; }
     .sum .ded b { color: var(--sc-warning); }
     .sum small { display: block; color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); }
-    .bar { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--sc-fg-2) 20%, transparent); overflow: hidden; }
+    .bar { height: 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-fg-2) 20%, transparent); overflow: hidden; }
     .bar i { display: block; height: 100%; background: var(--sc-warning); }
 
     .basis { display: flex; flex-direction: column; gap: 2px; font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-1); }
@@ -214,7 +214,7 @@ const DAY_MS = 86_400_000;
     .tk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
     .ticket {
       display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: baseline;
-      min-height: var(--sc-tap-min); padding: 4px 6px; border-radius: 6px;
+      min-height: var(--sc-tap-min); padding: 4px 6px; border-radius: 8px;
       color: inherit; text-decoration: none; font-size: max(0.8rem, var(--sc-fs-floor));
     }
     .ticket:hover { background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }

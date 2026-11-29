@@ -165,7 +165,7 @@ export interface HqTile {
   styles: [
     `
       :host { display: block; }
-      .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-space-3, 12px); margin-bottom: var(--sc-space-4, 16px); }
+      .head { min-height: var(--hq-head-h, 48px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-space-3, 12px); margin-bottom: var(--sc-space-4, 16px); }
       .page-title { margin: 0; font: 600 1.6rem / 1.2 var(--sc-font-display); }
       .state { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--sc-space-2, 8px); }
       .muted { color: var(--sc-fg-2); }
@@ -213,7 +213,7 @@ export interface HqTile {
       @media (max-width: 749px) { .o-actions { display: none; } }
       .o-actions { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }
       .d-body { display: grid; gap: var(--sc-space-3, 12px); }
-      .evdone { margin-top: var(--sc-space-4, 16px); } .evdone h3 { margin: 0 0 var(--sc-space-2, 8px); font: 600 1rem var(--sc-font-display); } .evdone ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); } .evdone li { display: flex; flex-direction: column; padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 10px; background: var(--sc-bg-1); } .evdone small { color: var(--sc-fg-2); }
+      .evdone { margin-top: var(--sc-space-4, 16px); } .evdone h3 { margin: 0 0 var(--sc-space-2, 8px); font: 600 1rem var(--sc-font-display); } .evdone ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); } .evdone li { display: flex; flex-direction: column; padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); } .evdone small { color: var(--sc-fg-2); }
       .d-sum { margin: 0; font-variant-numeric: tabular-nums; }
       .d-spark { height: 5rem; }
       .d-hint { margin: 0; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }

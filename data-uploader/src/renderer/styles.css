@@ -519,9 +519,9 @@ kbd.sc-kbd {
 .res-ico { width: 14px; height: 14px; flex: none; color: var(--sc-accent); }
 .res-strip {
   display: flex; align-items: stretch; height: 30px; overflow: hidden;
-  border: 1px solid var(--sc-border-ui); border-radius: 7px; background: var(--sc-bg-0);
+  border: 1px solid var(--sc-border-ui); border-radius: 8px; background: var(--sc-bg-0);
 }
-.resource-dock.is-expanded .res-strip { border-radius: 7px 7px 0 0; }
+.resource-dock.is-expanded .res-strip { border-radius: 8px 8px 0 0; }
 .res-tab {
   display: flex; align-items: center; gap: 6px; flex: none; padding-right: 6px;
   background: var(--sc-bg-2); border-right: 1px solid var(--sc-border-ui);
@@ -573,11 +573,11 @@ kbd.sc-kbd {
 .res-n-u[hidden] { display: none; }
 /* The LED row: uploader blue, other programs white, free = the dark well. */
 .res-leds { position: relative; flex: 1 1 auto; min-width: 24px; display: flex; gap: 2px; height: 8px; }
-.res-led { flex: 1 1 0; border-radius: 1.5px; background: var(--sc-well); transition: background 0.2s ease; }
+.res-led { /* ds-ok: 1.5px = non-text LED cell */ flex: 1 1 0; border-radius: 1.5px; background: var(--sc-well); transition: background 0.2s ease; }
 .res-led.oth { background: rgba(232, 235, 237, 0.85); }
 .res-led.run { background: var(--sc-accent); box-shadow: 0 0 4px rgba(var(--accent-primary-rgb), 0.55); }
 .res-leds .lim {
-  position: absolute; top: -2px; bottom: -2px; width: 2px; border-radius: 1px;
+  position: absolute; top: -2px; bottom: -2px; width: 2px; border-radius: 1px; /* ds-ok: 1px = needle mark */
   background: var(--sc-accent); box-shadow: 0 0 3px var(--sc-accent);
 }
 /* Unfolded the LED bars stay; only the icons make room for the preset pills. */
@@ -1023,7 +1023,7 @@ body.res-open #bottom-strip, body.res-open .chevron { filter: brightness(0.42) b
   height: 6px;
   background: var(--sc-well);
   border: 1px solid var(--sc-border-ui);
-  border-radius: 3px;
+  border-radius: 4px;
   overflow: hidden;
   margin: 6px 0;
 }
@@ -1326,7 +1326,7 @@ body.res-open #bottom-strip, body.res-open .chevron { filter: brightness(0.42) b
 .category-bar-label { font-family: var(--sc-font-label); font-weight: 600; font-size: var(--fs-xs); color: var(--sc-fg-2); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
 .category-bar-track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--sc-well);
   border: 1px solid var(--sc-border-ui);
   overflow: hidden;
@@ -1604,6 +1604,8 @@ td.error, span.error { background: none; border: none; padding: 0; margin: 0; }
 }
 .done-hero h1 { margin: 0; }
 .done-summary { color: var(--sc-fg-1); font-size: var(--fs-md); margin: 12px 0 0; }
+/* Run summary chips: wrap instead of the bundle-details strip's horizontal scroll. */
+.done-counts { flex-wrap: wrap; overflow: visible; margin: 12px 0 0; padding: 0; }
 .done-countdown {
   display: flex;
   align-items: center;
@@ -1752,7 +1754,7 @@ td.error, span.error { background: none; border: none; padding: 0; margin: 0; }
   margin: 0;
   position: relative;
   border: 1px solid var(--sc-border-ui);
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--sc-well);
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;

@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "管理 · 使用者管理",
+    "title": "使用者管理",
     "subtitle": "只有管理員可以變更角色。最後一位管理員無法被降級，請先提升另一位管理員。",
     "lastAdmin": "最後一位管理員",
     "lastAdminTip": "變更此角色前請先提升另一位管理員，否則系統將沒有任何管理員。",
@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "設定",
-      "done": "已完成設定 — 你之前已上傳過。",
-      "doneSr": "完成",
       "s1": "下載並啟動 Uploader",
       "s2": "使用你的 Verse Companion 帳號登入",
       "s3": "選擇你的 Star Citizen 資料夾 — Uploader 會讀取 Data.p4k 並上傳資料包"
@@ -9632,7 +9630,8 @@
       "install": "安裝",
       "later": "稍後"
     },
-    "menu": "安裝應用程式",
+    "menu": "將 Verse Companion 安裝為網頁應用程式",
+    "menuDesc": "透過瀏覽器將本網站安裝為應用程式：獨立視窗，啟動更快。",
     "ios": {
       "title": "加入主畫面",
       "step1Iphone": "點選 Safari 底部的「分享」。",

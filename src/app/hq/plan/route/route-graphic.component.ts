@@ -178,10 +178,10 @@ const ZOOM_STEP = 1.25;
       .lg-btn i { font-style: normal; color: var(--sc-fg-2); font-size: 0.75rem; }
       .lg-btn:hover, .legend.open .lg-btn { border-color: var(--sc-accent); color: var(--sc-fg-0); }
       .lg-btn:focus-visible, .row:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      .pop { display: grid; grid-template-columns: repeat(2, auto); gap: 2px 12px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 10px; background: color-mix(in srgb, var(--sc-bg-0) 94%, transparent); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); }
-      .row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.8rem; text-align: start; cursor: pointer; }
+      .pop { display: grid; grid-template-columns: repeat(2, auto); gap: 2px 12px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 94%, transparent); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); }
+      .row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.8rem; text-align: start; cursor: pointer; }
       .row:hover { background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
-      .lic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); }
+      .lic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); }
       .lic svg { width: 13px; height: 13px; }
       .lt { flex: 1; }
       .eye { position: relative; width: 24px; height: 14px; border-radius: 999px; background: color-mix(in srgb, var(--sc-accent) 60%, transparent); }

@@ -16,7 +16,13 @@ export interface OverviewItem {
   level?: OverviewLevel;
   url?: string;
   feedback?: FeedbackText;
+  /** Errors card: ISO time the finding first / last appeared (#420). Absent from an older server answer. */
+  firstSeen?: string;
+  lastSeen?: string;
 }
+
+/** One probed external service and its state — the services card lists every one of them (#419). */
+export interface ServiceStatus { service: string; level: OverviewLevel; note?: string }
 
 export interface OverviewCard {
   id: CardId;
@@ -32,7 +38,14 @@ export interface OverviewCard {
   upgradeUrl?: string;
   boardWaiting?: number;
   calmKey?: string;
+  /** Services card only: every probed service, problems first. Absent from an older server answer. */
+  services?: ServiceStatus[];
+  /** AI card only (#421): spend vs the project's monthly AI budget. Absent without the server secret or from an older answer. */
+  budget?: AiBudget;
 }
+
+/** `limit` / `remaining` are display strings; `remaining` is the overrun amount when `over`. */
+export interface AiBudget { limitUsd: number; remainingUsd: number; limit: string; remaining: string; over: boolean; forecastOver: boolean }
 
 export interface Overview {
   generatedAt: string;
@@ -105,6 +118,40 @@ export function posthogRoot(cards: readonly OverviewCard[]): string {
 
 /** Services the server names by id; anything else renders verbatim. */
 export const KNOWN_SERVICES = ['claude', 'posthog', 'supabase', 'r2', 'uex', 'rsi', 'readme'] as const;
+
+/**
+ * The services card's rows: every service the server probed, each with its state. A service that is also a top
+ * finding takes that item (its note and its feedback action); a healthy or unprobed one shows its level text.
+ * Without the list (an older server answer) the card keeps its top findings.
+ */
+export function serviceItems(card: OverviewCard, levelText: (level: OverviewLevel) => string): OverviewItem[] {
+  if (card.id !== 'services' || !card.services?.length) return card.top;
+  const findings = new Map(card.top.map((it) => [it.label, it]));
+  return card.services.map((s) => {
+    const finding = findings.get(s.service);
+    if (finding) return { ...finding, level: s.level };
+    return { label: s.service, level: s.level, value: s.note ?? levelText(s.level) };
+  });
+}
+
+/** How long ago a finding first appeared, in the largest whole unit (minutes, hours, days). */
+export interface SeenAge { unit: 'm' | 'h' | 'd'; n: number }
+
+/**
+ * The finding's age relative to the answer's own `generatedAt` (not the wall clock, so it never drifts between
+ * polls). Under a minute reads as one minute; an unreadable or future time gives null and the row stays as it was.
+ */
+export function seenAge(firstSeen: string | undefined, now: string | number): SeenAge | null {
+  if (!firstSeen) return null;
+  const t = Date.parse(firstSeen);
+  const ref = typeof now === 'number' ? now : Date.parse(now);
+  if (!Number.isFinite(t) || !Number.isFinite(ref) || t > ref + 60_000) return null;
+  const min = Math.max(1, Math.floor((ref - t) / 60_000));
+  if (min < 60) return { unit: 'm', n: min };
+  const h = Math.floor(min / 60);
+  if (h < 24) return { unit: 'h', n: h };
+  return { unit: 'd', n: Math.floor(h / 24) };
+}
 
 /** A feedback topic a finding already became — what the checked speech bubble links to. */
 export interface LinkedTopic { id: string; seq: number | null }

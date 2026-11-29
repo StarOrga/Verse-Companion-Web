@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Kullanıcı yönetimi",
+    "title": "Kullanıcı yönetimi",
     "subtitle": "Rolleri yalnızca adminler değiştirebilir. Son admin'in yetkisi düşürülemez — önce başka bir admin ata.",
     "lastAdmin": "Son admin",
     "lastAdminTip": "Bu rolü değiştirmeden önce başka bir admin ata — aksi halde sistemde hiç admin kalmaz.",
@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Kurulum",
-      "done": "Kurulum tamam — daha önce yükleme yaptın.",
-      "doneSr": "tamam",
       "s1": "Uploader'ı indir ve başlat",
       "s2": "Verse Companion hesabınla giriş yap",
       "s3": "Star Citizen klasörünü seç — uploader Data.p4k dosyasını okur ve bundle'ları yükler"
@@ -9632,7 +9630,8 @@
       "install": "Yükle",
       "later": "Sonra"
     },
-    "menu": "Uygulamayı yükle",
+    "menu": "Verse Companion'ı web uygulaması olarak yükle",
+    "menuDesc": "Bu web sitesini tarayıcın üzerinden uygulama olarak yükler: kendi penceresi, daha hızlı başlangıç.",
     "ios": {
       "title": "Ana Ekrana Ekle",
       "step1Iphone": "Safari'nin altındaki Paylaş'a dokun.",

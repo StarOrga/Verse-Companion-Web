@@ -106,7 +106,9 @@ export class Router {
       const m = pathname.match(r.pattern);
       if (!m) continue;
       const params: Record<string, string> = {};
-      r.paramNames.forEach((name, i) => (params[name] = decodeURIComponent(m[i + 1] ?? '')));
+      // A malformed %-escape must not throw out of the router (it runs outside the try/catch):
+      // keep the raw segment and let the handler reject it as an unknown id.
+      r.paramNames.forEach((name, i) => (params[name] = safeDecode(m[i + 1] ?? '')));
       return { handler: r.handler, params, options: r.options, raw: r.raw };
     }
     return null;
@@ -185,4 +187,21 @@ export function json(body: unknown, status = 200, extraHeaders?: Headers): Respo
     extraHeaders.forEach((v, k) => headers.set(k, v));
   }
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
+ * Message for a failed database call. Logs the real error server-side and hands the
+ * client a generic text, so constraint / column names never leak through the public API.
+ */
+export function dbFailureMessage(code: string, error: { message?: string } | null | undefined): string {
+  console.error(code, { err: error?.message });
+  return 'The request could not be completed. Try again shortly.';
 }

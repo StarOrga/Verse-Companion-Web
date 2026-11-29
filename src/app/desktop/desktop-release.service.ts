@@ -38,8 +38,8 @@ interface RingRpcRow {
 
 /**
  * Single read path for the Data-Uploader release, shared by every surface that
- * offers the download (`/apps/uploader`, `/apps/starscape`, and the collapsible Codex
- * access panel). The RPC clamps the channel server-side to the caller's role,
+ * offers the download (`/apps/starscape`, the collapsible Codex access panel) and
+ * the admin promote row on `/apps/uploader`. The RPC clamps the channel server-side to the caller's role,
  * so a viewer always ends up on stable no matter what is requested.
  */
 @Injectable({ providedIn: 'root' })

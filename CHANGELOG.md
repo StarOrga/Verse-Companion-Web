@@ -4,6 +4,61 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.303.0] - 2026-11-29
+
+### Added
+- Codex: price age on item pages, compare legend ("lower is better"), share button on the index and FPS list, weapon ballistics and component resource rows
+- Style guide (`docs/design/STYLEGUIDE.md`) and radius tokens
+- Concept review page for the planned HQ redesign, crew work orders and StarHead ideas
+
+### Changed
+- Beta shell: reliable anchor scroll and share links, scroll restore on Back/Forward, smoother background, calmer motion
+- Admin and settings pages share one page header, retry states and date format; role changes ask first
+- HQ: wish list rows take half the height; labels lifted to the 13px floor
+- Data Uploader: spacing and type polish
+
+### Fixed
+- Codex stat units, phone rows, dismantle yield and locale gaps
+- Edge functions: api, process-p4k and ingest-catalog fixes
+
+## [0.302.11] - 2026-11-29
+
+### Added
+- The AI card on the telemetry page can show the remaining monthly AI budget (`Budget $X · noch $Y frei`) once the server secret `AI_MONTHLY_BUDGET_USD` is set.
+
+## [0.302.10] - 2026-11-29
+
+### Changed
+- The ordinary admin pages (users, integrations, feedback board, events) open with the same page header as Telemetry: a Kommandozentrale crumb, eyebrow, title and subtitle.
+
+### Fixed
+- The page header now projects a custom title into its heading.
+
+## [0.302.9] - 2026-11-29
+
+### Added
+- Telemetry error findings show since when they appear next to their count (`8× · seit 2 Tg.`), with the exact first and last time in a tooltip.
+
+## [0.302.8] - 2026-11-29
+
+### Changed
+- The Apps menu names the PWA entry "Verse Companion als Web-App installieren" with a globe icon, so it no longer reads like a desktop app.
+
+## [0.302.7] - 2026-11-29
+
+### Changed
+- The Data Uploader page drops its download panel (the download lives in the Apps menu); the latest build and the Holotable silhouette coverage get the space.
+
+## [0.302.6] - 2026-11-29
+
+### Changed
+- Admin › Telemetrie: the services card counts healthy services ("7/7 Dienste ok") and lists every external service with its status.
+
+## [0.302.5] - 2026-11-29
+
+### Changed
+- The "Einrichtung" steps on the Data Uploader page show only until you have uploaded; afterwards the card is gone.
+
 ## [0.302.4] - 2026-11-29
 
 ### Changed

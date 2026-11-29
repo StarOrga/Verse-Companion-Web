@@ -1,5 +1,7 @@
 import { ScActionDirective } from '../shared/action/sc-action.directive';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { PageCrumb } from '../shared/page-header/nav-origin.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -12,6 +14,7 @@ import { PeopleRow, mergePeopleRows } from './people-rows';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { ScRowMenuComponent, ScRowMenuItem } from '../shared/row-menu/sc-row-menu.component';
 // Pure function, no Angular dependency — the same "vor 3 Std." formatter the
 // news surfaces use (and the `news.relative.*` keys it is documented to read).
 import { relativeTime } from '../news/relative-time';
@@ -155,16 +158,16 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
 @Component({
   selector: 'sc-admin',
   standalone: true,
-  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective],
+  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent, ScRowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
-      <header class="head">
-        <div>
-          <h1>{{ 'admin.title' | translate }}</h1>
-          <p class="hint">{{ 'admin.subtitle' | translate }}</p>
-        </div>
-      </header>
+      <!-- The admin pages' one header (admin feedback #422): hub crumb, hub group as eyebrow. -->
+      <sc-page-header
+        [crumbs]="crumbs"
+        [eyebrow]="'adminHub.groups.people' | translate"
+        [title]="'admin.title' | translate"
+        [subtitle]="'admin.subtitle' | translate" />
 
       <!--
         Invite applications from the signed-out landing page (feedback
@@ -179,7 +182,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         panel's list, the invitation is its "+" and the share link its second
         icon. The invite form used to be a card of its own below the reports.
       -->
-      <div class="sc-card requests-card access-card">
+      <div class="sc-card requests-card access-card" [class.is-idle]="accessIdle()">
         <div class="access-head">
           <div class="invite-head">
             <h2>
@@ -188,7 +191,13 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                 <span class="req-count">{{ accessRequests().length }}</span>
               }
             </h2>
-            <p class="hint">{{ 'admin.requests.subtitle' | translate }}</p>
+            @if (accessIdle()) {
+              <!-- Nothing to work through: one quiet line instead of the long how-to
+                   (which stays on the + as its tooltip) and an empty card. -->
+              <span class="access-none" role="status">{{ 'admin.requests.empty' | translate }}</span>
+            } @else {
+              <p class="hint">{{ 'admin.requests.subtitle' | translate }}</p>
+            }
           </div>
           <div class="access-tools">
             <!-- C7: copy action, not a navigation — stays a <button>. -->
@@ -206,7 +215,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                     [attr.aria-expanded]="inviteOpen()"
                     aria-controls="admin-invite-form"
                     [attr.aria-label]="'admin.register.open' | translate"
-                    [scTooltip]="'admin.register.open' | translate" scTooltipTier="label"
+                    [scTooltip]="(accessIdle() ? 'admin.requests.subtitle' : 'admin.register.open') | translate" scTooltipTier="label"
                     (click)="inviteOpen.set(!inviteOpen())">
               <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
@@ -268,9 +277,9 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         }
 
         @if (accessBusy() && accessRequests().length === 0) {
-          <div class="empty">{{ 'admin.loading' | translate }}</div>
+          <div class="empty">{{ 'admin.requests.loading' | translate }}</div>
         } @else if (accessRequests().length === 0) {
-          <div class="empty">{{ 'admin.requests.empty' | translate }}</div>
+          <!-- empty: shown in the head row (accessIdle) -->
         } @else {
           <ul class="req-list">
             @for (r of accessRequests(); track r.id) {
@@ -498,6 +507,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       @if (errorMsg()) {
         <div class="err">
           <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ errorMsg()! | translate }}
+          <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.retry' | translate }}</button>
         </div>
       }
       @if (allowlistErrorMsg()) {
@@ -550,38 +560,15 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         <table class="table">
           <thead>
             <tr>
-              <th class="sortable" (click)="toggleSort('user')"
-                  (keydown.enter)="toggleSort('user')" (keydown.space)="$event.preventDefault(); toggleSort('user')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('user')" [class.active]="sortKey() === 'user'">
-                {{ 'admin.col.user' | translate }}<span class="sort-ind">{{ sortIndicator('user') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('email')"
-                  (keydown.enter)="toggleSort('email')" (keydown.space)="$event.preventDefault(); toggleSort('email')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('email')" [class.active]="sortKey() === 'email'">
-                {{ 'admin.col.email' | translate }}<span class="sort-ind">{{ sortIndicator('email') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('role')"
-                  (keydown.enter)="toggleSort('role')" (keydown.space)="$event.preventDefault(); toggleSort('role')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('role')" [class.active]="sortKey() === 'role'">
-                {{ 'admin.col.role' | translate }}<span class="sort-ind">{{ sortIndicator('role') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('reports')"
-                  (keydown.enter)="toggleSort('reports')" (keydown.space)="$event.preventDefault(); toggleSort('reports')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('reports')" [class.active]="sortKey() === 'reports'">
-                {{ 'admin.col.reports' | translate }}<span class="sort-ind">{{ sortIndicator('reports') }}</span>
-              </th>
               <!-- "Since", not "Joined": the same column dates an account's
                    sign-up and an open invitation's creation. -->
-              <th class="sortable" (click)="toggleSort('joined')"
-                  (keydown.enter)="toggleSort('joined')" (keydown.space)="$event.preventDefault(); toggleSort('joined')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('joined')" [class.active]="sortKey() === 'joined'">
-                {{ 'admin.col.since' | translate }}<span class="sort-ind">{{ sortIndicator('joined') }}</span>
-              </th>
-              <th class="sortable" (click)="toggleSort('lastSeen')"
-                  (keydown.enter)="toggleSort('lastSeen')" (keydown.space)="$event.preventDefault(); toggleSort('lastSeen')"
-                  tabindex="0" [attr.aria-sort]="ariaSort('lastSeen')" [class.active]="sortKey() === 'lastSeen'">
-                {{ 'admin.col.lastSeen' | translate }}<span class="sort-ind">{{ sortIndicator('lastSeen') }}</span>
-              </th>
+              @for (c of sortCols; track c.key) {
+                <th class="sortable" scope="col" [attr.aria-sort]="ariaSort(c.key)" [class.active]="sortKey() === c.key">
+                  <button type="button" class="th-sort" (click)="toggleSort(c.key)">
+                    {{ c.label | translate }}<span class="sort-ind" aria-hidden="true">{{ sortIndicator(c.key) }}</span>
+                  </button>
+                </th>
+              }
               <th>{{ 'admin.col.actions' | translate }}</th>
             </tr>
           </thead>
@@ -593,7 +580,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                   <span class="user-name">{{ u.display_name ?? '—' }}</span>
                   @if (u.username) { <span class="user-handle">&#64;{{ u.username }}</span> }
                 </td>
-                <td class="mono c-wide">{{ u.email }}</td>
+                <td class="mono c-wide c-email"><span class="email-text" [scTooltip]="u.email" scTooltipTier="label" tabindex="0">{{ u.email }}</span></td>
                 <td class="c-wide">
                   <span class="role-pill" [class]="u.role">
                     {{ ('profile.roles.' + u.role) | translate }}
@@ -628,61 +615,28 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                 </td>
                 <td class="c-stat" [attr.data-label]="'admin.col.since' | translate">{{ u.created_at | scDate }}</td>
                 <td class="c-stat" [attr.data-label]="'admin.col.lastSeen' | translate">{{ lastSeenAt(u) ? (lastSeenAt(u)! | scDate: 'datetime') : '—' }}</td>
-                <td class="actions">
+                <td class="actions"><div class="act-row">
                   @if (isUnapproved(u)) {
-                    <button scAction tier="secondary" (click)="approveAccount(u)" [disabled]="busy()">
+                    <button scAction tier="secondary" (click)="approveAccount(u)" [busy]="busy()" [disabled]="busy()">
                       {{ 'admin.people.approve' | translate }}
                     </button>
-                  }
-                  @if (!isUnapproved(u) && u.role !== 'collaborator') {
-                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, 'collaborator')" scTooltipTier="label">
-                      <button scAction tier="secondary"
-                              (click)="setRole(u.id, 'collaborator')"
-                              [disabled]="busy() || roleLocked(u, 'collaborator')">
-                        {{ 'admin.actions.promoteCollab' | translate }}
+                  } @else if (nextRole(u); as next) {
+                    <!-- The one step up the ladder stays on the row; every other
+                         role, lifting a suspension and deleting sit in the menu. -->
+                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, next)" scTooltipTier="label">
+                      <button scAction tier="secondary" [tone]="next === 'admin' ? 'hot' : 'default'"
+                              (click)="changeRole(u, next)"
+                              [busy]="busy()"
+                              [disabled]="busy() || roleLocked(u, next)">
+                        {{ (next === 'admin' ? 'admin.actions.promoteAdmin' : 'admin.actions.promoteCollab') | translate }}
                       </button>
                     </span>
                   }
-                  @if (!isUnapproved(u) && u.role !== 'admin') {
-                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, 'admin')" scTooltipTier="label">
-                      <button scAction tier="secondary"
-                              (click)="setRole(u.id, 'admin')"
-                              [disabled]="busy() || roleLocked(u, 'admin')">
-                        {{ 'admin.actions.promoteAdmin' | translate }}
-                      </button>
-                    </span>
-                  }
-                  @if (!isUnapproved(u) && u.role !== 'viewer') {
-                    <span class="tip-wrap" [scTooltip]="roleLockReason(u, 'viewer')" scTooltipTier="label">
-                      <button scAction tier="secondary"
-                              (click)="setRole(u.id, 'viewer')"
-                              [disabled]="busy() || roleLocked(u, 'viewer')">
-                        {{ 'admin.actions.demoteViewer' | translate }}
-                      </button>
-                    </span>
-                  }
-                  <!-- Lifting a suspension is available on every row, not just
-                       on a reported one: a suspension outlives the reports
-                       that caused it, and the flagged-accounts card above is
-                       empty once they are closed. Suspending itself stays up
-                       there, where the evidence is. -->
-                  @if (isUserSuspended(u)) {
-                    <button scAction tier="secondary"
-                            (click)="unsuspend(u)"
-                            [disabled]="moderation.busy()"
-                            [scTooltip]="u.suspension_reason ?? ''"
-                            scTooltipTier="label">
-                      {{ 'admin.moderation.unsuspend' | translate }}
-                    </button>
-                  }
-                  <span class="tip-wrap" [scTooltip]="deleteLockReason(u)" scTooltipTier="label">
-                    <button scAction tier="secondary" tone="danger"
-                            (click)="deleteUser(u)"
-                            [disabled]="busy() || deleteLocked(u)">
-                      {{ (u.id === selfId() ? 'admin.actions.leaveSelf' : 'admin.actions.delete') | translate }}
-                    </button>
-                  </span>
-                </td>
+                  <sc-row-menu [items]="rowMenuItems(u)"
+                               [label]="'admin.actions.more' | translate: { name: u.display_name ?? u.email }"
+                               [disabled]="busy() || moderation.busy()"
+                               (picked)="onRowMenu(u, $event)" />
+                </div></td>
               </tr>
             } @else if (p.invite; as inv) {
               <!--
@@ -699,8 +653,8 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                   </span>
                   <span class="invite-age">{{ inviteAge(inv.created_at) }}</span>
                 </td>
-                <td class="mono c-wide">
-                  {{ inv.email }}
+                <td class="mono c-wide c-email">
+                  <span class="email-text" [scTooltip]="inv.email" scTooltipTier="label" tabindex="0">{{ inv.email }}</span>
                   @if (inv.note) { <span class="invite-note">{{ inv.note }}</span> }
                 </td>
                 <td class="c-wide">
@@ -711,7 +665,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                 <td class="c-stat c-empty"><span class="muted-zero">—</span></td>
                 <td class="c-stat" [attr.data-label]="'admin.col.since' | translate" tabindex="0" [scTooltip]="inv.created_at | scDate: 'datetime'" scTooltipTier="label">{{ inv.created_at | scDate }}</td>
                 <td class="c-stat c-empty"><span class="muted-zero">—</span></td>
-                <td class="actions">
+                <td class="actions"><div class="act-row">
                   <!-- The old card said it in a subline nobody re-read; here the
                        promise sits on the button that needs it. -->
                   <button type="button" scAction tier="secondary" tone="danger"
@@ -720,7 +674,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                           [disabled]="allowlistBusy()">
                     {{ 'admin.people.withdraw' | translate }}
                   </button>
-                </td>
+                </div></td>
               </tr>
             }
             } @empty {
@@ -737,7 +691,6 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; }
     .err {
       padding: 10px 14px;
@@ -745,6 +698,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       border: 1px solid var(--sc-danger);
       color: var(--sc-danger);
       border-radius: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 40px; }
 
@@ -809,12 +763,19 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       text-transform: uppercase;
       color: var(--sc-fg-2);
     }
-    .table thead th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
-    .table thead th.sortable:hover { color: var(--sc-fg-0); }
+    /* A date spelled out ("September / 30 / 2026") never breaks mid-date; the phone grid below lets it wrap again. */
+    @media (min-width: 641px) { .table td.c-stat { white-space: nowrap; } }
+    .table thead th.sortable { white-space: nowrap; }
+    /* The sort control is a real button filling the header cell; it takes the header's own look. */
+    .th-sort {
+      all: unset; box-sizing: border-box; display: inline-flex; align-items: center; cursor: pointer; user-select: none;
+      color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; border-radius: 4px;
+    }
+    .th-sort:hover { color: var(--sc-fg-0); }
     /* Inside the header cell: the scrolling card (.table-scroll) clips
        anything drawn outside it, which cut the app-wide focus ring off at the
        card's edges. */
-    .table thead th.sortable:focus-visible { outline-offset: -2px; }
+    .th-sort:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .table thead th.active { color: var(--sc-accent); }
     .sort-ind { display: inline-block; width: 1em; margin-left: 4px; font-size: 0.8em; }
     .user-name { display: block; }
@@ -873,7 +834,14 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
     /* The pill is the row's only explanation of what "Eingeladen" means. */
     .invited-row .role-pill.pending { cursor: help; }
     .unapproved-note { margin: 0 0 8px; color: var(--sc-fg-2); font-size: var(--sc-fs-sm, 0.85rem); }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .act-row { display: flex; gap: 8px; flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
+    /* One line per address on desktop: the cell takes the room the (now two) actions leave and
+       the address ellipsises with its full text in the tooltip. Phone cards wrap it again. */
+    @media (min-width: 641px) {
+      .table td.c-email { width: 30%; max-width: 0; }
+      .table td.c-email .email-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+      .table td.actions, .table th:last-child { white-space: nowrap; width: 1%; }
+    }
 
     /* Phone: one card per person instead of a 900px row read by scrolling
        sideways (owner: name, role and the actions must be visible at once).
@@ -893,6 +861,9 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 999px;
       }
       .table thead th:not(.sortable) { display: none; }
+      /* The pill is the button's hit area (tap target), not the cell around it. */
+      .table thead th.sortable { padding: 0; }
+      .th-sort { padding: 4px 12px; min-height: var(--sc-tap-min, 44px); border-radius: 999px; }
       .table tbody tr {
         display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px 12px; padding: 12px; border-bottom: 1px solid var(--sc-border);
@@ -905,7 +876,8 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         font-family: var(--sc-font-display); font-size: max(0.66rem, var(--sc-fs-floor));
         letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2);
       }
-      .table tbody td.actions { display: flex; padding-top: 4px; }
+      .table tbody td.actions { display: block; padding-top: 4px; }
+      .act-row { flex-wrap: wrap; justify-content: flex-start; }
       .table tbody .user-name { font-weight: 600; }
     }
     /* Conspicuous accounts (feedback cf0ddf7d) */
@@ -1027,6 +999,11 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       vertical-align: middle;
     }
     .requests-card .empty { padding: 20px; }
+    /* No open requests: the card collapses to one row - title, a quiet "none" line, the + and share icons. */
+    .access-card.is-idle .access-head { align-items: center; }
+    .access-card.is-idle .invite-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; min-width: 0; }
+    .access-card.is-idle .invite-head h2 { margin: 0; }
+    .access-none { color: var(--sc-fg-2); font-size: 0.9rem; }
     .req-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
     .req {
       display: flex;
@@ -1128,6 +1105,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `],
 })
 export class AdminComponent implements OnInit {
+  readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
   private readonly sb = inject(SupabaseClientProvider);
   private readonly roles = inject(RoleService);
   private readonly auth = inject(AuthService);
@@ -1199,6 +1177,11 @@ export class AdminComponent implements OnInit {
   private readonly pollBusy = signal(false);
 
   constructor() {
+    // The copy confirmation fades on a timer; leaving the page cancels it.
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      clearTimeout(this.shareTimer);
+    });
     // ONE poll loop for the page's four reads, fired together (AUD-221, plan
     // D14) — before, four independent 20 s timers drifted apart.
     useAutoRefresh(() => this.refreshAll(), {
@@ -1332,6 +1315,8 @@ export class AdminComponent implements OnInit {
 
   // Access-request queue state (feedback 56f328ea).
   readonly accessRequests = signal<AccessRequestRow[]>([]);
+  /** No open requests and nothing loading or failed: the access card collapses to one row. */
+  protected readonly accessIdle = computed(() => !this.accessBusy() && !this.accessErrorMsg() && this.accessRequests().length === 0);
   readonly accessBusy = signal(false);
   /** i18n key, never raw text. */
   readonly accessErrorMsg = signal<string | null>(null);
@@ -1391,6 +1376,16 @@ export class AdminComponent implements OnInit {
       this.sortDir.set(this.defaultDir(key));
     }
   }
+
+  /** The sortable columns of the people table, in order (label = i18n key). */
+  protected readonly sortCols: readonly { key: SortKey; label: string }[] = [
+    { key: 'user', label: 'admin.col.user' },
+    { key: 'email', label: 'admin.col.email' },
+    { key: 'role', label: 'admin.col.role' },
+    { key: 'reports', label: 'admin.col.reports' },
+    { key: 'joined', label: 'admin.col.since' },
+    { key: 'lastSeen', label: 'admin.col.lastSeen' },
+  ];
 
   /** WCAG 4.1.2 — expose the current sort state to assistive tech via aria-sort. */
   ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
@@ -1455,6 +1450,10 @@ export class AdminComponent implements OnInit {
    * fallback for browsers/contexts without it (matches the pattern in
    * api-tokens.component.ts).
    */
+  private shareTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Set on destroy: the copy confirmation timer is not armed after the page is gone. */
+  private destroyed = false;
+
   async copyShareLink(): Promise<void> {
     const url = this.shareLink();
     let ok = false;
@@ -1467,13 +1466,15 @@ export class AdminComponent implements OnInit {
       ok = false;
     }
     if (!ok) ok = this.legacyCopy(url);
+    if (this.destroyed) return;
 
     this.shareMsg.set(
       ok
         ? { kind: 'success', text: this.translate.instant('admin.share.copied') }
         : { kind: 'error', text: this.translate.instant('admin.share.copyFailed') },
     );
-    setTimeout(() => this.shareMsg.set(null), 3000);
+    if (this.shareTimer) clearTimeout(this.shareTimer);
+    this.shareTimer = setTimeout(() => this.shareMsg.set(null), 3000);
   }
 
   private shareLink(): string {
@@ -1872,6 +1873,72 @@ export class AdminComponent implements OnInit {
     this.approveMsg.set({ kind: 'success', key: 'admin.register.status.approved_existing', params: { email: u.email } });
     this.busy.set(false);
     await this.refresh();
+  }
+
+  /** The single role step shown on the row: viewer to collaborator, collaborator to admin; an admin has none. */
+  nextRole(u: AdminUserRow): Role | null {
+    if (u.role === 'viewer') return 'collaborator';
+    if (u.role === 'collaborator') return 'admin';
+    return null;
+  }
+
+  /** Short why-locked line under a disabled menu entry (the long text stays in the tooltips). */
+  private lockHint(protectedAccount: boolean): string {
+    return this.translate.instant(protectedAccount ? 'admin.actions.lockedProtected' : 'admin.actions.lockedLastAdmin');
+  }
+
+  /** Everything the row keeps out of sight: the other roles, lifting a suspension, delete/leave. */
+  rowMenuItems(u: AdminUserRow): ScRowMenuItem[] {
+    const items: ScRowMenuItem[] = [];
+    if (!this.isUnapproved(u)) {
+      const next = this.nextRole(u);
+      const roles: { role: Role; key: string; tone: ScRowMenuItem['tone'] }[] = [
+        { role: 'collaborator', key: 'admin.actions.promoteCollab', tone: 'collab' },
+        { role: 'admin', key: 'admin.actions.promoteAdmin', tone: 'hot' },
+        { role: 'viewer', key: 'admin.actions.demoteViewer', tone: 'default' },
+      ];
+      for (const r of roles) {
+        if (u.role === r.role || r.role === next) continue;
+        const locked = this.roleLocked(u, r.role);
+        items.push({ id: 'role:' + r.role, label: this.translate.instant(r.key), tone: r.tone, disabled: locked, hint: locked ? this.lockHint(isRoleChangeBlocked(u, r.role)) : undefined });
+      }
+    }
+    if (this.isUserSuspended(u)) {
+      items.push({ id: 'unsuspend', label: this.translate.instant('admin.moderation.unsuspend') });
+    }
+    const delLocked = this.deleteLocked(u);
+    items.push({
+      id: 'delete',
+      label: this.translate.instant(u.id === this.selfId() ? 'admin.actions.leaveSelf' : 'admin.actions.delete'),
+      tone: 'danger',
+      disabled: delLocked,
+      hint: delLocked ? this.lockHint(isDeleteBlocked(u)) : undefined,
+    });
+    return items;
+  }
+
+  onRowMenu(u: AdminUserRow, id: string): void {
+    if (id === 'delete') void this.deleteUser(u);
+    else if (id === 'unsuspend') void this.unsuspend(u);
+    else if (id.startsWith('role:')) void this.changeRole(u, id.slice(5) as Role);
+  }
+
+  /** A role change asks first (it grants or removes access); only then does it write. */
+  async changeRole(u: AdminUserRow, newRole: Role): Promise<void> {
+    if (this.busy() || this.roleLocked(u, newRole)) return;
+    const isSelf = u.id === this.selfId();
+    const ok = await this.dialog.confirm({
+      titleKey: 'admin.role.confirmTitle',
+      messageKey: isSelf ? 'admin.role.confirmSelf' : 'admin.role.confirm',
+      params: { email: u.email, role: this.translate.instant('profile.roles.' + newRole) },
+      confirmKey: 'admin.role.confirmAction',
+      tone: isSelf ? 'danger' : 'default',
+    });
+    if (!ok) return;
+    await this.setRole(u.id, newRole);
+    if (!this.errorMsg()) {
+      this.approveMsg.set({ kind: 'success', key: 'admin.role.done', params: { email: u.email, role: this.translate.instant('profile.roles.' + newRole) } });
+    }
   }
 
   async setRole(userId: string, newRole: Role) {

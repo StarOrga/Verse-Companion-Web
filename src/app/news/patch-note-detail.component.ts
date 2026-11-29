@@ -148,7 +148,7 @@ import { HighlightSegment, highlightSegments } from './patch-search';
 
     mark {
       background: color-mix(in srgb, var(--sc-accent) 32%, transparent);
-      color: inherit; border-radius: 3px; padding: 0 1px;
+      color: inherit; border-radius: 4px; padding: 0 1px;
     }
 
     @media (max-width: 480px) {

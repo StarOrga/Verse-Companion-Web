@@ -99,7 +99,6 @@ function isComplete(p: VerseExplorerPatch): boolean {
       <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
       <section class="card note"><p>{{ 'starmap.empty' | translate }}</p></section>
     } @else {
-      @let st = state()!;
       @let p = selected()!;
       @let v = view()!;
       @let ranked = rankTierNo() >= 1;

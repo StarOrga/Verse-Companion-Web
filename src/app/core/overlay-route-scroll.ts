@@ -1,6 +1,7 @@
 import { ViewportScroller } from '@angular/common';
 import { EnvironmentProviders, Injectable, OnDestroy, inject, provideEnvironmentInitializer } from '@angular/core';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, Scroll } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, NavigationStart, Router, Scroll } from '@angular/router';
+import { USER_EVENTS, scrollToFragmentWhenReady } from './fragment-scroll';
 import { Subscription } from 'rxjs';
 
 /**
@@ -88,6 +89,13 @@ export class OverlayRouteScrollService implements OnDestroy {
   private prev: OverlayScrollState | null = null;
   private sub: Subscription | null = null;
   private first = true;
+  /** Scroll position per history entry (`navigationId`), saved as the page is left: Back/Forward lands where the reader was. */
+  private readonly positions = new Map<number, number>();
+  private readonly pendingRestore = new Map<number, number>();
+  private currentId = 0;
+  private cancelFragment: (() => void) | null = null;
+  /** Ends the running Back/Forward restore loop (rAF + listeners); also on teardown. */
+  private stopRestore: (() => void) | null = null;
   /** True while a reload is scrolling back to its old position (a programmatic scroll, not the user's). */
   restoring = false;
 
@@ -104,7 +112,18 @@ export class OverlayRouteScrollService implements OnDestroy {
       });
     }
     this.sub = this.router.events.subscribe((e) => {
-      if (e instanceof NavigationEnd) {
+      if (e instanceof NavigationStart) {
+        this.cancelFragment?.();
+        this.cancelFragment = null;
+        if (typeof window !== 'undefined' && this.currentId > 0 && !this.restoring) {
+          this.positions.set(this.currentId, Math.round(window.scrollY));
+          if (this.positions.size > 60) this.positions.delete(this.positions.keys().next().value as number);
+        }
+        const from = e.restoredState?.navigationId;
+        const y = e.navigationTrigger === 'popstate' && from !== undefined ? this.positions.get(from) : undefined;
+        if (y !== undefined && y > 0) this.pendingRestore.set(e.id, y);
+      } else if (e instanceof NavigationEnd) {
+        this.currentId = e.id;
         const next = overlayScrollState(this.router.routerState.snapshot.root);
         if (keepsScroll(this.prev, next)) this.keep.add(e.id);
         this.prev = next;
@@ -120,9 +139,50 @@ export class OverlayRouteScrollService implements OnDestroy {
       this.first = false;
       if (this.restoreAfterReload()) return;
     }
+    const back = this.pendingRestore.get(id);
+    this.pendingRestore.delete(id);
     if (this.keep.delete(id) || e.scrollBehavior === 'manual') return;
-    if (e.position) this.scroller.scrollToPosition([0, 0], { behavior: 'instant' });
-    else if (!e.anchor) this.scroller.scrollToPosition([0, 0]);
+    if (back !== undefined) {
+      this.scrollWhenTallEnough(back);
+      return;
+    }
+    if (e.anchor) {
+      if (typeof window !== 'undefined') this.cancelFragment = scrollToFragmentWhenReady(window, e.anchor);
+      return;
+    }
+    this.scroller.scrollToPosition([0, 0], { behavior: 'instant' });
+  }
+
+  /** Back/Forward: the page fills in late, so keep trying until it is tall enough (or the reader scrolls). */
+  private scrollWhenTallEnough(y: number): void {
+    if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') return;
+    this.restoring = true;
+    const until = Date.now() + RESTORE_WINDOW_MS;
+    let userMoved = false;
+    const stop = () => (userMoved = true);
+    const opts = { passive: true, once: true } as AddEventListenerOptions;
+    this.stopRestore?.();
+    for (const ev of USER_EVENTS) window.addEventListener(ev, stop, opts);
+    let raf = 0;
+    const release = () => {
+      for (const ev of USER_EVENTS) window.removeEventListener(ev, stop);
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      if (this.stopRestore === release) this.stopRestore = null;
+    };
+    this.stopRestore = release;
+    const step = () => {
+      raf = 0;
+      if (!userMoved) window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+      const tooShort = document.documentElement.scrollHeight < y + window.innerHeight;
+      if (userMoved || Math.abs(window.scrollY - y) < 2 || Date.now() > until + (tooShort ? RESTORE_LOADING_GRACE_MS : 0)) {
+        release();
+        requestAnimationFrame(() => (this.restoring = false));
+        return;
+      }
+      raf = requestAnimationFrame(step);
+    };
+    step();
   }
 
   /** A reload of the same URL comes back at the old scroll position (cheap: retried while the page fills in). */
@@ -162,6 +222,7 @@ export class OverlayRouteScrollService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.stopRestore?.();
     this.sub?.unsubscribe();
   }
 }

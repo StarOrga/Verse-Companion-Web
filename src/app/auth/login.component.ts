@@ -252,17 +252,6 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 </form>
               }
             }
-
-            <!-- Trust links: a bare credential form with no self-description is a
-                 phishing-heuristic trigger for AV URL scanners — keep these visible
-                 on the login card itself, not only in the footer. -->
-            <nav class="trust-links st" style="--i: 7" [attr.aria-label]="'footer.legalNav' | translate">
-              <a routerLink="/about">{{ 'footer.links.about' | translate }}</a>
-              <span aria-hidden="true">·</span>
-              <a routerLink="/legal/privacy">{{ 'footer.links.privacy' | translate }}</a>
-              <span aria-hidden="true">·</span>
-              <a routerLink="/legal/imprint">{{ 'footer.links.imprint' | translate }}</a>
-            </nav>
           </div>
         </section>
       </main>
@@ -336,7 +325,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
     }
     .lg-nav a:hover, .lg-nav a[aria-current='page'] { color: var(--sc-fg-0); }
     .lg-nav a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--sc-accent); border-radius: 0; }
-    .lg-nav a:focus-visible, .lg-foot a:focus-visible, .trust-links a:focus-visible {
+    .lg-nav a:focus-visible, .lg-foot a:focus-visible {
       outline: 1px solid transparent;
       box-shadow: var(--sc-focus-ring);
       border-radius: 3px;
@@ -462,16 +451,6 @@ type Panel = 'signIn' | 'apply' | 'reset';
        login page is the most public surface there is, and the hot accent is
        reserved for admin-only affordances (admin feedback b8b31f24). */
     .linkish:hover { color: color-mix(in srgb, var(--sc-accent) 78%, #fff); }
-    .trust-links {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 22px;
-      font-size: max(0.72rem, var(--sc-fs-floor));
-      color: var(--sc-fg-2);
-    }
-    .trust-links a { color: var(--sc-fg-2); text-decoration: none; transition: color 0.16s ease; }
-    .trust-links a:hover { color: var(--sc-accent); }
     label {
       display: block;
       margin-bottom: 14px;

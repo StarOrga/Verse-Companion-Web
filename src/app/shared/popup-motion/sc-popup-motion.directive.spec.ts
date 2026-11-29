@@ -261,8 +261,12 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     await f.whenStable();
     const m = motionOf(f, '.dialog');
     const el = f.nativeElement.querySelector('.dialog') as HTMLElement;
-    const a = el.getAnimations()[0];
-    await a.ready;
+    // Under load the first open can be replaced before it starts (its ready rejects with AbortError):
+    // take whichever open animation is running once one has started.
+    let a = el.getAnimations()[0];
+    for (let i = 0; i < 5; i++) {
+      try { await a.ready; break; } catch { await sleep(10); a = el.getAnimations()[0]; }
+    }
     // Pin the open mid-way instead of sleeping: a loaded test machine may not advance it in time.
     for (const x of el.getAnimations({ subtree: true })) x.currentTime = 250;
     const t = Number(a.currentTime);

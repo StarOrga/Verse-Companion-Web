@@ -72,7 +72,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
         <a scAction tier="secondary" routerLink="/about">{{ 'share.view.aboutCta' | translate }}</a>
       } @else {
         <div class="sc-card state">
-          <p class="state__title">{{ 'share.view.unavailable.title' | translate }}</p>
+          <h1 class="state__title">{{ 'share.view.unavailable.title' | translate }}</h1>
           <p>{{ 'share.view.unavailable.body' | translate }}</p>
           <a scAction tier="secondary" routerLink="/about">{{ 'share.view.aboutCta' | translate }}</a>
         </div>
@@ -130,7 +130,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 
     .state { color: var(--sc-fg-2); text-align: center; padding: 28px; }
     .state.inline { padding: 12px 0; text-align: left; }
-    .state__title { color: var(--sc-fg-0); font-weight: 600; margin: 0 0 6px; }
+    .state__title { color: var(--sc-fg-0); font: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; margin: 0 0 6px; }
     .footnote { color: var(--sc-fg-2); font-size: max(0.74rem, var(--sc-fs-floor)); margin: 0; }
 
     /* Only positioning here: the look is the global scAction. */

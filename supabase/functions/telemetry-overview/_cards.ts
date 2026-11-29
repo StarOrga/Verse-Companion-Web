@@ -1,7 +1,13 @@
 // Pure card shaping for telemetry-overview (contract §5). No I/O - runs under node --test.
 import { BILLING_URL, POSTHOG_HOST, ROUTINE_LINE, type HealthRow, type Level, type QuotaRow } from '../_shared/posthog-guard.ts';
 
-export interface TopItem { label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string; feedback?: { title: string; body: string } }
+export interface TopItem {
+  label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string; feedback?: { title: string; body: string };
+  /** Errors card: ISO time the finding first / last appeared in the query window (#420). Absent when unknown. */
+  firstSeen?: string; lastSeen?: string;
+}
+/** One probed external service with its current state (services card only). */
+export interface ServiceStatus { service: string; level: Level; note?: string }
 export interface Card {
   id: 'quota' | 'errors' | 'services' | 'usage' | 'ai' | 'desktop';
   level: Level;
@@ -16,7 +22,13 @@ export interface Card {
   upgradeUrl?: string;
   boardWaiting?: number;
   calmKey?: string;
+  /** Services card: every probed service, problems first — the healthy ones too, so the admin sees all of them. */
+  services?: ServiceStatus[];
+  /** AI card (#421): the project's own monthly AI budget (`AI_MONTHLY_BUDGET_USD`) and what is left of it. Absent without the secret. */
+  budget?: AiBudget;
 }
+/** Spend vs the configured monthly AI budget. `over` = spent beyond it; `forecastOver` = the linear forecast passes it. */
+export interface AiBudget { limitUsd: number; remainingUsd: number; limit: string; remaining: string; over: boolean; forecastOver: boolean }
 
 const ORDER: Record<Level, number> = { error: 0, warn: 1, ok: 2, unknown: 3 };
 /** error → warn → ok → unknown; stable inside a level (the design's fixed card order). */
@@ -72,7 +84,19 @@ export function quotaCard(quotas: QuotaRow[], reachable: boolean, now: Date): Ca
   return card;
 }
 
-export interface NewIssue { id: string; name: string; count: number; source: 'web' | 'server' | 'desktop' }
+export interface NewIssue { id: string; name: string; count: number; source: 'web' | 'server' | 'desktop'; firstSeen?: string; lastSeen?: string }
+
+/** A HogQL datetime cell (`2026-11-27T10:12:13.123+00:00`, or `2026-11-27 10:12:13` meaning UTC) → ISO, undefined when unreadable. */
+export function hogIso(cell: unknown): string | undefined {
+  if (typeof cell !== 'string' || !cell.trim()) return undefined;
+  let v = cell.trim().replace(' ', 'T');
+  if (!/(?:[zZ]|[+-]\d\d:?\d\d)$/.test(v)) v += 'Z';
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? new Date(t).toISOString() : undefined;
+}
+
+/** `2026-11-27 10:12 UTC` — the plain timestamp the prefilled feedback body carries. */
+const utcText = (iso: string) => `${iso.slice(0, 16).replace('T', ' ')} UTC`;
 /** A card that reads one HogQL query is only "reachable" when PostHog answered AND that query returned rows (null = it failed) — else it must show unknown, never a calm "ok". */
 export function queryReachable(posthogReachable: boolean, rows: unknown[] | null | undefined): boolean {
   return posthogReachable && rows != null;
@@ -86,7 +110,11 @@ export function errorsCard(issues: NewIssue[], reachable: boolean, boardWaiting:
     id: 'errors', level, kpi: { value: issues.length, display: String(issues.length), unitKey: 'newErrors' },
     top: issues.slice(0, 3).map((i) => {
       const url = `${projectUrl}/error_tracking/${i.id}`;
-      return { label: i.name, value: `${i.count}×`, badge: i.source, level: 'warn' as Level, url, feedback: feedbackPrefill(`Fehler: ${i.name}`, `Neuer Fehler (${i.source}) mit ${i.count} Vorkommen seit dem letzten Besuch.`, url) };
+      const seen = i.firstSeen ? ` Zuerst aufgetreten: ${utcText(i.firstSeen)}${i.lastSeen ? `, zuletzt: ${utcText(i.lastSeen)}` : ''}.` : '';
+      const item: TopItem = { label: i.name, value: `${i.count}×`, badge: i.source, level: 'warn' as Level, url, feedback: feedbackPrefill(`Fehler: ${i.name}`, `Neuer Fehler (${i.source}) mit ${i.count} Vorkommen seit dem letzten Besuch.${seen}`, url) };
+      if (i.firstSeen) item.firstSeen = i.firstSeen;
+      if (i.lastSeen) item.lastSeen = i.lastSeen;
+      return item;
     }),
     links, boardWaiting, calmKey: 'errorsCalm',
   };
@@ -94,15 +122,24 @@ export function errorsCard(issues: NewIssue[], reachable: boolean, boardWaiting:
 
 export function servicesCard(rows: HealthRow[], projectUrl: string): Card {
   const links = [{ labelKey: 'serviceHealth', url: `${projectUrl}/error_tracking` }];
-  if (!rows.length) return { id: 'services', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'servicesDown' }, top: [], links };
+  if (!rows.length) return { id: 'services', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'servicesOk' }, top: [], links };
   const bad = rows.filter((r) => r.level === 'warn' || r.level === 'error').sort((a, b) => (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
+  // The KPI counts the healthy ones: "7/7 ok" reads as all fine, where "0/7 gestört" read like something was wrong.
+  const healthy = rows.filter((r) => r.level === 'ok').length;
+  // Problems first (error, warn), then unknown, then ok; stable inside a level.
+  const rank: Record<Level, number> = { error: 0, warn: 1, unknown: 2, ok: 3 };
+  const services = rows
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => rank[a.r.level] - rank[b.r.level] || a.i - b.i)
+    .map(({ r }) => (r.level === 'ok' || !r.note ? { service: r.service, level: r.level } : { service: r.service, level: r.level, note: r.note }));
   return {
     id: 'services', level: worst(rows.map((r) => r.level).filter((l) => l !== 'unknown')),
-    kpi: { value: bad.length, display: `${bad.length}/${rows.length}`, unitKey: 'servicesDown' },
+    kpi: { value: healthy, display: `${healthy}/${rows.length}`, unitKey: 'servicesOk' },
     top: bad.slice(0, 3).map((r) => ({
       label: r.service, value: r.note ?? (r.level === 'error' ? 'nicht erreichbar' : 'auffällig'), level: r.level, badge: 'server' as const,
       feedback: feedbackPrefill(`Dienst ${r.service}: ${r.level === 'error' ? 'ausgefallen' : 'auffällig'}`, `Der Dienst ${r.service} meldet ${r.level} (${r.note ?? 'ohne Details'}), ${r.consecutive_failures} Fehlversuche in Folge.`),
     })),
+    services,
     links, calmKey: 'servicesCalm',
   };
 }
@@ -123,17 +160,38 @@ export function usageCard(daily: number[], movers: Mover[], reachable: boolean, 
   };
 }
 
-export function aiCard(i: { monthCostUsd: number; day: number; daysInMonth: number; errorRate24h: number | null; top: { fn: string; cost: number }[]; reachable: boolean }, projectUrl: string): Card {
+/** `AI_MONTHLY_BUDGET_USD` → a positive number, else null (absent, empty, zero or garbage ⇒ no budget line). */
+export function parseBudgetUsd(raw: string | undefined | null): number | null {
+  if (raw == null) return null;
+  const n = Number(String(raw).trim().replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+const usd = (n: number) => `$${n.toFixed(2)}`;
+
+export function aiCard(i: { monthCostUsd: number; day: number; daysInMonth: number; errorRate24h: number | null; top: { fn: string; cost: number }[]; reachable: boolean; budgetUsd?: number | null }, projectUrl: string): Card {
   const links = [{ labelKey: 'llmObservability', url: `${projectUrl}/llm-observability` }];
   if (!i.reachable) return { id: 'ai', level: 'unknown', kpi: { value: null, display: '–', unitKey: 'aiCostUsd' }, top: [], links };
   const forecast = (i.monthCostUsd / Math.max(1, i.day)) * i.daysInMonth;
-  return {
-    id: 'ai', level: (i.errorRate24h ?? 0) >= 0.1 ? 'warn' : 'ok',
-    kpi: { value: Math.round(i.monthCostUsd * 100) / 100, display: `$${i.monthCostUsd.toFixed(2)}`, unitKey: 'aiCostUsd' },
-    forecast: { display: `$${forecast.toFixed(2)}` },
-    top: i.top.slice(0, 3).map((t) => ({ label: t.fn, value: `$${t.cost.toFixed(2)}`, badge: 'server' as const })),
+  const errLevel: Level = (i.errorRate24h ?? 0) >= 0.1 ? 'warn' : 'ok';
+  const card: Card = {
+    id: 'ai', level: errLevel,
+    kpi: { value: Math.round(i.monthCostUsd * 100) / 100, display: usd(i.monthCostUsd), unitKey: 'aiCostUsd' },
+    forecast: { display: usd(forecast) },
+    top: i.top.slice(0, 3).map((t) => ({ label: t.fn, value: usd(t.cost), badge: 'server' as const })),
     links, calmKey: 'aiCalm',
   };
+  const b = i.budgetUsd;
+  if (b && b > 0) {
+    const remainingUsd = Math.round((b - i.monthCostUsd) * 100) / 100;
+    const over = i.monthCostUsd >= b;
+    const forecastOver = forecast > b;
+    card.budget = { limitUsd: b, remainingUsd, limit: usd(b), remaining: usd(Math.abs(remainingUsd)), over, forecastOver };
+    card.forecast = { display: usd(forecast), pct: Math.round((forecast / b) * 100) };
+    card.bar = { pct: Math.min(100, Math.round((i.monthCostUsd / b) * 100)), monthPct: Math.round((i.day / i.daysInMonth) * 100) };
+    card.level = worst([errLevel, over ? 'error' : forecastOver ? 'warn' : 'ok']);
+  }
+  return card;
 }
 
 /** A desktop job-diagnostics report: `logLink` is a presigned 24 h URL of the stored r2:// log (null when R2 is not configured). */

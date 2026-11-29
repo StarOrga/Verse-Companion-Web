@@ -73,6 +73,9 @@ interface PinnedRef {
           </span>
         </div>
 
+        @if (atLimit() && !rejectedKind()) {
+          <p class="limit" role="status">{{ 'codex.compare.limit' | translate: { max: max } }}</p>
+        }
         @if (rejectedKind(); as rk) {
           <p class="reject" role="status">
             {{ 'codex.compare.mixedKind' | translate: { kind: ('codex.kindSingular.' + rk) | translate } }}
@@ -111,12 +114,12 @@ interface PinnedRef {
                   </tr>
                   @for (row of g.rows; track row.id) {
                     <tr>
-                      <td class="rowhead">{{ row.labelKey ? (row.labelKey | translate) : row.label }}</td>
+                      <td class="rowhead">{{ row.labelKey ? (row.labelKey | translate) : row.label }}@if (row.lowerBetter) { <span class="lower" [scTooltip]="'codex.compare.lowerBetterHint' | translate" scTooltipTier="label"><span aria-hidden="true">↓</span><span class="sc-sr-only">{{ 'codex.compare.lowerBetterHint' | translate }}</span></span> }</td>
                       @for (v of row.values; track $index) {
                         <td [class.na]="v === null"
                             [class.best]="row.highlight[$index] === 'best'"
                             [class.worst]="row.highlight[$index] === 'worst'">
-                          <span class="cell-val">{{ v === null ? '—' : v }}</span>
+                          <span class="cell-val">{{ v === null ? '—' : v }}@if (row.highlight[$index] === 'best') { <span class="sc-sr-only"> ({{ 'codex.compare.best' | translate }})</span> } @else if (row.highlight[$index] === 'worst') { <span class="sc-sr-only"> ({{ 'codex.compare.worst' | translate }})</span> }</span>
                           @if (row.barPct[$index] !== null) {
                             <span class="delta-bar" aria-hidden="true"><span class="delta-fill" [style.width.%]="row.barPct[$index]"></span></span>
                           }
@@ -127,6 +130,14 @@ interface PinnedRef {
                 }
               </tbody>
               </table>
+              @if (tableRows().length > 0) {
+                <p class="legend">
+                  <span class="lg best"><i aria-hidden="true"></i>{{ 'codex.compare.best' | translate }}</span>
+                  <span class="lg worst"><i aria-hidden="true"></i>{{ 'codex.compare.worst' | translate }}</span>
+                  <span class="lg"><span aria-hidden="true">↓</span> {{ 'codex.compare.lowerBetterHint' | translate }}</span>
+                  @if (atLimit()) { <span class="lg">{{ 'codex.compare.limit' | translate: { max: max } }}</span> }
+                </p>
+              }
               @if (tableRows().length === 0) {
                 <p class="muted">{{ 'codex.compare.noCommon' | translate }}</p>
               } @else if (diffOnly() && groupedRows().length === 0) {
@@ -199,7 +210,17 @@ interface PinnedRef {
     .col-kind { display: block; font-size: max(0.62rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sc-fg-2); }
     .cmp td.na { color: var(--sc-fg-2); }
     .cmp td.best { color: var(--sc-success); font-weight: 500; background: color-mix(in srgb, var(--sc-success) 13%, transparent); }
-    .cmp td.worst { color: var(--sc-fg-2); }
+    /* A worse comparison value is no error: warning tone, never danger. */
+    .cmp td.worst { color: var(--sc-warning); background: color-mix(in srgb, var(--sc-warning) 10%, transparent); }
+    .lower { margin-inline-start: 8px; color: var(--sc-accent); cursor: help; }
+    .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 12px 0 0; font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .lg { display: inline-flex; align-items: center; gap: 8px; }
+    .lg i { inline-size: 12px; block-size: 12px; border-radius: 2px; border: 1px solid currentColor; }
+    .lg.best { color: var(--sc-success); }
+    .lg.best i { background: color-mix(in srgb, var(--sc-success) 30%, transparent); }
+    .lg.worst { color: var(--sc-warning); }
+    .lg.worst i { background: color-mix(in srgb, var(--sc-warning) 25%, transparent); }
+    .limit { margin: 0; padding: 0 16px 12px; font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .cmp tr.grp td { padding-top: 12px; font-size: max(0.66rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.08em;
       color: var(--sc-accent); border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 30%, transparent); }
     .cell-val { display: block; }
@@ -248,6 +269,10 @@ export class CodexCompareTrayComponent {
       .filter((d): d is CodexDetail => !!d),
   );
   readonly loading = computed(() => this.refs().some((r) => !this.loaded().has(r.key)));
+
+  /** The most entries the tray holds; pinning one more replaces the oldest. */
+  readonly max = CodexService.COMPARE_MAX;
+  readonly atLimit = computed(() => this.refs().length >= this.max);
 
   /** Like-for-like guard feedback from the service (kind already in the tray). */
   readonly rejectedKind = this.svc.compareRejectedKind;

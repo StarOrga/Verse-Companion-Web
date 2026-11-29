@@ -210,7 +210,7 @@ let nextId = 0;
        ONE variable so the meaning cannot drift between the trigger, the overlay
        and the entry. Everything public reads in the normal accent. */
     .dlm { position: relative; --dlm-accent: var(--sc-accent); }
-    .dlm.restricted { --dlm-accent: var(--sc-accent-collab, #c27a5a); }
+    .dlm.restricted { --dlm-accent: var(--sc-accent-collab); }
 
     .dlm-trigger {
       display: inline-flex; align-items: center; gap: 8px;
@@ -232,8 +232,8 @@ let nextId = 0;
       font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor, 0.68rem));
       letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
     }
-    .dlm-arrow { color: var(--dlm-accent); font-size: 0.8rem; }
-    .dlm-chev { font-size: 0.7rem; color: var(--sc-fg-2); transition: transform 0.16s ease; }
+    .dlm-arrow { color: var(--dlm-accent); font-size: 0.8125rem; }
+    .dlm-chev { font-size: 0.8125rem; color: var(--sc-fg-2); transition: transform var(--sc-t-fast) var(--sc-e-out); }
     .dlm-chev.on { transform: rotate(180deg); }
     .dlm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sc-fg-2); flex: none; }
     .dlm-dot.connected {

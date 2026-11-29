@@ -202,8 +202,8 @@ export class AppDownloadPanelComponent {
    * Is the visitor on a device that could not install this app anyway? The one
    * detection lives in `DesktopCapabilityService` — never a media query in a
    * template, and never a viewport width (a narrow desktop window still owns a
-   * PC). All three download surfaces render this panel, so answering it here
-   * covers `/apps/starscape`, `/apps/uploader` and the Codex Bridge line at once.
+   * PC). Every download surface renders this panel, so answering it here
+   * covers `/apps/starscape` and the Codex Bridge line at once.
    */
   readonly cannotInstall = this.device.isMobileDevice;
 

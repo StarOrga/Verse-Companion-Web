@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { TranslatePipe } from '@ngx-translate/core';
 
 /**
@@ -12,11 +13,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'sc-imprint',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page sc-card-page">
-      <h1>{{ 'legal.imprint.title' | translate }}</h1>
+      <sc-page-header [title]="'legal.imprint.title' | translate" />
 
       <div class="sc-card">
         <h2>{{ 'legal.imprint.operator.title' | translate }}</h2>
@@ -59,7 +60,6 @@ import { TranslatePipe } from '@ngx-translate/core';
   styles: [`
     /* Layout: the shared .sc-card-page (styles.scss) — full page frame, the
        four sections in two columns. */
-    h1 { margin: 0; }
     h2 {
       margin: 0 0 10px;
       font-size: 1rem;

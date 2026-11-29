@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gestión de usuarios",
+    "title": "Gestión de usuarios",
     "subtitle": "Solo los admins pueden cambiar roles. No se puede degradar al último admin: asciende antes a otro admin.",
     "lastAdmin": "Último admin",
     "lastAdminTip": "Asciende antes a otro admin para poder cambiar este rol; de lo contrario, el sistema se quedaría sin admin.",
@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Configuración",
-      "done": "Configurado: ya has subido datos antes.",
-      "doneSr": "hecho",
       "s1": "Descarga e inicia el uploader",
       "s2": "Inicia sesión con tu cuenta de Verse Companion",
       "s3": "Elige tu carpeta de Star Citizen: el uploader lee Data.p4k y sube los bundles"
@@ -9632,7 +9630,8 @@
       "install": "Instalar",
       "later": "Más tarde"
     },
-    "menu": "Instalar app",
+    "menu": "Instalar Verse Companion como app web",
+    "menuDesc": "Instala este sitio web como app a través de tu navegador: ventana propia, inicio más rápido.",
     "ios": {
       "title": "Añadir a pantalla de inicio",
       "step1Iphone": "Toca Compartir en la parte inferior de Safari.",

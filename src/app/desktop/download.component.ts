@@ -13,9 +13,9 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
  * the desktop-tool download — always the stable ring. Beta and alpha are picked
  * inside the app after sign-in (`DOWNLOAD_RING`).
  *
- * Renders the shared `sc-app-download-panel` (admin feedback eb9c6ec3), so all
- * three download surfaces — this one, `/apps/uploader` and Starscape — are the same
- * panel.
+ * Renders the shared `sc-app-download-panel` (admin feedback eb9c6ec3), so the
+ * download surfaces look alike; `/apps/uploader` carries none since #416 (the
+ * header's Apps menu offers the uploader download).
  */
 @Component({
   selector: 'sc-download',

@@ -4180,7 +4180,7 @@
     }
   },
   "admin": {
-    "title": "Admin · Gerenciamento de usuários",
+    "title": "Gerenciamento de usuários",
     "subtitle": "Só admins podem alterar funções. O último admin não pode ser rebaixado — promova outro admin antes.",
     "lastAdmin": "Último admin",
     "lastAdminTip": "Promova outro admin antes de alterar esta função — caso contrário, o sistema ficaria sem nenhum admin.",
@@ -5008,8 +5008,6 @@
     },
     "steps": {
       "title": "Configuração",
-      "done": "Configurado — você já fez upload antes.",
-      "doneSr": "concluído",
       "s1": "Baixe e inicie o uploader",
       "s2": "Entre com a sua conta do Verse Companion",
       "s3": "Escolha a sua pasta do Star Citizen — o uploader lê o Data.p4k e envia os bundles"
@@ -9632,7 +9630,8 @@
       "install": "Instalar",
       "later": "Depois"
     },
-    "menu": "Instalar app",
+    "menu": "Instalar o Verse Companion como app web",
+    "menuDesc": "Instala este site como app pelo seu navegador: janela própria, início mais rápido.",
     "ios": {
       "title": "Adicionar à Tela de Início",
       "step1Iphone": "Toque em Compartilhar na parte inferior do Safari.",

@@ -5,7 +5,7 @@ import {
   buildItemBody, canAutoCloseServiceItem, checkSignalSecret, constantTimeEqual, decideBoardAction, funnelSignal, intervalToSec,
   httpFailureNote, lcpSignal, nextHealth, parseBilling, quotaRef, quotaStatus, saverTarget, serviceLevel, serviceTransition, ROUTINE_LINE,
 } from './posthog-guard.ts';
-import { aiCard, attentionCount, errorsCard, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
+import { aiCard, parseBudgetUsd, attentionCount, errorsCard, hogIso, queryReachable, feedbackPrefill, quotaCard, servicesCard, sortCards, type Card } from '../telemetry-overview/_cards.ts';
 
 const NOW = new Date('2026-11-15T12:00:00Z');
 
@@ -188,6 +188,27 @@ test('errors card shapes top 3 with prefilled feedback and counts boardWaiting',
   assert.equal(errorsCard([], true, 0, 'p').level, 'ok');
   assert.equal(errorsCard([], false, 0, 'p').level, 'unknown');
   assert.match(feedbackPrefill('T', 'P', 'L').body, /PostHog: L/);
+  // No time data (an older query shape): the items carry no firstSeen/lastSeen keys at all.
+  assert.equal('firstSeen' in c.top[0], false);
+});
+
+test('errors card carries first/last appearance of a finding (#420)', () => {
+  const c = errorsCard([{ id: 'i1', name: 'E1', count: 8, source: 'web', firstSeen: '2026-11-27T09:15:00.000Z', lastSeen: '2026-11-29T08:00:00.000Z' }], true, 0, 'p');
+  assert.equal(c.top[0].value, '8×');
+  assert.equal(c.top[0].firstSeen, '2026-11-27T09:15:00.000Z');
+  assert.equal(c.top[0].lastSeen, '2026-11-29T08:00:00.000Z');
+  assert.match(c.top[0].feedback!.body, /Zuerst aufgetreten: 2026-11-27 09:15 UTC, zuletzt: 2026-11-29 08:00 UTC\./);
+});
+
+test('hogIso reads HogQL datetimes as UTC and rejects junk', () => {
+  assert.equal(hogIso('2026-11-27T10:12:13.123000+00:00'), '2026-11-27T10:12:13.123Z');
+  assert.equal(hogIso('2026-11-27T10:12:13Z'), '2026-11-27T10:12:13.000Z');
+  assert.equal(hogIso('2026-11-27 10:12:13'), '2026-11-27T10:12:13.000Z');
+  assert.equal(hogIso('2026-11-27T11:12:13+01:00'), '2026-11-27T10:12:13.000Z');
+  assert.equal(hogIso(''), undefined);
+  assert.equal(hogIso('nope'), undefined);
+  assert.equal(hogIso(null), undefined);
+  assert.equal(hogIso(42), undefined);
 });
 
 test('services card lists the worst first; ai card forecasts linearly', () => {
@@ -196,6 +217,16 @@ test('services card lists the worst first; ai card forecasts linearly', () => {
   assert.equal(s.level, 'error');
   assert.deepEqual(s.top.map((t) => t.label), ['c', 'b']);
   assert.equal(servicesCard([], 'p').level, 'unknown');
+  // The KPI counts healthy services, and every service is listed — problems first, healthy ones too (#419).
+  assert.deepEqual(s.kpi, { value: 1, display: '1/3', unitKey: 'servicesOk' });
+  assert.deepEqual(s.services!.map((x) => [x.service, x.level]), [['c', 'error'], ['b', 'warn'], ['a', 'ok']]);
+  const calm = servicesCard([row('a', 'ok'), row('b', 'ok')], 'p');
+  assert.equal(calm.kpi.display, '2/2');
+  assert.equal(calm.top.length, 0);
+  assert.deepEqual(calm.services!.map((x) => x.service), ['a', 'b']);
+  const noted = servicesCard([{ ...row('x', 'error'), note: 'HTTP 500' }, { ...row('y', 'unknown' as 'ok'), note: 'nicht konfiguriert' }, row('z', 'ok')], 'p');
+  assert.deepEqual(noted.services, [{ service: 'x', level: 'error', note: 'HTTP 500' }, { service: 'y', level: 'unknown', note: 'nicht konfiguriert' }, { service: 'z', level: 'ok' }]);
+  assert.equal(noted.kpi.display, '1/3');
   const a = aiCard({ monthCostUsd: 3, day: 10, daysInMonth: 30, errorRate24h: 0, top: [{ fn: 'f', cost: 2 }], reachable: true }, 'p');
   assert.equal(a.forecast!.display, '$9.00');
 });
@@ -223,4 +254,25 @@ test('httpFailureNote appends the provider reason, masks keys, ignores HTML', ()
   assert.equal(httpFailureNote(500, ''), 'HTTP 500');
   assert.equal(httpFailureNote(500, '{}'), 'HTTP 500');
   assert.ok(httpFailureNote(403, JSON.stringify({ error: 'x'.repeat(500) })).length <= 200);
+});
+
+test('AI card budget: remaining, bar, forecast vs the monthly cap (#421)', () => {
+  const base = { day: 10, daysInMonth: 30, errorRate24h: 0, top: [], reachable: true };
+  const none = aiCard({ ...base, monthCostUsd: 3 }, 'p');
+  assert.equal(none.budget, undefined);
+  assert.equal(none.bar, undefined);
+  const ok = aiCard({ ...base, monthCostUsd: 3, budgetUsd: 50 }, 'p');
+  assert.deepEqual(ok.budget, { limitUsd: 50, remainingUsd: 47, limit: '$50.00', remaining: '$47.00', over: false, forecastOver: false });
+  assert.deepEqual(ok.bar, { pct: 6, monthPct: 33 });
+  assert.deepEqual(ok.forecast, { display: '$9.00', pct: 18 });
+  assert.equal(ok.level, 'ok');
+  const tight = aiCard({ ...base, monthCostUsd: 20, budgetUsd: 50 }, 'p');
+  assert.equal(tight.budget!.forecastOver, true);
+  assert.equal(tight.level, 'warn');
+  const over = aiCard({ ...base, monthCostUsd: 55.5, budgetUsd: 50 }, 'p');
+  assert.deepEqual([over.budget!.over, over.budget!.remainingUsd, over.budget!.remaining, over.bar!.pct, over.level], [true, -5.5, '$5.50', 100, 'error']);
+  assert.equal(aiCard({ ...base, monthCostUsd: 3, budgetUsd: 50, reachable: false }, 'p').budget, undefined);
+  assert.equal(parseBudgetUsd('50'), 50);
+  assert.equal(parseBudgetUsd(' 12,5 '), 12.5);
+  for (const bad of [undefined, null, '', '0', '-3', 'abc']) assert.equal(parseBudgetUsd(bad), null);
 });
