@@ -160,6 +160,16 @@
         "hunks": [
           "7b00ba8f1a76"
         ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T09:36:03.063Z",
+        "hunks": [
+          "53f48f6a02dc"
+        ]
       }
     ],
     ".claude/project-map.md›counts›generated": [
@@ -584,6 +594,16 @@
         "hunks": [
           "cc9b21efb93c"
         ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T09:36:03.063Z",
+        "hunks": [
+          "df405458f764"
+        ]
       }
     ],
     ".claude/project-map.md›file counts›value": [
@@ -867,6 +887,16 @@
         "at": "2026-11-20T21:40:30.698Z",
         "hunks": [
           "174b1d502a7d"
+        ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T09:36:03.063Z",
+        "hunks": [
+          "8e0251041c51"
         ]
       }
     ],
@@ -1621,6 +1651,16 @@
         "hunks": [
           "c613a947c12d"
         ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T09:36:03.063Z",
+        "hunks": [
+          "308b8f0a01b6"
+        ]
       }
     ],
     ".claude/project-map.md›src›file count": [
@@ -1856,6 +1896,16 @@
         "at": "2026-11-22T00:59:50.558Z",
         "hunks": [
           "619533d93c64"
+        ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T09:36:03.063Z",
+        "hunks": [
+          "e3a29ee091c1"
         ]
       }
     ],
