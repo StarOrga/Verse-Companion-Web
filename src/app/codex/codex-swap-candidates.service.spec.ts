@@ -322,4 +322,10 @@ describe('swapPreloadQueries', () => {
       { installed: 'GUN_S2', types: [], size: 2 },
     ]);
   });
+
+  it('skips a sub-slot whose port the game locks (#450)', () => {
+    const locked = { port: 'c', typeLabel: null, size: 1, className: 'PDC_GUN', kind: 'weapon', name: null, count: 1, rawPorts: [], rawTypes: [], swappable: false } as NonNullable<LayoutSlot['children']>[number];
+    const sections = [{ section: 'remoteTurrets', slots: [slot('PDC_TURRET', 2, [locked])] }] as unknown as LayoutSection[];
+    expect(swapPreloadQueries(sections)).toEqual([{ installed: 'PDC_TURRET', types: [], size: 2 }]);
+  });
 });

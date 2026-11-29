@@ -103,6 +103,7 @@ import {
   shipDecksDerived,
 } from './detail/codex-detail-facts';
 import { ShipLinkFormStore } from './detail/ship-link-form.store';
+import { CodexBuySourcesComponent } from './detail/codex-buy-sources.component';
 import { CodexLoadoutDraftStore } from './detail/codex-loadout-draft.store';
 import {
   computeLoadoutStats,
@@ -337,7 +338,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
 @Component({
   selector: 'sc-codex-detail',
   standalone: true,
-  imports: [ScSkeletonComponent, DeferErrorComponent, ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent],
+  imports: [ScSkeletonComponent, DeferErrorComponent, ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
   providers: [ShipLinkFormStore, CodexLoadoutDraftStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -1336,6 +1337,10 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
               </table>
             }
             <p class="hint buy-attribution">{{ 'codex.detail.whereToBuyAttribution' | translate }}</p>
+            <!-- #452: RSI pledge store and the Wikelo trade with its guide, beside the in-game shops. -->
+            @if (kind() === 'ship') {
+              <sc-codex-buy-sources [classNameSlug]="detail()!.classNameSlug" [name]="displayName()" [rsiHref]="shipLinkForm.pledgeLink() ?? rsiShipsUrl" />
+            }
           </section>
         }
       </ng-template>
@@ -1348,12 +1353,14 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
            ship-module-sections.ts — the countermeasures moved back up into
            the loadout card with #237, now that their rounds carry values).
            Same layout component as the loadout card above, fed the tail
-           sections instead. -->
+           sections instead. Card heading "Feste Hardpoints" (#448): the
+           block is part of the ship's hardpoints, and its one section
+           already reads "Zelle & feste Systeme", so the card no longer repeats it. -->
       <ng-template #tailLoadout>
         @if (tailModuleSections().length > 0) {
           <section class="sc-card block col-loadout col-loadout-tail">
             <h2 class="col-head">
-              <span class="label">{{ 'codex.detail.columnFixed' | translate }}</span>
+              <span class="label">{{ 'codex.detail.fixedHardpoints' | translate }}</span>
               <span class="n">{{ tailModuleCount() }}</span>
               <span class="rule" aria-hidden="true"></span>
               @if (hiddenEmptyCount() > 0) {
@@ -5355,8 +5362,10 @@ export class CodexDetailComponent implements OnInit {
       carried,
       (cn) => {
         const hit = resolved.get(cn);
+        // The occupant's own attachType tells a turret's MFD (`Display`) from a part (#450).
+        const attachType = (this.loadoutPayloads().get(cn)?.payload as { attachType?: string | null } | undefined)?.attachType ?? null;
         return hit
-          ? { kind: hit.kind, size: hit.size, displayName: cleanLocaleValue(hit.nameLocalized) }
+          ? { kind: hit.kind, size: hit.size, displayName: cleanLocaleValue(hit.nameLocalized), attachType }
           : undefined;
       },
       (portName) => this.humanizePort(portName),

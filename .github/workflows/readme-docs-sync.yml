@@ -124,6 +124,6 @@ jobs:
             exit 0
           fi
 
-          git commit -m "docs: sync from Star-Citizen-Companion-Web@${SRC_SHA}"
+          git commit -m "docs: sync from Verse-Companion-Web@${SRC_SHA}"
           git push origin "$MIRROR_BRANCH"
           echo "Pushed ${SRC_SHA} to ${MIRROR_REPO}. ReadMe Git Sync picks it up from there."

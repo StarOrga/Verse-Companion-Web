@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { RoleService } from '../../auth/role.service';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import type { SpecSection } from '../codex-format';
 
 /** Where a catalog record was extracted from (payload.source). */
@@ -14,11 +16,15 @@ export interface SpecProvenance {
  * and the raw payload. Shared by the classic view and the Holotable drawer
  * (AUD-090, AUD-116). Whether either fold is open stays in codex-detail, so
  * it survives a switch between the two views.
+ *
+ * The raw payload is admin-only (#449): for everyone else neither its toggle
+ * nor the <pre> is rendered at all. `isAdmin()` follows "view as", so an
+ * admin previewing a viewer sees what the viewer sees.
  */
 @Component({
   selector: 'sc-codex-spec-sheet',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sc-card block raw-block">
@@ -28,9 +34,12 @@ export interface SpecProvenance {
             {{ (showSpec() ? 'codex.detail.hideFullSpec' : 'codex.detail.showFullSpec') | translate }}
           </button>
         }
-        <button type="button" class="raw-toggle" (click)="toggleRaw.emit()">
-          {{ (showRaw() ? 'codex.detail.hideRaw' : 'codex.detail.showRaw') | translate }}
-        </button>
+        @if (roles.isAdmin()) {
+          <button type="button" class="raw-toggle raw-toggle-admin" [scTooltip]="'nav.adminOnly' | translate"
+                  (click)="toggleRaw.emit()">
+            {{ (showRaw() ? 'codex.detail.hideRaw' : 'codex.detail.showRaw') | translate }}<span class="sc-sr-only"> ({{ 'nav.adminOnly' | translate }})</span>
+          </button>
+        }
       </div>
       @if (showSpec()) {
         <div class="spec">
@@ -52,7 +61,7 @@ export interface SpecProvenance {
           }
         </div>
       }
-      @if (showRaw()) { <pre class="raw">{{ rawJson() }}</pre> }
+      @if (roles.isAdmin() && showRaw()) { <pre class="raw">{{ rawJson() }}</pre> }
     </section>
   `,
   styles: [`
@@ -65,6 +74,9 @@ export interface SpecProvenance {
     .spec-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
     .raw-toggle { padding: 7px 14px; border-radius: 6px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-family: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
     .raw-toggle:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
+    /* Admin-only surface: the hot accent carries "admin", never a word. */
+    .raw-toggle-admin { color: var(--sc-accent-hot); border-color: color-mix(in srgb, var(--sc-accent-hot) 55%, var(--sc-border)); }
+    .raw-toggle-admin:hover { color: var(--sc-accent-hot); border-color: var(--sc-accent-hot); }
     .spec { margin-top: 12px; }
     .sg-head { margin: 14px 0 8px; font-size: max(0.7rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.07em;
       color: var(--sc-fg-1); display: flex; align-items: center; gap: 8px; }
@@ -80,6 +92,7 @@ export interface SpecProvenance {
   `],
 })
 export class CodexSpecSheetComponent {
+  protected readonly roles = inject(RoleService);
   readonly sections = input.required<readonly SpecSection[]>();
   readonly showSpec = input(false);
   readonly showRaw = input(false);

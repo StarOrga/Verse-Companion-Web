@@ -66,21 +66,23 @@ surface flips between deployed / pending / broken.
 - **Status:** per-tag, see latest `data-uploader-build` workflow run on
   the `data-uploader-v*` tags. Check `gh run list --workflow=data-uploader-build.yml`
   before assuming a tag corresponds to a usable installer.
-- **Release token:** generated per-build, uploaded as a separate
-  `release-token` workflow artefact (retention 7d) — fetch with
-  `gh run download <run-id> -n release-token`, then register the UUID
-  in `desktop_releases` via the admin RPC so the Tool can authenticate
-  against `desktop-latest` and `ingest-bundle`.
+- **Release token:** generated per-build by CI, baked into the binary and
+  written to `desktop_releases` by the same run (`scripts/register-desktop-release.mjs`,
+  repo secrets `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`) so the Tool can
+  authenticate against `desktop-latest` and `ingest-bundle`. No artefact, no
+  manual copy; the alpha ring is pointed at the build, beta/stable stay a
+  separate promotion.
 
 ### Asset hosting — two-repo topology (since 2026-05-24, issue #7)
 
 The Data Uploader's auto-update download URL must be publicly fetchable
-(electron-updater has no GitHub credentials). This repo is private, so
-a public mirror exists:
+(electron-updater has no GitHub credentials). Releases are mirrored into a
+dedicated binaries repo (the unified-distribution concept keeps one public
+release repo per app; Verse stays on this one):
 
 | Repo | Purpose |
 |---|---|
-| `StarOrga/Verse-Companion-Web` (PRIVATE — this one) | Source code, releases include token-artefact + maintainer changelog |
+| `StarOrga/Verse-Companion-Web` (public, MIT — this one) | Source code, source-repo releases with the build artefacts |
 | `StarOrga/Verse-Companion-Binaries` (PUBLIC) | Release mirror — `.exe` + `.blockmap` + `latest.yml`, end-user download URL |
 
 When tagging `data-uploader-v*`, GH-Actions publishes the same assets to
