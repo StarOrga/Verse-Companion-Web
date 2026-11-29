@@ -9,7 +9,6 @@ import {
   rankClassPluralKey,
   rankGroupName,
   rankRoleReadsAsGroup,
-  rankBandOfPlace,
   rankProfileById,
   RankAxisResult,
   RankResult,
@@ -714,9 +713,7 @@ export class CodexRankCardComponent {
 
   /** Holo rank line: the band word agrees with the place ("Rang 1 von 16" is never "im Mittelfeld"). */
   readonly holoBandKey = computed<string | null>(() => {
-    const r = this.result();
-    const band = r ? rankBandOfPlace(r.rank ?? null, r.cohortSize) : null;
-    return band ? `codex.rank.band.${band}` : null;
+    return this.result()?.bandKey ?? null;
   });
 
   readonly activeScopeLabel = computed<string>(() => {
