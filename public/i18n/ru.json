@@ -1922,7 +1922,6 @@
       "linkCopied": "Ссылка скопирована",
       "columnLoadout": "Лоадаут",
       "columnAnalysis": "Анализ",
-      "columnFixed": "Планер и фиксированные системы",
       "draftLabel": "Черновик",
       "draftChanged": "Изменено слотов: {{n}}",
       "draftChangedPlural": "Изменено слотов: {{n}}",
