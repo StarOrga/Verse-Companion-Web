@@ -5236,8 +5236,6 @@
     },
     "steps": {
       "title": "Setup",
-      "done": "Set up — you have uploaded before.",
-      "doneSr": "done",
       "s1": "Download and start the uploader",
       "s2": "Sign in with your Verse Companion account",
       "s3": "Choose your Star Citizen folder — the uploader reads Data.p4k and uploads the bundles"
