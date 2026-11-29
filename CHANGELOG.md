@@ -4,6 +4,17 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.305.0] - 2026-11-29
+
+### Added
+- Codex ship page: the gun inside a gimbal or turret mount can be swapped directly; stats and crafting sit in one menu per card (#1311)
+- Codex ship page on phones: each analysis card stands under its own loadout section (#1310)
+
+### Fixed
+- Codex ship page: the docked KPI band sits flush under the search bar, nothing scrolls through the gap (#1312)
+- Codex ship page: quantum range shows the real distance instead of "∞ Gm", the ranking word follows the ship's place, and the radar's hidden battery port no longer shows an empty card (#1313)
+- Item path: the wish animation test runs again (#1314)
+
 ## [0.304.0] - 2026-11-29
 
 ### Added

@@ -4,6 +4,7 @@ import {
   CodexDefensivePanelComponent,
   CodexOffensivePanelComponent,
   CodexShipPanelComponent,
+  groupWeaponRows,
   ShipFactGroup,
 } from './codex-analysis-panels.component';
 import { formatNumber } from './codex-format';
@@ -187,12 +188,44 @@ describe('analysis panels', () => {
       expect(root(fixture).querySelector('.head-peek')).toBeNull();
     });
 
+    // feedback #409: identical guns collapse into one row marked "N×"
+    it('collapses identical guns into one row with a count, figures per gun, total unchanged', () => {
+      const gun = { className: 'BEHR_BallisticRepeater_S5', name: { de: 'CF-557 Galdereen-Repetierer', en: 'CF-557 Galdereen Repeater' }, size: 5, alpha: 100, sustainedDps: 300, burstDps: 400 };
+      const fixture = mount(CodexOffensivePanelComponent, {
+        panel: {
+          ...OFFENSIVE,
+          weaponCount: 6,
+          weaponRows: [gun, gun, gun, gun, gun, OFFENSIVE.weaponRows[0]],
+          footerDps: 2500,
+        },
+      });
+      const table = root(fixture).querySelectorAll('table.analysis-table:not(.src-table)')[0];
+      const rows = Array.from(table.querySelectorAll('tbody tr'));
+      expect(rows.length).toBe(2);
+      expect(rows[0].querySelector('.mult')!.textContent).toBe('5×');
+      expect(rows[0].textContent).toContain('CF-557 Galdereen');
+      expect(rows[0].textContent).toContain(formatNumber(400));
+      expect(rows[1].querySelector('.mult')).toBeNull();
+      expect(table.querySelector('tfoot')!.textContent).toContain(formatNumber(2500));
+    });
+
     it('says there are no stock guns instead of an empty table', () => {
       const fixture = mount(CodexOffensivePanelComponent, {
         panel: { ...OFFENSIVE, weaponRows: [], gapKeys: ['codex.summary.gap.noStockGuns'] },
       });
       expect(root(fixture).querySelector('.gap-row')!.textContent).toContain('codex.summary.gap.noStockGuns');
       expect(root(fixture).querySelector('table')).toBeNull();
+    });
+  });
+
+  describe('groupWeaponRows', () => {
+    const a = { className: 'A', size: 3, alpha: 10, sustainedDps: 20, burstDps: 30 };
+    it('merges identical guns in first-seen order', () => {
+      const b = { ...a, className: 'B' };
+      expect(groupWeaponRows([a, b, a]).map((g) => [g.className, g.count])).toEqual([['A', 2], ['B', 1]]);
+    });
+    it('keeps a gun with other figures (e.g. powered off) apart', () => {
+      expect(groupWeaponRows([a, { ...a, alpha: 0, sustainedDps: 0, burstDps: 0 }]).length).toBe(2);
     });
   });
 

@@ -34,7 +34,8 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
     .filter((c) => !CLASSIC_HIDDEN_GROUPS.has(c.group))
     .map((c) => {
       if (c.group === 'weapons' && c.labelKey === 'codex.moduleSection.weapons') {
-        return { ...c, labelKey: 'codex.detail.stageWeapons', detailKey: null, detailCount: 0 };
+        const labelKey = c.count === 1 ? 'codex.detail.stageWeapon' : 'codex.detail.stageWeapons';
+        return { ...c, labelKey, detailKey: null, detailCount: 0 };
       }
       return c.detailKey ? { ...c, detailKey: null, detailCount: 0 } : c;
     });
@@ -272,8 +273,15 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
     .stage-side .hchip.ghost { color: var(--sc-fg-2); }
     .stage-side .hchip.gap { cursor: help; }
     .stage-side .hchip.gap:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
-    /* The census takes the full width of the band, right-aligned. */
+    /* The census is anchored bottom-right (#407 follow-up): one row along
+       the foot, right-aligned. What does not fit wraps UPWARD (wrap-reverse),
+       still right-aligned, into the free space of the right column under
+       the crew/cargo list, never into a second band along the foot that
+       eats into the picture. The first figures (weapons, turrets) keep the
+       foot row; the overflow is the tail of the list. */
     .stage-counts { margin: 0; justify-content: flex-end; }
+    /* Two classes: .loadout-summary (declared below) sets plain wrap. */
+    .loadout-summary.stage-counts { flex-wrap: wrap-reverse; }
     /* The census chips sit on the art, so they take the stat chips' opaque-ish
        ground rather than the tool row's near-transparent one. */
     .stage-counts .ls-item {
@@ -345,6 +353,7 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
       .stage-foot { margin-block-end: 0; }
       .stage-counts { justify-content: flex-start;
         padding: 0 14px; }
+      .loadout-summary.stage-counts { flex-wrap: wrap; }
       .view-switch { top: 8px; inset-inline-end: 8px; }
     }
   `],

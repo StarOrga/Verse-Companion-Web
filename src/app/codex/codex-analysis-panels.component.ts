@@ -1,11 +1,32 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, untracked, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, untracked, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { HintTipComponent } from '../shared/hint-tip/hint-tip.component';
 import { AreaSymbolComponent, type AreaSymbolKey } from '../shared/area-symbol/area-symbol.component';
 import { modelHintKey } from './codex-em-model';
 import { displayItemName, formatNumber } from './codex-format';
-import { DefensivePanel, OffensivePanel } from './codex-loadout-stats';
+import { DefensivePanel, OffensivePanel, WeaponRow } from './codex-loadout-stats';
+
+/** One line of the weapon table: a gun and how many identical ones it stands for. */
+export interface WeaponGroupRow extends WeaponRow {
+  count: number;
+}
+
+/**
+ * Collapses identical guns into one row (#409). Identical means the same class
+ * at the same size with the same per-gun figures, so a powered-off gun (its
+ * figures read 0) never merges with a live one. Order of first appearance.
+ */
+export function groupWeaponRows(rows: readonly WeaponRow[]): WeaponGroupRow[] {
+  const groups = new Map<string, WeaponGroupRow>();
+  for (const r of rows) {
+    const key = [r.className, r.size, r.alpha, r.sustainedDps, r.burstDps].join('|');
+    const g = groups.get(key);
+    if (g) g.count += 1;
+    else groups.set(key, { ...r, count: 1 });
+  }
+  return [...groups.values()];
+}
 
 /** Panel-local collapse: opens by default, resets whenever the mission asks it to fold. */
 function useCollapse(startCollapsed: () => boolean) {
@@ -82,6 +103,9 @@ const PANEL_STYLES = `
      break, and whatever is still too wide scrolls inside its own wrapper
      instead of taking the page with it. */
   .table-wrap { overflow-x: auto; }
+  /* #409: the "N×" of collapsed identical guns, as the loadout reads it
+     (.slot-stats .mult) — body colour, so it is not taken for the name. */
+  .src-table .mult, table.analysis-table .mult { color: var(--sc-fg-1); margin-inline-end: 4px; white-space: nowrap; }
   /* Tables — concept table.m-t (part-02:239-244). Two things were wrong: the
      type ran at 13px against the concept's 11px, and every cell was left
      aligned, so a column of figures could not be read down. In the concept only
@@ -240,9 +264,13 @@ const PANEL_STYLES = `
                 </tr>
               </thead>
               <tbody>
-                @for (r of p.weaponRows; track $index) {
+                <!-- Identical guns read as one row with an "N×" marker (#409),
+                     the loadout's own convention: the figures stay per gun, the
+                     marker says how often they count, and the total row below
+                     still sums every gun. -->
+                @for (r of weaponGroups(); track $index) {
                   <tr>
-                    <td>{{ rowName(r.className, r.name) }}</td>
+                    <td>@if (r.count > 1) { <span class="mult">{{ r.count }}×</span> }{{ rowName(r.className, r.name) }}</td>
                     <td>{{ r.size != null ? 'S' + r.size : '—' }}</td>
                     @if (p.hasAlphaColumn) { <td>{{ r.alpha != null ? num(r.alpha) : '—' }}</td> }
                     @if (p.hasDpsColumn) { <td>{{ r.sustainedDps != null ? num(r.sustainedDps) : '—' }}</td> }
@@ -380,6 +408,9 @@ export class CodexOffensivePanelComponent {
   readonly panel = input.required<OffensivePanel | null>();
   readonly startCollapsed = input<boolean>(false);
   readonly open = useCollapse(() => this.startCollapsed());
+
+  /** The weapon table's rows, identical guns collapsed (#409). */
+  readonly weaponGroups = computed(() => groupWeaponRows(this.panel()?.weaponRows ?? []));
 
   /**
    * The formatted numbers for the folded head's peek; the words around them
