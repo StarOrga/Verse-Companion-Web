@@ -4113,14 +4113,14 @@ export class CodexDetailComponent implements OnInit {
   readonly componentStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'component') return [];
-    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true });
+    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true, improved: true });
   });
 
   readonly weaponParams = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'weapon') return [];
     const params = (d.payload as WeaponPayload | undefined)?.weaponParams;
-    return [...meaningfulRows(params), ...weaponBallisticRows(params, this.weaponAmmo())];
+    return [...meaningfulRows(params, { improved: true }), ...weaponBallisticRows(params, this.weaponAmmo())];
   });
 
   // Personal FPS armor / undersuit pieces carry an SCItem*Params stat block in
@@ -4128,7 +4128,7 @@ export class CodexDetailComponent implements OnInit {
   readonly armorStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'item') return [];
-    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats);
+    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats, { improved: true });
   });
 
   // Decision stats grouped by what the thing is FOR (Slice 3) — not a flat

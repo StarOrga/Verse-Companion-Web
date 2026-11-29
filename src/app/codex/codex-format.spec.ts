@@ -258,6 +258,35 @@ describe('codex-format', () => {
     });
   });
 
+  describe('ship-popup path stays as it was (no opts)', () => {
+    const stats = {
+      SCItemQuantumDriveParams: { 'params.driveSpeed': 259054500, 'params.spoolUpTime': 4.2, quantumFuelRequirement: 0.007546 },
+      ItemResourceComponentParams: { 'online.power.generateSegments': 16 },
+    };
+
+    it('curateComponentStats without opts: raw metres, no new units, 2 decimals, no resource rows', () => {
+      expect(curateComponentStats(stats)).toEqual([
+        { key: 'Params · Drive Speed', value: '259,054,500', unit: undefined },
+        { key: 'Params · Spool Up Time', value: '4.2', unit: undefined },
+        { key: 'Quantum Fuel Requirement', value: '0.01', unit: undefined },
+      ]);
+    });
+
+    it('meaningfulRows without opts keeps the original unit table', () => {
+      expect(meaningfulRows({ 'params.driveSpeed': 1500, fireRate: 600 })).toEqual([
+        { key: 'Params · Drive Speed', value: '1,500', unit: undefined },
+        { key: 'Fire Rate', value: '600', unit: 'rpm' },
+      ]);
+    });
+
+    it('opting in switches to km/s, units and fine decimals', () => {
+      const rows = curateComponentStats(stats, { improved: true });
+      expect(rows[0]).toEqual({ key: 'Params · Drive Speed', value: '259,054.5', unit: 'km/s' });
+      expect(rows[1].unit).toBe('s');
+      expect(rows[2].value).toBe('0.0075');
+    });
+  });
+
   describe('curateComponentStats resource rows', () => {
     it('surfaces a power plant output, a cooler rate and the signatures (flat-dotted keys)', () => {
       const plant = curateComponentStats({

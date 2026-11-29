@@ -335,6 +335,10 @@ const UNIT_MAP: Record<string, string> = {
   roundsperminute: 'rpm',
   rpm: 'rpm',
   lifetime: 's',
+};
+
+/** Units added by the item/component page fix; the ship page's popup keeps the table above only. */
+const EXTRA_UNIT_MAP: Record<string, string> = {
   engagespeed: 'm/s',
   spooluptime: 's',
   cooldowntime: 's',
@@ -375,7 +379,12 @@ function fieldLeaf(raw: string): string {
  */
 export function unitForField(raw: string): string | undefined {
   const leaf = fieldLeaf(raw);
-  return SCALED_FIELDS[leaf]?.unit ?? PATH_UNIT_MAP[raw.toLowerCase().split('.').slice(-2).join('.')] ?? UNIT_MAP[leaf];
+  return SCALED_FIELDS[leaf]?.unit ?? PATH_UNIT_MAP[raw.toLowerCase().split('.').slice(-2).join('.')] ?? EXTRA_UNIT_MAP[leaf] ?? UNIT_MAP[leaf];
+}
+
+/** The unit lookup the ship page's popup has always used: whole key, original table. */
+function legacyUnitForField(raw: string): string | undefined {
+  return UNIT_MAP[raw.toLowerCase().replace(/params$/, '')];
 }
 
 /** Decimals a stat shows: tiny values (a quantum fuel rate of 0.0075) keep their significant places. */
@@ -385,7 +394,8 @@ function statDecimals(v: number): number {
 }
 
 /** One display row for a raw field/value pair: scaled to the unit players read, unit attached. */
-export function statRowFor(raw: string, v: string | number): StatRow {
+export function statRowFor(raw: string, v: string | number, improved = true): StatRow {
+  if (!improved) return { key: humanizeKey(raw), value: formatValue(v), unit: legacyUnitForField(raw) };
   const scale = typeof v === 'number' ? SCALED_FIELDS[fieldLeaf(raw)] : undefined;
   const n = scale && typeof v === 'number' ? v / scale.divisor : v;
   return {
@@ -464,7 +474,7 @@ function resourceValue(struct: Record<string, unknown>, path: string): unknown {
  */
 export function curateComponentStats(
   stats: Record<string, Record<string, unknown>> | undefined,
-  opts: { resource?: boolean } = {},
+  opts: { resource?: boolean; improved?: boolean } = {},
 ): StatRow[] {
   if (!stats) return [];
   const rows: StatRow[] = [];
@@ -473,7 +483,7 @@ export function curateComponentStats(
     for (const [k, v] of Object.entries(struct)) {
       if (FIELD_BLACKLIST.has(k) || isNoiseKey(k)) continue;
       if (!isMeaningfulValue(v)) continue;
-      rows.push(statRowFor(k, v));
+      rows.push(statRowFor(k, v, opts.improved === true));
     }
   };
 
@@ -510,13 +520,14 @@ export function curateComponentStats(
 /** Generic filtered rows for any flat scalar record (weaponParams, ammo raw). */
 export function meaningfulRows(
   obj: Record<string, unknown> | undefined,
+  opts: { improved?: boolean } = {},
 ): StatRow[] {
   if (!obj) return [];
   const rows: StatRow[] = [];
   for (const [k, v] of Object.entries(obj)) {
     if (isNoiseKey(k)) continue;
     if (!isMeaningfulValue(v)) continue;
-    rows.push(statRowFor(k, v));
+    rows.push(statRowFor(k, v, opts.improved === true));
   }
   return rows;
 }
