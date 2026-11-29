@@ -84,6 +84,38 @@ describe('CodexShipStageComponent', () => {
     ]);
   });
 
+  it('reads a single weapon as "Waffe", not "Waffen" (#407)', () => {
+    fixture.componentRef.setInput('stageCounts', [
+      { group: 'weapons', count: 1, labelKey: 'codex.moduleSection.weapons', detailKey: null, detailCount: 0 },
+    ] satisfies StageCountChip[]);
+    fixture.detectChanges();
+    const cat = fixture.nativeElement.querySelector('.stage-counts .ls-cat') as HTMLElement;
+    expect(cat.textContent?.trim()).toBe('codex.detail.stageWeapon');
+  });
+
+  it('anchors the census bottom-right: overflow stacks upward along the right edge (#407)', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.display = 'block';
+    host.style.width = '320px';
+    fixture.componentRef.setInput('stageCounts', [
+      { group: 'weapons', count: 1, labelKey: 'codex.moduleSection.weapons', detailKey: null, detailCount: 0 },
+      { group: 'remoteTurrets', count: 17, labelKey: 'codex.moduleSection.remoteTurrets', detailKey: null, detailCount: 0 },
+      { group: 'mannedTurrets', count: 7, labelKey: 'codex.moduleSection.mannedTurrets', detailKey: null, detailCount: 0 },
+      { group: 'missiles', count: 10, labelKey: 'codex.moduleSection.missiles', detailKey: null, detailCount: 0 },
+      { group: 'shields', count: 2, labelKey: 'codex.moduleSection.shields', detailKey: null, detailCount: 0 },
+    ] satisfies StageCountChip[]);
+    fixture.detectChanges();
+    const list = host.querySelector('.stage-counts') as HTMLElement;
+    expect(getComputedStyle(list).flexWrap).toBe('wrap-reverse');
+    expect(getComputedStyle(list).justifyContent).toBe('flex-end');
+    const items = Array.from(list.querySelectorAll('.ls-item')) as HTMLElement[];
+    const first = items[0].getBoundingClientRect();
+    const last = items[items.length - 1].getBoundingClientRect();
+    // The first figures hold the foot row; the tail climbs above it, still flush right.
+    expect(last.bottom).toBeLessThanOrEqual(first.top + 1);
+    expect(Math.abs(last.right - list.getBoundingClientRect().right)).toBeLessThan(1);
+  });
+
   it('puts the eyebrow above the name at the top of the stage, not in the foot (#239)', () => {
     const el: HTMLElement = fixture.nativeElement;
     const ident = el.querySelector('.stage-ident') as HTMLElement;
