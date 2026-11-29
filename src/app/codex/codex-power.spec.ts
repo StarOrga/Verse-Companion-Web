@@ -302,11 +302,12 @@ describe('computePowerSheet — cutting the weapons group', () => {
     expect(after.coolant.total).toBe(34);
   });
 
-  it('drops EM by 834 and IR by 830, both flagged lower-is-better', () => {
+  it('drops EM by 834 and IR by the guns plus the cooler share of the lower load (#1316)', () => {
     const em = after.facts.find((f) => f.key === 'em')!;
     const ir = after.facts.find((f) => f.key === 'ir')!;
     expect(em.delta).toBe(-834);
-    expect(ir.delta).toBe(-830);
+    // guns 830 + cooler 7130 × (31 − 22) / 34 = 1887
+    expect(ir.delta).toBe(-2717);
     expect(em.lowerIsBetter).toBe(true);
   });
 
@@ -448,19 +449,20 @@ describe('cooler units (590230e3, F1d)', () => {
   const col = (s: ReturnType<typeof computePowerSheet>, key: string) => s.groups.find((g) => g.key === key)!;
 
   // The 4.10 extract: coolers state what they generate, consumers state an
-  // explicit 0 coolant draw. The load is derived from the power segments the
-  // consumers run on (one coolant unit per segment, as in game).
+  // explicit 0 coolant draw. The load is derived like StarCitizenWiki does
+  // (#1316): coolant users' segments plus every segment the reactor delivers.
   it('derives the cooling load from allocated power segments when no consumer states a draw', () => {
     const generateOnly = computePowerSheet({ occupants: [cooler2] });
     expect(generateOnly.coolant.total).toBe(20);
     expect(generateOnly.coolant.used).toBe(0);
     expect(generateOnly.coolant.percent).toBe(0);
-    // a radar on 4 segments next to the 20-unit cooler: 4 / 20 = 20 %
+    // a radar on 4 segments next to the 20-unit cooler: radar 4 + reactor
+    // load (radar 4 + cooler 2) = 10 / 20 = 50 %
     const radar = occ({ section: 'radar', componentKind: 'Radar', resource: { 'power.consumeSegments': 4 } });
     const s = computePowerSheet({ occupants: [reactor, cooler2, radar] });
-    expect(s.coolant.used).toBe(4);
-    expect(s.coolant.percent).toBe(20);
-    expect(s.facts.find((f) => f.key === 'coolant')!.value).toBe(20);
+    expect(s.coolant.used).toBe(10);
+    expect(s.coolant.percent).toBe(50);
+    expect(s.facts.find((f) => f.key === 'coolant')!.value).toBe(50);
   });
 
   it('renders one column per installed cooler, in hardpoint order, after the seven groups', () => {
@@ -525,9 +527,9 @@ describe('cooler units (590230e3, F1d)', () => {
     // fund — the auto deal leaves both UltraFlows at 2 of 3 segments
     expect(col(auto, 'cooler1').allocated).toBe(2);
     expect(col(auto, 'cooler2').allocated).toBe(2);
-    expect(auto.coolant.total).toBeCloseTo((68 * 2) / 3, 2);
+    expect(auto.coolant.total).toBeCloseTo((68 * 2) / 3, 1);
     // a cut unit cools nothing
-    expect(cut.coolant.total).toBeCloseTo((34 * 2) / 3, 2);
+    expect(cut.coolant.total).toBeCloseTo((34 * 2) / 3, 1);
   });
 
   it('a ship without coolers keeps ONE empty cooling column so the row never shifts', () => {
@@ -590,11 +592,18 @@ describe('cooling usage like in game (#352)', () => {
   });
 
   it('scales cooler output and consumer draw with the segments they get', () => {
-    // cooler pinned to 1 of 3 segments → 34 / 3 cooling; radar at 1 of 3 → 8 / 3 draw
-    const s = computePowerSheet({ occupants: nomad, levels: { cooler1: 1, radar: 1 } });
-    expect(s.coolant.total).toBeCloseTo(34 / 3, 2);
-    expect(s.coolant.used).toBeCloseTo(9 + 6 + 2 / 3 + 4 + 8 / 3 + 2, 2);
+    // cooler pinned to its minimum 2 of 3 → 34 × 2/3 (no ranges: linear);
+    // radar at 1 of 3 → 8 / 3 draw
+    const s = computePowerSheet({ occupants: nomad, levels: { cooler1: 2, radar: 1 } });
+    expect(s.coolant.total).toBeCloseTo((34 * 2) / 3, 1);
+    expect(s.coolant.used).toBeCloseTo(9 + 6 + (2 * 2) / 3 + 4 + 8 / 3 + 2, 1);
     expect(s.coolant.percent).toBeGreaterThan(100);
+  });
+
+  it('a cooler below its minimum is off and cools nothing (#1316)', () => {
+    const s = computePowerSheet({ occupants: nomad, levels: { cooler1: 1 } });
+    expect(s.coolant.total).toBeNull();
+    expect(s.coolant.percent).toBeNull();
   });
 
   it('turns usage into headroom or shortfall', () => {

@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.306.0",
+  "current": "0.306.1",
   "releases": [
+    {
+      "version": "0.306.1",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex energy dock: the cooling load is computed from the power segments each consumer runs on and shown as a bar with a 100 % mark; IR, EM and cross-section show as icons with their value, so EM no longer runs out of the dock"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.306.0",
       "date": "2026-11-29",

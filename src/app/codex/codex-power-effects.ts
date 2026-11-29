@@ -45,7 +45,7 @@
 // keeps its stock value.
 
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
-import { minimumSegments } from './codex-em-model';
+import { bandModifier, minimumSegments } from './codex-em-model';
 import {
   PowerColumnKey,
   PowerSheet,
@@ -109,12 +109,8 @@ export function powerBands(payload: unknown): Band[] {
   return bands.sort((a, b) => a.start - b.start);
 }
 
-/** The modifier at `assigned` segments: highest band start ≤ assigned (P3). */
-export function bandModifier(bands: readonly Band[], assigned: number): number {
-  let m: number | null = null;
-  for (const b of bands) if (b.start <= assigned + 1e-9) m = b.modifier;
-  return m ?? (bands.length > 0 ? bands[0].modifier : 1);
-}
+/** The modifier at `assigned` segments (P3) — shared with the cooling model. */
+export { bandModifier };
 
 /**
  * P1 — deal `allocated` segments over units of `segments` / `minimum` each.
