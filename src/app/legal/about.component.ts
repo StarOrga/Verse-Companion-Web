@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
+import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -25,12 +26,11 @@ const HIGHLIGHTS = 4;
 @Component({
   selector: 'sc-about',
   standalone: true,
-  imports: [ScActionDirective, TranslatePipe, RouterLink, ScDatePipe],
+  imports: [ScActionDirective, TranslatePipe, RouterLink, ScDatePipe, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page sc-card-page">
-      <h1>{{ 'legal.about.title' | translate }}</h1>
-      <p class="subtitle">{{ 'legal.about.subtitle' | translate }}</p>
+      <sc-page-header [title]="'legal.about.title' | translate" [subtitle]="'legal.about.subtitle' | translate" />
 
       @if (latest(); as rel) {
         <article #feature class="sc-card wide feature" [attr.aria-label]="'legal.about.new.eyebrow' | translate">
@@ -137,8 +137,6 @@ const HIGHLIGHTS = 4;
        side. From 1200px each row shares: release box and earlier releases, "what
        is this" and the affiliation, then the other three sections, so the page fits a desktop screen with
        its footer instead of leaving a sliver of scroll. */
-    h1 { margin: 0; }
-    .subtitle { color: var(--sc-fg-2); margin: -8px 0 0; }
     h2 {
       margin: 0 0 10px;
       font-size: 1rem;
