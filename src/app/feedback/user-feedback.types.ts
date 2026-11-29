@@ -21,6 +21,7 @@
  */
 
 import { FeedbackStatus } from '../admin/feedback/feedback.types';
+import type { FeedbackSpot } from './feedback-context';
 
 /** The four states a feedback author is ever shown. */
 export type AuthorFeedbackStatus =
@@ -44,6 +45,10 @@ export interface AuthorFeedbackMessage {
   is_question: boolean;
   body: string;
   created_at: string;
+  /** 1-6 answer buttons offered with a question (`answer_options`); null/absent = free text only. */
+  answer_options?: string[] | null;
+  /** The question was drafted by the routine and sent by an admin; the answer needs no second release. */
+  routine_drafted?: boolean;
 }
 
 /** A row of `public.my_feedback` — the author-facing projection of a topic. */
@@ -75,6 +80,45 @@ export interface AuthorFeedbackRow {
    * not. Optional so fixture rows keep compiling; absent reads as "no".
    */
   can_delete?: boolean;
+  /** Where the author filed it (path + query) - needed to draw their pins. Null on old-panel topics. */
+  route?: string | null;
+  /** The element the topic hangs on. Null on old-panel topics. */
+  spot?: FeedbackSpot | null;
+  /** The five-step path of the new panel (`my_feedback.user_status`); absent on pre-migration reads. */
+  user_status?: UserFeedbackStatus;
+}
+
+/**
+ * The path a topic shows in "Feedback am Ort": Eingegangen -> In Arbeit -> Wartet auf dich -> Live, plus
+ * Nicht umgesetzt. Mirrors the `my_feedback.user_status` CASE of migration 20261129010000.
+ */
+export type UserFeedbackStatus = 'received' | 'in_progress' | 'waiting' | 'live' | 'declined';
+
+/** Every {@link UserFeedbackStatus} in path order. */
+export const USER_FEEDBACK_STATUSES: readonly UserFeedbackStatus[] = [
+  'received', 'in_progress', 'waiting', 'live', 'declined',
+];
+
+/**
+ * Client twin of the `user_status` CASE, for rows read without it. Needs the raw status, so it is only
+ * usable where that is known (admin preview, tests); a real author row carries `user_status` itself.
+ * `live` requires the deploy to be online (`liveAt` set), like `my_feedback`.
+ */
+export function userFeedbackStatus(status: FeedbackStatus, liveAt: string | null | undefined): UserFeedbackStatus {
+  if (status === 'declined' || status === 'rejected') return 'declined';
+  if (status === 'shipped' && liveAt) return 'live';
+  if (status === 'needs_input_author') return 'waiting';
+  if (status === 'open') return 'received';
+  return 'in_progress';
+}
+
+/** The status a row shows: its own `user_status`, else derived from the old coarse `author_status`. */
+export function rowUserStatus(row: Pick<AuthorFeedbackRow, 'author_status' | 'user_status'>): UserFeedbackStatus {
+  if (row.user_status) return row.user_status;
+  if (row.author_status === 'declined') return 'declined';
+  if (row.author_status === 'done') return 'live';
+  if (row.author_status === 'question') return 'waiting';
+  return 'in_progress';
 }
 
 /**
