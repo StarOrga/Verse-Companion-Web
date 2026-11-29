@@ -417,6 +417,16 @@
         "hunks": [
           "606fd79376c2"
         ]
+      },
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T11:36:31.536Z",
+        "hunks": [
+          "9ac77efcec23"
+        ]
       }
     ],
     ".claude/project-map.md›docs/concepts/›file count": [
@@ -1346,6 +1356,18 @@
         ]
       }
     ],
+    ".claude/project-map.md›python›count": [
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T11:36:31.536Z",
+        "hunks": [
+          "48e8024595b2"
+        ]
+      }
+    ],
     ".claude/project-map.md›scripts›count": [
       {
         "ship": "claude/emails-umbau-decision-6cd563",
@@ -1945,6 +1967,18 @@
         "at": "2026-11-17T20:21:01.476Z",
         "hunks": [
           "59ce0daa6e70"
+        ]
+      }
+    ],
+    ".claude/project-map.md›tests›count": [
+      {
+        "ship": "claude/project-thread-cvpxqy",
+        "by": "JerryT2T",
+        "value": "generated map, regenerated on next run",
+        "decided": true,
+        "at": "2026-11-29T11:36:31.536Z",
+        "hunks": [
+          "0af42f31933d"
         ]
       }
     ],
