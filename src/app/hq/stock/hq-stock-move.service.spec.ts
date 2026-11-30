@@ -6,6 +6,7 @@ import { SupabaseClientProvider } from '../../core/supabase.client';
 import { HqInventoryService } from '../data/hq-inventory.service';
 import { HqSpotsService } from '../spots/hq-spots.service';
 import { registerSpotPlaces } from './hq-spot-places';
+import { MOVE_LINE_RETRY_MS } from './hq-stock-move-log';
 import { HqStockMoveService } from './hq-stock-move.service';
 
 interface Op {
@@ -124,7 +125,7 @@ describe('HqStockMoveService (HQ redesign C1)', () => {
     ['Postgres has no such column', { code: '42703', message: 'column "from_location" of relation "hq_inventory_removals" does not exist' }],
     ['the kind check knows no move', { code: '23514', message: 'new row for relation "hq_inventory_removals" violates check constraint "hq_inv_rem_kind"' }],
   ] as const) {
-    it(`migration not applied (${what}): the move line is skipped, the move succeeds, and it is not tried again`, async () => {
+    it(`migration not applied (${what}): the move line is skipped, the move succeeds, and it is not tried again for a while`, async () => {
       const isLine = (o: Op): boolean => o.table === 'hq_inventory_removals' && o.op === 'insert' && !Array.isArray(o.payload);
       const { svc, ops, analytics } = setup({ fail: (o) => (isLine(o) ? refusal : null) });
       expect(await svc.move({ location: 'Area18', name: 'Eisen', to: 'spot:s1' })).toBe(true);
@@ -143,12 +144,43 @@ describe('HqStockMoveService (HQ redesign C1)', () => {
         'snapshots.update@Area18',
       ]);
       expect(analytics.track).toHaveBeenCalledWith('hq:inventory_update', { change: 'move', whole: true, spot: true });
-      // The second move of the session does not ask the database again.
+      // The next move does not ask the database again.
       const before = ops.length;
       expect(await svc.move({ location: 'Lorville', name: 'Eisen', to: 'spot:s1' })).toBe(true);
       expect(ops.slice(before).some(isLine)).toBe(false);
     });
   }
+
+  it('migration not applied: after the pause the line is tried again (the migration may land while the tab stays open)', async () => {
+    const isLine = (o: Op): boolean => o.table === 'hq_inventory_removals' && o.op === 'insert' && !Array.isArray(o.payload);
+    let applied = false;
+    const { svc, ops } = setup({ fail: (o) => (isLine(o) && !applied ? { code: '42703', message: 'column "from_location" of relation "hq_inventory_removals" does not exist' } : null) });
+    const t0 = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    try {
+      expect(await svc.move({ location: 'Area18', name: 'Eisen', to: 'Lorville', amount: 2 })).toBe(true);
+      applied = true;
+      clock.mockReturnValue(t0 + MOVE_LINE_RETRY_MS - 1);
+      let before = ops.length;
+      expect(await svc.move({ location: 'Area18', name: 'Eisen', to: 'Lorville', amount: 2 })).toBe(true);
+      expect(ops.slice(before).some(isLine)).toBe(false);
+      clock.mockReturnValue(t0 + MOVE_LINE_RETRY_MS);
+      before = ops.length;
+      expect(await svc.move({ location: 'Area18', name: 'Eisen', to: 'Lorville', amount: 2 })).toBe(true);
+      expect(ops.slice(before).filter(isLine).length).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('a line refused by another check is not read as a missing migration: the next move tries again', async () => {
+    const isLine = (o: Op): boolean => o.table === 'hq_inventory_removals' && o.op === 'insert' && !Array.isArray(o.payload);
+    const { svc, ops } = setup({ fail: (o) => (isLine(o) ? { code: '23514', message: 'new row for relation "hq_inventory_removals" violates check constraint "hq_inv_rem_move"' } : null) });
+    expect(await svc.move({ location: 'Area18', name: 'Eisen', to: 'Lorville', amount: 2 })).toBe(true);
+    const before = ops.length;
+    expect(await svc.move({ location: 'Area18', name: 'Eisen', to: 'Lorville', amount: 2 })).toBe(true);
+    expect(ops.slice(before).filter(isLine).length).toBe(1);
+  });
 
   it('any other failure of the move line is logged and does not fail the move; the next move tries again', async () => {
     const isLine = (o: Op): boolean => o.table === 'hq_inventory_removals' && o.op === 'insert' && !Array.isArray(o.payload);

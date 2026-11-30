@@ -10,7 +10,7 @@ import { HqSpotsService } from '../spots/hq-spots.service';
 import { isKnownSpotPlace, spotIdOf } from './hq-spot-places';
 import { RESERVATION_NOTE_MAX, roundQty } from './hq-stock-counter';
 import { type MoveBlock, type MovePlan, type MoveStack, grownStacks, isMovePlan, planMove, shrunkStacks } from './hq-stock-move';
-import { MOVE_LOG_KIND, isMoveLineUnknown, isMoveLogRow } from './hq-stock-move-log';
+import { MOVE_LINE_RETRY_MS, MOVE_LOG_KIND, isMoveLineUnknown, isMoveLogRow } from './hq-stock-move-log';
 
 /** What a move is asked for: the entry (place + name), the target place and, for a part, the amount. */
 export interface MoveRequest {
@@ -55,8 +55,8 @@ export class HqStockMoveService {
   /** i18n key of the last failed move, never raw text. */
   readonly error = signal<string | null>(null);
 
-  /** False once the database refused a move line as unknown (migration not applied): no further attempt this session. */
-  private moveLineKnown = true;
+  /** Until when no move line is tried: set when the database refused one as unknown (migration not applied). */
+  private moveLineRetryAt = 0;
 
   /**
    * The plan for a request against the loaded stock, or why it cannot happen. The target is trimmed before anything
@@ -213,7 +213,7 @@ export class HqStockMoveService {
    * other failure is logged as well; either way the move goes on without the line.
    */
   private async writeMoveLine(userId: string, plan: MovePlan): Promise<string | null> {
-    if (!this.moveLineKnown) return null;
+    if (Date.now() < this.moveLineRetryAt) return null;
     const id = crypto.randomUUID();
     try {
       const source = this.rowAt(plan.from, plan.name);
@@ -230,7 +230,7 @@ export class HqStockMoveService {
       } as never);
       if (!error) return id;
       if (isMoveLineUnknown(error)) {
-        this.moveLineKnown = false;
+        this.moveLineRetryAt = Date.now() + MOVE_LINE_RETRY_MS;
         logWarn('hq', 'move: the database does not know the move log line yet, skipped', error);
       } else {
         logWarn('hq', 'move: log line not written', error);

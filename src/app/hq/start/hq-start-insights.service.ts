@@ -47,13 +47,15 @@ export class HqStartInsightsService {
     const at = this.loadedAt();
     if (at === null) return [];
     const events = this.events();
+    const cut = events.length >= EVENT_LIMIT;
     return hqInsights({
       stats: this.stats(),
       sessions: groupSessions(events, this.conn.gameLive()),
-      trades: events.filter((e) => e.type === 'shop.purchase').map((e) => ({ shop: typeof e.data?.['shop'] === 'string' ? (e.data['shop'] as string) : '' })),
-      jumps: jumpShips(events),
+      // A read cut off at its limit does not cover the 30 days these sentences name: then no "most" is claimed.
+      trades: cut ? [] : events.filter((e) => e.type === 'shop.purchase').map((e) => ({ shop: typeof e.data?.['shop'] === 'string' ? (e.data['shop'] as string) : '' })),
+      jumps: cut ? [] : jumpShips(events),
       // The session bounds of the logbook read cut the stays: one inventory visit is one stay, not one per event.
-      stays: inventoryStays([...events, ...this.opens()]),
+      stays: cut ? [] : inventoryStays([...events, ...this.opens()]),
       now: at,
     });
   });
