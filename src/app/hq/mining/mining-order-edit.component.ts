@@ -1,0 +1,581 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { NavOriginService, PageCrumb, originCrumb } from '../../shared/page-header/nav-origin.service';
+import { ScQtyStepperComponent } from '../../shared/qty-stepper/qty-stepper.component';
+import { ScLaneDirective } from '../../shell/lane/phone-lane';
+import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
+import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-control.component';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { FriendsService } from '../../social/friends.service';
+import { HqEinsatzService } from '../data/hq-einsatz.service';
+import { newClientId } from '../data/hq-supplies-sync';
+import { codexRefinery, hqMining, hqMiningOrder } from '../hq-routes';
+import { estimateRefinery, estimateSale, refinedScu, statusFlow } from './data/work-order-payout';
+import { WorkOrderPricesService } from './data/work-order-prices.service';
+import { CREW_ROLES, REFINERIES, REFINING_METHODS, materialById, materialsOf, methodById, unitOf, usesRefinery } from './data/work-order-reference';
+import {
+  CrewRole,
+  ShareMode,
+  ShortfallRule,
+  WorkOrder,
+  WorkOrderCrewMember,
+  WorkOrderDraft,
+  WorkOrderExpense,
+  WorkOrderKind,
+  WorkOrderLine,
+} from './data/work-order.types';
+import { WORK_ORDER_LABEL_MAX, WORK_ORDER_MEMBER_NAME_MAX, WORK_ORDER_NAME_MAX, WorkOrdersService } from './data/work-orders.service';
+import { MINING_HQ_CRUMB, MINING_LIST_CRUMB, MINING_PLAN_CRUMB } from './mining-orders.component';
+import { MiningPayoutTableComponent } from './mining-payout-table.component';
+import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningNumberPipe, MiningRefNoteComponent, priceSource, wireMiningPage } from './mining.ui';
+
+const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
+
+/**
+ * New crew work order (`/hq/mining/new`) and the form of a saved one (`/hq/mining/:id/edit`): one page, numbered
+ * sections top to bottom (Art -> Crew -> Ausbeute -> Raffinerie -> Kosten & Aufteilung), the payout table live
+ * at the end so every input shows its effect.
+ *
+ * Refinery fee and run time are two typed fields prefilled with `estimateRefinery()`. They follow the estimate
+ * (haul, method) until the user types into them; from then on they keep the typed value, and "Schaetzung
+ * uebernehmen" next to the field makes it follow the estimate again.
+ */
+@Component({
+  selector: 'sc-mining-order-edit',
+  standalone: true,
+  imports: [
+    RouterLink, TranslatePipe, ScActionDirective, PageHeaderComponent, ScQtyStepperComponent, ScSelectComponent,
+    ScSegmentedComponent, ScTooltipDirective, ScLaneDirective, MiningPayoutTableComponent, MiningNumberPipe, MiningRefNoteComponent,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <sc-page-header
+      data-phone-crumb
+      [crumbs]="crumbs()"
+      [title]="(id() ? 'mining.edit.titleEdit' : 'mining.edit.title') | translate"
+      [subtitle]="'mining.edit.subtitle' | translate"
+      [rememberAs]="(id() ? 'mining.edit.titleEdit' : 'mining.edit.title') | translate" />
+
+    @if (id() && !loaded()) {
+      @if (orders.state() === 'error') {
+        <div class="sc-card state error" role="alert" data-state="error">
+          <p class="s-title">{{ 'mining.list.loadError' | translate }}</p>
+          <p class="hint">{{ (orders.error() ?? 'errors.generic') | translate }}</p>
+          <button type="button" scAction tier="secondary" (click)="orders.load()">{{ 'errors.retry' | translate }}</button>
+        </div>
+      } @else if (orders.state() === 'ready') {
+        <div class="sc-card state" role="status" data-state="missing">
+          <p class="s-title">{{ 'mining.detail.missingTitle' | translate }}</p>
+          <p class="hint">{{ 'mining.detail.missingBody' | translate }}</p>
+          <a scAction tier="secondary" [routerLink]="listLink">{{ 'mining.detail.backToList' | translate }}</a>
+        </div>
+      } @else {
+        <div class="sc-card state" role="status" aria-busy="true" data-state="loading"><p class="hint">{{ 'mining.list.loading' | translate }}</p></div>
+      }
+    } @else {
+    <form class="form" (submit)="$event.preventDefault(); save()">
+      <!-- 1 · Art -->
+      <section class="sc-card sec" aria-labelledby="mo-kind">
+        <h2 id="mo-kind" class="sec-h"><span class="n">1</span>{{ 'mining.edit.sec.kind' | translate }}</h2>
+        <sc-segmented variant="chips" [options]="kinds" [value]="kind()" [ariaLabel]="'mining.edit.sec.kind' | translate" (valueChange)="setKind($any($event))" />
+        <p class="hint">{{ 'mining.edit.kindHint.' + kind() | translate }}</p>
+        <div class="grid2">
+          <label class="field">
+            <span class="f-label">{{ 'mining.edit.name' | translate }}</span>
+            <input class="sc-input" type="text" [attr.maxlength]="nameMax" [value]="name()" (input)="name.set($any($event.target).value)"
+              [placeholder]="'mining.edit.namePlaceholder' | translate" />
+          </label>
+          <div class="field">
+            <span class="f-label">{{ 'mining.edit.einsatz' | translate }}</span>
+            <sc-select data-field="einsatz" [options]="einsatzOptions()" [value]="einsatzId()" placeholderKey="mining.edit.einsatzNone"
+              [ariaLabel]="'mining.edit.einsatz' | translate" (valueChange)="einsatzId.set($event)" />
+            <span class="hint">{{ 'mining.edit.einsatzHint' | translate }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · Crew -->
+      <section class="sc-card sec" aria-labelledby="mo-crew">
+        <h2 id="mo-crew" class="sec-h"><span class="n">2</span>{{ 'mining.edit.sec.crew' | translate }}</h2>
+        <ul class="crew">
+          @for (m of crew(); track m.id) {
+            <li class="crew-row" [attr.data-member]="m.isOwner ? 'owner' : m.userId ? 'friend' : 'guest'">
+              <span class="who">
+                <span class="avatar" aria-hidden="true">{{ initial(m) }}</span>
+                <span class="who-name">{{ m.isOwner ? ('mining.crew.you' | translate) : m.name }}</span>
+                @if (!m.isOwner) {
+                  <span class="tag">{{ (m.userId ? 'mining.crew.friend' : 'mining.crew.guest') | translate }}</span>
+                }
+              </span>
+              <sc-select class="role" [options]="roleOptions" [value]="m.role" [allowEmpty]="false"
+                [ariaLabel]="'mining.crew.roleOf' | translate: { name: m.isOwner ? ('mining.crew.you' | translate) : m.name }"
+                (valueChange)="patchMember(m.id, { role: $any($event) })" />
+              @if (shareMode() === 'custom') {
+                <sc-qty-stepper [value]="m.shares" [min]="0" [max]="20"
+                  [lessLabel]="'mining.crew.sharesLess' | translate" [moreLabel]="'mining.crew.sharesMore' | translate"
+                  [groupLabel]="'mining.crew.shares' | translate" (valueChange)="patchMember(m.id, { shares: $event })" />
+              }
+              @if (!m.isOwner) {
+                <button type="button" scAction tier="tertiary" tone="danger" [attr.aria-label]="'mining.crew.remove' | translate: { name: m.name }"
+                  [scTooltip]="'mining.crew.remove' | translate: { name: m.name }" scTooltipTier="label" (click)="removeMember(m.id)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+        <div class="add-row">
+          <sc-select class="grow" data-field="friend" [options]="friendOptions()" [value]="pickedFriend()"
+            [placeholderKey]="friendOptions().length ? 'mining.crew.pickFriend' : 'mining.crew.noFriends'"
+            [disabled]="!friendOptions().length" [ariaLabel]="'mining.crew.pickFriend' | translate" (valueChange)="pickedFriend.set($event)" />
+          <button type="button" scAction tier="secondary" [disabled]="!pickedFriend()" (click)="addFriend()">{{ 'mining.crew.addFriend' | translate }}</button>
+        </div>
+        <div class="add-row">
+          <input class="sc-input grow" type="text" [attr.maxlength]="memberMax" [value]="guestName()" (input)="guestName.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); addGuest()" [placeholder]="'mining.crew.guestPlaceholder' | translate"
+            [attr.aria-label]="'mining.crew.guestPlaceholder' | translate" />
+          <button type="button" scAction tier="secondary" [disabled]="!guestName().trim()" (click)="addGuest()">{{ 'mining.crew.addGuest' | translate }}</button>
+        </div>
+        <p class="hint">{{ 'mining.crew.guestHint' | translate }}</p>
+      </section>
+
+      <!-- 3 · Ausbeute -->
+      <section class="sc-card sec" aria-labelledby="mo-lines">
+        <h2 id="mo-lines" class="sec-h"><span class="n">3</span>{{ 'mining.edit.sec.lines' | translate }}</h2>
+        <ul class="lines">
+          @for (l of lines(); track $index; let i = $index) {
+            <li class="line-row">
+              <sc-select class="grow" [options]="materialOptions()" [value]="l.materialId" [allowEmpty]="false"
+                [ariaLabel]="'mining.edit.material' | translate" (valueChange)="patchLine(i, { materialId: $event ?? l.materialId })" />
+              <label class="qty">
+                <input class="sc-input" type="number" inputmode="decimal" min="0" [value]="l.qty || ''" placeholder="0"
+                  (input)="patchLine(i, { qty: toNum($any($event.target).value) })" [attr.aria-label]="'mining.edit.qty' | translate" />
+                <span class="unit">{{ 'mining.unit.' + unit() | translate }}</span>
+              </label>
+              <span class="yield">
+                @if (refines()) {
+                  <span>→ {{ refinedOf(l) | mpNum }} {{ 'mining.unit.scu' | translate }}</span>
+                }
+                <span class="worth">{{ worthOf(l) | mpNum }} aUEC</span>
+                @let src = sourceOf(l);
+                <span class="src" [class.live]="src.key !== 'mining.price.reference'">{{ src.key | translate: src.params }}</span>
+              </span>
+              <button type="button" scAction tier="tertiary" tone="danger" [disabled]="lines().length === 1"
+                [attr.aria-label]="'mining.edit.removeLine' | translate" [scTooltip]="'mining.edit.removeLine' | translate" scTooltipTier="label" (click)="removeLine(i)">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
+              </button>
+              @if (noteOf(l); as note) { <p class="hint line-note">{{ note | translate }}</p> }
+            </li>
+          }
+        </ul>
+        <button type="button" scAction tier="secondary" (click)="addLine()">{{ 'mining.edit.addLine' | translate }}</button>
+        <sc-mining-ref-note group="materialPrices" />
+      </section>
+
+      <!-- 4 · Raffinerie (ship only) -->
+      @if (refines()) {
+        <section class="sc-card sec" aria-labelledby="mo-ref">
+          <h2 id="mo-ref" class="sec-h"><span class="n">4</span>{{ 'mining.edit.sec.refinery' | translate }}</h2>
+          <div class="grid2">
+            <div class="field">
+              <span class="f-label">{{ 'mining.edit.refinery' | translate }}</span>
+              <sc-select [options]="refineryOptions" [value]="refineryId()" [allowEmpty]="false" [ariaLabel]="'mining.edit.refinery' | translate" (valueChange)="refineryId.set($event)" />
+            </div>
+            <div class="field">
+              <span class="f-label">{{ 'mining.edit.method' | translate }}</span>
+              <sc-select [options]="methodOptions" [value]="methodId()" [allowEmpty]="false" [ariaLabel]="'mining.edit.method' | translate" (valueChange)="methodId.set($event)" />
+            </div>
+          </div>
+          @if (method(); as me) {
+            <p class="method-facts">
+              <span>{{ 'mining.ref.yield' | translate }} <b>{{ 'mining.tier.' + me.yieldTier | translate }}</b></span>
+              <span>{{ 'mining.ref.cost' | translate }} <b>{{ 'mining.tierCost.' + me.costTier | translate }}</b></span>
+              <span>{{ 'mining.ref.speed' | translate }} <b>{{ 'mining.tierSpeed.' + me.speedTier | translate }}</b></span>
+              <a class="ref-link" [routerLink]="refineryLink">{{ 'mining.edit.compareMethods' | translate }}</a>
+            </p>
+          }
+          <div class="grid2">
+            <div class="field" data-field="fee">
+              <label class="f-label" for="mo-fee">{{ 'mining.edit.fee' | translate }}</label>
+              <span class="qty">
+                <input id="mo-fee" class="sc-input" type="number" inputmode="numeric" min="0" [value]="fee()" (input)="feeTyped.set(toNum($any($event.target).value))" />
+                <span class="unit">aUEC</span>
+              </span>
+              @if (feeTyped() !== null && feeTyped() !== estimate().fee) {
+                <button type="button" class="to-est" scAction tier="secondary" data-reset="fee" (click)="feeTyped.set(null)">
+                  {{ 'mining.edit.useEstimate' | translate: { value: (estimate().fee | mpNum), unit: 'aUEC' } }}
+                </button>
+              } @else {
+                <span class="hint" data-follows="fee">{{ 'mining.edit.followsEstimate' | translate }}</span>
+              }
+            </div>
+            <div class="field" data-field="minutes">
+              <label class="f-label" for="mo-min">{{ 'mining.edit.timer' | translate }}</label>
+              <span class="qty">
+                <input id="mo-min" class="sc-input" type="number" inputmode="numeric" min="0" [value]="minutes()" (input)="minutesTyped.set(toNum($any($event.target).value))" />
+                <span class="unit">{{ 'mining.unit.min' | translate }}</span>
+              </span>
+              @if (minutesTyped() !== null && minutesTyped() !== estimate().minutes) {
+                <button type="button" class="to-est" scAction tier="secondary" data-reset="minutes" (click)="minutesTyped.set(null)">
+                  {{ 'mining.edit.useEstimate' | translate: { value: estimate().minutes, unit: ('mining.unit.min' | translate) } }}
+                </button>
+              } @else {
+                <span class="hint" data-follows="minutes">{{ 'mining.edit.followsEstimate' | translate }}</span>
+              }
+            </div>
+          </div>
+          <p class="hint">{{ 'mining.edit.timerHint' | translate }}</p>
+          <sc-mining-ref-note group="methodFees" />
+        </section>
+      }
+
+      <!-- 5 · Kosten & Aufteilung -->
+      <section class="sc-card sec" aria-labelledby="mo-split">
+        <h2 id="mo-split" class="sec-h"><span class="n">{{ refines() ? 5 : 4 }}</span>{{ 'mining.edit.sec.split' | translate }}</h2>
+        <h3 class="sub-h">{{ 'mining.edit.expenses' | translate }}</h3>
+        @if (expenses().length) {
+          <ul class="lines">
+            @for (e of expenses(); track $index; let i = $index) {
+              <li class="line-row exp">
+                <span class="grow">{{ e.label }}</span>
+                <span class="worth">{{ e.amount | mpNum }} aUEC</span>
+                <span class="claim">{{ 'mining.edit.paidBy' | translate: { name: memberName(e.claimantId) ?? ('mining.crew.you' | translate) } }}</span>
+                <button type="button" scAction tier="tertiary" tone="danger" [attr.aria-label]="'mining.edit.removeExpense' | translate"
+                  [scTooltip]="'mining.edit.removeExpense' | translate" scTooltipTier="label" (click)="removeExpense(i)">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <div class="add-row exp-add">
+          <input class="sc-input grow" type="text" [attr.maxlength]="labelMax" [value]="expLabel()" (input)="expLabel.set($any($event.target).value)"
+            [placeholder]="'mining.edit.expenseLabel' | translate" [attr.aria-label]="'mining.edit.expenseLabel' | translate" />
+          <span class="qty">
+            <input class="sc-input" type="number" inputmode="numeric" min="0" [value]="expAmount() || ''" (input)="expAmount.set(toNum($any($event.target).value))"
+              [attr.aria-label]="'mining.edit.expenseAmount' | translate" placeholder="0" />
+            <span class="unit">aUEC</span>
+          </span>
+          <sc-select class="claimant" [options]="claimantOptions()" [value]="expClaimant() ?? ownerId()" [allowEmpty]="false" [ariaLabel]="'mining.edit.claimant' | translate" (valueChange)="expClaimant.set($event)" />
+          <button type="button" scAction tier="secondary" [disabled]="!expLabel().trim() || !expAmount()" (click)="addExpense()">{{ 'mining.edit.addExpense' | translate }}</button>
+        </div>
+
+        <h3 class="sub-h">{{ 'mining.edit.splitMode' | translate }}</h3>
+        <sc-segmented variant="chips" data-field="split" [options]="splitModes" [value]="shareMode()" [ariaLabel]="'mining.edit.splitMode' | translate" (valueChange)="shareMode.set($any($event))" />
+        <p class="hint">{{ 'mining.split.hint.' + shareMode() | translate }}</p>
+
+        <h3 class="sub-h">{{ 'mining.shortfall.title' | translate }}</h3>
+        <sc-segmented variant="chips" data-field="shortfall" [options]="shortfallRules" [value]="shortfallRule()" [ariaLabel]="'mining.shortfall.title' | translate"
+          (valueChange)="shortfallRule.set($any($event))" />
+        <p class="hint" data-shortfall-explain>{{ 'mining.shortfall.explain.' + shortfallRule() | translate }}</p>
+
+        <sc-mining-payout-table [order]="draft()" />
+      </section>
+
+      @if (orders.saveError(); as err) {
+        <p class="err" role="alert">{{ err | translate }}</p>
+      }
+
+      <div class="actions sc-dock-phone" scLane="transient">
+        <a scAction tier="secondary" [routerLink]="cancelLink()">{{ 'mining.edit.cancel' | translate }}</a>
+        <button type="submit" scAction tier="primary" [disabled]="!canSave()" [busy]="saving()">{{ (id() ? 'mining.edit.saveEdit' : 'mining.edit.save') | translate }}</button>
+      </div>
+    </form>
+    }
+  `,
+  styles: [
+    MINING_HOST_STYLES,
+    MINING_SECTION_STYLES,
+    `
+    sc-page-header { display: block; margin-bottom: var(--sc-space-5, 24px); }
+    .form { display: grid; gap: 16px; min-width: 0; }
+    .n { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+    .field > sc-select, .field > input { align-self: stretch; }
+    .f-label { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .crew, .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .crew-row, .line-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--sc-border); min-width: 0; }
+    .who { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 0; }
+    .avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 999px; background: var(--sc-bg-3); color: var(--sc-accent); font-weight: 600; }
+    .who-name { color: var(--sc-fg-0); overflow-wrap: anywhere; min-width: 0; }
+    .tag { padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 999px; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .role { width: 180px; max-width: 100%; }
+    .sec > button[scAction] { align-self: flex-start; }
+    .add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
+    .grow { flex: 1 1 200px; min-width: 0; }
+    .claimant { flex: 0 1 180px; min-width: 0; }
+    .qty { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+    .qty .sc-input { width: 128px; max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+    .unit { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); min-width: 3ch; }
+    .yield { display: flex; flex-direction: column; align-items: flex-end; min-width: 140px; color: var(--sc-fg-1); font-variant-numeric: tabular-nums; }
+    .worth, .src { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
+    .src.live { color: var(--sc-success); }
+    .line-note { flex-basis: 100%; }
+    .claim { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .method-facts { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .method-facts b { color: var(--sc-fg-0); font-weight: 600; }
+    .method-facts .ref-link { margin-left: auto; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 0; background: var(--sc-bg-0); }
+    @media (max-width: 720px) {
+      .grid2 { grid-template-columns: minmax(0, 1fr); }
+      .role { width: auto; flex: 1 1 140px; }
+      .yield { min-width: 0; align-items: flex-start; }
+      .method-facts .ref-link { margin-left: 0; }
+      .claimant { flex: 1 1 140px; }
+      .actions { padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; }
+    }
+  `,
+  ],
+})
+export class MiningOrderEditComponent {
+  protected readonly orders = inject(WorkOrdersService);
+  private readonly prices = inject(WorkOrderPricesService);
+  private readonly router = inject(Router);
+  private readonly friends = inject(FriendsService);
+  private readonly einsaetze = inject(HqEinsatzService);
+  private readonly origin = inject(NavOriginService);
+
+  /** Route param of `/hq/mining/:id/edit` (component input binding); empty on `/hq/mining/new`. */
+  readonly id = input<string>('');
+
+  protected readonly listLink = hqMining;
+  protected readonly refineryLink = codexRefinery;
+  protected readonly nameMax = WORK_ORDER_NAME_MAX;
+  protected readonly memberMax = WORK_ORDER_MEMBER_NAME_MAX;
+  protected readonly labelMax = WORK_ORDER_LABEL_MAX;
+  protected readonly crumbs = computed<readonly PageCrumb[]>(() => {
+    // The form's parent: the order it edits, else where the reader came from (the list by default).
+    const name = this.id() ? this.editing()?.name : null;
+    if (name) return [MINING_HQ_CRUMB, MINING_PLAN_CRUMB, MINING_LIST_CRUMB, { label: name, link: hqMiningOrder(this.id()) }];
+    return [MINING_HQ_CRUMB, MINING_PLAN_CRUMB, originCrumb(this.origin, MINING_LIST_CRUMB) ?? MINING_LIST_CRUMB];
+  });
+  protected readonly cancelLink = computed(() => (this.id() ? hqMiningOrder(this.id()) : [hqMining]));
+  protected readonly kinds: readonly ScSegmentOption[] = KINDS.map((k) => ({ value: k, labelKey: `mining.kind.${k}` }));
+  protected readonly splitModes: readonly ScSegmentOption[] = (['equal', 'role', 'custom'] as const).map((k) => ({ value: k, labelKey: `mining.split.${k}` }));
+  protected readonly shortfallRules: readonly ScSegmentOption[] = (['reimburse', 'split'] as const).map((k) => ({ value: k, labelKey: `mining.shortfall.${k}` }));
+  protected readonly roleOptions: readonly ScSelectOption[] = CREW_ROLES.map((r) => ({ value: r, labelKey: `mining.role.${r}` }));
+  protected readonly refineryOptions: readonly ScSelectOption[] = REFINERIES.map((r) => ({ value: r.id, labelKey: '', label: r.name }));
+  protected readonly methodOptions: readonly ScSelectOption[] = REFINING_METHODS.map((m) => ({ value: m.id, labelKey: '', label: m.name }));
+
+  private readonly start = this.orders.draft('ship');
+  protected readonly kind = signal<WorkOrderKind>(this.start.kind);
+  protected readonly name = signal('');
+  protected readonly einsatzId = signal<string | null>(null);
+  protected readonly crew = signal<readonly WorkOrderCrewMember[]>(this.start.crew);
+  protected readonly lines = signal<readonly WorkOrderLine[]>([{ materialId: materialsOf('ship')[0]?.id ?? '', qty: 0 }]);
+  protected readonly refineryId = signal<string | null>(REFINERIES[0]?.id ?? null);
+  protected readonly methodId = signal<string | null>(REFINING_METHODS[0]?.id ?? null);
+  /** What the user typed into the two refinery fields; null = the field follows the estimate. */
+  protected readonly feeTyped = signal<number | null>(null);
+  protected readonly minutesTyped = signal<number | null>(null);
+  protected readonly expenses = signal<readonly WorkOrderExpense[]>([]);
+  protected readonly shareMode = signal<ShareMode>(this.start.shareMode);
+  protected readonly shortfallRule = signal<ShortfallRule>(this.start.shortfallRule);
+
+  protected readonly pickedFriend = signal<string | null>(null);
+  protected readonly guestName = signal('');
+  protected readonly expLabel = signal('');
+  protected readonly expAmount = signal(0);
+  protected readonly expClaimant = signal<string | null>(null);
+  protected readonly saving = signal(false);
+  /** Edit mode: the saved order was copied into the form. */
+  protected readonly loaded = signal(false);
+  protected readonly editing = computed(() => (this.id() ? this.orders.byId(this.id()) : undefined));
+
+  protected readonly refines = computed(() => usesRefinery(this.kind()));
+  protected readonly unit = computed(() => unitOf(this.kind()));
+  protected readonly method = computed(() => methodById(this.methodId()));
+  protected readonly ownerId = computed(() => this.crew().find((m) => m.isOwner)?.id ?? null);
+  protected readonly materialOptions = computed<readonly ScSelectOption[]>(() =>
+    materialsOf(this.kind()).map((m) => ({ value: m.id, labelKey: '', label: m.name })),
+  );
+  protected readonly einsatzOptions = computed<readonly ScSelectOption[]>(() =>
+    this.einsaetze.items().map((e) => ({ value: e.id, labelKey: '', label: e.title || '—' })),
+  );
+  protected readonly friendOptions = computed<readonly ScSelectOption[]>(() => {
+    const taken = new Set(this.crew().map((m) => m.userId).filter(Boolean));
+    return this.friends.graph().friends
+      .filter((f) => !taken.has(f.user_id))
+      .map((f) => ({ value: f.user_id, labelKey: '', label: f.display_name || (f.username ? `@${f.username}` : '—') }));
+  });
+  protected readonly claimantOptions = computed<readonly ScSelectOption[]>(() =>
+    this.crew().map((m) => (m.isOwner ? { value: m.id, labelKey: 'mining.crew.you' } : { value: m.id, labelKey: '', label: m.name })),
+  );
+
+  /** The estimate that prefills fee and run time (follows haul and method). */
+  protected readonly estimate = computed(() => estimateRefinery({ kind: this.kind(), lines: this.lines(), methodId: this.methodId() }));
+  protected readonly fee = computed(() => (this.refines() ? (this.feeTyped() ?? this.estimate().fee) : 0));
+  protected readonly minutes = computed(() => (this.refines() ? (this.minutesTyped() ?? this.estimate().minutes) : 0));
+
+  protected readonly draft = computed<WorkOrderDraft>(() => {
+    const refines = this.refines();
+    const base = this.editing();
+    const kind = this.kind();
+    const status = base && statusFlow(kind).includes(base.status) ? base.status : statusFlow(kind)[0];
+    const lines = this.lines().filter((l) => l.qty > 0);
+    const shape = { kind, refineryId: refines ? this.refineryId() : null, methodId: refines ? this.methodId() : null, lines };
+    return {
+      ...shape,
+      name: this.name().trim() || this.defaultName(),
+      status,
+      einsatzId: this.einsatzId(),
+      crew: this.crew(),
+      expenses: this.expenses(),
+      refineStartedAt: refines ? (base && usesRefinery(base.kind) ? base.refineStartedAt : null) : null,
+      refineMinutes: this.minutes(),
+      refineFee: this.fee(),
+      shareMode: this.shareMode(),
+      shortfallRule: this.shortfallRule(),
+      saleEstimate: estimateSale(shape, (id) => this.prices.priceOf(id).price),
+      soldFor: base ? base.soldFor : null,
+    };
+  });
+  protected readonly canSave = computed(() => this.draft().lines.length > 0 && !this.saving());
+
+  constructor() {
+    wireMiningPage();
+    if (!this.friends.graph().friends.length) void this.friends.load();
+    void this.prices.load();
+    this.orders.saveError.set(null);
+    // Edit mode: copy the saved order into the form once it is there (the list may still be loading).
+    effect(() => {
+      const o = this.editing();
+      if (!o || untracked(this.loaded)) return;
+      untracked(() => this.fill(o));
+    });
+  }
+
+  private fill(o: WorkOrder): void {
+    this.kind.set(o.kind);
+    this.name.set(o.name);
+    this.einsatzId.set(o.einsatzId && this.einsaetze.items().some((e) => e.id === o.einsatzId) ? o.einsatzId : null);
+    this.crew.set(o.crew);
+    this.lines.set(o.lines.length ? o.lines : [{ materialId: materialsOf(o.kind)[0]?.id ?? '', qty: 0 }]);
+    if (usesRefinery(o.kind)) {
+      this.refineryId.set(o.refineryId);
+      this.methodId.set(o.methodId);
+      // A stored value equal to today's estimate keeps following it; anything else was typed and stays.
+      const est = estimateRefinery(o);
+      this.feeTyped.set(o.refineFee === est.fee ? null : o.refineFee);
+      this.minutesTyped.set(o.refineMinutes === est.minutes ? null : o.refineMinutes);
+    }
+    this.expenses.set(o.expenses);
+    this.shareMode.set(o.shareMode);
+    this.shortfallRule.set(o.shortfallRule);
+    this.loaded.set(true);
+  }
+
+  protected setKind(k: WorkOrderKind): void {
+    if (k === this.kind()) return;
+    this.kind.set(k);
+    this.lines.set([{ materialId: materialsOf(k)[0]?.id ?? '', qty: 0 }]);
+    const defaultRole: CrewRole = k === 'salvage' ? 'salvager' : k === 'ship' ? 'pilot' : 'miner';
+    this.crew.update((c) => c.map((m) => (m.isOwner ? { ...m, role: defaultRole } : m)));
+  }
+
+  protected initial(m: WorkOrderCrewMember): string {
+    return (m.isOwner ? '★' : m.name.trim().charAt(0) || '?').toUpperCase();
+  }
+
+  protected patchMember(id: string, patch: Partial<WorkOrderCrewMember>): void {
+    this.crew.update((c) => c.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  }
+  protected removeMember(id: string): void {
+    this.crew.update((c) => c.filter((m) => m.id !== id));
+    // An expense of a member who left goes back to the owner (the payout math does the same).
+    this.expenses.update((e) => e.map((x) => (x.claimantId === id ? { ...x, claimantId: null } : x)));
+    if (this.expClaimant() === id) this.expClaimant.set(null);
+  }
+  protected addFriend(): void {
+    const f = this.friends.graph().friends.find((x) => x.user_id === this.pickedFriend());
+    if (!f) return;
+    const name = (f.display_name || (f.username ? `@${f.username}` : '—')).slice(0, WORK_ORDER_MEMBER_NAME_MAX);
+    this.crew.update((c) => [...c, this.member(name, f.user_id)]);
+    this.pickedFriend.set(null);
+  }
+  protected addGuest(): void {
+    const n = this.guestName().trim();
+    if (!n) return;
+    this.crew.update((c) => [...c, this.member(n, null)]);
+    this.guestName.set('');
+  }
+  private member(name: string, userId: string | null): WorkOrderCrewMember {
+    return { id: newClientId(), name, userId, isOwner: false, role: this.defaultRole(), shares: 1, paid: false, payout: 0 };
+  }
+
+  protected patchLine(i: number, patch: Partial<WorkOrderLine>): void {
+    this.lines.update((ls) => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  }
+  protected addLine(): void {
+    const used = new Set(this.lines().map((l) => l.materialId));
+    const next = materialsOf(this.kind()).find((m) => !used.has(m.id));
+    this.lines.update((ls) => [...ls, { materialId: next?.id ?? ls[0].materialId, qty: 0 }]);
+  }
+  protected removeLine(i: number): void {
+    this.lines.update((ls) => ls.filter((_, j) => j !== i));
+  }
+  protected refinedOf(l: WorkOrderLine): number {
+    return refinedScu(this.draft(), l);
+  }
+  protected worthOf(l: WorkOrderLine): number {
+    return Math.round(refinedScu(this.draft(), l) * this.prices.priceOf(l.materialId).price);
+  }
+  protected sourceOf(l: WorkOrderLine) {
+    return priceSource(this.prices.priceOf(l.materialId));
+  }
+  protected noteOf(l: WorkOrderLine): string | null {
+    return materialById(l.materialId)?.noteKey ?? null;
+  }
+
+  protected addExpense(): void {
+    if (!this.expLabel().trim() || !this.expAmount()) return;
+    const claimant = this.expClaimant();
+    this.expenses.update((e) => [...e, { label: this.expLabel().trim(), amount: Math.round(this.expAmount()), claimantId: claimant && claimant !== this.ownerId() ? claimant : null }]);
+    this.expLabel.set('');
+    this.expAmount.set(0);
+  }
+  protected removeExpense(i: number): void {
+    this.expenses.update((e) => e.filter((_, j) => j !== i));
+  }
+  protected memberName(id: string | null): string | null {
+    const m = id ? this.crew().find((x) => x.id === id) : undefined;
+    return m && !m.isOwner ? m.name : null;
+  }
+
+  protected toNum(v: string): number {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  protected async save(): Promise<void> {
+    if (!this.canSave()) return;
+    this.saving.set(true);
+    try {
+      const d = this.draft();
+      const id = this.id();
+      if (id) {
+        const kindChanged = this.editing()?.kind !== d.kind;
+        const startedAt = d.refineStartedAt ?? (usesRefinery(d.kind) && kindChanged ? new Date().toISOString() : null);
+        if (await this.orders.update(id, { ...d, refineStartedAt: startedAt })) void this.router.navigate(hqMiningOrder(id));
+        return;
+      }
+      // The refinery timer starts on save: the job was just handed in at the terminal.
+      const saved = await this.orders.create({ ...d, refineStartedAt: usesRefinery(d.kind) ? new Date().toISOString() : null });
+      if (saved) void this.router.navigate(hqMiningOrder(saved.id));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  private defaultRole(): CrewRole {
+    return this.kind() === 'salvage' ? 'salvager' : this.kind() === 'ship' ? 'turret' : 'miner';
+  }
+  private defaultName(): string {
+    const top = [...this.lines()].sort((a, b) => b.qty - a.qty)[0];
+    return materialById(top?.materialId ?? '')?.name ?? '';
+  }
+}

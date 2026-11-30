@@ -6791,6 +6791,274 @@
       "notSold": "You can confirm the payout once the order is sold."
     }
   },
+  "mining": {
+    "kind": {
+      "ship": "Ship",
+      "roc": "ROC",
+      "fps": "On foot",
+      "salvage": "Salvage"
+    },
+    "status": {
+      "refining": "Refining",
+      "ready": "Ready",
+      "collected": "Collected",
+      "sold": "Sold",
+      "paid": "Paid out"
+    },
+    "advance": {
+      "ready": "Collect",
+      "sold": "Record sale",
+      "paid": "Pay out everyone"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Miner",
+      "turret": "Turret",
+      "scout": "Scout",
+      "hauler": "Hauler",
+      "refiner": "Refiner",
+      "salvager": "Salvager"
+    },
+    "split": {
+      "equal": "Equal",
+      "role": "By role",
+      "custom": "Custom shares",
+      "hint": {
+        "equal": "Every crew member gets the same share of the profit. Expenses are reimbursed first.",
+        "role": "Shares by role: pilot 1.25 · miner, salvager, turret 1 · scout, hauler 0.75 · refiner 0.5. Expenses are reimbursed first.",
+        "custom": "You set the shares per person (e.g. 2 for the ship owner). Expenses are reimbursed first."
+      }
+    },
+    "tier": {
+      "1": "High",
+      "2": "Medium",
+      "3": "Low"
+    },
+    "tierCost": {
+      "1": "Cheap",
+      "2": "Medium",
+      "3": "Expensive"
+    },
+    "tierSpeed": {
+      "1": "Fast",
+      "2": "Medium",
+      "3": "Slow"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "min"
+    },
+    "timer": {
+      "left": "{{h}} h {{m}} min left",
+      "done": "Done – ready to collect"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Decays after mining – get it to a refinery fast",
+        "inert": "No sale value, but takes cargo space"
+      }
+    },
+    "crew": {
+      "you": "You",
+      "guest": "Guest",
+      "roleOf": "Role of {{name}}",
+      "shares": "Shares",
+      "sharesLess": "One share less",
+      "sharesMore": "One share more",
+      "remove": "Remove {{name}} from the crew",
+      "pickFriend": "Pick a friend …",
+      "addFriend": "Add friend",
+      "guestPlaceholder": "Guest without an account (name)",
+      "addGuest": "Add guest",
+      "noFriends": "No friends yet – add guests",
+      "friend": "Friend",
+      "guestHint": "A guest needs only a name, gets a role and share like everyone and never sees the order."
+    },
+    "list": {
+      "title": "Crew work orders",
+      "subtitle": "Mining and salvage with a crew: haul, refinery timer, expenses and who gets how much.",
+      "reference": "Refinery & materials",
+      "new": "New work order",
+      "kpiAria": "Overview",
+      "kpi": {
+        "open": "Open",
+        "refining": "Refining",
+        "nextReady": "next ready in {{h}} h {{m}} min",
+        "owed": "Still to pay out",
+        "owedHint": "to the crew, from sold orders"
+      },
+      "filterAria": "Filter work orders",
+      "filter": {
+        "open": "Open",
+        "done": "Paid out",
+        "all": "All"
+      },
+      "empty": "No open work order",
+      "emptyBody": "Create an order after the run: crew, haul and refinery – the split works itself out.",
+      "crewCount": "{{n}} in the crew",
+      "net": "Profit",
+      "netEstimate": "Profit (estimate)",
+      "emptyDone": "Nothing paid out yet",
+      "loading": "Loading work orders …",
+      "loadError": "The crew work orders could not be loaded."
+    },
+    "edit": {
+      "title": "New crew work order",
+      "subtitle": "One order = one refinery job or one sale. Everything can be changed later.",
+      "sec": {
+        "kind": "Kind",
+        "crew": "Crew",
+        "lines": "Haul",
+        "refinery": "Refinery",
+        "split": "Costs & split"
+      },
+      "kindHint": {
+        "ship": "Ship mining: ore goes to a refinery; you enter station, method and run time.",
+        "roc": "ROC mining: gems sell directly, quantity in cSCU.",
+        "fps": "Hand mining: gems sell directly, quantity in cSCU.",
+        "salvage": "Salvage: RMC and construction materials sell directly."
+      },
+      "name": "Name",
+      "namePlaceholder": "e.g. Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Quantity",
+      "addLine": "Add material",
+      "removeLine": "Remove line",
+      "refinery": "Station",
+      "method": "Method",
+      "compareMethods": "Compare methods",
+      "timer": "Run time",
+      "timerHint": "Copy fee and run time from the refinery terminal. Leave them alone and the estimate counts. The timer starts on save.",
+      "expenses": "Expenses",
+      "expenseLabel": "What for (e.g. fuel)",
+      "expenseAmount": "Amount",
+      "claimant": "Paid by",
+      "paidBy": "paid by {{name}}",
+      "addExpense": "Add expense",
+      "removeExpense": "Remove expense",
+      "splitMode": "Split",
+      "cancel": "Cancel",
+      "save": "Create order",
+      "titleEdit": "Edit crew work order",
+      "saveEdit": "Save changes",
+      "einsatz": "Einsatz",
+      "einsatzNone": "No Einsatz",
+      "einsatzHint": "Optional: links the order to one of your Einsätze.",
+      "fee": "Refinery fee",
+      "useEstimate": "Use the estimate: {{value}} {{unit}}",
+      "followsEstimate": "Prefilled with the estimate; once you type, your value stays."
+    },
+    "payout": {
+      "gross": "Sale",
+      "grossEstimate": "Sale (estimate)",
+      "fee": "Refinery fee",
+      "expenses": "Expenses",
+      "net": "Profit to split",
+      "caption": "Payout per crew member",
+      "col": {
+        "member": "Crew",
+        "role": "Role",
+        "share": "Share",
+        "amount": "Profit share",
+        "reimburse": "Reimbursed",
+        "total": "Payout",
+        "paid": "Paid"
+      },
+      "self": "yourself",
+      "markPaid": "Mark {{name}} as paid",
+      "shortfall": "Shortfall",
+      "paysIn": "pays in {{amount}} aUEC",
+      "carries": "carries {{amount}} aUEC",
+      "lossPart": "loss {{amount}}"
+    },
+    "detail": {
+      "subtitle": "{{n}} in the crew · created {{date}}",
+      "delete": "Delete order",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteBody": "The order, its payout list and every share with friends are deleted. This cannot be undone.",
+      "copy": "Copy payout",
+      "copied": "Copied",
+      "stepsAria": "Order status",
+      "started": "Started",
+      "timerAria": "Refinery timer",
+      "ofTotal": "of {{min}} min",
+      "refineDone": "Refinery done – the material is collected.",
+      "raw": "Raw",
+      "refined": "Refined",
+      "value": "Value (aUEC)",
+      "sum": "Total",
+      "prices": "Prices and bonuses in the refinery reference",
+      "payout": "Payout",
+      "owed": "Still open: {{n}} of the crew are waiting for their payout.",
+      "soldTitle": "Record the sale",
+      "soldBody": "What did the sale bring in? The estimate is prefilled.",
+      "soldInput": "Sale in aUEC",
+      "missingTitle": "Work order not found",
+      "missingBody": "This order does not exist (any more), or it is not shared with you.",
+      "backToList": "To the crew work orders",
+      "waitTimer": "Only once the refinery timer has run out",
+      "edit": "Edit",
+      "einsatz": "Einsatz:"
+    },
+    "ref": {
+      "yield": "Yield",
+      "cost": "Cost",
+      "speed": "Speed"
+    },
+    "refNote": "List of {{date}}:",
+    "price": {
+      "reference": "Price from the list",
+      "live": "Live price",
+      "liveMin": "Live price, {{n}} min ago",
+      "liveH": "Live price, {{n}} h ago",
+      "liveD": "Live price, {{n}} days ago"
+    },
+    "shortfall": {
+      "title": "When the sale does not cover the costs",
+      "reimburse": "Reimburse pro rata, no profit share",
+      "split": "Share the loss by the same weights",
+      "explain": {
+        "reimburse": "If the sale does not cover the costs, everyone gets their expenses back pro rata as far as the money goes. There is no profit share then, and nobody pays in.",
+        "split": "If the sale does not cover the costs, everyone gets their expenses back in full and the loss is shared by the same weights as the profit. Whoever ends below zero pays their part to you."
+      },
+      "applied": {
+        "reimburse": "The sale does not cover the costs: {{amount}} aUEC are missing. Expenses are reimbursed pro rata; there is no profit share.",
+        "split": "The sale does not cover the costs: {{amount}} aUEC are missing. Expenses are reimbursed in full and the loss is shared by the weights: whoever shows “pays in” gives that amount to you."
+      },
+      "ruleIs": "Shortfall: {{rule}}."
+    },
+    "share": {
+      "title": "Shared with",
+      "hint": "Friends in the crew see the order and only their own share, without editing. A tick shares, a second click takes it back.",
+      "noFriends": "No friend with an account is in this crew yet. Add friends through “Edit” to share the order.",
+      "notShared": "does not see the order",
+      "sees": "sees the order",
+      "received": "confirmed receipt on {{date}}",
+      "notReceived": "receipt not confirmed yet",
+      "guest": "Guest without an account – never sees the order"
+    },
+    "shared": {
+      "title": "Shared with me",
+      "hint": "Orders a friend put you in the crew of and shared with you. Read only; you see your own share.",
+      "loadError": "The orders shared with you could not be loaded.",
+      "from": "from {{name}}",
+      "subtitle": "Shared by {{name}} · {{n}} in the crew",
+      "yourPayout": "Your payout",
+      "youPayIn": "You pay in {{amount}} aUEC",
+      "payInHint": "The sale did not cover the costs; your part of the loss goes to {{name}}.",
+      "myShare": "Your share",
+      "costs": "Costs",
+      "units": "{{n}} shares",
+      "paidYes": "marked as paid out",
+      "paidNo": "not marked as paid out yet",
+      "asOf": "As saved by {{name}} on {{date}}.",
+      "receivedConfirm": "Confirm receipt",
+      "receivedUndo": "Take back the confirmation",
+      "receivedAt": "You confirmed receipt on {{date}}.",
+      "receivedLater": "You confirm receipt here once the order is sold."
+    }
+  },
   "miningData": {
     "source": {
       "materialNames": "Names as the game shows them, compared with the price list.",

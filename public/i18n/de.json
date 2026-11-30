@@ -6791,6 +6791,274 @@
       "notSold": "Die Auszahlung lässt sich bestätigen, sobald der Auftrag verkauft ist."
     }
   },
+  "mining": {
+    "kind": {
+      "ship": "Schiff",
+      "roc": "ROC",
+      "fps": "Zu Fuß",
+      "salvage": "Bergung"
+    },
+    "status": {
+      "refining": "In Raffinerie",
+      "ready": "Abholbereit",
+      "collected": "Eingesammelt",
+      "sold": "Verkauft",
+      "paid": "Ausgezahlt"
+    },
+    "advance": {
+      "ready": "Abholen",
+      "sold": "Verkauf eintragen",
+      "paid": "Alle auszahlen"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Bergbau",
+      "turret": "Turm",
+      "scout": "Scout",
+      "hauler": "Transport",
+      "refiner": "Raffinerie",
+      "salvager": "Bergung"
+    },
+    "split": {
+      "equal": "Gleich",
+      "role": "Nach Rolle",
+      "custom": "Eigene Anteile",
+      "hint": {
+        "equal": "Jedes Crew-Mitglied bekommt denselben Anteil am Gewinn. Ausgaben werden vorher erstattet.",
+        "role": "Anteile nach Rolle: Pilot 1,25 · Bergbau, Bergung, Turm 1 · Scout, Transport 0,75 · Raffinerie 0,5. Ausgaben werden vorher erstattet.",
+        "custom": "Du legst die Anteile pro Person fest (z. B. 2 für den Schiffseigner). Ausgaben werden vorher erstattet."
+      }
+    },
+    "tier": {
+      "1": "Hoch",
+      "2": "Mittel",
+      "3": "Niedrig"
+    },
+    "tierCost": {
+      "1": "Günstig",
+      "2": "Mittel",
+      "3": "Teuer"
+    },
+    "tierSpeed": {
+      "1": "Schnell",
+      "2": "Mittel",
+      "3": "Langsam"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "Min."
+    },
+    "timer": {
+      "left": "noch {{h}} h {{m}} min",
+      "done": "Fertig – abholbereit"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Zerfällt nach dem Abbau – zügig zur Raffinerie",
+        "inert": "Kein Verkaufswert, belegt aber Laderaum"
+      }
+    },
+    "crew": {
+      "you": "Du",
+      "guest": "Gast",
+      "roleOf": "Rolle von {{name}}",
+      "shares": "Anteile",
+      "sharesLess": "Ein Anteil weniger",
+      "sharesMore": "Ein Anteil mehr",
+      "remove": "{{name}} aus der Crew nehmen",
+      "pickFriend": "Freund wählen …",
+      "addFriend": "Freund hinzufügen",
+      "guestPlaceholder": "Gast ohne Konto (Name)",
+      "addGuest": "Gast hinzufügen",
+      "noFriends": "Noch keine Freunde – füge Gäste hinzu",
+      "friend": "Freund",
+      "guestHint": "Ein Gast braucht nur einen Namen, bekommt Rolle und Anteil wie alle und sieht den Auftrag nie selbst."
+    },
+    "list": {
+      "title": "Crew-Aufträge",
+      "subtitle": "Bergbau und Bergung mit Crew: Ausbeute, Raffinerie-Timer, Ausgaben und wer wie viel bekommt.",
+      "reference": "Raffinerie & Material",
+      "new": "Neuer Auftrag",
+      "kpiAria": "Überblick",
+      "kpi": {
+        "open": "Offen",
+        "refining": "In Raffinerie",
+        "nextReady": "nächster fertig in {{h}} h {{m}} min",
+        "owed": "Noch auszuzahlen",
+        "owedHint": "an die Crew, aus verkauften Aufträgen"
+      },
+      "filterAria": "Aufträge filtern",
+      "filter": {
+        "open": "Offen",
+        "done": "Ausgezahlt",
+        "all": "Alle"
+      },
+      "empty": "Kein offener Auftrag",
+      "emptyBody": "Leg nach dem Abbau einen Auftrag an: Crew, Ausbeute und Raffinerie – die Aufteilung rechnet sich selbst.",
+      "crewCount": "{{n}} in der Crew",
+      "net": "Gewinn",
+      "netEstimate": "Gewinn (geschätzt)",
+      "emptyDone": "Noch nichts ausgezahlt",
+      "loading": "Aufträge werden geladen …",
+      "loadError": "Die Crew-Aufträge konnten nicht geladen werden."
+    },
+    "edit": {
+      "title": "Neuer Crew-Auftrag",
+      "subtitle": "Ein Auftrag = ein Raffinerie-Job oder ein Verkauf. Alles ist später noch änderbar.",
+      "sec": {
+        "kind": "Art",
+        "crew": "Crew",
+        "lines": "Ausbeute",
+        "refinery": "Raffinerie",
+        "split": "Kosten & Aufteilung"
+      },
+      "kindHint": {
+        "ship": "Schiffsbergbau: Erz geht in die Raffinerie, du trägst Station, Methode und Laufzeit ein.",
+        "roc": "ROC-Bergbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
+        "fps": "Handabbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
+        "salvage": "Bergung: RMC und Baumaterial werden direkt verkauft."
+      },
+      "name": "Name",
+      "namePlaceholder": "z. B. Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Menge",
+      "addLine": "Material hinzufügen",
+      "removeLine": "Zeile entfernen",
+      "refinery": "Station",
+      "method": "Methode",
+      "compareMethods": "Methoden vergleichen",
+      "timer": "Laufzeit",
+      "timerHint": "Trag Gebühr und Laufzeit vom Raffinerie-Terminal ab. Wer nichts ändert, rechnet mit der Schätzung. Der Timer startet beim Speichern.",
+      "expenses": "Ausgaben",
+      "expenseLabel": "Wofür (z. B. Treibstoff)",
+      "expenseAmount": "Betrag",
+      "claimant": "Bezahlt von",
+      "paidBy": "bezahlt von {{name}}",
+      "addExpense": "Ausgabe hinzufügen",
+      "removeExpense": "Ausgabe entfernen",
+      "splitMode": "Aufteilung",
+      "cancel": "Abbrechen",
+      "save": "Auftrag anlegen",
+      "titleEdit": "Crew-Auftrag bearbeiten",
+      "saveEdit": "Änderungen speichern",
+      "einsatz": "Einsatz",
+      "einsatzNone": "Kein Einsatz",
+      "einsatzHint": "Freiwillig: verknüpft den Auftrag mit einem deiner Einsätze.",
+      "fee": "Raffineriegebühr",
+      "useEstimate": "Schätzung übernehmen: {{value}} {{unit}}",
+      "followsEstimate": "Vorbelegt mit der Schätzung; sobald du tippst, bleibt dein Wert."
+    },
+    "payout": {
+      "gross": "Verkaufserlös",
+      "grossEstimate": "Erlös (geschätzt)",
+      "fee": "Raffineriegebühr",
+      "expenses": "Ausgaben",
+      "net": "Gewinn zum Teilen",
+      "caption": "Auszahlung pro Crew-Mitglied",
+      "col": {
+        "member": "Crew",
+        "role": "Rolle",
+        "share": "Anteil",
+        "amount": "Gewinnanteil",
+        "reimburse": "Erstattung",
+        "total": "Auszahlung",
+        "paid": "Bezahlt"
+      },
+      "self": "du selbst",
+      "markPaid": "{{name}} als bezahlt markieren",
+      "shortfall": "Fehlbetrag",
+      "paysIn": "zahlt {{amount}} aUEC ein",
+      "carries": "trägt {{amount}} aUEC selbst",
+      "lossPart": "Verlust {{amount}}"
+    },
+    "detail": {
+      "subtitle": "{{n}} in der Crew · angelegt am {{date}}",
+      "delete": "Auftrag löschen",
+      "deleteTitle": "„{{name}}“ löschen?",
+      "deleteBody": "Der Auftrag, seine Auszahlungsliste und jede Freigabe an Freunde werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "copy": "Auszahlung kopieren",
+      "copied": "Kopiert",
+      "stepsAria": "Status des Auftrags",
+      "started": "Gestartet",
+      "timerAria": "Raffinerie-Timer",
+      "ofTotal": "von {{min}} Min.",
+      "refineDone": "Raffinerie fertig – das Material ist abgeholt.",
+      "raw": "Roh",
+      "refined": "Raffiniert",
+      "value": "Wert (aUEC)",
+      "sum": "Summe",
+      "prices": "Preise und Boni im Raffinerie-Überblick",
+      "payout": "Auszahlung",
+      "owed": "Noch offen: {{n}} aus der Crew warten auf ihre Auszahlung.",
+      "soldTitle": "Verkauf eintragen",
+      "soldBody": "Was hat der Verkauf eingebracht? Vorausgefüllt ist die Schätzung.",
+      "soldInput": "Erlös in aUEC",
+      "missingTitle": "Auftrag nicht gefunden",
+      "missingBody": "Diesen Auftrag gibt es nicht (mehr), oder er ist nicht mit dir geteilt.",
+      "backToList": "Zu den Crew-Aufträgen",
+      "waitTimer": "Erst wenn der Raffinerie-Timer abgelaufen ist",
+      "edit": "Bearbeiten",
+      "einsatz": "Einsatz:"
+    },
+    "ref": {
+      "yield": "Ausbeute",
+      "cost": "Kosten",
+      "speed": "Tempo"
+    },
+    "refNote": "Liste vom {{date}}:",
+    "price": {
+      "reference": "Preis aus der Liste",
+      "live": "Live-Preis",
+      "liveMin": "Live-Preis, vor {{n}} Min.",
+      "liveH": "Live-Preis, vor {{n}} Std.",
+      "liveD": "Live-Preis, vor {{n}} Tagen"
+    },
+    "shortfall": {
+      "title": "Wenn der Verkauf die Kosten nicht deckt",
+      "reimburse": "Anteilig erstatten, kein Gewinnanteil",
+      "split": "Den Verlust nach denselben Gewichten teilen",
+      "explain": {
+        "reimburse": "Deckt der Verkauf die Kosten nicht, bekommt jeder seine Auslagen anteilig zurück, so weit das Geld reicht. Einen Gewinnanteil gibt es dann nicht, niemand zahlt drauf.",
+        "split": "Deckt der Verkauf die Kosten nicht, bekommt jeder seine Auslagen voll zurück, und der Verlust wird nach denselben Gewichten wie der Gewinn geteilt. Wer dabei unter null fällt, zahlt seinen Teil an dich."
+      },
+      "applied": {
+        "reimburse": "Der Verkauf deckt die Kosten nicht, es fehlen {{amount}} aUEC. Die Auslagen werden anteilig erstattet, einen Gewinnanteil gibt es nicht.",
+        "split": "Der Verkauf deckt die Kosten nicht, es fehlen {{amount}} aUEC. Die Auslagen werden voll erstattet und der Verlust wird nach den Gewichten geteilt: Wer „zahlt … ein“ stehen hat, gibt diesen Betrag an dich."
+      },
+      "ruleIs": "Fehlbetrag: {{rule}}."
+    },
+    "share": {
+      "title": "Geteilt mit",
+      "hint": "Freunde aus der Crew sehen den Auftrag und nur ihren eigenen Anteil, ohne Bearbeiten. Ein Haken teilt, ein zweiter Klick nimmt es zurück.",
+      "noFriends": "In dieser Crew steht noch kein Freund mit Konto. Füge Freunde über „Bearbeiten“ hinzu, um den Auftrag zu teilen.",
+      "notShared": "sieht den Auftrag nicht",
+      "sees": "sieht den Auftrag",
+      "received": "hat den Empfang am {{date}} bestätigt",
+      "notReceived": "Empfang noch nicht bestätigt",
+      "guest": "Gast ohne Konto – sieht den Auftrag nie"
+    },
+    "shared": {
+      "title": "Mit mir geteilt",
+      "hint": "Aufträge, in deren Crew dich ein Freund eingetragen und mit dir geteilt hat. Nur lesen; du siehst deinen eigenen Anteil.",
+      "loadError": "Die mit dir geteilten Aufträge konnten nicht geladen werden.",
+      "from": "von {{name}}",
+      "subtitle": "Geteilt von {{name}} · {{n}} in der Crew",
+      "yourPayout": "Deine Auszahlung",
+      "youPayIn": "Du zahlst {{amount}} aUEC ein",
+      "payInHint": "Der Verkauf hat die Kosten nicht gedeckt; dein Teil des Verlusts geht an {{name}}.",
+      "myShare": "Dein Anteil",
+      "costs": "Kosten",
+      "units": "{{n}} Anteile",
+      "paidYes": "als ausgezahlt markiert",
+      "paidNo": "noch nicht als ausgezahlt markiert",
+      "asOf": "Stand von {{name}}, gespeichert am {{date}}.",
+      "receivedConfirm": "Empfang bestätigen",
+      "receivedUndo": "Bestätigung zurücknehmen",
+      "receivedAt": "Du hast den Empfang am {{date}} bestätigt.",
+      "receivedLater": "Den Empfang bestätigst du hier, sobald der Auftrag verkauft ist."
+    }
+  },
   "miningData": {
     "source": {
       "materialNames": "Namen wie im Spiel, abgeglichen mit der Preisliste.",

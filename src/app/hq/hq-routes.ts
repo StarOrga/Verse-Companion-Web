@@ -18,6 +18,20 @@ export const hqOps = '/hq/ops';
 export const hqSpots = '/hq/spots';
 
 /**
+ * Crew-Auftraege (crew work orders, Etappe B): the list `/hq/mining`, a new order `/hq/mining/new`, one order
+ * `/hq/mining/:id` (the owner's or one a friend shared) and its form `/hq/mining/:id/edit`. They belong to the stop
+ * Planen: {@link hqPageOfUrl} names `planen` for them, so the rail and the phone bar mark Planen.
+ */
+export const hqMining = '/hq/mining';
+export const hqMiningNew = `${hqMining}/new`;
+/** One order: `[routerLink]="hqMiningOrder(id)"`. */
+export const hqMiningOrder = (id: string): string[] => [hqMining, id];
+/** The form of one of the owner's orders. */
+export const hqMiningEdit = (id: string): string[] => [hqMining, id, 'edit'];
+/** The refinery reference in the Codex (built by the next wave); orders link to it by its address. */
+export const codexRefinery = '/codex/refinery';
+
+/**
  * The HQ pages of the beta shell (concept hq-redesign-prototype, 2026-11-29): Start is the one
  * page at `/hq`, every other page is a real route (`/hq/plan`) with one page header. Order = the
  * stops of the left-edge rail and the phone bar (round 4: "die leiste links ... koennen wir behalten"),
@@ -54,8 +68,12 @@ export function hqPageOfSegment(seg: string | null | undefined): HqPageId | null
   return hit ? hit[0] : null;
 }
 
-/** The HQ page a URL shows (`/hq` -> `start`, `/hq/plan?einsatz=1` -> `planen`); null off the five pages (`/hq/hangar/x`). */
+/**
+ * The HQ page a URL shows (`/hq` -> `start`, `/hq/plan?einsatz=1` -> `planen`, the crew work orders `/hq/mining/...` ->
+ * `planen`); null off the five pages (`/hq/hangar/x`).
+ */
 export function hqPageOfUrl(url: string | null | undefined): HqPageId | null {
+  if (/^\/hq\/mining(?:[/?#]|$)/.test(url ?? '')) return 'planen';
   const m = /^\/hq(?:\/([^/?#]+))?\/?(?:[?#]|$)/.exec(url ?? '');
   if (!m) return null;
   return m[1] === undefined ? 'start' : hqPageOfSegment(m[1]);

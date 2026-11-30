@@ -400,6 +400,29 @@ export const routes: Routes = [
             canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).parseUrl(hqSpotsInStorage()) : true)],
             loadComponent: () => import('./hq/spots/hq-spots.component').then((m) => m.HqSpotsComponent),
           },
+          // Crew-Auftraege (crew work orders, Etappe B): pages of the stop Planen (hqPageOfUrl), no own rail stop.
+          // Behind the shell's authGuard + approvedGuard like every child; the data is owner-only RLS + friend RPCs.
+          {
+            path: 'mining',
+            pathMatch: 'full',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-orders.component').then((m) => m.MiningOrdersComponent),
+          },
+          {
+            path: 'mining/new',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-order-edit.component').then((m) => m.MiningOrderEditComponent),
+          },
+          {
+            path: 'mining/:id/edit',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-order-edit.component').then((m) => m.MiningOrderEditComponent),
+          },
+          {
+            path: 'mining/:id',
+            data: { layout: 'tool' },
+            loadComponent: () => import('./hq/mining/mining-order.component').then((m) => m.MiningOrderComponent),
+          },
           // The German slugs of the first prototype (/hq/lager, /hq/planen, ...) lead to the English routes, query and fragment kept.
           ...Object.entries(HQ_LEGACY_SEGMENT).map(([seg, page]) => ({
             path: seg,
