@@ -52,9 +52,31 @@ describe('WorkOrderPricesService (sale prices through the existing price proxy)'
     flushPrices(63, []);
     await pending;
     // traded nowhere (rmc), not in the proxy's list (iron), unknown id
-    expect(svc.priceOf('rmc')).toEqual({ materialId: 'rmc', price: 9000, source: 'reference', updatedAt: REFERENCE_GROUPS.materialPrices.asOf, terminal: null });
+    expect(svc.priceOf('rmc')).toEqual({ materialId: 'rmc', price: MATERIALS.find((m) => m.id === 'rmc')!.price, source: 'reference', updatedAt: REFERENCE_GROUPS.materialPrices.asOf, terminal: null });
     expect(svc.priceOf('iron').source).toBe('reference');
     expect(svc.priceOf('nope')).toMatchObject({ price: 0, source: 'reference' });
+  });
+
+  it('a 200 answer without a commodity list is a failed load, not "no prices"; load() retries at once', async () => {
+    for (const body of [{}, { source: 'uex', commodities: [] }, { error: 'upstream' }, null]) {
+      const pending = svc.load();
+      http.expectOne((r) => r.url.endsWith('/functions/v1/commodity-prices?list=commodities')).flush(body);
+      await pending;
+      expect(svc.state()).toBe('error');
+      expect(svc.error()).toMatch(/^errors\./);
+      expect(svc.fetchedAt()).toBeNull();
+      expect(svc.live().size).toBe(0);
+    }
+    // not cached as "ready for ten minutes": the next load() asks again without force
+    const retry = svc.load();
+    await flushList();
+    flushPrices(55, [price('CRU-L1', 100, null)]);
+    flushPrices(33, []);
+    flushPrices(63, []);
+    await retry;
+    expect(svc.state()).toBe('ready');
+    expect(svc.error()).toBeNull();
+    expect(svc.priceOf('quantanium').source).toBe('live');
   });
 
   it('a price list that cannot be read is an error state with an i18n key; load() retries', async () => {
@@ -117,9 +139,11 @@ describe('work order reference list', () => {
     }
   });
 
-  it('marks every number nobody sourced as unverified', () => {
-    for (const id of ['materialPrices', 'materialRarity', 'methodTiers', 'methodFees', 'methodTimes', 'stationBonuses'] as const) {
-      expect(REFERENCE_GROUPS[id].trust).toBe('unverified');
+  // The VALUES of the list (which materials and stations, which trust a group has earned, any price or
+  // bonus) are maintained with the research and change with it; this spec only holds what the code relies on.
+  it('says for every group how far its values can be trusted', () => {
+    for (const g of Object.values(REFERENCE_GROUPS)) {
+      expect(['names', 'sourced', 'formula', 'unverified', 'decision']).toContain(g.trust);
     }
     expect(REFERENCE_GROUPS.roleWeights.trust).toBe('decision');
     expect(REFERENCE_GROUPS.yieldFormula.trust).toBe('formula');
@@ -128,9 +152,12 @@ describe('work order reference list', () => {
   it('holds the materials per kind, the nine methods, the stations and the fixed role weights', () => {
     expect(REFINING_METHODS.length).toBe(9);
     expect(new Set(MATERIALS.map((m) => m.id)).size).toBe(MATERIALS.length);
-    expect(materialsOf('salvage').map((m) => m.id)).toEqual(['rmc', 'cmat']);
-    expect(materialsOf('roc').map((m) => m.id)).toEqual(materialsOf('fps').map((m) => m.id));
-    expect(materialsOf('ship').length).toBe(16);
+    expect(new Set(REFINERIES.map((r) => r.id)).size).toBe(REFINERIES.length);
+    expect(materialsOf('salvage').length).toBeGreaterThan(0);
+    expect(materialsOf('roc').length).toBeGreaterThan(0);
+    expect(materialsOf('fps').length).toBeGreaterThan(0);
+    expect(materialsOf('ship').length).toBeGreaterThan(0);
+    expect(MATERIALS.every((m) => Number.isFinite(m.price) && m.price >= 0)).toBe(true);
     const ids = new Set(MATERIALS.map((m) => m.id));
     expect(REFINERIES.every((r) => Object.keys(r.bonus).every((ore) => ids.has(ore)))).toBe(true);
     expect(ROLE_WEIGHTS).toEqual({ pilot: 1.25, miner: 1, salvager: 1, turret: 1, scout: 0.75, hauler: 0.75, refiner: 0.5 });

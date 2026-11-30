@@ -21,13 +21,26 @@ import { MAX_AUEC, WorkOrder, WorkOrderCrewMember, WorkOrderKind, WorkOrderLine,
 
 type RefineInput = Pick<WorkOrder, 'kind' | 'lines' | 'methodId'>;
 
-/** SCU a line ends up as: ship ore after the refinery, everything else as entered (cSCU / 100). */
+/**
+ * What a refinery hands back for `raw` units of one ore:
+ * `round(raw x base recovery x (1 + station bonus) x method yield factor)`.
+ * ROUNDED to the nearest whole unit, not cut: three real refinery reports match rounded and none floored
+ * (2872 at -1 % gives 2417, 588 at -2 % gives 490, 281 at +2 % gives 244; docs/concepts/research/refining-reference.md § 7).
+ * `bonus` is the station's bonus for that ore as a fraction (0.02 = +2 %, negative = malus).
+ */
+export function refinedAmount(raw: number, bonus = 0, yieldFactor = 1): number {
+  const exact = raw * BASE_RECOVERY * (1 + bonus) * yieldFactor;
+  if (!Number.isFinite(exact) || exact <= 0) return 0;
+  // toPrecision drops the binary noise of the product first, so an exact .5 rounds up on every machine.
+  return Math.round(Number(exact.toPrecision(12)));
+}
+
+/** SCU a line ends up as: ship ore after the refinery ({@link refinedAmount}), everything else as entered (cSCU / 100). */
 export function refinedScu(order: Pick<WorkOrder, 'kind' | 'refineryId' | 'methodId'>, line: WorkOrderLine): number {
   if (!usesRefinery(order.kind)) return unitOf(order.kind) === 'cscu' ? line.qty / 100 : line.qty;
   const method = methodById(order.methodId);
   const bonus = refineryById(order.refineryId)?.bonus[line.materialId] ?? 0;
-  const factor = method ? YIELD_FACTOR[method.yieldTier] : 1;
-  return Math.floor(line.qty * BASE_RECOVERY * (1 + bonus) * factor);
+  return refinedAmount(line.qty, bonus, method ? YIELD_FACTOR[method.yieldTier] : 1);
 }
 
 /** Raw haul in SCU (gems entered in cSCU are converted). */
@@ -129,12 +142,22 @@ export function whole(n: number | null | undefined): number {
  *      weights as a NEGATIVE share, rounded towards zero; the leftover aUEC of the loss stay with the
  *      owner. A row's total can be negative: that member pays the amount in. The rows still sum to the sale.
  * Without an owner row the first member takes the owner's part; an empty crew gives no rows.
+ * A `soldFor` that is not a finite number counts as "not sold" (the estimate is the base).
  */
 export function payoutTable(order: PayoutInput): PayoutTable {
-  const gross = whole(order.soldFor ?? order.saleEstimate);
+  // A sale that is not a finite number (NaN from a broken input) is "not sold": the estimate counts, never 0.
+  const sold = typeof order.soldFor === 'number' && Number.isFinite(order.soldFor) ? order.soldFor : null;
+  const gross = whole(sold ?? order.saleEstimate);
   const refineFee = whole(order.refineFee);
   const crew = order.crew;
-  const owner = crew.find((m) => m.isOwner) ?? crew[0];
+  const ownerAt = Math.max(0, crew.findIndex((m) => m.isOwner));
+  const owner = crew[ownerAt];
+  // Rows are told apart by position, not by id: two rows that share an id (`validate` refuses to save
+  // them) must not both receive a claim or the owner's remainder, or the rows would sum past the sale.
+  const firstAt = new Map<string, number>();
+  crew.forEach((m, i) => {
+    if (!firstAt.has(m.id)) firstAt.set(m.id, i);
+  });
   const G = BigInt(gross);
 
   const claims = new Map<string, bigint>();
@@ -157,7 +180,7 @@ export function payoutTable(order: PayoutInput): PayoutTable {
   const pool = short ? (splitLoss ? C - G : 0n) : G - C;
 
   const parts = crew.map((member, i) => {
-    const claimed = claims.get(member.id) ?? 0n;
+    const claimed = firstAt.get(member.id) === i ? (claims.get(member.id) ?? 0n) : 0n;
     const piece = W > 0n ? (pool * weights[i]) / W : 0n;
     return {
       member,
@@ -170,10 +193,10 @@ export function payoutTable(order: PayoutInput): PayoutTable {
   // Whatever rounding left over belongs to the owner: the rows must sum to the sale.
   const handed = parts.reduce((s, p) => s + p.share + p.reimburse, 0n);
   const remainder = owner ? G - handed : 0n;
-  const rows: PayoutRow[] = parts.map((p) => {
+  const rows: PayoutRow[] = parts.map((p, i) => {
     let share = p.share;
     let reimburse = p.reimburse;
-    if (owner && p.member.id === owner.id && remainder !== 0n) {
+    if (owner && i === ownerAt && remainder !== 0n) {
       if (short && !splitLoss) reimburse += remainder;
       else share += remainder;
     }

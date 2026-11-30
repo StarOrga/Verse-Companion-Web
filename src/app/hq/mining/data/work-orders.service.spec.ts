@@ -5,7 +5,7 @@ import { AnalyticsService } from '../../../core/analytics.service';
 import { SupabaseClientProvider } from '../../../core/supabase.client';
 import { SharedWorkOrdersService } from './shared-work-orders.service';
 import { WorkOrderDraft } from './work-order.types';
-import { WORK_ORDER_ERRORS, WorkOrdersService, validate, workOrderErrorKey } from './work-orders.service';
+import { WORK_ORDER_ERRORS, WorkOrdersService, reuseCrewIds, validate, workOrderErrorKey } from './work-orders.service';
 
 interface RpcCall {
   name: string;
@@ -17,7 +17,7 @@ interface Result {
 }
 
 /** A recording stand-in for the Supabase client: one select chain on `hq_work_orders` and the RPCs. */
-function fakeClient(rpc: (name: string, args: Record<string, unknown>) => Result, orders: () => Result) {
+function fakeClient(rpc: (name: string, args: Record<string, unknown>) => Result | Promise<Result>, orders: () => Result) {
   const calls: RpcCall[] = [];
   const selects: { table: string; select: string; filters: Record<string, unknown> }[] = [];
   const from = (table: string) => {
@@ -38,7 +38,7 @@ function fakeClient(rpc: (name: string, args: Record<string, unknown>) => Result
       from,
       rpc: (name: string, args: Record<string, unknown> = {}) => {
         calls.push({ name, args });
-        return Promise.resolve({ data: null, error: null, ...rpc(name, args) });
+        return Promise.resolve(rpc(name, args)).then((r) => ({ data: null, error: null, ...r }));
       },
     },
     calls,
@@ -67,7 +67,7 @@ async function settle(): Promise<void> {
 }
 
 describe('WorkOrdersService (crew work orders, owner side)', () => {
-  function setup(opts: { rpc?: (name: string, args: Record<string, unknown>) => Result; orders?: () => Result; uid?: string | null } = {}) {
+  function setup(opts: { rpc?: (name: string, args: Record<string, unknown>) => Result | Promise<Result>; orders?: () => Result; uid?: string | null } = {}) {
     const user = signal<{ id: string } | null>(opts.uid === null ? null : { id: opts.uid ?? 'u1' });
     const fake = fakeClient(
       opts.rpc ?? ((name) => (name === 'hq_save_work_order' ? { data: true } : { data: [] })),
@@ -275,6 +275,198 @@ describe('WorkOrdersService (crew work orders, owner side)', () => {
     expect(workOrderErrorKey('x', { code: '23514', message: 'violates check constraint' })).toBe(WORK_ORDER_ERRORS.invalid);
     expect(workOrderErrorKey('x', { code: '42501', message: 'not approved' })).toBe('errors.forbidden');
     expect(workOrderErrorKey('x', new TypeError('Failed to fetch'))).toMatch(/^errors\.(network|offline)$/);
+  });
+
+  // ---- red-team fixes (implement-B-redteam.md)
+  const pOrder = (c: RpcCall) => c.args['p_order'] as Record<string, unknown>;
+  function deferred(): { promise: Promise<Result>; resolve: (r: Result) => void } {
+    let resolve!: (r: Result) => void;
+    const promise = new Promise<Result>((r) => (resolve = r));
+    return { promise, resolve };
+  }
+
+  it('R1: an edit sends the updated_at it loaded, a new order sends none, and the next edit builds on the stored one', async () => {
+    const STORED = '2026-11-30T12:30:00.123456+00:00';
+    const { svc, fake } = setup({ rpc: (name) => (name === 'hq_save_work_order' ? { data: STORED } : { data: [] }) });
+    await settle();
+    expect(await svc.update('o1', { name: 'First edit' })).toBe(true);
+    expect(pOrder(saves(fake)[0])['base_updated_at']).toBe(ROW.updated_at);
+    expect(svc.byId('o1')?.updatedAt).toBe(STORED);
+    expect(await svc.update('o1', { name: 'Second edit' })).toBe(true);
+    expect(pOrder(saves(fake)[1])['base_updated_at']).toBe(STORED);
+    await svc.create(draft(svc));
+    expect(pOrder(saves(fake)[2])['base_updated_at']).toBeNull();
+    expect(await svc.remove('o1')).toBe(true);
+    expect(pOrder(saves(fake)[3])['base_updated_at']).toBe(STORED);
+  });
+
+  it('R1: a refused stale save (the server answers NULL) overwrites nothing, reloads and reports "changed elsewhere"', async () => {
+    let name = ROW.name;
+    const { svc, fake, analytics } = setup({ rpc: (n) => (n === 'hq_save_work_order' ? { data: null } : { data: [] }), orders: () => ({ data: [{ ...ROW, name }] }) });
+    await settle();
+    name = 'Changed in the other tab';
+    expect(await svc.update('o1', { name: 'Stale rename' })).toBe(false);
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.stale);
+    expect(fake.selects.length).toBe(2);
+    expect(svc.byId('o1')?.name).toBe('Changed in the other tab');
+    expect(analytics.track).not.toHaveBeenCalledWith('hq:work_order_update', expect.anything());
+    expect(await svc.remove('o1')).toBe(false);
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.stale);
+    expect(svc.byId('o1')).toBeDefined();
+  });
+
+  it('R1: an order that is gone after the reload (deleted elsewhere, or not the user\'s) is "not found" for NULL and for 42501 alike', async () => {
+    for (const answer of [{ data: null }, { data: false }, { error: { code: '42501', message: 'new row violates row-level security policy (USING expression) for table "hq_work_orders"' } }]) {
+      TestBed.resetTestingModule();
+      let present = true;
+      const { svc } = setup({ rpc: (n) => (n === 'hq_save_work_order' ? answer : { data: [] }), orders: () => ({ data: present ? [ROW] : [] }) });
+      await settle();
+      present = false;
+      expect(await svc.update('o1', { name: 'Edit' })).toBe(false);
+      expect(svc.saveError()).toBe('errors.notFound');
+      expect(svc.orders()).toEqual([]);
+    }
+  });
+
+  it('R10: a write that resolves after the user changed is dropped: no order, no share, no error for the new user', async () => {
+    const gate = deferred();
+    const { svc, user, analytics } = setup({ rpc: (n) => (n === 'hq_save_work_order' || n === 'share_work_order' ? gate.promise : { data: [] }), orders: () => ({ data: user()?.id === 'u1' ? [ROW] : [] }) });
+    await settle();
+    const edit = svc.update('o1', { name: 'Late' });
+    const made = svc.create(draft(svc));
+    const shared = svc.share('o1', ['friend-b']);
+    const queued = svc.setPaid('o1', 'c2', true);
+    await settle();
+    user.set({ id: 'u2' });
+    await settle();
+    expect(svc.orders()).toEqual([]);
+    gate.resolve({ data: '2026-11-30T13:00:00+00:00' });
+    expect([await edit, await made, await shared, await queued]).toEqual([false, null, false, false]);
+    await settle();
+    expect(svc.orders()).toEqual([]);
+    expect(svc.shares().size).toBe(0);
+    expect(svc.saveError()).toBeNull();
+    expect(analytics.track).not.toHaveBeenCalled();
+  });
+
+  it('R10: a failed write that resolves after sign-out leaves no error behind', async () => {
+    const gate = deferred();
+    const { svc, user } = setup({ rpc: (n) => (n === 'hq_save_work_order' ? gate.promise : { data: [] }) });
+    await settle();
+    const edit = svc.update('o1', { name: 'Late' });
+    await settle();
+    user.set(null);
+    await settle();
+    gate.resolve({ error: { code: 'XX000', message: 'boom' } });
+    expect(await edit).toBe(false);
+    expect([svc.orders(), svc.saveError()]).toEqual([[], null]);
+  });
+
+  it('R10: writes of one order run one at a time, each on the result of the one before', async () => {
+    // the saves are sent in this order: o1 first edit, o0, then (after the first resolved) o1 second edit
+    const gates = [deferred(), deferred(), deferred()];
+    let n = 0;
+    const { svc, fake } = setup({ rpc: (name) => (name === 'hq_save_work_order' ? gates[n++].promise : { data: [] }) });
+    await settle();
+    const first = svc.update('o1', { name: 'One' });
+    const second = svc.update('o1', { shortfallRule: 'split' });
+    const other = svc.update('o0', { name: 'Other order' });
+    await settle();
+    // o1's second write waits; another order is not held up
+    expect(saves(fake).map((c) => pOrder(c)['id'])).toEqual(['o1', 'o0']);
+    gates[0].resolve({ data: '2026-11-30T12:00:05+00:00' });
+    expect(await first).toBe(true);
+    await settle();
+    expect(saves(fake).length).toBe(3);
+    // built on the first write's result, not on the snapshot from before it
+    expect(pOrder(saves(fake)[2])).toMatchObject({ id: 'o1', name: 'One', shortfall_rule: 'split', base_updated_at: '2026-11-30T12:00:05+00:00' });
+    gates[1].resolve({ data: '2026-11-30T12:00:06+00:00' });
+    gates[2].resolve({ data: '2026-11-30T12:00:07+00:00' });
+    expect([await second, await other]).toEqual([true, true]);
+    expect(svc.byId('o1')).toMatchObject({ name: 'One', shortfallRule: 'split' });
+  });
+
+  it('R7: an Einsatz the server refuses saves the order without the link instead of failing it', async () => {
+    const { svc, fake } = setup({
+      rpc: (name, args) =>
+        name !== 'hq_save_work_order' ? { data: [] }
+        : (args['p_order'] as Record<string, unknown>)['einsatz_id'] ? { error: { code: '23514', message: 'hq_work_orders: einsatz_id is not an Einsatz of this user' } }
+        : { data: '2026-11-30T12:00:05+00:00' },
+    });
+    await settle();
+    const made = await svc.create(draft(svc, { einsatzId: 'local-only' }));
+    expect(made).not.toBeNull();
+    expect(made!.einsatzId).toBeNull();
+    expect(saves(fake).map((c) => pOrder(c)['einsatz_id'])).toEqual(['local-only', null]);
+    expect(svc.saveError()).toBeNull();
+    // an existing order whose Einsatz was deleted on the server: the edit goes through, the link is empty
+    expect(await svc.update('o1', { name: 'Renamed' })).toBe(true);
+    expect(svc.byId('o1')).toMatchObject({ name: 'Renamed', einsatzId: null });
+    expect(saves(fake).length).toBe(4);
+  });
+
+  it('R7: only one retry, and only for the Einsatz link: any other refusal stays an error', async () => {
+    const { svc, fake } = setup({ rpc: (name) => (name === 'hq_save_work_order' ? { error: { code: '23514', message: 'new row violates check constraint "hq_work_orders_name_len"' } } : { data: [] }) });
+    await settle();
+    expect(await svc.update('o1', { name: 'x' })).toBe(false);
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.invalid);
+    expect(saves(fake).length).toBe(1);
+    expect(svc.byId('o1')?.einsatzId).toBe('e1');
+  });
+
+  it('R4: a friend who is removed and added again keeps the stored crew row id (and the expenses that name it)', async () => {
+    const { svc, fake } = setup();
+    await settle();
+    const o = svc.byId('o1')!;
+    const readded = { ...o.crew[1], id: 'new-row-id' };
+    expect(await svc.update('o1', { crew: [o.crew[0], readded], expenses: [{ label: 'QT fuel', amount: 4200, claimantId: 'new-row-id' }] })).toBe(true);
+    const args = saves(fake)[0].args as { p_crew: Record<string, unknown>[]; p_expenses: Record<string, unknown>[] };
+    expect(args.p_crew.map((m) => [m['id'], m['member_user_id']])).toEqual([['c1', null], ['c2', 'friend-b']]);
+    expect(args.p_expenses[0]['claimant_id']).toBe('c2');
+    // the account swapped onto a row whose old id another member now holds: left as sent (the server sorts it out)
+    const swapped = reuseCrewIds(o, { ...o, crew: [o.crew[0], { ...o.crew[1], id: 'c3' }, { ...o.crew[1], id: 'c2', userId: null, name: 'Guest' }] });
+    expect(swapped.crew.map((m) => m.id)).toEqual(['c1', 'c3', 'c2']);
+  });
+
+  it('R5: the owner\'s view drops "received" when that friend\'s payout changes and when the order is un-sold', async () => {
+    const shareRow = { order_id: 'o1', friend_id: 'friend-b', shared_at: '2026-11-30T10:00:00Z', received_at: '2026-11-30T12:30:00Z' };
+    // the payouts as the app stores them for this order (3 000 000 000 sold, fee 2760 owner, fuel 4200 Bea, equal split)
+    const stored = { ...ROW, crew: [{ ...ROW.crew[0], payout: 1_500_000_720 }, { ...ROW.crew[1], payout: 1_499_999_280 }] };
+    const { svc } = setup({ rpc: (name) => (name === 'hq_save_work_order' ? { data: true } : { data: [shareRow] }), orders: () => ({ data: [stored] }) });
+    await settle();
+    expect(svc.shares().get('o1')?.[0].receivedAt).toBe('2026-11-30T12:30:00Z');
+    // same sale, same payouts (a rename): the mark stays
+    expect(await svc.update('o1', { name: 'Renamed' })).toBe(true);
+    expect(svc.shares().get('o1')?.[0].receivedAt).toBe('2026-11-30T12:30:00Z');
+    // another sale = another payout for Bea
+    expect(await svc.markSold('o1', 2_000_000_000)).toBe(true);
+    expect(svc.shares().get('o1')?.[0]).toMatchObject({ friendId: 'friend-b', receivedAt: null });
+    await svc.load();
+    expect(svc.shares().get('o1')?.[0].receivedAt).toBe('2026-11-30T12:30:00Z');
+    // un-sell with the payout unchanged
+    const before = svc.byId('o1')!.crew.map((m) => m.payout);
+    expect(await svc.update('o1', { status: 'ready', soldFor: null, soldAt: null, saleEstimate: 3000000000 })).toBe(true);
+    expect(svc.byId('o1')!.crew.map((m) => m.payout)).toEqual(before);
+    expect(svc.shares().get('o1')?.[0].receivedAt).toBeNull();
+  });
+
+  it('R10: a sale that is not a number is refused before it reaches the server', async () => {
+    const { svc, fake } = setup();
+    await settle();
+    expect(await svc.markSold('o1', Number.NaN)).toBe(false);
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.invalid);
+    expect(await svc.update('o1', { soldFor: Number.NaN })).toBe(false);
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.invalid);
+    expect(saves(fake).length).toBe(0);
+  });
+
+  it('R8/R10: validate rejects duplicate crew ids and a sold order without a sale', () => {
+    const { svc } = setup({ uid: null });
+    const base = { ...draft(svc), name: 'ok', id: 'x', soldAt: null, paidAt: null, createdAt: '', updatedAt: '' };
+    expect(validate({ ...base, crew: [...base.crew, { ...base.crew[1], name: 'Twin' }] })).toBe(WORK_ORDER_ERRORS.invalid);
+    expect(validate({ ...base, status: 'sold' })).toBe(WORK_ORDER_ERRORS.invalid);
+    expect(validate({ ...base, status: 'paid', soldFor: Number.NaN })).toBe(WORK_ORDER_ERRORS.invalid);
+    expect(validate({ ...base, status: 'sold', soldFor: 0 })).toBeNull();
   });
 
   it('validate mirrors the database checks', () => {

@@ -30,6 +30,16 @@ interface CommodityPricesBody {
   prices?: { sell: number | null; updatedAt: string | null; terminal: string }[];
 }
 
+/** The proxy answered 200 without a commodity list. */
+class PriceListMissingError extends Error {
+  /** Read by `describeError`: an upstream that answers nonsense is a server-side failure. */
+  readonly status = 502;
+  constructor() {
+    super('commodity list missing in the price proxy response');
+    this.name = 'PriceListMissingError';
+  }
+}
+
 const REQUEST_TIMEOUT_MS = 15_000;
 const PARALLEL = 4;
 /** A second `load()` inside this window reuses what is there (the proxy caches for 10 minutes itself). */
@@ -98,8 +108,14 @@ export class WorkOrderPricesService {
     this.state.set('loading');
     this.error.set(null);
     try {
-      const list = await this.get<CommodityListBody>('?list=commodities');
-      const idByName = new Map((list.commodities ?? []).map((c) => [norm(c.name), c.id] as const));
+      const list = await this.get<CommodityListBody | null>('?list=commodities');
+      // A 200 without the list (an empty body, an error object, a changed shape) is a failed load: ending
+      // as `ready` would show the fallback prices for ten minutes as if nothing were traded.
+      const commodities = list?.commodities;
+      if (!Array.isArray(commodities) || commodities.length === 0) throw new PriceListMissingError();
+      const idByName = new Map(
+        commodities.filter((c) => c && typeof c.name === 'string' && typeof c.id === 'number').map((c) => [norm(c.name), c.id] as const),
+      );
       const wanted = MATERIALS.map((m) => ({ id: m.id, commodity: idByName.get(norm(m.name)) })).filter(
         (w): w is { id: string; commodity: number } => typeof w.commodity === 'number',
       );

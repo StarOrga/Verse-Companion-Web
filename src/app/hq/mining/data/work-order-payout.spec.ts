@@ -1,4 +1,4 @@
-import { ROLE_WEIGHTS } from './work-order-reference';
+import { FEE_PER_SCU, MINUTES_PER_SCU, REFINERIES, REFINING_METHODS, ROLE_WEIGHTS, YIELD_FACTOR, materialsOf } from './work-order-reference';
 import {
   estimateRefinery,
   estimateSale,
@@ -6,6 +6,7 @@ import {
   nextStatus,
   payoutTable,
   refineRemainingMs,
+  refinedAmount,
   refinedScu,
   statusFlow,
   whole,
@@ -34,34 +35,66 @@ const fuel = (amount: number, claimantId: string | null = 'nova'): WorkOrderExpe
 
 describe('work order payout', () => {
   describe('refinery and sale estimate', () => {
-    const ship = order({ kind: 'ship', refineryId: 'hur-l2', methodId: 'dinyx', lines: [{ materialId: 'quantanium', qty: 18 }, { materialId: 'gold', qty: 5 }] });
+    // Stations, methods, materials and prices are READ from the reference list, never typed in here: that
+    // list is maintained on its own and may change any value. Only the formula is this module's.
+    const method = REFINING_METHODS[0];
+    const station = REFINERIES.find((r) => Object.keys(r.bonus).length > 0) ?? REFINERIES[0];
+    const [oreA, oreB] = materialsOf('ship');
+    const ship = order({ kind: 'ship', refineryId: station.id, methodId: method.id, lines: [{ materialId: oreA.id, qty: 18 }, { materialId: oreB.id, qty: 5 }] });
+    const factor = YIELD_FACTOR[method.yieldTier];
+    const bonusOf = (id: string) => station.bonus[id] ?? 0;
 
-    it('refines ship ore with base recovery, station bonus and method factor', () => {
-      // 18 x 0.85 x 1.06 (HUR-L2) x 1 (Dinyx) = 16.2 -> 16
-      expect(refinedScu(ship, ship.lines[0])).toBe(16);
+    it('rounds the refined amount to the nearest unit: the three real refinery reports', () => {
+      // raw x 0.85 x (1 + station bonus) x method factor 1, as reported by the terminal
+      expect(refinedAmount(2872, -0.01)).toBe(2417); // 2416.788: floor would give 2416
+      expect(refinedAmount(588, -0.02)).toBe(490); // 489.804: floor would give 489
+      expect(refinedAmount(281, 0.02)).toBe(244); // 243.627: floor would give 243
+    });
+
+    it('rounds half up and down like round(), never like floor()', () => {
+      expect(refinedAmount(2)).toBe(2); // 1.7
+      expect(refinedAmount(10)).toBe(9); // 8.5
+      expect(refinedAmount(3)).toBe(3); // 2.55
+      expect(refinedAmount(4)).toBe(3); // 3.4
+      expect(refinedAmount(100, 0, 0.7)).toBe(60); // 59.5
+      expect(refinedAmount(0)).toBe(0);
+      expect(refinedAmount(Number.NaN)).toBe(0);
+      expect(refinedAmount(-5)).toBe(0);
+    });
+
+    it('refines ship ore with base recovery, the station bonus of that ore and the method factor', () => {
+      expect(refinedScu(ship, ship.lines[0])).toBe(refinedAmount(18, bonusOf(oreA.id), factor));
+      expect(refinedScu(ship, ship.lines[1])).toBe(refinedAmount(5, bonusOf(oreB.id), factor));
+      // no station, no method: base recovery alone, 18 x 0.85 = 15.3
+      expect(refinedScu({ kind: 'ship', refineryId: null, methodId: null }, ship.lines[0])).toBe(15);
+      // 2 x 0.85 = 1.7: rounded to 2, where the old floor gave 1
+      expect(refinedScu({ kind: 'ship', refineryId: null, methodId: null }, { materialId: oreA.id, qty: 2 })).toBe(2);
     });
 
     it('passes gems through as cSCU / 100 and salvage as entered', () => {
-      expect(refinedScu(order({ kind: 'roc' }), { materialId: 'hadanite', qty: 340 })).toBe(3.4);
-      expect(refinedScu(order({ kind: 'salvage' }), { materialId: 'rmc', qty: 24 })).toBe(24);
+      expect(refinedScu(order({ kind: 'roc' }), { materialId: 'any-gem', qty: 340 })).toBe(3.4);
+      expect(refinedScu(order({ kind: 'salvage' }), { materialId: 'any-salvage', qty: 24 })).toBe(24);
     });
 
     it('offers the estimate that prefills fee and run time from the method', () => {
-      // 23 raw SCU, Dinyx: cost tier 1 = 60 aUEC / SCU, speed tier 3 = 3 min / SCU
-      expect(estimateRefinery(ship)).toEqual({ fee: 1380, minutes: 69 });
-      expect(estimateRefinery({ ...ship, methodId: 'xcr' })).toEqual({ fee: 4140, minutes: 23 });
+      // 23 raw SCU
+      expect(estimateRefinery(ship)).toEqual({ fee: Math.round(23 * FEE_PER_SCU[method.costTier]), minutes: Math.max(5, Math.round(23 * MINUTES_PER_SCU[method.speedTier])) });
+      const other = REFINING_METHODS[REFINING_METHODS.length - 1];
+      expect(estimateRefinery({ ...ship, methodId: other.id })).toEqual({ fee: Math.round(23 * FEE_PER_SCU[other.costTier]), minutes: Math.max(5, Math.round(23 * MINUTES_PER_SCU[other.speedTier])) });
     });
 
     it('estimates nothing for kinds that sell raw, without a method or without a haul', () => {
-      expect(estimateRefinery(order({ kind: 'salvage', methodId: 'dinyx', lines: [{ materialId: 'rmc', qty: 24 }] }))).toEqual({ fee: 0, minutes: 0 });
+      expect(estimateRefinery(order({ kind: 'salvage', methodId: method.id, lines: [{ materialId: 'any-salvage', qty: 24 }] }))).toEqual({ fee: 0, minutes: 0 });
       expect(estimateRefinery({ ...ship, methodId: null })).toEqual({ fee: 0, minutes: 0 });
       expect(estimateRefinery({ ...ship, lines: [] })).toEqual({ fee: 0, minutes: 0 });
     });
 
     it('estimates the sale from a given price and falls back to the list price', () => {
-      // quantanium 16 SCU, gold floor(5 x 0.85) = 4 SCU
-      expect(estimateSale(ship, (id) => (id === 'quantanium' ? 20000 : null))).toBe(16 * 20000 + 4 * 6100);
-      expect(estimateSale(ship)).toBe(16 * 21000 + 4 * 6100);
+      const a = refinedScu(ship, ship.lines[0]);
+      const b = refinedScu(ship, ship.lines[1]);
+      expect(estimateSale(ship, (id) => (id === oreA.id ? 20000 : null))).toBe(Math.floor(a * 20000 + b * oreB.price));
+      expect(estimateSale(ship, () => 7)).toBe((a + b) * 7);
+      expect(estimateSale(ship)).toBe(Math.floor(a * oreA.price + b * oreB.price));
       expect(estimateSale(order({ lines: [{ materialId: 'unknown', qty: 5 }] }))).toBe(0);
     });
   });
@@ -187,32 +220,83 @@ describe('work order payout', () => {
   });
 
   describe('sum invariant', () => {
-    it('the rows sum to the sale for every mode, both rules, with and without a shortfall', () => {
-      // Deterministic pseudo-random cases (LCG), so a failure is reproducible.
+    it('the rows sum to the sale for every mode and both rules; most cases carry expenses, non-owner claimants and a shortfall', () => {
+      // Deterministic pseudo-random cases, so a failure is reproducible. The LCG runs in 32-bit integers
+      // (Math.imul): multiplied as doubles it leaves 2^53 and degenerates after a few draws, which is why the
+      // old version of this test saw expenses in 5 of 900 cases. The weak low bits are dropped.
       let seed = 20261130;
-      const rnd = (max: number) => {
-        seed = (seed * 1103515245 + 12345) % 2147483648;
-        return seed % max;
+      const next24 = () => {
+        seed = (Math.imul(seed, 1103515245) + 12345) | 0;
+        return (seed >>> 8) & 0xffffff;
       };
+      const rnd = (max: number) => (max <= 0x1000000 ? next24() % max : (next24() * 0x1000000 + next24()) % max);
       const roles: CrewRole[] = ['pilot', 'miner', 'turret', 'scout', 'hauler', 'refiner', 'salvager'];
-      let cases = 0;
+      const seen = { cases: 0, expenses: 0, nonOwnerClaim: 0, short: 0, shortNonOwnerClaim: 0, paysIn: 0, covered: 0 };
       for (const shareMode of ['equal', 'role', 'custom'] as ShareMode[]) {
         for (const shortfallRule of ['reimburse', 'split'] as ShortfallRule[]) {
           for (let i = 0; i < 150; i++) {
             const n = 1 + rnd(7);
-            const crew = Array.from({ length: n }, (_, k) => member(`m${k}`, roles[rnd(7)], { isOwner: k === 0, shares: rnd(500) / 100 }));
-            const expenses = Array.from({ length: rnd(4) }, () => fuel(rnd(2_000_000), rnd(3) === 0 ? null : `m${rnd(n + 1)}`));
-            const soldFor = rnd(3) === 0 ? rnd(1000) : rnd(2_000_000_000) * (1 + rnd(4_000_000));
-            const t = payoutTable(order({ crew, expenses, refineFee: rnd(500_000), soldFor, shareMode, shortfallRule }));
+            const ownerAt = rnd(n);
+            const crew = Array.from({ length: n }, (_, k) => member(`m${k}`, roles[rnd(7)], { isOwner: k === ownerAt, shares: rnd(500) / 100 }));
+            // nine of ten cases have 1-4 expenses; three of four claimants are named (m<n> is nobody = the owner)
+            const expenses = Array.from({ length: rnd(10) === 0 ? 0 : 1 + rnd(4) }, () => fuel(1 + rnd(2_000_000), rnd(4) === 0 ? null : `m${rnd(n + 1)}`));
+            const refineFee = rnd(500_000);
+            const costs = refineFee + expenses.reduce((s, e) => s + e.amount, 0);
+            // half of the cases sell below their costs, the rest small or far past 2^31
+            const kind = rnd(4);
+            const soldFor = kind < 2 ? rnd(costs + 1) : kind === 2 ? rnd(3_000_000) : rnd(2_000_000_000) * (1 + rnd(4_000_000));
+            const t = payoutTable(order({ crew, expenses, refineFee, soldFor, shareMode, shortfallRule }));
+
             expect(sum(t.rows.map((r) => r.total))).toBe(BigInt(t.gross));
             expect(t.rows.every((r) => Number.isSafeInteger(r.total) && r.total === r.share + r.reimburse)).toBe(true);
             expect(t.exact).toBe(true);
-            if (shortfallRule === 'reimburse') expect(t.rows.every((r) => r.total >= 0)).toBe(true);
-            cases++;
+            expect(t.costs).toBe(costs);
+            expect(sum(t.rows.map((r) => r.reimburse)) <= BigInt(costs)).toBe(true);
+            if (t.shortfall === 0) {
+              // covered: every claim comes back in full, and nobody pays in
+              expect(sum(t.rows.map((r) => r.reimburse))).toBe(BigInt(costs));
+              expect(t.rows.every((r) => r.share >= 0)).toBe(true);
+            } else if (shortfallRule === 'reimburse') {
+              expect(t.rows.every((r) => r.share === 0 && r.total >= 0)).toBe(true);
+            } else {
+              expect(sum(t.rows.map((r) => r.reimburse))).toBe(BigInt(costs));
+              expect(t.rows.every((r) => r.share <= 0)).toBe(true);
+            }
+
+            const nonOwner = expenses.some((e) => e.claimantId !== null && e.claimantId !== `m${ownerAt}` && crew.some((m) => m.id === e.claimantId));
+            seen.cases++;
+            if (expenses.length) seen.expenses++;
+            if (nonOwner) seen.nonOwnerClaim++;
+            if (t.shortfall > 0) seen.short++;
+            else seen.covered++;
+            if (t.shortfall > 0 && nonOwner) seen.shortNonOwnerClaim++;
+            if (t.rows.some((r) => !r.member.isOwner && r.total < 0)) seen.paysIn++;
           }
         }
       }
-      expect(cases).toBe(900);
+      // The generator must really produce what the name says (the reviewer counted 5 / 1 / 1 before).
+      expect(seen.cases).toBe(900);
+      expect(seen.expenses).toBeGreaterThan(750);
+      expect(seen.nonOwnerClaim).toBeGreaterThan(450);
+      expect(seen.short).toBeGreaterThan(350);
+      expect(seen.covered).toBeGreaterThan(250);
+      expect(seen.shortNonOwnerClaim).toBeGreaterThan(200);
+      expect(seen.paysIn).toBeGreaterThan(50);
+    });
+
+    it('two crew rows with one id still sum to the sale (the claim and the remainder go to one row)', () => {
+      const twin = [OWNER, NOVA, { ...NOVA, name: 'twin' }];
+      const t = payoutTable(order({ crew: twin, soldFor: 100, expenses: [fuel(10)] }));
+      expect(sum(t.rows.map((r) => r.total))).toBe(100n);
+      expect(t.rows.map((r) => r.reimburse)).toEqual([0, 10, 0]);
+      const owners = [OWNER, { ...OWNER }, NOVA];
+      expect(sum(payoutTable(order({ crew: owners, soldFor: 100 })).rows.map((r) => r.total))).toBe(100n);
+    });
+
+    it('a sale that is not a finite number reads as "not sold": the estimate counts', () => {
+      expect(payoutTable(order({ soldFor: Number.NaN, saleEstimate: 900 })).gross).toBe(900);
+      expect(payoutTable(order({ soldFor: Number.POSITIVE_INFINITY, saleEstimate: 900 })).gross).toBe(900);
+      expect(payoutTable(order({ soldFor: 0, saleEstimate: 900 })).gross).toBe(0);
     });
 
     it('an empty crew gives no rows instead of losing money silently', () => {

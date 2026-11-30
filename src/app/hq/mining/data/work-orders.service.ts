@@ -41,7 +41,7 @@ export const WORK_ORDER_ERRORS = {
   tooLarge: 'errors.workOrder.tooLarge',
   /** The order or one of its lists hit its limit (200 orders, 30 lines, 20 crew, 30 expenses). */
   limit: 'errors.workOrder.limit',
-  /** Another device saved a newer version; the list was reloaded. */
+  /** Another tab or device saved a newer version: nothing was overwritten, the list was reloaded. */
   stale: 'errors.workOrder.stale',
   /** Sharing: the account is not a friend (or not reachable). */
   notAFriend: 'errors.workOrder.notAFriend',
@@ -73,6 +73,16 @@ export function workOrderErrorKey(op: string, err: unknown): string {
 
 const SELECT = '*, lines:hq_work_order_lines(*), crew:hq_work_order_crew(*), expenses:hq_work_order_expenses(*)';
 
+/** `p_order` of `hq_save_work_order`: the row plus the version the edit is based on (null = a new order). */
+type SaveOrderJson = Partial<HqWorkOrderRow> & { base_updated_at: string | null };
+
+interface RpcResult {
+  data: unknown;
+  error: unknown;
+}
+
+type PatchOf = WorkOrderPatch | ((current: WorkOrder) => WorkOrderPatch);
+
 type OrderRowWithParts = HqWorkOrderRow & {
   lines: HqWorkOrderLineRow[] | null;
   crew: HqWorkOrderCrewRow[] | null;
@@ -87,6 +97,13 @@ type OrderRowWithParts = HqWorkOrderRow & {
  * RPC (`hq_save_work_order`); it resolves to the saved order / true on success, and to null / false with
  * `saveError` set to an i18n key otherwise. The payout of every crew member is recalculated and stored
  * with each save, so a friend the order is shared with reads the same number.
+ *
+ * An edit is a compare-and-swap: it carries the `updatedAt` this tab loaded, and the server writes it only
+ * while that is still the stored version. A tab or device that is behind therefore overwrites nothing: its
+ * save resolves to false with `saveError` = `errors.workOrder.stale` and the list is reloaded first (an order
+ * that is gone after the reload, deleted elsewhere or not the user's, reads `errors.notFound`).
+ * Writes of one order run one after the other, each on the result of the one before. A write that
+ * resolves after the user changed (sign-out, another account) is dropped: it touches no signal.
  */
 @Injectable({ providedIn: 'root' })
 export class WorkOrdersService {
@@ -97,6 +114,8 @@ export class WorkOrdersService {
   private readonly rows = signal<readonly WorkOrder[]>([]);
   private uid: string | null = null;
   private loadSeq = 0;
+  /** Tail of the running write per order id: the next write of that order waits for it. */
+  private readonly queues = new Map<string, Promise<unknown>>();
 
   /** The user's orders, newest first. */
   readonly orders = computed(() => [...this.rows()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
@@ -183,15 +202,20 @@ export class WorkOrdersService {
     }
   }
 
-  /** Save a new order. Resolves to it, or to null with `saveError` set. */
+  /**
+   * Save a new order. Resolves to it, or to null with `saveError` set. An Einsatz the server does not know
+   * (yet) does not fail the order: it is saved without the link and comes back with `einsatzId: null`.
+   */
   async create(draft: WorkOrderDraft): Promise<WorkOrder | null> {
+    const uid = this.uid;
     const now = new Date().toISOString();
     const order = withPayouts(clean({ ...draft, id: newClientId(), soldAt: draft.soldFor === null ? null : now, paidAt: null, createdAt: now, updatedAt: now }));
-    if (!(await this.write('createWorkOrder', order, null))) return null;
-    this.rows.update((rows) => [...rows.filter((o) => o.id !== order.id), order]);
-    const guests = order.crew.filter((m) => !m.isOwner && !m.userId).length;
-    this.analytics.track('hq:work_order_create', { kind: order.kind, crew: order.crew.length, guests, split: order.shareMode, linked: order.einsatzId !== null });
-    return order;
+    const saved = await this.write('createWorkOrder', order, null, null);
+    if (!saved || this.uid !== uid) return null;
+    this.rows.update((rows) => [...rows.filter((o) => o.id !== saved.id), saved]);
+    const guests = saved.crew.filter((m) => !m.isOwner && !m.userId).length;
+    this.analytics.track('hq:work_order_create', { kind: saved.kind, crew: saved.crew.length, guests, split: saved.shareMode, linked: saved.einsatzId !== null });
+    return saved;
   }
 
   /** Change an order (any field, including crew, lines and expenses as whole lists). */
@@ -201,6 +225,10 @@ export class WorkOrdersService {
 
   /** Record the real sale: `soldFor` in whole aUEC, status `sold`. The payouts follow the sale from now on. */
   markSold(id: string, soldFor: number): Promise<boolean> {
+    if (!Number.isFinite(soldFor) || soldFor < 0) {
+      this.saveError.set(WORK_ORDER_ERRORS.invalid);
+      return Promise.resolve(false);
+    }
     return this.apply('sellWorkOrder', id, { soldFor: whole(soldFor), status: 'sold', soldAt: new Date().toISOString(), paidAt: null }, 'sold');
   }
 
@@ -209,48 +237,58 @@ export class WorkOrdersService {
    * unticking one moves a paid order back to `sold`.
    */
   setPaid(id: string, memberId: string, paid: boolean): Promise<boolean> {
-    const current = this.byId(id);
-    if (!current) return this.missing();
-    const crew = current.crew.map((m) => (m.id === memberId ? { ...m, paid } : m));
-    const all = crew.length > 0 && crew.every((m) => m.paid);
-    if (all && current.status === 'sold') {
-      return this.apply('payWorkOrder', id, { crew, status: 'paid', paidAt: new Date().toISOString() }, 'paid');
-    }
-    if (!all && current.status === 'paid') return this.apply('payWorkOrder', id, { crew, status: 'sold', paidAt: null }, 'edit');
-    return this.apply('payWorkOrder', id, { crew }, 'edit');
+    let change: 'edit' | 'paid' = 'edit';
+    return this.apply('payWorkOrder', id, (current) => {
+      const crew = current.crew.map((m) => (m.id === memberId ? { ...m, paid } : m));
+      const all = crew.length > 0 && crew.every((m) => m.paid);
+      if (all && current.status === 'sold') {
+        change = 'paid';
+        return { crew, status: 'paid', paidAt: new Date().toISOString() };
+      }
+      if (!all && current.status === 'paid') return { crew, status: 'sold', paidAt: null };
+      return { crew };
+    }, () => change);
   }
 
   /** Delete an order for good (its lines, crew, expenses and shares go with it). The page asks first. */
-  async remove(id: string): Promise<boolean> {
-    const current = this.byId(id);
-    if (!current) return this.missing();
-    const now = stamp(current.updatedAt);
-    if (!(await this.write('removeWorkOrder', { ...current, updatedAt: now }, now))) return false;
-    this.rows.update((rows) => rows.filter((o) => o.id !== id));
-    this.shares.update((m) => without(m, id));
-    this.analytics.track('hq:work_order_update', { change: 'remove' });
-    return true;
+  remove(id: string): Promise<boolean> {
+    return this.enqueue(id, async () => {
+      const uid = this.uid;
+      const current = this.byId(id);
+      if (!current) return this.missing();
+      const now = stamp(current.updatedAt);
+      const saved = await this.write('removeWorkOrder', { ...current, updatedAt: now }, current.updatedAt, now);
+      if (!saved || this.uid !== uid) return false;
+      this.rows.update((rows) => rows.filter((o) => o.id !== id));
+      this.shares.update((m) => without(m, id));
+      this.analytics.track('hq:work_order_update', { change: 'remove' });
+      return true;
+    });
   }
 
   /**
    * Share an order with exactly these friends (user ids of crew members with an account); an empty list
    * stops sharing. The server refuses anybody who is not a friend of the owner or not in the crew.
    */
-  async share(id: string, friendIds: readonly string[]): Promise<boolean> {
-    if (!this.byId(id)) return this.missing();
-    const res = await this.sb.client.rpc('share_work_order', { p_order: id, p_friend_ids: [...new Set(friendIds)] });
-    if (res.error) {
-      this.saveError.set(workOrderErrorKey('shareWorkOrder', res.error));
-      return false;
-    }
-    const ids = (res.data ?? []) as string[];
-    const before = this.shares().get(id) ?? [];
-    const now = new Date().toISOString();
-    const next = ids.map((friendId) => before.find((s) => s.friendId === friendId) ?? { friendId, sharedAt: now, receivedAt: null });
-    this.shares.update((m) => (next.length ? new Map(m).set(id, next) : without(m, id)));
-    this.saveError.set(null);
-    this.analytics.track('hq:work_order_share', { friends: next.length });
-    return true;
+  share(id: string, friendIds: readonly string[]): Promise<boolean> {
+    return this.enqueue(id, async () => {
+      const uid = this.uid;
+      if (!this.byId(id)) return this.missing();
+      const res = await this.sb.client.rpc('share_work_order', { p_order: id, p_friend_ids: [...new Set(friendIds)] });
+      if (this.uid !== uid) return false;
+      if (res.error) {
+        this.saveError.set(workOrderErrorKey('shareWorkOrder', res.error));
+        return false;
+      }
+      const ids = (res.data ?? []) as string[];
+      const before = this.shares().get(id) ?? [];
+      const now = new Date().toISOString();
+      const next = ids.map((friendId) => before.find((s) => s.friendId === friendId) ?? { friendId, sharedAt: now, receivedAt: null });
+      this.shares.update((m) => (next.length ? new Map(m).set(id, next) : without(m, id)));
+      this.saveError.set(null);
+      this.analytics.track('hq:work_order_share', { friends: next.length });
+      return true;
+    });
   }
 
   private missing(): Promise<boolean> {
@@ -258,48 +296,149 @@ export class WorkOrdersService {
     return Promise.resolve(false);
   }
 
-  private async apply(op: string, id: string, patch: WorkOrderPatch, change: 'edit' | 'sold' | 'paid'): Promise<boolean> {
-    const current = this.byId(id);
-    if (!current) return this.missing();
-    const next = withPayouts(clean({ ...current, ...patch, id: current.id, createdAt: current.createdAt, updatedAt: stamp(current.updatedAt) }));
-    if (!(await this.write(op, next, null))) return false;
-    this.rows.update((rows) => rows.map((o) => (o.id === id ? next : o)));
-    // A member who left the crew lost the share on the server (trigger); mirror it.
-    const members = new Set(next.crew.map((m) => m.userId).filter((u): u is string => !!u));
-    const kept = (this.shares().get(id) ?? []).filter((s) => members.has(s.friendId));
-    this.shares.update((m) => (kept.length ? new Map(m).set(id, kept) : without(m, id)));
-    this.analytics.track('hq:work_order_update', { change });
-    return true;
+  /** Runs `job` after every earlier write of the same order has settled (jobs never reject). */
+  private enqueue(id: string, job: () => Promise<boolean>): Promise<boolean> {
+    const uid = this.uid;
+    // A write that was still waiting when the user changed never starts.
+    const start = (): Promise<boolean> => (this.uid === uid ? job() : Promise.resolve(false));
+    const run = (this.queues.get(id) ?? Promise.resolve()).then(start, start);
+    const tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.queues.set(id, tail);
+    void tail.then(() => {
+      if (this.queues.get(id) === tail) this.queues.delete(id);
+    });
+    return run;
   }
 
-  /** One atomic save. False (with `saveError`) on a refused, stale or failed write. */
-  private async write(op: string, order: WorkOrder, deletedAt: string | null): Promise<boolean> {
+  private apply(op: string, id: string, patch: PatchOf, change: 'edit' | 'sold' | 'paid' | (() => 'edit' | 'sold' | 'paid')): Promise<boolean> {
+    return this.enqueue(id, async () => {
+      const uid = this.uid;
+      // Read inside the queue: the base of this write is the result of the write before it.
+      const current = this.byId(id);
+      if (!current) return this.missing();
+      const fields = typeof patch === 'function' ? patch(current) : patch;
+      const next = withPayouts(clean(reuseCrewIds(current, { ...current, ...fields, id: current.id, createdAt: current.createdAt, updatedAt: stamp(current.updatedAt) })));
+      const saved = await this.write(op, next, current.updatedAt, null);
+      if (!saved || this.uid !== uid) return false;
+      this.rows.update((rows) => rows.map((o) => (o.id === id ? saved : o)));
+      this.shares.update((m) => mirrorShares(m, current, saved));
+      this.analytics.track('hq:work_order_update', { change: typeof change === 'function' ? change() : change });
+      return true;
+    });
+  }
+
+  private send(order: WorkOrder, base: string | null, deletedAt: string | null): PromiseLike<RpcResult> {
+    return this.sb.client.rpc('hq_save_work_order', {
+      p_order: toRow(order, base, deletedAt),
+      p_lines: deletedAt ? [] : order.lines.map((l) => ({ material_id: l.materialId, qty: l.qty })),
+      p_crew: deletedAt ? [] : order.crew.map(crewToJson),
+      p_expenses: deletedAt ? [] : order.expenses.map((e) => ({ label: e.label, amount: e.amount, claimant_id: e.claimantId })),
+    });
+  }
+
+  /**
+   * One atomic save. `base` = the `updatedAt` the edit is based on (null for a new order). Resolves to the
+   * order as stored (the server's `updatedAt`; `einsatzId` null when the link was refused), or to null with
+   * `saveError` set on a refused, stale or failed write. Null WITHOUT touching any signal when the user
+   * changed while the request was running.
+   */
+  private async write(op: string, order: WorkOrder, base: string | null, deletedAt: string | null): Promise<WorkOrder | null> {
+    const uid = this.uid;
     const problem = deletedAt ? null : validate(order);
     if (problem) {
       this.saveError.set(problem);
-      return false;
+      return null;
     }
     try {
-      const res = await this.sb.client.rpc('hq_save_work_order', {
-        p_order: toRow(order, deletedAt),
-        p_lines: deletedAt ? [] : order.lines.map((l) => ({ material_id: l.materialId, qty: l.qty })),
-        p_crew: deletedAt ? [] : order.crew.map(crewToJson),
-        p_expenses: deletedAt ? [] : order.expenses.map((e) => ({ label: e.label, amount: e.amount, claimant_id: e.claimantId })),
-      });
-      if (res.error) throw res.error;
-      if (res.data === false) {
-        // Last write wins on the server: a newer version exists. Show it instead of the local one.
-        this.saveError.set(WORK_ORDER_ERRORS.stale);
-        void this.load();
-        return false;
+      let sent = order;
+      let res = await this.send(sent, base, deletedAt);
+      if (this.uid !== uid) return null;
+      if (res.error && sent.einsatzId !== null && isEinsatzRefusal(res.error)) {
+        // Einsaetze are local-first: the server may not know this one yet (or not any more). The order is
+        // worth more than the link, so save it once more without it; the page sees the empty field.
+        logWarn('hq', `${op}: Einsatz link refused, saved without it`, { error: res.error });
+        sent = { ...sent, einsatzId: null };
+        res = await this.send(sent, base, deletedAt);
+        if (this.uid !== uid) return null;
+      }
+      const forbidden = !!res.error && codeOf(res.error) === '42501';
+      if (res.error && !(forbidden && base !== null)) throw res.error;
+      if (forbidden || res.data == null || res.data === false) {
+        // Nothing was written: the stored version is not the one this edit is based on (another tab or
+        // device), or the order is gone or not this user's (Postgres 17 answers NULL, 19 raises 42501).
+        // Show what the server has; an order that is not in it any more reads "not found".
+        await this.load();
+        if (this.uid !== uid) return null;
+        const gone = this.state() === 'ready' && !this.byId(order.id);
+        this.saveError.set(gone ? WORK_ORDER_ERRORS.notFound : forbidden ? workOrderErrorKey(op, res.error) : WORK_ORDER_ERRORS.stale);
+        return null;
       }
       this.saveError.set(null);
-      return true;
+      // The server's updated_at is the base of the next save (its clock clamp may have replaced ours).
+      return { ...sent, updatedAt: typeof res.data === 'string' ? res.data : sent.updatedAt };
     } catch (err) {
+      if (this.uid !== uid) return null;
       this.saveError.set(workOrderErrorKey(op, err));
-      return false;
+      return null;
     }
   }
+}
+
+const codeOf = (err: unknown): string => {
+  const code = (err as { code?: unknown } | null)?.code;
+  return typeof code === 'string' ? code : '';
+};
+
+/** The server refused `einsatz_id` (trigger hq_work_orders_c_einsatz, or the FK for an id nobody has). */
+function isEinsatzRefusal(err: unknown): boolean {
+  const code = codeOf(err);
+  const text = String((err as { message?: unknown } | null)?.message ?? '');
+  return (code === '23514' || code === '23503') && /einsatz/i.test(text);
+}
+
+/**
+ * The editor mints a new row id for every member it adds, so "remove a friend, add them again" would give
+ * the same account a new crew row. Keep the stored row id for an account the order already knows (and move
+ * the expenses that point at the new id), unless another member of the new crew holds that id.
+ */
+export function reuseCrewIds(current: WorkOrder, next: WorkOrder): WorkOrder {
+  const taken = new Set(next.crew.map((m) => m.id));
+  const renamed = new Map<string, string>();
+  for (const m of next.crew) {
+    if (m.isOwner || !m.userId) continue;
+    const stored = current.crew.find((c) => !c.isOwner && c.userId === m.userId);
+    if (!stored || stored.id === m.id || taken.has(stored.id)) continue;
+    renamed.set(m.id, stored.id);
+    taken.add(stored.id);
+  }
+  if (!renamed.size) return next;
+  return {
+    ...next,
+    crew: next.crew.map((m) => (renamed.has(m.id) ? { ...m, id: renamed.get(m.id)! } : m)),
+    expenses: next.expenses.map((e) => (e.claimantId && renamed.has(e.claimantId) ? { ...e, claimantId: renamed.get(e.claimantId)! } : e)),
+  };
+}
+
+/**
+ * What the server did to the shares of an order with this save, mirrored locally: a friend who left the
+ * crew lost the share; "received" is cleared for a friend whose payout changed and for everybody when the
+ * order left sold / paid.
+ */
+function mirrorShares(map: ReadonlyMap<string, readonly WorkOrderShare[]>, before: WorkOrder, after: WorkOrder): ReadonlyMap<string, readonly WorkOrderShare[]> {
+  const list = map.get(after.id);
+  if (!list) return map;
+  const payoutOf = (o: WorkOrder) => new Map(o.crew.filter((m) => !!m.userId).map((m) => [m.userId as string, m.payout] as const));
+  const was = payoutOf(before);
+  const now = payoutOf(after);
+  const settled = (o: WorkOrder) => o.status === 'sold' || o.status === 'paid';
+  const unsold = settled(before) && !settled(after);
+  const kept = list
+    .filter((s) => now.has(s.friendId))
+    .map((s) => (s.receivedAt && (unsold || was.get(s.friendId) !== now.get(s.friendId)) ? { ...s, receivedAt: null } : s));
+  return kept.length ? new Map(map).set(after.id, kept) : without(map, after.id);
 }
 
 /** A later timestamp than the stored one, also when this device's clock runs behind (LWW needs it to grow). */
@@ -329,7 +468,7 @@ function clean(order: WorkOrder): WorkOrder {
     refineMinutes: refinery ? Math.max(0, Math.round(order.refineMinutes || 0)) : 0,
     refineFee: refinery ? whole(order.refineFee) : 0,
     saleEstimate: whole(order.saleEstimate),
-    soldFor: order.soldFor === null ? null : whole(order.soldFor),
+    soldFor: order.soldFor === null || !Number.isFinite(order.soldFor) ? null : whole(order.soldFor),
   };
 }
 
@@ -346,6 +485,10 @@ export function validate(order: WorkOrder): string | null {
   if (!order.name || order.name.length > WORK_ORDER_NAME_MAX) return invalid;
   if (!statusFlow(order.kind).includes(order.status)) return invalid;
   if (order.crew.filter((m) => m.isOwner).length !== 1) return invalid;
+  // Two rows with one id would be one row on the server (and one payout counted twice in the table).
+  if (new Set(order.crew.map((m) => m.id)).size !== order.crew.length) return invalid;
+  // A sold or paid-out order names its sale (database check hq_work_orders_sold).
+  if ((order.status === 'sold' || order.status === 'paid') && (order.soldFor === null || !Number.isFinite(order.soldFor))) return invalid;
   if (order.crew.length > WORK_ORDER_CREW_MAX || order.lines.length > WORK_ORDER_LINES_MAX || order.expenses.length > WORK_ORDER_EXPENSES_MAX) return limit;
   const friends = order.crew.map((m) => m.userId).filter((u): u is string => !!u);
   if (new Set(friends).size !== friends.length) return invalid;
@@ -359,9 +502,11 @@ export function validate(order: WorkOrder): string | null {
   return null;
 }
 
-function toRow(o: WorkOrder, deletedAt: string | null): Partial<HqWorkOrderRow> {
+function toRow(o: WorkOrder, base: string | null, deletedAt: string | null): SaveOrderJson {
   return {
     id: o.id,
+    // Sent exactly as loaded (microseconds and all): the server compares it with the stored updated_at.
+    base_updated_at: base,
     einsatz_id: o.einsatzId,
     kind: o.kind,
     name: o.name,
