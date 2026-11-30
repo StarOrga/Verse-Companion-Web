@@ -6780,6 +6780,29 @@
         "gone": "This card is already settled. The deck was reloaded.",
         "applied": "The learning pass already applied this answer; it can no longer be undone."
       }
+    },
+    "workOrder": {
+      "invalid": "This order is incomplete. Check the name, the crew and the amounts.",
+      "tooLarge": "These amounts are too large to calculate exactly. Check the sale and the costs.",
+      "limit": "The limit is reached: 200 orders, and 30 materials, 20 crew members and 30 costs per order.",
+      "stale": "This order was changed on another device. The current version was loaded.",
+      "notAFriend": "You can only share with friends who have an account.",
+      "notInCrew": "You can only share with friends who are in the crew of this order.",
+      "notSold": "You can confirm the payout once the order is sold."
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "Names as the game shows them, compared with the price list.",
+      "materialPrices": "Placeholder prices, not verified. They only count while no live price is known.",
+      "materialRarity": "Rough classification, not verified.",
+      "methodNames": "The nine refining methods by their in-game names.",
+      "methodTiers": "Three steps each for yield, cost and speed, not verified against game data.",
+      "yieldFormula": "Community formula for the refined amount, not confirmed by game data.",
+      "methodFees": "Estimate per raw SCU, not verified. The fee at the terminal counts.",
+      "methodTimes": "Estimate per raw SCU, not verified. The run time at the terminal counts.",
+      "stationBonuses": "Placeholder values, not verified. Bonuses change with patches.",
+      "roleWeights": "Fixed weights of this app, the same for everyone. Not game data."
     }
   },
   "pageHeader": {

@@ -6780,6 +6780,29 @@
         "gone": "Diese Karte ist schon erledigt. Der Stapel wurde neu geladen.",
         "applied": "Der Lernlauf hat diese Antwort schon übernommen, Rückgängig geht nicht mehr."
       }
+    },
+    "workOrder": {
+      "invalid": "Dieser Auftrag ist unvollständig. Prüfe Name, Crew und Beträge.",
+      "tooLarge": "Diese Beträge sind zu groß, um sie genau zu rechnen. Prüfe Verkauf und Kosten.",
+      "limit": "Die Grenze ist erreicht: 200 Aufträge, je Auftrag 30 Materialien, 20 Crew-Mitglieder und 30 Kosten.",
+      "stale": "Dieser Auftrag wurde auf einem anderen Gerät geändert. Der aktuelle Stand wurde geladen.",
+      "notAFriend": "Teilen geht nur mit Freunden, die ein Konto haben.",
+      "notInCrew": "Teilen geht nur mit Freunden, die in der Crew dieses Auftrags stehen.",
+      "notSold": "Die Auszahlung lässt sich bestätigen, sobald der Auftrag verkauft ist."
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "Namen wie im Spiel, abgeglichen mit der Preisliste.",
+      "materialPrices": "Platzhalter-Preise, nicht geprüft. Sie gelten nur, solange kein Live-Preis bekannt ist.",
+      "materialRarity": "Grobe Einordnung, nicht geprüft.",
+      "methodNames": "Die neun Raffinerie-Methoden mit ihren Namen aus dem Spiel.",
+      "methodTiers": "Je drei Stufen für Ertrag, Kosten und Tempo, nicht gegen Spieldaten geprüft.",
+      "yieldFormula": "Formel der Community für die raffinierte Menge, nicht durch Spieldaten bestätigt.",
+      "methodFees": "Schätzung je Roh-SCU, nicht geprüft. Es gilt die Gebühr am Terminal.",
+      "methodTimes": "Schätzung je Roh-SCU, nicht geprüft. Es gilt die Laufzeit am Terminal.",
+      "stationBonuses": "Platzhalter-Werte, nicht geprüft. Boni ändern sich mit Patches.",
+      "roleWeights": "Feste Gewichte dieser App, für alle gleich. Keine Spieldaten."
     }
   },
   "pageHeader": {
