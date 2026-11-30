@@ -7147,6 +7147,7 @@
           "out": "Entnommen",
           "reserve": "Reserviert"
         },
+        "logMove": "Verschoben von {{from}} nach {{to}}",
         "logEmpty": "Noch keine Änderung.",
         "variants": "{{n}} Varianten",
         "inSpace": "Weltall",
@@ -7600,6 +7601,7 @@
           "record": "Rekord",
           "gap": "Pause",
           "rate": "Abschlussquote",
+          "ship": "Schiff",
           "place": "Ort",
           "cost": "Kosten",
           "balance": "Bilanz"
@@ -7628,6 +7630,10 @@
         "rateOf": "{{done}} von {{all}} · {{failed}} gescheitert, {{abandoned}} abgebrochen",
         "shop": "Die meisten Käufe und Verkäufe bei {{shop}}",
         "shopOf": "{{n}} deiner {{total}} Handelsvorgänge in 30 Tagen",
+        "jumpShip": "Die meisten Quantensprünge mit {{ship}}",
+        "jumpShipOf": "{{n}} deiner {{total}} Quantensprünge in 30 Tagen",
+        "inventoryPlace": "Inventar am häufigsten geöffnet in {{place}}",
+        "inventoryPlaceOf": "{{n}} deiner {{total}} Aufenthalte mit geöffnetem Inventar in 30 Tagen",
         "fines": "Strafen haben dich {{amount}} aUEC gekostet",
         "finesShare": "{{pct}} % der {{earned}} aUEC, die du verdient hast",
         "finesCount": "{{n}} Strafen in 30 Tagen",

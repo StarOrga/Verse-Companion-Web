@@ -7147,6 +7147,7 @@
           "out": "Taken out",
           "reserve": "Reserved"
         },
+        "logMove": "Moved from {{from}} to {{to}}",
         "logEmpty": "No change yet.",
         "variants": "{{n}} variants",
         "inSpace": "In space",
@@ -7600,6 +7601,7 @@
           "record": "Record",
           "gap": "Break",
           "rate": "Success rate",
+          "ship": "Ship",
           "place": "Place",
           "cost": "Costs",
           "balance": "Balance"
@@ -7628,6 +7630,10 @@
         "rateOf": "{{done}} of {{all}} · {{failed}} failed, {{abandoned}} abandoned",
         "shop": "Most trades at {{shop}}",
         "shopOf": "{{n}} of your {{total}} trades in 30 days",
+        "jumpShip": "Most quantum jumps in {{ship}}",
+        "jumpShipOf": "{{n}} of your {{total}} quantum jumps in 30 days",
+        "inventoryPlace": "Inventory opened most often at {{place}}",
+        "inventoryPlaceOf": "{{n}} of your {{total}} stays with the inventory opened in 30 days",
         "fines": "Fines cost you {{amount}} aUEC",
         "finesShare": "{{pct}} % of the {{earned}} aUEC you earned",
         "finesCount": "{{n}} fines in 30 days",

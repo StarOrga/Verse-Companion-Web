@@ -1,4 +1,6 @@
-import type { HqStats } from '../data/hq-db.types';
+import { humanizeClassName } from '../../codex/codex-format';
+import type { HqLiveEventRow, HqStats } from '../data/hq-db.types';
+import { formatLocationName } from '../now/hq-live.util';
 import type { LogbookSession } from '../stats/hq-sessions.util';
 
 /**
@@ -11,6 +13,15 @@ import type { LogbookSession } from '../stats/hq-sessions.util';
  *               range is daily): aUEC, missions, failed / abandoned contracts, fines
  *  - `sessions` the logbook's game sessions of the last 30 days (`groupSessions`), newest first
  *  - `trades`   the shops of the `shop.purchase` events of the same 30 days
+ *  - `jumps`    the ship of every `qt.arrived` event ({@link jumpShips}): the desktop app reads the ship's class
+ *               from the quantum arrival line of Game.log (`{ target, ship }`)
+ *  - `stays`    the places of the `inventory.opened` events ({@link inventoryStays}): the only event whose payload
+ *               names where the player is (`{ location }`)
+ *
+ * Two of them are proxies and say so in their sentence. "Most used ship" is the ship of the most quantum jumps:
+ * the app uploads no boarding or flight time. "Most visited place" is the place the inventory was opened at most:
+ * a quantum jump's `target` is an engine id (`ObjectContainer_RestStop`, `NavPoint_Dynamic_<n>`) that names no
+ * place, and a place visited without opening the inventory leaves no event.
  *
  * Nothing is invented: an insight exists only when its numbers do, and none at all is the honest empty state.
  * The result is ranked by relevance (`score`, ties in the order below); the banner shows the first three.
@@ -23,13 +34,15 @@ export type HqInsightId =
   | 'bestPeriod'
   | 'longestSession'
   | 'successRate'
+  | 'topShip'
+  | 'topPlace'
   | 'topShop'
   | 'fines'
   | 'balance'
   | 'missionsMonth';
 
 /** What kind of statement it is: the small label above the sentence. */
-export type HqInsightLabel = 'trend' | 'record' | 'gap' | 'rate' | 'place' | 'cost' | 'balance';
+export type HqInsightLabel = 'trend' | 'record' | 'gap' | 'rate' | 'ship' | 'place' | 'cost' | 'balance';
 
 /**
  * A raw value the banner formats in the reader's language: a plain number, a signed number (`+1,200`), a duration,
@@ -61,7 +74,50 @@ export interface HqInsightInput {
   /** Newest first. */
   readonly sessions: readonly LogbookSession[];
   readonly trades: readonly { readonly shop: string }[];
+  /** One per quantum arrival, with the ship's class name as the app sent it ('' = the line named none). */
+  readonly jumps: readonly { readonly ship: string }[];
+  /** One per stay at a place the inventory was opened at ({@link inventoryStays}), the location id as sent. */
+  readonly stays: readonly { readonly place: string }[];
   readonly now: number;
+}
+
+type Ev = Pick<HqLiveEventRow, 'type' | 'at' | 'data'>;
+
+const field = (e: Ev, key: string): string => {
+  const v = e.data?.[key];
+  return typeof v === 'string' ? v.trim() : '';
+};
+
+/**
+ * The ship of every quantum arrival: `qt.arrived` carries `ship`, the class name of the vehicle whose navigation
+ * wrote the line (`MISC_Starlancer_Max`). An arrival without one stays in the list, so the total is every jump.
+ */
+export function jumpShips(events: readonly Ev[]): { ship: string }[] {
+  return events.filter((e) => e.type === 'qt.arrived').map((e) => ({ ship: field(e, 'ship') }));
+}
+
+/**
+ * Stays at a place, from `inventory.opened` (`{ location }`). One inventory visit writes several of these events,
+ * and the app repeats the last known place when the game logs an inventory open without one, so consecutive events
+ * of one place within a game session are ONE stay; a different place or a session boundary starts the next. Events
+ * without a place are skipped. This undercounts (a return with no other place in between is the same stay) rather
+ * than count one visit twice.
+ */
+export function inventoryStays(events: readonly Ev[]): { place: string }[] {
+  const out: { place: string }[] = [];
+  let at = '';
+  for (const e of [...events].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+    if (e.type === 'session.joined' || e.type === 'session.quit' || e.type === 'disconnect') {
+      at = '';
+      continue;
+    }
+    if (e.type !== 'inventory.opened') continue;
+    const place = field(e, 'location');
+    if (!place || place.toLowerCase() === at) continue;
+    at = place.toLowerCase();
+    out.push({ place });
+  }
+  return out;
 }
 
 const DAY_MS = 86_400_000;
@@ -72,7 +128,7 @@ export const INSIGHT_GAP_DAYS = 7;
 export const INSIGHT_SHOWN = 3;
 
 const K = 'hq.start.insights.';
-const ORDER: readonly HqInsightId[] = ['gap', 'missionsTrend', 'auecTrend', 'playTrend', 'bestPeriod','longestSession', 'successRate', 'topShop', 'fines', 'balance', 'missionsMonth'];
+const ORDER: readonly HqInsightId[] = ['gap', 'missionsTrend', 'auecTrend', 'playTrend', 'bestPeriod','longestSession', 'successRate', 'topShip', 'topPlace', 'topShop', 'fines', 'balance', 'missionsMonth'];
 
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 /** 0..1: how far two values of one measure lie apart, relative to the larger one. */
@@ -202,6 +258,53 @@ function successRate(s: HqStats): HqInsight | null {
   };
 }
 
+/**
+ * The name that leads a list alone: counted case-insensitively, empty names skipped but kept in the total. Null
+ * without a clear lead (a tie names no "most") or with too little to say so (under three entries, or a top that
+ * occurs once).
+ */
+function soleLead(names: readonly string[]): { name: string; n: number; total: number } | null {
+  const counts = new Map<string, { name: string; n: number }>();
+  for (const raw of names) {
+    const name = raw.trim();
+    if (!name) continue;
+    const hit = counts.get(name.toLowerCase());
+    if (hit) hit.n++;
+    else counts.set(name.toLowerCase(), { name, n: 1 });
+  }
+  const [top, second] = [...counts.values()].sort((a, b) => b.n - a.n);
+  if (!top || names.length < 3 || top.n < 2 || (second && second.n === top.n)) return null;
+  return { name: top.name, n: top.n, total: names.length };
+}
+
+/** The ship of the most quantum jumps: a proxy for the ship used most, named as jumps in the sentence. */
+function topShip(i: HqInsightInput): HqInsight | null {
+  const top = soleLead(i.jumps.map((j) => j.ship));
+  if (!top) return null;
+  return {
+    id: 'topShip',
+    label: 'ship',
+    line: text('jumpShip', { ship: humanizeClassName(top.name) }),
+    basis: text('jumpShipOf', { n: top.n, total: top.total }),
+    warn: false,
+    score: 47,
+  };
+}
+
+/** The place of the most stays with the inventory opened: a proxy for the place visited most, named as such. */
+function topPlace(i: HqInsightInput): HqInsight | null {
+  const top = soleLead(i.stays.map((s) => s.place));
+  if (!top) return null;
+  return {
+    id: 'topPlace',
+    label: 'place',
+    line: text('inventoryPlace', { place: formatLocationName(top.name) }),
+    basis: text('inventoryPlaceOf', { n: top.n, total: top.total }),
+    warn: false,
+    score: 46,
+  };
+}
+
 function topShop(i: HqInsightInput): HqInsight | null {
   const counts = new Map<string, number>();
   for (const t of i.trades) {
@@ -265,6 +368,8 @@ export function hqInsights(i: HqInsightInput): HqInsight[] {
     s ? bestPeriod(s) : null,
     longestSession(i),
     s ? successRate(s) : null,
+    topShip(i),
+    topPlace(i),
     topShop(i),
     s ? fines(s) : null,
     s ? balance(s) : null,

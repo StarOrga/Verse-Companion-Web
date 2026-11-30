@@ -1,7 +1,7 @@
 import { normalizeStats } from '../data/hq-stats.service';
 import type { HqStats } from '../data/hq-db.types';
 import type { LogbookSession } from '../stats/hq-sessions.util';
-import { HqInsightInput, hqInsights } from './hq-insights';
+import { HqInsightInput, hqInsights, inventoryStays, jumpShips } from './hq-insights';
 
 /** A Sunday: the running week started on Monday 2026-11-23, the last full week on 2026-11-16. */
 const NOW = Date.parse('2026-11-29T12:00:00Z');
@@ -58,7 +58,23 @@ function session(startAgoDays: number, minutes: number, end: LogbookSession['end
   };
 }
 
-const input = (o: Partial<HqInsightInput> = {}): HqInsightInput => ({ stats: null, sessions: [], trades: [], now: NOW, ...o });
+const input = (o: Partial<HqInsightInput> = {}): HqInsightInput => ({ stats: null, sessions: [], trades: [], jumps: [], stays: [], now: NOW, ...o });
+
+/**
+ * `hq_live_events` rows as the desktop app really wrote them for the test account (payloads captured from the
+ * network on 2026-11-30, unchanged; only the times are set here). `qt.arrived` names the ship's class and a
+ * target that is an engine id, `inventory.opened` names the place.
+ */
+const REAL = {
+  jumpRestStop: { ship: 'MISC_Starlancer_Max', target: 'ObjectContainer_RestStop' },
+  jumpNavPoint: { ship: 'MISC_Starlancer_Max', target: 'NavPoint_Dynamic_906775612009' },
+  openLeo: { location: 'RR_HUR_LEO' },
+  openCovalex: { location: 'Stanton1_DistributionCentre_Covalex_S1DC06' },
+  quit: { cause: 30016, reason: 'Quit via console command' },
+} as const;
+let minute = 0;
+/** An event row one minute after the previous one of the test. */
+const ev = (type: string, data: Record<string, unknown> = {}) => ({ type, data, at: new Date(NOW - 5 * DAY + minute++ * 60_000).toISOString() });
 const byId = (list: ReturnType<typeof hqInsights>, id: string) => list.find((x) => x.id === id);
 
 describe('hqInsights (statistics as insights, only what the data supports)', () => {
@@ -175,6 +191,65 @@ describe('hqInsights (statistics as insights, only what the data supports)', () 
     expect(p.line).toEqual({ key: K + 'shop', params: { shop: 'Dumper\'s Depot' } });
     expect(p.basis).toEqual({ key: K + 'shopOf', params: { n: 2, total: 3 } });
     expect(byId(hqInsights(input({ trades: trades.slice(1, 3) })), 'topShop')).toBeUndefined();
+  });
+
+  it('ship: reads the ship of every quantum arrival from the real payload, an arrival without one still counts as a jump', () => {
+    const events = [ev('qt.target', REAL.jumpRestStop), ev('qt.arrived', REAL.jumpRestStop), ev('qt.arrived', REAL.jumpNavPoint), ev('qt.arrived', { ship: '', target: '' }), ev('qt.arrived')];
+    expect(jumpShips(events)).toEqual([{ ship: 'MISC_Starlancer_Max' }, { ship: 'MISC_Starlancer_Max' }, { ship: '' }, { ship: '' }]);
+  });
+
+  it('ship: the ship of the most quantum jumps, said as jumps and with its share of all jumps', () => {
+    const jumps = jumpShips([ev('qt.arrived', REAL.jumpRestStop), ev('qt.arrived', REAL.jumpNavPoint), ev('qt.arrived', { ship: 'ANVL_Hornet_F7A_Mk2', target: 'x' }), ev('qt.arrived', { ship: '' })]);
+    const s = byId(hqInsights(input({ jumps })), 'topShip')!;
+    expect(s.label).toBe('ship');
+    expect(s.line).toEqual({ key: K + 'jumpShip', params: { ship: 'MISC Starlancer Max' } });
+    expect(s.basis).toEqual({ key: K + 'jumpShipOf', params: { n: 2, total: 4 } });
+    expect(s.warn).toBe(false);
+  });
+
+  it('ship: no sentence without a clear lead, with too few jumps or when no arrival names a ship', () => {
+    const a = { ship: 'MISC_Starlancer_Max' };
+    const b = { ship: 'ANVL_Hornet_F7A_Mk2' };
+    expect(byId(hqInsights(input({ jumps: [a, a, b, b] })), 'topShip')).toBeUndefined();
+    expect(byId(hqInsights(input({ jumps: [a, a] })), 'topShip')).toBeUndefined();
+    expect(byId(hqInsights(input({ jumps: [a, b, { ship: 'x' }] })), 'topShip')).toBeUndefined();
+    expect(byId(hqInsights(input({ jumps: [{ ship: '' }, { ship: '' }, { ship: '' }] })), 'topShip')).toBeUndefined();
+    // the same class in another spelling is one ship
+    expect(byId(hqInsights(input({ jumps: [a, { ship: 'misc_starlancer_max' }, b] })), 'topShip')!.basis!.params).toEqual({ n: 2, total: 3 });
+  });
+
+  it('place: consecutive inventory opens at one place are one stay; another place or a session boundary starts the next', () => {
+    const events = [
+      ev('session.joined', { shard: 'x' }),
+      ev('inventory.opened', REAL.openLeo), ev('inventory.opened', REAL.openLeo), ev('qt.arrived', REAL.jumpRestStop), ev('inventory.opened', REAL.openLeo),
+      ev('inventory.opened', REAL.openCovalex), ev('inventory.opened', { location: '' }), ev('inventory.opened', REAL.openCovalex),
+      ev('inventory.opened', REAL.openLeo),
+      ev('session.quit', REAL.quit),
+      ev('inventory.opened', REAL.openLeo),
+    ];
+    expect(inventoryStays(events).map((x) => x.place)).toEqual(['RR_HUR_LEO', 'Stanton1_DistributionCentre_Covalex_S1DC06', 'RR_HUR_LEO', 'RR_HUR_LEO']);
+    // the order of the rows does not matter: the store answers newest first
+    expect(inventoryStays([...events].reverse())).toEqual(inventoryStays(events));
+  });
+
+  it('place: the place the inventory was opened at most, said as that and never as a visit count', () => {
+    const stays = [{ place: 'Stanton4_NewBabbage' }, { place: 'RR_HUR_LEO' }, { place: 'Stanton4_NewBabbage' }, { place: 'Stanton1_Lorville' }];
+    const p = byId(hqInsights(input({ stays })), 'topPlace')!;
+    expect(p.label).toBe('place');
+    expect(p.line).toEqual({ key: K + 'inventoryPlace', params: { place: 'New Babbage' } });
+    expect(p.basis).toEqual({ key: K + 'inventoryPlaceOf', params: { n: 2, total: 4 } });
+    expect(byId(hqInsights(input({ stays: stays.slice(1) })), 'topPlace')).toBeUndefined();
+    expect(byId(hqInsights(input({ stays: [stays[0], stays[0], stays[1], stays[1]] })), 'topPlace')).toBeUndefined();
+  });
+
+  it('ship and place: the real rows of the test account (one ship, two places once each) give the ship and no place', () => {
+    const events = [
+      ev('qt.arrived', REAL.jumpRestStop), ev('inventory.opened', REAL.openLeo), ev('qt.arrived', REAL.jumpNavPoint),
+      ev('inventory.opened', REAL.openCovalex), ev('qt.arrived', REAL.jumpRestStop),
+    ];
+    const list = hqInsights(input({ jumps: jumpShips(events), stays: inventoryStays(events) }));
+    expect(byId(list, 'topShip')!.basis!.params).toEqual({ n: 3, total: 3 });
+    expect(byId(list, 'topPlace')).toBeUndefined();
   });
 
   it('cost: fines as a share of what was earned', () => {
