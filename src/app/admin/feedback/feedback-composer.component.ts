@@ -265,7 +265,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
              thing — a quiet status about the text above them — so they share
              one line instead of one sitting in the action row. -->
         @if (spots.captureActive()) {
-          <p class="capture-hint">{{ 'feedbackCapture.hint' | translate }}</p>
+          <p class="capture-hint">{{ (spots.captureSink() ? 'feedbackCapture.hintDock' : 'feedbackCapture.hint') | translate }}</p>
         }
         <div class="meta">
           @if (draftLabel(); as label) {

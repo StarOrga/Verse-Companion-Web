@@ -164,6 +164,7 @@ export const EVENTS = {
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
   'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
+  'feedback:spot_pick': ev<{ via: 'aim' | 'modifier_click' | 'page' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, Alt/Strg+Klick oder ganze Seite).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
   'feedback:overview_open': ev<{ scope: 'page' | 'all' }>('feedback', 'Die Übersicht „Alle Themen“ wurde geöffnet (Diese Seite oder Überall).'),
   'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),

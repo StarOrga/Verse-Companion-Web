@@ -42,7 +42,7 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (dock.overviewOpen()) {
-      <aside class="sheet" role="dialog" aria-modal="false" [attr.aria-label]="'feedbackDock.overview.title' | translate"
+      <aside class="sheet" animate.enter="sheet-in" animate.leave="sheet-out" role="dialog" aria-modal="false" [attr.aria-label]="'feedbackDock.overview.title' | translate"
              scDialog [scDialogModal]="false" (scDialogEscape)="dock.closeOverview()">
         <header class="sh">
           <h2 class="sht">{{ 'feedbackDock.overview.title' | translate }} <span class="bc">{{ counts().all }}</span></h2>
@@ -124,7 +124,12 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
       bottom: calc(var(--sc-fab-inset, 24px) + var(--sc-fab-size, 56px) + 12px); width: min(460px, calc(100vw - 32px));
       display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
       background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1)); border: 1px solid var(--sc-border); border-radius: 8px;
-      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55); }
+      box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55); transform-origin: 100% 100%; }
+    /* The sheet lifts out of the dock pill below it (same right edge, 12px above it). */
+    .sheet-in { animation: sheet-in 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .sheet-out { animation: sheet-out 170ms ease-in forwards; pointer-events: none; }
+    @keyframes sheet-in { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+    @keyframes sheet-out { to { opacity: 0; transform: translateY(12px) scale(0.98); } }
     .sheet:focus-visible { outline: none; box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55), var(--sc-focus-ring); }
     .sh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--sc-border); }
     .sht { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-family: var(--sc-font-display);
@@ -173,7 +178,7 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
       .sheet { z-index: 1402; top: auto; left: 0; right: 0; bottom: 0; width: 100%; height: 85vh; height: 85dvh; border-radius: 8px 8px 0 0;
         border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5); }
     }
-    @media (prefers-reduced-motion: reduce) { .kt, .knob { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .kt, .knob { transition: none; } .sheet-in, .sheet-out { animation: none; } }
   `],
 })
 export class FeedbackOverviewComponent {

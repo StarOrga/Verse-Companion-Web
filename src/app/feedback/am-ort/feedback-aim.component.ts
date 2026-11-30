@@ -6,6 +6,16 @@ import { captureLine, meaningfulElement, nameOf, regionsFor, roleOf, spotFor } f
 import { FeedbackDockService } from './feedback-dock.service';
 import { DOCK_UI, rectOf } from './pin-placement';
 import type { FeedbackRect } from '../feedback-context';
+import type { FeedbackSpot } from '../feedback-spot.service';
+
+/**
+ * „Loadout › Waffen › Button „S4““ — the pin label of a picked element, the
+ * same naming the Alt+click capture writes. `el` is the meaningful element.
+ */
+export function pinLabel(el: Element, spots: readonly FeedbackSpot[], t: (key: string, params?: Record<string, string>) => string): string {
+  const spot = spotFor(spots, el);
+  return captureLine(regionsFor(el, spot), null, { role: roleOf(el), name: nameOf(el) }, t);
+}
 
 /** The element under a point, looking through the aim overlay and the feedback UI itself. */
 export function elementUnder(doc: Document, x: number, y: number, overlay: Element | null): Element | null {
@@ -114,19 +124,16 @@ export class FeedbackAimComponent {
     e.stopPropagation();
     const el = this.target(e);
     if (!el) return;
-    void this.dock.pick(el, this.labelFor(el));
+    void this.dock.pick(el, this.labelFor(el), 'aim');
   }
 
   /** Keyboard / touch path: the topic hangs on the page as a whole. */
   pickPage(): void {
     const main = document.querySelector('main, [role="main"]') ?? document.body;
-    void this.dock.pick(main, this.translate.instant('feedbackDock.bubble.wholePage'));
+    void this.dock.pick(main, this.translate.instant('feedbackDock.bubble.wholePage'), 'page');
   }
 
-  /** „Loadout › Waffen › Button „S4““ — the same naming the Alt+click capture writes. */
   private labelFor(el: Element): string {
-    const t = (key: string, params?: Record<string, string>) => this.translate.instant(key, params) as string;
-    const spot = spotFor(this.spots.spots(), el);
-    return captureLine(regionsFor(el, spot), null, { role: roleOf(el), name: nameOf(el) }, t);
+    return pinLabel(el, this.spots.spots(), (key, params) => this.translate.instant(key, params) as string);
   }
 }

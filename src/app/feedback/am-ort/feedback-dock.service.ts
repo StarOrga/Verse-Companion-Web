@@ -142,9 +142,17 @@ export class FeedbackDockService {
    * The crosshair hit an element: mint a pin, fix its place on the account,
    * take the page screenshot (A3, attached automatically, removable in the
    * composer) and open the bubble at the element.
+   *
+   * `via`: the crosshair, „Ganze Seite“, or an Alt/Ctrl+click straight on the
+   * page (the capture gesture, no crosshair step). A bubble already open folds
+   * into its pin first, and the dock unfolds so the new pin has its home.
    */
-  async pick(el: Element, label: string): Promise<void> {
+  async pick(el: Element, label: string, via: 'aim' | 'modifier_click' | 'page' = 'aim'): Promise<void> {
     this.mode.set('idle');
+    this.collapse();
+    this.overviewOpen.set(false);
+    if (!this.expanded()) void this.expand();
+    this.analytics.track('feedback:spot_pick', { via });
     const scope = draftScopes.userPin(crypto.randomUUID());
     const route = this.route();
     const spot = spotOf(el, label, window);

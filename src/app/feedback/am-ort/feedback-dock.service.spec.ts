@@ -98,6 +98,24 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
   });
 
+  it('a modifier click picks straight from the folded dock: unfolds it, closes the sheet, replaces the open bubble', async () => {
+    entries.set(new Map([[PIN, draft()]]));
+    svc.openOverview();
+    svc.minimize();
+    svc.openPin(svc.pin(`draft:${PIN}`)!, null);
+    expect(svc.expanded()).toBe(false);
+
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    await svc.pick(el, 'Knopf', 'modifier_click');
+    el.remove();
+    expect(svc.expanded()).toBe(true);
+    expect(svc.overviewOpen()).toBe(false);
+    expect(svc.bubble()?.fresh).toBe(true);
+    expect(svc.bubble()?.scope).not.toBe(PIN);
+    expect(track).toHaveBeenCalledWith('feedback:spot_pick', { via: 'modifier_click' });
+  });
+
   it('folds the bubble into its pin on click away, and tracks pin_open', () => {
     entries.set(new Map([[PIN, draft()]]));
     const pin = svc.pin(`draft:${PIN}`)!;
