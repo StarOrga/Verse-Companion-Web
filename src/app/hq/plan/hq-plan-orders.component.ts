@@ -95,22 +95,26 @@ const TICK_MS = 15_000;
       .more { align-self: flex-start; }
       .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .quiet b { color: var(--sc-fg-1); font-weight: 600; }
-      .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-2, 8px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-      .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sc-space-3, 12px); height: 100%; box-sizing: border-box;
+      .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-2, 8px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+      /* Two rows: name with its status, then crew size with the figure. The name shares its row with the short
+         status pill only, so a long figure never squeezes it into three lines. */
+      .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon name status' 'icon meta fig';
+        align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); height: 100%; box-sizing: border-box;
         padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: inherit; text-decoration: none; transition: border-color 160ms ease; }
       .card:hover { border-color: var(--sc-accent); }
       .card:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
-      .main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-      .name { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
-      .meta { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
-      .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-      .fig { color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .card sc-mining-kind-icon { grid-area: icon; }
+      .main, .side { display: contents; }
+      .name { grid-area: name; min-width: 0; color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
+      .meta { grid-area: meta; min-width: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+      .card sc-mining-status { grid-area: status; justify-self: end; }
+      .fig { grid-area: fig; justify-self: end; text-align: right; color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
       .fig[data-figure='ready'] { color: var(--sc-warning); }
-      /* Phones: status and number go under the name, so a long name or figure never squeezes the other. */
+      /* Phones: name, then crew size, then status and figure side by side, all free to wrap. */
       @media (max-width: 560px) {
-        .card { grid-template-columns: auto minmax(0, 1fr); }
-        .side { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-2, 8px); text-align: left; }
-        .fig { white-space: normal; }
+        .card { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'icon name name' 'icon meta meta' 'icon status fig'; }
+        .card sc-mining-status { justify-self: start; }
+        .fig { justify-self: start; text-align: left; }
       }
     `,
   ],
