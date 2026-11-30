@@ -142,7 +142,7 @@
 }
 .keys:hover, .keys:focus-visible { color: var(--sc-fg-0); }
 .keys:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-/* A second tool link (Raffinerie & Material) sits under the first one without its own rule line. */
+/* The tool links (Raffinerie & Material, then keybindings last) share one rule line: only the first draws it. */
 .keys + .keys { margin-top: 0; border-top: 0; padding-top: 2px; }
 
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
