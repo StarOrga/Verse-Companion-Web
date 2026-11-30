@@ -1,0 +1,163 @@
+<section data-iteration="8" data-iteration-template="free" data-final-report data-stage="B">
+  <p class="fr-sentence">Crew-Aufträge sind gebaut: Aufträge für Bergbau und Bergung anlegen, Auszahlung rechnen, mit Freunden teilen, dazu ein Raffinerie-Nachschlagewerk im Codex.</p>
+
+  <div class="fr-main">
+    <div class="fr-results">
+      <p class="fr-label">{{final.results}}</p>
+      <ul class="fr-wins">
+        <li><span class="fr-win-icon" aria-hidden="true">📋</span><span><b>Ein Formular</b> für Ausbeute, Crew mit Gästen, Kosten und Raffinerie.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">💰</span><span><b>Auszahlung rechnet sich selbst</b>, auch bei Verlust; Freunde sehen ihren Anteil.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">⚗️</span><span><b>Belegte Werte</b> zu 36 Materialien und 20 Stationen im Codex.</span></li>
+      </ul>
+      <a class="fr-try" href="http://localhost:4200/codex/refinery" target="_blank" rel="noopener noreferrer">▶ {{final.try_it}}</a>
+      <p class="fr-try-auth">🔑 Anmelden, β einschalten. Aufträge laden erst mit eingespielter Datenbank, bis dahin siehe Bilder.</p>
+    </div>
+    <div class="fr-ba" data-label-before="{{final.before}}" data-label-after="{{final.after}}">
+      <figure class="fr-shot"><img src="{{slug}}/assets/08/before.png" alt=""><figcaption>Planen heute: Operation und Einsätze, keine Aufträge</figcaption></figure>
+      <figure class="fr-shot"><img src="{{slug}}/assets/08/after.png" alt=""><figcaption>Planen neu: offene Crew-Aufträge als Karten über der Operation</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="fr-holds">
+    <p class="fr-label">{{final.holds}}<small>{{final.holds_hint}}</small></p>
+    <div class="fr-meters">
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 80%" data-tip="14 Angriffsfälle auf einer Kopie der Datenbank, keiner kam an fremde Aufträge. Gegen die echte Datenbank ist das noch nicht geprüft, weil die Änderung dort erst mit dem Ausliefern eingespielt wird. Anforderung: kein Fremdzugriff, auf dem echten Server bestätigt (geschätzt).">
+        <span class="fr-meter-name">🛡 Sicherheit</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">0 von 14, nur auf Kopie</b>
+      </div>
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 75%" data-tip="Eine veraltete Bearbeitung wird abgewiesen statt gespeichert, Geldbeträge können nicht überlaufen (220 von 220 Prüfungen auf einer Kopie). Speichern über zwei Geräte ist ohne eingespielte Datenbank nicht geprüft. Anforderung: kein Auftrag geht verloren, mit echten Daten bestätigt (geschätzt).">
+        <span class="fr-meter-name">🗄 Datenintegrität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">220 / 220, nur auf Kopie</b>
+      </div>
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle automatischen Tests, Lint und der Build liefen nach der Korrekturrunde grün (687 Testdateien, 8451 Tests). Anforderung: kein roter Test (geschätzt).">
+        <span class="fr-meter-name">🧱 Stabilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">8451 Tests grün</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-depth" tabindex="0" data-tip="5 / 7 · ✓ {{final.level_code}} · ✓ {{final.level_dry}} · ✓ {{final.level_interplay}} · ✓ {{final.level_local}} · ✓ {{final.level_prod}} · ○ {{final.level_live}} · ◌ {{final.level_accept}}">
+    <span class="fr-depth-done">✓ {{final.depth_done}}: <b>{{final.level_prod}}</b></span>
+    <span class="fr-depth-next">○ {{final.depth_next}}: <b>{{final.level_live}}</b></span>
+  </div>
+
+  <div class="fr-close">
+  <div class="fr-funde-box" data-open-questions>
+    <p class="fr-close-head"><span>🧭 {{final.group_decide}}</span><small>5 {{final.funde_fold}}</small></p>
+    <ul class="fr-funde">
+      <li data-oq-id="oq-fee-estimate"
+          data-issue-title="[FEATURE] Calibrate the refinery fee and run time estimate from real terminal receipts"
+          data-issue-type="feature"
+          data-issue-body="Owner decision in round 7 of the concept 20261129-0440-beta-web-grossaenderungen (r7-d-fee = typed): the crew order form has two fields, refinery fee and run time, both prefilled, and whoever changes nothing calculates with the estimate. The research (docs/concepts/research/refining-reference.md) found no reliable source for fees or run times in 4.10.3: only tiers per method are documented. The prefill in src/app/hq/mining/data/work-order-payout.ts (estimateRefinery) is therefore a rough guide and is labelled as one (i18n mining.edit.followsEstimate); the Codex page /codex/refinery shows tiers only. Needed: a set of real refinery terminal receipts (material, raw SCU, method, station, fee, duration) to fit the estimate against, then tests with those receipts as fixtures like the three yield reports already in work-order-payout.spec.ts."
+          data-issue-module="hq"
+          data-oq-origin="shortfall"
+          data-route-default="issue"
+          data-route-reason="Daten-fehlen">
+        <span class="oq-label">Gebühr und Dauer: Richtwert</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Die beiden Felder sind wie bestellt vorausgefüllt, aber für Gebühr und Laufzeit gibt es keine verlässliche Quelle. Das Formular nennt die Vorgabe deshalb Richtwert.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Auftragsformular, Raffinerie-Seite im Codex</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — braucht echte Quittungen vom Raffinerie-Terminal als Messwerte.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-price-batch"
+          data-issue-title="[REFACTOR] Let commodity-prices return several commodities in one request"
+          data-issue-type="refactor"
+          data-issue-body="Found by the independent check of the crew orders stage: src/app/hq/mining/data/work-order-prices.service.ts loads the live prices of 36 materials through the existing edge function supabase/functions/commodity-prices, which accepts ?list=commodities or one ?id_commodity=<int> only. One load is 37 proxy requests and takes over 10 seconds; until it ends the pages calculate with list prices and say so (mining.price.loading). Change: let the function accept a list of commodity ids and return all prices in one response (keep the single-id form), cache as today, then batch the client load into one request. Function tests under supabase/functions/**; the function is deployed with the ship, not before."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="im-Repo">
+        <span class="oq-label">Preise in einer Anfrage</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Live-Preise brauchen 37 einzelne Anfragen und über zehn Sekunden. Bis dahin rechnen die Seiten mit Listenpreisen und sagen das auch.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Auftragsseiten, Raffinerie-Seite im Codex</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — Server-Funktion und Abruf liegen im Repo; live geht es mit dem Ausliefern.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-shared-under-13"
+          data-issue-title="[DESIGN] Raise the remaining shared text below 13px"
+          data-issue-type="design"
+          data-issue-body="Found by the independent check of the crew orders stage (76 page runs, every sub-13px element attributed to its owner): nothing built in that stage is below 13px, but four shared building blocks are. Page-header eyebrow: 12px on phones, 11.52px beta desktop, 10.8px classic desktop (src/app/shared/page-header/). Classic shell only, all 12.3px (0.82rem): breadcrumb links, the secondary scAction (src/app/shared/action/), sc-segmented buttons. The design-system floor is 13px (CLAUDE.md, .claude/deep-knowledge/design-system.md). Raising them changes every page including the ship detail page, which is frozen for design changes (src/app/shell/lane/ship-freeze.ts pins sizes there): raise the shared values, pin the old ones under html[data-sc-ship-freeze] as stage A did for the primary action, and check the widest labels on phones."
+          data-issue-module="design-system"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="riskant">
+        <span class="oq-label">Geteilte Texte unter 13 px</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Vier geteilte Bausteine liegen unter der Mindestgröße: die kleine Zeile über Seitentiteln und in der klassischen Ansicht Brotkrumen, Nebenaktionen und Umschalter.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Alle Seiten, auch die Schiffsdetailseite</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — riskant: ändert jede Seite und berührt die eingefrorene Schiffsdetailseite.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-salvage-refining"
+          data-issue-title="[FEATURE] Decide whether salvage orders get a refinery step"
+          data-issue-type="feature"
+          data-issue-body="Found while rewriting the reference list from docs/concepts/research/refining-reference.md: raw structural-salvage inputs (Construction Material Salvage, Rubble, Pebbles) can be refined, and some stations carry bonuses for them (e.g. Levski). The crew orders model built in this stage gives only mining orders a refinery step; salvage orders go from collected to sold. The salvage inputs and their station bonuses were therefore left out of src/app/hq/mining/data/work-order-reference.ts. Decision needed from the owner: should a salvage order be able to use a refinery (method, station, fee, timer) like a mining order? If yes: add the materials and bonuses from the research, allow the refinery block for kind salvage in mining-order-edit.component.ts, and extend the payout specs."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="braucht-Entscheidung">
+        <span class="oq-label">Bergungsgut veredeln</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Auch Bergungsmaterial lässt sich im Spiel veredeln. Bergungsaufträge haben hier keinen Raffinerie-Schritt, deshalb fehlen diese Rohstoffe in der Liste.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Auftragsformular für Bergung, Nachschlagewerk</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — braucht erst deine Entscheidung, ob Bergung einen Raffinerie-Schritt bekommt.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-internal-names"
+          data-issue-title="[REFACTOR] Rename the internal work order names of the crew orders feature"
+          data-issue-type="refactor"
+          data-issue-body="Owner rule of the crew orders stage (checklist B-18): no terms, names or layouts of the tool this replaces. The independent check found that 'work order' is that tool's own core term. The visible English strings were changed to 'Crew orders' (public/i18n/en.json); internal names keep the term: tables hq_work_orders, hq_work_order_lines, hq_work_order_crew, hq_work_order_expenses, hq_work_order_shares; RPCs hq_save_work_order, share_work_order, list_work_order_shares, list_shared_work_orders, set_work_order_payout_received; analytics events hq:work_order_create|update|share; i18n keys errors.workOrder.* and mining.edit.claimant; classes and files WorkOrder* under src/app/hq/mining/data/. A hidden search keyword 'work order' also stays (src/app/shell/fusion-bar/search-context.ts:344). Renaming is cheap only while the migration supabase/migrations/20261130110000_hq_work_orders.sql is not applied: rename in place, re-run P:/Projects_scratch/hq-migration-check/check-work-orders.mjs and redteam-work-orders.mjs. After the ship it needs a second migration and an event rename in PostHog."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="ignore"
+          data-route-reason="unsichtbar">
+        <span class="oq-label">Interne Namen „work order“</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Sichtbar heißt es überall „Crew-Aufträge“ und im Englischen „Crew orders“. Tabellen, Server-Funktionen und Auswertungs-Ereignisse heißen intern weiter „work order“, wie bei Regolith.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Datenbank, Code, Auswertung: für Nutzer unsichtbar</dd>
+          <dt>{{final.fund_why}}</dt><dd>Weglassen — nur intern und ein üblicher englischer Begriff. Billig umzubenennen ist es nur vor dem Ausliefern.</dd>
+        </dl>
+      </li>
+    </ul>
+    <p class="fr-funde-hint">{{final.funde_hint}}</p>
+  </div>
+  </div>
+
+  <div class="fr-folds">
+  <details class="fr-fold">
+    <summary>🛠 {{final.dev_fold}}</summary>
+    <ul class="fr-dev">
+      <li>Commits <code>3451092ba</code>, <code>d275f51cd</code>, <code>3e528c761</code>, <code>dbe1309a6</code>, <code>65ab33cd0</code>, <code>eb6b3bf65</code>, <code>976f91e0d</code>, <code>e6abbd31e</code> auf <code>claude/website-design-polishing-run-eefbe8</code> · Bereiche: hq, codex, supabase</li>
+      <li><code>src/app/hq/mining/</code>, <code>src/app/codex/refinery/refinery-reference.component.ts</code>, <code>supabase/migrations/20261130110000_hq_work_orders.sql</code></li>
+      <li>Tests: 687 Dateien, 8451 grün, 1 übersprungen · Lint 0 Fehler · Build grün · Gate-Tests grün. Nach den letzten zwei Layout-Korrekturen liefen nur ihre Bereiche neu (Planen 154, Aufträge und Raffinerie 114 grün)</li>
+      <li>Migration: nicht in der Cloud. Auf Kopie 220/220 (PG 17 und 19), 14 Angriffsfälle ohne Befund. Sperrt beim Einspielen kurz <code>auth.users</code>, <code>hq_einsaetze</code> und <code>friendships</code> (Abbruch nach 5 s, dann erneut). Migration und Web-Stand müssen zusammen ausgeliefert werden: die Speicherfunktion gibt jetzt einen Zeitstempel zurück</li>
+      <li>Checkliste, unabhängig geprüft im echten Browser bei 1440×900 und 390×844, Beta und klassisch (Belege unter <code>P:/Projects_scratch/hq-redesign-shots/crew/qa/</code> und <code>qa2/</code>, 215 Bilder):</li>
+      <li>B-01 private Aufträge · met · Liste, neu, bearbeiten, löschen durchgespielt; ohne Migration zeigt jede Seite den übersetzten Fehler mit „Erneut versuchen“</li>
+      <li>B-02 teilen · met · ein Haken je Freund, Gäste nie; Freund sieht nur Rolle, Anteil, Auszahlung und „Empfang bestätigen“. Server-Regeln nur auf Kopie</li>
+      <li>B-03 Karten auf Planen, 2 Klicks · met · B-04 Timer auf Jetzt · met · B-05 Summen auf Statistik · met, 7/30/90 Tage von Hand nachgerechnet · B-06 fünf Stopps · met</li>
+      <li>B-07 Einsatz-Feld optional · met; Ertrag am Einsatz · partial · nur Tests (<code>hq-crew-orders.spec.ts</code>), der Testzugang hat keinen passenden Einsatz</li>
+      <li>B-08 gleiche Anteile als Start · met · B-09 feste Rollengewichte 1,25 / 1 / 0,75 / 0,5 · met · B-10 Gebühr und Laufzeit vorausgefüllt, folgen der Schätzung bis zur Eingabe · met · B-11 Gäste · met</li>
+      <li>B-12 Kosten wählbar · met · beide Regeln im Formular, drei Fälle von Hand nachgerechnet; Start auf „erstatten“ ist meine Wahl</li>
+      <li>B-13 Preise live mit Alter, Liste mit Stand-Datum · met · 36 Preise, 9 Methoden-Stufen, 20 Stationen gegen die Recherche geprüft · B-14 <code>/codex/refinery</code> · met · B-15 Name · met</li>
+      <li>B-16 Geld als <code>bigint</code> bis 9e15 · met · B-17 nur auf Kopie · met · B-18 keine fremden Begriffe · met für alles Sichtbare, intern siehe Fund · B-19 Handy · met · B-20 Schiffsdetailseite · met, Diff leer</li>
+      <li>Angriffsprüfung der Datenschicht: R1 bis R10 behoben (<code>briefs/implement-B-redteam.md</code>). Bewusst offen: der direkte Schreibweg an der Speicherfunktion vorbei prüft den Stand nicht (nur eigene Zeilen, die App nutzt ihn nicht); ein Einsatz, den der Server nicht kennt, kostet eine zweite Anfrage</li>
+      <li>Korrekturrunde nach der unabhängigen Prüfung: veraltete Bearbeitung überschrieb beim zweiten Klick, Aktionsleiste am Handy abgeschnitten, Einsatz-Verknüpfung ging beim Bearbeiten verloren, dazu sechs Kleinigkeiten. Die Nachprüfung fand einen Folgefehler (fixierter Haken verdeckte Beträge am Desktop): behoben, Tabelle passt bei 1280 px ohne Scrollen</li>
+      <li>Selbst entschieden: geteilte Aufträge stehen nur in der Liste, nicht auf Planen · gelöschte Aufträge werden nach 30 statt 180 Tagen entfernt, Obergrenze 200 aktive · Ausbeute rundet kaufmännisch · die beiden Seiten-Umsetzer liefen auf Opus statt Fable, um das Fable-Kontingent zu schonen</li>
+      <li>Übersetzungen: die 13 maschinellen Tabellen bekamen 44 kurze Texte, damit die Abdeckungsprüfung hält; vor dem Ausliefern ist ein Übersetzungslauf fällig. Am Handy ist der Brotkrumen der Bearbeiten-Seite breiter als der Bildschirm und wischbar (geteiltes Verhalten, hier zum ersten Mal mit vier Stufen)</li>
+    </ul>
+  </details>
+  </div>
+
+  <section data-tests hidden aria-label="{{final.group_tests}}">
+    <ul>
+      <li data-todo-id="t-crew-real" data-crit="high" data-guide="">Auftrag anlegen, teilen, Empfang bestätigen</li>
+      <li data-todo-id="t-two-devices" data-crit="mid" data-guide="">Auftrag auf zwei Geräten gleichzeitig ändern</li>
+      <li data-todo-id="t-einsatz-yield" data-crit="mid" data-guide="">Ertrag am Einsatz auf Planen ansehen</li>
+    </ul>
+  </section>
+</section>

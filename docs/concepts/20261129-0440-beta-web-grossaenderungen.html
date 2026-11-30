@@ -2,7 +2,7 @@
      rewrites it on every tab switch. body overflow is set by that function,
      the inline style below is only the first-paint value. -->
 <!DOCTYPE html>
-<html lang="de" data-theme="dark" data-page-version="2026-11-29T03:16:08" data-template="decision">
+<html lang="de" data-theme="dark" data-page-version="2026-11-29T03:16:08" data-template="free">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12123,10 +12123,10 @@ Router-Warnung behoben              (kam aus dem Router-Aufbau eines Tests, nich
   <div class="fr-holds">
     <p class="fr-label">Was es aushält<small>Balken = wie weit die Anforderung erfüllt ist</small></p>
     <div class="fr-meters">
-      <div class="fr-meter" data-grade="part" style="--fr-fill: 85%" data-tip="Nach den fünf Nachträgen liefen alle automatischen Tests und der Build in einer unabhängigen Prüfung grün (8312 Tests). Die Korrekturen aus dieser Prüfung sind eingetragen, ihr Testlauf steht noch aus. Anforderung: kein roter Test (geschätzt).">
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Nach den fünf Nachträgen und ihren Korrekturen liefen alle automatischen Tests, Lint und der Build grün (687 Testdateien, 8451 Tests, Stand 1.12.). Anforderung: kein roter Test (geschätzt).">
         <span class="fr-meter-name">🧱 Stabilität</span>
         <div class="fr-meter-bar" aria-hidden="true"></div>
-        <b class="fr-meter-value">8312 grün, Nachlauf offen</b>
+        <b class="fr-meter-value">8451 Tests grün</b>
       </div>
       <div class="fr-meter" data-grade="part" style="--fr-fill: 70%" data-tip="Beide Datenbank-Änderungen liefen auf einer Kopie durch (110 von 110 Prüfungen), in der Cloud liegt keine davon. „Verschieben“ ist nur mit nachgebautem Server getestet, nie gegen die echte Datenbank. Anforderung: beides mit echten Daten bestätigt (geschätzt).">
         <span class="fr-meter-name">🗄 Datenintegrität</span>
@@ -12264,7 +12264,7 @@ Router-Warnung behoben              (kam aus dem Router-Aufbau eines Tests, nich
       <li>Handy-Leiste für alle Seiten · <code>src/app/shell/lane/phone-lane.ts</code>, Variablen <code>--sc-lane-*</code> in <code>src/styles.scss</code>; angedockt: HQ-Leiste, Übersetzungs-Leiste, Codex-Filterknopf, Vergleichsleiste, Lager-Auswahl, Admin-Feedback, FPS-Bestätigung, Installationskarte. Bewusst außerhalb: Speicher-Hinweis</li>
       <li>Schrift unter 13 px · Hauptaktion 12,48 → 13, Leisten 12,8 und 12 → 13, Feldbeschriftung 11,2 → 13 (Feld 2 px höher), Lager 9,92–12,8 → 13; <code>check:design</code> zählt 173 statt 209 Stellen. Weiter unter 13 px: Texte auf „Jetzt“ und „Planen“ (nicht Teil des Funds)</li>
       <li>Auswahl beim Reservieren · <code>hq-reserve-dialog.component.spec.ts</code> schlägt auf dem alten Stand fehl und besteht jetzt</li>
-      <li>Unabhängige Prüfung der Nachträge: 681 Testdateien, 8312 grün, 1 übersprungen · Lint 0 Fehler · Build grün · Gate-Tests 225 · Belege unter <code>P:/Projects_scratch/hq-redesign-shots/followups/qa/</code>. Ein Fehler gefunden und behoben: Nach dem Scrollen zählte die Spur die zurückkehrende HQ-Leiste nicht mehr (<code>phone-lane.ts</code>, Messung jetzt nach dem Rendern, eigener Test). Der Testlauf dieser Korrekturen steht noch aus</li>
+      <li>Unabhängige Prüfung der Nachträge: 681 Testdateien, 8312 grün, 1 übersprungen · Lint 0 Fehler · Build grün · Gate-Tests 225 · Belege unter <code>P:/Projects_scratch/hq-redesign-shots/followups/qa/</code>. Ein Fehler gefunden und behoben: Nach dem Scrollen zählte die Spur die zurückkehrende HQ-Leiste nicht mehr (<code>phone-lane.ts</code>, Messung jetzt nach dem Rendern, eigener Test). Der Testlauf dieser Korrekturen ist nachgeholt: eine veraltete Test-Erwartung angepasst, danach der volle Lauf mit 687 Dateien und 8451 Tests grün</li>
       <li>Schiffsdetailseite: klassische Ansicht 8 von 8 Zuständen ohne Pixelabweichung; Beta-Ansicht nicht pixelgenau vergleichbar (animierter Hintergrund), dort 1524 Aktionen in Schrift und Größe gleich. Festgehalten über <code>html[data-sc-ship-freeze]</code> (<code>ship-freeze.ts</code>), beim Ende des Einfrierens zu entfernen</li>
     </ul>
   </details>
@@ -12279,7 +12279,8 @@ Router-Warnung behoben              (kam aus dem Router-Aufbau eines Tests, nich
   </section>
 </section>
 
-<section data-iteration="7" data-iteration-template="decision" data-analysis="full" data-stage="B" id="iter-7" data-active>
+<section data-iteration="7" data-iteration-template="decision" data-analysis="full" data-stage="B" data-baked id="iter-7" hidden>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]},"fidelity":"off"}</script>
   <style>
     .d7-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 152px); gap: 12px; align-items: start; margin: 8px 0 16px; }
     .d7-one { max-width: 520px; margin: 8px 0 16px; }
@@ -12405,27 +12406,27 @@ Router-Warnung behoben              (kam aus dem Router-Aufbau eines Tests, nich
       <p data-stakes>Aufwand (≈ 2–3 oder ≈ 4–6 Sessions) und ob die Crew ihre Anteile in der App sieht.</p>
       <div data-options>
         <label data-opt="private" data-recommended>
-          <input type="radio" name="dm-r7-d-scope" value="private" checked>
+          <input type="radio" name="dm-r7-d-scope" value="private" disabled>
           <span data-opt-label>Private Aufträge bauen, Freunde stehen als Namen drin</span>
           <span data-opt-consequence>≈ 2–3 Sessions. Nur du siehst den Auftrag; die Crew bekommt die Auszahlung als kopierten Text für Discord oder den Spielchat.</span>
         </label>
         <label data-opt="shared">
-          <input type="radio" name="dm-r7-d-scope" value="shared">
+          <input type="radio" name="dm-r7-d-scope" value="shared" checked disabled>
           <span data-opt-label>Private Aufträge und geteilte Crews bauen</span>
           <span data-opt-consequence>≈ 4–6 Sessions. Ein Freund sieht den Auftrag und seinen eigenen Anteil; braucht eigene Zugriffsregeln auf dem Server.</span>
         </label>
         <label data-opt="reference">
-          <input type="radio" name="dm-r7-d-scope" value="reference">
+          <input type="radio" name="dm-r7-d-scope" value="reference" disabled>
           <span data-opt-label>Nur das Nachschlagewerk bauen</span>
           <span data-opt-consequence>Kleinster Schritt ohne neue Tabellen: Rechner, Methoden, Stationen. Aufträge und Auszahlung gibt es dann noch nicht.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-scope-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-scope-none" value="">
-      <input type="hidden" name="dm-r7-d-scope-hes" value="">
-      <input type="hidden" name="dm-r7-d-scope-touched" value="">
-      <input type="hidden" name="dm-r7-d-scope-issue" value="">
-      <input type="hidden" name="dm-r7-d-scope-epic" value="">
+      <textarea data-comment="r7-d-scope-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-scope-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-scope-hes" value="{&quot;ms&quot;:150190,&quot;revisits&quot;:5,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-scope-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-scope-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-scope-epic" value="" disabled>
       <div data-alevel="3" data-title="Umfang">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"× 2","unit":"Aufwand","label":"mit geteilten Crews"}'></div></div>
         <div data-slot="long">
@@ -12458,30 +12459,30 @@ Router-Warnung behoben              (kam aus dem Router-Aufbau eines Tests, nich
       <p data-stakes>Wie schnell du nach einem Run beim Auftrag bist und ob die Leiste fünf Stopps behält.</p>
       <div data-options>
         <label data-opt="plan" data-recommended>
-          <input type="radio" name="dm-r7-d-place" value="plan" checked>
+          <input type="radio" name="dm-r7-d-place" value="plan" checked disabled>
           <span data-opt-label>Eigene Seite öffnen über Karten auf „Planen“</span>
           <ol data-opt-steps><li>Leiste: Planen</li><li data-step-new>Karte des Auftrags</li><li>Auftrag</li></ol>
           <span data-opt-consequence>2 Klicks bis zum offenen Auftrag. Der laufende Raffinerie-Timer steht zusätzlich auf „Jetzt“, ausgezahlte Summen auf „Statistik“; die Leiste behält fünf Stopps.</span>
         </label>
         <label data-opt="rail">
-          <input type="radio" name="dm-r7-d-place" value="rail">
+          <input type="radio" name="dm-r7-d-place" value="rail" disabled>
           <span data-opt-label>Eigene Seite öffnen über einen sechsten Stopp</span>
           <ol data-opt-steps><li data-step-new>Leiste: Aufträge</li><li>Liste</li><li>Auftrag</li></ol>
           <span data-opt-consequence>1 Klick zur Liste, 2 zum Auftrag. Dafür sechs statt fünf Stopps, auch in der Leiste unten am Handy.</span>
         </label>
         <label data-opt="einsatz">
-          <input type="radio" name="dm-r7-d-place" value="einsatz">
+          <input type="radio" name="dm-r7-d-place" value="einsatz" disabled>
           <span data-opt-label>Aufträge nur innerhalb eines Einsatzes führen</span>
           <ol data-opt-steps><li>Leiste: Planen</li><li>Einsatz anlegen oder öffnen</li><li data-step-new>Abschnitt „Auftrag“</li><li>Auftrag</li></ol>
           <span data-opt-consequence>3 Klicks, und ein spontaner Run braucht erst einen Einsatz: zwei Formulare statt einem. Dafür gibt es keine eigene Seite.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-place-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-place-none" value="">
-      <input type="hidden" name="dm-r7-d-place-hes" value="">
-      <input type="hidden" name="dm-r7-d-place-touched" value="">
-      <input type="hidden" name="dm-r7-d-place-issue" value="">
-      <input type="hidden" name="dm-r7-d-place-epic" value="">
+      <textarea data-comment="r7-d-place-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-place-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-place-hes" value="{&quot;ms&quot;:148329,&quot;revisits&quot;:4,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-place-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-place-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-place-epic" value="" disabled>
       <div data-alevel="3" data-title="Ort im HQ">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"5","unit":"Stopps","label":"hat die HQ-Leiste seit dem Umbau"}'></div></div>
         <div data-slot="long">
@@ -12514,27 +12515,27 @@ Router-Warnung behoben              (kam aus dem Router-Aufbau eines Tests, nich
       <p data-stakes>Ob ein spontaner Run einen Einsatz braucht und ob ein Einsatz seinen Ertrag zeigt.</p>
       <div data-options>
         <label data-opt="optional" data-recommended>
-          <input type="radio" name="dm-r7-d-link" value="optional" checked>
+          <input type="radio" name="dm-r7-d-link" value="optional" checked disabled>
           <span data-opt-label>Verknüpfung anbieten, aber freiwillig lassen</span>
           <span data-opt-consequence>Ein Feld „Einsatz“ im Auftrag. Spontane Runs bleiben ein Formular, geplante zeigen ihren Ertrag am Einsatz.</span>
         </label>
         <label data-opt="required">
-          <input type="radio" name="dm-r7-d-link" value="required">
+          <input type="radio" name="dm-r7-d-link" value="required" disabled>
           <span data-opt-label>Jeden Auftrag an einen Einsatz binden</span>
           <span data-opt-consequence>Immer vollständig verknüpft; vor jedem spontanen Auftrag muss aber erst ein Einsatz angelegt werden.</span>
         </label>
         <label data-opt="none">
-          <input type="radio" name="dm-r7-d-link" value="none">
+          <input type="radio" name="dm-r7-d-link" value="none" disabled>
           <span data-opt-label>Aufträge und Einsätze getrennt halten</span>
           <span data-opt-consequence>Am wenigsten zu bauen; ein Einsatz erfährt nie, was der Run eingebracht hat.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-link-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-link-none" value="">
-      <input type="hidden" name="dm-r7-d-link-hes" value="">
-      <input type="hidden" name="dm-r7-d-link-touched" value="">
-      <input type="hidden" name="dm-r7-d-link-issue" value="">
-      <input type="hidden" name="dm-r7-d-link-epic" value="">
+      <textarea data-comment="r7-d-link-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-link-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-link-hes" value="{&quot;ms&quot;:27516,&quot;revisits&quot;:2,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-link-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-link-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-link-epic" value="" disabled>
       <div data-alevel="3" data-title="Bezug zum Einsatz">
         <div data-slot="short"><p>Einsatz und Auftrag kennen einander im Prototyp nicht.</p></div>
         <div data-slot="long">
@@ -12578,27 +12579,27 @@ Einsätze heute
       <p data-stakes>Was eine Crew bekommt, die im Auftrag nichts umstellt.</p>
       <div data-options>
         <label data-opt="equal" data-recommended>
-          <input type="radio" name="dm-r7-d-split" value="equal" checked>
+          <input type="radio" name="dm-r7-d-split" value="equal" checked disabled>
           <span data-opt-label>Mit gleichen Anteilen für alle starten</span>
           <span data-opt-consequence>Jeder bekommt denselben Gewinnanteil; niemand muss vorher über Rollen verhandeln.</span>
         </label>
         <label data-opt="role">
-          <input type="radio" name="dm-r7-d-split" value="role">
+          <input type="radio" name="dm-r7-d-split" value="role" disabled>
           <span data-opt-label>Mit der Gewichtung nach Rolle starten</span>
           <span data-opt-consequence>Der Pilot bekommt mehr, Späher und Transport weniger; passt zu festen Crews, verlangt aber eine Rolle je Person.</span>
         </label>
         <label data-opt="custom">
-          <input type="radio" name="dm-r7-d-split" value="custom">
+          <input type="radio" name="dm-r7-d-split" value="custom" disabled>
           <span data-opt-label>Mit eigenen Anteilen je Person starten</span>
           <span data-opt-consequence>Volle Kontrolle, aber jeder neue Auftrag beginnt mit Tipparbeit.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-split-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-split-none" value="">
-      <input type="hidden" name="dm-r7-d-split-hes" value="">
-      <input type="hidden" name="dm-r7-d-split-touched" value="">
-      <input type="hidden" name="dm-r7-d-split-issue" value="">
-      <input type="hidden" name="dm-r7-d-split-epic" value="">
+      <textarea data-comment="r7-d-split-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-split-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-split-hes" value="{&quot;ms&quot;:5504,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-split-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-split-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-split-epic" value="" disabled>
       <div data-alevel="3" data-title="Standard-Aufteilung">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"17.052","unit":"aUEC","label":"Unterschied für den Piloten im Beispielauftrag"}'></div></div>
         <div data-slot="long">
@@ -12636,27 +12637,27 @@ Die 2 aUEC Rundungsrest gehen an den Ersteller.</pre>
       <p data-stakes>Ob die Aufteilung nach Rolle für jede Crew passt oder nur für die Vorgabe der App.</p>
       <div data-options>
         <label data-opt="fixed" data-recommended>
-          <input type="radio" name="dm-r7-d-weights" value="fixed" checked>
+          <input type="radio" name="dm-r7-d-weights" value="fixed" checked disabled>
           <span data-opt-label>Feste Vorgaben setzen, eigene Gewichte je Nutzer nachreichen</span>
           <span data-opt-consequence>Im ersten Bau gelten für alle die Gewichte des Prototyps; eigene Gewichte kommen als eigener Schritt dazu.</span>
         </label>
         <label data-opt="user">
-          <input type="radio" name="dm-r7-d-weights" value="user">
+          <input type="radio" name="dm-r7-d-weights" value="user" disabled>
           <span data-opt-label>Gewichte von Anfang an je Nutzer änderbar machen</span>
           <span data-opt-consequence>Jeder legt seine Gewichte selbst fest; ein Bildschirm und eine Speicherung mehr im ersten Bau.</span>
         </label>
         <label data-opt="group">
-          <input type="radio" name="dm-r7-d-weights" value="group">
+          <input type="radio" name="dm-r7-d-weights" value="group" disabled>
           <span data-opt-label>Gewichte je Gruppe festlegen</span>
           <span data-opt-consequence>Eine Gruppe teilt nach ihren Regeln; setzt voraus, dass Aufträge einer Gruppe gehören können, also geteilte Crews.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-weights-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-weights-none" value="">
-      <input type="hidden" name="dm-r7-d-weights-hes" value="">
-      <input type="hidden" name="dm-r7-d-weights-touched" value="">
-      <input type="hidden" name="dm-r7-d-weights-issue" value="">
-      <input type="hidden" name="dm-r7-d-weights-epic" value="">
+      <textarea data-comment="r7-d-weights-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-weights-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-weights-hes" value="{&quot;ms&quot;:7875,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-weights-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-weights-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-weights-epic" value="" disabled>
       <div data-alevel="3" data-title="Rollen-Gewichte">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"1,25 : 0,5","unit":"","label":"Pilot gegen Raffinerie-Gang, die Spanne der Vorgaben"}'></div></div>
         <div data-slot="long">
@@ -12687,22 +12688,22 @@ Auftrag „Quantanium · Aberdeen“: Gewinn 417.360 aUEC
       <p data-stakes>Ob Auszahlung und Timer zum Terminal im Spiel passen.</p>
       <div data-options>
         <label data-opt="typed" data-recommended>
-          <input type="radio" name="dm-r7-d-fee" value="typed" checked>
+          <input type="radio" name="dm-r7-d-fee" value="typed" checked disabled>
           <span data-opt-label>Vom Terminal abtippen, die Schätzung ist vorbelegt</span>
           <span data-opt-consequence>Zwei Felder, beide vorausgefüllt; wer nichts ändert, rechnet mit der Schätzung. Später kann die Desktop-App das Ende des Raffinerie-Gangs aus dem Spiel-Log melden.</span>
         </label>
         <label data-opt="calc">
-          <input type="radio" name="dm-r7-d-fee" value="calc">
+          <input type="radio" name="dm-r7-d-fee" value="calc" disabled>
           <span data-opt-label>Beides nur berechnen lassen</span>
           <span data-opt-consequence>Ein Feld weniger; Gebühr und Timer stimmen nur, solange unsere Zahlen zum aktuellen Patch passen.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-fee-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-fee-none" value="">
-      <input type="hidden" name="dm-r7-d-fee-hes" value="">
-      <input type="hidden" name="dm-r7-d-fee-touched" value="">
-      <input type="hidden" name="dm-r7-d-fee-issue" value="">
-      <input type="hidden" name="dm-r7-d-fee-epic" value="">
+      <textarea data-comment="r7-d-fee-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-fee-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-fee-hes" value="{&quot;ms&quot;:12455,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-fee-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-fee-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-fee-epic" value="" disabled>
       <div data-alevel="3" data-title="Gebühr und Laufzeit">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"2.760","unit":"aUEC","label":"Gebühr im Beispielauftrag, vor dem Teilen abgezogen"}'></div></div>
         <div data-slot="long">
@@ -12737,22 +12738,22 @@ Auftrag „Quantanium · Aberdeen“: Gewinn 417.360 aUEC
       <p data-stakes>Ob die Auszahlung für gemischte Crews vollständig ist.</p>
       <div data-options>
         <label data-opt="guests" data-recommended>
-          <input type="radio" name="dm-r7-d-guests" value="guests" checked>
+          <input type="radio" name="dm-r7-d-guests" value="guests" checked disabled>
           <span data-opt-label>Gäste mit Namen zulassen</span>
           <span data-opt-consequence>Ein Name genügt; der Gast bekommt Rolle und Anteil wie alle, sieht den Auftrag aber nie selbst in der App.</span>
         </label>
         <label data-opt="friends">
-          <input type="radio" name="dm-r7-d-guests" value="friends">
+          <input type="radio" name="dm-r7-d-guests" value="friends" disabled>
           <span data-opt-label>Nur Freunde mit Konto zulassen</span>
           <span data-opt-consequence>Jeder in der Crew ist ein echtes Profil; wer keines hat, taucht in der Auszahlung nicht auf.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-guests-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-guests-none" value="">
-      <input type="hidden" name="dm-r7-d-guests-hes" value="">
-      <input type="hidden" name="dm-r7-d-guests-touched" value="">
-      <input type="hidden" name="dm-r7-d-guests-issue" value="">
-      <input type="hidden" name="dm-r7-d-guests-epic" value="">
+      <textarea data-comment="r7-d-guests-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-guests-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-guests-hes" value="{&quot;ms&quot;:5085,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-guests-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-guests-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-guests-epic" value="" disabled>
       <div data-alevel="3" data-title="Crew ohne Konto">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"2 von 3","unit":"Gäste","label":"in der Crew des Beispielauftrags"}'></div></div>
         <div data-slot="long">
@@ -12778,22 +12779,22 @@ Auftrag „Quantanium · Aberdeen“: Gewinn 417.360 aUEC
       <p data-stakes>Ob jemand, der nichts ausgelegt hat, nach einem schlechten Run etwas schuldet.</p>
       <div data-options>
         <label data-opt="keep" data-recommended>
-          <input type="radio" name="dm-r7-d-costs" value="keep" checked>
+          <input type="radio" name="dm-r7-d-costs" value="keep" disabled>
           <span data-opt-label>So lassen: anteilig erstatten, kein Gewinnanteil</span>
           <span data-opt-consequence>Niemand schuldet etwas; wer ausgelegt hat, bekommt einen Teil zurück und trägt den Rest.</span>
         </label>
         <label data-opt="split">
-          <input type="radio" name="dm-r7-d-costs" value="split">
+          <input type="radio" name="dm-r7-d-costs" value="split" disabled>
           <span data-opt-label>Den Verlust nach denselben Gewichten teilen</span>
           <span data-opt-consequence>Wer ausgelegt hat, bekommt alles zurück; dafür stehen andere mit einem Minus in der Tabelle und müssten nachzahlen.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-costs-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-costs-none" value="">
-      <input type="hidden" name="dm-r7-d-costs-hes" value="">
-      <input type="hidden" name="dm-r7-d-costs-touched" value="">
-      <input type="hidden" name="dm-r7-d-costs-issue" value="">
-      <input type="hidden" name="dm-r7-d-costs-epic" value="">
+      <textarea data-comment="r7-d-costs-note" placeholder="Notiz (optional)" readonly disabled>GERN AUSWÄHLBAR MACHEN</textarea>
+      <input type="hidden" name="dm-r7-d-costs-none" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-costs-hes" value="{&quot;ms&quot;:19499,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-costs-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-costs-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-costs-epic" value="" disabled>
       <div data-alevel="3" data-title="Kosten zuerst">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"3.000","unit":"aUEC","label":"Fehlbetrag im Rechenbeispiel"}'></div></div>
         <div data-slot="long">
@@ -12839,27 +12840,27 @@ Normalfall im Bild: Verkauf 231.500, Auslage 6.800 von dir
       <p data-stakes>Wie früh die Aufträge starten können und wie verlässlich ihre Schätzung ist.</p>
       <div data-options>
         <label data-opt="list" data-recommended>
-          <input type="radio" name="dm-r7-d-data" value="list" checked>
+          <input type="radio" name="dm-r7-d-data" value="list" checked disabled>
           <span data-opt-label>Mit Live-Preisen und einer gepflegten Liste starten</span>
           <span data-opt-consequence>Start ohne Warten: Preise kommen live mit ihrem Alter, Erze und Methoden aus einer Liste mit Stand-Datum. Spieldaten ersetzen sie, sobald der Data Uploader sie liefert.</span>
         </label>
         <label data-opt="uploader">
-          <input type="radio" name="dm-r7-d-data" value="uploader">
+          <input type="radio" name="dm-r7-d-data" value="uploader" disabled>
           <span data-opt-label>Erst den Uploader-Schritt bauen, danach die Aufträge</span>
           <span data-opt-consequence>Keine von Hand gepflegten Zahlen; die Aufträge starten später, nach einer neuen Data-Uploader-Version und einem Datenbank-Schritt.</span>
         </label>
         <label data-opt="none">
-          <input type="radio" name="dm-r7-d-data" value="none">
+          <input type="radio" name="dm-r7-d-data" value="none" disabled>
           <span data-opt-label>Aufträge bauen, alle Zahlen tippt der Spieler</span>
           <span data-opt-consequence>Sofort baubar; Ertrag, Preis und Gebühr trägt jeder selbst ein, Rechner und Tabellen entfallen vorerst.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-data-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-data-none" value="">
-      <input type="hidden" name="dm-r7-d-data-hes" value="">
-      <input type="hidden" name="dm-r7-d-data-touched" value="">
-      <input type="hidden" name="dm-r7-d-data-issue" value="">
-      <input type="hidden" name="dm-r7-d-data-epic" value="">
+      <textarea data-comment="r7-d-data-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-data-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-data-hes" value="{&quot;ms&quot;:21987,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-data-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-data-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-data-epic" value="" disabled>
       <div data-alevel="3" data-title="Daten zum Start">
         <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"1 von 4","unit":"Datenarten","label":"live abrufbar: der Verkaufspreis"}'></div></div>
         <div data-slot="long">
@@ -12885,22 +12886,22 @@ Normalfall im Bild: Verkauf 231.500, Auslage 6.800 von dir
       <p data-stakes>Wo du den Rechner findest und ob Erze später eigene Codex-Seiten bekommen.</p>
       <div data-options>
         <label data-opt="codex" data-recommended>
-          <input type="radio" name="dm-r7-d-ref" value="codex" checked>
+          <input type="radio" name="dm-r7-d-ref" value="codex" checked disabled>
           <span data-opt-label>Als Werkzeugseite in den Codex stellen (/codex/refinery)</span>
           <span data-opt-consequence>Steht bei den übrigen Spieldaten; Aufträge und Nachschlagewerk verlinken sich gegenseitig. Eigene Materialseiten folgen, sobald Materialien aus dem Spiel gelesen werden.</span>
         </label>
         <label data-opt="hq">
-          <input type="radio" name="dm-r7-d-ref" value="hq">
+          <input type="radio" name="dm-r7-d-ref" value="hq" disabled>
           <span data-opt-label>Ins HQ neben die Aufträge stellen</span>
           <span data-opt-consequence>Alles an einem Ort; der Rechner liegt dann aber zwischen persönlichen Daten und ist vom Codex aus nicht zu finden.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-ref-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-ref-none" value="">
-      <input type="hidden" name="dm-r7-d-ref-hes" value="">
-      <input type="hidden" name="dm-r7-d-ref-touched" value="">
-      <input type="hidden" name="dm-r7-d-ref-issue" value="">
-      <input type="hidden" name="dm-r7-d-ref-epic" value="">
+      <textarea data-comment="r7-d-ref-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-ref-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-ref-hes" value="{&quot;ms&quot;:14008,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-ref-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-ref-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-ref-epic" value="" disabled>
       <div data-alevel="3" data-title="Ort des Nachschlagewerks">
         <div data-slot="short"><p>Ein Rechner und vier Reiter, für alle Nutzer gleich.</p></div>
         <div data-slot="long">
@@ -12937,33 +12938,33 @@ Normalfall im Bild: Verkauf 231.500, Auslage 6.800 von dir
       <p data-stakes>Ob sich Bergungs-Crews im Namen wiederfinden.</p>
       <div data-options>
         <label data-opt="crew" data-recommended>
-          <input type="radio" name="dm-r7-d-name" value="crew" data-text="Crew-Aufträge" checked>
+          <input type="radio" name="dm-r7-d-name" value="crew" data-text="Crew-Aufträge" checked disabled>
           <span data-opt-label>Crew-Aufträge</span>
           <span data-opt-consequence>Deckt Bergbau und Bergung und nennt die Crew.</span>
         </label>
         <label data-opt="mining">
-          <input type="radio" name="dm-r7-d-name" value="mining" data-text="Bergbau &amp; Bergung">
+          <input type="radio" name="dm-r7-d-name" value="mining" data-text="Bergbau &amp; Bergung" disabled>
           <span data-opt-label>Bergbau &amp; Bergung</span>
           <span data-opt-consequence>Nennt beide Tätigkeiten, sagt aber nicht, dass es um Crew und Auszahlung geht; der längste der drei.</span>
         </label>
         <label data-opt="orders">
-          <input type="radio" name="dm-r7-d-name" value="orders" data-text="Aufträge">
+          <input type="radio" name="dm-r7-d-name" value="orders" data-text="Aufträge" disabled>
           <span data-opt-label>Aufträge</span>
           <span data-opt-consequence>Der kürzeste; ohne „Crew“ bleibt offen, welche Aufträge gemeint sind.</span>
         </label>
         <label data-opt="custom">
-          <input type="radio" name="dm-r7-d-name" value="custom">
+          <input type="radio" name="dm-r7-d-name" value="custom" disabled>
           <span data-opt-label>Eigener Name</span>
           <span data-opt-consequence>Du trägst ihn ein.</span>
         </label>
-        <input type="text" name="dm-r7-d-name-text" value="" placeholder="Eigener Name">
+        <input type="text" name="dm-r7-d-name-text" value="" placeholder="Eigener Name" readonly disabled>
       </div>
-      <textarea data-comment="r7-d-name-note" placeholder="Notiz (optional)"></textarea>
-      <input type="hidden" name="dm-r7-d-name-none" value="">
-      <input type="hidden" name="dm-r7-d-name-hes" value="">
-      <input type="hidden" name="dm-r7-d-name-touched" value="">
-      <input type="hidden" name="dm-r7-d-name-issue" value="">
-      <input type="hidden" name="dm-r7-d-name-epic" value="">
+      <textarea data-comment="r7-d-name-note" placeholder="Notiz (optional)" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-name-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-name-hes" value="{&quot;ms&quot;:7166,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-name-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-name-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-name-epic" value="" disabled>
       <div data-alevel="3" data-title="Name">
         <div data-slot="short"><p>Vier Auftragsarten, eine davon ist Bergung.</p></div>
         <div data-slot="long">
@@ -12990,22 +12991,22 @@ Normalfall im Bild: Verkauf 231.500, Auslage 6.800 von dir
       <p data-stakes>Ob der Bau um einen Punkt wächst oder eine weitere Runde dazukommt.</p>
       <div data-options>
         <label data-opt="nothing" data-recommended>
-          <input type="radio" name="dm-r7-d-missing" value="nothing" checked>
+          <input type="radio" name="dm-r7-d-missing" value="nothing" checked disabled>
           <span data-opt-label>Nichts ergänzen, der Umfang ist vollständig</span>
           <span data-opt-consequence>Gebaut wird, was deine Antworten davor festlegen.</span>
         </label>
         <label data-opt="other">
-          <input type="radio" name="dm-r7-d-missing" value="other">
+          <input type="radio" name="dm-r7-d-missing" value="other" disabled>
           <span data-opt-label>Etwas ergänzen …</span>
           <span data-opt-consequence>Du schreibst es ins Notizfeld; es kommt als eigener Punkt in den Bau oder in die nächste Runde.</span>
         </label>
       </div>
-      <textarea data-comment="r7-d-missing-note" placeholder="Was fehlt dir an Crew-Aufträgen, das hier nicht vorkommt?"></textarea>
-      <input type="hidden" name="dm-r7-d-missing-none" value="">
-      <input type="hidden" name="dm-r7-d-missing-hes" value="">
-      <input type="hidden" name="dm-r7-d-missing-touched" value="">
-      <input type="hidden" name="dm-r7-d-missing-issue" value="">
-      <input type="hidden" name="dm-r7-d-missing-epic" value="">
+      <textarea data-comment="r7-d-missing-note" placeholder="Was fehlt dir an Crew-Aufträgen, das hier nicht vorkommt?" readonly disabled></textarea>
+      <input type="hidden" name="dm-r7-d-missing-none" value="" disabled>
+      <input type="hidden" name="dm-r7-d-missing-hes" value="{&quot;ms&quot;:4322,&quot;revisits&quot;:0,&quot;median&quot;:13232}" disabled>
+      <input type="hidden" name="dm-r7-d-missing-touched" value="1" disabled>
+      <input type="hidden" name="dm-r7-d-missing-issue" value="" disabled>
+      <input type="hidden" name="dm-r7-d-missing-epic" value="" disabled>
       <div data-alevel="3" data-title="Was fehlt">
         <div data-slot="short"><p>Fundstellen-Log, Community-Statistik und Bildschirm-Erfassung gehören nicht zu dieser Etappe.</p></div>
         <div data-slot="long">
@@ -13025,6 +13026,170 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
         </div>
       </div>
     </section>
+  </section>
+</section>
+
+<section data-iteration="8" data-iteration-template="free" data-final-report data-stage="B" id="iter-8" data-active>
+  <p class="fr-sentence">Crew-Aufträge sind gebaut: Aufträge für Bergbau und Bergung anlegen, Auszahlung rechnen, mit Freunden teilen, dazu ein Raffinerie-Nachschlagewerk im Codex.</p>
+
+  <div class="fr-main">
+    <div class="fr-results">
+      <p class="fr-label">Was kam raus</p>
+      <ul class="fr-wins">
+        <li><span class="fr-win-icon" aria-hidden="true">📋</span><span><b>Ein Formular</b> für Ausbeute, Crew mit Gästen, Kosten und Raffinerie.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">💰</span><span><b>Auszahlung rechnet sich selbst</b>, auch bei Verlust; Freunde sehen ihren Anteil.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">⚗️</span><span><b>Belegte Werte</b> zu 36 Materialien und 20 Stationen im Codex.</span></li>
+      </ul>
+      <a class="fr-try" href="http://localhost:4200/codex/refinery" target="_blank" rel="noopener noreferrer">▶ Selbst ausprobieren</a>
+      <p class="fr-try-auth">🔑 Anmelden, β einschalten. Aufträge laden erst mit eingespielter Datenbank, bis dahin siehe Bilder.</p>
+    </div>
+    <div class="fr-ba" data-label-before="Vorher" data-label-after="Nachher">
+      <figure class="fr-shot"><img src="20261129-0440-beta-web-grossaenderungen/assets/08/before.png" alt=""><figcaption>Planen heute: Operation und Einsätze, keine Aufträge</figcaption></figure>
+      <figure class="fr-shot"><img src="20261129-0440-beta-web-grossaenderungen/assets/08/after.png" alt=""><figcaption>Planen neu: offene Crew-Aufträge als Karten über der Operation</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="fr-holds">
+    <p class="fr-label">Was es aushält<small>Balken = wie weit die Anforderung erfüllt ist</small></p>
+    <div class="fr-meters">
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 80%" data-tip="14 Angriffsfälle auf einer Kopie der Datenbank, keiner kam an fremde Aufträge. Gegen die echte Datenbank ist das noch nicht geprüft, weil die Änderung dort erst mit dem Ausliefern eingespielt wird. Anforderung: kein Fremdzugriff, auf dem echten Server bestätigt (geschätzt).">
+        <span class="fr-meter-name">🛡 Sicherheit</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">0 von 14, nur auf Kopie</b>
+      </div>
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 75%" data-tip="Eine veraltete Bearbeitung wird abgewiesen statt gespeichert, Geldbeträge können nicht überlaufen (220 von 220 Prüfungen auf einer Kopie). Speichern über zwei Geräte ist ohne eingespielte Datenbank nicht geprüft. Anforderung: kein Auftrag geht verloren, mit echten Daten bestätigt (geschätzt).">
+        <span class="fr-meter-name">🗄 Datenintegrität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">220 / 220, nur auf Kopie</b>
+      </div>
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle automatischen Tests, Lint und der Build liefen nach der Korrekturrunde grün (687 Testdateien, 8451 Tests). Anforderung: kein roter Test (geschätzt).">
+        <span class="fr-meter-name">🧱 Stabilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">8451 Tests grün</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-depth" tabindex="0" data-tip="5 / 7 · ✓ Code-Check · ✓ Trockentest · ✓ Zusammenspiel · ✓ Lokal durchgespielt · ✓ Prod-Build geprüft · ○ Live vertestet · ◌ Von dir abgenommen">
+    <span class="fr-depth-done">✓ Zuletzt bestanden: <b>Prod-Build geprüft</b></span>
+    <span class="fr-depth-next">○ Noch nicht gemacht: <b>Live vertestet</b></span>
+  </div>
+
+  <div class="fr-close">
+  <div class="fr-funde-box" data-open-questions>
+    <p class="fr-close-head"><span>🧭 Du entscheidest</span><small>5 Funde unterwegs</small></p>
+    <ul class="fr-funde">
+      <li data-oq-id="oq-fee-estimate"
+          data-issue-title="[FEATURE] Calibrate the refinery fee and run time estimate from real terminal receipts"
+          data-issue-type="feature"
+          data-issue-body="Owner decision in round 7 of the concept 20261129-0440-beta-web-grossaenderungen (r7-d-fee = typed): the crew order form has two fields, refinery fee and run time, both prefilled, and whoever changes nothing calculates with the estimate. The research (docs/concepts/research/refining-reference.md) found no reliable source for fees or run times in 4.10.3: only tiers per method are documented. The prefill in src/app/hq/mining/data/work-order-payout.ts (estimateRefinery) is therefore a rough guide and is labelled as one (i18n mining.edit.followsEstimate); the Codex page /codex/refinery shows tiers only. Needed: a set of real refinery terminal receipts (material, raw SCU, method, station, fee, duration) to fit the estimate against, then tests with those receipts as fixtures like the three yield reports already in work-order-payout.spec.ts."
+          data-issue-module="hq"
+          data-oq-origin="shortfall"
+          data-route-default="issue"
+          data-route-reason="Daten-fehlen">
+        <span class="oq-label">Gebühr und Dauer: Richtwert</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Die beiden Felder sind wie bestellt vorausgefüllt, aber für Gebühr und Laufzeit gibt es keine verlässliche Quelle. Das Formular nennt die Vorgabe deshalb Richtwert.</dd>
+          <dt>Wo</dt><dd>Auftragsformular, Raffinerie-Seite im Codex</dd>
+          <dt>Warum vorbelegt</dt><dd>📌 Issue — braucht echte Quittungen vom Raffinerie-Terminal als Messwerte.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-price-batch"
+          data-issue-title="[REFACTOR] Let commodity-prices return several commodities in one request"
+          data-issue-type="refactor"
+          data-issue-body="Found by the independent check of the crew orders stage: src/app/hq/mining/data/work-order-prices.service.ts loads the live prices of 36 materials through the existing edge function supabase/functions/commodity-prices, which accepts ?list=commodities or one ?id_commodity=<int> only. One load is 37 proxy requests and takes over 10 seconds; until it ends the pages calculate with list prices and say so (mining.price.loading). Change: let the function accept a list of commodity ids and return all prices in one response (keep the single-id form), cache as today, then batch the client load into one request. Function tests under supabase/functions/**; the function is deployed with the ship, not before."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="im-Repo">
+        <span class="oq-label">Preise in einer Anfrage</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Live-Preise brauchen 37 einzelne Anfragen und über zehn Sekunden. Bis dahin rechnen die Seiten mit Listenpreisen und sagen das auch.</dd>
+          <dt>Wo</dt><dd>Auftragsseiten, Raffinerie-Seite im Codex</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — Server-Funktion und Abruf liegen im Repo; live geht es mit dem Ausliefern.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-shared-under-13"
+          data-issue-title="[DESIGN] Raise the remaining shared text below 13px"
+          data-issue-type="design"
+          data-issue-body="Found by the independent check of the crew orders stage (76 page runs, every sub-13px element attributed to its owner): nothing built in that stage is below 13px, but four shared building blocks are. Page-header eyebrow: 12px on phones, 11.52px beta desktop, 10.8px classic desktop (src/app/shared/page-header/). Classic shell only, all 12.3px (0.82rem): breadcrumb links, the secondary scAction (src/app/shared/action/), sc-segmented buttons. The design-system floor is 13px (CLAUDE.md, .claude/deep-knowledge/design-system.md). Raising them changes every page including the ship detail page, which is frozen for design changes (src/app/shell/lane/ship-freeze.ts pins sizes there): raise the shared values, pin the old ones under html[data-sc-ship-freeze] as stage A did for the primary action, and check the widest labels on phones."
+          data-issue-module="design-system"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="riskant">
+        <span class="oq-label">Geteilte Texte unter 13 px</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Vier geteilte Bausteine liegen unter der Mindestgröße: die kleine Zeile über Seitentiteln und in der klassischen Ansicht Brotkrumen, Nebenaktionen und Umschalter.</dd>
+          <dt>Wo</dt><dd>Alle Seiten, auch die Schiffsdetailseite</dd>
+          <dt>Warum vorbelegt</dt><dd>📌 Issue — riskant: ändert jede Seite und berührt die eingefrorene Schiffsdetailseite.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-salvage-refining"
+          data-issue-title="[FEATURE] Decide whether salvage orders get a refinery step"
+          data-issue-type="feature"
+          data-issue-body="Found while rewriting the reference list from docs/concepts/research/refining-reference.md: raw structural-salvage inputs (Construction Material Salvage, Rubble, Pebbles) can be refined, and some stations carry bonuses for them (e.g. Levski). The crew orders model built in this stage gives only mining orders a refinery step; salvage orders go from collected to sold. The salvage inputs and their station bonuses were therefore left out of src/app/hq/mining/data/work-order-reference.ts. Decision needed from the owner: should a salvage order be able to use a refinery (method, station, fee, timer) like a mining order? If yes: add the materials and bonuses from the research, allow the refinery block for kind salvage in mining-order-edit.component.ts, and extend the payout specs."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="braucht-Entscheidung">
+        <span class="oq-label">Bergungsgut veredeln</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Auch Bergungsmaterial lässt sich im Spiel veredeln. Bergungsaufträge haben hier keinen Raffinerie-Schritt, deshalb fehlen diese Rohstoffe in der Liste.</dd>
+          <dt>Wo</dt><dd>Auftragsformular für Bergung, Nachschlagewerk</dd>
+          <dt>Warum vorbelegt</dt><dd>📌 Issue — braucht erst deine Entscheidung, ob Bergung einen Raffinerie-Schritt bekommt.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="oq-internal-names"
+          data-issue-title="[REFACTOR] Rename the internal work order names of the crew orders feature"
+          data-issue-type="refactor"
+          data-issue-body="Owner rule of the crew orders stage (checklist B-18): no terms, names or layouts of the tool this replaces. The independent check found that 'work order' is that tool's own core term. The visible English strings were changed to 'Crew orders' (public/i18n/en.json); internal names keep the term: tables hq_work_orders, hq_work_order_lines, hq_work_order_crew, hq_work_order_expenses, hq_work_order_shares; RPCs hq_save_work_order, share_work_order, list_work_order_shares, list_shared_work_orders, set_work_order_payout_received; analytics events hq:work_order_create|update|share; i18n keys errors.workOrder.* and mining.edit.claimant; classes and files WorkOrder* under src/app/hq/mining/data/. A hidden search keyword 'work order' also stays (src/app/shell/fusion-bar/search-context.ts:344). Renaming is cheap only while the migration supabase/migrations/20261130110000_hq_work_orders.sql is not applied: rename in place, re-run P:/Projects_scratch/hq-migration-check/check-work-orders.mjs and redteam-work-orders.mjs. After the ship it needs a second migration and an event rename in PostHog."
+          data-issue-module="hq"
+          data-oq-origin="found"
+          data-route-default="ignore"
+          data-route-reason="unsichtbar">
+        <span class="oq-label">Interne Namen „work order“</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Sichtbar heißt es überall „Crew-Aufträge“ und im Englischen „Crew orders“. Tabellen, Server-Funktionen und Auswertungs-Ereignisse heißen intern weiter „work order“, wie bei Regolith.</dd>
+          <dt>Wo</dt><dd>Datenbank, Code, Auswertung: für Nutzer unsichtbar</dd>
+          <dt>Warum vorbelegt</dt><dd>Weglassen — nur intern und ein üblicher englischer Begriff. Billig umzubenennen ist es nur vor dem Ausliefern.</dd>
+        </dl>
+      </li>
+    </ul>
+    <p class="fr-funde-hint">↻ Ein Tipp auf die Pille wechselt: ⚡ Jetzt → 📌 Issue → Weglassen.</p>
+  </div>
+  </div>
+
+  <div class="fr-folds">
+  <details class="fr-fold">
+    <summary>🛠 Für Entwickler</summary>
+    <ul class="fr-dev">
+      <li>Commits <code>3451092ba</code>, <code>d275f51cd</code>, <code>3e528c761</code>, <code>dbe1309a6</code>, <code>65ab33cd0</code>, <code>eb6b3bf65</code>, <code>976f91e0d</code>, <code>e6abbd31e</code> auf <code>claude/website-design-polishing-run-eefbe8</code> · Bereiche: hq, codex, supabase</li>
+      <li><code>src/app/hq/mining/</code>, <code>src/app/codex/refinery/refinery-reference.component.ts</code>, <code>supabase/migrations/20261130110000_hq_work_orders.sql</code></li>
+      <li>Tests: 687 Dateien, 8451 grün, 1 übersprungen · Lint 0 Fehler · Build grün · Gate-Tests grün. Nach den letzten zwei Layout-Korrekturen liefen nur ihre Bereiche neu (Planen 154, Aufträge und Raffinerie 114 grün)</li>
+      <li>Migration: nicht in der Cloud. Auf Kopie 220/220 (PG 17 und 19), 14 Angriffsfälle ohne Befund. Sperrt beim Einspielen kurz <code>auth.users</code>, <code>hq_einsaetze</code> und <code>friendships</code> (Abbruch nach 5 s, dann erneut). Migration und Web-Stand müssen zusammen ausgeliefert werden: die Speicherfunktion gibt jetzt einen Zeitstempel zurück</li>
+      <li>Checkliste, unabhängig geprüft im echten Browser bei 1440×900 und 390×844, Beta und klassisch (Belege unter <code>P:/Projects_scratch/hq-redesign-shots/crew/qa/</code> und <code>qa2/</code>, 215 Bilder):</li>
+      <li>B-01 private Aufträge · met · Liste, neu, bearbeiten, löschen durchgespielt; ohne Migration zeigt jede Seite den übersetzten Fehler mit „Erneut versuchen“</li>
+      <li>B-02 teilen · met · ein Haken je Freund, Gäste nie; Freund sieht nur Rolle, Anteil, Auszahlung und „Empfang bestätigen“. Server-Regeln nur auf Kopie</li>
+      <li>B-03 Karten auf Planen, 2 Klicks · met · B-04 Timer auf Jetzt · met · B-05 Summen auf Statistik · met, 7/30/90 Tage von Hand nachgerechnet · B-06 fünf Stopps · met</li>
+      <li>B-07 Einsatz-Feld optional · met; Ertrag am Einsatz · partial · nur Tests (<code>hq-crew-orders.spec.ts</code>), der Testzugang hat keinen passenden Einsatz</li>
+      <li>B-08 gleiche Anteile als Start · met · B-09 feste Rollengewichte 1,25 / 1 / 0,75 / 0,5 · met · B-10 Gebühr und Laufzeit vorausgefüllt, folgen der Schätzung bis zur Eingabe · met · B-11 Gäste · met</li>
+      <li>B-12 Kosten wählbar · met · beide Regeln im Formular, drei Fälle von Hand nachgerechnet; Start auf „erstatten“ ist meine Wahl</li>
+      <li>B-13 Preise live mit Alter, Liste mit Stand-Datum · met · 36 Preise, 9 Methoden-Stufen, 20 Stationen gegen die Recherche geprüft · B-14 <code>/codex/refinery</code> · met · B-15 Name · met</li>
+      <li>B-16 Geld als <code>bigint</code> bis 9e15 · met · B-17 nur auf Kopie · met · B-18 keine fremden Begriffe · met für alles Sichtbare, intern siehe Fund · B-19 Handy · met · B-20 Schiffsdetailseite · met, Diff leer</li>
+      <li>Angriffsprüfung der Datenschicht: R1 bis R10 behoben (<code>briefs/implement-B-redteam.md</code>). Bewusst offen: der direkte Schreibweg an der Speicherfunktion vorbei prüft den Stand nicht (nur eigene Zeilen, die App nutzt ihn nicht); ein Einsatz, den der Server nicht kennt, kostet eine zweite Anfrage</li>
+      <li>Korrekturrunde nach der unabhängigen Prüfung: veraltete Bearbeitung überschrieb beim zweiten Klick, Aktionsleiste am Handy abgeschnitten, Einsatz-Verknüpfung ging beim Bearbeiten verloren, dazu sechs Kleinigkeiten. Die Nachprüfung fand einen Folgefehler (fixierter Haken verdeckte Beträge am Desktop): behoben, Tabelle passt bei 1280 px ohne Scrollen</li>
+      <li>Selbst entschieden: geteilte Aufträge stehen nur in der Liste, nicht auf Planen · gelöschte Aufträge werden nach 30 statt 180 Tagen entfernt, Obergrenze 200 aktive · Ausbeute rundet kaufmännisch · die beiden Seiten-Umsetzer liefen auf Opus statt Fable, um das Fable-Kontingent zu schonen</li>
+      <li>Übersetzungen: die 13 maschinellen Tabellen bekamen 44 kurze Texte, damit die Abdeckungsprüfung hält; vor dem Ausliefern ist ein Übersetzungslauf fällig. Am Handy ist der Brotkrumen der Bearbeiten-Seite breiter als der Bildschirm und wischbar (geteiltes Verhalten, hier zum ersten Mal mit vier Stufen)</li>
+    </ul>
+  </details>
+  </div>
+
+  <section data-tests hidden aria-label="Du testest">
+    <ul>
+      <li data-todo-id="t-crew-real" data-crit="high" data-guide="">Auftrag anlegen, teilen, Empfang bestätigen</li>
+      <li data-todo-id="t-two-devices" data-crit="mid" data-guide="">Auftrag auf zwei Geräten gleichzeitig ändern</li>
+      <li data-todo-id="t-einsatz-yield" data-crit="mid" data-guide="">Ertrag am Einsatz auf Planen ansehen</li>
+    </ul>
   </section>
 </section>
 </main>
@@ -13244,7 +13409,8 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
 <button class="iteration-tab" role="tab" data-fidelity="live" data-iteration="4" aria-selected="false" aria-controls="iter-4">Runde 4</button>
 <button class="iteration-tab" role="tab" data-fidelity="live" data-iteration="5" aria-selected="false" aria-controls="iter-5">Runde 5</button>
 <button class="iteration-tab" role="tab" data-final-report data-iteration="6" aria-selected="false" aria-controls="iter-6">Abschlussbericht</button>
-<button class="iteration-tab" role="tab" data-iteration="7" aria-selected="true" aria-controls="iter-7">Runde 7</button>
+<button class="iteration-tab" role="tab" data-iteration="7" aria-selected="false" aria-controls="iter-7">Runde 7</button>
+<button class="iteration-tab" role="tab" data-final-report data-iteration="8" aria-selected="true" aria-controls="iter-8">Abschlussbericht</button>
 </nav>
       <!-- #section-nav also lives on the design skeleton: a free/decision round
            on a design concept (the final report is always free) renders its TOC
@@ -13649,7 +13815,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
     <button type="button" id="frozen-bar-back">Zur aktuellen Runde</button>
   </div>
 <script type="application/json" id="concept-stages">
-{"stages":[{"id":"A","name":"HQ-Redesign","state":"built"},{"id":"B","name":"Crew-Aufträge","state":"open"},{"id":"C","name":"Starhead-Ideen","state":"open"},{"id":"D","name":"Weitere Kandidaten","state":"open"}],"current":"B","icon":"🧭","title":"Beta-Web Großänderungen"}
+{"stages":[{"id":"A","name":"HQ-Redesign","state":"built"},{"id":"B","name":"Crew-Aufträge","state":"built"},{"id":"C","name":"Starhead-Ideen","state":"open"},{"id":"D","name":"Weitere Kandidaten","state":"open"}],"current":"B","icon":"🧭","title":"Beta-Web Großänderungen"}
 </script>
 <script type="application/json" id="concept-decisions">
 {"submitted": false, "decisions": [], "comments": {"general": {"text": "", "attachments": []}, "items": []}}
