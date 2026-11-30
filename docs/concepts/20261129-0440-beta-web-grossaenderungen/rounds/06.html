@@ -1,4 +1,5 @@
-<section data-iteration="6" data-iteration-template="free" data-final-report data-stage="A">
+<section data-iteration="6" data-iteration-template="free" data-final-report data-stage="A" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]}}</script>
   <p class="fr-sentence">Das HQ hat eine neue Startseite mit einem nächsten Schritt und einem Statistik-Band, die linke Leiste führt auf Unterseiten, und das Lager kann Einträge verschieben.</p>
 
   <div class="fr-main">
@@ -21,12 +22,12 @@
   <div class="fr-holds">
     <p class="fr-label">{{final.holds}}<small>{{final.holds_hint}}</small></p>
     <div class="fr-meters">
-      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle automatischen Tests und der Build sind grün, zweimal hintereinander. Anforderung: kein roter Test (geschätzt).">
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 85%" data-tip="Nach den fünf Nachträgen liefen alle automatischen Tests und der Build in einer unabhängigen Prüfung grün (8312 Tests). Die Korrekturen aus dieser Prüfung sind eingetragen, ihr Testlauf steht noch aus. Anforderung: kein roter Test (geschätzt).">
         <span class="fr-meter-name">🧱 Stabilität</span>
         <div class="fr-meter-bar" aria-hidden="true"></div>
-        <b class="fr-meter-value">8283 Tests grün</b>
+        <b class="fr-meter-value">8312 grün, Nachlauf offen</b>
       </div>
-      <div class="fr-meter" data-grade="part" style="--fr-fill: 70%" data-tip="Die Datenbank-Änderung lief auf einer Kopie durch (61 von 61 Prüfungen). „Verschieben“ ist nur mit nachgebautem Server getestet, nie gegen die echte Datenbank. Anforderung: beides mit echten Daten bestätigt (geschätzt).">
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 70%" data-tip="Beide Datenbank-Änderungen liefen auf einer Kopie durch (110 von 110 Prüfungen), in der Cloud liegt keine davon. „Verschieben“ ist nur mit nachgebautem Server getestet, nie gegen die echte Datenbank. Anforderung: beides mit echten Daten bestätigt (geschätzt).">
         <span class="fr-meter-name">🗄 Datenintegrität</span>
         <div class="fr-meter-bar" aria-hidden="true"></div>
         <b class="fr-meter-value">nur auf Kopie</b>
@@ -55,13 +56,14 @@
           data-issue-module="hq"
           data-oq-origin="shortfall"
           data-route-default="issue"
-          data-route-reason="Daten-fehlen">
+          data-route-reason="Daten-fehlen" data-routed>
         <span class="oq-label">Schiff und Ort in Statistik</span>
         <dl class="fr-fkv">
-          <dt>{{final.fund_what}}</dt><dd>Nicht umgesetzt, weil die Spieldaten weder das genutzte Schiff noch den besuchten Ort enthalten.</dd>
+          <dt>{{final.fund_what}}</dt><dd>Im ersten Bericht als nicht machbar gemeldet. Die Spieldaten nennen das Schiff bei jedem Quantensprung und den Ort beim Öffnen des Inventars: daraus sind zwei Sätze entstanden.</dd>
           <dt>{{final.fund_where}}</dt><dd>Statistik-Band auf der HQ-Startseite</dd>
-          <dt>{{final.fund_why}}</dt><dd>📌 Issue — die Desktop-App muss diese Daten erst liefern.</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — von dir so entschieden. Schiff nach Flugzeit und Ort nach Ankunft bleiben offen: dafür muss die Desktop-App erst neue Ereignisse senden.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — „Die meisten Quantensprünge mit …“ und „Die meisten Aufenthalte mit geöffnetem Inventar in …“ · <code>src/app/hq/start/hq-insights.ts</code></span>
       </li>
       <li data-oq-id="oq-move-log-line"
           data-issue-title="[FEATURE] Show a stock move as its own line in the Load log"
@@ -70,13 +72,14 @@
           data-issue-module="hq"
           data-oq-origin="found"
           data-route-default="now"
-          data-route-reason="im-Repo">
+          data-route-reason="im-Repo" data-routed>
         <span class="oq-label">Umzug im Ladeprotokoll</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Ein Umzug erscheint nicht als eigene Zeile im Ladeprotokoll; die alten Zeilen ziehen mit um.</dd>
           <dt>{{final.fund_where}}</dt><dd>Lager, Ladeprotokoll</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — eine kleine Datenbank-Änderung, die im selben Schritt mit ausgeliefert wird.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — Zeile „Verschoben von A nach B“, sichtbar sobald die Datenbank-Änderung eingespielt ist · <code>supabase/migrations/20261130100000_hq_inventory_log_moves.sql</code></span>
       </li>
       <li data-oq-id="oq-phone-bottom-lane"
           data-issue-title="[FEATURE] Give the whole shell one phone bottom lane"
@@ -85,13 +88,14 @@
           data-issue-module="shell"
           data-oq-origin="deferred"
           data-route-default="issue"
-          data-route-reason="eigener-Schritt">
+          data-route-reason="eigener-Schritt" data-routed>
         <span class="oq-label">Handy-Leiste für alle Seiten</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Von dir in Runde 1 als eigener Schritt geparkt: eine gemeinsame untere Leiste am Handy für die ganze Seite.</dd>
           <dt>{{final.fund_where}}</dt><dd>Alle Seiten am Handy</dd>
-          <dt>{{final.fund_why}}</dt><dd>📌 Issue — eigene Änderung über alle Seiten, wie von dir entschieden.</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — von dir so entschieden. Leisten, Auswahl, Werkzeug-Knopf und Hinweise stehen am Handy in einer festen Reihenfolge übereinander.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — eine untere Spur für alle Seiten am Handy · <code>src/app/shell/lane/phone-lane.ts</code></span>
       </li>
       <li data-oq-id="oq-text-under-13"
           data-issue-title="[DESIGN] Raise text below 13px to the design-system floor"
@@ -100,13 +104,14 @@
           data-issue-module="design-system"
           data-oq-origin="found"
           data-route-default="issue"
-          data-route-reason="seitenweit">
+          data-route-reason="seitenweit" data-routed>
         <span class="oq-label">Schrift unter 13 px</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Die Hauptaktion (12,5 px), die Beschriftung der Leiste (12,8 px) und ältere Lager-Teile (ab 9,9 px) liegen unter der Mindestgröße.</dd>
           <dt>{{final.fund_where}}</dt><dd>Aktions-Baustein, linke Leiste, Lager</dd>
-          <dt>{{final.fund_why}}</dt><dd>📌 Issue — der Aktions-Baustein wirkt auf jeder Seite, das braucht eine eigene Prüfung.</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — von dir so entschieden. Am Handy bricht eine zu lange Hauptaktion in eine zweite Zeile um; die Schiffsdetailseite behält ihre alten Werte.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — Hauptaktion, Leisten, Feldbeschriftung in Dialogen und Lager auf 13 px · <code>src/styles.scss</code></span>
       </li>
       <li data-oq-id="oq-reserve-select"
           data-issue-title="[BUG] Reserve dialog: picking an option reopens the select list"
@@ -115,13 +120,14 @@
           data-issue-module="hq"
           data-oq-origin="found"
           data-route-default="now"
-          data-route-reason="klein">
+          data-route-reason="klein" data-routed>
         <span class="oq-label">Auswahl beim Reservieren</span>
         <dl class="fr-fkv">
-          <dt>{{final.fund_what}}</dt><dd>Im Reservieren-Dialog steckt vermutlich derselbe Fehler wie im Hinzufügen-Dialog: Nach der Wahl öffnet sich die Liste erneut.</dd>
+          <dt>{{final.fund_what}}</dt><dd>Im Reservieren-Dialog steckte derselbe Fehler wie im Hinzufügen-Dialog: Nach der Wahl öffnete sich die Liste erneut. Im Test nachgestellt und behoben.</dd>
           <dt>{{final.fund_where}}</dt><dd>Lager, Dialog „Reservieren“</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — kleiner Eingriff nach bekanntem Muster.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — <code>src/app/hq/stock/hq-reserve-dialog.component.ts</code></span>
       </li>
     </ul>
     <p class="fr-funde-hint">{{final.funde_hint}}</p>
@@ -151,6 +157,14 @@
       <li>C3 fertig bauen · met · Tests für Krümel und Spot-Auswahl, Scroll-Landing entfernt · C4 · met</li>
       <li>D1 englische Adressen, Umleitungen · met · D2 kein Eyebrow, Krümel am Handy · met · D3 Spot als Lagerort · met · D4 nicht Teil · met</li>
       <li>Nebenbei erledigt: Spot-Auswahl im Hinzufügen-Dialog, Auswahlleiste am Handy, nicht mehr gezeigte HQ-Teile entfernt, 59 i18n-Schlüssel aufgeräumt</li>
+      <li><b>Nachträge aus diesem Bericht</b> (alle fünf Funde, von dir auf „Jetzt umsetzen“ gestellt): Commits <code>ae2ff7cc8</code>, <code>cde3ac012</code>, <code>68754f173</code>, <code>7912b2dab</code></li>
+      <li>Schiff und Ort in Statistik · <code>hq-insights.ts</code> (<code>topShip</code> aus <code>qt.arrived.ship</code>, <code>topPlace</code> aus <code>inventory.opened.location</code>, Aufenthalte je Sitzung zusammengefasst); kein Satz ohne klaren Spitzenreiter oder bei abgeschnittenem Lesefenster. Nicht gebaut: Schiff nach Flugzeit, Ort nach Ankunft (braucht neue Ereignisse der Desktop-App)</li>
+      <li>Umzug im Ladeprotokoll · Migration <code>20261130100000_hq_inventory_log_moves.sql</code> (Spalte <code>from_location</code>, Art <code>move</code>): nicht in der Cloud, auf Kopie 110/110. Ohne die Migration läuft das Verschieben weiter, nur ohne Zeile; nach dem Einspielen schreibt ein offener Tab spätestens nach 10 Minuten wieder</li>
+      <li>Handy-Leiste für alle Seiten · <code>src/app/shell/lane/phone-lane.ts</code>, Variablen <code>--sc-lane-*</code> in <code>src/styles.scss</code>; angedockt: HQ-Leiste, Übersetzungs-Leiste, Codex-Filterknopf, Vergleichsleiste, Lager-Auswahl, Admin-Feedback, FPS-Bestätigung, Installationskarte. Bewusst außerhalb: Speicher-Hinweis</li>
+      <li>Schrift unter 13 px · Hauptaktion 12,48 → 13, Leisten 12,8 und 12 → 13, Feldbeschriftung 11,2 → 13 (Feld 2 px höher), Lager 9,92–12,8 → 13; <code>check:design</code> zählt 173 statt 209 Stellen. Weiter unter 13 px: Texte auf „Jetzt“ und „Planen“ (nicht Teil des Funds)</li>
+      <li>Auswahl beim Reservieren · <code>hq-reserve-dialog.component.spec.ts</code> schlägt auf dem alten Stand fehl und besteht jetzt</li>
+      <li>Unabhängige Prüfung der Nachträge: 681 Testdateien, 8312 grün, 1 übersprungen · Lint 0 Fehler · Build grün · Gate-Tests 225 · Belege unter <code>P:/Projects_scratch/hq-redesign-shots/followups/qa/</code>. Ein Fehler gefunden und behoben: Nach dem Scrollen zählte die Spur die zurückkehrende HQ-Leiste nicht mehr (<code>phone-lane.ts</code>, Messung jetzt nach dem Rendern, eigener Test). Der Testlauf dieser Korrekturen steht noch aus</li>
+      <li>Schiffsdetailseite: klassische Ansicht 8 von 8 Zuständen ohne Pixelabweichung; Beta-Ansicht nicht pixelgenau vergleichbar (animierter Hintergrund), dort 1524 Aktionen in Schrift und Größe gleich. Festgehalten über <code>html[data-sc-ship-freeze]</code> (<code>ship-freeze.ts</code>), beim Ende des Einfrierens zu entfernen</li>
     </ul>
   </details>
   </div>
