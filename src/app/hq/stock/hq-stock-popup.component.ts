@@ -434,17 +434,18 @@ export interface StockStart {
       :host { display: contents; }
       .pop { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); height: min(70vh, 44rem); height: min(70dvh, 44rem); min-height: 0; }
       h3 { margin: 0; font: 600 1.05rem / 1.2 var(--sc-font-display); }
+      small { font-size: 0.8125rem; }
       .muted { color: var(--sc-fg-2); margin: 0; }
       .ok { margin: 0; color: var(--sc-accent); }
       .warn { margin: 0; color: var(--sc-warning); }
       .picker { position: relative; flex: 1 1 10rem; display: grid; gap: var(--sc-space-1, 4px); }
-      .picker > label { font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-      .msg { margin: 0; min-height: 1.2em; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+      .picker > label { font-size: 0.8125rem; color: var(--sc-fg-2); }
+      .msg { margin: 0; min-height: 1.2em; font-size: 0.8125rem; color: var(--sc-fg-2); }
       .suggest { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% - 1.2em); margin: 0; padding: var(--sc-space-1, 4px); list-style: none; max-height: min(18rem, 40dvh); overflow-y: auto; background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius); }
       .suggest li { display: flex; justify-content: space-between; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px); min-height: 2.75rem; align-items: center; cursor: pointer; }
       .suggest li:hover, .suggest li.active { background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .opt-name { min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-0); }
-      .opt-kind { flex: none; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .opt-kind { flex: none; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .entry { min-width: 0; overflow-wrap: anywhere; }
       .state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sc-space-2, 8px); }
       .state p { margin: 0; }
@@ -464,18 +465,18 @@ export interface StockStart {
       @media (pointer: coarse) { .chip { min-height: 44px; } }
       .place-pick { flex: 0 1 14rem; min-width: 10rem; }
       .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-space-2, 8px); }
-      .count { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .count { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .list { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--sc-border); overscroll-behavior: contain; }
       .list ul { list-style: none; margin: 0; padding: 0; }
       .head { display: flex; align-items: baseline; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) 0; position: sticky; top: 0; background: var(--sc-bg-1); border-bottom: 1px solid var(--sc-border); }
       .head strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-0); }
       .head .n { color: var(--sc-fg-2); font-variant-numeric: tabular-nums; }
-      .age { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .age { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .age.stale { color: var(--sc-warning); }
       .row { display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-2, 8px); min-height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 50%, transparent); }
       .nm { display: grid; min-width: 0; }
       .nm .t { color: var(--sc-fg-0); overflow-wrap: anywhere; }
-      .nm .place { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); overflow-wrap: anywhere; }
+      .nm .place { color: var(--sc-fg-2); font-size: 0.8125rem; overflow-wrap: anywhere; }
       .nm .place.t { color: var(--sc-fg-0); font-size: inherit; }
       .row-acts { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); margin-inline-start: auto; flex: none; }
       .row-acts .again { min-height: max(32px, var(--sc-tap-min, 0px)); padding: 2px 10px; font-size: 0.8125rem; }
@@ -483,7 +484,7 @@ export interface StockStart {
       .qty { font-variant-numeric: tabular-nums; color: var(--sc-fg-2); text-align: end; white-space: nowrap; }
       .counter { display: inline-flex; align-items: center; gap: var(--sc-space-1, 4px); flex: none; }
       .counter .qty { display: grid; min-width: 4.5rem; color: var(--sc-fg-0); }
-      .avail { color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
+      .avail { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .step {
         inline-size: 32px; block-size: 32px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--sc-border);
         border-radius: 8px; background: transparent; color: var(--sc-fg-1); font: 600 1rem / 1 var(--sc-font-display, inherit); cursor: pointer;
@@ -504,7 +505,7 @@ export interface StockStart {
       .res li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); padding: var(--sc-space-1, 4px) 0; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 50%, transparent); }
       .res-amt { font-variant-numeric: tabular-nums; color: var(--sc-fg-0); }
       .res-note { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-1); }
-      .res-at { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .res-at { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .ships { margin-top: var(--sc-space-3, 12px); }
       .ships h3 { padding: var(--sc-space-2, 8px) 0; }
       a { color: var(--sc-accent); }
@@ -513,11 +514,11 @@ export interface StockStart {
       .find, .capture { display: grid; gap: var(--sc-space-3, 12px); align-content: start; overflow: auto; min-height: 0; }
       .spot-pick { flex: 0 1 14rem; min-width: 10rem; display: grid; gap: 4px; }
       .row-f { display: flex; flex-wrap: wrap; gap: var(--sc-space-3, 12px); align-items: end; }
-      label { display: grid; gap: var(--sc-space-1, 4px); flex: 1 1 10rem; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+      label { display: grid; gap: var(--sc-space-1, 4px); flex: 1 1 10rem; font-size: 0.8125rem; color: var(--sc-fg-2); }
       label.qty-f { flex: 0 1 7rem; }
       label.wide { flex: 2 1 14rem; }
       .field { display: grid; gap: var(--sc-space-1, 4px); }
-      .field-label { font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+      .field-label { font-size: 0.8125rem; color: var(--sc-fg-2); }
       .where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); }
       .here-pick { flex: 0 1 18rem; min-width: 12rem; }
       .found { display: grid; gap: var(--sc-space-3, 12px); }
@@ -529,8 +530,8 @@ export interface StockStart {
       .hit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; }
       .hit.take { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .hit-place { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-0); }
-      .tier { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
-      .take-tag { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-accent); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .tier { color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .take-tag { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-accent); font-size: 0.8125rem; }
     `,
   ],
 })

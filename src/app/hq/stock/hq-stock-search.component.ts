@@ -166,6 +166,7 @@ type Field = 'item' | 'ort';
     `
       :host { display: block; }
       .ss { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
+      small { font-size: 0.8125rem; }
       .fields { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); }
       .f { position: relative; display: flex; }
       .f.item { flex: 2 1 220px; }

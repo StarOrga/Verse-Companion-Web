@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -24,6 +24,7 @@ import { NachschubService } from '../nachschub/nachschub.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
 import { HqMoveDialog } from './hq-move-dialog';
+import { registerSpotPlaces } from './hq-spot-places';
 import { HqStockComponent } from './hq-stock.component';
 
 describe('HqStockComponent · Frachtdeck', () => {
@@ -45,6 +46,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       items: signal(items),
       shipStorage: signal([{ ship_ref: 'sh1', location: 'Area18' }]),
       kinds: signal<ReadonlyMap<string, BestandKind>>(new Map([['cds_helmet_pembroke', { area: 'armor', sub: 'helmet', role: null }]])),
+      removals: signal<unknown[]>([]),
       lastAdditions: () => [{ key: 'a:1', at: '2026-11-07T12:00:00Z', location: 'Lorville', name: 'Medpen', className: 'medpen', qty: 2, unit: 'pcs', kind: 'add' }],
       lastRemovals: () => [{ key: 'r1', at: '2026-11-08T12:00:00Z', location: 'Lorville', name: 'Medpen', className: 'medpen', qty: 4, unit: 'pcs', quality: null, kind: 'take' }],
       ensureKinds: vi.fn().mockName('ensureKinds').mockResolvedValue(undefined),
@@ -247,6 +249,42 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(lines[1].classList).toContain('res');
     expect(lines[2].classList).toContain('in');
     expect(lines[2].textContent).toContain('+2');
+  });
+
+  it('a stock move is its own log line with both places, a saved spot by its name, found under either place (oq-move-log-line)', () => {
+    registerSpotPlaces([{ id: 's1', name: 'Höhle 7', system_code: 'STANTON', parent_body: 'Daymar' }]);
+    try {
+      const move = { user_id: 'u1', id: 'v1', at: '2026-11-09T09:00:00Z', location: 'spot:s1', from_location: 'Lorville', name: 'Eisen', class_name: 'iron', qty: 5, unit: 'scu', quality: null, kind: 'move' };
+      const { el, fixture, inv, qp } = mount();
+      const lines = (): Element[] => [...el.querySelectorAll('.main > sc-hq-stock-log .lines li')];
+      const expand = (): void => {
+        el.querySelector<HTMLElement>('sc-hq-stock-log .more')?.click();
+        fixture.detectChanges();
+      };
+      const tr = TestBed.inject(TranslateService);
+      tr.setTranslation('en', { hq: { bestand: { deck: { logMove: 'Moved from {{from}} to {{to}}' } } } }, true);
+      tr.use('en');
+      inv.removals.set([move]);
+      fixture.detectChanges();
+      expand();
+      expect(lines().length).toBe(4);
+      // Newest first: the move (09 Nov) leads.
+      const line = lines()[0];
+      expect(line.classList).toContain('mv');
+      expect(line.querySelector('.d')?.textContent?.trim()).toBe('5 SCU');
+      expect(line.querySelector('.nm')?.textContent).toBe('Eisen');
+      expect(line.querySelector('.pl')?.textContent).toBe('Moved from Lorville to Höhle 7');
+      expect(line.querySelector('.again')).toBeNull();
+      // The place filter finds the line under the place it left and under the place it went to, not under a third.
+      for (const [ort, n] of [['Lorville', 1], ['spot:s1', 1], ['Area18', 0]] as const) {
+        qp.next(convertToParamMap({ ort }));
+        fixture.detectChanges();
+        expand();
+        expect(lines().filter((l) => l.classList.contains('mv')).length).toBe(n);
+      }
+    } finally {
+      registerSpotPlaces([]);
+    }
   });
 
   it('the subheader search is the page search, with alternatives at up to three hits (I14, I15)', () => {

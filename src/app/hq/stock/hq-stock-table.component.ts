@@ -69,11 +69,12 @@ import type { DeckCrate } from './hq-stock-deck';
   styles: [
     `
       :host { display: block; min-width: 0; }
-      table { min-width: 720px; border-collapse: collapse; font-size: 0.8rem; }
+      table { min-width: 720px; border-collapse: collapse; font-size: 0.8125rem; }
+      small { font-size: 0.8125rem; }
       th, td { padding: 6px 10px; border-bottom: 1px solid var(--sc-border); text-align: start; vertical-align: middle; }
-      thead th { color: var(--sc-fg-2); font: 600 0.62rem / 1 var(--sc-font-display, inherit); letter-spacing: .14em; text-transform: uppercase; }
+      thead th { color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .08em; text-transform: uppercase; }
       tbody th { font-weight: 400; }
-      tbody th small { display: block; color: var(--sc-fg-2); font-size: 0.75rem; }
+      tbody th small { display: block; color: var(--sc-fg-2); }
       .num { text-align: end; white-space: nowrap; }
       tbody tr { cursor: pointer; }
       tbody tr:hover { background: color-mix(in srgb, var(--sc-accent) 6%, transparent); }

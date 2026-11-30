@@ -142,4 +142,7 @@ Changes are marked `#354` in the code so they can be found (and reverted) quickl
 - **Ladeprotokoll** (`hq-stock-log.component.ts`, right of the search and the bays): Einlagern (+, `add`), amounts raised
   (`raise`), removals (−) and reservations in one log. Additions share `hq_inventory_removals` (kinds `add` / `raise`,
   migration `20261122160000_hq_inventory_log_additions.sql`); "zuletzt aufgebraucht" still counts removals only, and
-  an undone Einlagern drops its fresh `add` line.
+  an undone Einlagern drops its fresh `add` line. A stock move is one more line ("Moved from A to B", kind `move`,
+  `location` = the target place, `from_location` = the place it left; migration
+  `20261130100000_hq_inventory_log_moves.sql`). It counts neither as a removal nor as an addition and is found under
+  either of its places. Until that migration is applied the insert is refused and the move goes through without a line.

@@ -18,6 +18,7 @@ import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { PATH_ICONS } from '../../shared/item-path/path-icons';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
+import { ScLaneDirective } from '../../shell/lane/phone-lane';
 import { ScSelectComponent, type ScSelectOption } from '../../shared/sc-select.component';
 import { HqReserveDialog } from './hq-reserve-dialog';
 import { HqMoveDialog } from './hq-move-dialog';
@@ -88,6 +89,7 @@ import {
   tieredSearch,
 } from './hq-stock-deck';
 import { type LogLine, HqStockLogComponent } from './hq-stock-log.component';
+import { moveLines } from './hq-stock-move-log';
 import { placeInfo, placeSub } from './hq-stock-places';
 import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
@@ -130,7 +132,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   imports: [
     TranslatePipe, ScDatePipe, NgTemplateOutlet, RouterLink, ScActionDirective, ScTooltipDirective, HqStockPopupComponent, HqStockSharedComponent,
     HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, HqSpotsComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
-    HqHereButtonComponent, HqStockSearchComponent,
+    HqHereButtonComponent, HqStockSearchComponent, ScLaneDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.framed]': 'headless()' },
@@ -519,7 +521,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       </ng-template>
 
       @if (selectedCrates().length) {
-        <div class="selbar sc-dock-phone" role="toolbar" [attr.aria-label]="'hq.bestand.deck.selAria' | translate">
+        <div class="selbar sc-dock-phone" scLane="transient" role="toolbar" [attr.aria-label]="'hq.bestand.deck.selAria' | translate">
           <b>{{ 'hq.bestand.deck.selected' | translate: { n: selectedCrates().length } }}</b>
           <button type="button" scAction tier="secondary" (click)="reserveSel()">{{ 'hq.bestand.deck.reserve' | translate }}</button>
           <button type="button" scAction tier="secondary" (click)="hand('sell', selectedCrates())">{{ 'hq.bestand.deck.sell' | translate }}</button>
@@ -596,6 +598,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       }
       .role-sel { display: none; }
       .lbl-short { display: none; }
+      /* Type floor (design system): the smallest text here is 13px; a bare <small> would render "smaller" than its parent. */
+      small { font-size: 0.8125rem; }
       svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
       .ti { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-accent); }
@@ -614,7 +618,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .tab:focus-visible, .chip:focus-visible, .tog:focus-visible, .bay:focus-visible, .mode button:focus-visible, .tile:focus-visible, .set:focus-visible, .pad:focus-visible, .lock:focus-visible, .band:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .head-r { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; align-items: center; gap: var(--sc-space-2, 8px); }
       .mode { display: inline-flex; padding: 3px; border: 1px solid var(--sc-border); border-radius: 8px; }
-      .mode button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+      .mode button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .mode button[aria-pressed='true'] { color: var(--sc-fg); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .menu-wrap { position: relative; }
       .menu-wrap svg { width: 18px; height: 18px; fill: currentColor; }
@@ -629,8 +633,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 4px; }
       .grp, .subs { display: contents; }
       .subs > .chip:first-child { margin-left: 4px; box-shadow: -8px 0 0 -6px color-mix(in srgb, var(--sc-accent) 35%, transparent); }
-      .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.78rem; cursor: pointer; }
-      .chip.sub { height: 26px; font-size: 0.72rem; border-style: dashed; }
+      .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+      .chip.sub { height: 26px; border-style: dashed; }
       .chip b { color: var(--sc-fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
       .chip.zero { opacity: .45; }
       .chip:hover { border-color: var(--sc-accent); opacity: 1; }
@@ -641,10 +645,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .togs { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); margin-left: auto; }
       .quick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 4px; }
       .quick-line { flex: 1 1 20rem; min-width: 0; }
-      .tog { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.78rem; cursor: pointer; }
+      .tog { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .tog svg { width: 14px; height: 14px; }
       .tog[aria-pressed='true'] { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
-      .wishes { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--sc-accent); font-size: 0.78rem; text-decoration: none; }
+      .wishes { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--sc-accent); font-size: 0.8125rem; text-decoration: none; }
       .wishes svg { width: 14px; height: 14px; }
       .reset svg { width: 16px; height: 16px; }
       .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-areas: 'left log'; gap: 14px; align-items: start; }
@@ -654,18 +658,19 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .bays { display: flex; gap: 6px; min-height: 48px; }
       .bay { flex: 1 1 0; min-width: calc(3ch + 22px); display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 4px; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer;
         background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--sc-accent) 4%, transparent) 0 10px, transparent 10px 20px), var(--sc-bg-0); }
-      .bay b { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .bay small { color: var(--sc-fg-2); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bay b { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bay small { color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .bay[aria-pressed='true'] { border-color: var(--sc-accent); box-shadow: inset 0 0 0 1px var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .deck { display: flex; flex-direction: column; gap: 8px; }
       .lane { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 40%, transparent), color-mix(in srgb, var(--sc-bg-0) 80%, transparent)); }
-      .lbl { flex: none; width: 90px; display: flex; flex-direction: column; gap: 6px; color: var(--sc-fg-2); font: 600 0.62rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .12em; text-transform: uppercase; }
+      /* 116px: the longest lane name ("Sammlungen" / "Collections", 114px at the 13px floor) stays on one line. */
+      .lbl { flex: none; width: 116px; display: flex; flex-direction: column; gap: 6px; color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
       .lbl svg { width: 18px; height: 18px; color: var(--sc-accent); }
       .row { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
       /* #337: every container is one size (CRATE_W × CRATE_H − GAP), long content clamps inside it instead of growing it. */
       sc-hq-crate { flex: 0 0 auto; width: 150px; height: 104px; }
-      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); font: inherit; font-size: 0.75rem; text-align: start; text-decoration: none; }
-      .set small, .pad small, .lock small { color: var(--sc-fg-2); font-size: 0.75rem; }
+      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); font: inherit; font-size: 0.8125rem; text-align: start; text-decoration: none; }
+      .set small, .pad small, .lock small { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .set:hover, .pad:hover, .lock:hover { border-color: var(--sc-accent); }
       .set.add { justify-content: center; border-style: dashed; color: var(--sc-accent); cursor: pointer; }
       .pad { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sc-warning) 5%, transparent) 0 8px, transparent 8px 16px), var(--sc-bg-1); }
@@ -675,29 +680,29 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .res header small { color: var(--sc-fg-2); }
       .spec { display: flex; align-items: flex-end; gap: 14px; height: 180px; padding: 0 4px; border-bottom: 1px solid var(--sc-border); overflow-x: auto; }
       .band { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 52px; }
-      .band b { font-size: 0.75rem; }
+      .band b { font-size: 0.8125rem; }
       .band .bar { position: relative; width: 46px; height: calc(var(--h) * 0.7); min-height: 4px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--sc-accent) 55%, var(--sc-bg-1)); overflow: hidden; }
       .band .bar.hit { background: var(--sc-accent); }
       .band .rh { position: absolute; inset: auto 0 0; height: var(--r); background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(0 0 0 / .45) 5px 8px); border-top: 1.5px dashed var(--sc-bg-0); }
       .band.unk .bar { background: var(--sc-border); }
-      .band small { color: var(--sc-fg-2); font-size: 0.75rem; white-space: nowrap; }
+      .band small { color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; }
       .stacks { display: flex; flex-wrap: wrap; gap: 8px; }
       .ghost, .tiers { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--sc-border); border-radius: 8px; }
       .ghost h3, .tiers h3 { margin: 0; font-size: 0.85rem; }
-      .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); text-decoration: none; font-size: 0.8rem; }
-      .alt small { display: block; color: var(--sc-fg-2); font-size: 0.7rem; }
+      .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); text-decoration: none; font-size: 0.8125rem; }
+      .alt small { display: block; color: var(--sc-fg-2); }
       a.alt:hover { outline: 1px solid var(--sc-accent); }
       .codex-hits ul { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
       .codex-hits li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
       .codex-hits small, .codex-hits .wished { color: var(--sc-fg-2); }
-      .tiers ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; }
+      .tiers ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8125rem; }
       .tiers a, .codex-tier, .second { color: var(--sc-accent); }
       .tiers small { color: var(--sc-fg-2); }
-      .codex-tier { font-size: 0.8rem; }
+      .codex-tier { font-size: 0.8125rem; }
       .empty-area { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); padding: var(--sc-space-4, 16px); border: 1px dashed var(--sc-border); border-radius: 8px; }
       .empty-area p { margin: 0; flex-basis: 100%; }
-      /* Above the HQ page bar where there is one (phones: --sc-page-bar-top, core/page-bar-lane.ts), so no action hides under it. */
-      .selbar { position: sticky; bottom: max(var(--sc-float-bottom, 12px), calc(var(--sc-page-bar-top, 0px) + var(--sc-space-2, 8px))); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: var(--sc-fab-clear-inline, 0px); padding: 8px 12px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
+      /* Docked in the phone bottom lane's transient row (shell/lane/phone-lane.ts): above the HQ page bar, toasts ride above it. */
+      .selbar { position: sticky; bottom: var(--sc-lane-transient-bottom); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: var(--sc-fab-clear-inline, 0px); padding: 8px 12px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
       .selbar svg { width: 16px; height: 16px; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); grid-auto-rows: 112px; gap: 10px; align-content: start; }
       .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 5%, var(--sc-bg-1)), var(--sc-bg-1)); color: var(--sc-fg-0); text-decoration: none; font: inherit; text-align: start; transition: border-color var(--sc-t-fast) var(--sc-e-out), transform var(--sc-t-fast) var(--sc-e-out); }
@@ -724,7 +729,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .grid.lockers .tile.add::before { display: none; }
       .plus { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--sc-accent) 60%, transparent); color: var(--sc-accent); }
       .plus svg { width: 22px; height: 22px; stroke-width: 2; }
-      .add-t { font-size: 0.8rem; color: var(--sc-fg-1); text-align: center; }
+      .add-t { font-size: 0.8125rem; color: var(--sc-fg-1); text-align: center; }
       .tile .nm { flex: none; font-size: 0.9rem; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; padding-right: 3.2ch; }
       .tile .nm.tile-link { color: inherit; text-decoration: none; }
       .tile-link::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
@@ -732,8 +737,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .tile-link:focus-visible::after { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
       .tile:has(.tile-link):hover { border-color: var(--sc-accent); transform: translateY(-1px); }
       .tile .qty { position: absolute; top: 8px; right: 12px; font: 700 1rem var(--sc-font-display, inherit); color: var(--sc-accent); pointer-events: none; }
-      .tile .where { color: var(--sc-fg-2); font-size: 0.74rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-      .hint { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 34px; color: var(--sc-fg-2); font-size: 0.74rem; }
+      .tile .where { color: var(--sc-fg-2); font-size: 0.8125rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+      .hint { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 34px; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .nach svg { width: 18px; height: 18px; }
       .tile.focus { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent), 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); animation: tile-focus 4s ease-in forwards; }
       @keyframes tile-focus { 70% { box-shadow: 0 0 0 1px var(--sc-accent), 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); } 100% { box-shadow: none; border-color: var(--sc-border); } }
@@ -966,8 +971,9 @@ export class HqStockComponent implements OnInit {
 
   protected readonly logLines = computed<LogLine[]>(() => {
     const f = this.filter();
-    const keep = (location: string, name: string, className: string | null, unit: 'pcs' | 'scu'): boolean => {
-      if (f.place && location !== f.place) return false;
+    // `from`: a move line belongs to both of its places, so the place filter finds it under either.
+    const keep = (location: string, name: string, className: string | null, unit: 'pcs' | 'scu', from?: string): boolean => {
+      if (f.place && location !== f.place && from !== f.place) return false;
       if (!textMatches(name, className, f.text)) return false;
       if (f.kind && f.kind !== 'sets') {
         const k = deckKindOf({ class_name: className, unit }, this.inv.kinds());
@@ -984,13 +990,17 @@ export class HqStockComponent implements OnInit {
       .lastAdditions()
       .filter((r) => keep(r.location, r.name, r.className, r.unit))
       .map((r) => ({ key: r.key, at: r.at, kind: 'in' as const, name: r.name, className: r.className, qty: r.qty, unit: r.unit, place: this.crateLabel(r.location), why: r.kind }));
+    // A move is its own line ("moved from A to B", both places named as everywhere on the page: a saved spot by its name).
+    const moves: LogLine[] = moveLines(this.inv.removals())
+      .filter((m) => keep(m.to, m.name, m.className, m.unit, m.from))
+      .map((m) => ({ key: m.key, at: m.at, kind: 'move' as const, name: m.name, className: m.className, qty: m.qty, unit: m.unit, place: this.crateLabel(m.to), from: this.crateLabel(m.from) }));
     const res: LogLine[] = [];
     for (const c of this.crates()) {
       if (!keep(c.location, c.name, c.className, c.unit)) continue;
       const all = [...c.anyReservations, ...c.stacks.flatMap((s) => s.reservations)];
       all.forEach((r, i) => res.push({ key: `r:${c.key}:${r.id ?? i}`, at: r.at, kind: 'reserve', name: c.name, className: c.className, qty: r.amount, unit: c.unit, place: this.crateLabel(c.location) }));
     }
-    return [...ins, ...outs, ...res].filter((l) => !!l.at).sort((a, b) => b.at.localeCompare(a.at));
+    return [...ins, ...outs, ...moves, ...res].filter((l) => !!l.at).sort((a, b) => b.at.localeCompare(a.at));
   });
   protected readonly filterSummary = computed(() => {
     const parts: string[] = [];

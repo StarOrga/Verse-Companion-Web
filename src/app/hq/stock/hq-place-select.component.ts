@@ -61,7 +61,7 @@ const SPOTS_OPT = '@spots';
     `
       :host { display: inline-block; min-width: 11rem; max-width: 18rem; }
       .wrap { position: relative; display: block; }
-      .trig { display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; font-size: 0.8rem; cursor: pointer; }
+      .trig { display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .trig.on { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .trig:focus-visible, .srch:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .trig svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; }
@@ -69,12 +69,12 @@ const SPOTS_OPT = '@spots';
       .trig i { color: var(--sc-fg-2); font-style: normal; }
       .panel { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; }
       .panel .srch { margin-bottom: 6px; }
-      .srch { min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; font-size: 0.8rem; }
+      .srch { min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; font-size: 0.8125rem; }
       .srch { inline-size: 100%; box-sizing: border-box; }
       .list { margin: 0; padding: 0; list-style: none; }
-      .sys { padding: 8px 8px 2px; color: var(--sc-fg-2); font: 600 max(0.62rem, var(--sc-fs-floor)) / 1 var(--sc-font-display, inherit); letter-spacing: .14em; text-transform: uppercase; }
-      .body { padding: 4px 8px 2px 14px; color: var(--sc-fg-2); font-size: max(0.7rem, var(--sc-fs-floor)); }
-      .opt { display: flex; justify-content: space-between; gap: 10px; min-height: 32px; align-items: center; padding: 0 8px 0 20px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+      .sys { padding: 8px 8px 2px; color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .08em; text-transform: uppercase; }
+      .body { padding: 4px 8px 2px 14px; color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .opt { display: flex; justify-content: space-between; gap: 10px; min-height: 32px; align-items: center; padding: 0 8px 0 20px; border-radius: 4px; cursor: pointer; font-size: 0.8125rem; }
       .opt:first-child, .opt.spots { padding-left: 8px; }
       .opt b { color: var(--sc-fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
       .opt.zero { opacity: .45; }

@@ -10,6 +10,7 @@ import { HqSpotsService } from '../spots/hq-spots.service';
 import { isKnownSpotPlace, spotIdOf } from './hq-spot-places';
 import { RESERVATION_NOTE_MAX, roundQty } from './hq-stock-counter';
 import { type MoveBlock, type MovePlan, type MoveStack, grownStacks, isMovePlan, planMove, shrunkStacks } from './hq-stock-move';
+import { MOVE_LOG_KIND, isMoveLineUnknown, isMoveLogRow } from './hq-stock-move-log';
 
 /** What a move is asked for: the entry (place + name), the target place and, for a part, the amount. */
 export interface MoveRequest {
@@ -33,12 +34,15 @@ interface Res {
  *      is also where the database refuses a `spot:` place whose spot is gone; the client refuses it before any write),
  *   2. the target row is created or grows, then its quality stacks (the stack guard wants the total first),
  *   3. the reservations are written again at the target (the DB pins a reservation's place and name on update),
- *   4. the source row goes (its stacks and reservations cascade) or shrinks (stacks first, then the total).
+ *   4. the move's own Load log line (`kind = 'move'`, from place and to place, migration 20261130100000). It never
+ *      fails the move: a database that does not know the line yet refuses it, the service skips it and stops
+ *      trying for this session,
+ *   5. the source row goes (its stacks and reservations cascade) or shrinks (stacks first, then the total).
  *
- * Any failure up to here undoes the target writes again (compensating rollback) and reports a translated error.
- * After it, best effort only: the Load log lines of a whole entry move to the new place (the log table allows no
- * update: copies with the original time, then the old lines go) and the snapshots' container counts are corrected.
- * The move itself is no log line: the log's `kind` check knows no move.
+ * Any failure up to here undoes the target writes and the log line again (compensating rollback) and reports a
+ * translated error. After it, best effort only: the older Load log lines of a whole entry move to the new place
+ * (the log table allows no update: copies with the original time, then the old lines go; move lines stay where
+ * they are, they name both places) and the snapshots' container counts are corrected.
  */
 @Injectable({ providedIn: 'root' })
 export class HqStockMoveService {
@@ -50,6 +54,9 @@ export class HqStockMoveService {
 
   /** i18n key of the last failed move, never raw text. */
   readonly error = signal<string | null>(null);
+
+  /** False once the database refused a move line as unknown (migration not applied): no further attempt this session. */
+  private moveLineKnown = true;
 
   /**
    * The plan for a request against the loaded stock, or why it cannot happen. The target is trimmed before anything
@@ -99,6 +106,7 @@ export class HqStockMoveService {
     const newReservationIds: string[] = [];
     let targetTouched = false;
     let sourceStacksTouched = false;
+    let logLineId: string | null = null;
 
     try {
       // 1. the target place
@@ -133,7 +141,9 @@ export class HqStockMoveService {
           } as never),
         );
       }
-      // 4. the source row goes or shrinks
+      // 4. the move's own log line (skipped, never fatal)
+      logLineId = await this.writeMoveLine(userId, plan);
+      // 5. the source row goes or shrinks
       if (!plan.source) {
         ok(await items().delete().eq('user_id', userId).eq('location', plan.from).eq('name', plan.name));
       } else {
@@ -142,7 +152,7 @@ export class HqStockMoveService {
         ok(await items().update({ qty: plan.source.qty } as never).eq('user_id', userId).eq('location', plan.from).eq('name', plan.name));
       }
     } catch (err) {
-      await this.rollback(userId, plan, { snapshotMade, targetTouched, sourceStacksTouched, newReservationIds }, writeStack);
+      await this.rollback(userId, plan, { snapshotMade, targetTouched, sourceStacksTouched, newReservationIds, logLineId }, writeStack);
       // The database's own refusal of a dead spot (check_violation before anything else was written) reads as that.
       const spotRefused = !targetTouched && spotIdOf(plan.to) !== null && (err as { code?: string } | null)?.code === '23514';
       if (spotRefused) logWarn('hq', 'move: target spot refused', err);
@@ -162,7 +172,7 @@ export class HqStockMoveService {
   private async rollback(
     userId: string,
     plan: MovePlan,
-    done: { snapshotMade: boolean; targetTouched: boolean; sourceStacksTouched: boolean; newReservationIds: readonly string[] },
+    done: { snapshotMade: boolean; targetTouched: boolean; sourceStacksTouched: boolean; newReservationIds: readonly string[]; logLineId: string | null },
     writeStack: (location: string, s: MoveStack) => Promise<Res>,
   ): Promise<void> {
     const c = this.sb.client;
@@ -174,6 +184,9 @@ export class HqStockMoveService {
         logWarn('hq', `move rollback: ${what}`, err);
       }
     };
+    // The move did not happen, so its log line goes first (it hangs on no other row).
+    const logLineId = done.logLineId;
+    if (logLineId) await step('log line', () => c.from('hq_inventory_removals' as never).delete().eq('user_id', userId).eq('id', logLineId));
     if (done.sourceStacksTouched && plan.source) {
       // The source total was not lowered (that write is the last one), so its stacks fit again as they were.
       for (const s of plan.source.stacksBefore) await step('source stack', () => writeStack(plan.from, s));
@@ -194,9 +207,44 @@ export class HqStockMoveService {
     }
   }
 
+  /**
+   * Writes the move's own Load log line and returns its id, or null when there is none. Never throws: a database
+   * without migration 20261130100000 refuses the line (unknown `from_location` column or the `kind` check), any
+   * other failure is logged as well; either way the move goes on without the line.
+   */
+  private async writeMoveLine(userId: string, plan: MovePlan): Promise<string | null> {
+    if (!this.moveLineKnown) return null;
+    const id = crypto.randomUUID();
+    try {
+      const source = this.rowAt(plan.from, plan.name);
+      const { error } = await this.sb.client.from('hq_inventory_removals' as never).insert({
+        user_id: userId,
+        id,
+        location: plan.to,
+        from_location: plan.from,
+        name: plan.name,
+        class_name: source?.class_name ?? plan.target.className,
+        qty: roundQty(plan.amount),
+        unit: plan.unit,
+        kind: MOVE_LOG_KIND,
+      } as never);
+      if (!error) return id;
+      if (isMoveLineUnknown(error)) {
+        this.moveLineKnown = false;
+        logWarn('hq', 'move: the database does not know the move log line yet, skipped', error);
+      } else {
+        logWarn('hq', 'move: log line not written', error);
+      }
+    } catch (err) {
+      logWarn('hq', 'move: log line not written', err);
+    }
+    return null;
+  }
+
   /** The Load log follows a whole entry: its lines are written again under the new place, then the old ones go. */
   private async moveLog(userId: string, plan: MovePlan): Promise<void> {
-    const lines = this.inv.removals().filter((m) => m.location === plan.from && m.name === plan.name);
+    // A move line names both of its places and stays where it is.
+    const lines = this.inv.removals().filter((m) => m.location === plan.from && m.name === plan.name && !isMoveLogRow(m));
     if (!lines.length) return;
     try {
       const c = this.sb.client;
