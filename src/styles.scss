@@ -311,7 +311,9 @@ html[data-sc-layout] body { font-size: 0.9375rem; }
   /* ds-ok: HQ iteration 4 - the bar shows no area name on a phone, so an HQ page keeps a one-line "HQ ›" crumb above its h1
      (the page header opts in with data-phone-crumb; desktop keeps the bar's crumb). */
   html[data-sc-bar] sc-page-header[data-phone-crumb] nav.crumbs { display: block; margin-top: 12px; }
-  sc-page-header[data-phone-crumb] nav.crumbs a.crumb::after { content: '›'; margin-inline-start: 8px; opacity: 0.6; }
+  /* The trailing '›' after the LAST crumb only: the header draws its own separator between crumbs (li + li::before),
+     so a longer row (HQ › Planen ›, the crew work order pages) reads one separator each, never 'HQ › › Planen ›'. */
+  sc-page-header[data-phone-crumb] nav.crumbs li:last-child > a.crumb::after { content: '›'; margin-inline-start: 8px; opacity: 0.6; }
 }
 /* The subheader's light trace runs its conic edge around once (needs a typed angle). */
 @property --sc-sub-trace-ang {

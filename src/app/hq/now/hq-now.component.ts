@@ -37,10 +37,12 @@ import {
 import { HQ_NOW_PATH, currentEinsatz } from './hq-now-path';
 import { EventHqService } from '../events/event-hq.service';
 import { HqMissionsPopoverComponent } from './hq-missions-popover.component';
+import { HqNowRefineryComponent } from './hq-now-refinery.component';
 
 export const TOAST_MS = 6000;
 const PREVIEW = 3;
-const PRESENCE_TICK_MS = 30_000;
+/** The page clock: presence, fuel / hangar hints and the refinery timers (the order page's 15 s cadence). */
+const PRESENCE_TICK_MS = 15_000;
 /** Steps shown after the next one. */
 const UPCOMING = 4;
 
@@ -64,6 +66,7 @@ const UPCOMING = 4;
     HqAppLaunchComponent,
     HqNowFriendsComponent,
     HqRouteGraphicComponent,
+    HqNowRefineryComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -231,6 +234,9 @@ const UPCOMING = 4;
             }
           </section>
         }
+
+        <!-- Crew-Auftraege: the running refinery timers, next to the log where the game's refinery event shows. -->
+        <sc-hq-now-refinery [now]="clock()" />
 
         @if (live.loaded() && live.state()) {
           <div class="log" aria-labelledby="hq-now-log">

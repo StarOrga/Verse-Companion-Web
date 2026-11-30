@@ -10,6 +10,7 @@ import { HQ_STATS_RANGES, HqStatsService } from '../data/hq-stats.service';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HqLogbookComponent } from './hq-logbook.component';
 import { HqSparkComponent } from './hq-spark.component';
+import { HqStatsPayoutsComponent } from './hq-stats-payouts.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 
 export type HqTileId = 'auec' | 'missions' | 'contracts' | 'deaths' | 'crimestat' | 'refinery' | 'blueprints' | 'fines' | 'fuel';
@@ -38,7 +39,7 @@ export interface HqTile {
 @Component({
   selector: 'sc-hq-stats',
   standalone: true,
-  imports: [TranslatePipe, ScSegmentedComponent, HqSparkComponent, ScPopupComponent, HqAppLaunchComponent, ScActionDirective, HqLogbookComponent],
+  imports: [TranslatePipe, ScSegmentedComponent, HqSparkComponent, ScPopupComponent, HqAppLaunchComponent, ScActionDirective, HqLogbookComponent, HqStatsPayoutsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="head">
@@ -103,6 +104,9 @@ export interface HqTile {
         <p class="note warn" role="status">{{ svc.error()! | translate }}</p>
       }
     }
+
+    <!-- Crew-Auftraege: paid-out totals over the same range (concept round 7). -->
+    <sc-hq-stats-payouts [range]="svc.range()" />
 
     @if (events.doneEvents().length) {
       <section class="evdone" aria-labelledby="hq-stats-events">

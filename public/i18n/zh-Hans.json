@@ -8494,7 +8494,9 @@
       "ops": "出动",
       "extension": "浏览器扩展",
       "download": "下载",
-      "social": "社交"
+      "social": "社交",
+      "refinery": "精炼厂与材料",
+      "crewOrders": "船员工单"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "点按右上角的“添加”。",
       "addLabel": "添加",
       "done": "知道了"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "全部船员工单",
+      "loadError": "船员工单暂时无法访问。",
+      "empty": "还没有船员工单。",
+      "emptyBody": "采矿或打捞之后：填写船员、收获和精炼厂，分成会自动算好。",
+      "aria": "进行中的船员工单",
+      "figure": {
+        "value": "价值 ≈ {{amount}} aUEC",
+        "owed": "仍欠船员 {{amount}} aUEC"
+      },
+      "more": "列表中还有 {{n}} 个",
+      "einsatz": {
+        "aria": "此任务的船员工单",
+        "sold": "售出 {{amount}} aUEC",
+        "estimate": "预计 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精炼进行中",
+        "loadError": "船员工单的精炼计时器暂时无法访问。"
+      },
+      "stats": {
+        "toList": "前往船员工单",
+        "loadError": "船员工单暂时无法访问。",
+        "none": "此期间没有已支付的船员工单。",
+        "toCrew": "已支付给船员",
+        "own": "你的利润份额",
+        "ownLoss": "承担亏损 {{amount}} aUEC",
+        "count": "已支付工单"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "材料",
+        "methods": "方法",
+        "refineries": "空间站",
+        "sources": "数据来源"
+      },
+      "group": {
+        "all": "全部",
+        "ore": "矿石",
+        "gem": "宝石",
+        "salvage": "打捞"
+      },
+      "calc": {
+        "title": "产量计算器",
+        "raw": "原矿",
+        "bonus": "空间站加成",
+        "value": "精炼后售价"
+      }
     }
   }
 }

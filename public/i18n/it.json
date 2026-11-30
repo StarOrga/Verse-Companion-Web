@@ -8494,7 +8494,9 @@
       "ops": "Incarichi",
       "extension": "Estensione del browser",
       "download": "Download",
-      "social": "Social"
+      "social": "Social",
+      "refinery": "Raffineria e materiali",
+      "crewOrders": "Ordini di equipaggio"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "Tocca “Aggiungi” in alto a destra.",
       "addLabel": "Aggiungi",
       "done": "Ho capito"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Tutti gli ordini di equipaggio",
+      "loadError": "Gli ordini di equipaggio non sono disponibili al momento.",
+      "empty": "Ancora nessun ordine di equipaggio.",
+      "emptyBody": "Dopo un’uscita di estrazione o recupero: inserisci equipaggio, carico e raffineria, la ripartizione si calcola da sola.",
+      "aria": "Ordini di equipaggio aperti",
+      "figure": {
+        "value": "Valore ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC ancora dovuti all’equipaggio"
+      },
+      "more": "+{{n}} altri nella lista",
+      "einsatz": {
+        "aria": "Ordini di equipaggio di questa missione",
+        "sold": "Venduto per {{amount}} aUEC",
+        "estimate": "stima {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Raffinazione in corso",
+        "loadError": "I timer di raffineria non sono disponibili al momento."
+      },
+      "stats": {
+        "toList": "Agli ordini di equipaggio",
+        "loadError": "Gli ordini di equipaggio non sono disponibili al momento.",
+        "none": "Nessun ordine di equipaggio pagato in questo periodo.",
+        "toCrew": "Pagato all’equipaggio",
+        "own": "La tua quota di profitto",
+        "ownLoss": "{{amount}} aUEC di perdita sostenuta",
+        "count": "Ordini pagati"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Materiali",
+        "methods": "Metodi",
+        "refineries": "Stazioni",
+        "sources": "Fonti dei dati"
+      },
+      "group": {
+        "all": "Tutti",
+        "ore": "Minerale",
+        "gem": "Gemma",
+        "salvage": "Recupero"
+      },
+      "calc": {
+        "title": "Calcolatore di resa",
+        "raw": "Minerale grezzo",
+        "bonus": "Bonus stazione",
+        "value": "Valore di vendita raffinato"
+      }
     }
   }
 }

@@ -8494,7 +8494,9 @@
       "ops": "Zadania",
       "extension": "Rozszerzenie przeglądarki",
       "download": "Pliki do pobrania",
-      "social": "Społeczność"
+      "social": "Społeczność",
+      "refinery": "Rafineria i materiały",
+      "crewOrders": "Zlecenia załogi"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "Stuknij „Dodaj” w prawym górnym rogu.",
       "addLabel": "Dodaj",
       "done": "Rozumiem"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Wszystkie zlecenia załogi",
+      "loadError": "Zlecenia załogi są teraz niedostępne.",
+      "empty": "Nie ma jeszcze zlecenia załogi.",
+      "emptyBody": "Po wyprawie górniczej lub złomiarskiej: wpisz załogę, urobek i rafinerię, podział policzy się sam.",
+      "aria": "Otwarte zlecenia załogi",
+      "figure": {
+        "value": "Wartość ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC wciąż należne załodze"
+      },
+      "more": "+{{n}} więcej na liście",
+      "einsatz": {
+        "aria": "Zlecenia załogi tej akcji",
+        "sold": "Sprzedano za {{amount}} aUEC",
+        "estimate": "szac. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Rafinacja trwa",
+        "loadError": "Liczniki rafinerii zleceń załogi są teraz niedostępne."
+      },
+      "stats": {
+        "toList": "Do zleceń załogi",
+        "loadError": "Zlecenia załogi są teraz niedostępne.",
+        "none": "W tym okresie nie wypłacono żadnego zlecenia załogi.",
+        "toCrew": "Wypłacono załodze",
+        "own": "Twój udział w zysku",
+        "ownLoss": "Poniesiona strata {{amount}} aUEC",
+        "count": "Wypłacone zlecenia"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Materiały",
+        "methods": "Metody",
+        "refineries": "Stacje",
+        "sources": "Źródła danych"
+      },
+      "group": {
+        "all": "Wszystkie",
+        "ore": "Ruda",
+        "gem": "Klejnot",
+        "salvage": "Złomowanie"
+      },
+      "calc": {
+        "title": "Kalkulator wydajności",
+        "raw": "Surowa ruda",
+        "bonus": "Bonus stacji",
+        "value": "Wartość sprzedaży po rafinacji"
+      }
     }
   }
 }

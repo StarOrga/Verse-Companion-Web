@@ -260,6 +260,14 @@ export const routes: Routes = [
           import('./codex/keybinds.component').then((m) => m.KeybindsComponent),
       },
       {
+        // Crew-Auftraege reference (concept round 7, r7-d-ref): yield calculator, materials, refining methods and
+        // station bonuses as a Codex tool page. Static segment placed BEFORE codex/:kind/:className.
+        path: 'codex/refinery',
+        data: { layout: 'tool' },
+        loadComponent: () =>
+          import('./codex/refinery/refinery-reference.component').then((m) => m.RefineryReferenceComponent),
+      },
+      {
         // Shell beta: the list is the parent and `:id` a routed overlay child
         // (overlay from a card click, page on a direct load). Beta off falls
         // through to the two flat routes below.

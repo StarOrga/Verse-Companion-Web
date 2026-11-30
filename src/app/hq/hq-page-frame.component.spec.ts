@@ -323,6 +323,28 @@ describe('HQ phone crumb rule', () => {
     }
   });
 
+  it('a longer phone crumb row has one separator between crumbs and the trailing one after the last only', () => {
+    @Component({
+      standalone: true,
+      imports: [PageHeaderComponent],
+      template: `<sc-page-header data-phone-crumb [crumbs]="crumbs" title="Crew-Auftrag" />`,
+    })
+    class TwoCrumbs {
+      readonly crumbs = [{ labelKey: 'hq.title', link: ['/hq'] }, { labelKey: 'hq.pages.planen', link: ['/hq/plan'] }];
+    }
+    TestBed.configureTestingModule({ providers: providers() });
+    const f = TestBed.createComponent(TwoCrumbs);
+    document.body.appendChild(f.nativeElement);
+    f.detectChanges();
+    const links = [...(f.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('nav.crumbs a.crumb')];
+    expect(links.length).toBe(2);
+    // "HQ › Planen ›": the header separates crumbs (li + li::before); the trailing mark sits after the last link only.
+    expect(getComputedStyle(links[0], '::after').content).not.toContain('›');
+    expect(getComputedStyle(links[1], '::after').content).toContain('›');
+    expect(getComputedStyle(links[1].parentElement!, '::before').content).toContain('›');
+    (f.nativeElement as HTMLElement).remove();
+  });
+
   it('a page header that does not opt in stays without crumbs on a phone (the bar\'s route line carries them)', () => {
     @Component({
       standalone: true,

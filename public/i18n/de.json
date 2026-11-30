@@ -6785,7 +6785,7 @@
       "invalid": "Dieser Auftrag ist unvollständig. Prüfe Name, Crew und Beträge.",
       "tooLarge": "Diese Beträge sind zu groß, um sie genau zu rechnen. Prüfe Verkauf und Kosten.",
       "limit": "Die Grenze ist erreicht: 200 Aufträge, je Auftrag 30 Materialien, 20 Crew-Mitglieder und 30 Kosten.",
-      "stale": "Dieser Auftrag wurde auf einem anderen Gerät geändert. Der aktuelle Stand wurde geladen.",
+      "stale": "Dieser Auftrag wurde inzwischen in einem anderen Tab oder auf einem anderen Gerät geändert. Deine Änderung wurde nicht gespeichert, der aktuelle Stand ist geladen.",
       "notAFriend": "Teilen geht nur mit Freunden, die ein Konto haben.",
       "notInCrew": "Teilen geht nur mit Freunden, die in der Crew dieses Auftrags stehen.",
       "notSold": "Die Auszahlung lässt sich bestätigen, sobald der Auftrag verkauft ist."
@@ -6947,7 +6947,7 @@
       "einsatzHint": "Freiwillig: verknüpft den Auftrag mit einem deiner Einsätze.",
       "fee": "Raffineriegebühr",
       "useEstimate": "Schätzung übernehmen: {{value}} {{unit}}",
-      "followsEstimate": "Vorbelegt mit der Schätzung; sobald du tippst, bleibt dein Wert."
+      "followsEstimate": "Vorbelegt mit einer groben Schätzung (Richtwert); es gilt der Wert am Terminal. Sobald du tippst, bleibt dein Wert."
     },
     "payout": {
       "gross": "Verkaufserlös",
@@ -7004,7 +7004,104 @@
     "ref": {
       "yield": "Ausbeute",
       "cost": "Kosten",
-      "speed": "Tempo"
+      "speed": "Tempo",
+      "eyebrow": "Codex · Bergbau & Bergung",
+      "title": "Raffinerie & Material",
+      "subtitle": "Was ein Erz raffiniert bringt, welche Methode sich lohnt und welche Station Boni gibt.",
+      "toOrders": "Zu den Crew-Aufträgen",
+      "newOrder": "Neuer Crew-Auftrag",
+      "priceError": "Live-Preise gerade nicht erreichbar: es gelten die Preise aus der Liste.",
+      "calc": {
+        "title": "Ausbeute-Rechner",
+        "raw": "Roh-Erz",
+        "bonus": "Stationsbonus",
+        "value": "Verkaufswert raffiniert",
+        "formula": "Raffiniert = Roh × {{base}} % × (1 + Stationsbonus) × Methodenfaktor, gerundet. Gebühr und Laufzeit nennt das Terminal."
+      },
+      "tabsAria": "Bereich",
+      "tab": {
+        "materials": "Materialien",
+        "methods": "Methoden",
+        "refineries": "Stationen",
+        "sources": "Datenquellen"
+      },
+      "groupAria": "Materialgruppe",
+      "group": {
+        "all": "Alle",
+        "ore": "Erz",
+        "gem": "Edelstein",
+        "salvage": "Bergung"
+      },
+      "from": "Abbau mit",
+      "price": "Preis / SCU",
+      "best": "Bester Stationsbonus",
+      "noBonus": "keine Station mit Bonus",
+      "noRefine": "wird roh verkauft",
+      "midpoint": "Mitte der Spanne",
+      "factor": "Faktor",
+      "methodsHint": "Neun Methoden, drei Abwägungen: mehr Ausbeute kostet Zeit oder Geld. Faktor = Grundausbeute × Methodenstufe.",
+      "contested": "Quellen uneins",
+      "noFees": "Gebühr und Laufzeit stehen hier nur als Stufe: keine Quelle nennt Zahlen, die zu echten Raffinerie-Meldungen passen. Es gilt das Angebot am Terminal.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "Nichts hier stammt aus den Spieldateien. Preise kommen live mit ihrem Alter, alles andere aus einer gepflegten Liste mit Stand-Datum. Spieldaten ersetzen sie, sobald der Data Uploader sie liefert.",
+      "trust": {
+        "live": "live",
+        "names": "Spielnamen",
+        "sourced": "Community, datiert",
+        "formula": "Formel",
+        "unverified": "grober Richtwert",
+        "decision": "Vorgabe der App"
+      },
+      "topic": {
+        "livePrices": "Verkaufspreise",
+        "materialNames": "Materialnamen",
+        "materialPrices": "Ersatzpreise",
+        "methodNames": "Methodennamen",
+        "methodTiers": "Stufen der Methoden",
+        "yieldFormula": "Ausbeute-Formel",
+        "methodFees": "Gebühr und Laufzeit",
+        "stationBonuses": "Stationsboni",
+        "roleWeights": "Rollengewichte"
+      },
+      "fetchedAt": "abgerufen {{at}}",
+      "attr": {
+        "uex": "Daten: UEX Corp (Community-Meldungen, können vom Live-Server abweichen)",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "Alle Crew-Aufträge",
+      "loadError": "Crew-Aufträge gerade nicht erreichbar.",
+      "empty": "Noch kein Crew-Auftrag.",
+      "emptyBody": "Nach dem Abbau oder der Bergung: Crew, Ausbeute und Raffinerie eintragen, die Aufteilung rechnet sich selbst.",
+      "aria": "Offene Crew-Aufträge",
+      "figure": {
+        "value": "Wert ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC an die Crew offen"
+      },
+      "more": "+{{n}} weitere in der Liste",
+      "einsatz": {
+        "aria": "Crew-Aufträge dieses Einsatzes",
+        "sold": "Erlös {{amount}} aUEC",
+        "estimate": "geschätzt {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Raffinerie läuft",
+        "loadError": "Raffinerie-Timer der Crew-Aufträge gerade nicht erreichbar."
+      },
+      "stats": {
+        "toList": "Zu den Crew-Aufträgen",
+        "loadError": "Crew-Aufträge gerade nicht erreichbar.",
+        "none": "In diesem Zeitraum wurde kein Crew-Auftrag ausgezahlt.",
+        "toCrew": "An die Crew ausgezahlt",
+        "own": "Dein Gewinnanteil",
+        "ownLoss": "{{amount}} aUEC Verlust getragen",
+        "count": "Ausgezahlte Aufträge"
+      }
     },
     "refNote": "Liste vom {{date}}:",
     "price": {
@@ -7061,16 +7158,16 @@
   },
   "miningData": {
     "source": {
-      "materialNames": "Namen wie im Spiel, abgeglichen mit der Preisliste.",
-      "materialPrices": "Platzhalter-Preise, nicht geprüft. Sie gelten nur, solange kein Live-Preis bekannt ist.",
-      "materialRarity": "Grobe Einordnung, nicht geprüft.",
+      "materialNames": "Namen wie im Spiel (Star Citizen Wiki, Spieldaten 4.10.3), abgeglichen mit der Preisliste.",
+      "materialPrices": "Ersatzpreis = Durchschnitts-Verkaufspreis je SCU bei UEX Corp (Community-Meldungen, können vom Live-Server abweichen). Ein Live-Preis gilt immer zuerst.",
       "methodNames": "Die neun Raffinerie-Methoden mit ihren Namen aus dem Spiel.",
-      "methodTiers": "Je drei Stufen für Ertrag, Kosten und Tempo, nicht gegen Spieldaten geprüft.",
-      "yieldFormula": "Formel der Community für die raffinierte Menge, nicht durch Spieldaten bestätigt.",
-      "methodFees": "Schätzung je Roh-SCU, nicht geprüft. Es gilt die Gebühr am Terminal.",
-      "methodTimes": "Schätzung je Roh-SCU, nicht geprüft. Es gilt die Laufzeit am Terminal.",
-      "stationBonuses": "Platzhalter-Werte, nicht geprüft. Boni ändern sich mit Patches.",
-      "roleWeights": "Feste Gewichte dieser App, für alle gleich. Keine Spieldaten."
+      "methodTiers": "Stufen laut Star Citizen Wiki (CC BY-SA 4.0) und UEX Corp; die Tooltips im Spiel stimmen laut Wiki nicht.",
+      "yieldFormula": "Formel der Community, gerundet; sie trifft drei echte Raffinerie-Meldungen bei UEX Corp. Keine Spieldaten.",
+      "methodFees": "Keine verlässliche Quelle: die Gebühr ist nur ein grober Richtwert. Es gilt die Gebühr am Terminal.",
+      "methodTimes": "Keine verlässliche Quelle: die Laufzeit ist nur ein grober Richtwert. Es gilt die Laufzeit am Terminal.",
+      "stationBonuses": "Monatswerte von UEX Corp (Community-Meldungen, 16.10. bis 19.11.2026). Stanton mit einer zweiten Quelle abgeglichen, Pyro und Nyx nur eine Quelle.",
+      "roleWeights": "Feste Gewichte dieser App, für alle gleich. Keine Spieldaten.",
+      "livePrices": "Bester Verkaufspreis an einem Terminal, über unseren Preis-Proxy von UEX Corp (Community-Meldungen), mit seinem Alter."
     }
   },
   "pageHeader": {
@@ -9331,6 +9428,8 @@
     },
     "place": {
       "news": "News",
+      "refinery": "Raffinerie & Material",
+      "crewOrders": "Crew-Aufträge",
       "patches": "Patches",
       "gallery": "Galerie",
       "hangar": "Hangar",

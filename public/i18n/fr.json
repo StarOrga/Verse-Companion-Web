@@ -8494,7 +8494,9 @@
       "ops": "Ops",
       "extension": "Extension de navigateur",
       "download": "Téléchargements",
-      "social": "Social"
+      "social": "Social",
+      "refinery": "Raffinerie et matériaux",
+      "crewOrders": "Ordres d’équipage"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "Appuie sur « Ajouter » en haut à droite.",
       "addLabel": "Ajouter",
       "done": "Compris"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Tous les ordres d’équipage",
+      "loadError": "Les ordres d’équipage sont indisponibles pour le moment.",
+      "empty": "Aucun ordre d’équipage pour l’instant.",
+      "emptyBody": "Après une sortie de minage ou de récupération : saisis l’équipage, la récolte et la raffinerie, le partage se calcule tout seul.",
+      "aria": "Ordres d’équipage ouverts",
+      "figure": {
+        "value": "Valeur ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC encore dus à l’équipage"
+      },
+      "more": "+{{n}} de plus dans la liste",
+      "einsatz": {
+        "aria": "Ordres d’équipage de cette mission",
+        "sold": "Vendu pour {{amount}} aUEC",
+        "estimate": "env. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Raffinage en cours",
+        "loadError": "Les minuteurs de raffinerie sont indisponibles pour le moment."
+      },
+      "stats": {
+        "toList": "Vers les ordres d’équipage",
+        "loadError": "Les ordres d’équipage sont indisponibles pour le moment.",
+        "none": "Aucun ordre d’équipage n’a été payé sur cette période.",
+        "toCrew": "Versé à l’équipage",
+        "own": "Ta part du bénéfice",
+        "ownLoss": "{{amount}} aUEC de perte assumée",
+        "count": "Ordres payés"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Matériaux",
+        "methods": "Méthodes",
+        "refineries": "Stations",
+        "sources": "Sources de données"
+      },
+      "group": {
+        "all": "Tous",
+        "ore": "Minerai",
+        "gem": "Gemme",
+        "salvage": "Récupération"
+      },
+      "calc": {
+        "title": "Calculateur de rendement",
+        "raw": "Minerai brut",
+        "bonus": "Bonus de station",
+        "value": "Valeur de vente raffinée"
+      }
     }
   }
 }

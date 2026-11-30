@@ -225,6 +225,7 @@ export function activeBlock(category: LandingCategory, entries: readonly (Landin
           </div>
         }
         <a class="keys" routerLink="/codex/keybinds"><span aria-hidden="true">⌨</span> {{ 'codex.landing.rail.keybinds' | translate }}</a>
+        <a class="keys" routerLink="/codex/refinery" data-tool="refinery"><span aria-hidden="true">⚒</span> {{ 'fusionBar.place.refinery' | translate }}</a>
       </div>
     </nav>
     <ng-template #head let-r let-on="on" let-name="name">

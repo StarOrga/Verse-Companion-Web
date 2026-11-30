@@ -8494,7 +8494,9 @@
       "ops": "Ops",
       "extension": "Extensão de navegador",
       "download": "Downloads",
-      "social": "Social"
+      "social": "Social",
+      "refinery": "Refinaria e materiais",
+      "crewOrders": "Ordens de tripulação"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "Toque em “Adicionar” no canto superior direito.",
       "addLabel": "Adicionar",
       "done": "Entendi"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Todas as ordens de tripulação",
+      "loadError": "As ordens de tripulação estão indisponíveis agora.",
+      "empty": "Ainda não há ordem de tripulação.",
+      "emptyBody": "Depois de uma saída de mineração ou salvamento: informe tripulação, carga e refinaria, a divisão se calcula sozinha.",
+      "aria": "Ordens de tripulação abertas",
+      "figure": {
+        "value": "Valor ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC ainda devidos à tripulação"
+      },
+      "more": "+{{n}} a mais na lista",
+      "einsatz": {
+        "aria": "Ordens de tripulação desta missão",
+        "sold": "Vendido por {{amount}} aUEC",
+        "estimate": "est. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Refino em andamento",
+        "loadError": "Os timers de refinaria estão indisponíveis agora."
+      },
+      "stats": {
+        "toList": "Para as ordens de tripulação",
+        "loadError": "As ordens de tripulação estão indisponíveis agora.",
+        "none": "Nenhuma ordem de tripulação foi paga neste período.",
+        "toCrew": "Pago à tripulação",
+        "own": "Sua parte do lucro",
+        "ownLoss": "{{amount}} aUEC de prejuízo assumido",
+        "count": "Ordens pagas"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Materiais",
+        "methods": "Métodos",
+        "refineries": "Estações",
+        "sources": "Fontes de dados"
+      },
+      "group": {
+        "all": "Todos",
+        "ore": "Minério",
+        "gem": "Gema",
+        "salvage": "Salvamento"
+      },
+      "calc": {
+        "title": "Calculadora de rendimento",
+        "raw": "Minério bruto",
+        "bonus": "Bônus da estação",
+        "value": "Valor de venda refinado"
+      }
     }
   }
 }

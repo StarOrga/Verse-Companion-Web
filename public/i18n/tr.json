@@ -8494,7 +8494,9 @@
       "ops": "Einsatz'lar",
       "extension": "Tarayıcı eklentisi",
       "download": "İndirmeler",
-      "social": "Sosyal"
+      "social": "Sosyal",
+      "refinery": "Rafineri ve malzemeler",
+      "crewOrders": "Mürettebat iş emirleri"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "Sağ üstteki “Ekle”ye dokun.",
       "addLabel": "Ekle",
       "done": "Anladım"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Tüm mürettebat iş emirleri",
+      "loadError": "Mürettebat iş emirlerine şu anda ulaşılamıyor.",
+      "empty": "Henüz mürettebat iş emri yok.",
+      "emptyBody": "Bir madencilik veya kurtarma seferinden sonra: mürettebatı, ganimeti ve rafineriyi gir, paylaşım kendiliğinden hesaplanır.",
+      "aria": "Açık mürettebat iş emirleri",
+      "figure": {
+        "value": "Değer ≈ {{amount}} aUEC",
+        "owed": "Mürettebata hâlâ borç {{amount}} aUEC"
+      },
+      "more": "Listede {{n}} tane daha",
+      "einsatz": {
+        "aria": "Bu görevin mürettebat iş emirleri",
+        "sold": "{{amount}} aUEC’ye satıldı",
+        "estimate": "tahmini {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Rafineri çalışıyor",
+        "loadError": "Mürettebat iş emirlerinin rafineri sayaçlarına şu anda ulaşılamıyor."
+      },
+      "stats": {
+        "toList": "Mürettebat iş emirlerine",
+        "loadError": "Mürettebat iş emirlerine şu anda ulaşılamıyor.",
+        "none": "Bu dönemde hiçbir mürettebat iş emri ödenmedi.",
+        "toCrew": "Mürettebata ödenen",
+        "own": "Kâr payın",
+        "ownLoss": "Üstlenilen zarar {{amount}} aUEC",
+        "count": "Ödenen emirler"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Malzemeler",
+        "methods": "Yöntemler",
+        "refineries": "İstasyonlar",
+        "sources": "Veri kaynakları"
+      },
+      "group": {
+        "all": "Tümü",
+        "ore": "Cevher",
+        "gem": "Değerli taş",
+        "salvage": "Kurtarma"
+      },
+      "calc": {
+        "title": "Verim hesaplayıcı",
+        "raw": "Ham cevher",
+        "bonus": "İstasyon bonusu",
+        "value": "Rafine satış değeri"
+      }
     }
   }
 }

@@ -8494,7 +8494,9 @@
       "ops": "任務",
       "extension": "瀏覽器擴充功能",
       "download": "下載",
-      "social": "社群"
+      "social": "社群",
+      "refinery": "精煉廠與材料",
+      "crewOrders": "船員工單"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "點選右上角的「新增」。",
       "addLabel": "新增",
       "done": "知道了"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "全部船員工單",
+      "loadError": "船員工單暫時無法存取。",
+      "empty": "還沒有船員工單。",
+      "emptyBody": "採礦或打撈之後：填寫船員、收穫與精煉廠，分成會自動算好。",
+      "aria": "進行中的船員工單",
+      "figure": {
+        "value": "價值 ≈ {{amount}} aUEC",
+        "owed": "仍欠船員 {{amount}} aUEC"
+      },
+      "more": "清單中還有 {{n}} 個",
+      "einsatz": {
+        "aria": "此任務的船員工單",
+        "sold": "售出 {{amount}} aUEC",
+        "estimate": "預估 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精煉進行中",
+        "loadError": "船員工單的精煉計時器暫時無法存取。"
+      },
+      "stats": {
+        "toList": "前往船員工單",
+        "loadError": "船員工單暫時無法存取。",
+        "none": "此期間沒有已支付的船員工單。",
+        "toCrew": "已支付給船員",
+        "own": "你的利潤份額",
+        "ownLoss": "承擔虧損 {{amount}} aUEC",
+        "count": "已支付工單"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "材料",
+        "methods": "方法",
+        "refineries": "太空站",
+        "sources": "資料來源"
+      },
+      "group": {
+        "all": "全部",
+        "ore": "礦石",
+        "gem": "寶石",
+        "salvage": "打撈"
+      },
+      "calc": {
+        "title": "產量計算器",
+        "raw": "原礦",
+        "bonus": "太空站加成",
+        "value": "精煉後售價"
+      }
     }
   }
 }

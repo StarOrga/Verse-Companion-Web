@@ -16,6 +16,7 @@ import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { HqNachschubArchiveDialogComponent, HqNachschubRemoveDialogComponent } from './hq-nachschub-dialogs.component';
 import { HqNachschubFlowComponent } from './hq-nachschub-flow.component';
 import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
+import { HqPlanOrdersComponent } from './hq-plan-orders.component';
 
 /**
  * HQ page "Planen": the Nachschub slots on top, the take-over sheet (new Nachschub flow), and the chosen Nachschub
@@ -34,6 +35,7 @@ import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
     HqNachschubFlowComponent,
     HqNachschubRemoveDialogComponent,
     HqNachschubArchiveDialogComponent,
+    HqPlanOrdersComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -60,6 +62,8 @@ import { HqNachschubPanelComponent } from './hq-nachschub-panel.component';
         (create)="flow.set({ mode: 'new', id: null, step: 1 })"
         (remove)="askRemove($event, 'remove')"
         (openArchive)="archiveOpen.set(true)" />
+      <!-- Crew-Auftraege: the open orders as cards (rail Planen -> card -> order), concept round 7. -->
+      <sc-hq-plan-orders />
       @if (focus.selected(); as sel) {
         <sc-hq-nachschub-panel
           [nachschub]="sel"

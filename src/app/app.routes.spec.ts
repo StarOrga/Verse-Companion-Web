@@ -185,7 +185,8 @@ describe('HQ routes', () => {
     expect(hq?.loadComponent).toBeDefined();
     const paths = (hq?.children ?? []).map((c) => c.path);
     // spots: beta redirects into Lager's place selection (canMatch), else the classic page; then the German legacy slugs (redirects) and the routed HQ pages (beta only)
-    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots', 'lager', 'planen', 'jetzt', 'statistik', 'storage', 'plan', 'now', 'stats']);
+    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots', 'mining', 'mining/new', 'mining/:id/edit', 'mining/:id', 'lager', 'planen', 'jetzt', 'statistik', 'storage', 'plan', 'now', 'stats']);
+    // the crew work order pages (Crew-Auftraege, concept round 7): 'new' and ':id/edit' before ':id'
     // ops: with the shell beta on its canMatch redirects to /hq/plan, else today's page
     // import before :id, so "import" is never read as a ship id
     expect(paths.indexOf('hangar/import')).toBeLessThan(paths.indexOf('hangar/:id'));
@@ -259,5 +260,38 @@ describe('HQ routes', () => {
     const paths = (pub?.children ?? []).map((c) => c.path);
     expect(paths).toContain('hangar/shared/:token');
     expect(paths).toContain('shared/loadout/:token');
+  });
+});
+
+describe('codex/refinery (Crew-Auftraege reference, concept round 7)', () => {
+  const children = () => shellOf()?.children ?? [];
+  const indexOf = (path: string) => children().findIndex((c) => c.path === path);
+
+  it('is a static Codex tool page placed before the codex/:kind/:className wildcard', () => {
+    const at = indexOf('codex/refinery');
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(indexOf('codex/:kind/:className'));
+    expect(children()[at].data?.['layout']).toBe('tool');
+  });
+
+  it('leaves the ship detail and every other kind detail to the wildcard: only the one-segment path matches', () => {
+    // A static two-segment-free path never consumes /codex/ship/<id> or /codex/<kind>/<id>.
+    expect(children()[indexOf('codex/refinery')].path!.split('/')).toEqual(['codex', 'refinery']);
+    expect(allPaths().filter((p) => p.startsWith('codex/refinery'))).toEqual(['codex/refinery']);
+    expect(children()[indexOf('codex/:kind/:className')].loadComponent).toBeDefined();
+  });
+
+  it('resolves /codex/ship/AEGS_Gladius to the detail route and /codex/refinery to the reference', () => {
+    const router = TestBed.configureTestingModule({ providers: [provideRouter([])] }).inject(Router);
+    const match = (url: string) => {
+      const segs = router.parseUrl(url).root.children['primary'].segments.map((s) => s.path);
+      return children().find((c) => {
+        const parts = (c.path ?? '').split('/');
+        return parts.length === segs.length && parts.every((p, i) => p.startsWith(':') || p === segs[i]) && !c.canMatch;
+      })?.path;
+    };
+    expect(match('/codex/refinery')).toBe('codex/refinery');
+    expect(match('/codex/ship/AEGS_Gladius')).toBe('codex/:kind/:className');
+    expect(match('/codex/weapon/VNCL_LaserCannon_S1')).toBe('codex/:kind/:className');
   });
 });

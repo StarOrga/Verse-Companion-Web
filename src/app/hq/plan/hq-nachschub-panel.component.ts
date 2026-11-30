@@ -22,6 +22,7 @@ import { isEventNachschub } from '../events/event-nachschub';
 import { HqEventSectionComponent } from '../events/hq-event-section.component';
 import { HqNachschubGatherComponent } from './hq-nachschub-gather.component';
 import { HqRouteGraphicComponent, type RouteSharedStop } from './route/route-graphic.component';
+import { HqEinsatzOrdersComponent } from './hq-einsatz-orders.component';
 import { routeFilterKey } from './route/route-filter.store';
 import type { RouteGraphStep } from './route/route-layout';
 import type { StepKind } from '../../shared/step/sc-step.component';
@@ -71,7 +72,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
 @Component({
   selector: 'sc-hq-nachschub-panel',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, FormsModule, ScActionDirective, ScSelectComponent, ScTooltipDirective, ScQtyStepperComponent, ScSegmentedComponent, HqRouteGraphicComponent, HqEventSectionComponent, HqNachschubGatherComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, FormsModule, ScActionDirective, ScSelectComponent, ScTooltipDirective, ScQtyStepperComponent, ScSegmentedComponent, HqRouteGraphicComponent, HqEventSectionComponent, HqNachschubGatherComponent, HqEinsatzOrdersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="panel" [attr.aria-label]="nachschub().name">
@@ -166,6 +167,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
                       </span>
                     }
                   </p>
+                  <sc-hq-einsatz-orders [einsatzId]="e.id" />
                 </article>
               }
               <ng-container *ngTemplateOutlet="addTpl" />

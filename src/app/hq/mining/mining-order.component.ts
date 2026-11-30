@@ -7,7 +7,7 @@ import { logWarn } from '../../core/log';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
-import { NavOriginService, PageCrumb, originCrumb } from '../../shared/page-header/nav-origin.service';
+import { NavOriginService, PageCrumb, originCrumb, withoutRepeats } from '../../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { codexRefinery, hqEinsatzHref, hqMining, hqMiningEdit } from '../hq-routes';
@@ -351,7 +351,7 @@ export class MiningOrderComponent {
 
   protected readonly listLink = hqMining;
   protected readonly refineryLink = codexRefinery;
-  protected readonly crumbs: readonly PageCrumb[] = [MINING_HQ_CRUMB, MINING_PLAN_CRUMB, originCrumb(inject(NavOriginService), MINING_LIST_CRUMB) ?? MINING_LIST_CRUMB];
+  protected readonly crumbs: readonly PageCrumb[] = withoutRepeats([MINING_HQ_CRUMB, MINING_PLAN_CRUMB, originCrumb(inject(NavOriginService), MINING_LIST_CRUMB) ?? MINING_LIST_CRUMB]);
   protected readonly own = computed(() => this.orders.byId(this.id()));
   protected readonly sharedOrder = computed(() => (this.own() ? undefined : this.shared.byId(this.id())));
   /** Both lists answered (so "not found" is true). */

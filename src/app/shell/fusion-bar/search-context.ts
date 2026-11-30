@@ -340,6 +340,8 @@ export const SEARCH_PLACES: readonly SearchPlace[] = [
   { id: 'spind', labelKey: 'fusionBar.place.spind', link: ['/hq', 'locker'], queryParams: null, keywords: ['spind', 'locker', 'rüstung', 'armor', 'loadout'], boost: ['hq', 'fps'] },
   { id: 'hq', labelKey: 'fusionBar.place.hq', link: ['/hq'], queryParams: null, keywords: ['hq', 'zuhause', 'home', 'übersicht'], boost: ['hq'] },
   { id: 'keybinds', labelKey: 'fusionBar.place.keybinds', link: ['/codex', 'keybinds'], queryParams: null, keywords: ['keybind', 'tasten', 'steuerung', 'controls', 'shortcut'], boost: ['codex'] },
+  { id: 'refinery', labelKey: 'fusionBar.place.refinery', link: ['/codex', 'refinery'], queryParams: null, keywords: ['raffinerie', 'refinery', 'refining', 'erz', 'ore', 'bergbau', 'mining', 'ausbeute', 'yield', 'material'], boost: ['codex', 'hq'] },
+  { id: 'crewOrders', labelKey: 'fusionBar.place.crewOrders', link: ['/hq', 'mining'], queryParams: null, keywords: ['crew-aufträge', 'crew-auftrag', 'crew work orders', 'work order', 'auftrag', 'bergbau', 'mining', 'bergung', 'salvage', 'auszahlung', 'payout'], boost: ['hq'] },
   { id: 'upcoming', labelKey: 'fusionBar.place.upcoming', link: ['/codex', 'upcoming'], queryParams: null, keywords: ['upcoming', 'angekündigt', 'concept', 'reissbrett'], boost: ['codex', 'codexIndex'] },
   { id: 'ops', labelKey: 'fusionBar.place.ops', link: ['/hq', 'ops'], queryParams: null, keywords: ['einsätze', 'einsatz', 'ops', 'mission', 'missionen', 'planung'], boost: ['hq'] },
   { id: 'extension', labelKey: 'fusionBar.place.extension', link: ['/apps', 'extension'], queryParams: null, keywords: ['erweiterung', 'extension', 'browser', 'chrome', 'edge', 'import'], boost: [] },

@@ -8494,7 +8494,9 @@
       "ops": "任務",
       "extension": "ブラウザ拡張機能",
       "download": "ダウンロード",
-      "social": "ソーシャル"
+      "social": "ソーシャル",
+      "refinery": "精製所と素材",
+      "crewOrders": "クルー作業オーダー"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "右上の「追加」をタップします。",
       "addLabel": "追加",
       "done": "了解"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "すべてのクルー作業オーダー",
+      "loadError": "クルー作業オーダーは現在利用できません。",
+      "empty": "クルー作業オーダーはまだありません。",
+      "emptyBody": "採掘やサルベージの後に：クルー、収穫、精製所を入力すると、分配は自動で計算されます。",
+      "aria": "未完了のクルー作業オーダー",
+      "figure": {
+        "value": "価値 ≈ {{amount}} aUEC",
+        "owed": "クルーへの未払い {{amount}} aUEC"
+      },
+      "more": "リストにあと {{n}} 件",
+      "einsatz": {
+        "aria": "この出動のクルー作業オーダー",
+        "sold": "{{amount}} aUEC で売却",
+        "estimate": "見積 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精製中",
+        "loadError": "クルー作業オーダーの精製タイマーは現在利用できません。"
+      },
+      "stats": {
+        "toList": "クルー作業オーダーへ",
+        "loadError": "クルー作業オーダーは現在利用できません。",
+        "none": "この期間に支払われたクルー作業オーダーはありません。",
+        "toCrew": "クルーへの支払い",
+        "own": "あなたの利益分",
+        "ownLoss": "{{amount}} aUEC の損失を負担",
+        "count": "支払い済みオーダー"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "素材",
+        "methods": "方式",
+        "refineries": "ステーション",
+        "sources": "データソース"
+      },
+      "group": {
+        "all": "すべて",
+        "ore": "鉱石",
+        "gem": "宝石",
+        "salvage": "サルベージ"
+      },
+      "calc": {
+        "title": "収率計算機",
+        "raw": "原鉱",
+        "bonus": "ステーションボーナス",
+        "value": "精製後の売却価値"
+      }
     }
   }
 }

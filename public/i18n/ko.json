@@ -8494,7 +8494,9 @@
       "ops": "출격",
       "extension": "브라우저 확장 프로그램",
       "download": "다운로드",
-      "social": "소셜"
+      "social": "소셜",
+      "refinery": "정제소와 재료",
+      "crewOrders": "크루 작업 주문"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "오른쪽 상단의 \"추가\"를 탭하세요.",
       "addLabel": "추가",
       "done": "확인"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "모든 크루 작업 주문",
+      "loadError": "지금은 크루 작업 주문을 불러올 수 없습니다.",
+      "empty": "아직 크루 작업 주문이 없습니다.",
+      "emptyBody": "채굴이나 샐비지 후: 크루, 수확량, 정제소를 입력하면 분배는 자동으로 계산됩니다.",
+      "aria": "진행 중인 크루 작업 주문",
+      "figure": {
+        "value": "가치 ≈ {{amount}} aUEC",
+        "owed": "크루에게 미지급 {{amount}} aUEC"
+      },
+      "more": "목록에 {{n}}개 더",
+      "einsatz": {
+        "aria": "이 출동의 크루 작업 주문",
+        "sold": "{{amount}} aUEC에 판매",
+        "estimate": "예상 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "정제 진행 중",
+        "loadError": "지금은 크루 작업 주문의 정제 타이머를 불러올 수 없습니다."
+      },
+      "stats": {
+        "toList": "크루 작업 주문으로",
+        "loadError": "지금은 크루 작업 주문을 불러올 수 없습니다.",
+        "none": "이 기간에 지급된 크루 작업 주문이 없습니다.",
+        "toCrew": "크루에게 지급",
+        "own": "내 수익 몫",
+        "ownLoss": "{{amount}} aUEC 손실 부담",
+        "count": "지급 완료 주문"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "재료",
+        "methods": "방식",
+        "refineries": "스테이션",
+        "sources": "데이터 출처"
+      },
+      "group": {
+        "all": "전체",
+        "ore": "광석",
+        "gem": "보석",
+        "salvage": "샐비지"
+      },
+      "calc": {
+        "title": "수율 계산기",
+        "raw": "원광",
+        "bonus": "스테이션 보너스",
+        "value": "정제 후 판매 가치"
+      }
     }
   }
 }

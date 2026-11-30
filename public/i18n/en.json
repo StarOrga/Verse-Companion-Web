@@ -6785,7 +6785,7 @@
       "invalid": "This order is incomplete. Check the name, the crew and the amounts.",
       "tooLarge": "These amounts are too large to calculate exactly. Check the sale and the costs.",
       "limit": "The limit is reached: 200 orders, and 30 materials, 20 crew members and 30 costs per order.",
-      "stale": "This order was changed on another device. The current version was loaded.",
+      "stale": "This order was changed in another tab or on another device in the meantime. Your change was not saved; the current version is loaded.",
       "notAFriend": "You can only share with friends who have an account.",
       "notInCrew": "You can only share with friends who are in the crew of this order.",
       "notSold": "You can confirm the payout once the order is sold."
@@ -6947,7 +6947,7 @@
       "einsatzHint": "Optional: links the order to one of your Einsätze.",
       "fee": "Refinery fee",
       "useEstimate": "Use the estimate: {{value}} {{unit}}",
-      "followsEstimate": "Prefilled with the estimate; once you type, your value stays."
+      "followsEstimate": "Prefilled with a rough estimate (a guide only); the terminal's value counts. Once you type, your value stays."
     },
     "payout": {
       "gross": "Sale",
@@ -7004,7 +7004,104 @@
     "ref": {
       "yield": "Yield",
       "cost": "Cost",
-      "speed": "Speed"
+      "speed": "Speed",
+      "eyebrow": "Codex · Mining & salvage",
+      "title": "Refinery & materials",
+      "subtitle": "What an ore yields refined, which method pays off and which station gives a bonus.",
+      "toOrders": "To crew work orders",
+      "newOrder": "New crew work order",
+      "priceError": "Live prices are unavailable right now: the list's prices apply.",
+      "calc": {
+        "title": "Yield calculator",
+        "raw": "Raw ore",
+        "bonus": "Station bonus",
+        "value": "Refined sale value",
+        "formula": "Refined = raw × {{base}} % × (1 + station bonus) × method factor, rounded. The terminal quotes fee and run time."
+      },
+      "tabsAria": "Section",
+      "tab": {
+        "materials": "Materials",
+        "methods": "Methods",
+        "refineries": "Stations",
+        "sources": "Data sources"
+      },
+      "groupAria": "Material group",
+      "group": {
+        "all": "All",
+        "ore": "Ore",
+        "gem": "Gem",
+        "salvage": "Salvage"
+      },
+      "from": "Mined by",
+      "price": "Price / SCU",
+      "best": "Best station bonus",
+      "noBonus": "no station bonus",
+      "noRefine": "sold raw",
+      "midpoint": "midpoint of the range",
+      "factor": "Factor",
+      "methodsHint": "Nine methods, three trade-offs: more yield costs time or money. Factor = base recovery × method tier.",
+      "contested": "sources disagree",
+      "noFees": "Fee and run time show as a tier only: no source gives numbers that match real refinery reports. The terminal's quote counts.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "Nothing here comes from the game files. Prices come live with their age, everything else from a maintained list with its date. Game data replaces it once the Data Uploader delivers it.",
+      "trust": {
+        "live": "live",
+        "names": "game names",
+        "sourced": "community, dated",
+        "formula": "formula",
+        "unverified": "rough guide",
+        "decision": "app default"
+      },
+      "topic": {
+        "livePrices": "Sale prices",
+        "materialNames": "Material names",
+        "materialPrices": "Fallback prices",
+        "methodNames": "Method names",
+        "methodTiers": "Method tiers",
+        "yieldFormula": "Yield formula",
+        "methodFees": "Fee and run time",
+        "stationBonuses": "Station bonuses",
+        "roleWeights": "Role weights"
+      },
+      "fetchedAt": "fetched {{at}}",
+      "attr": {
+        "uex": "Data: UEX Corp (community reports, may not reflect live servers)",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "All crew work orders",
+      "loadError": "Crew work orders are unavailable right now.",
+      "empty": "No crew work order yet.",
+      "emptyBody": "After a mining or salvage run: enter crew, haul and refinery, the split works itself out.",
+      "aria": "Open crew work orders",
+      "figure": {
+        "value": "Worth ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC still owed to the crew"
+      },
+      "more": "+{{n}} more in the list",
+      "einsatz": {
+        "aria": "Crew work orders of this Einsatz",
+        "sold": "Sold for {{amount}} aUEC",
+        "estimate": "est. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Refinery running",
+        "loadError": "Refinery timers of crew work orders are unavailable right now."
+      },
+      "stats": {
+        "toList": "To crew work orders",
+        "loadError": "Crew work orders are unavailable right now.",
+        "none": "No crew work order was paid out in this period.",
+        "toCrew": "Paid out to the crew",
+        "own": "Your profit share",
+        "ownLoss": "{{amount}} aUEC loss carried",
+        "count": "Orders paid out"
+      }
     },
     "refNote": "List of {{date}}:",
     "price": {
@@ -7061,16 +7158,16 @@
   },
   "miningData": {
     "source": {
-      "materialNames": "Names as the game shows them, compared with the price list.",
-      "materialPrices": "Placeholder prices, not verified. They only count while no live price is known.",
-      "materialRarity": "Rough classification, not verified.",
+      "materialNames": "Names as the game shows them (Star Citizen Wiki, game data 4.10.3), compared with the price list.",
+      "materialPrices": "Fallback = average sell price per SCU at UEX Corp (community reports, may not reflect live servers). A live price always comes first.",
       "methodNames": "The nine refining methods by their in-game names.",
-      "methodTiers": "Three steps each for yield, cost and speed, not verified against game data.",
-      "yieldFormula": "Community formula for the refined amount, not confirmed by game data.",
-      "methodFees": "Estimate per raw SCU, not verified. The fee at the terminal counts.",
-      "methodTimes": "Estimate per raw SCU, not verified. The run time at the terminal counts.",
-      "stationBonuses": "Placeholder values, not verified. Bonuses change with patches.",
-      "roleWeights": "Fixed weights of this app, the same for everyone. Not game data."
+      "methodTiers": "Tiers per the Star Citizen Wiki (CC BY-SA 4.0) and UEX Corp; per the wiki, the in-game tooltips are wrong.",
+      "yieldFormula": "Community formula, rounded; it matches three real refinery reports at UEX Corp. Not game data.",
+      "methodFees": "No reliable source: the fee is a rough guide only. The fee at the terminal counts.",
+      "methodTimes": "No reliable source: the run time is a rough guide only. The run time at the terminal counts.",
+      "stationBonuses": "Monthly values from UEX Corp (community reports, 16 Oct to 19 Nov 2026). Stanton checked against a second source, Pyro and Nyx one source only.",
+      "roleWeights": "Fixed weights of this app, the same for everyone. Not game data.",
+      "livePrices": "Best sell price at a terminal, through our price proxy from UEX Corp (community reports), with its age."
     }
   },
   "pageHeader": {
@@ -9331,6 +9428,8 @@
     },
     "place": {
       "news": "News",
+      "refinery": "Refinery & materials",
+      "crewOrders": "Crew work orders",
       "patches": "Patches",
       "gallery": "Gallery",
       "hangar": "Hangar",

@@ -8494,7 +8494,9 @@
       "ops": "Ops",
       "extension": "Extensión del navegador",
       "download": "Descargas",
-      "social": "Social"
+      "social": "Social",
+      "refinery": "Refinería y materiales",
+      "crewOrders": "Órdenes de tripulación"
     }
   },
   "adminHub": {
@@ -9565,6 +9567,58 @@
       "step3": "Toca “Agregar” en la parte superior derecha.",
       "addLabel": "Agregar",
       "done": "Entendido"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Todas las órdenes de tripulación",
+      "loadError": "Las órdenes de tripulación no están disponibles en este momento.",
+      "empty": "Todavía no hay ninguna orden de tripulación.",
+      "emptyBody": "Después de una salida de minería o rescate: ingresa tripulación, carga y refinería; el reparto se calcula solo.",
+      "aria": "Órdenes de tripulación abiertas",
+      "figure": {
+        "value": "Valor ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC pendientes para la tripulación"
+      },
+      "more": "+{{n}} más en la lista",
+      "einsatz": {
+        "aria": "Órdenes de tripulación de esta misión",
+        "sold": "Vendido por {{amount}} aUEC",
+        "estimate": "est. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Refinería en curso",
+        "loadError": "Los temporizadores de refinería no están disponibles en este momento."
+      },
+      "stats": {
+        "toList": "A las órdenes de tripulación",
+        "loadError": "Las órdenes de tripulación no están disponibles en este momento.",
+        "none": "Ninguna orden de tripulación se pagó en este periodo.",
+        "toCrew": "Pagado a la tripulación",
+        "own": "Tu parte de la ganancia",
+        "ownLoss": "{{amount}} aUEC de pérdida asumida",
+        "count": "Órdenes pagadas"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Materiales",
+        "methods": "Métodos",
+        "refineries": "Estaciones",
+        "sources": "Fuentes de datos"
+      },
+      "group": {
+        "all": "Todos",
+        "ore": "Mineral",
+        "gem": "Gema",
+        "salvage": "Rescate"
+      },
+      "calc": {
+        "title": "Calculadora de rendimiento",
+        "raw": "Mineral en bruto",
+        "bonus": "Bonificación de estación",
+        "value": "Valor de venta refinado"
+      }
     }
   }
 }
