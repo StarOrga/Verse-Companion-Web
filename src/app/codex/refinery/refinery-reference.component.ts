@@ -363,6 +363,8 @@ export class RefineryReferenceComponent {
     return BASE_RECOVERY * YIELD_FACTOR[me.yieldTier];
   }
   protected sourceOf(p: MaterialPrice) {
+    // While the live prices load, a list price says so instead of reading as the final source.
+    if (p.source === 'reference' && this.prices.state() === 'loading') return { key: 'mining.price.loading', params: {} };
     return priceSource(p);
   }
   /** A bonus as "+7 %" / "−4 %" / "0 %" (a real minus sign). */

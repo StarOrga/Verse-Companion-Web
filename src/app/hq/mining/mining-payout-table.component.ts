@@ -122,9 +122,17 @@ export type PayoutTableInput = Pick<WorkOrder, 'crew' | 'expenses' | 'refineFee'
     .num { text-align: right; }
     .total { color: var(--sc-fg-0); font-weight: 600; }
     .total.owes, .loss { color: var(--sc-warning); }
-    /* The paid tick stays in view: its column is pinned to the end of the scroll box, whatever the row holds
-       (a shortfall row is wider than the box on the phone and in the two-column layout). */
-    .paid-col { text-align: center; position: sticky; inset-inline-end: 0; z-index: 1; background: var(--sc-bg-1); border-inline-start: 1px solid var(--sc-border); }
+    /* No pinned column: a pinned tick covered the payout figures wherever the table was wider than its box.
+       The table is made to fit instead (compact rules below); the scroll box stays as the last resort. */
+    .paid-col { text-align: center; }
+    /* The order page shows the table in one of two columns: tighter cells, and the long "pays in" wording may wrap. */
+    :host { container-type: inline-size; }
+    @container (max-width: 760px) {
+      th, td { padding: 8px; }
+      thead th { letter-spacing: 0; }
+      tbody th { white-space: normal; overflow-wrap: anywhere; }
+      .total.owes, .loss { white-space: normal; }
+    }
     tr.is-paid td, tr.is-paid th { color: var(--sc-fg-2); }
     tr.is-paid .total { color: var(--sc-success); }
     .self { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }

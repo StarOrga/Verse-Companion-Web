@@ -287,7 +287,8 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     .now .dot { border-color: var(--sc-accent); background: var(--sc-accent); color: var(--sc-bg-0); }
     .now .s-label { color: var(--sc-fg-0); font-weight: 600; }
     .s-label { white-space: nowrap; }
-    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+    /* The payout column is the wider one: its table has seven columns and must fit without scrolling at 1280px. */
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 16px; align-items: start; }
     .col { display: grid; gap: 16px; min-width: 0; }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px 16px; margin: 0; }
     .facts dt { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
