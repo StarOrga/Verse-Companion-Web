@@ -9619,6 +9619,26 @@
         "bonus": "스테이션 보너스",
         "value": "정제 후 판매 가치"
       }
+    },
+    "price": {
+      "loading": "실시간 가격 불러오는 중 …"
+    },
+    "edit": {
+      "einsatzLoading": "출동 불러오는 중 …",
+      "einsatzLinked": "연결된 출동(불러오지 않음)",
+      "saveShort": "만들기",
+      "saveEditShort": "저장"
+    },
+    "payout": {
+      "paidIn": "납입함",
+      "markPaidIn": "{{name}} 님을 납입함으로 표시"
+    },
+    "shared": {
+      "paidInYes": "납입함으로 표시됨",
+      "paidInNo": "아직 납입함으로 표시되지 않음"
+    },
+    "detail": {
+      "owedIn": "미완료: 크루 {{n}}명의 납입."
     }
   }
 }

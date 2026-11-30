@@ -9619,6 +9619,26 @@
         "bonus": "Bonus de station",
         "value": "Valeur de vente raffinée"
       }
+    },
+    "price": {
+      "loading": "Chargement du prix en direct …"
+    },
+    "edit": {
+      "einsatzLoading": "Chargement des missions …",
+      "einsatzLinked": "Mission liée (non chargée)",
+      "saveShort": "Créer",
+      "saveEditShort": "Enregistrer"
+    },
+    "payout": {
+      "paidIn": "versé",
+      "markPaidIn": "Marquer {{name}} comme ayant versé"
+    },
+    "shared": {
+      "paidInYes": "marqué comme versé",
+      "paidInNo": "pas encore marqué comme versé"
+    },
+    "detail": {
+      "owedIn": "En attente : versement de {{n}} membres de l’équipage."
     }
   }
 }

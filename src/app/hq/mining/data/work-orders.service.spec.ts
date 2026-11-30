@@ -315,6 +315,44 @@ describe('WorkOrdersService (crew work orders, owner side)', () => {
     expect(svc.byId('o1')).toBeDefined();
   });
 
+  it('D1: a list reload that answers after a newer save keeps the saved version (and a deletion stays deleted)', async () => {
+    const SAVED = '2026-11-30T13:00:00.000001+00:00';
+    let hold = false;
+    const waiting: ((r: Result) => void)[] = [];
+    const { svc } = setup({
+      rpc: (n) => (n === 'hq_save_work_order' ? { data: SAVED } : hold ? new Promise<Result>((r) => waiting.push(r)) : { data: [] }),
+    });
+    await settle();
+    // The reload reads the orders now (the old version) but its second request answers only after the save.
+    hold = true;
+    const reload = svc.load();
+    await settle();
+    hold = false;
+    expect(await svc.update('o1', { shortfallRule: 'split' })).toBe(true);
+    expect(await svc.remove('o0')).toBe(true);
+    waiting.forEach((r) => r({ data: [] }));
+    await reload;
+    expect(svc.state()).toBe('ready');
+    expect(svc.byId('o1')?.shortfallRule).toBe('split');
+    expect(svc.byId('o1')?.updatedAt).toBe(SAVED);
+    expect(svc.byId('o0')).toBeUndefined();
+    // A reload that starts after the save reads the server again.
+    await svc.load();
+    expect(svc.byId('o1')?.shortfallRule).toBe('reimburse');
+    expect(svc.byId('o0')).toBeDefined();
+  });
+
+  it('D1: an edit based on an older version than the list holds is refused before it is sent', async () => {
+    const { svc, fake } = setup();
+    await settle();
+    expect(await svc.update('o1', { name: 'From a stale form' }, '2026-11-30T11:00:00Z')).toBe(false);
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.stale);
+    expect(saves(fake).length).toBe(0);
+    expect(svc.byId('o1')?.name).toBe(ROW.name);
+    expect(await svc.update('o1', { name: 'From the current form' }, ROW.updated_at)).toBe(true);
+    expect(saves(fake).length).toBe(1);
+  });
+
   it('R1: an order that is gone after the reload (deleted elsewhere, or not the user\'s) is "not found" for NULL and for 42501 alike', async () => {
     for (const answer of [{ data: null }, { data: false }, { error: { code: '42501', message: 'new row violates row-level security policy (USING expression) for table "hq_work_orders"' } }]) {
       TestBed.resetTestingModule();

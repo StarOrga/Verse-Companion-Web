@@ -39,8 +39,8 @@ import { orderResult } from './hq-crew-orders.util';
       a { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-2, 8px); color: inherit; text-decoration: none; border-radius: 4px; }
       a:hover .nm { color: var(--sc-accent); }
       a:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
-      .nm { color: var(--sc-fg-0); font-weight: 600; font-size: max(0.8125rem, var(--sc-fs-floor)); overflow-wrap: anywhere; }
-      .res { color: var(--sc-fg-1); font-size: max(0.8125rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
+      .nm { color: var(--sc-fg-0); font-weight: 600; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); overflow-wrap: anywhere; }
+      .res { color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
     `,
   ],
 })

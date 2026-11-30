@@ -9619,6 +9619,26 @@
         "bonus": "Bonificación de estación",
         "value": "Valor de venta refinado"
       }
+    },
+    "price": {
+      "loading": "Cargando precio en vivo …"
+    },
+    "edit": {
+      "einsatzLoading": "Cargando misiones …",
+      "einsatzLinked": "Misión vinculada (no cargada)",
+      "saveShort": "Crear",
+      "saveEditShort": "Guardar"
+    },
+    "payout": {
+      "paidIn": "ingresado",
+      "markPaidIn": "Marcar a {{name}} como ingresado"
+    },
+    "shared": {
+      "paidInYes": "marcado como ingresado",
+      "paidInNo": "aún no marcado como ingresado"
+    },
+    "detail": {
+      "owedIn": "Pendiente: ingreso de {{n}} de la tripulación."
     }
   }
 }

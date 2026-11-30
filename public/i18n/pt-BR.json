@@ -9619,6 +9619,26 @@
         "bonus": "Bônus da estação",
         "value": "Valor de venda refinado"
       }
+    },
+    "price": {
+      "loading": "Carregando preço ao vivo …"
+    },
+    "edit": {
+      "einsatzLoading": "Carregando missões …",
+      "einsatzLinked": "Missão vinculada (não carregada)",
+      "saveShort": "Criar",
+      "saveEditShort": "Salvar"
+    },
+    "payout": {
+      "paidIn": "depositado",
+      "markPaidIn": "Marcar {{name}} como depositado"
+    },
+    "shared": {
+      "paidInYes": "marcado como depositado",
+      "paidInNo": "ainda não marcado como depositado"
+    },
+    "detail": {
+      "owedIn": "Em aberto: depósito de {{n}} da tripulação."
     }
   }
 }

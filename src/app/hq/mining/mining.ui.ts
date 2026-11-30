@@ -15,7 +15,7 @@ import { BetaService } from '../../core/beta.service';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { LocaleService } from '../../core/locale/locale.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
-import { MaterialPrice, priceAgeMs } from './data/work-order-prices.service';
+import { MaterialPrice, WorkOrderPricesService, priceAgeMs } from './data/work-order-prices.service';
 import { REFERENCE_GROUPS, ReferenceGroupId } from './data/work-order-reference';
 import { WorkOrderKind, WorkOrderStatus } from './data/work-order.types';
 
@@ -86,7 +86,7 @@ export class MiningKindIconComponent {
   template: `<span class="pill" [attr.data-status]="status()">{{ 'mining.status.' + status() | translate }}</span>`,
   styles: [`
     .pill { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 999px;
-      border: 1px solid currentColor; font-size: max(0.8125rem, var(--sc-fs-floor)); line-height: 1.6; white-space: nowrap; color: var(--sc-fg-1); }
+      border: 1px solid currentColor; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); line-height: 1.6; white-space: nowrap; color: var(--sc-fg-1); }
     /* ds-ok: 6px status dot, a non-text mark inside the pill. */
     .pill::before { content: ''; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
     [data-status='refining'], [data-status='collected'] { color: var(--sc-accent); }
@@ -113,7 +113,7 @@ export class MiningStatusComponent {
   styles: [`
     :host { display: block; }
     .note { margin: 0; padding-left: 8px; border-left: 2px dashed var(--sc-border); color: var(--sc-fg-2);
-      font-size: max(0.8125rem, var(--sc-fs-floor)); max-width: var(--sc-measure); }
+      font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); max-width: var(--sc-measure); }
     .note.unverified { border-left-color: var(--sc-warning); }
   `],
 })
@@ -132,6 +132,21 @@ export function priceSource(p: Pick<MaterialPrice, 'source' | 'updatedAt'>, now:
   const h = Math.round(min / 60);
   if (h < 48) return { key: 'mining.price.liveH', params: { n: h } };
   return { key: 'mining.price.liveD', params: { n: Math.round(h / 24) } };
+}
+
+/** Where the price of one material comes from right now, as a label: live with its age, the list, or still loading. */
+export interface PriceLabel {
+  readonly key: string;
+  readonly params: Record<string, unknown>;
+  /** `loading` = no live price yet and the live prices are still being read: the list price is a stand-in. */
+  readonly kind: 'live' | 'reference' | 'loading';
+}
+
+/** The price label of one material. While the live prices load, a list price reads "loading", never "from the list". */
+export function priceLabel(prices: Pick<WorkOrderPricesService, 'priceOf' | 'state'>, materialId: string, now: number = Date.now()): PriceLabel {
+  const p = prices.priceOf(materialId);
+  if (p.source === 'reference' && prices.state() === 'loading') return { key: 'mining.price.loading', params: {}, kind: 'loading' };
+  return { ...priceSource(p, now), kind: p.source };
 }
 
 /**
@@ -170,13 +185,15 @@ export const MINING_HOST_STYLES = `
 export const MINING_SECTION_STYLES = `
   .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; min-width: 0; }
   .sec-h { display: flex; align-items: center; gap: 12px; margin: 0; font-family: var(--sc-font-display); font-size: 1.0625rem; color: var(--sc-fg-0); font-weight: 600; }
-  .sub-h { margin: 8px 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 400; }
-  .hint { margin: 0; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); max-width: var(--sc-measure); }
+  .sub-h { margin: 8px 0 0; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); color: var(--sc-fg-2); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 400; }
+  .hint { margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); max-width: var(--sc-measure); }
   .state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; }
   .state p { margin: 0; }
   .state .s-title { color: var(--sc-fg-0); font-weight: 600; }
   .state.error .s-title { color: var(--sc-danger); }
-  .ref-link { color: var(--sc-accent); font-size: max(0.8125rem, var(--sc-fs-floor)); align-self: flex-start; }
+  .ref-link { color: var(--sc-accent); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); align-self: flex-start; }
+  .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
+  .src.live { color: var(--sc-success); }
   .err { margin: 0; padding: 8px 12px; border-left: 2px solid var(--sc-danger); color: var(--sc-fg-1); background: var(--sc-bg-1); }
   @media (max-width: 720px) { .sec { padding: 12px 16px; } }
 `;

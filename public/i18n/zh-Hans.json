@@ -9619,6 +9619,26 @@
         "bonus": "空间站加成",
         "value": "精炼后售价"
       }
+    },
+    "price": {
+      "loading": "正在加载实时价格 …"
+    },
+    "edit": {
+      "einsatzLoading": "正在加载任务 …",
+      "einsatzLinked": "已关联任务（未加载）",
+      "saveShort": "创建",
+      "saveEditShort": "保存"
+    },
+    "payout": {
+      "paidIn": "已缴入",
+      "markPaidIn": "将 {{name}} 标记为已缴入"
+    },
+    "shared": {
+      "paidInYes": "已标记为已缴入",
+      "paidInNo": "尚未标记为已缴入"
+    },
+    "detail": {
+      "owedIn": "未结：船员中 {{n}} 人待缴入。"
     }
   }
 }

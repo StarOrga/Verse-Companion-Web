@@ -10,7 +10,7 @@ import { HQ_ROOT, codexRefinery, hqMining, hqMiningNew, hqPageHref } from '../hq
 import { formatDuration, payoutTable, refineRemainingMs } from './data/work-order-payout';
 import { SharedWorkOrder, WorkOrder } from './data/work-order.types';
 import { SharedWorkOrdersService } from './data/shared-work-orders.service';
-import { WorkOrdersService } from './data/work-orders.service';
+import { WORK_ORDER_ERRORS, WorkOrdersService } from './data/work-orders.service';
 import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningKindIconComponent, MiningNumberPipe, MiningStatusComponent, wireMiningPage } from './mining.ui';
 
 type ListFilter = 'open' | 'done' | 'all';
@@ -43,6 +43,10 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
       <a phActions scAction tier="secondary" [routerLink]="refineryLink">{{ 'mining.list.reference' | translate }}</a>
       <a phActions scAction tier="primary" [routerLink]="newLink">{{ 'mining.list.new' | translate }}</a>
     </sc-page-header>
+
+    @if (orders.saveError() === goneKey) {
+      <p class="err gone" role="alert" data-notice="gone">{{ goneKey | translate }}</p>
+    }
 
     @switch (orders.state()) {
       @case ('error') {
@@ -167,13 +171,14 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
     MINING_HOST_STYLES,
     MINING_SECTION_STYLES,
     `
+    .gone { margin-bottom: 16px; }
     sc-page-header { display: block; margin-bottom: var(--sc-space-5, 24px); }
     .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .kpi { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; }
-    .k-label { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
+    .k-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
     .k-value { font-family: var(--sc-font-display); font-size: 1.5rem; color: var(--sc-fg-0); font-variant-numeric: tabular-nums; }
-    .k-value small, .m-value small { font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .k-hint { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .k-value small, .m-value small { font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .k-hint { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .bar { display: flex; align-items: center; gap: 12px; margin: 24px 0 12px; flex-wrap: wrap; }
     .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(140px, auto); align-items: center; gap: 16px;
@@ -182,13 +187,13 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
     .row:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
     .main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .name { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
-    .meta { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .meta { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .st { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-    .timer { color: var(--sc-fg-1); font-size: max(0.8125rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
+    .timer { color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
     .money { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
     .m-value { color: var(--sc-fg-0); font-variant-numeric: tabular-nums; font-weight: 600; }
     .m-value.short { color: var(--sc-warning); }
-    .m-label { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .m-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .shared { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
     .sec-title { margin: 0; font-family: var(--sc-font-display); font-size: 1.0625rem; color: var(--sc-fg-0); font-weight: 600; }
     @media (max-width: 720px) {
@@ -237,13 +242,19 @@ export class MiningOrdersComponent {
       (s, o) => s + payoutTable(o).rows.filter((p) => !p.member.isOwner && !p.member.paid && p.total > 0).reduce((t, p) => t + p.total, 0), 0),
   );
 
+  /** The form left for this list because the order it edited is gone: the list says so once. */
+  protected readonly goneKey = WORK_ORDER_ERRORS.gone;
+
   constructor() {
     wireMiningPage();
     // Each visit reads the current state (another device, a friend's new share); the services do not refresh alone.
     if (this.orders.state() !== 'loading') void this.orders.load();
     if (this.shared.state() !== 'loading') void this.shared.load();
     const t = setInterval(() => this.now.set(Date.now()), 30_000);
-    inject(DestroyRef).onDestroy(() => clearInterval(t));
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(t);
+      if (this.orders.saveError() === this.goneKey) this.orders.saveError.set(null);
+    });
   }
 
   protected netOf(o: WorkOrder): number {

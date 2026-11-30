@@ -90,10 +90,10 @@ const TICK_MS = 15_000;
       .orders { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); }
       .h { margin: 0; margin-right: auto; font: 600 1rem var(--sc-font-display, inherit); color: var(--sc-fg-0); }
-      .h small { margin-left: var(--sc-space-1, 4px); color: var(--sc-fg-2); font-weight: 400; font-size: max(0.8125rem, var(--sc-fs-floor)); }
-      .all, .more { color: var(--sc-accent); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      .h small { margin-left: var(--sc-space-1, 4px); color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+      .all, .more { color: var(--sc-accent); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .more { align-self: flex-start; }
-      .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: 0; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .quiet b { color: var(--sc-fg-1); font-weight: 600; }
       .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-2, 8px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
       .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sc-space-3, 12px); height: 100%; box-sizing: border-box;
@@ -102,9 +102,9 @@ const TICK_MS = 15_000;
       .card:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
       .main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
       .name { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
-      .meta { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      .meta { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-      .fig { color: var(--sc-fg-1); font-size: max(0.8125rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .fig { color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; white-space: nowrap; }
       .fig[data-figure='ready'] { color: var(--sc-warning); }
       /* Phones: status and number go under the name, so a long name or figure never squeezes the other. */
       @media (max-width: 560px) {

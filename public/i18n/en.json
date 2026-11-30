@@ -6785,7 +6785,8 @@
       "invalid": "This order is incomplete. Check the name, the crew and the amounts.",
       "tooLarge": "These amounts are too large to calculate exactly. Check the sale and the costs.",
       "limit": "The limit is reached: 200 orders, and 30 materials, 20 crew members and 30 costs per order.",
-      "stale": "This order was changed in another tab or on another device in the meantime. Your change was not saved; the current version is loaded.",
+      "stale": "This order was changed in another tab or on another device in the meantime. You now see the current version; your change was not saved.",
+      "gone": "This order was deleted in the meantime. Your change was not saved.",
       "notAFriend": "You can only share with friends who have an account.",
       "notInCrew": "You can only share with friends who are in the crew of this order.",
       "notSold": "You can confirm the payout once the order is sold."
@@ -6876,10 +6877,10 @@
       "guestHint": "A guest needs only a name, gets a role and share like everyone and never sees the order."
     },
     "list": {
-      "title": "Crew work orders",
+      "title": "Crew orders",
       "subtitle": "Mining and salvage with a crew: haul, refinery timer, expenses and who gets how much.",
       "reference": "Refinery & materials",
-      "new": "New work order",
+      "new": "New order",
       "kpiAria": "Overview",
       "kpi": {
         "open": "Open",
@@ -6888,23 +6889,23 @@
         "owed": "Still to pay out",
         "owedHint": "to the crew, from sold orders"
       },
-      "filterAria": "Filter work orders",
+      "filterAria": "Filter orders",
       "filter": {
         "open": "Open",
         "done": "Paid out",
         "all": "All"
       },
-      "empty": "No open work order",
+      "empty": "No open order",
       "emptyBody": "Create an order after the run: crew, haul and refinery – the split works itself out.",
       "crewCount": "{{n}} in the crew",
       "net": "Profit",
       "netEstimate": "Profit (estimate)",
       "emptyDone": "Nothing paid out yet",
-      "loading": "Loading work orders …",
-      "loadError": "The crew work orders could not be loaded."
+      "loading": "Loading orders …",
+      "loadError": "The crew orders could not be loaded."
     },
     "edit": {
-      "title": "New crew work order",
+      "title": "New crew order",
       "subtitle": "One order = one refinery job or one sale. Everything can be changed later.",
       "sec": {
         "kind": "Kind",
@@ -6940,10 +6941,15 @@
       "splitMode": "Split",
       "cancel": "Cancel",
       "save": "Create order",
-      "titleEdit": "Edit crew work order",
+      "titleEdit": "Edit crew order",
       "saveEdit": "Save changes",
       "einsatz": "Einsatz",
       "einsatzNone": "No Einsatz",
+      "einsatzLoading": "Loading Einsätze …",
+      "einsatzLinked": "Linked Einsatz (not loaded)",
+      "saveShort": "Create",
+      "saveEditShort": "Save",
+      "pricesLoading": "The live prices are still loading. Until then the estimate uses the prices from the list, also if you save now.",
       "einsatzHint": "Optional: links the order to one of your Einsätze.",
       "fee": "Refinery fee",
       "useEstimate": "Use the estimate: {{value}} {{unit}}",
@@ -6966,6 +6972,8 @@
         "paid": "Paid"
       },
       "self": "yourself",
+      "paidIn": "paid in",
+      "markPaidIn": "Mark {{name}} as paid in",
       "markPaid": "Mark {{name}} as paid",
       "shortfall": "Shortfall",
       "paysIn": "pays in {{amount}} aUEC",
@@ -6991,12 +6999,13 @@
       "prices": "Prices and bonuses in the refinery reference",
       "payout": "Payout",
       "owed": "Still open: {{n}} of the crew are waiting for their payout.",
+      "owedIn": "Still open: pay-in from {{n}} of the crew.",
       "soldTitle": "Record the sale",
       "soldBody": "What did the sale bring in? The estimate is prefilled.",
       "soldInput": "Sale in aUEC",
-      "missingTitle": "Work order not found",
+      "missingTitle": "Order not found",
       "missingBody": "This order does not exist (any more), or it is not shared with you.",
-      "backToList": "To the crew work orders",
+      "backToList": "To the crew orders",
       "waitTimer": "Only once the refinery timer has run out",
       "edit": "Edit",
       "einsatz": "Einsatz:"
@@ -7008,8 +7017,8 @@
       "eyebrow": "Codex · Mining & salvage",
       "title": "Refinery & materials",
       "subtitle": "What an ore yields refined, which method pays off and which station gives a bonus.",
-      "toOrders": "To crew work orders",
-      "newOrder": "New crew work order",
+      "toOrders": "To crew orders",
+      "newOrder": "New crew order",
       "priceError": "Live prices are unavailable right now: the list's prices apply.",
       "calc": {
         "title": "Yield calculator",
@@ -7074,29 +7083,29 @@
       }
     },
     "hq": {
-      "all": "All crew work orders",
-      "loadError": "Crew work orders are unavailable right now.",
-      "empty": "No crew work order yet.",
+      "all": "All crew orders",
+      "loadError": "Crew orders are unavailable right now.",
+      "empty": "No crew order yet.",
       "emptyBody": "After a mining or salvage run: enter crew, haul and refinery, the split works itself out.",
-      "aria": "Open crew work orders",
+      "aria": "Open crew orders",
       "figure": {
         "value": "Worth ≈ {{amount}} aUEC",
         "owed": "{{amount}} aUEC still owed to the crew"
       },
       "more": "+{{n}} more in the list",
       "einsatz": {
-        "aria": "Crew work orders of this Einsatz",
+        "aria": "Crew orders of this Einsatz",
         "sold": "Sold for {{amount}} aUEC",
         "estimate": "est. {{amount}} aUEC"
       },
       "now": {
         "title": "Refinery running",
-        "loadError": "Refinery timers of crew work orders are unavailable right now."
+        "loadError": "Refinery timers of crew orders are unavailable right now."
       },
       "stats": {
-        "toList": "To crew work orders",
-        "loadError": "Crew work orders are unavailable right now.",
-        "none": "No crew work order was paid out in this period.",
+        "toList": "To crew orders",
+        "loadError": "Crew orders are unavailable right now.",
+        "none": "No crew order was paid out in this period.",
         "toCrew": "Paid out to the crew",
         "own": "Your profit share",
         "ownLoss": "{{amount}} aUEC loss carried",
@@ -7106,6 +7115,7 @@
     "refNote": "List of {{date}}:",
     "price": {
       "reference": "Price from the list",
+      "loading": "Loading live price …",
       "live": "Live price",
       "liveMin": "Live price, {{n}} min ago",
       "liveH": "Live price, {{n}} h ago",
@@ -7148,6 +7158,8 @@
       "costs": "Costs",
       "units": "{{n}} shares",
       "paidYes": "marked as paid out",
+      "paidInYes": "marked as paid in",
+      "paidInNo": "not marked as paid in yet",
       "paidNo": "not marked as paid out yet",
       "asOf": "As saved by {{name}} on {{date}}.",
       "receivedConfirm": "Confirm receipt",
@@ -9429,7 +9441,7 @@
     "place": {
       "news": "News",
       "refinery": "Refinery & materials",
-      "crewOrders": "Crew work orders",
+      "crewOrders": "Crew orders",
       "patches": "Patches",
       "gallery": "Gallery",
       "hangar": "Hangar",

@@ -1,21 +1,22 @@
 import { Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideLocationMocks } from '@angular/common/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import de from '../../../../public/i18n/de.json';
 import { BetaService } from '../../core/beta.service';
+import { useViewport } from '../../testing/viewport';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
 import { FriendsService } from '../../social/friends.service';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { hqPageOfUrl } from '../hq-routes';
 import { estimateRefinery } from './data/work-order-payout';
-import { WorkOrderPricesService } from './data/work-order-prices.service';
+import { MaterialPrice, WorkOrderPricesService } from './data/work-order-prices.service';
 import { materialById } from './data/work-order-reference';
 import { LoadState, SharedWorkOrder, WorkOrder, WorkOrderCrewMember, WorkOrderShare } from './data/work-order.types';
 import { SharedWorkOrdersService } from './data/shared-work-orders.service';
-import { WorkOrdersService } from './data/work-orders.service';
+import { WORK_ORDER_ERRORS, WorkOrdersService } from './data/work-orders.service';
 import { MiningOrderEditComponent } from './mining-order-edit.component';
 import { MiningOrderComponent } from './mining-order.component';
 import { MiningOrdersComponent } from './mining-orders.component';
@@ -61,13 +62,21 @@ function fakes() {
     byId: (id: string) => sharedList().find((o) => o.id === id), load: rec('sharedLoad', undefined), setReceived: rec('setReceived', true),
   };
   const confirm = { confirm: (o: unknown) => (calls.push({ name: 'confirm', args: [o] }), Promise.resolve(true)), prompt: (o: unknown) => (calls.push({ name: 'prompt', args: [o] }), Promise.resolve('412.345')) };
-  return { calls, own, shared, confirm };
+  const live = signal<ReadonlyMap<string, MaterialPrice>>(new Map());
+  const prices = {
+    state: signal<LoadState>('ready'), live, load: () => Promise.resolve(),
+    priceOf: (id: string): MaterialPrice => live().get(id) ?? { materialId: id, price: materialById(id)?.price ?? 0, source: 'reference', updatedAt: null, terminal: null },
+  };
+  const einsatz = { items: signal([{ id: 'e1', title: 'Aberdeen Run' }]), ready: signal(true), syncError: signal<string | null>(null) };
+  return { calls, own, shared, confirm, prices, einsatz };
 }
 
 let f: ReturnType<typeof fakes>;
 
-async function mount<T>(cmp: Type<T>, inputs: Record<string, unknown> = {}): Promise<ComponentFixture<T>> {
+/** `arrange` runs on the fakes before the component is created (what the page finds when it opens). */
+async function mount<T>(cmp: Type<T>, inputs: Record<string, unknown> = {}, arrange?: (fk: ReturnType<typeof fakes>) => void): Promise<ComponentFixture<T>> {
   f = fakes();
+  arrange?.(f);
   TestBed.configureTestingModule({
     imports: [cmp],
     providers: [
@@ -78,9 +87,9 @@ async function mount<T>(cmp: Type<T>, inputs: Record<string, unknown> = {}): Pro
       { provide: WorkOrdersService, useValue: f.own },
       { provide: SharedWorkOrdersService, useValue: f.shared },
       { provide: ScConfirmService, useValue: f.confirm },
-      { provide: WorkOrderPricesService, useValue: { load: () => Promise.resolve(), priceOf: (id: string) => ({ materialId: id, price: materialById(id)?.price ?? 0, source: 'reference', updatedAt: null, terminal: null }) } },
+      { provide: WorkOrderPricesService, useValue: f.prices },
       { provide: FriendsService, useValue: { graph: signal({ friends: [{ user_id: 'u-kira', display_name: 'Kira', username: 'kira' }], incoming: [], outgoing: [] }), load: () => Promise.resolve() } },
-      { provide: HqEinsatzService, useValue: { items: signal([{ id: 'e1', title: 'Aberdeen Run' }]) } },
+      { provide: HqEinsatzService, useValue: f.einsatz },
     ],
   });
   const translate = TestBed.inject(TranslateService);
@@ -221,7 +230,148 @@ describe('MiningOrderEditComponent (form)', () => {
     expect(crew.map((m) => [m.name, m.userId, m.role])).toEqual([['', null, 'pilot'], ['Kira', 'u-kira', 'turret'], ['Tom', null, 'turret']]);
     expect(q(fx, '[data-member="guest"]')?.textContent).toContain(de.mining.crew.guest);
   });
+
+  interface FormApi {
+    name: { (): string; set: (v: string) => void };
+    crew: { (): readonly WorkOrderCrewMember[]; update: (fn: (c: readonly WorkOrderCrewMember[]) => readonly WorkOrderCrewMember[]) => void };
+    einsatzId: () => string | null;
+    save: () => Promise<void>;
+  }
+  const form = (fx: ComponentFixture<unknown>) => fx.componentInstance as unknown as FormApi;
+  const updates = () => f.calls.filter((c) => c.name === 'update').map((c) => c.args as [string, WorkOrder, string | undefined]);
+
+  it('D1: a refused stale save refills the form from the reloaded order, so the next save sends only what is shown', async () => {
+    const stored = order({ einsatzId: 'e1' });
+    const reloaded = order({ einsatzId: 'e1', name: 'Changed elsewhere', updatedAt: '2026-11-30T12:00:00Z', crew: [...stored.crew, member('Neu dazu')] });
+    const fx = await mount(MiningOrderEditComponent, { id: 'o1' }, (fk) => {
+      fk.own.orders.set([stored]);
+      let n = 0;
+      // The first save is refused as stale (the service reloaded the list first), the second one goes through.
+      fk.own.update = (...args: unknown[]) => {
+        fk.calls.push({ name: 'update', args });
+        if (n++ > 0) return Promise.resolve(true);
+        fk.own.orders.set([reloaded]);
+        fk.own.saveError.set(WORK_ORDER_ERRORS.stale);
+        return Promise.resolve(false);
+      };
+    });
+    const c = form(fx);
+    // The stale edit: another name and one member fewer than this tab loaded.
+    c.name.set('My stale edit');
+    c.crew.update((crew) => crew.filter((m) => m.id !== 'Gast Tom'));
+    fx.detectChanges();
+    await c.save();
+    await settle();
+    fx.detectChanges();
+
+    expect(updates()[0][2]).toBe(stored.updatedAt);
+    expect(c.name()).toBe('Changed elsewhere');
+    expect(c.crew().map((m) => m.id)).toEqual(['me', 'Kira', 'Gast Tom', 'Neu dazu']);
+    expect(q<HTMLInputElement>(fx, 'input[type="text"]')!.value).toBe('Changed elsewhere');
+    expect(q(fx, '.err')?.textContent).toContain(de.errors.workOrder.stale);
+    expect(de.errors.workOrder.stale).toContain('nicht gespeichert');
+
+    await c.save();
+    const [, sent, base] = updates()[1];
+    expect(base).toBe(reloaded.updatedAt);
+    expect(sent.name).toBe('Changed elsewhere');
+    expect(sent.crew.map((m) => m.id)).toEqual(['me', 'Kira', 'Gast Tom', 'Neu dazu']);
+  });
+
+  it('D1: an order that is gone after the refused save sends the reader to the list with the notice', async () => {
+    const fx = await mount(MiningOrderEditComponent, { id: 'o1' }, (fk) => {
+      fk.own.orders.set([order()]);
+      fk.own.update = (...args: unknown[]) => {
+        fk.calls.push({ name: 'update', args });
+        fk.own.orders.set([]);
+        fk.own.saveError.set(WORK_ORDER_ERRORS.notFound);
+        return Promise.resolve(false);
+      };
+    });
+    await form(fx).save();
+    await settle();
+    expect(f.own.saveError()).toBe(WORK_ORDER_ERRORS.gone);
+    expect(TestBed.inject(Router).url).toBe('/hq/mining');
+
+    const list = await create(MiningOrdersComponent);
+    expect(q(list, '[data-notice="gone"]')?.textContent).toContain(de.errors.workOrder.gone);
+    list.destroy();
+    expect(f.own.saveError()).toBeNull();
+  });
+
+  it('D3: while the Einsaetze load the field is locked and a save keeps the stored link', async () => {
+    const fx = await mount(MiningOrderEditComponent, { id: 'o1' }, (fk) => {
+      fk.einsatz.ready.set(false);
+      fk.einsatz.items.set([]);
+      fk.own.orders.set([order({ einsatzId: 'e-far' })]);
+    });
+    const field = q(fx, '[data-field="einsatz"]')!;
+    expect(field.getAttribute('aria-busy')).toBe('true');
+    expect(field.querySelector('button')?.disabled).toBe(true);
+    expect(field.textContent).toContain(de.mining.edit.einsatzLoading);
+    expect(field.textContent).not.toContain(de.mining.edit.einsatzNone);
+    await form(fx).save();
+    expect(updates()[0][1].einsatzId).toBe('e-far');
+  });
+
+  it('D3: a linked Einsatz that is not in the list keeps an entry of its own and stays selected', async () => {
+    const fx = await mount(MiningOrderEditComponent, { id: 'o1' }, (fk) => fk.own.orders.set([order({ einsatzId: 'e-far' })]));
+    const field = q(fx, '[data-field="einsatz"]')!;
+    expect(field.getAttribute('aria-busy')).toBeNull();
+    expect(field.textContent).toContain(de.mining.edit.einsatzLinked);
+    expect(form(fx).einsatzId()).toBe('e-far');
+    await form(fx).save();
+    expect(updates()[0][1].einsatzId).toBe('e-far');
+  });
+
+  it('D5: while the live prices load, a line reads "loading" and the form says the estimate uses the list', async () => {
+    const fx = await mount(MiningOrderEditComponent, {}, (fk) => fk.prices.state.set('loading'));
+    expect(q(fx, '.src')?.getAttribute('data-price')).toBe('loading');
+    expect(q(fx, '.src')?.textContent).toContain(de.mining.price.loading);
+    expect(q(fx, '[data-price-note]')?.textContent).toContain('Preisen aus der Liste');
+    f.prices.state.set('ready');
+    fx.detectChanges();
+    expect(q(fx, '.src')?.textContent).toContain(de.mining.price.reference);
+    expect(q(fx, '[data-price-note]')).toBeNull();
+  });
 });
+
+// The run loads the global sheet (src/styles.scss), so the bar is docked exactly as in the app.
+for (const width of [320, 390, 430]) {
+  describe(`MiningOrderEditComponent action bar on a ${width}px phone (D2)`, () => {
+    useViewport(width, 844);
+    const check = (fx: ComponentFixture<unknown>) => {
+      const bar = q(fx, '.actions')!;
+      const actions = [...bar.querySelectorAll<HTMLElement>('[scAction]')];
+      expect(actions.length).toBe(2);
+      expect(bar.querySelectorAll('.sc-action--primary').length).toBe(1);
+      const view = document.documentElement.clientWidth;
+      for (const el of [bar, ...actions]) {
+        const r = el.getBoundingClientRect();
+        expect(r.width).toBeGreaterThan(0);
+        expect(r.left).toBeGreaterThanOrEqual(0);
+        expect(r.right).toBeLessThanOrEqual(view);
+        // Nothing of an action lies outside the bar either (a label that ran out would be clipped by the page).
+        expect(r.left).toBeGreaterThanOrEqual(bar.getBoundingClientRect().left - 0.5);
+        expect(r.right).toBeLessThanOrEqual(bar.getBoundingClientRect().right + 0.5);
+        expect(parseFloat(getComputedStyle(el).fontSize)).toBeGreaterThanOrEqual(13);
+      }
+      // The launcher's lane at the end of the row stays free.
+      const lane = parseFloat(getComputedStyle(bar).marginInlineEnd);
+      expect(getComputedStyle(bar).position).toBe('sticky');
+      expect(lane).toBeGreaterThan(0);
+      expect(view - bar.getBoundingClientRect().right).toBeGreaterThanOrEqual(lane - 0.5);
+    };
+
+    it('keeps both actions of the new form inside the viewport', async () => {
+      check(await mount(MiningOrderEditComponent));
+    });
+
+    it('keeps both actions of the edit form inside the viewport', async () => {
+      check(await mount(MiningOrderEditComponent, { id: 'o1' }, (fk) => fk.own.orders.set([order()])));
+    });
+  });
+}
 
 describe('MiningPayoutTableComponent', () => {
   it('shows a negative payout under the rule "split" in words and in the warning tone, the owner as carrying', async () => {
@@ -283,6 +433,49 @@ describe('MiningOrderComponent (detail)', () => {
     expect(q(fx, '[data-action="delete"]')).toBeNull();
     q<HTMLButtonElement>(fx, '[data-action="received"]')!.click();
     expect(f.calls.find((c) => c.name === 'setReceived')?.args).toEqual(['s1', true]);
+  });
+
+  it('D7: a shortfall order counts members who pay in as paying in, never as waiting for a payout', async () => {
+    const short = order({
+      status: 'sold', soldFor: 1_000, shortfallRule: 'split', crew: [member('me'), member('Kira', { userId: 'u-kira' }), member('Gast Tom')],
+      expenses: [{ label: 'Fuel', amount: 7_000, claimantId: null }],
+    });
+    const fx = await mount(MiningOrderComponent, { id: 'o1' }, (fk) => fk.own.orders.set([short]));
+    expect(q(fx, '[data-open="out"]')).toBeNull();
+    expect(q(fx, '[data-open="in"]')?.textContent).toContain('Einzahlung von 2 aus der Crew');
+    expect(text(fx)).not.toContain('warten auf ihre Auszahlung');
+    const tick = q(fx, '[data-member="Kira"] .tick')!;
+    expect(tick.getAttribute('data-tick')).toBe('in');
+    expect(tick.textContent).toContain(de.mining.payout.paidIn);
+    expect(tick.textContent).toContain('Kira als eingezahlt markieren');
+
+    // A covered sale: both members get money, so both wait for their payout.
+    f.own.orders.set([{ ...short, soldFor: 100_000 }]);
+    fx.detectChanges();
+    expect(q(fx, '[data-open="in"]')).toBeNull();
+    expect(q(fx, '[data-open="out"]')?.textContent).toContain('2 aus der Crew warten');
+    expect(q(fx, '[data-member="Kira"] .tick')?.getAttribute('data-tick')).toBe('out');
+  });
+
+  it('D4/D5: a value names its live price with the age, the list note only stands where a list price is used', async () => {
+    const fx = await mount(MiningOrderComponent, { id: 'o1' }, (fk) => {
+      fk.own.orders.set([order()]);
+      fk.prices.state.set('loading');
+    });
+    expect(q(fx, '[data-price]')?.getAttribute('data-price')).toBe('loading');
+    expect(q(fx, '[data-price]')?.textContent).toContain(de.mining.price.loading);
+    expect(q(fx, 'sc-mining-ref-note')).toBeNull();
+
+    f.prices.state.set('ready');
+    fx.detectChanges();
+    expect(q(fx, '[data-price]')?.textContent).toContain(de.mining.price.reference);
+    expect(q(fx, 'sc-mining-ref-note')).toBeTruthy();
+
+    f.prices.live.set(new Map([['quantanium', { materialId: 'quantanium', price: 90_000, source: 'live', updatedAt: new Date(Date.now() - 12 * 60_000).toISOString(), terminal: 'TDD' }]]));
+    fx.detectChanges();
+    expect(q(fx, '[data-price]')?.getAttribute('data-price')).toBe('live');
+    expect(q(fx, '[data-price]')?.textContent).toContain('Live-Preis, vor 12 Min.');
+    expect(q(fx, 'sc-mining-ref-note')).toBeNull();
   });
 
   it('says "not found" once both lists answered without the id', async () => {

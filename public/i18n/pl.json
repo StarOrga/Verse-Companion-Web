@@ -9619,6 +9619,26 @@
         "bonus": "Bonus stacji",
         "value": "Wartość sprzedaży po rafinacji"
       }
+    },
+    "price": {
+      "loading": "Wczytywanie ceny na żywo …"
+    },
+    "edit": {
+      "einsatzLoading": "Wczytywanie akcji …",
+      "einsatzLinked": "Powiązana akcja (nie wczytano)",
+      "saveShort": "Utwórz",
+      "saveEditShort": "Zapisz"
+    },
+    "payout": {
+      "paidIn": "wpłacono",
+      "markPaidIn": "Oznacz {{name}} jako wpłacone"
+    },
+    "shared": {
+      "paidInYes": "oznaczono jako wpłacone",
+      "paidInNo": "jeszcze nie oznaczono jako wpłacone"
+    },
+    "detail": {
+      "owedIn": "Do rozliczenia: wpłata od {{n}} z załogi."
     }
   }
 }

@@ -51,6 +51,8 @@ export const WORK_ORDER_ERRORS = {
   notSold: 'errors.workOrder.notSold',
   /** The order does not exist (anymore) or is not shared with the reader. */
   notFound: 'errors.notFound',
+  /** The order the form was editing is gone (deleted elsewhere): the form left for the list, nothing was saved. */
+  gone: 'errors.workOrder.gone',
 } as const;
 
 /** Maps a failed write / RPC to an i18n key: the server's one-word codes first, then the generic translator. */
@@ -101,7 +103,8 @@ type OrderRowWithParts = HqWorkOrderRow & {
  * An edit is a compare-and-swap: it carries the `updatedAt` this tab loaded, and the server writes it only
  * while that is still the stored version. A tab or device that is behind therefore overwrites nothing: its
  * save resolves to false with `saveError` = `errors.workOrder.stale` and the list is reloaded first (an order
- * that is gone after the reload, deleted elsewhere or not the user's, reads `errors.notFound`).
+ * that is gone after the reload, deleted elsewhere or not the user's, reads `errors.notFound`). A reload that
+ * answers after a newer write of this tab keeps that write (`written`), so it never puts an older version back.
  * Writes of one order run one after the other, each on the result of the one before. A write that
  * resolves after the user changed (sign-out, another account) is dropped: it touches no signal.
  */
@@ -114,6 +117,9 @@ export class WorkOrdersService {
   private readonly rows = signal<readonly WorkOrder[]>([]);
   private uid: string | null = null;
   private loadSeq = 0;
+  /** Counts the writes that changed `rows` / `shares`; `written` holds the count of the last one per order id. */
+  private writeSeq = 0;
+  private readonly written = new Map<string, number>();
   /** Tail of the running write per order id: the next write of that order waits for it. */
   private readonly queues = new Map<string, Promise<unknown>>();
 
@@ -133,6 +139,7 @@ export class WorkOrdersService {
       untracked(() => {
         if (id === this.uid) return;
         this.uid = id;
+        this.written.clear();
         this.rows.set([]);
         this.shares.set(new Map());
         this.error.set(null);
@@ -182,6 +189,7 @@ export class WorkOrdersService {
     const uid = this.uid;
     if (!uid) return;
     const seq = ++this.loadSeq;
+    const since = this.writeSeq;
     this.state.set('loading');
     this.error.set(null);
     try {
@@ -192,8 +200,24 @@ export class WorkOrdersService {
       if (orders.error) throw orders.error;
       if (shares.error) throw shares.error;
       if (this.uid !== uid || seq !== this.loadSeq) return;
-      this.rows.set(((orders.data ?? []) as unknown as OrderRowWithParts[]).map(fromRow));
-      this.shares.set(groupShares((shares.data ?? []) as HqWorkOrderShareRow[]));
+      let rows: readonly WorkOrder[] = ((orders.data ?? []) as unknown as OrderRowWithParts[]).map(fromRow);
+      let shared = groupShares((shares.data ?? []) as HqWorkOrderShareRow[]);
+      // A write that finished while this load was running is newer than what the load read (it may have been
+      // answered before the save): keep the written order, a created one and a deletion as they are here.
+      const newer = [...this.written].filter(([, at]) => at > since).map(([id]) => id);
+      if (newer.length) {
+        const kept = this.rows().filter((o) => newer.includes(o.id));
+        rows = [...rows.filter((o) => !newer.includes(o.id)), ...kept];
+        const merged = new Map(shared);
+        for (const id of newer) {
+          const local = this.shares().get(id);
+          if (local) merged.set(id, local);
+          else merged.delete(id);
+        }
+        shared = merged;
+      }
+      this.rows.set(rows);
+      this.shares.set(shared);
       this.state.set('ready');
     } catch (err) {
       if (this.uid !== uid || seq !== this.loadSeq) return;
@@ -213,14 +237,21 @@ export class WorkOrdersService {
     const saved = await this.write('createWorkOrder', order, null, null);
     if (!saved || this.uid !== uid) return null;
     this.rows.update((rows) => [...rows.filter((o) => o.id !== saved.id), saved]);
+    this.touch(saved.id);
     const guests = saved.crew.filter((m) => !m.isOwner && !m.userId).length;
     this.analytics.track('hq:work_order_create', { kind: saved.kind, crew: saved.crew.length, guests, split: saved.shareMode, linked: saved.einsatzId !== null });
     return saved;
   }
 
-  /** Change an order (any field, including crew, lines and expenses as whole lists). */
-  update(id: string, patch: WorkOrderPatch): Promise<boolean> {
-    return this.apply('updateWorkOrder', id, patch, 'edit');
+  /**
+   * Change an order (any field, including crew, lines and expenses as whole lists).
+   *
+   * `basedOn` = the `updatedAt` of the version the caller's values were read from (the form passes the one it
+   * was filled from). When the list holds another version by now, nothing is sent: the save resolves to false
+   * with `saveError` = `errors.workOrder.stale`, exactly like a save the server refuses as stale.
+   */
+  update(id: string, patch: WorkOrderPatch, basedOn?: string): Promise<boolean> {
+    return this.apply('updateWorkOrder', id, patch, 'edit', basedOn);
   }
 
   /** Record the real sale: `soldFor` in whole aUEC, status `sold`. The payouts follow the sale from now on. */
@@ -261,6 +292,7 @@ export class WorkOrdersService {
       if (!saved || this.uid !== uid) return false;
       this.rows.update((rows) => rows.filter((o) => o.id !== id));
       this.shares.update((m) => without(m, id));
+      this.touch(id);
       this.analytics.track('hq:work_order_update', { change: 'remove' });
       return true;
     });
@@ -285,10 +317,16 @@ export class WorkOrdersService {
       const now = new Date().toISOString();
       const next = ids.map((friendId) => before.find((s) => s.friendId === friendId) ?? { friendId, sharedAt: now, receivedAt: null });
       this.shares.update((m) => (next.length ? new Map(m).set(id, next) : without(m, id)));
+      this.touch(id);
       this.saveError.set(null);
       this.analytics.track('hq:work_order_share', { friends: next.length });
       return true;
     });
+  }
+
+  /** Marks an order as written just now, so a load that started earlier does not put its older version back. */
+  private touch(id: string): void {
+    this.written.set(id, ++this.writeSeq);
   }
 
   private missing(): Promise<boolean> {
@@ -313,18 +351,25 @@ export class WorkOrdersService {
     return run;
   }
 
-  private apply(op: string, id: string, patch: PatchOf, change: 'edit' | 'sold' | 'paid' | (() => 'edit' | 'sold' | 'paid')): Promise<boolean> {
+  private apply(op: string, id: string, patch: PatchOf, change: 'edit' | 'sold' | 'paid' | (() => 'edit' | 'sold' | 'paid'), basedOn?: string): Promise<boolean> {
     return this.enqueue(id, async () => {
       const uid = this.uid;
       // Read inside the queue: the base of this write is the result of the write before it.
       const current = this.byId(id);
       if (!current) return this.missing();
+      if (basedOn !== undefined && current.updatedAt !== basedOn) {
+        // The caller's values come from an older version than the list holds (a reload, a write of this tab):
+        // sending them on the new base would pass the server's check and overwrite what was added since.
+        this.saveError.set(WORK_ORDER_ERRORS.stale);
+        return false;
+      }
       const fields = typeof patch === 'function' ? patch(current) : patch;
       const next = withPayouts(clean(reuseCrewIds(current, { ...current, ...fields, id: current.id, createdAt: current.createdAt, updatedAt: stamp(current.updatedAt) })));
       const saved = await this.write(op, next, current.updatedAt, null);
       if (!saved || this.uid !== uid) return false;
       this.rows.update((rows) => rows.map((o) => (o.id === id ? saved : o)));
       this.shares.update((m) => mirrorShares(m, current, saved));
+      this.touch(id);
       this.analytics.track('hq:work_order_update', { change: typeof change === 'function' ? change() : change });
       return true;
     });

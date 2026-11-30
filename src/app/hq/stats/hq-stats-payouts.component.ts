@@ -65,13 +65,13 @@ import { payoutTotals } from '../plan/hq-crew-orders.util';
       .po { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
       .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); }
       .h { margin: 0; margin-right: auto; font: 600 1rem var(--sc-font-display, inherit); }
-      .to { color: var(--sc-accent); font-size: max(0.8125rem, var(--sc-fs-floor)); }
-      .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      .to { color: var(--sc-accent); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+      .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: var(--sc-space-3, 12px); margin: 0; }
       .sums div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-      dt { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      dt { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       dd { margin: 0; font: 600 1.25rem / 1.2 var(--sc-font-display, inherit); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-      dd small { font: 400 max(0.8125rem, var(--sc-fs-floor)) var(--sc-font-body, inherit); color: var(--sc-fg-2); }
+      dd small { font: 400 max(var(--sc-fs-ui-min), var(--sc-fs-floor)) var(--sc-font-body, inherit); color: var(--sc-fg-2); }
       dd.warn { color: var(--sc-warning); }
     `,
   ],

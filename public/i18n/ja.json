@@ -9619,6 +9619,26 @@
         "bonus": "ステーションボーナス",
         "value": "精製後の売却価値"
       }
+    },
+    "price": {
+      "loading": "ライブ価格を読み込み中 …"
+    },
+    "edit": {
+      "einsatzLoading": "出動を読み込み中 …",
+      "einsatzLinked": "リンク済みの出動（未読み込み）",
+      "saveShort": "作成",
+      "saveEditShort": "保存"
+    },
+    "payout": {
+      "paidIn": "入金済み",
+      "markPaidIn": "{{name}} を入金済みにする"
+    },
+    "shared": {
+      "paidInYes": "入金済みとしてマーク",
+      "paidInNo": "まだ入金済みとしてマークされていません"
+    },
+    "detail": {
+      "owedIn": "未完了：クルー {{n}} 名からの入金。"
     }
   }
 }

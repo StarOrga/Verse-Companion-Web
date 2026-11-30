@@ -19,7 +19,7 @@ import { SharedWorkOrdersService } from './data/shared-work-orders.service';
 import { WorkOrdersService } from './data/work-orders.service';
 import { MINING_HQ_CRUMB, MINING_LIST_CRUMB, MINING_PLAN_CRUMB } from './mining-orders.component';
 import { MiningPayoutTableComponent } from './mining-payout-table.component';
-import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningKindIconComponent, MiningNumberPipe, MiningRefNoteComponent, MiningStatusComponent, wireMiningPage } from './mining.ui';
+import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningKindIconComponent, MiningNumberPipe, MiningRefNoteComponent, MiningStatusComponent, PriceLabel, priceLabel, wireMiningPage } from './mining.ui';
 
 /** What the haul, refinery and status blocks need: the owner's order and a shared one both have it. */
 type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'methodId' | 'refineStartedAt' | 'refineMinutes'>;
@@ -84,7 +84,10 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
               </ul>
             }
             @if (o.status === 'sold' && openPayouts(o) > 0) {
-              <p class="owed" role="status">{{ 'mining.detail.owed' | translate: { n: openPayouts(o) } }}</p>
+              <p class="owed" role="status" data-open="out">{{ 'mining.detail.owed' | translate: { n: openPayouts(o) } }}</p>
+            }
+            @if (o.status === 'sold' && openPayIns(o) > 0) {
+              <p class="owed" role="status" data-open="in">{{ 'mining.detail.owedIn' | translate: { n: openPayIns(o) } }}</p>
             }
           </section>
 
@@ -161,7 +164,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
             } @else {
               <span class="m-value">{{ o.myPayout | mpNum }} <small>aUEC</small></span>
             }
-            <span class="paid" [class.ok]="o.myPaid">{{ (o.myPaid ? 'mining.shared.paidYes' : 'mining.shared.paidNo') | translate }}</span>
+            <span class="paid" [class.ok]="o.myPaid" data-my-paid>{{ ('mining.shared.' + (o.myPayout < 0 ? 'paidIn' : 'paid') + (o.myPaid ? 'Yes' : 'No')) | translate }}</span>
           </div>
           <p class="hint">{{ 'mining.shared.asOf' | translate: { name: ownerOf(o), date: (o.updatedAt | scDate: 'datetime') } }}</p>
           @if (o.status === 'sold' || o.status === 'paid') {
@@ -251,13 +254,18 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
                   <th scope="row">{{ materialName(l.materialId) }}</th>
                   <td class="num" [class.opt]="refines(o)">{{ l.qty | mpNum: 2 }} {{ 'mining.unit.' + unit(o) | translate }}</td>
                   @if (refines(o)) { <td class="num">{{ refinedOf(o, l) | mpNum }} {{ 'mining.unit.scu' | translate }}</td> }
-                  <td class="num">{{ valueOf(o, l) | mpNum }}</td>
+                  <td class="num">
+                    {{ valueOf(o, l) | mpNum }}
+                    @let src = sourceOf(l);
+                    <span class="src" [class.live]="src.kind === 'live'" [attr.data-price]="src.kind">{{ src.key | translate: src.params }}</span>
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-        <sc-mining-ref-note group="materialPrices" />
+        <!-- The list note only where a value is calculated with a list price; a live price names itself in its row. -->
+        @if (usesListPrice(o)) { <sc-mining-ref-note group="materialPrices" /> }
         <a class="ref-link" [routerLink]="refineryLink">{{ 'mining.detail.prices' | translate }}</a>
       </section>
     </ng-template>
@@ -274,7 +282,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     .steps li:not(:last-child)::after { content: ''; flex: 1; height: 1px; background: var(--sc-border); }
     .steps li.done:not(:last-child)::after { background: var(--sc-accent); }
     .dot { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 999px; border: 1px solid var(--sc-border);
-      font-size: max(0.8125rem, var(--sc-fs-floor)); background: var(--sc-bg-1); }
+      font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); background: var(--sc-bg-1); }
     .done .dot { border-color: var(--sc-accent); color: var(--sc-accent); }
     .now .dot { border-color: var(--sc-accent); background: var(--sc-accent); color: var(--sc-bg-0); }
     .now .s-label { color: var(--sc-fg-0); font-weight: 600; }
@@ -282,30 +290,31 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
     .col { display: grid; gap: 16px; min-width: 0; }
     .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px 16px; margin: 0; }
-    .facts dt { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .facts dt { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .facts dd { margin: 0; color: var(--sc-fg-0); overflow-wrap: anywhere; }
     .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 40%), 1fr)); gap: 8px; margin: 0; }
     .sum div { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-1); }
-    .sum dt { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .sum dt { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .sum dd { margin: 0; color: var(--sc-fg-0); font-variant-numeric: tabular-nums; font-weight: 600; }
-    .sum dd small { color: var(--sc-fg-2); font-weight: 400; }
+    .sum dd small { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .timer { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-1); }
     .t-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
     .t-left { font-family: var(--sc-font-display); font-size: 1.25rem; color: var(--sc-accent); font-variant-numeric: tabular-nums; }
-    .t-total { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .t-total { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .bar { height: 4px; border-radius: 999px; background: var(--sc-bg-3); overflow: hidden; }
     .bar span { display: block; height: 100%; background: var(--sc-accent); transition: width 400ms ease; }
     .done-note { margin: 0; color: var(--sc-success); }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--sc-border); white-space: nowrap; }
-    thead th { color: var(--sc-fg-2); font-weight: 400; font-size: max(0.8125rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
+    thead th { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
     tbody th { color: var(--sc-fg-0); font-weight: 600; }
     td { color: var(--sc-fg-1); }
     .num { text-align: right; }
+    td .src { display: block; white-space: normal; }
     .exp { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .exp li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; color: var(--sc-fg-1); }
     .exp li span:first-child { flex: 1; }
-    .exp .who { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .exp .who { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .exp b { font-variant-numeric: tabular-nums; color: var(--sc-fg-0); font-weight: 600; }
     .owed { margin: 0; padding: 8px 12px; border-left: 2px solid var(--sc-warning); color: var(--sc-fg-1); background: var(--sc-bg-1); }
     .share-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -314,22 +323,22 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     .tick { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; color: var(--sc-fg-0); }
     /* ds-ok: native checkbox tinted with the accent token; StarUI has no styled checkbox yet (as in the payout table). */
     .tick input { width: 18px; height: 18px; accent-color: var(--sc-accent); cursor: pointer; }
-    .share-state { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .share-state { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .ok { color: var(--sc-success); }
     .mine { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--sc-accent); border-radius: 4px; background: var(--sc-bg-1); }
-    .mine .m-label { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .mine .m-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .mine .m-value { font-family: var(--sc-font-display); font-size: 1.25rem; color: var(--sc-accent); font-variant-numeric: tabular-nums; }
-    .mine .m-value small { font-size: max(0.8125rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .mine .m-value small { font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .mine.owes { border-color: var(--sc-warning); }
     .mine.owes .m-value { color: var(--sc-warning); }
-    .paid { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .paid { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .err { margin: 16px 0 0; }
     @media (max-width: 1120px) { .cols { grid-template-columns: minmax(0, 1fr); } }
     @media (pointer: coarse) { .tick { min-height: 48px; } }
     @media (max-width: 720px) {
       .steps li { flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 4px; }
       .steps li:not(:last-child)::after { display: none; }
-      .s-label { font-size: max(0.8125rem, var(--sc-fs-floor)); white-space: normal; }
+      .s-label { font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); white-space: normal; }
       .haul .opt { display: none; }
       th, td { padding: 8px; white-space: normal; }
       .num { white-space: nowrap; }
@@ -392,7 +401,13 @@ export class MiningOrderComponent {
     const m = id ? o.crew.find((x) => x.id === id) : undefined;
     return m && !m.isOwner ? m.name : null;
   }
-  protected openPayouts(o: WorkOrder) { return o.crew.filter((m) => !m.isOwner && !m.paid).length; }
+  protected sourceOf(l: WorkOrderLine): PriceLabel { return priceLabel(this.prices, l.materialId); }
+  protected usesListPrice(o: HaulShape) { return o.lines.some((l) => this.sourceOf(l).kind === 'reference'); }
+  /** Members who still get money: only a positive payout waits to be paid out. */
+  protected openPayouts(o: WorkOrder) { return this.openRows(o).filter((p) => p.total > 0).length; }
+  /** Members who still pay in (negative payout under the shortfall rule `split`). */
+  protected openPayIns(o: WorkOrder) { return this.openRows(o).filter((p) => p.total < 0).length; }
+  private openRows(o: WorkOrder) { return payoutTable(o).rows.filter((p) => !p.member.isOwner && !p.member.paid); }
   protected friendsInCrew(o: WorkOrder) { return o.crew.filter((m) => !m.isOwner && !!m.userId); }
   protected guestsInCrew(o: WorkOrder) { return o.crew.filter((m) => !m.isOwner && !m.userId); }
   protected shareOf(o: WorkOrder, friendId: string) { return (this.orders.shares().get(o.id) ?? []).find((s) => s.friendId === friendId) ?? null; }

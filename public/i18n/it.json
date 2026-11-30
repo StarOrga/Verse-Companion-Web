@@ -9619,6 +9619,26 @@
         "bonus": "Bonus stazione",
         "value": "Valore di vendita raffinato"
       }
+    },
+    "price": {
+      "loading": "Caricamento prezzo live …"
+    },
+    "edit": {
+      "einsatzLoading": "Caricamento missioni …",
+      "einsatzLinked": "Missione collegata (non caricata)",
+      "saveShort": "Crea",
+      "saveEditShort": "Salva"
+    },
+    "payout": {
+      "paidIn": "versato",
+      "markPaidIn": "Segna {{name}} come versato"
+    },
+    "shared": {
+      "paidInYes": "segnato come versato",
+      "paidInNo": "non ancora segnato come versato"
+    },
+    "detail": {
+      "owedIn": "In sospeso: versamento di {{n}} dell’equipaggio."
     }
   }
 }

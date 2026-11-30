@@ -9619,6 +9619,26 @@
         "bonus": "太空站加成",
         "value": "精煉後售價"
       }
+    },
+    "price": {
+      "loading": "正在載入即時價格 …"
+    },
+    "edit": {
+      "einsatzLoading": "正在載入任務 …",
+      "einsatzLinked": "已連結任務（未載入）",
+      "saveShort": "建立",
+      "saveEditShort": "儲存"
+    },
+    "payout": {
+      "paidIn": "已繳入",
+      "markPaidIn": "將 {{name}} 標記為已繳入"
+    },
+    "shared": {
+      "paidInYes": "已標記為已繳入",
+      "paidInNo": "尚未標記為已繳入"
+    },
+    "detail": {
+      "owedIn": "未結：船員中 {{n}} 人待繳入。"
     }
   }
 }

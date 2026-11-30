@@ -27,10 +27,10 @@ import {
   WorkOrderKind,
   WorkOrderLine,
 } from './data/work-order.types';
-import { WORK_ORDER_LABEL_MAX, WORK_ORDER_MEMBER_NAME_MAX, WORK_ORDER_NAME_MAX, WorkOrdersService } from './data/work-orders.service';
+import { WORK_ORDER_ERRORS, WORK_ORDER_LABEL_MAX, WORK_ORDER_MEMBER_NAME_MAX, WORK_ORDER_NAME_MAX, WorkOrdersService } from './data/work-orders.service';
 import { MINING_HQ_CRUMB, MINING_LIST_CRUMB, MINING_PLAN_CRUMB } from './mining-orders.component';
 import { MiningPayoutTableComponent } from './mining-payout-table.component';
-import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningNumberPipe, MiningRefNoteComponent, priceSource, wireMiningPage } from './mining.ui';
+import { MINING_HOST_STYLES, MINING_SECTION_STYLES, MiningNumberPipe, MiningRefNoteComponent, PriceLabel, priceLabel, wireMiningPage } from './mining.ui';
 
 const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
 
@@ -42,6 +42,10 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
  * Refinery fee and run time are two typed fields prefilled with `estimateRefinery()`. They follow the estimate
  * (haul, method) until the user types into them; from then on they keep the typed value, and "Schaetzung
  * uebernehmen" next to the field makes it follow the estimate again.
+ *
+ * An edit is sent on the version the form was filled from. When that is no longer the stored one (another tab
+ * or device saved in between), the save is refused and the form is filled again from the reloaded order: the
+ * unsaved edit is dropped, so the next save can only send what the form shows.
  */
 @Component({
   selector: 'sc-mining-order-edit',
@@ -90,7 +94,11 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
           </label>
           <div class="field">
             <span class="f-label">{{ 'mining.edit.einsatz' | translate }}</span>
-            <sc-select data-field="einsatz" [options]="einsatzOptions()" [value]="einsatzId()" placeholderKey="mining.edit.einsatzNone"
+            <!-- The link is the order's own value: it stays while the Einsaetze load (field locked) and when the
+                 linked Einsatz is not in the list (one extra entry); only a choice of the user changes it. -->
+            <sc-select data-field="einsatz" [options]="einsatzOptions()" [value]="einsatzId()" [disabled]="einsatzLoading()"
+              [attr.aria-busy]="einsatzLoading() ? 'true' : null"
+              [placeholderKey]="einsatzLoading() ? 'mining.edit.einsatzLoading' : 'mining.edit.einsatzNone'"
               [ariaLabel]="'mining.edit.einsatz' | translate" (valueChange)="einsatzId.set($event)" />
             <span class="hint">{{ 'mining.edit.einsatzHint' | translate }}</span>
           </div>
@@ -161,7 +169,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
                 }
                 <span class="worth">{{ worthOf(l) | mpNum }} aUEC</span>
                 @let src = sourceOf(l);
-                <span class="src" [class.live]="src.key !== 'mining.price.reference'">{{ src.key | translate: src.params }}</span>
+                <span class="src" [class.live]="src.kind === 'live'" [attr.data-price]="src.kind">{{ src.key | translate: src.params }}</span>
               </span>
               <button type="button" scAction tier="tertiary" tone="danger" [disabled]="lines().length === 1"
                 [attr.aria-label]="'mining.edit.removeLine' | translate" [scTooltip]="'mining.edit.removeLine' | translate" scTooltipTier="label" (click)="removeLine(i)">
@@ -272,6 +280,9 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
           (valueChange)="shortfallRule.set($any($event))" />
         <p class="hint" data-shortfall-explain>{{ 'mining.shortfall.explain.' + shortfallRule() | translate }}</p>
 
+        @if (pricesLoading()) {
+          <p class="hint" role="status" data-price-note>{{ 'mining.edit.pricesLoading' | translate }}</p>
+        }
         <sc-mining-payout-table [order]="draft()" />
       </section>
 
@@ -281,7 +292,11 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
 
       <div class="actions sc-dock-phone" scLane="transient">
         <a scAction tier="secondary" [routerLink]="cancelLink()">{{ 'mining.edit.cancel' | translate }}</a>
-        <button type="submit" scAction tier="primary" [disabled]="!canSave()" [busy]="saving()">{{ (id() ? 'mining.edit.saveEdit' : 'mining.edit.save') | translate }}</button>
+        <!-- Phone: the short label, so both actions fit the transient row beside the launcher. -->
+        <button type="submit" scAction tier="primary" [disabled]="!canSave()" [busy]="saving()">
+          <span class="l-full">{{ (id() ? 'mining.edit.saveEdit' : 'mining.edit.save') | translate }}</span>
+          <span class="l-short">{{ (id() ? 'mining.edit.saveEditShort' : 'mining.edit.saveShort') | translate }}</span>
+        </button>
       </div>
     </form>
     }
@@ -292,17 +307,17 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
     `
     sc-page-header { display: block; margin-bottom: var(--sc-space-5, 24px); }
     .form { display: grid; gap: 16px; min-width: 0; }
-    .n { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .n { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
     .field > sc-select, .field > input { align-self: stretch; }
-    .f-label { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .f-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .crew, .lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .crew-row, .line-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--sc-border); min-width: 0; }
     .who { display: flex; align-items: center; gap: 8px; flex: 1 1 180px; min-width: 0; }
     .avatar { display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 999px; background: var(--sc-bg-3); color: var(--sc-accent); font-weight: 600; }
     .who-name { color: var(--sc-fg-0); overflow-wrap: anywhere; min-width: 0; }
-    .tag { padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 999px; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .tag { padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 999px; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .role { width: 180px; max-width: 100%; }
     .sec > button[scAction] { align-self: flex-start; }
     .add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; }
@@ -310,23 +325,30 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
     .claimant { flex: 0 1 180px; min-width: 0; }
     .qty { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
     .qty .sc-input { width: 128px; max-width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
-    .unit { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); min-width: 3ch; }
+    .unit { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); min-width: 3ch; }
     .yield { display: flex; flex-direction: column; align-items: flex-end; min-width: 140px; color: var(--sc-fg-1); font-variant-numeric: tabular-nums; }
-    .worth, .src { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
+    .worth, .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
     .src.live { color: var(--sc-success); }
     .line-note { flex-basis: 100%; }
-    .claim { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
-    .method-facts { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .claim { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+    .method-facts { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .method-facts b { color: var(--sc-fg-0); font-weight: 600; }
     .method-facts .ref-link { margin-left: auto; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 0; background: var(--sc-bg-0); }
+    /* ds-ok: the shared secondary action is 0.82rem (12.3px in the classic shell); in this bar its label keeps the 13px floor. */
+    .actions > a[scAction] { font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+    .l-short { display: none; }
     @media (max-width: 720px) {
       .grid2 { grid-template-columns: minmax(0, 1fr); }
       .role { width: auto; flex: 1 1 140px; }
       .yield { min-width: 0; align-items: flex-start; }
       .method-facts .ref-link { margin-left: 0; }
       .claimant { flex: 1 1 140px; }
-      .actions { padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; }
+      /* The bar never runs out of the viewport: its actions share the row, shrink and wrap (a label may break). */
+      .actions { padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; flex-wrap: wrap; min-width: 0; }
+      .actions > [scAction] { flex: 1 1 auto; min-width: 0; max-width: 100%; justify-content: center; text-align: center; white-space: normal; }
+      .l-full { display: none; }
+      .l-short { display: inline; }
     }
   `,
   ],
@@ -365,6 +387,10 @@ export class MiningOrderEditComponent {
   protected readonly kind = signal<WorkOrderKind>(this.start.kind);
   protected readonly name = signal('');
   protected readonly einsatzId = signal<string | null>(null);
+  /** Edit mode: the Einsatz the saved order is linked to. */
+  private readonly linkedEinsatz = signal<string | null>(null);
+  /** Edit mode: `updatedAt` of the version the form was filled from (the base of the save). */
+  private filledFrom: string | null = null;
   protected readonly crew = signal<readonly WorkOrderCrewMember[]>(this.start.crew);
   protected readonly lines = signal<readonly WorkOrderLine[]>([{ materialId: materialsOf('ship')[0]?.id ?? '', qty: 0 }]);
   protected readonly refineryId = signal<string | null>(REFINERIES[0]?.id ?? null);
@@ -393,9 +419,16 @@ export class MiningOrderEditComponent {
   protected readonly materialOptions = computed<readonly ScSelectOption[]>(() =>
     materialsOf(this.kind()).map((m) => ({ value: m.id, labelKey: '', label: m.name })),
   );
-  protected readonly einsatzOptions = computed<readonly ScSelectOption[]>(() =>
-    this.einsaetze.items().map((e) => ({ value: e.id, labelKey: '', label: e.title || '—' })),
-  );
+  /** The Einsaetze of this account are still being read: the field shows that and cannot be changed yet. */
+  protected readonly einsatzLoading = computed(() => !this.einsaetze.ready() && !this.einsaetze.syncError());
+  protected readonly einsatzOptions = computed<readonly ScSelectOption[]>(() => {
+    const options: ScSelectOption[] = this.einsaetze.items().map((e) => ({ value: e.id, labelKey: '', label: e.title || '—' }));
+    const linked = this.linkedEinsatz();
+    // The order's Einsatz is not in the list (not loaded on this device, or gone): it keeps an entry of its own.
+    if (linked && !this.einsatzLoading() && !options.some((o) => o.value === linked)) options.push({ value: linked, labelKey: 'mining.edit.einsatzLinked' });
+    return options;
+  });
+  protected readonly pricesLoading = computed(() => this.prices.state() === 'loading');
   protected readonly friendOptions = computed<readonly ScSelectOption[]>(() => {
     const taken = new Set(this.crew().map((m) => m.userId).filter(Boolean));
     return this.friends.graph().friends
@@ -452,7 +485,10 @@ export class MiningOrderEditComponent {
   private fill(o: WorkOrder): void {
     this.kind.set(o.kind);
     this.name.set(o.name);
-    this.einsatzId.set(o.einsatzId && this.einsaetze.items().some((e) => e.id === o.einsatzId) ? o.einsatzId : null);
+    this.filledFrom = o.updatedAt;
+    // The link as stored, whatever the Einsatz list holds right now: a save must not unlink by accident.
+    this.einsatzId.set(o.einsatzId);
+    this.linkedEinsatz.set(o.einsatzId);
     this.crew.set(o.crew);
     this.lines.set(o.lines.length ? o.lines : [{ materialId: materialsOf(o.kind)[0]?.id ?? '', qty: 0 }]);
     if (usesRefinery(o.kind)) {
@@ -462,7 +498,11 @@ export class MiningOrderEditComponent {
       const est = estimateRefinery(o);
       this.feeTyped.set(o.refineFee === est.fee ? null : o.refineFee);
       this.minutesTyped.set(o.refineMinutes === est.minutes ? null : o.refineMinutes);
+    } else {
+      this.feeTyped.set(null);
+      this.minutesTyped.set(null);
     }
+    this.expClaimant.set(null);
     this.expenses.set(o.expenses);
     this.shareMode.set(o.shareMode);
     this.shortfallRule.set(o.shortfallRule);
@@ -524,8 +564,8 @@ export class MiningOrderEditComponent {
   protected worthOf(l: WorkOrderLine): number {
     return Math.round(refinedScu(this.draft(), l) * this.prices.priceOf(l.materialId).price);
   }
-  protected sourceOf(l: WorkOrderLine) {
-    return priceSource(this.prices.priceOf(l.materialId));
+  protected sourceOf(l: WorkOrderLine): PriceLabel {
+    return priceLabel(this.prices, l.materialId);
   }
   protected noteOf(l: WorkOrderLine): string | null {
     return materialById(l.materialId)?.noteKey ?? null;
@@ -560,7 +600,8 @@ export class MiningOrderEditComponent {
       if (id) {
         const kindChanged = this.editing()?.kind !== d.kind;
         const startedAt = d.refineStartedAt ?? (usesRefinery(d.kind) && kindChanged ? new Date().toISOString() : null);
-        if (await this.orders.update(id, { ...d, refineStartedAt: startedAt })) void this.router.navigate(hqMiningOrder(id));
+        if (await this.orders.update(id, { ...d, refineStartedAt: startedAt }, this.filledFrom ?? undefined)) void this.router.navigate(hqMiningOrder(id));
+        else this.afterRefusedEdit(id);
         return;
       }
       // The refinery timer starts on save: the job was just handed in at the terminal.
@@ -569,6 +610,25 @@ export class MiningOrderEditComponent {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /**
+   * A save of an edit came back false. When the stored order is another version than the one in the form
+   * (changed elsewhere), the form shows that version from now on and says so; the unsaved edit is gone. An
+   * order that no longer exists sends the reader to the list. Any other refusal (a missing field, the network)
+   * leaves the form as it is, under the service's message.
+   */
+  private afterRefusedEdit(id: string): void {
+    const stored = this.orders.byId(id);
+    if (!stored) {
+      if (this.orders.state() !== 'ready') return;
+      this.orders.saveError.set(WORK_ORDER_ERRORS.gone);
+      void this.router.navigateByUrl(hqMining);
+      return;
+    }
+    if (stored.updatedAt === this.filledFrom) return;
+    this.fill(stored);
+    this.orders.saveError.set(WORK_ORDER_ERRORS.stale);
   }
 
   private defaultRole(): CrewRole {

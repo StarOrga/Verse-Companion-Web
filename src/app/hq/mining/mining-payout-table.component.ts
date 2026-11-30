@@ -80,10 +80,16 @@ export type PayoutTableInput = Pick<WorkOrder, 'crew' | 'expenses' | 'refineFee'
                   @if (p.member.isOwner) {
                     <span class="self">{{ 'mining.payout.self' | translate }}</span>
                   } @else {
-                    <label class="tick">
+                    <!-- A member who pays in (negative payout) is not paid out: the tick means "paid in". -->
+                    <label class="tick" [attr.data-tick]="p.total < 0 ? 'in' : 'out'">
                       <input type="checkbox" [checked]="p.member.paid" [disabled]="busy()"
                         (change)="paidChange.emit({ id: p.member.id, paid: $any($event.target).checked })" />
-                      <span class="sc-sr-only">{{ 'mining.payout.markPaid' | translate: { name: p.member.name } }}</span>
+                      @if (p.total < 0) {
+                        <span class="tick-word" aria-hidden="true">{{ 'mining.payout.paidIn' | translate }}</span>
+                        <span class="sc-sr-only">{{ 'mining.payout.markPaidIn' | translate: { name: p.member.name } }}</span>
+                      } @else {
+                        <span class="sc-sr-only">{{ 'mining.payout.markPaid' | translate: { name: p.member.name } }}</span>
+                      }
                     </label>
                   }
                 </td>
@@ -99,9 +105,9 @@ export type PayoutTableInput = Pick<WorkOrder, 'crew' | 'expenses' | 'refineFee'
     .sc-table-scroll { max-width: 100%; min-width: 0; }
     .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 40%), 1fr)); gap: 8px; margin: 0 0 12px; }
     .sum div { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-1); }
-    .sum dt { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .sum dt { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .sum dd { margin: 0; color: var(--sc-fg-0); font-variant-numeric: tabular-nums; font-weight: 600; }
-    .sum dd small { color: var(--sc-fg-2); font-weight: 400; }
+    .sum dd small { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .sum .minus { color: var(--sc-fg-1); }
     .sum .net { border-color: var(--sc-accent); }
     .sum .net dd { color: var(--sc-accent); font-size: 1.125rem; }
@@ -110,21 +116,31 @@ export type PayoutTableInput = Pick<WorkOrder, 'crew' | 'expenses' | 'refineFee'
     .short-note { margin: 0 0 12px; padding: 8px 12px; border-left: 2px solid var(--sc-warning); color: var(--sc-fg-1); background: var(--sc-bg-1); max-width: var(--sc-measure); }
     table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--sc-border); white-space: nowrap; }
-    thead th { color: var(--sc-fg-2); font-weight: 400; font-size: max(0.8125rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
+    thead th { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
     tbody th { color: var(--sc-fg-0); font-weight: 600; }
     td { color: var(--sc-fg-1); }
     .num { text-align: right; }
     .total { color: var(--sc-fg-0); font-weight: 600; }
     .total.owes, .loss { color: var(--sc-warning); }
-    .paid-col { text-align: center; }
+    /* The paid tick stays in view: its column is pinned to the end of the scroll box, whatever the row holds
+       (a shortfall row is wider than the box on the phone and in the two-column layout). */
+    .paid-col { text-align: center; position: sticky; inset-inline-end: 0; z-index: 1; background: var(--sc-bg-1); border-inline-start: 1px solid var(--sc-border); }
     tr.is-paid td, tr.is-paid th { color: var(--sc-fg-2); }
     tr.is-paid .total { color: var(--sc-success); }
-    .self { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+    .self { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .tick { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; cursor: pointer; }
+    .tick-word { color: var(--sc-warning); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+    tr.is-paid .tick-word { color: var(--sc-fg-2); }
     /* ds-ok: native checkbox tinted with the accent token; StarUI has no styled checkbox yet. */
     .tick input { width: 18px; height: 18px; accent-color: var(--sc-accent); cursor: pointer; }
     /* Phone: crew, reimbursement, payout and the paid tick fit 358px; role and shares stay in the hint above. */
-    @media (max-width: 720px) { .opt { display: none; } th, td { padding: 8px; } .total.owes { white-space: normal; } }
+    @media (max-width: 720px) {
+      .opt { display: none; }
+      th, td { padding: 8px 4px; }
+      thead th { letter-spacing: 0; }
+      tbody th { white-space: normal; overflow-wrap: anywhere; }
+      .total.owes { white-space: normal; }
+    }
     @media (pointer: coarse) { .tick { min-width: 48px; min-height: 48px; } }
   `],
 })

@@ -9619,6 +9619,26 @@
         "bonus": "İstasyon bonusu",
         "value": "Rafine satış değeri"
       }
+    },
+    "price": {
+      "loading": "Canlı fiyat yükleniyor …"
+    },
+    "edit": {
+      "einsatzLoading": "Görevler yükleniyor …",
+      "einsatzLinked": "Bağlı görev (yüklenmedi)",
+      "saveShort": "Oluştur",
+      "saveEditShort": "Kaydet"
+    },
+    "payout": {
+      "paidIn": "yatırıldı",
+      "markPaidIn": "{{name}} için yatırıldı olarak işaretle"
+    },
+    "shared": {
+      "paidInYes": "yatırıldı olarak işaretlendi",
+      "paidInNo": "henüz yatırıldı olarak işaretlenmedi"
+    },
+    "detail": {
+      "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor."
     }
   }
 }

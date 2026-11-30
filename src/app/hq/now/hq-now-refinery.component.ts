@@ -57,9 +57,9 @@ import { refineryTimers } from '../plan/hq-crew-orders.util';
   styles: [
     `
       :host { display: block; min-width: 0; }
-      .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .ref { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); }
-      .h { margin: 0; font-size: max(0.8125rem, var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); font-weight: 400; }
+      .h { margin: 0; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); font-weight: 400; }
       ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-1, 4px); }
       a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px);
         padding: var(--sc-space-1, 4px) var(--sc-space-2, 8px); border: 1px solid var(--sc-border); border-radius: 8px; color: inherit; text-decoration: none; transition: border-color 160ms ease; }
@@ -68,8 +68,8 @@ import { refineryTimers } from '../plan/hq-crew-orders.util';
       a.ready { border-color: color-mix(in srgb, var(--sc-warning) 60%, var(--sc-border)); }
       .main { display: flex; flex-direction: column; min-width: 0; }
       .nm { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
-      .st { color: var(--sc-fg-2); font-size: max(0.8125rem, var(--sc-fs-floor)); overflow-wrap: anywhere; }
-      .left { color: var(--sc-fg-1); font-size: max(0.8125rem, var(--sc-fs-floor)); font-variant-numeric: tabular-nums; text-align: right; }
+      .st { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); overflow-wrap: anywhere; }
+      .left { color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; text-align: right; }
       .left[data-ready] { color: var(--sc-warning); font-weight: 600; }
     `,
   ],
