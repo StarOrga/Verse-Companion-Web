@@ -87,7 +87,7 @@ export const PAGE_BAR_SLACK_PX = 12;
         border-radius: 8px;
         color: var(--sc-fg-2);
         text-decoration: none;
-        font-size: max(0.7rem, var(--sc-fs-floor));
+        font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor));
       }
       .tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .tab[aria-current='page'] { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }

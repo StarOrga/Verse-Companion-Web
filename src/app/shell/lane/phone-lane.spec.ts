@@ -161,6 +161,20 @@ describe('docking from a component', () => {
     protected readonly off = off;
   }
 
+  /** Like the HQ page bar: hidden on scroll through a host class that takes it out of sight. */
+  @Component({
+    selector: 'sc-lane-hiding-bar-host',
+    template: '',
+    styles: [':host { position: sticky; bottom: 16px; display: block; height: 58px; width: 100px } :host(.hidden) { visibility: hidden }'],
+    host: { '[class.hidden]': '!shown()' },
+  })
+  class HidingBarHost {
+    protected readonly shown = shown;
+    constructor() {
+      dockInLane('page', () => shown());
+    }
+  }
+
   const mount = <T>(type: new () => T) => {
     const f = TestBed.createComponent(type);
     document.body.appendChild(f.nativeElement);
@@ -183,12 +197,29 @@ describe('docking from a component', () => {
     expect(rootVar('--sc-lane-page-h')).toBe('66px');
     shown.set(false);
     f.detectChanges();
+    TestBed.tick();
     expect(rootVar('--sc-lane-page-h')).toBe('0px');
     shown.set(true);
     f.detectChanges();
+    TestBed.tick();
     expect(rootVar('--sc-lane-page-h')).toBe('66px');
     f.destroy();
     expect(rootVar('--sc-lane-page-h')).toBe('0px');
+  });
+
+  it('dockInLane: a bar that hides through its host class takes its row again when it returns', () => {
+    const f = mount(HidingBarHost);
+    expect(rootVar('--sc-lane-page-h')).toBe('66px');
+    shown.set(false);
+    f.detectChanges();
+    TestBed.tick();
+    expect(rootVar('--sc-lane-page-h')).toBe('0px');
+    // The class is still on the host while the signal already says shown: measured before the render this read 0.
+    shown.set(true);
+    f.detectChanges();
+    TestBed.tick();
+    expect(rootVar('--sc-lane-page-h')).toBe('66px');
+    f.destroy();
   });
 
   it('scLane: the element takes its row while it exists; scLaneOff keeps it out', () => {

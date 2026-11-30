@@ -1,4 +1,4 @@
-import { DestroyRef, Directive, ElementRef, Injectable, afterNextRender, booleanAttribute, effect, inject, input } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, Injectable, afterNextRender, afterRenderEffect, booleanAttribute, inject, input } from '@angular/core';
 import { setRootVar } from '../../core/root-var';
 
 /**
@@ -151,7 +151,9 @@ export function dockInLane(slot: LaneSlot, shown: () => boolean = () => true): v
   const lane = inject(PhoneLaneService);
   const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   let handle: ReturnType<PhoneLaneService['dock']> | null = null;
-  effect(() => {
+  // After the render, not before it: a bar that returns still carries its hidden class (visibility: hidden) while a
+  // plain effect runs, so it would be measured as 0 and nothing would measure it again (its size never changes).
+  afterRenderEffect(() => {
     const on = shown();
     handle?.setShown(on);
   });

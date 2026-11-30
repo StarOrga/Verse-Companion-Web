@@ -134,7 +134,7 @@ const BAR_SLACK_PX = 12;
       }
       .tab {
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px;
-        padding: 4px 2px; border-radius: 10px; color: var(--sc-fg-2); text-decoration: none; font-size: max(0.7rem, var(--sc-fs-floor));
+        padding: 4px 2px; border-radius: 10px; color: var(--sc-fg-2); text-decoration: none; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor));
       }
       .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
