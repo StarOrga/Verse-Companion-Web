@@ -26,7 +26,11 @@ describe('Load log: the move line (follow-up oq-move-log-line)', () => {
   });
 
   it('knows the answers of a database without the migration, and only those', () => {
-    for (const code of ['PGRST204', '42703', '23514']) expect(isMoveLineUnknown({ code })).toBe(true);
+    for (const code of ['PGRST204', '42703']) expect(isMoveLineUnknown({ code })).toBe(true);
+    // A check violation means "no migration" only when it is the kind check that knows no move.
+    expect(isMoveLineUnknown({ code: '23514', message: 'new row for relation "hq_inventory_removals" violates check constraint "hq_inv_rem_kind"' })).toBe(true);
+    expect(isMoveLineUnknown({ code: '23514', message: 'new row for relation "hq_inventory_removals" violates check constraint "hq_inv_rem_move"' })).toBe(false);
+    expect(isMoveLineUnknown({ code: '23514' })).toBe(false);
     for (const err of [{ code: '57014' }, { code: '42501' }, {}, null, new Error('offline')]) expect(isMoveLineUnknown(err)).toBe(false);
   });
 
