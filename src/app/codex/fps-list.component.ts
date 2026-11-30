@@ -46,6 +46,7 @@ import { mirrorQueryParams } from './codex-url-state';
 import { FPS_ARMOR_SLOT_ID, FPS_WEAPON_TYPE_ID, fpsArmorWeightKey, fpsWeaponTypeKey } from './fps-labels';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { ScLaneDirective } from '../shell/lane/phone-lane';
 import { ClassChipComponent } from '../shared/class-chip/class-chip.component';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { SET_SLOT_TRANSITION_NAME, SetArsenalTransition } from './set/set-arsenal-transition';
@@ -94,7 +95,7 @@ interface FacetOption {
 @Component({
   selector: 'sc-fps-list',
   standalone: true,
-  imports: [ShareButtonComponent, CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
+  imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fps-page">
@@ -441,7 +442,7 @@ interface FacetOption {
            stick to the bottom of the viewport. The live region exists for the
            whole equip mode so screen readers announce each new message. -->
       @if (targetSet(); as set) {
-        <div class="equip-confirm-live" aria-live="polite" aria-atomic="true">
+        <div class="equip-confirm-live" scLane="transient" aria-live="polite" aria-atomic="true">
           @if (equipConfirm(); as c) {
             <div class="sc-card equip-confirm" [class.removed]="c.removed">
               <span class="equip-confirm-msg">
@@ -556,6 +557,8 @@ interface FacetOption {
       padding-inline-end: var(--sc-fab-clear-inline);
     }
     .equip-confirm-live:empty { display: none; }
+    /* Phone: the transient row of the bottom lane (styles.scss "PHONE BOTTOM LANE"), so above the docked fusion bar. */
+    @media (max-width: 720px) { .equip-confirm-live { bottom: var(--sc-lane-transient-bottom); } }
     .equip-confirm {
       pointer-events: auto;
       display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap;

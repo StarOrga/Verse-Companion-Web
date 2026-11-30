@@ -83,6 +83,7 @@ import { ARMOR_CATEGORY, ARMOR_SLOT_IDS, AreaNode, AreaTarget, CodexCategory, UP
 import { FPS_ARMOR_SLOT_ID, fpsArmorWeightKey, fpsWeaponTypeKey } from './fps-labels';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { ScLaneDirective } from '../shell/lane/phone-lane';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { CodexDidYouMeanComponent } from './codex-did-you-mean.component';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
@@ -189,7 +190,7 @@ export function blueprintCategoriesForGroup(
 @Component({
   selector: 'sc-codex-browse',
   standalone: true,
-  imports: [ShareButtonComponent, CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
+  imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="browse" [class.pm-on]="enter()" [class.pm-hold]="!go()">
@@ -481,7 +482,7 @@ export function blueprintCategoriesForGroup(
       <!-- Phones, legacy shell only: the facets live in a panel popup (full screen on phones) behind one button. With the
            beta shell the bar's own filter panel carries every facet (d-filter = bar). -->
       @if (!shellOn()) {
-        <button type="button" class="filter-fab" (click)="filtersOpen.set(true)" [attr.aria-expanded]="filtersOpen()">
+        <button type="button" class="filter-fab" scLane="page" (click)="filtersOpen.set(true)" [attr.aria-expanded]="filtersOpen()">
           {{ 'codex.browse.filterButton' | translate: { count: activeFilterCount() } }}
         </button>
         @if (filtersOpen()) {
@@ -873,8 +874,9 @@ export function blueprintCategoriesForGroup(
       .buy { padding-left: 14px; }
       .filter-fab {
         display: inline-flex; align-items: center; justify-content: center;
-        position: fixed; z-index: 30; left: var(--sc-space-3, 12px); right: var(--sc-fab-clear-inline);
-        bottom: var(--sc-float-bottom); min-height: 48px; border-radius: 999px;
+        /* The page row of the phone bottom lane (styles.scss "PHONE BOTTOM LANE"): the compare tray stands above it. */
+        position: fixed; z-index: 30; left: var(--sc-space-3, 12px); right: max(var(--sc-space-3, 12px), var(--sc-lane-page-end));
+        bottom: var(--sc-lane-page-bottom); min-height: 48px; border-radius: 999px;
         border: 1px solid var(--sc-accent); background: var(--sc-bg-1); color: var(--sc-accent); font: inherit; cursor: pointer;
       }
       .filter-fab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }

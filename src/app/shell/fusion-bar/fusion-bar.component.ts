@@ -18,6 +18,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { claimRootAttr, setRootVar } from '../../core/root-var';
+import { PhoneLaneService } from '../lane/phone-lane';
 import { onScrollTick } from '../../core/scroll-tick';
 import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, NavigationStart, Router, RouterLink, Scroll } from '@angular/router';
@@ -337,6 +338,7 @@ const MAX_TOKENS = 3;
 export class FusionBarComponent {
   private readonly router = inject(Router);
   private readonly modalInert = inject(ModalInertService);
+  private readonly lane = inject(PhoneLaneService);
   private readonly layout = inject(LayoutService);
   readonly chrome = inject(ShellChromeService);
   private readonly appRef = inject(ApplicationRef);
@@ -643,6 +645,7 @@ export class FusionBarComponent {
       this.chrome.setBarHidden(false);
       this.chrome.setStageSearch('none');
       claimRootAttr('data-sc-bar', this, null);
+      this.lane.setShellBar(0);
       if (typeof document !== 'undefined') {
         document.documentElement.style.removeProperty('--sc-topbar-h');
         document.documentElement.style.removeProperty('--sc-bar-stack-h');
@@ -1020,6 +1023,9 @@ export class FusionBarComponent {
     // Phone: the whole bottom stack (bar + panel) the page must keep free.
     const stack = this.phone() && !staged && !compact ? Math.round(h) : 0;
     setRootVar('--sc-bar-stack-h', `${stack}px`);
+    // The lane's bottom row: a page bar and every transient bar stand above it. The row is kept while the bar
+    // is still staged in a page's hero (it docks into that row on the first scroll), so nothing above it jumps then.
+    this.lane.setShellBar(this.phone() && !compact ? stack || readBarHeight() : 0);
     // Phone: the route line is fixed at the top (the bar itself sits at the bottom); a page's own
     // sticky head parks below it (--sc-route-h), not under it.
     const routeEl = el.querySelector<HTMLElement>('.route');

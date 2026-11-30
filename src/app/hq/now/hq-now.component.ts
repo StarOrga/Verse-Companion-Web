@@ -344,7 +344,7 @@ const UPCOMING = 4;
       li.undone .text { text-decoration: line-through; color: var(--sc-fg-2); }
       .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .toast {
-        position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: var(--sc-float-bottom, 16px);
+        position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: var(--sc-lane-transient-bottom, 16px); /* transient row of the phone bottom lane; --sc-float-bottom on a wide window */
         display: flex; align-items: center; gap: var(--sc-space-3, 12px); max-width: min(480px, calc(100vw - 2 * var(--sc-space-3, 12px)));
         padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px);
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);

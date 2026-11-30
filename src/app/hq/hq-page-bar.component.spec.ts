@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BetaService } from '../core/beta.service';
+import { useViewport } from '../testing/viewport';
 import { EventHqService } from './events/event-hq.service';
 import { HqPageBarComponent } from './hq-page-bar.component';
 import { HqPageNavService } from './hq-page-nav.service';
@@ -69,5 +70,36 @@ describe('HqPageBarComponent', () => {
     const dot = el.querySelector('.livedot');
     expect(dot?.closest('a')?.getAttribute('href')).toBe('/hq/now');
     expect(el.querySelectorAll('.livedot').length).toBe(1);
+  });
+
+  describe('in the phone bottom lane (390px)', () => {
+    useViewport(390, 844);
+    const root = document.documentElement;
+    const pageRow = () => root.style.getPropertyValue('--sc-lane-page-h');
+    // The lane's tokens live in styles.scss, which a spec does not load: give the bar its offset here.
+    beforeEach(() => root.style.setProperty('--sc-lane-page-bottom', '80px'));
+    afterEach(() => {
+      TestBed.resetTestingModule();
+      for (const v of ['--sc-lane-page-bottom', '--sc-lane-page-h', '--sc-lane-shell-h', '--sc-lane-transient-h', '--sc-lane-reserve', '--sc-lane-page-end']) root.style.removeProperty(v);
+    });
+
+    it('docks into the page row at the offset the lane gives it, and gives the row back while hidden and when it leaves', () => {
+      const f = setup(true);
+      const el = f.nativeElement as HTMLElement;
+      document.body.appendChild(el);
+      TestBed.tick();
+      expect(getComputedStyle(el).position).toBe('sticky');
+      expect(getComputedStyle(el).bottom).toBe('80px');
+      expect(el.offsetHeight).toBeGreaterThan(40);
+      expect(pageRow()).toBe(`${el.offsetHeight + 8}px`);
+      f.componentInstance.hidden.set(true);
+      f.detectChanges();
+      expect(pageRow()).toBe('0px');
+      f.componentInstance.hidden.set(false);
+      f.detectChanges();
+      expect(pageRow()).toBe(`${el.offsetHeight + 8}px`);
+      f.destroy();
+      expect(pageRow()).toBe('0px');
+    });
   });
 });

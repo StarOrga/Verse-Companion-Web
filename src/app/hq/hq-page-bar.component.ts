@@ -1,5 +1,5 @@
 import { EventHqService } from './events/event-hq.service';
-import { usePageBarLane } from '../core/page-bar-lane';
+import { dockInLane } from '../shell/lane/phone-lane';
 import { onScrollTick } from '../core/scroll-tick';
 import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, afterNextRender, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -13,8 +13,9 @@ export const PAGE_BAR_SLACK_PX = 12;
 
 /**
  * Phone / tablet bottom bar of the HQ pages (concept D4, below 1024px where the rail would
- * squeeze the content): five icon + short label anchors in a `.sc-dock-phone` bar that keeps
- * clear of the safe area and the feedback launcher's lane. It hides on scroll down and
+ * squeeze the content): five icon + short label anchors in the page row of the phone bottom lane
+ * (`shell/lane/phone-lane.ts`), which keeps it clear of the safe area, the docked fusion bar and the
+ * feedback launcher's lane. It hides on scroll down and
  * shows again on scroll up. Pure anchors to the pages' routes, like the rail (HQ redesign round 5:
  * "am Handy ... behalten wir die heutige untere Leiste").
  */
@@ -25,7 +26,7 @@ export const PAGE_BAR_SLACK_PX = 12;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.hidden]': 'hidden()', '[class.above-bar]': 'shellOn()' },
   template: `
-    <nav class="bar sc-dock-phone" [attr.aria-label]="'hq.rail.label' | translate">
+    <nav class="bar" [attr.aria-label]="'hq.rail.label' | translate">
       @for (p of nav.pages; track p) {
         <a class="tab" [href]="nav.href(p)" (click)="nav.go($event, p)"
            [attr.aria-label]="'hq.pages.' + p | translate"
@@ -49,22 +50,23 @@ export const PAGE_BAR_SLACK_PX = 12;
       .tab { position: relative; }
       :host { display: none; }
       @media (max-width: 1023px) {
+        /* The page row of the phone bottom lane (styles.scss "PHONE BOTTOM LANE"): the lane says where the bar stands
+           (above the docked fusion bar, or in the launcher's row) and whether it keeps the launcher's lane free. */
         :host {
           display: block;
           position: sticky;
-          bottom: calc(12px + var(--sc-safe-bottom, 0px));
+          bottom: var(--sc-lane-page-bottom);
           z-index: 4;
-          margin-inline-end: var(--sc-fab-clear-inline, 0px);
+          margin-inline-end: var(--sc-lane-page-end);
           pointer-events: none;
           transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s;
         }
         /* Hidden is really gone, not only pushed down: at the page end the bar rests in the flow above the footer,
            and a bar slid 150px down from there lay on the footer's links (seen at 390 x 844). */
-        :host(.hidden) { translate: 0 calc(100% + var(--sc-float-bottom, 12px) + 12px); opacity: 0; visibility: hidden; transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s 0.25s; }
+        :host(.hidden) { translate: 0 calc(100% + var(--sc-lane-page-bottom) + 12px); opacity: 0; visibility: hidden; transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s 0.25s; }
         :host(.hidden) .bar { pointer-events: none; }
       }
       .bar {
-        position: static;
         pointer-events: auto;
         display: grid;
         grid-template-columns: repeat(5, 1fr);
@@ -90,22 +92,6 @@ export const PAGE_BAR_SLACK_PX = 12;
       .tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .tab[aria-current='page'] { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .tab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
-      /* Beta shell on a phone: the docked fusion bar stands at the bottom edge too (and under this
-         bar's left end it showed through, seen in a real phone viewport), so this bar sits on top of it. */
-      @media (max-width: 720px) {
-        /* One row above the launcher's row, so its lane is not needed: the full width, every label. */
-        :host(.above-bar) {
-          bottom: calc(var(--sc-float-bottom, 12px) + var(--sc-bar-h, 56px) + var(--sc-space-2, 8px));
-          margin-inline-end: 0;
-        }
-        /* The bar stands one row above the launcher's (the fusion bar's row), so the panel itself needs no launcher lane:
-           it takes the full width (the global .sc-dock-phone margin kept 160px of dead space beside it, ending at ~615 of 780). */
-        :host(.above-bar) .bar { margin-inline-end: 0; }
-        /* Hidden: it must travel its own raise as well, else it peeks out under the fusion bar. */
-        :host(.above-bar.hidden) {
-          translate: 0 calc(100% + var(--sc-float-bottom, 12px) + var(--sc-bar-h, 56px) + var(--sc-space-2, 8px) + 12px);
-        }
-      }
       /* Narrow phones: the bar shares its row with the feedback launcher's lane, so five labels
          no longer fit and "Statistik" hung out of the panel (seen in a real phone viewport).
          Only the current page keeps its name, the others are icons (the aria-label names them).
@@ -151,7 +137,7 @@ export class HqPageBarComponent {
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
 
   constructor() {
-    usePageBarLane(() => this.shellOn() && !this.hidden());
+    dockInLane('page', () => !this.hidden());
     const zone = inject(NgZone);
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {

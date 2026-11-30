@@ -16,6 +16,7 @@ import {
   viewChildren,
 } from '@angular/core';
 import { claimRootAttr, setRootVar } from '../core/root-var';
+import { markShipFreeze } from './lane/ship-freeze';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   NavigationCancel,
@@ -676,7 +677,7 @@ import { avatarUrlOf } from './avatar-url';
     /* Reassurance for genuinely slow loads (>3s) — a bottom-centre HUD toast,
        matching the app's existing toast placement so it never clashes with the header. */
     .nav-scan__label {
-      position: fixed; bottom: var(--sc-float-bottom); left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: var(--sc-lane-transient-bottom); left: 50%; transform: translateX(-50%);
       z-index: 50; pointer-events: none;
       /* Centred, it keeps the feedback launcher's lane free on both sides. */
       max-width: calc(100vw - 2 * var(--sc-fab-clear-inline));
@@ -1206,7 +1207,10 @@ export class ShellComponent implements AfterViewInit {
     this.viewport.start();
     // The layout on <html> too: global rules read html[data-sc-layout], never html:has([data-layout]).
     effect(() => claimRootAttr('data-sc-layout', this, this.shellOn() ? this.layout.layout() : null));
-    inject(DestroyRef).onDestroy(() => claimRootAttr('data-sc-layout', this, null));
+    inject(DestroyRef).onDestroy(() => {
+      claimRootAttr('data-sc-layout', this, null);
+      markShipFreeze(this, null);
+    });
     // Profile menu: mount on open, keep it until its reversed close has played.
     effect(() => {
       const open = this.menuOpen();
@@ -1237,6 +1241,7 @@ export class ShellComponent implements AfterViewInit {
     else if (ahead === 'short') inject(ShellChromeService).holdHubCalm();
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (e instanceof NavigationEnd) {
+        markShipFreeze(this, e.urlAfterRedirects);
         this.onCodexSubpage.set(isCodexSubpage(e.urlAfterRedirects));
         this.adminRoute.set(isAdminNavRoute(e.urlAfterRedirects));
         this.onVerseGallery.set(isVerseGallery(e.urlAfterRedirects));

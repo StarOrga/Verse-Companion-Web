@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScPopupMotionDirective } from '../../shared/popup-motion/sc-popup-motion.directive';
+import { ScLaneDirective } from '../../shell/lane/phone-lane';
 import { PwaInstallService } from './pwa-install.service';
 
 /** Swipe distance (px) that counts as "Later" on a phone. */
@@ -17,12 +18,13 @@ const SWIPE_DISMISS_PX = 64;
 @Component({
   selector: 'sc-install-prompt',
   standalone: true,
-  imports: [TranslatePipe, ScActionDirective, ScDialogDirective, ScPopupMotionDirective],
+  imports: [TranslatePipe, ScActionDirective, ScDialogDirective, ScPopupMotionDirective, ScLaneDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pwa.prompt()) {
       <section
         class="card"
+        scLane="transient"
         scPopupMotion
         scPopupMotionOrigin="bl"
         role="region"
@@ -92,7 +94,7 @@ const SWIPE_DISMISS_PX = 64;
       border: 1px solid var(--sc-border); border-inline-start: 3px solid var(--sc-accent); border-radius: 12px;
       box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       /* Phones: full width minus gutters, above the safe area, clear of the feedback launcher. */
-      bottom: var(--sc-float-bottom);
+      bottom: var(--sc-lane-transient-bottom);
       inset-inline-start: var(--sc-space-3, 12px); inset-inline-end: var(--sc-space-3, 12px);
       margin-inline-end: var(--sc-fab-clear-inline);
       touch-action: pan-x;

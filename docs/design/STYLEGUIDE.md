@@ -584,8 +584,21 @@ the window closes; leaving the page commits it. Toasts are non-blocking and neve
     `--sc-float-bottom` (inset + safe area), `--sc-fab-clear-inline` (lane + gutter) and
     `--sc-fab-clear-block` (surface bottom edge above the disc). `--sc-fab-lane` is the strip from the
     right edge; never copy a magic number.
-  - A page's own bottom bar uses **`.sc-dock-phone`** (sticky at the bottom ≤ 720px, above the safe
-    area, ends before the launcher lane).
+  - **One phone bottom lane, owned by the shell** ([`shell/lane/phone-lane.ts`](../../src/app/shell/lane/phone-lane.ts),
+    tokens in `styles.scss` "PHONE BOTTOM LANE"). Rows from the bottom up: shell bar (the docked fusion bar,
+    the launcher's disc at its end) → page bar → transient bar → Tools dial → toasts. A surface **docks**
+    (`scLane="page"` / `scLane="transient"` on the element, or `dockInLane()` for a component host) and reads
+    its offset from the lane: `bottom: var(--sc-lane-page-bottom)` + `margin-inline-end: var(--sc-lane-page-end)`
+    for a page's own bottom bar (HQ pages, Translations sections, the Codex filter button),
+    `bottom: var(--sc-lane-transient-bottom)` for a selection bar, tray, composer or notice (it keeps
+    `--sc-fab-clear-inline` free at its end: the dial stands in its row). The shell measures what is docked
+    and publishes the row heights; the dial, the toasts (`--sc-toast-bottom`) and the footer's end
+    (`--sc-lane-reserve`) follow. A page never adds bar heights up itself. With nothing docked and no shell
+    bar every lane offset equals `--sc-float-bottom`, so a wide window is unchanged.
+  - A page's own transient bar uses **`.sc-dock-phone`** (sticky ≤ 720px in the lane's transient row, ends
+    before the launcher lane); add `scLane="transient"` so toasts ride above it.
+  - Outside the lane on purpose: the storage notice (it owns the bottom edge until answered, `--sc-consent-h`),
+    the ship detail page's own strips and sheets, and dialogs.
   - A wide table sits in **`.sc-table-scroll`** (scrolls inside its own box; the table keeps real table
     layout).
   - Viewport-tall sheets and dialogs size with **`dvh`** (a `vh` line before it only as the fallback), so

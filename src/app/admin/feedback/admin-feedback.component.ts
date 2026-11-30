@@ -37,6 +37,7 @@ import { RoutineStatusDirective } from './routine-status.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { ScLaneDirective } from '../../shell/lane/phone-lane';
 import {
   AdminAsk,
   AnswerOptions,
@@ -213,6 +214,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
   selector: 'sc-admin-feedback',
   standalone: true,
   imports: [
+    ScLaneDirective,
     ScDatePipe,
     ScDateRelativePipe,
     NgTemplateOutlet,
@@ -514,7 +516,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
             sendLabel="adminFeedback.compose.send"
             [onSubmit]="createTopicBound" />
         } @else if (composerOpen()) {
-          <div class="compose-sheet" [class.sc-dock-phone]="!embedded()">
+          <div class="compose-sheet" [class.sc-dock-phone]="!embedded()" scLane="transient" [scLaneOff]="embedded()">
             <div class="cs-head">
               <span class="cs-title">{{ 'adminFeedback.compose.newTopic' | translate }}</span>
               <button
@@ -537,7 +539,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
               [onSubmit]="createComposerBound" />
           </div>
         } @else {
-          <button type="button" class="new-topic-bar" [class.sc-dock-phone]="!embedded()" (click)="openComposer()">
+          <button type="button" class="new-topic-bar" [class.sc-dock-phone]="!embedded()" scLane="transient" [scLaneOff]="embedded()" (click)="openComposer()">
             <span class="nt-plus" aria-hidden="true">＋</span>
             {{ 'adminFeedback.compose.newTopic' | translate }}
           </button>
