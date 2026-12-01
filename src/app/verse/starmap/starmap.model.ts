@@ -7,6 +7,7 @@ import type {
   VersePoint,
   VerseStarKey,
 } from '../data/verse.models';
+import { currentPatchName, samePatch } from '../data/patch-alias';
 
 /** Stars per patch constellation (server: `verse_explorer_state`). */
 export const STARS_PER_PATCH = 7;
@@ -500,13 +501,48 @@ export function sunState(sun: boolean, comet: VerseComet | null): SunState {
   return comet?.state === 'tipped' ? 'tipped' : 'faded';
 }
 
+/** True once the patch's LIVE date is reached (a future `live_at` is a scheduled, not a live patch). */
+export function isPatchLive(p: Pick<VerseExplorerPatch, 'liveAt'>, now: number = Date.now()): boolean {
+  if (!p.liveAt) return false;
+  const t = Date.parse(p.liveAt);
+  return Number.isFinite(t) && t <= now;
+}
+
 /**
- * The patch the map opens on: the newest patch that is not the one still in
- * testing (a tipped PTU line joins the payload without a constellation).
+ * The patch the map opens on: the newest patch that is LIVE. A line without a
+ * LIVE date is never it - neither the announced next line nor an older name of
+ * it (a tip stored under 4.11 before CIG renamed it to 5.0 joins the payload as
+ * a map of its own, #454). Without any LIVE patch: the newest line that is not
+ * the announced one, else the newest map.
  */
-export function defaultPatch(state: VerseExplorerState): VerseExplorerPatch | null {
+export function defaultPatch(state: VerseExplorerState, now: number = Date.now()): VerseExplorerPatch | null {
   const up = state.upcoming?.patchLine;
-  return state.patches.find((p) => p.patchLine !== up || p.liveAt) ?? state.patches[0] ?? null;
+  return (
+    state.patches.find((p) => isPatchLive(p, now)) ??
+    state.patches.find((p) => up === undefined || !samePatch(p.patchLine, up)) ??
+    state.patches[0] ??
+    null
+  );
+}
+
+/**
+ * The maps the patch switcher offers, newest first, one per patch: lines that
+ * are the same patch under an old and a new name (4.11 / 5.0, `PATCH_ALIASES`)
+ * collapse into one entry, so the switcher never lists "5.0" twice (#454).
+ * The kept map of such a pair: the LIVE one, else the announced line the
+ * server tracks (`upcoming`), else the one stored under the current name.
+ */
+export function patchChoices(state: VerseExplorerState, now: number = Date.now()): VerseExplorerPatch[] {
+  const up = state.upcoming?.patchLine;
+  const rank = (p: VerseExplorerPatch): number =>
+    isPatchLive(p, now) ? 0 : p.patchLine === up ? 1 : p.patchLine === currentPatchName(p.patchLine) ? 2 : 3;
+  const best = new Map<string, VerseExplorerPatch>();
+  for (const p of state.patches) {
+    const key = currentPatchName(p.patchLine);
+    const kept = best.get(key);
+    if (!kept || rank(p) < rank(kept)) best.set(key, p);
+  }
+  return state.patches.filter((p) => best.get(currentPatchName(p.patchLine)) === p);
 }
 
 /** `YYYY-MM-DD` plus `days` (UTC calendar arithmetic, no time zone drift). */
