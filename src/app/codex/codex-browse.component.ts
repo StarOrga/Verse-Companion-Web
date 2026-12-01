@@ -717,7 +717,8 @@ export function blueprintCategoriesForGroup(
     .chip.on { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); }
     .chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .sheet-filters { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); }
-    .filterbar, .sheet-filters { --sc-range-label-fs: 13px; --sc-range-label-ls: .12em; --sc-range-label-gap: 10px; }
+    /* The range labels take this page's facet label look: .side-h (13px, .12em) and the 2px facet gap + 8px under it, plus the 4px its taller line box adds. */
+    .filterbar, .sheet-filters { --sc-range-label-fs: 13px; --sc-range-label-ls: .12em; --sc-range-label-gap: 14px; }
     .list { padding: 0; overflow: hidden; }
     .list-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--sc-border); flex-wrap: wrap; }
     .list-search {
