@@ -1,4 +1,5 @@
-<section data-iteration="8" data-iteration-template="free" data-final-report data-stage="B">
+<section data-iteration="8" data-iteration-template="free" data-final-report data-stage="B" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]}}</script>
   <p class="fr-sentence">Crew-Aufträge sind gebaut: Aufträge für Bergbau und Bergung anlegen, Auszahlung rechnen, mit Freunden teilen, dazu ein Raffinerie-Nachschlagewerk im Codex.</p>
 
   <div class="fr-main">
@@ -54,18 +55,19 @@
           data-issue-module="hq"
           data-oq-origin="shortfall"
           data-route-default="issue"
-          data-route-reason="Daten-fehlen">
+          data-route-reason="Daten-fehlen" data-routed>
         <span class="oq-label">Gebühr und Dauer: Richtwert</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Die beiden Felder sind wie bestellt vorausgefüllt, aber für Gebühr und Laufzeit gibt es keine verlässliche Quelle. Das Formular nennt die Vorgabe deshalb Richtwert.</dd>
           <dt>{{final.fund_where}}</dt><dd>Auftragsformular, Raffinerie-Seite im Codex</dd>
           <dt>{{final.fund_why}}</dt><dd>📌 Issue — braucht echte Quittungen vom Raffinerie-Terminal als Messwerte.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — Gebühr und Dauer richten sich nach deinen eigenen getippten Werten, sobald es zwei Aufträge mit derselben Methode gibt; vorher bleibt der Richtwert · <code>src/app/hq/mining/data/work-order-payout.ts</code></span>
       </li>
       <li data-oq-id="oq-price-batch"
           data-issue-title="[REFACTOR] Let commodity-prices return several commodities in one request"
           data-issue-type="refactor"
-          data-issue-body="Found by the independent check of the crew orders stage: src/app/hq/mining/data/work-order-prices.service.ts loads the live prices of 36 materials through the existing edge function supabase/functions/commodity-prices, which accepts ?list=commodities or one ?id_commodity=<int> only. One load is 37 proxy requests and takes over 10 seconds; until it ends the pages calculate with list prices and say so (mining.price.loading). Change: let the function accept a list of commodity ids and return all prices in one response (keep the single-id form), cache as today, then batch the client load into one request. Function tests under supabase/functions/**; the function is deployed with the ship, not before."
+          data-issue-body="Found by the independent check of the crew orders stage: src/app/hq/mining/data/work-order-prices.service.ts loads the live prices of 36 materials through the existing edge function supabase/functions/commodity-prices, which accepts ?list=commodities or one ?id_commodity=<int data-routed> only. One load is 37 proxy requests and takes over 10 seconds; until it ends the pages calculate with list prices and say so (mining.price.loading). Change: let the function accept a list of commodity ids and return all prices in one response (keep the single-id form), cache as today, then batch the client load into one request. Function tests under supabase/functions/**; the function is deployed with the ship, not before."
           data-issue-module="hq"
           data-oq-origin="found"
           data-route-default="now"
@@ -76,6 +78,7 @@
           <dt>{{final.fund_where}}</dt><dd>Auftragsseiten, Raffinerie-Seite im Codex</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — Server-Funktion und Abruf liegen im Repo; live geht es mit dem Ausliefern.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — ein Abruf für alle Materialien; live mit dem Ausliefern, bis dahin fällt die App auf Einzelabrufe zurück · <code>supabase/functions/commodity-prices/</code></span>
       </li>
       <li data-oq-id="oq-shared-under-13"
           data-issue-title="[DESIGN] Raise the remaining shared text below 13px"
@@ -84,13 +87,14 @@
           data-issue-module="design-system"
           data-oq-origin="found"
           data-route-default="issue"
-          data-route-reason="riskant">
+          data-route-reason="riskant" data-routed>
         <span class="oq-label">Geteilte Texte unter 13 px</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Vier geteilte Bausteine liegen unter der Mindestgröße: die kleine Zeile über Seitentiteln und in der klassischen Ansicht Brotkrumen, Nebenaktionen und Umschalter.</dd>
           <dt>{{final.fund_where}}</dt><dd>Alle Seiten, auch die Schiffsdetailseite</dd>
           <dt>{{final.fund_why}}</dt><dd>📌 Issue — riskant: ändert jede Seite und berührt die eingefrorene Schiffsdetailseite.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — Zeile über Seitentiteln, Brotkrumen, Nebenaktionen und Umschalter auf 13 px; die Schiffsdetailseite behält ihre alten Größen · <code>src/styles.scss</code></span>
       </li>
       <li data-oq-id="oq-salvage-refining"
           data-issue-title="[FEATURE] Decide whether salvage orders get a refinery step"
@@ -99,13 +103,14 @@
           data-issue-module="hq"
           data-oq-origin="found"
           data-route-default="issue"
-          data-route-reason="braucht-Entscheidung">
+          data-route-reason="braucht-Entscheidung" data-routed>
         <span class="oq-label">Bergungsgut veredeln</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Auch Bergungsmaterial lässt sich im Spiel veredeln. Bergungsaufträge haben hier keinen Raffinerie-Schritt, deshalb fehlen diese Rohstoffe in der Liste.</dd>
           <dt>{{final.fund_where}}</dt><dd>Auftragsformular für Bergung, Nachschlagewerk</dd>
           <dt>{{final.fund_why}}</dt><dd>📌 Issue — braucht erst deine Entscheidung, ob Bergung einen Raffinerie-Schritt bekommt.</dd>
         </dl>
+        <span class="oq-done">✓ umgesetzt — Bergungsaufträge mit Schalter „Direkt verkaufen / Über eine Raffinerie“, drei Bergungs-Rohstoffe im Nachschlagewerk · <code>src/app/hq/mining/mining-order-edit.component.ts</code></span>
       </li>
       <li data-oq-id="oq-internal-names"
           data-issue-title="[REFACTOR] Rename the internal work order names of the crew orders feature"
@@ -114,7 +119,7 @@
           data-issue-module="hq"
           data-oq-origin="found"
           data-route-default="ignore"
-          data-route-reason="unsichtbar">
+          data-route-reason="unsichtbar" data-routed>
         <span class="oq-label">Interne Namen „work order“</span>
         <dl class="fr-fkv">
           <dt>{{final.fund_what}}</dt><dd>Sichtbar heißt es überall „Crew-Aufträge“ und im Englischen „Crew orders“. Tabellen, Server-Funktionen und Auswertungs-Ereignisse heißen intern weiter „work order“, wie bei Regolith.</dd>
@@ -147,16 +152,20 @@
       <li>Angriffsprüfung der Datenschicht: R1 bis R10 behoben (<code>briefs/implement-B-redteam.md</code>). Bewusst offen: der direkte Schreibweg an der Speicherfunktion vorbei prüft den Stand nicht (nur eigene Zeilen, die App nutzt ihn nicht); ein Einsatz, den der Server nicht kennt, kostet eine zweite Anfrage</li>
       <li>Korrekturrunde nach der unabhängigen Prüfung: veraltete Bearbeitung überschrieb beim zweiten Klick, Aktionsleiste am Handy abgeschnitten, Einsatz-Verknüpfung ging beim Bearbeiten verloren, dazu sechs Kleinigkeiten. Die Nachprüfung fand einen Folgefehler (fixierter Haken verdeckte Beträge am Desktop): behoben, Tabelle passt bei 1280 px ohne Scrollen</li>
       <li>Selbst entschieden: geteilte Aufträge stehen nur in der Liste, nicht auf Planen · gelöschte Aufträge werden nach 30 statt 180 Tagen entfernt, Obergrenze 200 aktive · Ausbeute rundet kaufmännisch · die beiden Seiten-Umsetzer liefen auf Opus statt Fable, um das Fable-Kontingent zu schonen</li>
-      <li>Übersetzungen: die 13 maschinellen Tabellen bekamen 44 kurze Texte, damit die Abdeckungsprüfung hält; vor dem Ausliefern ist ein Übersetzungslauf fällig. Am Handy ist der Brotkrumen der Bearbeiten-Seite breiter als der Bildschirm und wischbar (geteiltes Verhalten, hier zum ersten Mal mit vier Stufen)</li>
+      <li>Folgeaufträge aus dem Abschluss dieser Etappe (alle vier „jetzt umsetzen“): Commits <code>38d469b66</code> (Preise in einer Anfrage), <code>ce4734a96</code> (Raffinerie-Schritt für Bergung, Schätzung aus eigenen Aufträgen), <code>ed765eda7</code> (geteilte Texte auf 13 px), <code>0e17b5e85</code> (Korrekturen nach der unabhängigen Prüfung). Migration auf Kopie 234/234 (PG 17 und 19); sie hat zwei neue Spalten und muss weiter zusammen mit dem Web-Stand ausgeliefert werden</li>
+      <li>Schätzung: je Methode aus den selbst getippten Werten, Mittelwert je Roh-SCU, ab 2 Aufträgen, höchstens die 10 neuesten, höchstens 180 Tage alt; ein Wert, der nur der Vorbelegung folgte, zählt nie; geteilte Aufträge von Freunden zählen nie. Fenster und Mindestzahl sind meine Wahl</li>
+      <li>13 px: Schiffsdetailseite vorher und nachher gemessen (4 Ansichten, je mit offenen Details und offener Tausch-Auswahl): 76 Elemente, 0 Unterschiede. Rundgang über 64 Seitenansichten: nichts mehr unter 13 px, kein Überlauf; auf der Admin-Telemetrie stehen am Handy in der klassischen Ansicht zwei Nebenlinks jetzt untereinander</li>
+      <li>Unabhängige Prüfung der Folgeaufträge im echten Browser (Belege unter <code>P:/Projects_scratch/hq-redesign-shots/crew/qa3/</code>): ein größerer Befund (am Handy fehlte die Menge direkt verkaufter Zeilen) und vier kleine behoben. Bewusst belassen: fällt der Sammelabruf der Preise aus, rechnen die Seiten mit Listenpreisen statt 36 Einzelabrufe zu starten; das Quellen-Datum der Liste bleibt der Tag, an dem die Daten gelesen wurden</li>
+      <li>Übersetzungen: die 13 maschinellen Tabellen bekamen 44 kurze Texte, damit die Abdeckungsprüfung hält, mit den Folgeaufträgen sechs weitere; vor dem Ausliefern ist ein Übersetzungslauf fällig. Am Handy ist der Brotkrumen der Bearbeiten-Seite breiter als der Bildschirm und wischbar (geteiltes Verhalten, hier zum ersten Mal mit vier Stufen)</li>
     </ul>
   </details>
   </div>
 
   <section data-tests hidden aria-label="{{final.group_tests}}">
     <ul>
-      <li data-todo-id="t-crew-real" data-crit="high" data-guide="">Auftrag anlegen, teilen, Empfang bestätigen</li>
-      <li data-todo-id="t-two-devices" data-crit="mid" data-guide="">Auftrag auf zwei Geräten gleichzeitig ändern</li>
-      <li data-todo-id="t-einsatz-yield" data-crit="mid" data-guide="">Ertrag am Einsatz auf Planen ansehen</li>
+      <li data-todo-id="t-crew-real" data-mode="self" data-crit="high" data-guide="">Auftrag anlegen, teilen, Empfang bestätigen</li>
+      <li data-todo-id="t-two-devices" data-mode="self" data-crit="mid" data-guide="">Auftrag auf zwei Geräten gleichzeitig ändern</li>
+      <li data-todo-id="t-einsatz-yield" data-mode="self" data-crit="mid" data-guide="">Ertrag am Einsatz auf Planen ansehen</li>
     </ul>
   </section>
 </section>

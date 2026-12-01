@@ -1,0 +1,649 @@
+<section data-iteration="9" data-iteration-template="decision" data-analysis="full" data-stage="C">
+  <style>
+    .d9-one { max-width: 520px; margin: 8px 0 16px; }
+    .d9-one figure { margin: 0; }
+    .d9-one a { display: block; cursor: zoom-in; }
+    .d9-one img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: cover; object-position: top center; border-radius: 8px; border: 1px solid var(--border-color); }
+    .d9-one figcaption { font-size: 13px; line-height: 1.4; opacity: .85; margin-top: 4px; text-align: left; }
+    .d9-hint { margin: 0 0 8px; font-size: 13px; opacity: .75; text-align: left; }
+    .d9-fixed, .d9-then, .d9-build, .d9-more { order: 4; align-self: stretch; box-sizing: border-box; width: 100%; max-width: 640px; margin: 16px auto 0; padding: 12px 16px; border-radius: 8px; background: rgba(255,255,255,.04); text-align: left; font-size: 14px; line-height: 1.5; }
+    .d9-fixed p, .d9-then p, .d9-build p { margin: 0 0 4px; }
+    .d9-fixed ul, .d9-then ul, .d9-more ul { margin: 4px 0 8px; padding-left: 20px; }
+    .d9-fixed li, .d9-then li, .d9-more li { margin: 4px 0; }
+    .d9-fixed .d9-info { margin: 8px 0 0; opacity: .85; }
+    .d9-then, .d9-build { border-left: 4px solid var(--accent-color); }
+    .d9-more > summary { cursor: pointer; font-weight: 600; }
+    .d9-more h4 { margin: 16px 0 4px; font-size: 14px; }
+    .d9-more p { margin: 4px 0 8px; }
+    .d9-over { order: 4; align-self: stretch; box-sizing: border-box; width: 100%; margin: 24px 0 0; text-align: left; }
+    .d9-viz { box-sizing: border-box; width: 100%; text-align: left; }
+    .d9-tbl { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; color: var(--text-color); }
+    .d9-tbl caption { caption-side: top; text-align: left; font-size: 14px; font-weight: 600; padding: 0 0 8px; }
+    .d9-tbl th, .d9-tbl td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; font-weight: 400; border-bottom: 1px solid var(--border-color); }
+    .d9-tbl thead th { font-weight: 600; color: var(--text-secondary); }
+    .d9-tbl tbody th { font-weight: 600; }
+    .d9-tbl tr > :last-child { padding-right: 0; }
+    .d9-tbl tbody tr:last-child > * { border-bottom: 0; }
+    .d9-tbl .d9-eff { white-space: nowrap; }
+    .d9-facts tbody th { width: 112px; color: var(--text-secondary); }
+    @media (max-width: 640px) {
+      .d9-wide thead { display: none; }
+      .d9-wide tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+      .d9-wide tbody tr:last-child { border-bottom: 0; }
+      .d9-wide th, .d9-wide td { display: block; padding: 2px 0; border-bottom: 0; }
+      .d9-wide td[data-l]::before { content: attr(data-l) ": "; color: var(--text-secondary); }
+      .d9-facts tbody th { width: 88px; }
+    }
+  </style>
+
+  <section id="r9-briefing" data-analysis-briefing data-nav-label="Briefing">
+    <p data-briefing-what>StarHead (star-head.de) ist ein deutsches Community-Werkzeug für Star Citizen. Beim Handel (Preise, Routen) und beim Bergbau (wo finde ich was) bietet es mehr als Verse Companion; bei Schiffen, Crafting und Missionen geht unser Codex tiefer.</p>
+    <p data-briefing-why>Acht größere Ideen daraus stehen zur Wahl; deine Antworten legen fest, was „Diese Etappe umsetzen“ baut und in welcher Form.</p>
+    <div data-briefing-potential data-viz="kpi"
+         data-viz-spec='{"value":"≈ 2–3","unit":"Sessions","label":"für den empfohlenen Umfang: Preistabelle, Wertefilter und der Lager-Filter für Blaupausen"}'>≈ 2–3 Sessions</div>
+
+    <div class="d9-fixed">
+      <p><strong>Fest steht:</strong></p>
+      <ul>
+        <li>Ausgeliefert wird nichts vor deinem Review; das Ausliefern ist ein einziger Schritt ganz am Ende des Concepts.</li>
+        <li>Die Schiffs-Detailseite wird nicht angefasst.</li>
+        <li>Von StarHead werden keine Texte, Namen, Layouts oder Marken übernommen, nur allgemeine Ideen, die jedes Handels- oder Bergbau-Werkzeug hat.</li>
+        <li>Preise kommen von UEX über unseren eigenen Proxy und tragen immer ihr Alter; kein Schlüssel erreicht den Browser.</li>
+        <li>Die drei kleinen Ergänzungen aus der Recherche sind live und werden nicht noch einmal gefragt.</li>
+      </ul>
+      <p class="d9-info">Ob gebaut wird, fragt diese Runde nicht: Das entscheiden die Knöpfe der Seite (eine weitere Runde oder „Diese Etappe umsetzen“).</p>
+    </div>
+
+    <div class="d9-then">
+      <p><strong>Seit der Recherche vom 29.11. hat sich zweierlei geändert:</strong></p>
+      <ul>
+        <li><strong>Drei kleine Ideen sind schon live:</strong> das Preisalter an Preisen, die Vergleichs-Legende mit „niedriger ist besser“ und der Teilen-Knopf auf dem Codex-Index und der FPS-Liste.</li>
+        <li><strong>Etappe B hat zwei Dinge gebaut, die die Liste noch als fehlend führt:</strong> das Raffinerie-Nachschlagewerk im Codex (/codex/refinery: 39 Materialien, 20 Stationen mit ihren Boni, die Methoden, ein Ertragsrechner) und eine Live-Preisquelle (unser eigener Proxy zu UEX mit Preisalter, gebündelt abgerufen, mit einem Listenpreis als Rückfall). Ausgeliefert ist beides noch nicht, wie alles aus diesem Concept.</li>
+      </ul>
+      <p>Preistabelle, Routenfinder und Shop-Seiten bauen auf dieser Preisquelle auf. Ihr Aufwand ist deshalb kleiner, als die Recherche angibt.</p>
+    </div>
+
+    <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle)
+         Nimm sie, wenn … Kandidaten in Worten nebeneinanderstehen müssen (Nutzen, Daten, Aufwand, Empfehlung).
+         Nicht, wenn … eine einzige Zahl die Aussage trägt, dann Rangbalken.
+         slots=lang · rules: nur Seiten-Tokens ✓ Werte am Element ✓ aria-label ✓ kein Skript ✓ stapelt unter 640 px ✓ -->
+    <div class="d9-over d9-viz" data-viz="table" role="group" aria-label="Die acht Kandidaten dieser Etappe mit Nutzen, Datenquelle, Aufwand und unserer Empfehlung"
+         data-viz-spec='{"text":"Acht Kandidaten: Drei empfehlen wir für den Bau, einen zuerst als Prototyp, vier nicht in dieser Etappe."}'>
+      <table class="d9-tbl d9-wide">
+        <caption>Die acht Kandidaten dieser Etappe</caption>
+        <thead>
+          <tr><th scope="col">Idee</th><th scope="col">Was du bekommst</th><th scope="col">Daten</th><th scope="col">Aufwand</th><th scope="col">Unsere Empfehlung</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Preistabelle für Handelswaren</th><td data-l="Was du bekommst">Jede Handelsware mit bestem Kauf- und Verkaufsort, Preisalter und Filtern nach System und Frische</td><td data-l="Daten">UEX über unseren Proxy, schon verdrahtet</td><td data-l="Aufwand" class="d9-eff">M</td><td data-l="Unsere Empfehlung">Bauen, als Werkzeugseite im Codex</td></tr>
+          <tr><th scope="row">Handelsrouten-Finder</th><td data-l="Was du bekommst">Schiff, Startort und Budget eingeben, die besten Kauf- und Verkaufspaare mit Gewinn je Flug sehen</td><td data-l="Daten">UEX und der Frachtraum aus dem Hangar; Flugzeiten fehlen</td><td data-l="Aufwand" class="d9-eff">L</td><td data-l="Unsere Empfehlung">Erst als klickbaren Prototyp zeigen</td></tr>
+          <tr><th scope="row">Shop-Seiten</th><td data-l="Was du bekommst">Eine Seite je Shop oder Terminal: was er kauft und verkauft</td><td data-l="Daten">UEX über unseren Proxy</td><td data-l="Aufwand" class="d9-eff">M</td><td data-l="Unsere Empfehlung">Nicht in dieser Etappe</td></tr>
+          <tr><th scope="row">Wertefilter auf Listen</th><td data-l="Was du bekommst">„Schaden mindestens“, „Masse höchstens“, zuerst auf der FPS-Liste</td><td data-l="Daten">Spieldateien, schon im Codex</td><td data-l="Aufwand" class="d9-eff">S–M</td><td data-l="Unsere Empfehlung">Bauen</td></tr>
+          <tr><th scope="row">Aus dem Lager bauen</th><td data-l="Was du bekommst">Ein Filter zeigt nur die Blaupausen, deren Material dein Lager deckt</td><td data-l="Daten">Dein Lager und die Blaupausen im Codex</td><td data-l="Aufwand" class="d9-eff">M</td><td data-l="Unsere Empfehlung">Bauen</td></tr>
+          <tr><th scope="row">Bergbau-Explorer</th><td data-l="Was du bekommst">Wo welches Material vorkommt</td><td data-l="Daten">Spieldateien; die Vorkommen sind noch nicht ausgelesen</td><td data-l="Aufwand" class="d9-eff">L</td><td data-l="Unsere Empfehlung">Nicht in dieser Etappe</td></tr>
+          <tr><th scope="row">Eigene Preis-Meldungen</th><td data-l="Was du bekommst">Spieler tippen Preise bei uns ein, eine Prüfung warnt bei starker Abweichung</td><td data-l="Daten">Eigene Meldungen statt UEX</td><td data-l="Aufwand" class="d9-eff">M</td><td data-l="Unsere Empfehlung">Nicht bauen</td></tr>
+          <tr><th scope="row">Öffentliche Schnittstelle</th><td data-l="Was du bekommst">Andere Werkzeuge lesen unsere Daten</td><td data-l="Daten">Unsere eigene Datenbank</td><td data-l="Aufwand" class="d9-eff">M</td><td data-l="Unsere Empfehlung">Nicht während der Alpha</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d9-build">
+      <p><strong>Was „Diese Etappe umsetzen“ baut:</strong> genau die Kandidaten, die du in den Fragen auf „bauen“ stellst, in der Form deiner Antworten. Mit allen Empfehlungen wären das die Preistabelle im Codex, die Wertefilter auf der FPS-Liste und der Lager-Filter für Blaupausen, zusammen ≈ 2–3 Sessions. Der Routenfinder bekäme zuerst eine eigene Runde mit einem klickbaren Prototyp.</p>
+    </div>
+
+    <details class="d9-more">
+      <summary>Mehr zum Stand: was StarHead kann, was wir schon haben, was gebaut würde</summary>
+
+      <h4>1 · Was StarHead ist und was es besser macht</h4>
+      <p>StarHead ist deutschsprachig, werbefrei und wird von Unterstützern getragen. Seine Stärken liegen dort, wo Verse Companion fast nichts hat: ein Routenplaner für den Handel, eine Preistabelle für Handelswaren mit Preisen aus der Community und ein Bergbau-Bereich mit Ausrüstung, Fundorten, Materialien und Raffinerien.</p>
+      <p>Tiefer als dort ist unser Codex bei Schiffen, Crafting und Missionen. News, Tastenbelegung, Patch-Stabilität, Karte, Hangar und Gruppen gibt es bei uns; dort sind sie nicht öffentlich oder nur angekündigt. Die Liste stammt aus dem öffentlichen Aufbau der Seite, nicht aus einer Anleitung; Angekündigtes ist nicht mitgezählt.</p>
+
+      <h4>2 · Was schon übernommen ist und was Etappe B dazu gebaut hat</h4>
+      <ul>
+        <li><strong>Live aus dem Polish-Run:</strong> Preisalter an Preisen, Vergleichs-Legende mit „niedriger ist besser“, Teilen-Knopf auf dem Codex-Index und der FPS-Liste.</li>
+        <li><strong>Gebaut in Etappe B, noch nicht ausgeliefert:</strong> das Raffinerie-Nachschlagewerk unter /codex/refinery und die Live-Preise für Rohstoffe im Crew-Auftrag. Fällt die Preisquelle aus, rechnet die App mit einem Listenpreis und sagt das auch.</li>
+      </ul>
+
+      <h4>3 · Die acht Kandidaten</h4>
+      <p>Die Tabelle oben nennt je Kandidat, was du bekommst, woher die Daten kommen, wie groß der Aufwand ist (S klein, M mittel, L groß) und was wir empfehlen. Jeder Kandidat ist unten eine eigene Frage mit eigener Begründung.</p>
+      <p>Drei Ideen der Recherche stehen nicht zur Wahl: der Status-Chip mit Verlauf, ein Rechner für Upgrade-Kosten und eine spielerische Datenpflege, die eigene Preis-Meldungen voraussetzt. Die letzte Frage fängt auf, was dir fehlt.</p>
+
+      <h4>4 · Was „Diese Etappe umsetzen“ bauen würde</h4>
+      <p>Nur, was in den Fragen auf „bauen“ steht. Zu jedem gebauten Kandidaten gehören Tests, die Handy-Darstellung, deutsche und englische Texte und eine Fehleranzeige mit „Erneut versuchen“, falls die Preisquelle nicht antwortet. Eine Zahl, für die wir keine Quelle haben (Flugzeiten, Fundhäufigkeiten, Lagerbestände von Shops), erscheint nicht als geschätzter Wert, sondern gar nicht.</p>
+
+      <h4>5 · Aufwand</h4>
+      <p>Empfohlener Umfang (Preistabelle, Wertefilter, Lager-Filter für Blaupausen): ≈ 2–3 Sessions. Der Routenfinder allein: noch einmal ≈ 2–3.</p>
+    </details>
+
+    <a data-briefing-topic="r9-t-trade" data-share="40">Handel</a>
+    <a data-briefing-topic="r9-t-codex" data-share="60">Codex und Lager</a>
+    <a data-briefing-topic="r9-t-data" data-share="0">Daten nach außen, von außen</a>
+    <p data-briefing-duration>≈ 7 min</p>
+    <div data-alevel="1" data-title="Briefing">
+      <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"8","unit":"Kandidaten","label":"drei davon empfehlen wir für den Bau"}'></div></div>
+      <div data-slot="long">
+        <div data-viz="bars" data-viz-spec='{"items":[{"label":"Empfohlener Umfang: Preistabelle, Wertefilter, Lager-Filter (≈ 2–3)","value":2.5},{"label":"dazu der Routenfinder (zusammen ≈ 4–6)","value":5}],"unit":"Sessions"}'></div>
+        <p>Etappe C fragt, welche größeren Ideen aus dem Blick auf StarHead gebaut werden und in welcher Form. Drei Kandidaten empfehlen wir für den Bau, einen zuerst als Prototyp in einer eigenen Runde, vier nicht in dieser Etappe. Neun Fragen in drei Themenfeldern legen den Umfang fest.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Themenfeld 1 · Handel ============ -->
+  <section id="r9-t-trade" data-topic data-nav-label="Handel">
+    <div data-alevel="2" data-title="Handel">
+      <div data-slot="short"><p>Die Live-Preise stehen; eine Seite, die alle Handelswaren zeigt, fehlt.</p></div>
+      <div data-slot="long">
+        <div data-viz="flow" data-viz-spec='{"steps":[{"label":"Live-Preise","value":"in Etappe B gebaut: UEX über unseren Proxy, mit Alter"},{"label":"Preistabelle","value":"M · zeigt diese Preise für alle Waren"},{"label":"Routenfinder","value":"L · braucht dazu Frachtraum und Flugzeiten"},{"label":"Shop-Seiten","value":"M · dieselben Preise, vom Ort aus sortiert"}]}'></div>
+        <p>Alle drei Kandidaten bauen auf derselben Preisquelle auf. Die Tabelle ist der kleinste Schritt und die Grundlage des Routenfinders; die Shop-Seiten zeigen dieselben Daten aus der Sicht eines Ortes.</p>
+      </div>
+    </div>
+
+    <section id="r9-d-table" data-nav-label="Preistabelle" data-decision="r9-d-table" data-decision-mode="single"
+             data-label="Preistabelle für Waren" data-rec="codex"
+             data-rec-why="Die Preisquelle ist schon verdrahtet, die Tabelle beantwortet die häufigste Handelsfrage und ist die Grundlage des Routenfinders. Im Codex stehen auch die anderen Nachschlagelisten."
+             data-applies-to="Codex (neue Werkzeugseite), Codex-Startseite, HQ · Planen" data-finding="f-r9-table">
+      <p data-applies>Gilt für: Codex (neue Werkzeugseite), Codex-Startseite, HQ · Planen</p>
+      <p data-situation>Wer Fracht verkaufen will, findet in der App keinen besten Ort: Live-Preise mit Alter gibt es nur innerhalb eines Crew-Auftrags und im Raffinerie-Nachschlagewerk, nicht als Liste aller Waren.</p>
+      <h3 data-question>Bekommt die App eine Preistabelle für Handelswaren, und wo steht sie?</h3>
+      <p data-stakes>Ob du den besten Verkaufsort in der App findest oder weiter bei UEX nachschlägst.</p>
+      <div data-options>
+        <label data-opt="codex" data-recommended>
+          <input type="radio" name="dm-r9-d-table" value="codex" checked>
+          <span data-opt-label>Als Werkzeugseite im Codex bauen (/codex/commodities)</span>
+          <span data-opt-consequence>Aufwand M. Die Tabelle steht neben dem Raffinerie-Nachschlagewerk und ist wie dieses von der Codex-Startseite verlinkt; Preise von UEX über unseren Proxy.</span>
+        </label>
+        <label data-opt="plan">
+          <input type="radio" name="dm-r9-d-table" value="plan">
+          <span data-opt-label>Als Seite unter HQ · Planen bauen</span>
+          <span data-opt-consequence>Aufwand M, dieselbe Tabelle. Sie läge näher am Run, aber abseits der anderen Nachschlagelisten: Wer nur einen Preis sucht, muss ins HQ.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r9-d-table" value="skip">
+          <span data-opt-label>Nicht in dieser Etappe bauen</span>
+          <span data-opt-consequence>Kein Aufwand. Rohstoffpreise nennt die App weiter nur im Crew-Auftrag; für alle anderen Waren bleibt UEX das Nachschlagewerk, und dem Routenfinder fehlt die Grundlage.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-table-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-table-none" value="">
+      <input type="hidden" name="dm-r9-d-table-hes" value="">
+      <input type="hidden" name="dm-r9-d-table-touched" value="">
+      <input type="hidden" name="dm-r9-d-table-issue" value="">
+      <input type="hidden" name="dm-r9-d-table-epic" value="">
+      <div data-alevel="3" data-title="Preistabelle">
+        <div data-slot="short"><p>Live-Preise gibt es, aber keine Seite listet alle Handelswaren.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Preistabelle für Handelswaren"
+               data-viz-spec='{"text":"Die Preistabelle zeigt jede Handelsware mit bestem Kauf- und Verkaufsort. Aufwand M, Daten von UEX."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Jede Handelsware mit bestem Kauf- und Verkaufsort und dem Alter des Preises; Filter nach System und „nur frische Preise“</td></tr>
+              <tr><th scope="row">Aufwand</th><td>M: Die Preisquelle steht, neu sind Seite, Filter und Sortierung</td></tr>
+              <tr><th scope="row">Daten</th><td>UEX über unseren Proxy, alle 10 Minuten neu abgefragt</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Den besten Verkaufsort einer Ware findest du nur außerhalb der App</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Preise in der App nach Etappe B (gebaut, noch nicht ausgeliefert)
+  Rohstoffpreise live       im Crew-Auftrag und unter /codex/refinery, mit Preisalter
+  Quelle                    UEX über unseren Proxy; antwortet er nicht, gilt ein
+                            Listenpreis mit Stand-Datum
+  je Preis vorhanden        Ware · Terminal · Kaufpreis · Verkaufspreis · zuletzt geändert
+  Liste aller Handelswaren  gibt es nicht</pre>
+          <p class="d9-hint">Das Bild gehört zur Antwort „unter HQ · Planen“: So sieht die Seite aus, an der die Tabelle dann hinge. Ein Klick öffnet es in voller Größe.</p>
+          <div class="d9-one">
+            <figure><a href="{{slug}}/assets/08/after.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/08/after.png" alt="HQ · Planen nach Etappe B, Desktop" loading="lazy"></a><figcaption>Desktop · HQ › Planen nach Etappe B: oben die Slots der Operation, darunter „Crew-Aufträge 2“ mit zwei Karten („Quantainium Aberdeen“, in der Raffinerie, noch 1 h 50 min, und „Wrack bei Yela Verlust“, verkauft), darunter die Operation „AMRS Laser Cannon S1“. Preise zeigt diese Seite nicht.</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="r9-d-routes" data-nav-label="Routenfinder" data-decision="r9-d-routes" data-decision-mode="single"
+             data-label="Handelsrouten-Finder" data-rec="proto"
+             data-rec-why="Es ist die größte Idee der Liste, und die Schätzung der Flugzeit ist ihr unsicherer Teil. Ein klickbarer Prototyp zeigt, ob die Ergebnisliste lesbar ist, bevor 2–3 Sessions in den Bau gehen."
+             data-applies-to="neue Seite für Händler, Hangar (Frachtraum), Preisquelle" data-finding="f-r9-routes">
+      <p data-applies>Gilt für: neue Seite für Händler, Hangar (Frachtraum), Preisquelle</p>
+      <p data-situation>Welche Fracht sich für dein Schiff ab deinem Standort lohnt, rechnet die App nicht aus. Für den Gewinn je Stunde fehlen ihr die Flugzeiten: Entfernungen kennt sie nur als grobes Schema.</p>
+      <h3 data-question>Wie gehen wir den Handelsrouten-Finder an?</h3>
+      <p data-context>„Zusammen mit der Preistabelle bauen“ setzt voraus, dass die Preistabelle gebaut wird.</p>
+      <p data-stakes>Ob die größte Idee der Liste erst als Klickmodell geprüft oder direkt gebaut wird.</p>
+      <div data-options>
+        <label data-opt="proto" data-recommended>
+          <input type="radio" name="dm-r9-d-routes" value="proto" checked>
+          <span data-opt-label>Erst als klickbaren Prototyp zeigen, in einer eigenen Runde</span>
+          <span data-opt-consequence>Du gibst Schiff, Startort und Budget ein und siehst die Ergebnisliste mit Beispielwerten, bevor gebaut wird. Kostet eine Runde; der Bau (≈ 2–3 Sessions) folgt erst nach deinem Blick darauf.</span>
+        </label>
+        <label data-opt="now">
+          <input type="radio" name="dm-r9-d-routes" value="now">
+          <span data-opt-label>Ohne Prototyp zusammen mit der Preistabelle bauen</span>
+          <span data-opt-consequence>≈ 2–3 Sessions zusätzlich. Die erste Version reiht nach Gewinn je Flug und nennt den Gewinn je Stunde nur, wo die Entfernung bekannt ist. Ob die Ergebnisliste lesbar ist, zeigt erst der fertige Bau.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r9-d-routes" value="skip">
+          <span data-opt-label>Nicht in dieser Etappe bauen</span>
+          <span data-opt-consequence>Kein Aufwand. Mit der Preistabelle findest du den besten Ort je Ware; die beste Verbindung aus Kauf und Verkauf rechnest du selbst.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-routes-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-routes-none" value="">
+      <input type="hidden" name="dm-r9-d-routes-hes" value="">
+      <input type="hidden" name="dm-r9-d-routes-touched" value="">
+      <input type="hidden" name="dm-r9-d-routes-issue" value="">
+      <input type="hidden" name="dm-r9-d-routes-epic" value="">
+      <div data-alevel="3" data-title="Routenfinder">
+        <div data-slot="short"><p>Gewinn je Flug ist rechenbar, für den Gewinn je Stunde fehlen Flugzeiten.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Handelsrouten-Finder"
+               data-viz-spec='{"text":"Der Routenfinder nennt die besten Kauf- und Verkaufspaare für dein Schiff. Aufwand L; Flugzeiten fehlen."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Schiff, Startort und Budget eingeben; als Ergebnis die besten Kauf- und Verkaufspaare mit Gewinn je Flug</td></tr>
+              <tr><th scope="row">Aufwand</th><td>L: allein ≈ 2–3 Sessions, die größte Idee der Liste</td></tr>
+              <tr><th scope="row">Daten</th><td>Preise von UEX und der Frachtraum aus deinem Hangar sind da. Flugzeiten fehlen: Sie müssten aus echten Entfernungen und dem Quantenantrieb gerechnet werden</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Die beste Verbindung aus Kauf und Verkauf rechnest du selbst oder in einem anderen Werkzeug</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Was für eine Route gebraucht wird          Stand in der App
+  Preise je Ware und Terminal              da (UEX über unseren Proxy, mit Alter)
+  Frachtraum deines Schiffs in SCU         da (Hangar)
+  Gewinn je Flug                           daraus rechenbar
+  Entfernung zwischen zwei Orten           nur als Schema: Reihenfolge der Planeten,
+                                           dann Reihenfolge der Orte am Planeten
+  Flugzeit, Gewinn je Stunde               keine Quelle; erscheint nur, wo die
+                                           Entfernung bekannt ist</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r9-d-shops" data-nav-label="Shop-Seiten" data-decision="r9-d-shops" data-decision-mode="single"
+             data-label="Shop-Seiten" data-rec="skip"
+             data-rec-why="Die Preistabelle beantwortet „wo verkaufe ich das?“ schon, und den Kaufort je Item gibt es. Shop-Seiten zeigen dieselben Daten ein zweites Mal, nur vom Ort aus."
+             data-applies-to="Codex (neue Seite je Shop oder Terminal), Verweise von Items und Waren" data-finding="f-r9-shops">
+      <p data-applies>Gilt für: Codex (neue Seite je Shop oder Terminal), Verweise von Items und Waren</p>
+      <p data-situation>Was ein bestimmter Shop oder ein Terminal kauft und verkauft, zeigt die App nirgends auf einen Blick. Vom Item aus nennt der Reiter „Kaufen“ die Shops; die Sicht vom Ort aus fehlt.</p>
+      <h3 data-question>Bekommt jeder Shop und jedes Terminal eine eigene Seite?</h3>
+      <p data-stakes>Ob die App auch vom Ort aus antwortet oder nur von der Ware aus.</p>
+      <div data-options>
+        <label data-opt="skip" data-recommended>
+          <input type="radio" name="dm-r9-d-shops" value="skip" checked>
+          <span data-opt-label>Nicht in dieser Etappe bauen</span>
+          <span data-opt-consequence>Kein Aufwand. „Wo verkaufe ich das?“ beantwortet die Preistabelle, „wo kaufe ich dieses Item?“ der Reiter „Kaufen“. „Was gibt es an diesem Ort?“ bleibt offen.</span>
+        </label>
+        <label data-opt="build">
+          <input type="radio" name="dm-r9-d-shops" value="build">
+          <span data-opt-label>Shop-Seiten bauen</span>
+          <span data-opt-consequence>Aufwand M. Eine Seite je Shop oder Terminal mit allem, was er laut UEX kauft und verkauft, verlinkt von Items und Waren. Lagerbestände stehen nur dort, wo UEX-Meldungen sie nennen.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-shops-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-shops-none" value="">
+      <input type="hidden" name="dm-r9-d-shops-hes" value="">
+      <input type="hidden" name="dm-r9-d-shops-touched" value="">
+      <input type="hidden" name="dm-r9-d-shops-issue" value="">
+      <input type="hidden" name="dm-r9-d-shops-epic" value="">
+      <div data-alevel="3" data-title="Shop-Seiten">
+        <div data-slot="short"><p>Von der Ware aus antwortet die App, vom Ort aus nicht.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Shop-Seiten"
+               data-viz-spec='{"text":"Shop-Seiten zeigen je Shop oder Terminal, was er kauft und verkauft. Aufwand M, Daten von UEX."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Eine Seite je Shop oder Terminal: was er kauft und verkauft, mit Preisalter</td></tr>
+              <tr><th scope="row">Aufwand</th><td>M</td></tr>
+              <tr><th scope="row">Daten</th><td>UEX über unseren Proxy. Für Lagerbestände haben wir keine eigene Quelle; sie kämen aus UEX-Meldungen</td></tr>
+              <tr><th scope="row">Ohne das</th><td>„Was gibt es an diesem Ort?“ bleibt offen; von der Ware aus ist die Frage beantwortet</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Was die App über Kauf- und Verkaufsorte weiß
+  Reiter „Kaufen“ je Item        nennt Shops und Preis (über UEX), Sicht von der Ware aus
+  Preistabelle (Frage davor)     bester Kauf- und Verkaufsort je Handelsware
+  Seite je Shop oder Terminal    gibt es nicht</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ Themenfeld 2 · Codex und Lager ============ -->
+  <section id="r9-t-codex" data-topic data-nav-label="Codex und Lager">
+    <div data-alevel="2" data-title="Codex und Lager">
+      <div data-slot="short"><p>Für zwei der drei Ideen liegen die Daten schon vor; dem Bergbau-Explorer fehlen die Fundorte.</p></div>
+      <div data-slot="long">
+        <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle), Profil am Briefing -->
+        <div class="d9-viz" data-viz="table" role="group" aria-label="Drei Kandidaten für Codex und Lager mit Datenlage und Aufwand"
+             data-viz-spec='{"text":"Wertefilter und Lager-Filter arbeiten mit vorhandenen Daten; dem Bergbau-Explorer fehlen die Fundorte."}'>
+          <table class="d9-tbl d9-wide">
+            <thead><tr><th scope="col">Kandidat</th><th scope="col">Daten</th><th scope="col">Aufwand</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Wertefilter auf Listen</th><td data-l="Daten">da: Werte aus den Spieldateien, schon im Codex</td><td data-l="Aufwand" class="d9-eff">S–M</td></tr>
+              <tr><th scope="row">Aus dem Lager bauen</th><td data-l="Daten">da: dein Lager und die Blaupausen im Codex</td><td data-l="Aufwand" class="d9-eff">M</td></tr>
+              <tr><th scope="row">Bergbau-Explorer</th><td data-l="Daten">fehlen: Fundorte sind noch nicht ausgelesen</td><td data-l="Aufwand" class="d9-eff">L</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Wertefilter und Lager-Filter arbeiten mit Daten, die schon da sind. Der Bergbau-Explorer braucht Fundorte, die erst aus den Spieldateien gelesen werden müssten; seine andere Hälfte deckt das Raffinerie-Nachschlagewerk bereits ab.</p>
+      </div>
+    </div>
+
+    <section id="r9-d-filters" data-nav-label="Wertefilter" data-decision="r9-d-filters" data-decision-mode="single"
+             data-label="Wertefilter auf Listen" data-rec="build"
+             data-rec-why="Kleiner Aufwand, die Werte sind da, und der Nutzen zeigt sich bei jeder Suche in einer langen Liste."
+             data-applies-to="FPS-Liste im Codex (zuerst), danach weitere Codex-Listen" data-finding="f-r9-filters">
+      <p data-applies>Gilt für: FPS-Liste im Codex (zuerst), danach weitere Codex-Listen</p>
+      <p data-situation>Wer eine Waffe ab einem bestimmten Schaden oder eine Rüstung unter einer bestimmten Masse sucht, muss die FPS-Liste von Hand durchgehen. Eingrenzen lässt sie sich nur nach Typ, Hersteller, Größe und Grade.</p>
+      <h3 data-question>Bekommt die FPS-Liste Filter für Wertebereiche?</h3>
+      <p data-stakes>Wie schnell du in einer langen Liste das Teil mit dem passenden Wert findest.</p>
+      <div data-options>
+        <label data-opt="build" data-recommended>
+          <input type="radio" name="dm-r9-d-filters" value="build" checked>
+          <span data-opt-label>Wertefilter bauen, zuerst auf der FPS-Liste</span>
+          <span data-opt-consequence>Aufwand S–M. Felder wie „Schaden mindestens“ und „Masse höchstens“ neben den bestehenden Filtern; wie diese stehen sie im Link und lassen sich teilen. Die Werte liegen aus den Spieldateien vor.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r9-d-filters" value="skip">
+          <span data-opt-label>Nicht in dieser Etappe bauen</span>
+          <span data-opt-consequence>Kein Aufwand. Die Liste bleibt bei ihren vier Auswahlfiltern; nach einem Wert suchst du weiter über Sortieren und Blättern.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-filters-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-filters-none" value="">
+      <input type="hidden" name="dm-r9-d-filters-hes" value="">
+      <input type="hidden" name="dm-r9-d-filters-touched" value="">
+      <input type="hidden" name="dm-r9-d-filters-issue" value="">
+      <input type="hidden" name="dm-r9-d-filters-epic" value="">
+      <div data-alevel="3" data-title="Wertefilter">
+        <div data-slot="short"><p>Die FPS-Liste hat vier Auswahlfilter und keinen für einen Wert.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Wertefilter auf Listen"
+               data-viz-spec='{"text":"Wertefilter grenzen eine Liste nach einem Wertebereich ein. Aufwand S bis M, Daten aus den Spieldateien."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Filter für Wertebereiche, etwa „Schaden mindestens“ oder „Masse höchstens“</td></tr>
+              <tr><th scope="row">Aufwand</th><td>S–M</td></tr>
+              <tr><th scope="row">Daten</th><td>Spieldateien; die Werte stehen schon im Codex</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Die Suche nach einem Wert bleibt Sortieren und Blättern</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>FPS-Liste im Codex heute
+  Auswahlfilter      Waffentyp oder Rüstungsslot · Hersteller · Größe · Grade
+  dazu               die Suche in der Liste und ein Schalter für Varianten
+  Filter im Link     ja, „Zurück“ führt zur gefilterten Liste
+  Filter nach Wert   keiner (Schaden, Masse und andere Werte)</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r9-d-craft" data-nav-label="Aus dem Lager bauen" data-decision="r9-d-craft" data-decision-mode="single"
+             data-label="Aus dem Lager bauen" data-rec="build"
+             data-rec-why="Eigene Daten ohne fremde Quelle, und aus der Wunschliste wird eine Liste, die du sofort abarbeiten kannst."
+             data-applies-to="Blaupausen-Auswahl im Lager, Nachschub auf Planen" data-finding="f-r9-craft">
+      <p data-applies>Gilt für: Blaupausen-Auswahl im Lager, Nachschub auf Planen</p>
+      <p data-situation>Welche Blaupausen du mit dem Material in deinem Lager sofort bauen könntest, musst du Stück für Stück nachprüfen. Die Auswahl findet Blaupausen nur über ihren Namen und prüft dein Material nicht.</p>
+      <h3 data-question>Bekommt die Blaupausen-Auswahl den Filter „aus meinem Lager baubar“?</h3>
+      <p data-stakes>Ob du auf einen Blick siehst, was du mit deinem Material sofort bauen kannst.</p>
+      <div data-options>
+        <label data-opt="build" data-recommended>
+          <input type="radio" name="dm-r9-d-craft" value="build" checked>
+          <span data-opt-label>Den Filter „aus meinem Lager baubar“ bauen</span>
+          <span data-opt-consequence>Aufwand M. Ein Schalter behält nur die Blaupausen, deren Material dein Lager deckt. Gerechnet wird mit deinem eigenen Lagerbestand und dem Materialbedarf aus den Spieldateien.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r9-d-craft" value="skip">
+          <span data-opt-label>Nicht in dieser Etappe bauen</span>
+          <span data-opt-consequence>Kein Aufwand. Du gleichst weiter jede Blaupause einzeln mit dem Lager ab.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-craft-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-craft-none" value="">
+      <input type="hidden" name="dm-r9-d-craft-hes" value="">
+      <input type="hidden" name="dm-r9-d-craft-touched" value="">
+      <input type="hidden" name="dm-r9-d-craft-issue" value="">
+      <input type="hidden" name="dm-r9-d-craft-epic" value="">
+      <div data-alevel="3" data-title="Aus dem Lager bauen">
+        <div data-slot="short"><p>Die Blaupausen-Auswahl kennt dein Lager nicht.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Aus dem Lager bauen"
+               data-viz-spec='{"text":"Ein Filter zeigt nur die Blaupausen, deren Material dein Lager deckt. Aufwand M, eigene Daten."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Einen Filter, der nur die Blaupausen zeigt, deren Material dein Lager deckt</td></tr>
+              <tr><th scope="row">Aufwand</th><td>M</td></tr>
+              <tr><th scope="row">Daten</th><td>Dein eigener Lagerbestand und der Materialbedarf der Blaupausen aus den Spieldateien</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Jede Blaupause einzeln mit dem Lager abgleichen</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Blaupausen-Auswahl im Lager heute („Blaupause anlegen“)
+  Suchfeld             „Blaupause suchen“, Treffer nach Namen aus dem Codex
+  je Treffer           „Hinzufügen“ oder der Vermerk „schon in der Sammlung“
+  Material im Lager    wird bei der Auswahl nicht geprüft</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r9-d-mining" data-nav-label="Bergbau-Explorer" data-decision="r9-d-mining" data-decision-mode="single"
+             data-label="Bergbau-Explorer" data-rec="skip"
+             data-rec-why="Ohne Fundorte beantwortet der Explorer seine Kernfrage nicht. Was ein Material wert ist und wo es am besten raffiniert wird, steht schon im Raffinerie-Nachschlagewerk."
+             data-applies-to="Codex (Materialseiten), Verweise aus Blaupausen, Raffinerie-Nachschlagewerk" data-finding="f-r9-mining">
+      <p data-applies>Gilt für: Codex (Materialseiten), Verweise aus Blaupausen, Raffinerie-Nachschlagewerk</p>
+      <p data-situation>Wo ein Material vorkommt, sagt die App nicht: Die Fundorte sind noch nicht aus den Spieldateien ausgelesen, und ob sie dort vollständig stehen, ist ungeprüft.</p>
+      <h3 data-question>Was bauen wir vom Bergbau-Explorer, solange die Fundorte fehlen?</h3>
+      <p data-stakes>Ob Materialseiten ohne die Antwort auf „wo“ erscheinen oder erst mit Fundorten.</p>
+      <div data-options>
+        <label data-opt="skip" data-recommended>
+          <input type="radio" name="dm-r9-d-mining" value="skip" checked>
+          <span data-opt-label>Nicht in dieser Etappe bauen</span>
+          <span data-opt-consequence>Kein Aufwand. Die Fundorte müssen erst ausgelesen werden; das braucht eine neue Version des Data Uploaders und steht als Datenlücke bei Etappe D. „Wo finde ich das?“ bleibt so lange offen.</span>
+        </label>
+        <label data-opt="pages">
+          <input type="radio" name="dm-r9-d-mining" value="pages">
+          <span data-opt-label>Materialseiten ohne Fundorte bauen</span>
+          <span data-opt-consequence>Je Material eine Seite aus dem Raffinerie-Nachschlagewerk: Wert, beste Raffinerie, Blaupausen, die es brauchen. Kleiner Gewinn, denn „wo“ steht nirgends.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-mining-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-mining-none" value="">
+      <input type="hidden" name="dm-r9-d-mining-hes" value="">
+      <input type="hidden" name="dm-r9-d-mining-touched" value="">
+      <input type="hidden" name="dm-r9-d-mining-issue" value="">
+      <input type="hidden" name="dm-r9-d-mining-epic" value="">
+      <div data-alevel="3" data-title="Bergbau-Explorer">
+        <div data-slot="short"><p>Wert und Raffinerie eines Materials stehen im Codex, sein Fundort nicht.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Bergbau-Explorer"
+               data-viz-spec='{"text":"Der Bergbau-Explorer nennt je Material die Fundorte. Aufwand L; die Fundorte sind noch nicht ausgelesen."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Je Material: wo es vorkommt und wie häufig</td></tr>
+              <tr><th scope="row">Aufwand</th><td>L, dazu eine neue Version des Data Uploaders</td></tr>
+              <tr><th scope="row">Daten</th><td>Spieldateien; die Vorkommen sind noch nicht ausgelesen. Häufigkeiten kämen von dort oder, falls sie dort fehlen, aus einer Erhebung der Community</td></tr>
+              <tr><th scope="row">Ohne das</th><td>„Wo finde ich das?“ bleibt offen; Wert und beste Raffinerie stehen im Nachschlagewerk</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Bergbau in der App nach Etappe B
+  /codex/refinery         39 Materialien · 20 Stationen mit Boni · Methoden · Ertragsrechner
+  Codex                   Mining-Laser und Module mit ihren Werten
+  Fundorte je Material    fehlen. In den Rohdaten der Spieldateien liegen Datensätze zu
+                          Gesteinszusammensetzungen (249) und Asteroidenfeldern (24);
+                          ausgewertet sind sie nicht, und ob sie den Ort je Material
+                          nennen, ist ungeprüft</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ Themenfeld 3 · Daten nach außen, von außen ============ -->
+  <section id="r9-t-data" data-topic data-nav-label="Daten nach außen, von außen">
+    <div data-alevel="2" data-title="Daten nach außen, von außen">
+      <div data-slot="short"><p>Die Preise kommen schon aus einem Community-Bestand; eine eigene Sammlung und eine offene Schnittstelle wären Daueraufgaben.</p></div>
+      <div data-slot="long">
+        <div data-viz="flow" data-viz-spec='{"steps":[{"label":"Spieler melden Preise","value":"bei UEX, dem Bestand der Community"},{"label":"Unser Proxy","value":"fragt UEX ab, der Schlüssel bleibt auf dem Server"},{"label":"Verse Companion","value":"zeigt jeden Preis mit seinem Alter"},{"label":"Andere Werkzeuge","value":"lesen bei uns nur mit Zugangsschlüssel"}]}'></div>
+        <p>Zwei Kandidaten ändern, wem Daten gehören und wer sie pflegt: Preise selbst einsammeln oder die eigenen Daten für andere öffnen. Beides kostet nicht nur den Bau, sondern danach laufend Arbeit.</p>
+      </div>
+    </div>
+
+    <section id="r9-d-crowd" data-nav-label="Eigene Preis-Meldungen" data-decision="r9-d-crowd" data-decision-mode="single"
+             data-label="Eigene Preis-Meldungen" data-rec="none"
+             data-rec-why="UEX ist schon ein Community-Bestand mit eigener Pflege. Ein zweiter wäre dünner, braucht Moderation und teilt die Mühe der Community auf zwei Stellen."
+             data-applies-to="Preise in Codex und HQ, Data Uploader" data-finding="f-r9-crowd"
+             data-no-example="Reine Frage der Datenquelle: An der Preisanzeige selbst ändert sich nichts, und ein Bild der Meldung wäre ein Entwurf von etwas Ungebautem.">
+      <p data-applies>Gilt für: Preise in Codex und HQ, Data Uploader</p>
+      <p data-situation>Ein veralteter Preis führt zum falschen Verkaufsort, und auffrischen kann ihn in der App niemand. Die Preise stammen von UEX, wo Spieler sie melden und die Community sie pflegt.</p>
+      <h3 data-question>Sammeln wir Preise selbst bei unseren Spielern ein?</h3>
+      <p data-stakes>Ob neben UEX ein zweiter Preisbestand entsteht, den wir prüfen und pflegen müssen.</p>
+      <div data-options>
+        <label data-opt="none" data-recommended>
+          <input type="radio" name="dm-r9-d-crowd" value="none" checked>
+          <span data-opt-label>Keine eigenen Preis-Meldungen bauen, UEX bleibt die Quelle</span>
+          <span data-opt-consequence>Kein Aufwand. Jeder Preis zeigt weiter sein Alter; ein alter Preis bleibt alt, bis ihn jemand bei UEX meldet.</span>
+        </label>
+        <label data-opt="link">
+          <input type="radio" name="dm-r9-d-crowd" value="link">
+          <span data-opt-label>Einen Verweis „Preis bei UEX melden“ neben alte Preise setzen</span>
+          <span data-opt-consequence>Aufwand S. Wer einen veralteten Preis sieht, kommt mit einem Klick zur Meldung bei UEX; alle Preise bleiben in einem Bestand.</span>
+        </label>
+        <label data-opt="build">
+          <input type="radio" name="dm-r9-d-crowd" value="build">
+          <span data-opt-label>Eigene Preis-Meldungen mit Plausibilitätsprüfung bauen</span>
+          <span data-opt-consequence>Aufwand M und danach laufend Moderation. Spieler tippen Preise bei uns ein, eine starke Abweichung vom bekannten Preis warnt. Der eigene Bestand wäre dünner als der von UEX.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-crowd-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-crowd-none" value="">
+      <input type="hidden" name="dm-r9-d-crowd-hes" value="">
+      <input type="hidden" name="dm-r9-d-crowd-touched" value="">
+      <input type="hidden" name="dm-r9-d-crowd-issue" value="">
+      <input type="hidden" name="dm-r9-d-crowd-epic" value="">
+      <div data-alevel="3" data-title="Eigene Preis-Meldungen">
+        <div data-slot="short"><p>Alle Preise kommen von UEX; in der App kann sie niemand auffrischen.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Eigene Preis-Meldungen"
+               data-viz-spec='{"text":"Spieler würden Preise direkt in Verse Companion melden. Aufwand M und dauerhaft Moderation."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Preise, die Spieler direkt in Verse Companion melden, mit einer Warnung bei starker Abweichung</td></tr>
+              <tr><th scope="row">Aufwand</th><td>M, dazu dauerhaft Moderation</td></tr>
+              <tr><th scope="row">Daten</th><td>Eigene Meldungen unserer Spieler; alle Preise kommen bisher von UEX</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Ein alter Preis bleibt alt, bis jemand ihn bei UEX meldet; sein Alter steht immer dabei</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="r9-d-api" data-nav-label="Daten-Schnittstelle" data-decision="r9-d-api" data-decision-mode="single"
+             data-label="Öffentliche Schnittstelle" data-rec="skip"
+             data-rec-why="Ein öffentliches Versprechen friert ein Datenmodell ein, das das Projekt in der Alpha noch umschreibt. Mit der Beta ist es stabil genug, um es zuzusagen."
+             data-applies-to="Server-Funktionen, Codex-Daten" data-finding="f-r9-api">
+      <p data-applies>Gilt für: Server-Funktionen, Codex-Daten</p>
+      <p data-situation>Andere Werkzeuge können unsere Codex-Daten nicht frei abrufen. Eine offene Schnittstelle würde aber das Datenmodell festschreiben, das in der Alpha noch umgebaut wird.</p>
+      <h3 data-question>Öffnen wir unsere Daten für andere Werkzeuge?</h3>
+      <p data-stakes>Ob ein öffentliches Versprechen ein Datenmodell festlegt, das sich noch ändert.</p>
+      <div data-options>
+        <label data-opt="skip" data-recommended>
+          <input type="radio" name="dm-r9-d-api" value="skip" checked>
+          <span data-opt-label>Keine öffentliche Schnittstelle anbieten, solange die Alpha läuft</span>
+          <span data-opt-consequence>Kein Aufwand, das Datenmodell bleibt frei änderbar. Andere Werkzeuge bekommen von uns vorerst keine Daten; mit der Beta stellt sich die Frage neu.</span>
+        </label>
+        <label data-opt="export">
+          <input type="radio" name="dm-r9-d-api" value="export">
+          <span data-opt-label>Nur die Item-Liste des Codex als Lese-Export anbieten</span>
+          <span data-opt-consequence>Kleiner Schritt: eine Liste zum Abrufen, nur lesend. Auch sie ist ein Versprechen: Ändern sich ihre Felder, bricht, was andere darauf gebaut haben.</span>
+        </label>
+        <label data-opt="build">
+          <input type="radio" name="dm-r9-d-api" value="build">
+          <span data-opt-label>Öffentliche Schnittstelle mit Katalog bauen</span>
+          <span data-opt-consequence>Aufwand M. Jede spätere Änderung am Datenmodell braucht dann eine neue Version oder bricht fremde Werkzeuge; in der Alpha dürfen alte Tabellen noch wegfallen.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-api-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r9-d-api-none" value="">
+      <input type="hidden" name="dm-r9-d-api-hes" value="">
+      <input type="hidden" name="dm-r9-d-api-touched" value="">
+      <input type="hidden" name="dm-r9-d-api-issue" value="">
+      <input type="hidden" name="dm-r9-d-api-epic" value="">
+      <div data-alevel="3" data-title="Daten-Schnittstelle">
+        <div data-slot="short"><p>Lesen können andere bei uns nur mit Zugangsschlüssel, und nur einen Teil der Daten.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d9-viz" data-viz="table" role="group" aria-label="Steckbrief Öffentliche Schnittstelle"
+               data-viz-spec='{"text":"Eine öffentliche Schnittstelle gäbe anderen Werkzeugen unsere Daten. Aufwand M, danach Pflege jeder Änderung."}'>
+            <table class="d9-tbl d9-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Als Spieler direkt nichts; andere Werkzeuge und Community-Projekte könnten unsere Daten nutzen</td></tr>
+              <tr><th scope="row">Aufwand</th><td>M, danach Pflege bei jeder Änderung am Datenmodell</td></tr>
+              <tr><th scope="row">Daten</th><td>Unsere eigene Datenbank</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Fremde Werkzeuge bekommen von uns keine frei abrufbaren Daten</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Schnittstelle im Projekt heute
+  Lesen mit Zugangsschlüssel   News · Patch · Schiffe · Komponenten · Tastenbelegung
+  Schlüssel vergibt            ein Admin
+  frei ohne Schlüssel          nur die Beschreibung der Schnittstelle
+  nicht enthalten              Items, Blaupausen, Preise</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r9-d-missing" data-nav-label="Was fehlt" data-decision="r9-d-missing" data-decision-mode="single"
+             data-label="Was fehlt" data-rec="nothing"
+             data-rec-why="Die acht Kandidaten sind die größeren Ideen der Recherche; was dir darüber hinaus fehlt, weißt nur du."
+             data-applies-to="die ganze Etappe Starhead-Ideen" data-finding="f-r9-missing">
+      <p data-applies>Gilt für: die ganze Etappe Starhead-Ideen</p>
+      <p data-situation>Was diese Runde nicht fragt, wird nicht gebaut: Der Status-Chip mit Verlauf, ein Rechner für Upgrade-Kosten und eine spielerische Datenpflege stehen in der Recherche, aber nicht unter den acht Kandidaten.</p>
+      <h3 data-question>Was fehlt dir an Ideen, das hier nicht vorkommt?</h3>
+      <p data-context>Schreib es unten ins Notizfeld; ein Stichwort genügt.</p>
+      <p data-stakes>Ob der Bau um einen Punkt wächst oder eine weitere Runde dazukommt.</p>
+      <div data-options>
+        <label data-opt="nothing" data-recommended>
+          <input type="radio" name="dm-r9-d-missing" value="nothing" checked>
+          <span data-opt-label>Nichts ergänzen, der Umfang ist vollständig</span>
+          <span data-opt-consequence>Gebaut wird, was deine Antworten davor festlegen.</span>
+        </label>
+        <label data-opt="other">
+          <input type="radio" name="dm-r9-d-missing" value="other">
+          <span data-opt-label>Etwas ergänzen …</span>
+          <span data-opt-consequence>Du schreibst es ins Notizfeld; es kommt als eigener Punkt in den Bau oder in die nächste Runde.</span>
+        </label>
+      </div>
+      <textarea data-comment="r9-d-missing-note" placeholder="Was fehlt dir an Ideen, das hier nicht vorkommt?"></textarea>
+      <input type="hidden" name="dm-r9-d-missing-none" value="">
+      <input type="hidden" name="dm-r9-d-missing-hes" value="">
+      <input type="hidden" name="dm-r9-d-missing-touched" value="">
+      <input type="hidden" name="dm-r9-d-missing-issue" value="">
+      <input type="hidden" name="dm-r9-d-missing-epic" value="">
+      <div data-alevel="3" data-title="Was fehlt">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"8 von 14","unit":"Ideen","label":"der Recherche stehen in dieser Runde zur Wahl"}'></div></div>
+        <div data-slot="long">
+          <div data-viz="donut" data-viz-spec='{"parts":[{"label":"Fragen dieser Runde","value":8},{"label":"schon live","value":3},{"label":"in Etappe B gebaut","value":1},{"label":"nicht gefragt","value":2}]}'></div>
+        </div>
+        <div data-example>
+          <pre>Die 14 Ideen der Recherche                           Stand
+   1  Preisalter an jedem Preis                      live
+   2  Preistabelle für Handelswaren                  Frage in dieser Runde
+   3  Handelsrouten-Finder                           Frage in dieser Runde
+   4  Planer-Stand als Link teilen                   teils live (Codex-Index, FPS-Liste)
+   5  Bergbau-Explorer                               Frage in dieser Runde
+   6  Raffinerie-Ansicht                             in Etappe B gebaut
+   7  Aus dem Lager bauen                            Frage in dieser Runde
+   8  Wertefilter auf Listen                         Frage in dieser Runde
+   9  Vergleichs-Legende                             live
+  10  Shop-Seiten                                    Frage in dieser Runde
+  11  Eigene Preis-Meldungen                         Frage in dieser Runde
+  12  Status-Chip mit Verlauf, Upgrade-Kostenrechner nicht gefragt
+  13  Öffentliche Schnittstelle                      Frage in dieser Runde
+  14  Spielerische Datenpflege                       nicht gefragt (setzt 11 voraus)</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+</section>
