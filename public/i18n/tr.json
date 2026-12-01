@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "Menzil"
       }
+    },
+    "materials": {
+      "eyebrow": "Malzeme",
+      "subtitle": "{{group}} · rafineri başvurusundaki değerler",
+      "valueTitle": "Değer",
+      "meaningRefined": "SCU başına satış fiyatı, rafine",
+      "meaningRaw": "SCU başına satış fiyatı, ham",
+      "meaningProduct": "Rafineriden sonra {{product}} olarak satılır: o ürünün SCU başına fiyatı",
+      "bestSell": "En iyi satış yeri: {{terminal}}",
+      "priceError": "Canlı fiyatlar yüklenemedi; listedeki fiyat geçerlidir.",
+      "bestTitle": "En iyi rafineri",
+      "bonus": "Verim bonusu",
+      "bestRule": "Tüm {{n}} rafineri arasında bu malzeme için en yüksek verim bonusunu veren istasyon.",
+      "noBonus": "Hiçbir rafineri bu malzeme için bonus vermiyor.",
+      "noRefine": "Ham satılır, rafineri yok.",
+      "bpTitle": "Buna ihtiyaç duyan planlar",
+      "bpLoading": "Planlar yükleniyor …",
+      "bpError": "Planlar yüklenemedi.",
+      "bpNone": "Oyunun güncel sürümünde hiçbir plan bu malzemeye ihtiyaç duymuyor.",
+      "bpShowAll": "{{n}} tanesinin hepsini göster",
+      "noLocations": "Bulunma yerleri henüz mevcut değil.",
+      "notFoundTitle": "Malzeme bulunamadı",
+      "notFoundBody": "Bu malzeme rafineri başvurusunda yok.",
+      "toReference": "Rafineri başvurusuna"
     }
   },
   "blueprint": {

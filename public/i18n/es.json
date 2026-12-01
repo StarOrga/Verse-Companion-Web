@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "Alcance"
       }
+    },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · valores de la referencia de refinería",
+      "valueTitle": "Valor",
+      "meaningRefined": "Precio de venta por SCU, refinado",
+      "meaningRaw": "Precio de venta por SCU, en bruto",
+      "meaningProduct": "Tras la refinería se vende como {{product}}: precio por SCU de ese producto",
+      "bestSell": "Mejor lugar de venta: {{terminal}}",
+      "priceError": "No se pudieron cargar los precios en vivo; se aplica el precio de la lista.",
+      "bestTitle": "Mejor refinería",
+      "bonus": "Bonificación de rendimiento",
+      "bestRule": "La estación con la mayor bonificación de rendimiento para este material entre las {{n}} refinerías.",
+      "noBonus": "Ninguna refinería da una bonificación para este material.",
+      "noRefine": "Se vende en bruto, sin refinería.",
+      "bpTitle": "Planos que lo necesitan",
+      "bpLoading": "Cargando planos …",
+      "bpError": "No se pudieron cargar los planos.",
+      "bpNone": "Ningún plano de la versión actual del juego necesita este material.",
+      "bpShowAll": "Mostrar los {{n}}",
+      "noLocations": "Los lugares donde encontrarlo aún no están disponibles.",
+      "notFoundTitle": "Material no encontrado",
+      "notFoundBody": "Este material no está en la referencia de refinería.",
+      "toReference": "A la referencia de refinería"
     }
   },
   "blueprint": {

@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "范围"
       }
+    },
+    "materials": {
+      "eyebrow": "材料",
+      "subtitle": "{{group}} · 来自精炼参考的数值",
+      "valueTitle": "价值",
+      "meaningRefined": "每 SCU 售价（精炼后）",
+      "meaningRaw": "每 SCU 售价（原料）",
+      "meaningProduct": "精炼后作为{{product}}出售：该产品每 SCU 的价格",
+      "bestSell": "最佳出售地点：{{terminal}}",
+      "priceError": "无法加载实时价格；按列表价格计算。",
+      "bestTitle": "最佳精炼厂",
+      "bonus": "产出加成",
+      "bestRule": "在全部 {{n}} 座精炼厂中，对该材料产出加成最高的空间站。",
+      "noBonus": "没有精炼厂为该材料提供加成。",
+      "noRefine": "以原料出售，无需精炼。",
+      "bpTitle": "需要它的蓝图",
+      "bpLoading": "正在加载蓝图 …",
+      "bpError": "无法加载蓝图。",
+      "bpNone": "当前游戏版本中没有蓝图需要该材料。",
+      "bpShowAll": "显示全部 {{n}} 个",
+      "noLocations": "发现地点暂不可用。",
+      "notFoundTitle": "未找到材料",
+      "notFoundBody": "该材料不在精炼参考中。",
+      "toReference": "前往精炼参考"
     }
   },
   "blueprint": {

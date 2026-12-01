@@ -276,6 +276,30 @@
       "partial": "Diese Preisquelle nennt noch keine Sternsysteme: Der Systemfilter ist aus, die Orte zeigen nur Terminalnamen.",
       "source": "Preise: Community-Daten von UEX Corp, alle 10 Minuten über unseren Proxy gelesen."
     },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · Werte aus dem Raffinerie-Nachschlagewerk",
+      "valueTitle": "Wert",
+      "meaningRefined": "Verkaufspreis je SCU, raffiniert",
+      "meaningRaw": "Verkaufspreis je SCU, roh",
+      "meaningProduct": "Wird nach der Raffinerie als {{product}} verkauft: Preis je SCU dieses Produkts",
+      "bestSell": "Bester Verkaufsort: {{terminal}}",
+      "priceError": "Live-Preise konnten nicht geladen werden, es gilt der Preis aus der Liste.",
+      "bestTitle": "Beste Raffinerie",
+      "bonus": "Ausbeute-Bonus",
+      "bestRule": "Die Station mit dem höchsten Ausbeute-Bonus für dieses Material unter allen {{n}} Raffinerien.",
+      "noBonus": "Keine Raffinerie gibt für dieses Material einen Bonus.",
+      "noRefine": "Wird roh verkauft, ohne Raffinerie.",
+      "bpTitle": "Blaupausen, die es brauchen",
+      "bpLoading": "Blaupausen werden geladen …",
+      "bpError": "Die Blaupausen konnten nicht geladen werden.",
+      "bpNone": "Keine Blaupause im aktuellen Spielstand braucht dieses Material.",
+      "bpShowAll": "Alle {{n}} zeigen",
+      "noLocations": "Fundorte sind noch nicht verfügbar.",
+      "notFoundTitle": "Material nicht gefunden",
+      "notFoundBody": "Dieses Material steht nicht im Raffinerie-Nachschlagewerk.",
+      "toReference": "Zum Raffinerie-Nachschlagewerk"
+    },
     "shops": {
       "eyebrow": "Codex · Shop",
       "unnamed": "Shop",
@@ -7499,6 +7523,14 @@
         "owned": "schon in der Sammlung",
         "add": "Hinzufügen",
         "addAria": "„{{name}}“ zur Sammlung hinzufügen"
+      },
+      "craftable": {
+        "switch": "Nur aus meinem Lager baubar",
+        "loading": "Dein Lager wird mit dem Materialbedarf der Blaupausen abgeglichen …",
+        "emptyStock": "Dein Lager ist leer, darum deckt es keine Blaupause.",
+        "none": "Dein Lager deckt das Material keiner Blaupause. Blaupausen ohne bekannten Materialbedarf zählen nie als baubar.",
+        "noneWish": "Keine Blaupause auf deiner Wunschliste lässt sich aus deinem Lager bauen.",
+        "results": "Aus deinem Lager baubare Blaupausen"
       },
       "deck": {
         "modeAria": "Ansicht",

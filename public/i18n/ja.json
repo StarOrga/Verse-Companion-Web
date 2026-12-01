@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "射程"
       }
+    },
+    "materials": {
+      "eyebrow": "素材",
+      "subtitle": "{{group}} · 精製リファレンスの値",
+      "valueTitle": "価値",
+      "meaningRefined": "SCUあたりの売却価格（精製後）",
+      "meaningRaw": "SCUあたりの売却価格（未加工）",
+      "meaningProduct": "精製後に{{product}}として売却：その製品のSCUあたり価格",
+      "bestSell": "最良の売却先：{{terminal}}",
+      "priceError": "ライブ価格を読み込めませんでした。リストの価格が適用されます。",
+      "bestTitle": "最適な精製所",
+      "bonus": "収率ボーナス",
+      "bestRule": "全{{n}}か所の精製所のうち、この素材の収率ボーナスが最も高いステーション。",
+      "noBonus": "この素材にボーナスを与える精製所はありません。",
+      "noRefine": "未加工で売却、精製所なし。",
+      "bpTitle": "これを必要とする設計図",
+      "bpLoading": "設計図を読み込み中 …",
+      "bpError": "設計図を読み込めませんでした。",
+      "bpNone": "現在のゲームバージョンでこの素材を必要とする設計図はありません。",
+      "bpShowAll": "{{n}}件すべて表示",
+      "noLocations": "産出場所はまだ利用できません。",
+      "notFoundTitle": "素材が見つかりません",
+      "notFoundBody": "この素材は精製リファレンスにありません。",
+      "toReference": "精製リファレンスへ"
     }
   },
   "blueprint": {

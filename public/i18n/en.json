@@ -276,6 +276,30 @@
       "partial": "This price source does not name star systems yet: the system filter is off and the places show terminal names only.",
       "source": "Prices: community data of UEX Corp, read through our proxy every 10 minutes."
     },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · values from the refinery reference",
+      "valueTitle": "Value",
+      "meaningRefined": "Sale price per SCU, refined",
+      "meaningRaw": "Sale price per SCU, raw",
+      "meaningProduct": "Sold as {{product}} after refining: price per SCU of that product",
+      "bestSell": "Best place to sell: {{terminal}}",
+      "priceError": "Live prices could not be loaded, the list price applies.",
+      "bestTitle": "Best refinery",
+      "bonus": "Yield bonus",
+      "bestRule": "The station with the highest yield bonus for this material among all {{n}} refineries.",
+      "noBonus": "No refinery gives a bonus for this material.",
+      "noRefine": "Sold raw, no refinery.",
+      "bpTitle": "Blueprints that need it",
+      "bpLoading": "Loading blueprints …",
+      "bpError": "The blueprints could not be loaded.",
+      "bpNone": "No blueprint in the current game build needs this material.",
+      "bpShowAll": "Show all {{n}}",
+      "noLocations": "Find locations are not available yet.",
+      "notFoundTitle": "Material not found",
+      "notFoundBody": "This material is not in the refinery reference.",
+      "toReference": "To the refinery reference"
+    },
     "shops": {
       "eyebrow": "Codex · Shop",
       "unnamed": "Shop",
@@ -7499,6 +7523,14 @@
         "owned": "already in the collection",
         "add": "Add",
         "addAria": "Add “{{name}}” to the collection"
+      },
+      "craftable": {
+        "switch": "Only craftable from my stock",
+        "loading": "Checking your stock against the blueprints' material needs …",
+        "emptyStock": "Your stock is empty, so it covers no blueprint.",
+        "none": "Your stock covers the materials of no blueprint. Blueprints without a known material need never count as craftable.",
+        "noneWish": "No blueprint on your wishlist can be crafted from your stock.",
+        "results": "Blueprints craftable from your stock"
       },
       "deck": {
         "modeAria": "View",

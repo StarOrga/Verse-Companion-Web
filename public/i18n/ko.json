@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "사거리"
       }
+    },
+    "materials": {
+      "eyebrow": "재료",
+      "subtitle": "{{group}} · 정제 참고서의 값",
+      "valueTitle": "가치",
+      "meaningRefined": "SCU당 판매가, 정제됨",
+      "meaningRaw": "SCU당 판매가, 원석",
+      "meaningProduct": "정제 후 {{product}}(으)로 판매: 해당 제품의 SCU당 가격",
+      "bestSell": "최고 판매처: {{terminal}}",
+      "priceError": "실시간 가격을 불러오지 못했습니다. 목록 가격이 적용됩니다.",
+      "bestTitle": "최적 정제소",
+      "bonus": "수율 보너스",
+      "bestRule": "전체 {{n}}개 정제소 중 이 재료의 수율 보너스가 가장 높은 정거장.",
+      "noBonus": "이 재료에 보너스를 주는 정제소가 없습니다.",
+      "noRefine": "정제 없이 원석으로 판매됩니다.",
+      "bpTitle": "이 재료가 필요한 청사진",
+      "bpLoading": "청사진 불러오는 중 …",
+      "bpError": "청사진을 불러오지 못했습니다.",
+      "bpNone": "현재 게임 버전에서 이 재료가 필요한 청사진이 없습니다.",
+      "bpShowAll": "{{n}}개 모두 보기",
+      "noLocations": "발견 위치는 아직 제공되지 않습니다.",
+      "notFoundTitle": "재료를 찾을 수 없음",
+      "notFoundBody": "이 재료는 정제 참고서에 없습니다.",
+      "toReference": "정제 참고서로"
     }
   },
   "blueprint": {

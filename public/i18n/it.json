@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "Portata"
       }
+    },
+    "materials": {
+      "eyebrow": "Materiale",
+      "subtitle": "{{group}} · valori dal riferimento di raffinazione",
+      "valueTitle": "Valore",
+      "meaningRefined": "Prezzo di vendita per SCU, raffinato",
+      "meaningRaw": "Prezzo di vendita per SCU, grezzo",
+      "meaningProduct": "Dopo la raffineria si vende come {{product}}: prezzo per SCU di quel prodotto",
+      "bestSell": "Miglior luogo di vendita: {{terminal}}",
+      "priceError": "Impossibile caricare i prezzi in tempo reale; vale il prezzo della lista.",
+      "bestTitle": "Migliore raffineria",
+      "bonus": "Bonus di resa",
+      "bestRule": "La stazione con il bonus di resa più alto per questo materiale tra tutte le {{n}} raffinerie.",
+      "noBonus": "Nessuna raffineria dà un bonus per questo materiale.",
+      "noRefine": "Si vende grezzo, senza raffineria.",
+      "bpTitle": "Progetti che lo richiedono",
+      "bpLoading": "Caricamento progetti …",
+      "bpError": "Impossibile caricare i progetti.",
+      "bpNone": "Nessun progetto della versione attuale del gioco richiede questo materiale.",
+      "bpShowAll": "Mostra tutti i {{n}}",
+      "noLocations": "I luoghi di ritrovamento non sono ancora disponibili.",
+      "notFoundTitle": "Materiale non trovato",
+      "notFoundBody": "Questo materiale non è nel riferimento di raffinazione.",
+      "toReference": "Al riferimento di raffinazione"
     }
   },
   "blueprint": {

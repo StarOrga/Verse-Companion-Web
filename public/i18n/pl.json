@@ -3281,6 +3281,30 @@
       "stat": {
         "tractorRange": "Zasięg"
       }
+    },
+    "materials": {
+      "eyebrow": "Materiał",
+      "subtitle": "{{group}} · wartości z kompendium rafinacji",
+      "valueTitle": "Wartość",
+      "meaningRefined": "Cena sprzedaży za SCU, rafinowany",
+      "meaningRaw": "Cena sprzedaży za SCU, surowy",
+      "meaningProduct": "Po rafinacji sprzedawany jako {{product}}: cena za SCU tego produktu",
+      "bestSell": "Najlepsze miejsce sprzedaży: {{terminal}}",
+      "priceError": "Nie udało się wczytać cen na żywo; obowiązuje cena z listy.",
+      "bestTitle": "Najlepsza rafineria",
+      "bonus": "Premia wydajności",
+      "bestRule": "Stacja z najwyższą premią wydajności dla tego materiału spośród wszystkich {{n}} rafinerii.",
+      "noBonus": "Żadna rafineria nie daje premii dla tego materiału.",
+      "noRefine": "Sprzedawany surowy, bez rafinerii.",
+      "bpTitle": "Schematy, które go wymagają",
+      "bpLoading": "Wczytywanie schematów …",
+      "bpError": "Nie udało się wczytać schematów.",
+      "bpNone": "Żaden schemat w obecnej wersji gry nie wymaga tego materiału.",
+      "bpShowAll": "Pokaż wszystkie {{n}}",
+      "noLocations": "Miejsca występowania nie są jeszcze dostępne.",
+      "notFoundTitle": "Nie znaleziono materiału",
+      "notFoundBody": "Tego materiału nie ma w kompendium rafinacji.",
+      "toReference": "Do kompendium rafinacji"
     }
   },
   "blueprint": {
