@@ -3205,6 +3205,46 @@
       "share": "Copiar enlace a «{{name}}»",
       "shareCopied": "Enlace copiado: quien lo abra verá esta configuración.",
       "shareFailed": "No se ha podido copiar el enlace."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Herramienta",
+      "title": "Precios de mercancías",
+      "subtitle": "Cada mercancía comerciable con el lugar más barato para comprar y el mejor para vender, cada precio con su antigüedad.",
+      "filtersAria": "Filtrar y ordenar la tabla",
+      "search": "Mercancía",
+      "searchPlaceholder": "Buscar por nombre",
+      "system": "Sistema estelar",
+      "allSystems": "Todos los sistemas",
+      "sortBy": "Ordenar por",
+      "freshOnly": "Solo precios recientes (últimas {{h}} h)",
+      "sort": {
+        "name": "Nombre",
+        "buy": "Compra más barata",
+        "sell": "Mejor venta",
+        "age": "Precio más reciente"
+      },
+      "col": {
+        "name": "Mercancía",
+        "buy": "Comprar en",
+        "sell": "Vender en"
+      },
+      "count": "{{n}} mercancías",
+      "noBuy": "No se vende en ningún sitio",
+      "noSell": "No se compra en ningún sitio",
+      "age": {
+        "min": "hace {{n}} min",
+        "h": "hace {{n}} h",
+        "d": "hace {{n}} días",
+        "unknown": "sin fecha"
+      },
+      "loading": "Leyendo precios …",
+      "loadingN": "Leyendo precios … {{done}} de {{of}} mercancías",
+      "error": "No se pudieron leer los precios.",
+      "emptyTitle": "Ninguna mercancía coincide",
+      "emptyBody": "Ningún precio coincide con estos filtros. Elige otro sistema o muestra también precios más antiguos.",
+      "reset": "Restablecer filtros",
+      "partial": "Esta fuente de precios aún no indica sistemas estelares: el filtro de sistema está desactivado y los lugares solo muestran nombres de terminal.",
+      "source": "Precios: datos de la comunidad de UEX Corp, leídos cada 10 minutos a través de nuestro proxy."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "Descargas",
       "social": "Social",
       "refinery": "Refinería y materiales",
+      "commodities": "Precios de mercancías",
       "crewOrders": "Órdenes de tripulación"
     }
   },

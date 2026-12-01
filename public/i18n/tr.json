@@ -3205,6 +3205,46 @@
       "share": "“{{name}}” bağlantısını kopyala",
       "shareCopied": "Bağlantı kopyalandı – açan kişi bu düzeni görür.",
       "shareFailed": "Bağlantı kopyalanamadı."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Araç",
+      "title": "Emtia fiyatları",
+      "subtitle": "Her ticari emtia, en ucuz alış ve en iyi satış yeriyle; her fiyat yaşıyla birlikte.",
+      "filtersAria": "Tabloyu filtrele ve sırala",
+      "search": "Emtia",
+      "searchPlaceholder": "Ada göre ara",
+      "system": "Yıldız sistemi",
+      "allSystems": "Tüm sistemler",
+      "sortBy": "Sırala",
+      "freshOnly": "Yalnızca güncel fiyatlar (son {{h}} sa)",
+      "sort": {
+        "name": "Ad",
+        "buy": "En ucuz alış",
+        "sell": "En iyi satış",
+        "age": "En yeni fiyat"
+      },
+      "col": {
+        "name": "Emtia",
+        "buy": "Alış yeri",
+        "sell": "Satış yeri"
+      },
+      "count": "{{n}} emtia",
+      "noBuy": "Hiçbir yerde satılmıyor",
+      "noSell": "Hiçbir yerde alınmıyor",
+      "age": {
+        "min": "{{n}} dk önce",
+        "h": "{{n}} sa önce",
+        "d": "{{n}} gün önce",
+        "unknown": "tarih yok"
+      },
+      "loading": "Fiyatlar okunuyor …",
+      "loadingN": "Fiyatlar okunuyor … {{done}} / {{of}} emtia",
+      "error": "Fiyatlar okunamadı.",
+      "emptyTitle": "Eşleşen emtia yok",
+      "emptyBody": "Bu filtrelere uyan fiyat yok. Başka bir sistem seç ya da eski fiyatları da göster.",
+      "reset": "Filtreleri sıfırla",
+      "partial": "Bu fiyat kaynağı henüz yıldız sistemlerini belirtmiyor: sistem filtresi kapalı, yerler yalnızca terminal adlarını gösteriyor.",
+      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "İndirmeler",
       "social": "Sosyal",
       "refinery": "Rafineri ve malzemeler",
+      "commodities": "Emtia fiyatları",
       "crewOrders": "Mürettebat iş emirleri"
     }
   },

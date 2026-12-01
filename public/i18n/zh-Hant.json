@@ -3205,6 +3205,46 @@
       "share": "複製「{{name}}」的連結",
       "shareCopied": "連結已複製 – 開啟者即可看到此配置。",
       "shareFailed": "無法複製連結。"
+    },
+    "commodities": {
+      "eyebrow": "Codex · 工具",
+      "title": "商品價格",
+      "subtitle": "每種可交易商品的最便宜購買地點和最佳出售地點，每個價格都標示其時效。",
+      "filtersAria": "篩選和排序表格",
+      "search": "商品",
+      "searchPlaceholder": "依名稱搜尋",
+      "system": "星系",
+      "allSystems": "所有星系",
+      "sortBy": "排序方式",
+      "freshOnly": "僅新近價格（最近 {{h}} 小時）",
+      "sort": {
+        "name": "名稱",
+        "buy": "最便宜買入",
+        "sell": "最佳賣出",
+        "age": "最新價格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "買入地點",
+        "sell": "賣出地點"
+      },
+      "count": "{{n}} 種商品",
+      "noBuy": "無處可買",
+      "noSell": "無處可賣",
+      "age": {
+        "min": "{{n}} 分鐘前",
+        "h": "{{n}} 小時前",
+        "d": "{{n}} 天前",
+        "unknown": "無日期"
+      },
+      "loading": "正在讀取價格 …",
+      "loadingN": "正在讀取價格 … {{done}} / {{of}} 種商品",
+      "error": "無法讀取價格。",
+      "emptyTitle": "沒有符合的商品",
+      "emptyBody": "沒有符合這些篩選條件的價格。請選擇其他星系，或同時顯示較舊的價格。",
+      "reset": "重設篩選",
+      "partial": "此價格來源尚未提供星系：星系篩選已關閉，地點只顯示終端名稱。",
+      "source": "價格：UEX Corp 社群資料，每 10 分鐘透過我們的代理讀取。"
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "下載",
       "social": "社群",
       "refinery": "精煉廠與材料",
+      "commodities": "商品價格",
       "crewOrders": "船員工單"
     }
   },

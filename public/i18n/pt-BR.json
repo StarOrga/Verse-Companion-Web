@@ -3205,6 +3205,46 @@
       "share": "Copiar link para “{{name}}”",
       "shareCopied": "Link copiado – quem abrir verá este layout.",
       "shareFailed": "Não foi possível copiar o link."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Ferramenta",
+      "title": "Preços de mercadorias",
+      "subtitle": "Cada mercadoria negociável com o lugar mais barato para comprar e o melhor para vender, cada preço com a sua idade.",
+      "filtersAria": "Filtrar e ordenar a tabela",
+      "search": "Mercadoria",
+      "searchPlaceholder": "Pesquisar por nome",
+      "system": "Sistema estelar",
+      "allSystems": "Todos os sistemas",
+      "sortBy": "Ordenar por",
+      "freshOnly": "Só preços recentes (últimas {{h}} h)",
+      "sort": {
+        "name": "Nome",
+        "buy": "Compra mais barata",
+        "sell": "Melhor venda",
+        "age": "Preço mais recente"
+      },
+      "col": {
+        "name": "Mercadoria",
+        "buy": "Comprar em",
+        "sell": "Vender em"
+      },
+      "count": "{{n}} mercadorias",
+      "noBuy": "Não há onde comprar",
+      "noSell": "Não há onde vender",
+      "age": {
+        "min": "há {{n}} min",
+        "h": "há {{n}} h",
+        "d": "há {{n}} dias",
+        "unknown": "sem data"
+      },
+      "loading": "Lendo preços …",
+      "loadingN": "Lendo preços … {{done}} de {{of}} mercadorias",
+      "error": "Não foi possível ler os preços.",
+      "emptyTitle": "Nenhuma mercadoria corresponde",
+      "emptyBody": "Nenhum preço corresponde a estes filtros. Escolha outro sistema ou mostre também preços mais antigos.",
+      "reset": "Redefinir filtros",
+      "partial": "Esta fonte de preços ainda não indica sistemas estelares: o filtro de sistema está desligado e os locais mostram apenas nomes de terminais.",
+      "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "Downloads",
       "social": "Social",
       "refinery": "Refinaria e materiais",
+      "commodities": "Preços de mercadorias",
       "crewOrders": "Ordens de tripulação"
     }
   },

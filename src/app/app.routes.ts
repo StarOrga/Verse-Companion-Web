@@ -268,6 +268,14 @@ export const routes: Routes = [
           import('./codex/refinery/refinery-reference.component').then((m) => m.RefineryReferenceComponent),
       },
       {
+        // Commodity price table (concept round 9, r9-d-table): best place to buy and to sell per commodity, filters
+        // in the URL. Static segment placed BEFORE codex/:kind/:className.
+        path: 'codex/commodities',
+        data: { layout: 'tool' },
+        loadComponent: () =>
+          import('./codex/commodities/commodities.component').then((m) => m.CommoditiesComponent),
+      },
+      {
         // Shell beta: the list is the parent and `:id` a routed overlay child
         // (overlay from a card click, page on a direct load). Beta off falls
         // through to the two flat routes below.

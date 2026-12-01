@@ -3205,6 +3205,46 @@
       "share": "Skopiuj link do „{{name}}”",
       "shareCopied": "Link skopiowany – kto go otworzy, zobaczy ten układ.",
       "shareFailed": "Nie udało się skopiować linku."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Narzędzie",
+      "title": "Ceny towarów",
+      "subtitle": "Każdy towar handlowy z najtańszym miejscem zakupu i najlepszym miejscem sprzedaży, każda cena z jej wiekiem.",
+      "filtersAria": "Filtruj i sortuj tabelę",
+      "search": "Towar",
+      "searchPlaceholder": "Szukaj po nazwie",
+      "system": "Układ gwiezdny",
+      "allSystems": "Wszystkie układy",
+      "sortBy": "Sortuj według",
+      "freshOnly": "Tylko świeże ceny (ostatnie {{h}} h)",
+      "sort": {
+        "name": "Nazwa",
+        "buy": "Najtańszy zakup",
+        "sell": "Najlepsza sprzedaż",
+        "age": "Najnowsza cena"
+      },
+      "col": {
+        "name": "Towar",
+        "buy": "Kup w",
+        "sell": "Sprzedaj w"
+      },
+      "count": "Towary: {{n}}",
+      "noBuy": "Nigdzie do kupienia",
+      "noSell": "Nigdzie do sprzedania",
+      "age": {
+        "min": "{{n}} min temu",
+        "h": "{{n}} godz. temu",
+        "d": "{{n}} dni temu",
+        "unknown": "bez daty"
+      },
+      "loading": "Odczytywanie cen …",
+      "loadingN": "Odczytywanie cen … {{done}} z {{of}} towarów",
+      "error": "Nie udało się odczytać cen.",
+      "emptyTitle": "Żaden towar nie pasuje",
+      "emptyBody": "Żadna cena nie pasuje do tych filtrów. Wybierz inny układ lub pokaż też starsze ceny.",
+      "reset": "Resetuj filtry",
+      "partial": "To źródło cen nie podaje jeszcze układów gwiezdnych: filtr układu jest wyłączony, a miejsca pokazują tylko nazwy terminali.",
+      "source": "Ceny: dane społeczności UEX Corp, odczytywane co 10 minut przez nasze proxy."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "Pliki do pobrania",
       "social": "Społeczność",
       "refinery": "Rafineria i materiały",
+      "commodities": "Ceny towarów",
       "crewOrders": "Zlecenia załogi"
     }
   },

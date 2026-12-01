@@ -3205,6 +3205,46 @@
       "share": "Copier le lien vers « {{name}} »",
       "shareCopied": "Lien copié – quiconque l'ouvre voit cette configuration.",
       "shareFailed": "Impossible de copier le lien."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Outil",
+      "title": "Prix des marchandises",
+      "subtitle": "Chaque marchandise négociable avec le lieu d’achat le moins cher et le meilleur lieu de vente, chaque prix avec son ancienneté.",
+      "filtersAria": "Filtrer et trier le tableau",
+      "search": "Marchandise",
+      "searchPlaceholder": "Rechercher par nom",
+      "system": "Système stellaire",
+      "allSystems": "Tous les systèmes",
+      "sortBy": "Trier par",
+      "freshOnly": "Prix récents uniquement ({{h}} dernières h)",
+      "sort": {
+        "name": "Nom",
+        "buy": "Achat le moins cher",
+        "sell": "Meilleure vente",
+        "age": "Prix le plus récent"
+      },
+      "col": {
+        "name": "Marchandise",
+        "buy": "Acheter à",
+        "sell": "Vendre à"
+      },
+      "count": "{{n}} marchandises",
+      "noBuy": "Nulle part à l’achat",
+      "noSell": "Nulle part à la vente",
+      "age": {
+        "min": "il y a {{n}} min",
+        "h": "il y a {{n}} h",
+        "d": "il y a {{n}} jours",
+        "unknown": "sans date"
+      },
+      "loading": "Lecture des prix …",
+      "loadingN": "Lecture des prix … {{done}} sur {{of}} marchandises",
+      "error": "Les prix n’ont pas pu être lus.",
+      "emptyTitle": "Aucune marchandise ne correspond",
+      "emptyBody": "Aucun prix ne correspond à ces filtres. Choisis un autre système ou affiche aussi les prix plus anciens.",
+      "reset": "Réinitialiser les filtres",
+      "partial": "Cette source de prix n’indique pas encore les systèmes stellaires : le filtre de système est désactivé et les lieux ne montrent que les noms de terminal.",
+      "source": "Prix : données communautaires d’UEX Corp, lues toutes les 10 minutes via notre proxy."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "Téléchargements",
       "social": "Social",
       "refinery": "Raffinerie et matériaux",
+      "commodities": "Prix des marchandises",
       "crewOrders": "Ordres d’équipage"
     }
   },

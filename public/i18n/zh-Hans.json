@@ -3205,6 +3205,46 @@
       "share": "复制“{{name}}”的链接",
       "shareCopied": "链接已复制——打开它的人会看到此方案。",
       "shareFailed": "无法复制链接。"
+    },
+    "commodities": {
+      "eyebrow": "资料库 · 工具",
+      "title": "商品价格",
+      "subtitle": "每种可交易商品的最便宜购买地点和最佳出售地点，每个价格都标注其时效。",
+      "filtersAria": "筛选和排序表格",
+      "search": "商品",
+      "searchPlaceholder": "按名称搜索",
+      "system": "星系",
+      "allSystems": "所有星系",
+      "sortBy": "排序方式",
+      "freshOnly": "仅新近价格（最近 {{h}} 小时）",
+      "sort": {
+        "name": "名称",
+        "buy": "最便宜买入",
+        "sell": "最佳卖出",
+        "age": "最新价格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "买入地点",
+        "sell": "卖出地点"
+      },
+      "count": "{{n}} 种商品",
+      "noBuy": "无处可买",
+      "noSell": "无处可卖",
+      "age": {
+        "min": "{{n}} 分钟前",
+        "h": "{{n}} 小时前",
+        "d": "{{n}} 天前",
+        "unknown": "无日期"
+      },
+      "loading": "正在读取价格 …",
+      "loadingN": "正在读取价格 … {{done}} / {{of}} 种商品",
+      "error": "无法读取价格。",
+      "emptyTitle": "没有匹配的商品",
+      "emptyBody": "没有符合这些筛选条件的价格。请选择其他星系，或同时显示较旧的价格。",
+      "reset": "重置筛选",
+      "partial": "此价格来源尚未提供星系：星系筛选已关闭，地点只显示终端名称。",
+      "source": "价格：UEX Corp 社区数据，每 10 分钟通过我们的代理读取。"
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "下载",
       "social": "社交",
       "refinery": "精炼厂与材料",
+      "commodities": "商品价格",
       "crewOrders": "船员工单"
     }
   },

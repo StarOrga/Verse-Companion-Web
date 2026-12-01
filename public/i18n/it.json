@@ -3205,6 +3205,46 @@
       "share": "Copia il link a “{{name}}”",
       "shareCopied": "Link copiato – chi lo apre vede questo layout.",
       "shareFailed": "Impossibile copiare il link."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Strumento",
+      "title": "Prezzi delle merci",
+      "subtitle": "Ogni merce commerciabile con il luogo più economico per comprare e il migliore per vendere, ogni prezzo con la sua età.",
+      "filtersAria": "Filtra e ordina la tabella",
+      "search": "Merce",
+      "searchPlaceholder": "Cerca per nome",
+      "system": "Sistema stellare",
+      "allSystems": "Tutti i sistemi",
+      "sortBy": "Ordina per",
+      "freshOnly": "Solo prezzi recenti (ultime {{h}} h)",
+      "sort": {
+        "name": "Nome",
+        "buy": "Acquisto più economico",
+        "sell": "Vendita migliore",
+        "age": "Prezzo più recente"
+      },
+      "col": {
+        "name": "Merce",
+        "buy": "Compra a",
+        "sell": "Vendi a"
+      },
+      "count": "{{n}} merci",
+      "noBuy": "Non acquistabile da nessuna parte",
+      "noSell": "Non vendibile da nessuna parte",
+      "age": {
+        "min": "{{n}} min fa",
+        "h": "{{n}} h fa",
+        "d": "{{n}} giorni fa",
+        "unknown": "senza data"
+      },
+      "loading": "Lettura dei prezzi …",
+      "loadingN": "Lettura dei prezzi … {{done}} di {{of}} merci",
+      "error": "Non è stato possibile leggere i prezzi.",
+      "emptyTitle": "Nessuna merce corrisponde",
+      "emptyBody": "Nessun prezzo corrisponde a questi filtri. Scegli un altro sistema o mostra anche i prezzi più vecchi.",
+      "reset": "Reimposta filtri",
+      "partial": "Questa fonte di prezzi non indica ancora i sistemi stellari: il filtro di sistema è disattivato e i luoghi mostrano solo i nomi dei terminali.",
+      "source": "Prezzi: dati della community di UEX Corp, letti ogni 10 minuti tramite il nostro proxy."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "Download",
       "social": "Social",
       "refinery": "Raffineria e materiali",
+      "commodities": "Prezzi delle merci",
       "crewOrders": "Ordini di equipaggio"
     }
   },

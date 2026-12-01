@@ -3205,6 +3205,46 @@
       "share": "“{{name}}” 링크 복사",
       "shareCopied": "링크를 복사했어요. 링크를 여는 사람은 이 레이아웃을 볼 수 있어요.",
       "shareFailed": "링크를 복사하지 못했어요."
+    },
+    "commodities": {
+      "eyebrow": "코덱스 · 도구",
+      "title": "상품 가격",
+      "subtitle": "거래 가능한 모든 상품의 가장 싼 구매처와 가장 좋은 판매처를 각 가격의 경과 시간과 함께 보여 줍니다.",
+      "filtersAria": "표 필터 및 정렬",
+      "search": "상품",
+      "searchPlaceholder": "이름으로 검색",
+      "system": "항성계",
+      "allSystems": "모든 항성계",
+      "sortBy": "정렬 기준",
+      "freshOnly": "최신 가격만 (최근 {{h}}시간)",
+      "sort": {
+        "name": "이름",
+        "buy": "가장 싼 구매",
+        "sell": "가장 좋은 판매",
+        "age": "가장 최근 가격"
+      },
+      "col": {
+        "name": "상품",
+        "buy": "구매처",
+        "sell": "판매처"
+      },
+      "count": "상품 {{n}}개",
+      "noBuy": "구매할 곳 없음",
+      "noSell": "판매할 곳 없음",
+      "age": {
+        "min": "{{n}}분 전",
+        "h": "{{n}}시간 전",
+        "d": "{{n}}일 전",
+        "unknown": "날짜 없음"
+      },
+      "loading": "가격을 읽는 중 …",
+      "loadingN": "가격을 읽는 중 … {{of}}개 중 {{done}}개",
+      "error": "가격을 읽을 수 없습니다.",
+      "emptyTitle": "일치하는 상품 없음",
+      "emptyBody": "이 필터에 맞는 가격이 없습니다. 다른 항성계를 고르거나 오래된 가격도 표시하세요.",
+      "reset": "필터 초기화",
+      "partial": "이 가격 출처는 아직 항성계를 알려 주지 않습니다. 항성계 필터는 꺼져 있고 장소는 터미널 이름만 보여 줍니다.",
+      "source": "가격: UEX Corp 커뮤니티 데이터, 프록시를 통해 10분마다 읽음."
     }
   },
   "blueprint": {
@@ -8496,6 +8536,7 @@
       "download": "다운로드",
       "social": "소셜",
       "refinery": "정제소와 재료",
+      "commodities": "상품 가격",
       "crewOrders": "크루 작업 주문"
     }
   },
