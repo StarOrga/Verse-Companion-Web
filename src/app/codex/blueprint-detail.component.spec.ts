@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { BetaService } from '../core/beta.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideLocationMocks } from '@angular/common/testing';
 import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
@@ -501,5 +503,26 @@ describe('BlueprintDetailComponent — dismantle yield', () => {
   it('shows nothing for a blueprint without a stored yield', async () => {
     const fixture = await setup(blueprint([ingredient(0, 'Aluminum', 0.2)]), { 'blueprint.detail.dismantleYield': 'Dismantle yield' });
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Dismantle yield');
+  });
+});
+
+describe('BlueprintDetailComponent — material page links (r9-d-mining, beta shell only)', () => {
+  const stubBeta = (on: boolean) =>
+    TestBed.overrideProvider(BetaService, { useValue: { isEnabled: () => signal(on) } as unknown as BetaService });
+
+  it('beta shell: an ore ingredient links to its material page, an item ingredient stays as it was', async () => {
+    stubBeta(true);
+    const fixture = await setup(blueprint([ingredient(0, 'Pressurized_Ice', 0.2), ingredient(1, 'RAW_Unknown_01', 1)]));
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.ingredient-row'));
+    expect(rows[0].querySelector('a[data-out="material-link"]')?.getAttribute('href')).toBe('/codex/materials/ice');
+    expect(rows[1].querySelector('a')).toBeNull();
+  });
+
+  it('classic shell: the ingredient list stays plain text, no material link', async () => {
+    stubBeta(false);
+    const fixture = await setup(blueprint([ingredient(0, 'Agricium', 0.36)]));
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a[data-out="material-link"]')).toBeNull();
+    expect(el.querySelector('.ingredient-row span.ing-name')).not.toBeNull();
   });
 });

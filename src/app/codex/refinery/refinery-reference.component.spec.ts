@@ -178,6 +178,19 @@ describe('Codex > Raffinerie & Material', () => {
   });
 });
 
+describe('every material row links to its material page (r9-d-mining, C-14)', () => {
+  it('renders each material name as a real anchor to /codex/materials/<id>', async () => {
+    const fx = await mount();
+    const rows = [...el(fx).querySelectorAll<HTMLElement>('[data-tab="materials"] tbody tr')];
+    expect(rows.length).toBe(MATERIALS.length);
+    for (const row of rows) {
+      const a = row.querySelector<HTMLAnchorElement>('th a[data-out="material-link"]');
+      expect(a).not.toBeNull();
+      expect(a!.getAttribute('href')).toBe(`/codex/materials/${row.dataset['material']}`);
+    }
+  });
+});
+
 describe('search finds the two Crew-Auftraege pages', () => {
   it('has places for the reference and the order list', () => {
     expect(SEARCH_PLACES.find((p) => p.id === 'refinery')?.link).toEqual(['/codex', 'refinery']);

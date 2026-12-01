@@ -42,6 +42,17 @@ describe('NavOriginService', () => {
     expect(origin.previous()?.queryParams).toEqual({ q: 'p4' });
   });
 
+  it('leads a material page back to the refinery reference, and a blueprint back to the material page (r9-d-mining)', async () => {
+    const origin = TestBed.inject(NavOriginService);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/codex/refinery');
+    await router.navigateByUrl('/codex/materials/gold');
+    expect(originCrumb(origin, null)).toEqual({ labelKey: 'mining.ref.title', link: '/codex/refinery', queryParams: null });
+    origin.rememberTitle('/codex/materials/gold', 'Gold');
+    await router.navigateByUrl('/codex/blueprint/BP_CRAFT_X');
+    expect(originCrumb(origin, null)).toEqual({ label: 'Gold', link: '/codex/materials/gold', queryParams: null });
+  });
+
   it('leads a crew work order opened from HQ Planen back to Planen, with what Planen showed', async () => {
     const origin = TestBed.inject(NavOriginService);
     const router = TestBed.inject(Router);
