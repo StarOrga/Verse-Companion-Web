@@ -57,6 +57,11 @@ needs it now; it is the operator's call whether it stays.
   crash and parks every queued item after 3 attempts (#404, #453, #454, #455 that
   night, shown as "error (success)"). A new failure class gets the real result line
   from `~/.claude/scc-routine/logs/run-*.jsonl` verbatim as a `classifyExit` test.
+- **The watcher runs its own code from the primary checkout.** A watcher fix is live only
+  once `syncPrimary` fast-forwarded `P:\Projects\Verse-Companion-Web`; a hook-regenerated
+  `.claude/project-map.md` blocked that from 2026-11-29 to 2026-12-01 (61 commits behind,
+  log line "primary checkout could not fast-forward"). Files a hook rewrites there go into
+  `PRIMARY_GENERATED`; after shipping a watcher fix, check the primary's `git log -1`.
 - **Attachments 404 by URL.** The bucket is private; a worker that gets the URL
   guesses at the screenshot. The orchestrator downloads them first.
 
