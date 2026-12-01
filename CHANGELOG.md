@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.1] - 2026-12-01
+
+### Fixed
+- Feedback watcher: an expired Claude login ("OAuth session expired") now pauses the queue instead of failing every topic three times; a failed run names its real error instead of "error (success)".
+
 ## [0.307.0] - 2026-11-29
 
 ### Changed
