@@ -3245,6 +3245,42 @@
       "reset": "Redefinir filtros",
       "partial": "Esta fonte de preços ainda não indica sistemas estelares: o filtro de sistema está desligado e os locais mostram apenas nomes de terminais.",
       "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy."
+    },
+    "shops": {
+      "eyebrow": "Codex · Loja",
+      "unnamed": "Loja",
+      "loading": "Lendo a loja …",
+      "error": "Não foi possível ler a loja.",
+      "notFoundTitle": "Loja não encontrada",
+      "notFoundBody": "A UEX não conhece nenhuma loja ou terminal com este número.",
+      "toTable": "Para os preços de mercadorias",
+      "commoditiesError": "Não foi possível ler os preços das mercadorias.",
+      "offersError": "Não foi possível ler os itens desta loja.",
+      "secCommodities": "Mercadorias",
+      "secItems": "Itens",
+      "secVehicles": "Naves",
+      "colCommodity": "Mercadoria",
+      "colItem": "Item",
+      "colVehicle": "Nave",
+      "colBuy": "Você compra",
+      "colSell": "Você vende",
+      "stockBuy": "{{n}} SCU em estoque",
+      "stockSell": "aceita {{n}} SCU",
+      "notSold": "não vendido",
+      "notBought": "não comprado",
+      "emptyTitle": "Sem preços",
+      "emptyBody": "A UEX não indica nada que esta loja compre ou venda.",
+      "source": "Preços: dados da comunidade da UEX Corp, lidos pelo nosso proxy. Estoque só onde um relatório da UEX o informa."
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "MÍN",
+      "max": "MÁX",
+      "apply": "Aplicar",
+      "chipStock": "Estoque",
+      "stat": {
+        "tractorRange": "Alcance"
+      }
     }
   },
   "blueprint": {

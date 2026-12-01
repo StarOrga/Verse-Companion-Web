@@ -276,6 +276,13 @@ export const routes: Routes = [
           import('./codex/commodities/commodities.component').then((m) => m.CommoditiesComponent),
       },
       {
+        // One page per shop or terminal (concept round 9, r9-d-shops): what it buys and sells according to UEX.
+        // Route named by `terminalRoute()` (commodity-prices.util.ts). Static segment placed BEFORE codex/:kind/:className.
+        path: 'codex/shops/:terminalId',
+        data: { layout: 'tool' },
+        loadComponent: () => import('./codex/shops/shop.component').then((m) => m.ShopComponent),
+      },
+      {
         // Shell beta: the list is the parent and `:id` a routed overlay child
         // (overlay from a card click, page on a direct load). Beta off falls
         // through to the two flat routes below.

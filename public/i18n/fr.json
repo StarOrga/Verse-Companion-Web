@@ -3245,6 +3245,42 @@
       "reset": "Réinitialiser les filtres",
       "partial": "Cette source de prix n’indique pas encore les systèmes stellaires : le filtre de système est désactivé et les lieux ne montrent que les noms de terminal.",
       "source": "Prix : données communautaires d’UEX Corp, lues toutes les 10 minutes via notre proxy."
+    },
+    "shops": {
+      "eyebrow": "Codex · Boutique",
+      "unnamed": "Boutique",
+      "loading": "Lecture de la boutique …",
+      "error": "Impossible de lire la boutique.",
+      "notFoundTitle": "Boutique introuvable",
+      "notFoundBody": "UEX ne connaît aucune boutique ni aucun terminal sous ce numéro.",
+      "toTable": "Vers les prix des marchandises",
+      "commoditiesError": "Impossible de lire les prix des marchandises.",
+      "offersError": "Impossible de lire les objets de cette boutique.",
+      "secCommodities": "Marchandises",
+      "secItems": "Objets",
+      "secVehicles": "Vaisseaux",
+      "colCommodity": "Marchandise",
+      "colItem": "Objet",
+      "colVehicle": "Vaisseau",
+      "colBuy": "Vous achetez",
+      "colSell": "Vous vendez",
+      "stockBuy": "{{n}} SCU en stock",
+      "stockSell": "prend {{n}} SCU",
+      "notSold": "pas en vente",
+      "notBought": "pas de rachat",
+      "emptyTitle": "Aucun prix",
+      "emptyBody": "UEX n’indique rien que cette boutique achète ou vende.",
+      "source": "Prix : données communautaires d’UEX Corp, lues via notre proxy. Stock uniquement là où un rapport UEX l’indique."
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "MIN",
+      "max": "MAX",
+      "apply": "Appliquer",
+      "chipStock": "Stock",
+      "stat": {
+        "tractorRange": "Portée"
+      }
     }
   },
   "blueprint": {

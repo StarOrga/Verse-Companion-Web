@@ -3245,6 +3245,42 @@
       "reset": "Filtreleri sıfırla",
       "partial": "Bu fiyat kaynağı henüz yıldız sistemlerini belirtmiyor: sistem filtresi kapalı, yerler yalnızca terminal adlarını gösteriyor.",
       "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur."
+    },
+    "shops": {
+      "eyebrow": "Codex · Mağaza",
+      "unnamed": "Mağaza",
+      "loading": "Mağaza okunuyor …",
+      "error": "Mağaza okunamadı.",
+      "notFoundTitle": "Mağaza bulunamadı",
+      "notFoundBody": "UEX bu numarada bir mağaza veya terminal bilmiyor.",
+      "toTable": "Mal fiyatlarına",
+      "commoditiesError": "Mal fiyatları okunamadı.",
+      "offersError": "Bu mağazanın eşyaları okunamadı.",
+      "secCommodities": "Mallar",
+      "secItems": "Eşyalar",
+      "secVehicles": "Gemiler",
+      "colCommodity": "Mal",
+      "colItem": "Eşya",
+      "colVehicle": "Gemi",
+      "colBuy": "Satın alırsın",
+      "colSell": "Satarsın",
+      "stockBuy": "{{n}} SCU stokta",
+      "stockSell": "{{n}} SCU alır",
+      "notSold": "satılmıyor",
+      "notBought": "alınmıyor",
+      "emptyTitle": "Fiyat yok",
+      "emptyBody": "UEX bu mağazanın aldığı veya sattığı hiçbir şey belirtmiyor.",
+      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden okunur. Stok yalnızca bir UEX raporunun belirttiği yerde."
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "MİN",
+      "max": "MAKS",
+      "apply": "Uygula",
+      "chipStock": "Stok",
+      "stat": {
+        "tractorRange": "Menzil"
+      }
     }
   },
   "blueprint": {

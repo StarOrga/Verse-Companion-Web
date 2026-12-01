@@ -18,6 +18,7 @@ import { CodexSpecSheetComponent } from './codex-spec-sheet.component';
 import { NgTemplateOutlet } from '@angular/common';
 import type { CodexDetailComponent } from '../codex-detail.component';
 import { DeferErrorComponent } from '../../shared/defer-error/defer-error.component';
+import { shopRouteOf } from '../shops/data/shop.util';
 
 /** Unique ids for the fold's aria-controls when several classic views mount. */
 let classicSeq = 0;
@@ -321,7 +322,7 @@ export type CodexClassicCtx = Pick<
                           <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
                         }
                       </td>
-                      <td>{{ opt.terminal }}</td>
+                      <td>@if (shopRoute(opt); as to) { <a class="buy-shop" [routerLink]="to" data-out="shop-link">{{ opt.terminal }}</a> } @else { {{ opt.terminal }} }</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
                   }
@@ -416,6 +417,8 @@ export type CodexClassicCtx = Pick<
 .s-unit { font-size: max(0.7rem, var(--sc-fs-floor)); color: var(--sc-fg-2); font-family: system-ui, sans-serif; }
 .buy-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
 .buy-table th { text-align: left; padding: 6px 10px; font-size: max(0.66rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
+.buy-shop { color: var(--sc-accent); text-decoration: none; }
+.buy-shop:hover { text-decoration: underline; }
 .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
 .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
 /* Price age (beta shell only; the frozen classic look stays as it was): a quiet line under the price, dimmed once stale. */
@@ -463,6 +466,8 @@ export class CodexDetailClassicComponent {
   protected readonly shell = inject(BetaService).isEnabled('shell');
   /** The template's handle on the page. */
   protected get c(): CodexClassicCtx { return this.ctx(); }
+  /** A shop the buy view names leads to its shop page (concept round 9, r9-d-shops) when UEX names its terminal. */
+  protected readonly shopRoute = shopRouteOf;
 
   /** The Hardpoints card: open by default, folded state lives for this page visit only (#447). */
   protected readonly hardpointsOpen = signal(true);

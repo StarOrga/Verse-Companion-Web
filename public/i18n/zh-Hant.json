@@ -3245,6 +3245,42 @@
       "reset": "重設篩選",
       "partial": "此價格來源尚未提供星系：星系篩選已關閉，地點只顯示終端名稱。",
       "source": "價格：UEX Corp 社群資料，每 10 分鐘透過我們的代理讀取。"
+    },
+    "shops": {
+      "eyebrow": "法典 · 商店",
+      "unnamed": "商店",
+      "loading": "正在讀取商店 …",
+      "error": "無法讀取該商店。",
+      "notFoundTitle": "找不到商店",
+      "notFoundBody": "UEX 中沒有此編號的商店或終端。",
+      "toTable": "前往商品價格",
+      "commoditiesError": "無法讀取商品價格。",
+      "offersError": "無法讀取該商店的物品。",
+      "secCommodities": "商品",
+      "secItems": "物品",
+      "secVehicles": "飛船",
+      "colCommodity": "商品",
+      "colItem": "物品",
+      "colVehicle": "飛船",
+      "colBuy": "你買入",
+      "colSell": "你賣出",
+      "stockBuy": "庫存 {{n}} SCU",
+      "stockSell": "收購 {{n}} SCU",
+      "notSold": "不出售",
+      "notBought": "不收購",
+      "emptyTitle": "沒有價格",
+      "emptyBody": "UEX 未列出該商店買賣的任何東西。",
+      "source": "價格：UEX Corp 社群資料，經由我們的代理讀取。僅在 UEX 報告註明時顯示庫存。"
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "套用",
+      "chipStock": "庫存",
+      "stat": {
+        "tractorRange": "範圍"
+      }
     }
   },
   "blueprint": {

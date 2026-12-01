@@ -116,6 +116,7 @@ import {
 } from './codex-area-taxonomy';
 import { CodexPrefsService } from './codex-prefs.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { shopRouteOf } from './shops/data/shop.util';
 
 /**
  * A row of the list: a list row after variant folding, livery grouping (FPS
@@ -429,7 +430,7 @@ export function blueprintCategoriesForGroup(
                                   <li class="offer">
                                     <span class="o-where">
                                       <strong>{{ o.place || o.location }}</strong>
-                                      <span class="o-sub">{{ o.terminal }}@if (o.system) { · {{ o.system }} }</span>
+                                      <span class="o-sub">@if (shopRoute(o); as to) { <a class="o-shop" [routerLink]="to" data-out="shop-link">{{ o.terminal }}</a> } @else { {{ o.terminal }} }@if (o.system) { · {{ o.system }} }</span>
                                     </span>
                                     <span class="o-price">{{ 'codex.buy.price' | translate: { price: auec(o.price) } }}</span>
                                   </li>
@@ -827,6 +828,8 @@ export function blueprintCategoriesForGroup(
     .o-where { display: flex; flex-direction: column; min-width: 0; }
     .o-where strong { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
     .o-sub { font-size: 13px; color: var(--sc-fg-2); overflow-wrap: anywhere; }
+    .o-shop { color: var(--sc-accent); text-decoration: none; }
+    .o-shop:hover { text-decoration: underline; }
     .o-price { color: var(--sc-fg-0); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .buy-note { margin: 0; font-size: 13px; color: var(--sc-fg-2); }
     .buy-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -2646,6 +2649,9 @@ export class CodexBrowseComponent implements OnInit {
   priceLabel(offers: readonly BuyOption[]): string {
     return offers.some((o) => o.price !== offers[0].price) ? 'codex.buy.from' : 'codex.buy.price';
   }
+
+  /** The shop page of an offer (concept round 9, r9-d-shops), null when UEX names no terminal. */
+  readonly shopRoute = shopRouteOf;
 
   /** A shop written out: the place plus the terminal, e.g. "Area18 – Astro Armada". */
   offerWhere(o: BuyOption): string {

@@ -3245,6 +3245,42 @@
       "reset": "フィルターをリセット",
       "partial": "この価格ソースはまだ星系を示していません。星系フィルターはオフで、場所はターミナル名のみです。",
       "source": "価格: UEX Corp のコミュニティデータ。当サイトのプロキシ経由で 10 分ごとに取得。"
+    },
+    "shops": {
+      "eyebrow": "コーデックス · ショップ",
+      "unnamed": "ショップ",
+      "loading": "ショップを読み込み中 …",
+      "error": "ショップを読み込めませんでした。",
+      "notFoundTitle": "ショップが見つかりません",
+      "notFoundBody": "この番号のショップや端末は UEX に登録されていません。",
+      "toTable": "商品価格へ",
+      "commoditiesError": "商品価格を読み込めませんでした。",
+      "offersError": "このショップのアイテムを読み込めませんでした。",
+      "secCommodities": "商品",
+      "secItems": "アイテム",
+      "secVehicles": "艦船",
+      "colCommodity": "商品",
+      "colItem": "アイテム",
+      "colVehicle": "艦船",
+      "colBuy": "購入",
+      "colSell": "売却",
+      "stockBuy": "在庫 {{n}} SCU",
+      "stockSell": "{{n}} SCU 買取",
+      "notSold": "販売なし",
+      "notBought": "買取なし",
+      "emptyTitle": "価格なし",
+      "emptyBody": "このショップが売買するものは UEX に登録されていません。",
+      "source": "価格: UEX Corp のコミュニティデータ（当サイトのプロキシ経由）。在庫は UEX の報告にある場合のみ表示。"
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "適用",
+      "chipStock": "在庫",
+      "stat": {
+        "tractorRange": "射程"
+      }
     }
   },
   "blueprint": {

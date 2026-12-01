@@ -3245,6 +3245,42 @@
       "reset": "重置筛选",
       "partial": "此价格来源尚未提供星系：星系筛选已关闭，地点只显示终端名称。",
       "source": "价格：UEX Corp 社区数据，每 10 分钟通过我们的代理读取。"
+    },
+    "shops": {
+      "eyebrow": "法典 · 商店",
+      "unnamed": "商店",
+      "loading": "正在读取商店 …",
+      "error": "无法读取该商店。",
+      "notFoundTitle": "未找到商店",
+      "notFoundBody": "UEX 中没有此编号的商店或终端。",
+      "toTable": "前往商品价格",
+      "commoditiesError": "无法读取商品价格。",
+      "offersError": "无法读取该商店的物品。",
+      "secCommodities": "商品",
+      "secItems": "物品",
+      "secVehicles": "飞船",
+      "colCommodity": "商品",
+      "colItem": "物品",
+      "colVehicle": "飞船",
+      "colBuy": "你买入",
+      "colSell": "你卖出",
+      "stockBuy": "库存 {{n}} SCU",
+      "stockSell": "收购 {{n}} SCU",
+      "notSold": "不出售",
+      "notBought": "不收购",
+      "emptyTitle": "没有价格",
+      "emptyBody": "UEX 未列出该商店买卖的任何东西。",
+      "source": "价格：UEX Corp 社区数据，经由我们的代理读取。仅在 UEX 报告注明时显示库存。"
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "应用",
+      "chipStock": "库存",
+      "stat": {
+        "tractorRange": "范围"
+      }
     }
   },
   "blueprint": {

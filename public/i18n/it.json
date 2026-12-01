@@ -3245,6 +3245,42 @@
       "reset": "Reimposta filtri",
       "partial": "Questa fonte di prezzi non indica ancora i sistemi stellari: il filtro di sistema è disattivato e i luoghi mostrano solo i nomi dei terminali.",
       "source": "Prezzi: dati della community di UEX Corp, letti ogni 10 minuti tramite il nostro proxy."
+    },
+    "shops": {
+      "eyebrow": "Codex · Negozio",
+      "unnamed": "Negozio",
+      "loading": "Lettura del negozio …",
+      "error": "Impossibile leggere il negozio.",
+      "notFoundTitle": "Negozio non trovato",
+      "notFoundBody": "UEX non conosce nessun negozio o terminale con questo numero.",
+      "toTable": "Ai prezzi delle merci",
+      "commoditiesError": "Impossibile leggere i prezzi delle merci.",
+      "offersError": "Impossibile leggere gli oggetti di questo negozio.",
+      "secCommodities": "Merci",
+      "secItems": "Oggetti",
+      "secVehicles": "Navi",
+      "colCommodity": "Merce",
+      "colItem": "Oggetto",
+      "colVehicle": "Nave",
+      "colBuy": "Compri",
+      "colSell": "Vendi",
+      "stockBuy": "{{n}} SCU in magazzino",
+      "stockSell": "accetta {{n}} SCU",
+      "notSold": "non in vendita",
+      "notBought": "non acquistato",
+      "emptyTitle": "Nessun prezzo",
+      "emptyBody": "UEX non indica nulla che questo negozio compri o venda.",
+      "source": "Prezzi: dati della community di UEX Corp, letti tramite il nostro proxy. Scorte solo dove un rapporto UEX le indica."
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "MIN",
+      "max": "MAX",
+      "apply": "Applica",
+      "chipStock": "Scorte",
+      "stat": {
+        "tractorRange": "Portata"
+      }
     }
   },
   "blueprint": {

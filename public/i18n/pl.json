@@ -3245,6 +3245,42 @@
       "reset": "Resetuj filtry",
       "partial": "To źródło cen nie podaje jeszcze układów gwiezdnych: filtr układu jest wyłączony, a miejsca pokazują tylko nazwy terminali.",
       "source": "Ceny: dane społeczności UEX Corp, odczytywane co 10 minut przez nasze proxy."
+    },
+    "shops": {
+      "eyebrow": "Codex · Sklep",
+      "unnamed": "Sklep",
+      "loading": "Wczytywanie sklepu …",
+      "error": "Nie udało się wczytać sklepu.",
+      "notFoundTitle": "Nie znaleziono sklepu",
+      "notFoundBody": "UEX nie zna sklepu ani terminala o tym numerze.",
+      "toTable": "Do cen towarów",
+      "commoditiesError": "Nie udało się wczytać cen towarów.",
+      "offersError": "Nie udało się wczytać przedmiotów tego sklepu.",
+      "secCommodities": "Towary",
+      "secItems": "Przedmioty",
+      "secVehicles": "Statki",
+      "colCommodity": "Towar",
+      "colItem": "Przedmiot",
+      "colVehicle": "Statek",
+      "colBuy": "Kupujesz",
+      "colSell": "Sprzedajesz",
+      "stockBuy": "{{n}} SCU na stanie",
+      "stockSell": "przyjmuje {{n}} SCU",
+      "notSold": "nie na sprzedaż",
+      "notBought": "brak skupu",
+      "emptyTitle": "Brak cen",
+      "emptyBody": "UEX nie podaje niczego, co ten sklep kupuje lub sprzedaje.",
+      "source": "Ceny: dane społeczności UEX Corp, odczytywane przez nasz serwer proxy. Stan magazynu tylko tam, gdzie podaje go raport UEX."
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "MIN",
+      "max": "MAKS",
+      "apply": "Zastosuj",
+      "chipStock": "Zapas",
+      "stat": {
+        "tractorRange": "Zasięg"
+      }
     }
   },
   "blueprint": {
