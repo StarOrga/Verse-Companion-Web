@@ -198,8 +198,13 @@ otherwise the whole viewport at the viewport the author had), uploads the PNG to
 `feedback-images/routine/<topic>-<kind>-<ms>.png` and stores the bucket's public object URL
 (the stable reference the app signs at render time, like every attachment) in the column.
 Output is one JSON line, `{ok:true,…}` or `{ok:false,reason}`, exit 0 either way (2 only for a
-malformed call). A topic without `route` (old panel, desktop app) is skipped with
-`reason: "no-route"`. The script needs `playwright` from `node_modules` of the checkout it runs
+malformed call). A topic without `route` (old panel, desktop app) still gets both images
+when its change lives on a page: the run passes `--route <the route it gives verify:ship-live,
+with a leading slash>` to `before` **and** `after` (a dynamic segment takes one concrete example,
+e.g. a real ship slug for `/codex/ships/<slug>`; a refused route stays refused). Only a change
+without any page (data-uploader, workflows, functions, migrations, desktop) is skipped; the
+script then answers `reason: "no-route"` and the reply goes out without images. Without the
+override, #404 (2026-11-30, route NULL) shipped twice with "Kein Bild aufgenommen". The script needs `playwright` from `node_modules` of the checkout it runs
 in; without it the call fails soft and the card shows no images. The columns are routine/admin
 written only; the author's insert policy pins both to NULL and `my_feedback` never projects them.
 
