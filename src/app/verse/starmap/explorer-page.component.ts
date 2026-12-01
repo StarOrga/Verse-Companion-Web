@@ -6,7 +6,7 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { VerseApiService } from '../data/verse-api.service';
 import type { VerseComet, VerseExplorerPatch } from '../data/verse.models';
-import { currentPatchName } from '../data/patch-alias';
+import { currentPatchName, samePatch } from '../data/patch-alias';
 import { StarmapMiniComponent } from './starmap-mini.component';
 import { CometTrackComponent } from './comet-track.component';
 import { KartographCrestComponent } from './kartograph-crest.component';
@@ -15,7 +15,7 @@ import { VerseHeaderComponent } from '../shared/verse-header.component';
 import { GuessTrackComponent } from './guess-track.component';
 import { StarDomeComponent } from './star-dome.component';
 import { StarmapTourComponent } from './starmap-tour.component';
-import { STARS_PER_PATCH, defaultPatch, hasRankNews, hasTierReward, patchMapView, rankNewsItems, rankProgressOf, readRankSeen } from './starmap.model';
+import { STARS_PER_PATCH, defaultPatch, hasRankNews, isPatchLive, patchChoices, hasTierReward, patchMapView, rankNewsItems, rankProgressOf, readRankSeen } from './starmap.model';
 
 export { wallpaperConstellations } from './wallpaper';
 
@@ -267,19 +267,26 @@ export class ExplorerPageComponent {
     return p ? patchMapView(p) : null;
   });
   /**
-   * Patch switcher, newest first: the announced next patch (its own map, so its
+   * Patch switcher, newest first, one entry per patch (an old and a new name of
+   * the same patch collapse, #454): the announced next patch (its own map, so its
    * constellation can be guessed before it goes LIVE, #414), the live patch
    * (marked), then the older maps. The live map stays the one opened by default.
    */
   readonly patchOptions = computed<ScSelectOption[]>(() => {
     const st = this.state();
-    const up = st?.upcoming?.patchLine;
+    if (!st) return [];
+    const up = st.upcoming?.patchLine;
     const live = this.fallback();
-    return (st?.patches ?? [])
+    return patchChoices(st)
       .slice(0, MAX_PATCH_OPTIONS)
       .map((p) => ({
         value: p.patchLine,
-        labelKey: p === live ? 'starmap.map.patchLive' : p.patchLine === up && !p.liveAt ? 'starmap.map.patchNext' : 'starmap.map.patchOld',
+        labelKey:
+          p === live
+            ? 'starmap.map.patchLive'
+            : up !== undefined && samePatch(p.patchLine, up) && !isPatchLive(p)
+              ? 'starmap.map.patchNext'
+              : 'starmap.map.patchOld',
         labelParams: { patch: this.name(p.patchLine) },
       }));
   });

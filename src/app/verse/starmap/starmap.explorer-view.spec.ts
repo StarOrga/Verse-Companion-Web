@@ -10,6 +10,7 @@ import {
   defaultPatch,
   guidedStarIndex,
   nextTask,
+  patchChoices,
   patchMapView,
   railCurve,
   seriesStops,
@@ -195,5 +196,41 @@ describe('dome view helpers', () => {
     const up = { patchLine: '4.5', comet: { ...comet, state: 'tipped' as const, tippedDate: '2026-11-03' } };
     expect(defaultPatch(state([ptu, live], { upcoming: up }))?.patchLine).toBe('4.4');
     expect(railCurve(7, 1, true).height).toBe(38);
+  });
+
+  // #454: a tip stored under 4.11 before CIG renamed it to 5.0 lists the same patch twice
+  // (payload newest first: 5.0, 4.11, 4.10). The LIVE map is 4.10, never the old name.
+  it('opens on the LIVE patch, not on an old name of the announced one', () => {
+    const live = patch({ patchLine: '4.10', liveAt: '2026-11-12T15:17:47Z' });
+    const next = patch({ patchLine: '5.0', liveAt: null });
+    const oldName = patch({ patchLine: '4.11', liveAt: null });
+    const st = state([next, oldName, live], { upcoming: { patchLine: '5.0', comet } });
+    expect(defaultPatch(st)?.patchLine).toBe('4.10');
+  });
+
+  it('lists one map per patch: an old and a new name collapse onto the tracked line', () => {
+    const live = patch({ patchLine: '4.10', liveAt: '2026-11-12T15:17:47Z' });
+    const older = patch({ patchLine: '4.9', liveAt: '2026-07-15T18:00:04Z' });
+    const next = patch({ patchLine: '5.0', liveAt: null });
+    const oldName = patch({ patchLine: '4.11', liveAt: null });
+    expect(patchChoices(state([next, oldName, live, older], { upcoming: { patchLine: '5.0', comet } })).map((p) => p.patchLine)).toEqual([
+      '5.0',
+      '4.10',
+      '4.9',
+    ]);
+    // The server still tracks the old name: that map stays, the stray new name goes.
+    expect(patchChoices(state([next, oldName, live], { upcoming: { patchLine: '4.11', comet } })).map((p) => p.patchLine)).toEqual([
+      '4.11',
+      '4.10',
+    ]);
+    // Nothing announced: the current name wins.
+    expect(patchChoices(state([next, oldName, live])).map((p) => p.patchLine)).toEqual(['5.0', '4.10']);
+  });
+
+  it('a scheduled LIVE date in the future is not the live patch', () => {
+    const live = patch({ patchLine: '4.10', liveAt: '2026-11-12T15:17:47Z' });
+    const scheduled = patch({ patchLine: '5.0', liveAt: '2026-12-10T16:00:00Z' });
+    const now = Date.parse('2026-12-01T12:00:00Z');
+    expect(defaultPatch(state([scheduled, live], { upcoming: { patchLine: '5.0', comet } }), now)?.patchLine).toBe('4.10');
   });
 });
