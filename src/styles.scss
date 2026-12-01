@@ -98,6 +98,10 @@
   /* The design system's type floor (StarUI scale: UI text >= 13px, design-system.md rule 4). A label that used to
      sit below it takes this instead of its own rem value: `font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor))`. */
   --sc-fs-ui-min: 13px;
+  /* A shared label that keeps its own rem size where that is larger (0.82rem = 13.12px at the beta shell's 16px root)
+     takes the floor as a second argument: `font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor))`.
+     Used by the page-header eyebrow and breadcrumb, the secondary scAction and sc-segmented. --sc-fs-label-min is
+     never set here: it is the one handle the ship-freeze block below uses to switch the floor off. */
   /* Minimum hit area. 0 on a fine pointer, so mouse-precision layouts keep
      their compact controls. */
   --sc-tap-min: 0px;
@@ -2102,7 +2106,8 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
    and title type — only the words differ. Pages with their own hero markup use the
    same two tokens. */
 :root {
-  --sc-hero-eyebrow: 500 max(11px, 0.72rem) / 1.4 var(--sc-font-body);
+  /* The 13px floor (was max(11px, 0.72rem) = 11.52px); the ship-freeze block switches the floor off. */
+  --sc-hero-eyebrow: 500 max(11px, 0.72rem, var(--sc-fs-label-min, var(--sc-fs-ui-min))) / 1.4 var(--sc-font-body);
   --sc-hero-title-size: clamp(26px, 2.7vw, 50px);
 }
 .sc-stage-hero[data-stage-hero] sc-page-header .eyebrow {
@@ -2336,9 +2341,14 @@ html[data-sc-ship-freeze] { --sc-action-primary-fs: 0.78rem; }
   border-radius: 999px;
   background: color-mix(in srgb, var(--sc-action-t) 9%, transparent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--sc-action-t) 22%, transparent);
-  font-size: 0.82rem;
+  /* The design system's 13px floor: 0.82rem is 12.3px at the classic shell's 15px root (13.12px in the beta shell, kept). */
+  font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)));
   font-weight: 500;
 }
+/* ds-ok: ship detail page frozen for this run - the secondary action, the page-header eyebrow and breadcrumb and
+   sc-segmented keep their old sizes there (and in every overlay opened from it): the 13px floor is switched off,
+   and the page header keeps its old phone spacing (trail gap, the first crumb's leading pad). */
+html[data-sc-ship-freeze] { --sc-fs-label-min: 0px; --sc-ph-top-gap: 16px; --sc-crumb-lead-pad: 10px; --sc-crumb-lead-justify: center; }
 .sc-action.sc-action--tertiary {
   width: 32px;
   height: 32px;

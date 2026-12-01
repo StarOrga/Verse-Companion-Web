@@ -80,7 +80,7 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
       content: '›'; color: var(--sc-fg-2); margin: 0 8px; opacity: 0.6;
     }
     .crumb {
-      font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-decoration: none;
+      font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor)); color: var(--sc-fg-2); text-decoration: none;
       max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       display: inline-flex; align-items: center; min-height: var(--sc-tap-min);
       transition: color 0.16s;
@@ -93,7 +93,7 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
     .ph-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .eyebrow {
       margin: 0; color: var(--sc-accent); font-family: var(--sc-font-display);
-      font-size: max(0.72rem, var(--sc-fs-floor)); letter-spacing: 0.14em; text-transform: uppercase;
+      font-size: max(0.72rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor)); letter-spacing: 0.14em; text-transform: uppercase;
     }
     .ph-h { margin: 0; }
     /* Level 2 keeps the h1 look: only the outline changes, never the page. */
@@ -104,6 +104,8 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
     @media (max-width: 720px) {
       .ph-main { flex-direction: column; align-items: stretch; }
       .crumb { max-width: 22ch; }
+      /* Tighter on a phone: with the 13px crumb a short aside (a time stamp and one action) no longer fitted beside the trail at 390px. */
+      .ph-top { column-gap: var(--sc-ph-top-gap, 8px); }
     }
     /* Touch: a long path scrolls sideways in one row instead of wrapping into two rows of thin targets;
        every crumb is >= 44px wide and as tall as the touch floor (separators are decoration). */
@@ -113,6 +115,9 @@ import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service'
       .crumbs li { flex: none; scroll-snap-align: start; }
       .crumb { min-width: 44px; justify-content: center; padding-inline: 10px; }
       .crumbs li + li::before { margin: 0 2px; }
+      /* The trail starts on the page edge, in line with the eyebrow and the title below it: the first crumb keeps its
+         44px target but not the leading pad. */
+      .crumbs li:first-child .crumb { padding-inline-start: var(--sc-crumb-lead-pad, 0px); justify-content: var(--sc-crumb-lead-justify, flex-start); }
     }
     /* Beta "shell": the trail lives in the Fusion bar from tablet up (phones keep it here). */
     @media (min-width: 721px) {

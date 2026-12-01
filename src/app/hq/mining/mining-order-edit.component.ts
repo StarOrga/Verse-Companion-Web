@@ -353,8 +353,6 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
     .method-facts b { color: var(--sc-fg-0); font-weight: 600; }
     .method-facts .ref-link { margin-left: auto; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 0; background: var(--sc-bg-0); }
-    /* ds-ok: the shared secondary action is 0.82rem (12.3px in the classic shell); in this bar its label keeps the 13px floor. */
-    .actions > a[scAction] { font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .l-short { display: none; }
     @media (max-width: 720px) {
       .grid2 { grid-template-columns: minmax(0, 1fr); }

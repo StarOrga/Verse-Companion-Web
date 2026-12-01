@@ -193,7 +193,12 @@ target. Body 15px sits between md and lg; keep new UI text on 13 / 14 / 16 / 20 
 **The 13px floor.** Rule: UI text is ≥ 13px; smaller only for a non-text mark (badge count, keycap)
 with `ds-ok`. Mechanism for the dense legacy scale: `font-size: max(<design rem>, var(--sc-fs-floor))`.
 `--sc-fs-floor` is `0px` with a mouse (design size wins) and `12px` on `pointer: coarse`. **Reality:**
-219 declarations are still below 13px (appendix); new code must not add to them. Text fields use
+219 declarations are still below 13px (appendix); new code must not add to them. The shared labels
+(page-header eyebrow and breadcrumb, the hero eyebrow, the secondary `scAction`, `sc-segmented`) keep
+their rem size and take the floor as a second argument:
+`max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor))`, so they are 13px at the
+classic shell's 15px root and 13.12px in the beta shell. `--sc-fs-label-min` is set in one place only:
+`html[data-sc-ship-freeze]` switches the floor off while the ship detail page is frozen. Text fields use
 `max(1em, var(--sc-fs-input))` (16px on touch) so iOS Safari does not zoom.
 
 Do / Don't
