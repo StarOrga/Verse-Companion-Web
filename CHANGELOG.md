@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.4] - 2026-12-01
+
+### Fixed
+- HQ start on phones: the title no longer breaks mid-word, the search field shows one text at a time, and the Lager/Planen tiles are no longer cut off or hidden under the bottom dock (#1336)
+
+## [0.307.3] - 2026-12-01
+
+### Fixed
+- Feedback routine: topics without a stored route (old panel) now also get the Vorher/Nachher review images; the run passes the page the change lives on (#1334)
+
 ## [0.307.2] - 2026-12-01
 
 ### Fixed
