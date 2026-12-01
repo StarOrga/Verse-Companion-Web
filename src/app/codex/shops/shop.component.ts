@@ -60,6 +60,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
         </section>
       }
       @default {
+        <ng-container *ngTemplateOutlet="offers" />
         @if (prices.state() === 'loading' || prices.state() === 'idle') {
           <section class="sc-card sec state" aria-busy="true" data-state="commodities-loading">
             <p class="hint">
@@ -112,6 +113,9 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
           </section>
         }
 
+        <!-- Items and ships come before the commodities: they arrive in one request, the commodity prices (per
+             commodity against the proxy deployed today) can take long and only fill commodity terminals. -->
+        <ng-template #offers>
         @if (metaState() === 'error') {
           <section class="sc-card sec state" role="alert" data-state="offers-error">
             <p class="s-title">{{ 'codex.shops.offersError' | translate }}</p>
@@ -153,6 +157,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
             </div>
           </section>
         }
+        </ng-template>
 
         @if (isEmpty()) {
           <section class="sc-card sec state" data-state="empty">
@@ -187,7 +192,7 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--sc-border); vertical-align: top; }
     thead th { white-space: nowrap; color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
     tbody th { font-weight: 600; min-width: 140px; }
-    tbody th .name { display: block; overflow-wrap: anywhere; }
+    tbody th .name { display: block; hyphens: auto; overflow-wrap: break-word; }
     a.name { text-decoration: none; }
     a.name:hover { text-decoration: underline; }
     td { color: var(--sc-fg-1); min-width: 112px; }
@@ -203,6 +208,11 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
       td { min-width: 88px; }
       tbody th { min-width: 96px; }
       thead th { letter-spacing: 0.02em; }
+    }
+    /* Three columns fit a 360px phone; at 320px the table scrolls inside its box (.sc-table-scroll). */
+    @media (max-width: 400px) {
+      td { min-width: 80px; }
+      tbody th { min-width: 88px; }
     }
   `],
 })
