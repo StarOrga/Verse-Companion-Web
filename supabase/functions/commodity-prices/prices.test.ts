@@ -15,7 +15,22 @@ test('price rows carry source, fetch time and the real UEX date_modified as ISO'
   assert.deepEqual(body.prices[0], {
     commodityId: 5, commodity: 'Agricium', terminalId: 9, terminal: 'TDD Area 18',
     buy: null, sell: 2750.5, buyAvg: null, sellAvg: 2600, updatedAt: new Date(1762500000 * 1000).toISOString(),
+    system: null, place: null, scuBuy: null, scuSell: null,
   });
+});
+
+test('system, place and SCU come from the UEX row; missing or zero values stay null, never guessed', () => {
+  const [a, b, c] = normalizePrices(
+    [
+      { id_commodity: 5, id_terminal: 9, star_system_name: ' Stanton ', planet_name: 'Hurston', space_station_name: 'Everus Harbor', scu_buy: 1200, scu_sell: 0 },
+      { id_commodity: 5, id_terminal: 10, star_system_name: 'Pyro', moon_name: 'Ignis', outpost_name: '', planet_name: 'Pyro I' },
+      { id_commodity: 5, id_terminal: 11, star_system_name: '', scu_buy: -3 },
+    ],
+    NOW,
+  ).prices;
+  assert.deepEqual([a.system, a.place, a.scuBuy, a.scuSell], ['Stanton', 'Everus Harbor', 1200, null]);
+  assert.deepEqual([b.system, b.place], ['Pyro', 'Ignis']);
+  assert.deepEqual([c.system, c.place, c.scuBuy, c.scuSell], [null, null, null, null]);
 });
 
 test('missing timestamp stays null, malformed rows are dropped', () => {
@@ -146,6 +161,28 @@ test('the single-id form is unchanged: its own upstream URL, the old body withou
   const none = harness({ [`${BASE}/commodities_prices/?id_commodity=6`]: [] });
   const empty = await none.resolve('id_commodity=6');
   assert.deepEqual([empty.status, (empty.body as Batch).prices], [200, []]);
+});
+
+test('list=prices answers every price in one response, marked scope all, sharing the batch upstream call', async () => {
+  assert.equal(upstreamFor(BASE, new URLSearchParams('list=prices'))?.toString(), ALL_URL);
+  const h = harness({ [ALL_URL]: ALL });
+  const a = await h.resolve('list=prices');
+  assert.equal(a.status, 200);
+  assert.equal(a.cacheSeconds, CACHE_SECONDS);
+  const body = a.body as Batch & { scope: string };
+  assert.equal(body.scope, 'all');
+  assert.equal('ids' in body, false);
+  assert.equal(body.prices.length, ALL.length);
+  await h.resolve('ids=5');
+  await h.resolve('list=prices');
+  assert.deepEqual(h.calls, [ALL_URL], 'one upstream call for both forms in a cache window');
+  // empty or failing upstream: an error, not cached
+  const empty = harness({ [ALL_URL]: [] });
+  assert.equal((await empty.resolve('list=prices')).status, 502);
+  assert.equal((await empty.resolve('list=prices')).status, 502);
+  assert.equal(empty.calls.length, 2);
+  const down = harness({ [ALL_URL]: new UpstreamError('upstream timeout', 504) });
+  assert.deepEqual(await down.resolve('list=prices'), { status: 504, body: { error: 'upstream timeout' }, cacheSeconds: 0 });
 });
 
 test('list=commodities is unchanged and wins over the other parameters', async () => {

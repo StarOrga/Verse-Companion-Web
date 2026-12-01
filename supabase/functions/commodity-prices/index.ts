@@ -6,8 +6,9 @@
 // `date_modified`), and is cached (isolate TTL + Cache-Control) to protect the
 // upstream rate limit.
 //
-// Queries: `?list=commodities`, `?id_commodity=<int>` or `?ids=<int>,<int>,...` (at most MAX_BATCH_IDS;
-// answered from ONE upstream call to `commodities_prices_all`, filtered here). Nothing else is forwarded.
+// Queries: `?list=commodities`, `?list=prices` (every price at every terminal, with system and place),
+// `?id_commodity=<int>` or `?ids=<int>,<int>,...` (at most MAX_BATCH_IDS). `list=prices` and `ids` are answered
+// from ONE upstream call to `commodities_prices_all` (filtered here for `ids`). Nothing else is forwarded.
 // verify_jwt=false (config.toml): public data, signed-out visitors may read it.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';

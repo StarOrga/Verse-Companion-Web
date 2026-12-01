@@ -12,6 +12,15 @@ export interface UexCommodityPriceRow {
   price_buy_avg?: number | null;
   price_sell_avg?: number | null;
   date_modified?: number | null;
+  star_system_name?: string | null;
+  planet_name?: string | null;
+  moon_name?: string | null;
+  orbit_name?: string | null;
+  space_station_name?: string | null;
+  city_name?: string | null;
+  outpost_name?: string | null;
+  scu_buy?: number | null;
+  scu_sell?: number | null;
 }
 
 export interface CommodityPrice {
@@ -26,6 +35,16 @@ export interface CommodityPrice {
   sellAvg: number | null;
   /** When UEX last saw the price change: ISO-8601 from the response's `date_modified` (unix seconds). Null if absent. */
   updatedAt: string | null;
+  /** Star system of the terminal (UEX `star_system_name`), null if UEX names none. */
+  system: string | null;
+  /** Where the terminal sits: station, city or outpost name, else the moon / planet / orbit; null if none. */
+  place: string | null;
+  /**
+   * SCU as UEX reports them, null when the report carries none (never estimated): `scuBuy` = what the terminal
+   * has on offer to buy, `scuSell` = what it takes when you sell.
+   */
+  scuBuy: number | null;
+  scuSell: number | null;
 }
 
 export interface CommodityPricesBody {
@@ -39,6 +58,11 @@ export interface CommodityPricesBody {
 export interface CommodityEntry {
   id: number;
   name: string;
+}
+
+/** A non-empty trimmed name, else null. */
+function text(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
 }
 
 /** A positive price, else null (UEX sends 0 for "not traded here"). */
@@ -62,6 +86,11 @@ export function normalizePrices(rows: unknown, now: Date): CommodityPricesBody {
       buyAvg: money(r.price_buy_avg),
       sellAvg: money(r.price_sell_avg),
       updatedAt: ts === null ? null : new Date(ts * 1000).toISOString(),
+      system: text(r.star_system_name),
+      place:
+        text(r.space_station_name) ?? text(r.city_name) ?? text(r.outpost_name) ?? text(r.moon_name) ?? text(r.planet_name) ?? text(r.orbit_name),
+      scuBuy: money(r.scu_buy),
+      scuSell: money(r.scu_sell),
     });
   }
   return { source: 'uex', fetchedAt: now.toISOString(), cacheSeconds: CACHE_SECONDS, prices };
@@ -84,14 +113,20 @@ export interface CommodityPricesBatchBody extends CommodityPricesBody {
   ids: number[];
 }
 
+/** `?list=prices` answer: every commodity at every terminal in one response. `scope` marks the shape. */
+export interface CommodityPricesAllBody extends CommodityPricesBody {
+  scope: 'all';
+}
+
 export type Plan =
   | { kind: 'commodities'; upstream: URL }
+  | { kind: 'all'; upstream: URL }
   | { kind: 'single'; upstream: URL }
   | { kind: 'batch'; upstream: URL; ids: number[] }
   | { kind: 'invalid'; error: string };
 
 const ID = /^\d{1,6}$/;
-export const USAGE = `expected ?list=commodities, ?id_commodity=<int> or ?ids=<int>,<int>,... (at most ${MAX_BATCH_IDS})`;
+export const USAGE = `expected ?list=commodities, ?list=prices, ?id_commodity=<int> or ?ids=<int>,<int>,... (at most ${MAX_BATCH_IDS})`;
 
 /**
  * What a query asks for and the one upstream URL that answers it. A batch never fans out: UEX has
@@ -99,6 +134,8 @@ export const USAGE = `expected ?list=commodities, ?id_commodity=<int> or ?ids=<i
  */
 export function planFor(base: string, params: URLSearchParams): Plan {
   if (params.get('list') === 'commodities') return { kind: 'commodities', upstream: new URL(`${base}/commodities/`) };
+  // The same upstream URL as a batch: both share one cached upstream answer.
+  if (params.get('list') === 'prices') return { kind: 'all', upstream: new URL(`${base}/commodities_prices_all/`) };
   if (params.has('ids')) {
     const parts = (params.get('ids') ?? '').split(',').map((p) => p.trim());
     if (parts.some((p) => !ID.test(p))) return { kind: 'invalid', error: USAGE };
@@ -168,7 +205,7 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
             : normalizePrices(data, at);
         // The full price list is never legitimately empty: answering (and caching) it would read as
         // "nothing is traded anywhere" for ten minutes.
-        if (plan.kind === 'batch' && (body as CommodityPricesBody).prices.length === 0) {
+        if ((plan.kind === 'batch' || plan.kind === 'all') && (body as CommodityPricesBody).prices.length === 0) {
           throw new UpstreamError('upstream returned no prices', 502);
         }
         deps.cache.set(key, body, at.getTime());
@@ -184,6 +221,10 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
     if (plan.kind === 'invalid') return { status: 400, body: { error: plan.error }, cacheSeconds: 0 };
     try {
       const body = await load(plan);
+      if (plan.kind === 'all') {
+        const all: CommodityPricesAllBody = { ...(body as CommodityPricesBody), scope: 'all' };
+        return { status: 200, body: all, cacheSeconds: CACHE_SECONDS };
+      }
       if (plan.kind !== 'batch') return { status: 200, body, cacheSeconds: CACHE_SECONDS };
       const all = body as CommodityPricesBody;
       const wanted = new Set(plan.ids);
