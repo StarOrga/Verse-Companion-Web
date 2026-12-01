@@ -545,6 +545,22 @@ export function patchChoices(state: VerseExplorerState, now: number = Date.now()
   return state.patches.filter((p) => best.get(currentPatchName(p.patchLine)) === p);
 }
 
+/**
+ * Another map whose constellation can still be guessed, for a reader whose
+ * selected map has no open guess (already guessed, or no ship to recognise):
+ * the newest such entry of the switcher (#455). The map opens on the LIVE
+ * patch, so the announced patch's open guess would otherwise only be found by
+ * opening the switcher. Null when the selected map's own guess is open.
+ */
+export function openGuessElsewhere(
+  state: VerseExplorerState,
+  selected: VerseExplorerPatch,
+  now: number = Date.now(),
+): VerseExplorerPatch | null {
+  if (selected.guess.state === 'open') return null;
+  return patchChoices(state, now).find((p) => p !== selected && p.guess.state === 'open') ?? null;
+}
+
 /** `YYYY-MM-DD` plus `days` (UTC calendar arithmetic, no time zone drift). */
 export function addDays(ymd: string, days: number): string {
   const [y, m, d] = ymd.split('-').map(Number);

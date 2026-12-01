@@ -9271,7 +9271,8 @@
         "wrong": "Diesmal kein Stern – die Auflösung bleibt in der Sternkarte stehen.",
         "unavailable": "Für diese Sternkarte steht gerade kein Schiff zum Erkennen fest. Es wird automatisch gewählt, sobald der Codex die Spielwerte des Patches hat – dann kannst du hier tippen."
       },
-      "undoToast": "Tipp abgegeben: {{name}}"
+      "undoToast": "Tipp abgegeben: {{name}}",
+      "openNext": "Sternbild von {{patch}} erkennen"
     },
     "series": {
       "kind": "Serie",
