@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TtlCache, normalizeCommodities, normalizePrices, upstreamFor } from './prices.ts';
+import { CACHE_SECONDS, MAX_BATCH_IDS, TtlCache, UpstreamError, createResolver, normalizeCommodities, normalizePrices, planFor, upstreamFor } from './prices.ts';
 
 const BASE = 'https://api.uexcorp.uk/2.0';
 const NOW = new Date('2026-11-07T12:00:00.000Z');
@@ -31,7 +31,7 @@ test('commodity list is sorted and filtered', () => {
   ]);
 });
 
-test('only the two supported query shapes reach upstream', () => {
+test('only the supported query shapes reach upstream', () => {
   assert.equal(upstreamFor(BASE, new URLSearchParams('id_commodity=12'))?.toString(), `${BASE}/commodities_prices/?id_commodity=12`);
   assert.equal(upstreamFor(BASE, new URLSearchParams('list=commodities'))?.toString(), `${BASE}/commodities/`);
   for (const q of ['', 'id_commodity=abc', 'id_commodity=1;2', 'resource=user', 'id_terminal=4', 'list=users']) {
@@ -44,4 +44,120 @@ test('cache serves within TTL and expires after', () => {
   c.set('k', 'v', 0);
   assert.equal(c.get('k', 999), 'v');
   assert.equal(c.get('k', 1001), undefined);
+});
+
+// --- the request logic (index.ts only adds HTTP around it) -------------------------------------------
+
+const row = (id_commodity: number, id_terminal: number, price_sell: number) => ({
+  id_commodity, id_terminal, commodity_name: `C${id_commodity}`, terminal_name: `T${id_terminal}`, price_sell, date_modified: 1762500000,
+});
+const ALL = [row(5, 1, 100), row(5, 2, 120), row(7, 1, 30), row(9, 3, 55)];
+const ALL_URL = `${BASE}/commodities_prices_all/`;
+
+function harness(data: Record<string, unknown> = {}) {
+  const calls: string[] = [];
+  let nowMs = NOW.getTime();
+  const resolve = createResolver({
+    base: BASE,
+    cache: new TtlCache<unknown>(CACHE_SECONDS * 1000),
+    now: () => new Date(nowMs),
+    fetchData: (url) => {
+      calls.push(url);
+      const hit = data[url];
+      return hit instanceof Error ? Promise.reject(hit) : Promise.resolve(hit);
+    },
+  });
+  return {
+    calls,
+    resolve: (q: string) => resolve(new URLSearchParams(q)),
+    advance: (ms: number) => {
+      nowMs += ms;
+    },
+  };
+}
+type Batch = { source: string; fetchedAt: string; ids: number[]; prices: { commodityId: number; terminal: string; sell: number }[] };
+
+test('a list of ids is answered in one response from ONE upstream call, in the batch shape', async () => {
+  const h = harness({ [ALL_URL]: ALL });
+  const a = await h.resolve('ids=9,5,5');
+  assert.equal(a.status, 200);
+  assert.equal(a.cacheSeconds, CACHE_SECONDS);
+  const body = a.body as Batch;
+  assert.equal(body.source, 'uex');
+  assert.equal(body.fetchedAt, NOW.toISOString());
+  assert.deepEqual(body.ids, [5, 9]);
+  assert.deepEqual(body.prices.map((p) => [p.commodityId, p.terminal, p.sell]), [[5, 'T1', 100], [5, 'T2', 120], [9, 'T3', 55]]);
+  assert.deepEqual(h.calls, [ALL_URL]);
+});
+
+test('batches with other ids share the cached upstream answer; it is read again after the TTL', async () => {
+  const h = harness({ [ALL_URL]: ALL });
+  const [a, b] = await Promise.all([h.resolve('ids=5'), h.resolve('ids=7')]);
+  assert.equal(h.calls.length, 1, 'concurrent misses share one call');
+  assert.equal((a.body as Batch).prices.length, 2);
+  assert.equal((b.body as Batch).prices.length, 1);
+  await h.resolve('ids=9,7');
+  assert.equal(h.calls.length, 1);
+  // an id nothing is traded for is an empty answer, not an error
+  const none = await h.resolve('ids=4242');
+  assert.equal(none.status, 200);
+  assert.deepEqual([(none.body as Batch).ids, (none.body as Batch).prices], [[4242], []]);
+  h.advance(CACHE_SECONDS * 1000 + 1);
+  await h.resolve('ids=5');
+  assert.equal(h.calls.length, 2);
+});
+
+test('an oversized or malformed id list is refused before any upstream call', async () => {
+  const h = harness({ [ALL_URL]: ALL });
+  const max = Array.from({ length: MAX_BATCH_IDS }, (_, i) => i + 1).join(',');
+  assert.equal((await h.resolve(`ids=${max}`)).status, 200);
+  h.calls.length = 0;
+  for (const q of [`ids=${max},${MAX_BATCH_IDS + 1}`, 'ids=', 'ids=1,,2', 'ids=1,abc', 'ids=1;2', 'ids=-1', 'ids=1234567', 'ids=all']) {
+    const a = await h.resolve(q);
+    assert.equal(a.status, 400, q);
+    assert.equal(a.cacheSeconds, 0, q);
+    assert.equal(typeof (a.body as { error: string }).error, 'string', q);
+  }
+  // a broken ids list is never rescued by a valid id_commodity next to it
+  assert.equal((await h.resolve('ids=x&id_commodity=5')).status, 400);
+  assert.deepEqual(h.calls, []);
+  // duplicates do not count against the limit
+  assert.equal(planFor(BASE, new URLSearchParams(`ids=${max},1,2,3`)).kind, 'batch');
+});
+
+test('an empty or failing full price list is an error, never a cached "nothing is traded"', async () => {
+  const empty = harness({ [ALL_URL]: [] });
+  assert.equal((await empty.resolve('ids=5')).status, 502);
+  assert.equal((await empty.resolve('ids=5')).status, 502);
+  assert.equal(empty.calls.length, 2, 'not cached');
+  const down = harness({ [ALL_URL]: new UpstreamError('upstream timeout', 504) });
+  assert.deepEqual(await down.resolve('ids=5'), { status: 504, body: { error: 'upstream timeout' }, cacheSeconds: 0 });
+});
+
+test('the single-id form is unchanged: its own upstream URL, the old body without ids, cached', async () => {
+  const one = `${BASE}/commodities_prices/?id_commodity=5`;
+  const h = harness({ [one]: ALL.slice(0, 2) });
+  const a = await h.resolve('id_commodity=5');
+  assert.deepEqual(a, { status: 200, cacheSeconds: CACHE_SECONDS, body: normalizePrices(ALL.slice(0, 2), NOW) });
+  assert.equal('ids' in (a.body as object), false);
+  await h.resolve('id_commodity=5');
+  assert.deepEqual(h.calls, [one]);
+  // no rows for one commodity stays a 200 with an empty list, as before
+  const none = harness({ [`${BASE}/commodities_prices/?id_commodity=6`]: [] });
+  const empty = await none.resolve('id_commodity=6');
+  assert.deepEqual([empty.status, (empty.body as Batch).prices], [200, []]);
+});
+
+test('list=commodities is unchanged and wins over the other parameters', async () => {
+  const url = `${BASE}/commodities/`;
+  const h = harness({ [url]: [{ id: 2, name: 'Zinc' }, { id: 1, name: 'Agricium' }] });
+  const a = await h.resolve('list=commodities&ids=1,2');
+  assert.deepEqual(a, {
+    status: 200,
+    cacheSeconds: CACHE_SECONDS,
+    body: { source: 'uex', fetchedAt: NOW.toISOString(), cacheSeconds: CACHE_SECONDS, commodities: [{ id: 1, name: 'Agricium' }, { id: 2, name: 'Zinc' }] },
+  });
+  await h.resolve('list=commodities');
+  assert.deepEqual(h.calls, [url]);
+  assert.equal((await h.resolve('list=users')).status, 400);
 });

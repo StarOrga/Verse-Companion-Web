@@ -75,16 +75,125 @@ export function normalizeCommodities(rows: unknown): CommodityEntry[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** The upstream URL for a request, or null when the query is not one of the two supported shapes. */
-export function upstreamFor(base: string, params: URLSearchParams): URL | null {
-  if (params.get('list') === 'commodities') return new URL(`${base}/commodities/`);
+/** Most commodity ids one `?ids=` request may name. A longer list is refused, never cut short. */
+export const MAX_BATCH_IDS = 100;
+
+/** `?ids=` answer: the prices of the named commodities at every terminal, in one response. */
+export interface CommodityPricesBatchBody extends CommodityPricesBody {
+  /** The ids that were asked for (unique, ascending). The mark of the batch shape. */
+  ids: number[];
+}
+
+export type Plan =
+  | { kind: 'commodities'; upstream: URL }
+  | { kind: 'single'; upstream: URL }
+  | { kind: 'batch'; upstream: URL; ids: number[] }
+  | { kind: 'invalid'; error: string };
+
+const ID = /^\d{1,6}$/;
+export const USAGE = `expected ?list=commodities, ?id_commodity=<int> or ?ids=<int>,<int>,... (at most ${MAX_BATCH_IDS})`;
+
+/**
+ * What a query asks for and the one upstream URL that answers it. A batch never fans out: UEX has
+ * `commodities_prices_all` (every commodity at every terminal, no parameters), read once and filtered here.
+ */
+export function planFor(base: string, params: URLSearchParams): Plan {
+  if (params.get('list') === 'commodities') return { kind: 'commodities', upstream: new URL(`${base}/commodities/`) };
+  if (params.has('ids')) {
+    const parts = (params.get('ids') ?? '').split(',').map((p) => p.trim());
+    if (parts.some((p) => !ID.test(p))) return { kind: 'invalid', error: USAGE };
+    const ids = [...new Set(parts.map(Number))].sort((a, b) => a - b);
+    if (ids.length > MAX_BATCH_IDS) return { kind: 'invalid', error: `too many ids (at most ${MAX_BATCH_IDS})` };
+    return { kind: 'batch', upstream: new URL(`${base}/commodities_prices_all/`), ids };
+  }
   const id = (params.get('id_commodity') ?? '').trim();
-  if (/^\d{1,6}$/.test(id)) {
+  if (ID.test(id)) {
     const u = new URL(`${base}/commodities_prices/`);
     u.searchParams.set('id_commodity', id);
-    return u;
+    return { kind: 'single', upstream: u };
   }
-  return null;
+  return { kind: 'invalid', error: USAGE };
+}
+
+/** The upstream URL for a request, or null when the query is not one of the supported shapes. */
+export function upstreamFor(base: string, params: URLSearchParams): URL | null {
+  const plan = planFor(base, params);
+  return plan.kind === 'invalid' ? null : plan.upstream;
+}
+
+/** An upstream call that failed; `status` is what the proxy answers (502 / 504). */
+export class UpstreamError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'UpstreamError';
+    this.status = status;
+  }
+}
+
+export interface Answer {
+  status: number;
+  body: unknown;
+  /** > 0: the answer may be cached this long (Cache-Control). */
+  cacheSeconds: number;
+}
+
+export interface ResolverDeps {
+  base: string;
+  cache: TtlCache<unknown>;
+  now: () => Date;
+  /** GET the upstream URL and return its `data` field; throws `UpstreamError`. */
+  fetchData: (url: string) => Promise<unknown>;
+}
+
+/**
+ * The whole request logic without HTTP: query → answer. Cached per upstream URL, so every `?ids=` request
+ * of a cache window shares ONE upstream call, whatever ids it names; concurrent misses share the call too.
+ */
+export function createResolver(deps: ResolverDeps): (params: URLSearchParams) => Promise<Answer> {
+  const inFlight = new Map<string, Promise<unknown>>();
+
+  function load(plan: Exclude<Plan, { kind: 'invalid' }>): Promise<unknown> {
+    const key = plan.upstream.toString();
+    const hit = deps.cache.get(key, deps.now().getTime());
+    if (hit) return Promise.resolve(hit);
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = (async () => {
+        const data = await deps.fetchData(key);
+        const at = deps.now();
+        const body =
+          plan.kind === 'commodities'
+            ? { source: 'uex', fetchedAt: at.toISOString(), cacheSeconds: CACHE_SECONDS, commodities: normalizeCommodities(data) }
+            : normalizePrices(data, at);
+        // The full price list is never legitimately empty: answering (and caching) it would read as
+        // "nothing is traded anywhere" for ten minutes.
+        if (plan.kind === 'batch' && (body as CommodityPricesBody).prices.length === 0) {
+          throw new UpstreamError('upstream returned no prices', 502);
+        }
+        deps.cache.set(key, body, at.getTime());
+        return body;
+      })().finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
+    }
+    return pending;
+  }
+
+  return async (params) => {
+    const plan = planFor(deps.base, params);
+    if (plan.kind === 'invalid') return { status: 400, body: { error: plan.error }, cacheSeconds: 0 };
+    try {
+      const body = await load(plan);
+      if (plan.kind !== 'batch') return { status: 200, body, cacheSeconds: CACHE_SECONDS };
+      const all = body as CommodityPricesBody;
+      const wanted = new Set(plan.ids);
+      const batch: CommodityPricesBatchBody = { ...all, ids: plan.ids, prices: all.prices.filter((p) => wanted.has(p.commodityId)) };
+      return { status: 200, body: batch, cacheSeconds: CACHE_SECONDS };
+    } catch (e) {
+      if (e instanceof UpstreamError) return { status: e.status, body: { error: e.message }, cacheSeconds: 0 };
+      return { status: 502, body: { error: 'upstream fetch failed' }, cacheSeconds: 0 };
+    }
+  };
 }
 
 /** In-isolate TTL cache so a burst of visitors costs one upstream call per commodity. */

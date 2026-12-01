@@ -21,12 +21,24 @@ describe('WorkOrderPricesService (sale prices through the existing price proxy)'
   const LIST = { source: 'uex', commodities: [{ id: 55, name: 'Quantainium' }, { id: 56, name: 'Quantainium (Raw)' }, { id: 33, name: 'Gold' }, { id: 63, name: 'Recycled Material Composite' }, { id: 900, name: 'Golden Medmon' }] };
   const price = (terminal: string, sell: number | null, updatedAt: string | null) => ({ commodityId: 1, commodity: '', terminalId: 1, terminal, buy: null, sell, buyAvg: null, sellAvg: null, updatedAt });
 
-  async function flushList(): Promise<void> {
-    const req = http.expectOne((r) => r.url.endsWith('/functions/v1/commodity-prices?list=commodities'));
+  const BATCH = '/commodity-prices?ids=33,55,63';
+  const OLD_400 = { error: 'expected ?list=commodities or ?id_commodity=<int>' };
+  const isList = (r: { url: string }) => r.url.endsWith('/functions/v1/commodity-prices?list=commodities');
+
+  async function flushListOnly(): Promise<void> {
+    const req = http.expectOne(isList);
     expect(req.request.method).toBe('GET');
     req.flush(LIST);
     await tick();
   }
+  /** The list, then the function deployed today: it knows no `?ids=` and refuses it with 400. */
+  async function flushList(): Promise<void> {
+    await flushListOnly();
+    http.expectOne((r) => r.url.endsWith(BATCH)).flush(OLD_400, { status: 400, statusText: 'Bad Request' });
+    await tick();
+  }
+  const flushBatch = (prices: unknown[]) => http.expectOne((r) => r.url.endsWith(BATCH)).flush({ source: 'uex', ids: [33, 55, 63], prices });
+  const batchPrice = (commodityId: number, terminal: string, sell: number | null, updatedAt: string | null) => ({ ...price(terminal, sell, updatedAt), commodityId });
   const flushPrices = (id: number, prices: unknown[]) => http.expectOne((r) => r.url.endsWith(`/commodity-prices?id_commodity=${id}`)).flush({ source: 'uex', prices });
 
   it('reads each material by its in-game name and keeps the best sale price with its age and terminal', async () => {
@@ -120,6 +132,90 @@ describe('WorkOrderPricesService (sale prices through the existing price proxy)'
     await flushList();
     for (const id of [55, 33, 63]) flushPrices(id, []);
     await forced;
+  });
+
+  describe('batch form (`?ids=`)', () => {
+    it('loads every material in ONE price request and keeps the best sale price per material', async () => {
+      const pending = svc.load();
+      await flushListOnly();
+      const req = http.expectOne((r) => r.url.includes('commodity-prices?ids='));
+      expect(req.request.method).toBe('GET');
+      // unique and ascending, so the URL is the same for every visitor
+      expect(req.request.url.endsWith(BATCH)).toBe(true);
+      req.flush({
+        source: 'uex',
+        ids: [33, 55, 63],
+        prices: [
+          batchPrice(55, 'TDD Area18', 20110.4, '2026-11-29T10:00:00.000Z'),
+          batchPrice(33, 'TDD Orison', 6300, null),
+          batchPrice(55, 'CRU-L1', 22480.6, '2026-11-28T08:00:00.000Z'),
+          batchPrice(55, 'Buys only', null, '2026-11-30T00:00:00.000Z'),
+          batchPrice(900, 'Not asked for', 99999, null),
+        ],
+      });
+      await pending;
+      http.expectNone((r) => r.url.includes('id_commodity='));
+      expect(svc.state()).toBe('ready');
+      expect(svc.fetchedAt()).not.toBeNull();
+      expect(svc.priceOf('quantanium')).toEqual({ materialId: 'quantanium', price: 22481, source: 'live', updatedAt: '2026-11-28T08:00:00.000Z', terminal: 'CRU-L1' });
+      expect(svc.priceOf('gold')).toEqual({ materialId: 'gold', price: 6300, source: 'live', updatedAt: null, terminal: 'TDD Orison' });
+      expect(svc.priceOf('rmc').source).toBe('reference');
+      expect([...svc.live().keys()].sort()).toEqual(['gold', 'quantanium']);
+    });
+
+    it('a batch answer without any price is "nothing traded": ready, list prices', async () => {
+      const pending = svc.load();
+      await flushListOnly();
+      flushBatch([]);
+      await pending;
+      expect([svc.state(), svc.error(), svc.live().size]).toEqual(['ready', null, 0]);
+      expect(svc.priceOf('gold').source).toBe('reference');
+    });
+
+    it('the old function (400 on `?ids=`) falls back to one request per material', async () => {
+      const pending = svc.load();
+      await flushListOnly();
+      http.expectOne((r) => r.url.endsWith(BATCH)).flush(OLD_400, { status: 400, statusText: 'Bad Request' });
+      await tick();
+      const each = http.match((r) => r.url.includes('id_commodity='));
+      expect(each.map((r) => r.request.url.split('?')[1]).sort()).toEqual(['id_commodity=33', 'id_commodity=55', 'id_commodity=63']);
+      for (const r of each) r.flush({ source: 'uex', prices: r.request.url.endsWith('=33') ? [price('TDD Orison', 6300, null)] : [] });
+      await pending;
+      expect([svc.state(), svc.error()]).toEqual(['ready', null]);
+      expect(svc.priceOf('gold')).toMatchObject({ price: 6300, source: 'live', terminal: 'TDD Orison' });
+    });
+
+    it('a 200 that is not the batch shape falls back the same way', async () => {
+      for (const body of [{}, null, { error: 'x' }, { source: 'uex', prices: [price('T', 1, null)] }, { ids: [33, 55, 63] }, { ids: 'all', prices: [] }]) {
+        const pending = svc.load(true);
+        await flushListOnly();
+        http.expectOne((r) => r.url.endsWith(BATCH)).flush(body);
+        await tick();
+        flushPrices(55, [price('CRU-L1', 100, null)]);
+        flushPrices(33, []);
+        flushPrices(63, []);
+        await pending;
+        expect(svc.state()).toBe('ready');
+        expect([...svc.live().keys()]).toEqual(['quantanium']);
+      }
+    });
+
+    it('a batch that fails for another reason is an error state with an i18n key, without a request per material; load() retries', async () => {
+      const pending = svc.load();
+      await flushListOnly();
+      http.expectOne((r) => r.url.endsWith(BATCH)).flush({ error: 'upstream returned no prices' }, { status: 502, statusText: 'Bad Gateway' });
+      await pending;
+      http.expectNone((r) => r.url.includes('id_commodity='));
+      expect(svc.state()).toBe('error');
+      expect(svc.error()).toMatch(/^errors\./);
+      expect(svc.fetchedAt()).toBeNull();
+      expect(svc.priceOf('gold').source).toBe('reference');
+      const again = svc.load();
+      await flushListOnly();
+      flushBatch([batchPrice(33, 'T', 100, null)]);
+      await again;
+      expect([svc.state(), svc.error(), svc.priceOf('gold').source]).toEqual(['ready', null, 'live']);
+    });
   });
 
   it('tells the age of a price', () => {

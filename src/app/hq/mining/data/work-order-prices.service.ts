@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -28,6 +28,17 @@ interface CommodityListBody {
 }
 interface CommodityPricesBody {
   prices?: { sell: number | null; updatedAt: string | null; terminal: string }[];
+}
+type BatchPrice = NonNullable<CommodityPricesBody['prices']>[number] & { commodityId: number };
+/** The `?ids=` answer: `ids` (what was asked) marks the batch shape, each price names its commodity. */
+interface CommodityBatchBody {
+  ids?: number[];
+  prices?: BatchPrice[];
+}
+/** A material of the list with the proxy's commodity id it was matched to. */
+interface Wanted {
+  readonly id: string;
+  readonly commodity: number;
 }
 
 /** The proxy answered 200 without a commodity list. */
@@ -117,27 +128,9 @@ export class WorkOrderPricesService {
         commodities.filter((c) => c && typeof c.name === 'string' && typeof c.id === 'number').map((c) => [norm(c.name), c.id] as const),
       );
       const wanted = MATERIALS.map((m) => ({ id: m.id, commodity: idByName.get(norm(m.name)) })).filter(
-        (w): w is { id: string; commodity: number } => typeof w.commodity === 'number',
+        (w): w is Wanted => typeof w.commodity === 'number',
       );
-      const found = new Map<string, MaterialPrice>();
-      let failed = 0;
-      let lastError: unknown = null;
-      for (let i = 0; i < wanted.length; i += PARALLEL) {
-        await Promise.all(
-          wanted.slice(i, i + PARALLEL).map(async (w) => {
-            try {
-              const best = bestSale((await this.get<CommodityPricesBody>(`?id_commodity=${w.commodity}`)).prices ?? []);
-              if (best) found.set(w.id, { materialId: w.id, price: Math.round(best.sell), source: 'live', updatedAt: best.updatedAt, terminal: best.terminal || null });
-            } catch (err) {
-              failed++;
-              lastError = err;
-            }
-          }),
-        );
-      }
-      // A single failed material keeps its fallback; only when every request failed is it an error state.
-      if (wanted.length > 0 && failed === wanted.length) throw lastError;
-      if (failed > 0) logWarn('hq', 'some material prices could not be read', { failed, of: wanted.length });
+      const found = (await this.loadBatch(wanted)) ?? (await this.loadEach(wanted));
       this.live.set(found);
       this.loadedAt = Date.now();
       this.fetchedAt.set(new Date(this.loadedAt).toISOString());
@@ -148,9 +141,70 @@ export class WorkOrderPricesService {
     }
   }
 
+  /**
+   * All materials in ONE request (`?ids=`). Null = this proxy does not answer the batch form: the function
+   * deployed before the batch form existed refuses `?ids=` with 400, and any 200 that is not the batch shape
+   * counts the same; the caller then reads material by material. Every other failure (the proxy or its
+   * source is down) is thrown: asking 36 more times would not help and is not polite.
+   */
+  private async loadBatch(wanted: readonly Wanted[]): Promise<Map<string, MaterialPrice> | null> {
+    const found = new Map<string, MaterialPrice>();
+    if (wanted.length === 0) return found;
+    // Unique and ascending, so every visitor asks for the same URL and the HTTP cache can answer it.
+    const ids = [...new Set(wanted.map((w) => w.commodity))].sort((a, b) => a - b);
+    let body: CommodityBatchBody | null;
+    try {
+      body = await this.get<CommodityBatchBody | null>(`?ids=${ids.join(',')}`);
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 400) return null;
+      throw err;
+    }
+    if (!body || !Array.isArray(body.ids) || !Array.isArray(body.prices)) return null;
+    const byCommodity = new Map<number, BatchPrice[]>();
+    for (const p of body.prices) {
+      if (!p || typeof p.commodityId !== 'number') continue;
+      const rows = byCommodity.get(p.commodityId);
+      if (rows) rows.push(p);
+      else byCommodity.set(p.commodityId, [p]);
+    }
+    for (const w of wanted) {
+      const price = toLive(w.id, bestSale(byCommodity.get(w.commodity) ?? []));
+      if (price) found.set(w.id, price);
+    }
+    return found;
+  }
+
+  /** The per-material form every deployed proxy answers: one request per material, a few at a time. */
+  private async loadEach(wanted: readonly Wanted[]): Promise<Map<string, MaterialPrice>> {
+    const found = new Map<string, MaterialPrice>();
+    let failed = 0;
+    let lastError: unknown = null;
+    for (let i = 0; i < wanted.length; i += PARALLEL) {
+      await Promise.all(
+        wanted.slice(i, i + PARALLEL).map(async (w) => {
+          try {
+            const price = toLive(w.id, bestSale((await this.get<CommodityPricesBody>(`?id_commodity=${w.commodity}`)).prices ?? []));
+            if (price) found.set(w.id, price);
+          } catch (err) {
+            failed++;
+            lastError = err;
+          }
+        }),
+      );
+    }
+    // A single failed material keeps its fallback; only when every request failed is it an error state.
+    if (wanted.length > 0 && failed === wanted.length) throw lastError;
+    if (failed > 0) logWarn('hq', 'some material prices could not be read', { failed, of: wanted.length });
+    return found;
+  }
+
   private get<T>(query: string): Promise<T> {
     return firstValueFrom(this.http.get<T>(`${this.endpoint}${query}`).pipe(timeout(REQUEST_TIMEOUT_MS)));
   }
+}
+
+function toLive(materialId: string, best: ReturnType<typeof bestSale>): MaterialPrice | null {
+  return best ? { materialId, price: Math.round(best.sell), source: 'live', updatedAt: best.updatedAt, terminal: best.terminal || null } : null;
 }
 
 /** The terminal that pays the most; ties go to the more recently updated price. */
