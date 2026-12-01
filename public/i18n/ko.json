@@ -3357,6 +3357,21 @@
       "armorSlot": "방어구 슬롯",
       "toggle": "필터 ({{count}})"
     },
+    "ranges": {
+      "dmg": "발당 피해",
+      "dps": "초당 피해",
+      "rof": "연사 속도",
+      "mass": "질량",
+      "dr": "피해 감소",
+      "tmin": "최저 온도",
+      "tmax": "최고 온도",
+      "carry": "적재 용량",
+      "min": "최소",
+      "max": "최대",
+      "minAria": "{{label}} 이상",
+      "maxAria": "{{label}} 이하",
+      "clear": "{{label}} 필터 지우기"
+    },
     "weaponType": {
       "sidearm": "보조무기",
       "primary": "주무기",

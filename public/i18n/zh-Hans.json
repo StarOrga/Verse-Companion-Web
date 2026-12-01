@@ -3357,6 +3357,21 @@
       "armorSlot": "护甲部位",
       "toggle": "筛选（{{count}}）"
     },
+    "ranges": {
+      "dmg": "单发伤害",
+      "dps": "每秒伤害",
+      "rof": "射速",
+      "mass": "质量",
+      "dr": "伤害减免",
+      "tmin": "最低温度",
+      "tmax": "最高温度",
+      "carry": "携带容量",
+      "min": "最小",
+      "max": "最大",
+      "minAria": "{{label}} 至少",
+      "maxAria": "{{label}} 至多",
+      "clear": "清除 {{label}} 筛选"
+    },
     "weaponType": {
       "sidearm": "副武器",
       "primary": "主武器",

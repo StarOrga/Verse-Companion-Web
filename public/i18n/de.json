@@ -3578,6 +3578,21 @@
       "armorSlot": "Rüstungsslot",
       "toggle": "Filter ({{count}})"
     },
+    "ranges": {
+      "dmg": "Schaden pro Schuss",
+      "dps": "Schaden pro Sekunde",
+      "rof": "Feuerrate",
+      "mass": "Masse",
+      "dr": "Schadensreduktion",
+      "tmin": "Kälteste Temperatur",
+      "tmax": "Heißeste Temperatur",
+      "carry": "Tragkraft",
+      "min": "mind.",
+      "max": "höchst.",
+      "minAria": "{{label}} mindestens",
+      "maxAria": "{{label}} höchstens",
+      "clear": "Filter {{label}} löschen"
+    },
     "weaponType": {
       "sidearm": "Einhandwaffe",
       "primary": "Primärwaffe",

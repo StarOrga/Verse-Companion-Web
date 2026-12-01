@@ -3357,6 +3357,21 @@
       "armorSlot": "Slot pancerza",
       "toggle": "Filtry ({{count}})"
     },
+    "ranges": {
+      "dmg": "Obrażenia na strzał",
+      "dps": "Obrażenia na sekundę",
+      "rof": "Szybkostrzelność",
+      "mass": "Masa",
+      "dr": "Redukcja obrażeń",
+      "tmin": "Najniższa temperatura",
+      "tmax": "Najwyższa temperatura",
+      "carry": "Udźwig",
+      "min": "min.",
+      "max": "maks.",
+      "minAria": "{{label}} co najmniej",
+      "maxAria": "{{label}} co najwyżej",
+      "clear": "Wyczyść filtr {{label}}"
+    },
     "weaponType": {
       "sidearm": "Broń boczna",
       "primary": "Broń główna",

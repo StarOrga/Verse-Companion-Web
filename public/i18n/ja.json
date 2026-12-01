@@ -3357,6 +3357,21 @@
       "armorSlot": "アーマースロット",
       "toggle": "フィルター({{count}})"
     },
+    "ranges": {
+      "dmg": "1発あたりのダメージ",
+      "dps": "秒間ダメージ",
+      "rof": "連射速度",
+      "mass": "質量",
+      "dr": "ダメージ軽減",
+      "tmin": "最低温度",
+      "tmax": "最高温度",
+      "carry": "積載量",
+      "min": "最小",
+      "max": "最大",
+      "minAria": "{{label}} 以上",
+      "maxAria": "{{label}} 以下",
+      "clear": "{{label}} のフィルターを解除"
+    },
     "weaponType": {
       "sidearm": "サイドアーム",
       "primary": "メインウェポン",

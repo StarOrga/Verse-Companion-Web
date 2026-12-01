@@ -3578,6 +3578,21 @@
       "armorSlot": "Armor slot",
       "toggle": "Filters ({{count}})"
     },
+    "ranges": {
+      "dmg": "Damage per shot",
+      "dps": "Damage per second",
+      "rof": "Fire rate",
+      "mass": "Mass",
+      "dr": "Damage reduction",
+      "tmin": "Lowest temperature",
+      "tmax": "Highest temperature",
+      "carry": "Carrying capacity",
+      "min": "min",
+      "max": "max",
+      "minAria": "{{label}} at least",
+      "maxAria": "{{label}} at most",
+      "clear": "Clear the {{label}} filter"
+    },
     "weaponType": {
       "sidearm": "Sidearm",
       "primary": "Primary weapon",

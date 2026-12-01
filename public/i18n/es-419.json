@@ -3357,6 +3357,21 @@
       "armorSlot": "Ranura de armadura",
       "toggle": "Filtros ({{count}})"
     },
+    "ranges": {
+      "dmg": "Daño por disparo",
+      "dps": "Daño por segundo",
+      "rof": "Cadencia de fuego",
+      "mass": "Masa",
+      "dr": "Reducción de daño",
+      "tmin": "Temperatura más baja",
+      "tmax": "Temperatura más alta",
+      "carry": "Capacidad de carga",
+      "min": "mín.",
+      "max": "máx.",
+      "minAria": "{{label}} como mínimo",
+      "maxAria": "{{label}} como máximo",
+      "clear": "Borrar el filtro {{label}}"
+    },
     "weaponType": {
       "sidearm": "Arma secundaria",
       "primary": "Arma primaria",

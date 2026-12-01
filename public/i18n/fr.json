@@ -3357,6 +3357,21 @@
       "armorSlot": "Emplacement d'armure",
       "toggle": "Filtres ({{count}})"
     },
+    "ranges": {
+      "dmg": "Dégâts par tir",
+      "dps": "Dégâts par seconde",
+      "rof": "Cadence de tir",
+      "mass": "Masse",
+      "dr": "Réduction des dégâts",
+      "tmin": "Température la plus basse",
+      "tmax": "Température la plus haute",
+      "carry": "Capacité de charge",
+      "min": "min",
+      "max": "max",
+      "minAria": "{{label}} au moins",
+      "maxAria": "{{label}} au plus",
+      "clear": "Effacer le filtre {{label}}"
+    },
     "weaponType": {
       "sidearm": "Arme de poing",
       "primary": "Arme principale",

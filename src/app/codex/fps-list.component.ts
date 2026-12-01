@@ -54,6 +54,22 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { CodexSearchTriggerComponent } from './search/codex-search-trigger.component';
 import { CODEX_ROOT_CRUMB } from '../shared/page-header/nav-origin.service';
+import { logWarn } from '../core/log';
+import {
+  FPS_RANGE_DEFS,
+  FpsRangeDef,
+  FpsRangeKey,
+  FpsRanges,
+  FpsValues,
+  activeRangeCount,
+  fpsArmorValues,
+  fpsWeaponValues,
+  parseBound,
+  passesRanges,
+  rangeDefsWithData,
+  rangesFromQuery,
+  rangesToQuery,
+} from './fps-value-ranges';
 
 /** Cards per "load more" step — the catalog itself is loaded whole. */
 const PAGE_SIZE = 60;
@@ -259,6 +275,40 @@ interface FacetOption {
                          (valueChange)="setGrade($event ?? '')" />
             </div>
           }
+          <!-- Value ranges (concept round 9, r9-d-filters): only the values the
+               loaded category has data for. Text fields with a decimal keypad, not
+               type=number: a half-typed "1," must not be wiped by the binding, and
+               the native spinner is no app look. -->
+          @for (d of rangeDefs(); track d.key) {
+            <div class="facet range" [attr.data-range]="d.key">
+              <span [id]="'fps-range-' + d.key">{{ d.labelKey | translate }}@if (d.unit) {<span class="range-unit"> · {{ d.unit }}</span>}</span>
+              <div class="range-fields" role="group" [attr.aria-labelledby]="'fps-range-' + d.key"
+                   [class.bad]="rangeInverted(d.key)">
+                <input class="range-input" type="text" autocomplete="off"
+                       [attr.inputmode]="d.allowNegative ? 'text' : 'decimal'"
+                       [attr.data-bound]="'min'"
+                       [value]="rangeText(d.key, 'min')"
+                       (input)="setRangeText(d.key, 'min', $any($event.target).value)"
+                       [attr.placeholder]="'fps.ranges.min' | translate"
+                       [attr.aria-label]="'fps.ranges.minAria' | translate: { label: (d.labelKey | translate) }" />
+                <span class="range-dash" aria-hidden="true">–</span>
+                <input class="range-input" type="text" autocomplete="off"
+                       [attr.inputmode]="d.allowNegative ? 'text' : 'decimal'"
+                       [attr.data-bound]="'max'"
+                       [value]="rangeText(d.key, 'max')"
+                       (input)="setRangeText(d.key, 'max', $any($event.target).value)"
+                       [attr.placeholder]="'fps.ranges.max' | translate"
+                       [attr.aria-label]="'fps.ranges.maxAria' | translate: { label: (d.labelKey | translate) }" />
+                @if (rangeHasText(d.key)) {
+                  <button type="button" class="range-clear"
+                          (click)="clearRange(d.key)"
+                          [attr.aria-label]="'fps.ranges.clear' | translate: { label: (d.labelKey | translate) }"
+                          [scTooltip]="'fps.ranges.clear' | translate: { label: (d.labelKey | translate) }"
+                          scTooltipTier="label">×</button>
+                }
+              </div>
+            </div>
+          }
           <label class="facet check">
             <input type="checkbox" [ngModel]="includeVariants()" (ngModelChange)="setIncludeVariants($event)" />
             <span>{{ 'codex.filters.includeVariants' | translate }}</span>
@@ -278,7 +328,7 @@ interface FacetOption {
       } @else {
         <div class="result-head">
           <span class="count">
-            @if (loading() && rows().length === 0) {
+            @if (listLoading() && rows().length === 0) {
               <!-- Not "0 results" above the skeletons: nothing has been counted yet. -->
               {{ 'codex.results.loading' | translate }}
             } @else {
@@ -294,7 +344,7 @@ interface FacetOption {
           <p class="partial-note">{{ 'fps.armorStatsHint' | translate }}</p>
         }
 
-        @if (loading() && rows().length === 0) {
+        @if (listLoading() && rows().length === 0) {
           <div class="grid">
             @for (s of skeletons; track s; let i = $index) {
               <div class="card-wrap skel sc-skel-field" scNeuroField [neuroIndex]="i" [style.--sc-skel-i]="i"></div>
@@ -641,6 +691,33 @@ interface FacetOption {
     .facet sc-select { min-width: 160px; }
     /* Maker names run long ("Clark Defense Systems") and the list is as wide as its trigger. */
     .facet.mfr sc-select { min-width: 220px; }
+    /* Value ranges: the facet's label line, two short fields, the same field
+       look as the search (bg-0, border, radius 4). */
+    .range-unit { text-transform: none; letter-spacing: 0; }
+    .range-fields { display: flex; align-items: center; gap: 4px; }
+    .range-input {
+      width: 72px; box-sizing: border-box; padding: 8px 8px; border-radius: 4px;
+      background: var(--sc-bg-0); border: 1px solid var(--sc-border); color: var(--sc-fg-0);
+      font-family: inherit; font-size: max(0.875rem, var(--sc-fs-input)); font-variant-numeric: tabular-nums;
+      min-height: max(36px, var(--sc-tap-min));
+    }
+    .range-input:focus { outline: none; border-color: var(--sc-accent); }
+    .range-input:focus-visible { box-shadow: var(--sc-focus-ring); }
+    .range-input::placeholder { color: var(--sc-fg-2); }
+    /* min > max names no row: the pair is ignored, and the frame says why. A hint, not an error. */
+    .range-fields.bad .range-input { border-color: var(--sc-warning); }
+    .range-dash { color: var(--sc-fg-2); }
+    .range-clear {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min));
+      border: none; border-radius: 4px; background: transparent; color: var(--sc-fg-2); font-size: 1.2rem; cursor: pointer;
+    }
+    .range-clear:hover { color: var(--sc-accent); }
+    .range-clear:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    @media (max-width: 640px) {
+      .facet.range { flex: 1 1 100%; }
+      .range-input { flex: 1 1 0; width: auto; min-width: 0; }
+    }
     .reset { align-self: center; padding: 7px 12px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-family: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
     .reset:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
 
@@ -804,7 +881,8 @@ export class FpsListComponent {
     () =>
       [this.manufacturer(), this.size(), this.grade()].filter(Boolean).length +
       (this.subType() && this.subType() !== this.pinnedSubType() ? 1 : 0) +
-      (this.includeVariants() ? 1 : 0),
+      (this.includeVariants() ? 1 : 0) +
+      this.activeRanges(),
   );
   toggleFilters(): void {
     this.filtersOpen.update((v) => !v);
@@ -849,6 +927,32 @@ export class FpsListComponent {
   readonly subType = signal('');
   readonly includeVariants = signal(false);
 
+  /**
+   * The value ranges as typed, `<key>.<min|max>` → raw text. The fields bind to
+   * this text (a half-typed "1," stays), `ranges` is what parses.
+   */
+  private readonly rangeTexts = signal<Readonly<Record<string, string>>>({});
+  /** Value records per class name of the loaded category; null = not loaded (yet) or failed. */
+  private readonly rangeValues = signal<ReadonlyMap<string, FpsValues> | null>(null);
+  readonly rangeValuesLoading = signal(false);
+  private rangeSeq = 0;
+  /** The ranges the loaded category has data for — the only ones the bar shows. */
+  readonly rangeDefs = computed<FpsRangeDef[]>(() => {
+    const values = this.rangeValues();
+    return values ? rangeDefsWithData(FPS_RANGE_DEFS[this.category()], values) : [];
+  });
+  /** The applicable bounds: valid numbers of the category's ranges, min ≤ max. */
+  readonly ranges = computed<FpsRanges>(() => {
+    const texts = this.rangeTexts();
+    return rangesFromQuery((k) => {
+      const m = /^(.*)(Min|Max)$/.exec(k);
+      return m ? (texts[`${m[1]}.${m[2].toLowerCase()}`] ?? null) : null;
+    }, FPS_RANGE_DEFS[this.category()]);
+  });
+  private readonly activeRanges = computed(() => activeRangeCount(this.ranges()));
+  /** The catalog, or the values a set range needs, still on the way: the grid shows skeletons. */
+  readonly listLoading = computed(() => this.loading() || (this.rangeValuesLoading() && this.activeRanges() > 0));
+
   /** The whole category as loaded — every filter below runs on this. */
   private readonly catalog = signal<FpsRow[]>([]);
   /** How many cards are on screen; "load more" raises it, any filter change resets it. */
@@ -871,8 +975,15 @@ export class FpsListComponent {
     const sub = this.subType();
     const armor = this.category() === 'armor';
     const fitting = this.fittingSlot();
+    const values = this.rangeValues();
+    const ranges = this.ranges();
+    const ranged = this.activeRanges() > 0;
+    // A set range waits for its values (skeletons, see listLoading); when they
+    // failed to load the ranges are hidden and not applied.
+    if (ranged && !values && this.rangeValuesLoading()) return [];
     return this.catalog().filter(
       (r) =>
+        (!ranged || !values || passesRanges(values.get(r.classNameSlug), ranges)) &&
         (!fitting || slotAccepts(fitting, { className: r.classNameSlug, subType: r.subType })) &&
         (!matches || matches(...this.searchFields(r))) &&
         (!mfr || r.manufacturerCode === mfr) &&
@@ -1014,7 +1125,8 @@ export class FpsListComponent {
       !!this.size() ||
       !!this.grade() ||
       this.subType() !== this.pinnedSubType() ||
-      this.includeVariants(),
+      this.includeVariants() ||
+      Object.values(this.rangeTexts()).some((t) => !!t.trim()),
   );
 
   constructor() {
@@ -1054,6 +1166,9 @@ export class FpsListComponent {
         size: this.size() || null,
         grade: this.grade() || null,
         v: this.includeVariants() ? '1' : null,
+        // Value ranges (r9-d-filters): `<key>Min` / `<key>Max`, every key of
+        // both categories named, so a switch clears the other's.
+        ...rangesToQuery(this.ranges()),
       };
       untracked(() => this.writeUrl(queryParams));
     });
@@ -1198,6 +1313,9 @@ export class FpsListComponent {
     this.size.set(q.get('size') ?? '');
     this.grade.set(q.get('grade') ?? '');
     this.includeVariants.set(q.get('v') === '1');
+    // Value ranges of this category; text, a negative amount or min > max is
+    // dropped without a word (rangesFromQuery).
+    this.rangeTexts.set(rangeTextsOf(rangesFromQuery((k) => q.get(k), FPS_RANGE_DEFS[this.category()])));
     this.equipInto.set(q.get('equipInto'));
     // The set page links one gear slot at a time: narrow the list to the
     // weapon type that slot takes, unless the link already named a facet.
@@ -1394,7 +1512,79 @@ export class FpsListComponent {
     this.manufacturer.set('');
     this.size.set('');
     this.grade.set('');
+    // Ranges are per category too (damage vs mass).
+    this.rangeTexts.set({});
     this.category.set(c);
+  }
+
+  /** The typed text of one bound. */
+  rangeText(key: FpsRangeKey, bound: 'min' | 'max'): string {
+    return this.rangeTexts()[`${key}.${bound}`] ?? '';
+  }
+
+  setRangeText(key: FpsRangeKey, bound: 'min' | 'max', text: string): void {
+    this.rangeTexts.update((t) => ({ ...t, [`${key}.${bound}`]: text }));
+  }
+
+  /** Whether either field of a range holds text — its clear button shows. */
+  rangeHasText(key: FpsRangeKey): boolean {
+    return !!this.rangeText(key, 'min').trim() || !!this.rangeText(key, 'max').trim();
+  }
+
+  /** Both bounds valid but min > max: the pair is ignored, the frame turns to the warning colour. */
+  rangeInverted(key: FpsRangeKey): boolean {
+    const d = FPS_RANGE_DEFS[this.category()].find((x) => x.key === key);
+    const min = parseBound(this.rangeText(key, 'min'), d?.allowNegative);
+    const max = parseBound(this.rangeText(key, 'max'), d?.allowNegative);
+    return min !== null && max !== null && min > max;
+  }
+
+  clearRange(key: FpsRangeKey): void {
+    this.rangeTexts.update((t) => {
+      const next = { ...t };
+      delete next[`${key}.min`];
+      delete next[`${key}.max`];
+      return next;
+    });
+  }
+
+  /**
+   * The values the ranges compare, per class name: weapons from the rank
+   * cohort the Holotisch graphs read (damage per shot, DPS, fire rate), armour
+   * from the armour rating RPC the set page reads (mass, damage reduction,
+   * temperatures, carry). Best effort: a failure hides the ranges, the list
+   * itself stays.
+   */
+  private async loadRangeValues(category: FpsCategory, catalog: readonly FpsRow[]): Promise<void> {
+    const seq = ++this.rangeSeq;
+    this.rangeValues.set(null);
+    this.rangeValuesLoading.set(true);
+    try {
+      const map = new Map<string, FpsValues>();
+      if (category === 'weapon') {
+        const want = new Set(catalog.map((r) => r.classNameSlug));
+        for (const rec of await this.svc.getItemRankCohort('weapon')) {
+          if (want.has(rec.className)) map.set(rec.className, fpsWeaponValues(rec.metrics));
+        }
+      } else {
+        const names = catalog.filter((r) => !r.isVariant).map((r) => r.classNameSlug);
+        const results = await Promise.all(chunkOf(names, ARMOR_RATING_CHUNK).map((c) => this.svc.armorRating(c)));
+        for (const res of results) {
+          if ('failed' in res) throw res.error;
+          for (const row of res.rows ?? []) map.set(row.className, fpsArmorValues(row.values));
+        }
+      }
+      if (seq !== this.rangeSeq) return;
+      this.rangeValues.set(map);
+      // A linked range of a value this category has no data for would empty the list without a hint.
+      const offered = new Set(this.rangeDefs().map((d) => d.key));
+      for (const d of FPS_RANGE_DEFS[category]) if (!offered.has(d.key)) this.clearRange(d.key);
+    } catch (err) {
+      if (seq !== this.rangeSeq) return;
+      logWarn('codex', 'fps range values failed; ranges hidden', { category, err });
+    } finally {
+      if (seq === this.rangeSeq) this.rangeValuesLoading.set(false);
+    }
   }
 
   onSearchInput(value: string): void {
@@ -1422,6 +1612,7 @@ export class FpsListComponent {
     // page's purpose, not a filter — a reset returns to it, never drops it.
     this.subType.set(this.pinnedSubType());
     this.includeVariants.set(false);
+    this.rangeTexts.set({});
   }
 
   /** The filtered empty state's way out: the search AND the facets, not the facets alone. */
@@ -1462,6 +1653,7 @@ export class FpsListComponent {
       const catalog = rows.map((r) => ({ ...r, detailKind }));
       this.catalog.set(catalog);
       this.dropUnknownFacets();
+      void this.loadRangeValues(category, catalog);
       // The tab keeps the category's own size, not what the current search and
       // facets leave of it — it still shows after the reader switches tabs.
       this.counts.update((c) => ({ ...c, [category]: this.fold(catalog, includeVariants).length }));
@@ -1478,6 +1670,25 @@ const PHONE_QUERY = '(max-width: 640px)';
 
 function matchPhone(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(PHONE_QUERY).matches;
+}
+
+/** Armour class names per rating RPC call: one call per ~400 keeps each well under the statement timeout. */
+const ARMOR_RATING_CHUNK = 400;
+
+function chunkOf<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
+}
+
+/** Parsed ranges back into the fields' text (a link restores what the reader had typed). */
+function rangeTextsOf(ranges: FpsRanges): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, b] of Object.entries(ranges)) {
+    if (b?.min != null) out[`${key}.min`] = String(b.min);
+    if (b?.max != null) out[`${key}.max`] = String(b.max);
+  }
+  return out;
 }
 
 function uniqSorted(values: (string | null)[]): string[] {

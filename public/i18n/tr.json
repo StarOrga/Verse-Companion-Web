@@ -3357,6 +3357,21 @@
       "armorSlot": "Zırh yuvası",
       "toggle": "Filtreler ({{count}})"
     },
+    "ranges": {
+      "dmg": "Atış başına hasar",
+      "dps": "Saniye başına hasar",
+      "rof": "Atış hızı",
+      "mass": "Kütle",
+      "dr": "Hasar azaltma",
+      "tmin": "En düşük sıcaklık",
+      "tmax": "En yüksek sıcaklık",
+      "carry": "Taşıma kapasitesi",
+      "min": "min",
+      "max": "maks",
+      "minAria": "{{label}} en az",
+      "maxAria": "{{label}} en fazla",
+      "clear": "{{label}} filtresini temizle"
+    },
     "weaponType": {
       "sidearm": "Yan silah",
       "primary": "Birincil silah",
