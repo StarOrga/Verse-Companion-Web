@@ -38,6 +38,17 @@ test('classifyExit: login and network problems are told apart from a crash', () 
   assert.equal(classifyExit({ tail: 'segfault', exit: 3 }).kind, 'crash');
   assert.equal(classifyExit({ tail: '', exit: null }).kind, 'crash');
 });
+test('classifyExit: an expired OAuth session is a login problem, though its subtype reads success', () => {
+  const tail = result({ is_error: true, subtype: 'success', api_error_status: null, terminal_reason: 'api_error', result: 'Failed to authenticate: OAuth session expired and could not be refreshed' });
+  assert.equal(classifyExit({ tail, exit: 1 }).kind, 'auth');
+});
+test('classifyExit: a crash names the error text, never a bare "success" subtype', () => {
+  const c = classifyExit({ tail: result({ is_error: true, subtype: 'success', terminal_reason: 'api_error', result: 'Something odd broke\nstack' }), exit: 1 });
+  assert.equal(c.kind, 'crash');
+  assert.equal(c.reason, 'headless run ended with an error: Something odd broke');
+  assert.equal(classifyExit({ tail: result({ is_error: true, subtype: 'success', terminal_reason: 'api_error' }), exit: 1 }).reason, 'headless run ended with an error: api_error');
+  assert.equal(classifyExit({ tail: result({ is_error: true, subtype: 'error_max_turns' }), exit: 1 }).reason, 'headless run ended with an error: error_max_turns');
+});
 test('classifyExit: a watchdog kill wins over whatever the log says', () => {
   assert.equal(classifyExit({ tail: result({ is_error: false, subtype: 'success' }), killedFor: 'hung' }).kind, 'killed');
 });
