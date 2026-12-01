@@ -184,11 +184,14 @@ import {
     .where { text-align: right; overflow-wrap: anywhere; }
     .age.stale { color: var(--sc-warning); }
     @media (max-width: 720px) {
-      .sec { padding: 12px 16px; }
+      .sec { padding: 12px 8px; }
+      .filters, .hint, .count, .attr { padding-inline: 8px; }
       .field { min-width: 0; flex: 1 1 140px; }
-      th, td { padding: 8px; }
-      td { min-width: 132px; }
-      tbody th { min-width: 96px; }
+      /* Three narrow columns fit a 390px phone without sideways scrolling; at 320px the table scrolls in its box. */
+      th, td { padding: 8px 4px; }
+      td { min-width: 104px; }
+      tbody th { min-width: 76px; hyphens: auto; overflow-wrap: break-word; }
+      .sort { letter-spacing: 0.02em; }
     }
   `],
 })
