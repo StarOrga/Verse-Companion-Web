@@ -49,17 +49,26 @@ import { HqStartTilesComponent } from './hq-start-tiles.component';
         min-height: calc(100svh - var(--hq-start-top, 0px));
         padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-space-3, 12px));
       }
-      .hero { padding-top: var(--sc-space-8, 64px); }
+      /* The hero takes the page's width: as a shrink-to-fit flex item the stage slot (which pulls itself
+         out with negative margins) gave it no width, so a phone broke the title mid-word (#453). */
+      .hero { align-self: stretch; padding-top: var(--sc-space-8, 64px); }
       .kicker { margin: 0; font: var(--sc-hero-eyebrow); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sc-accent); }
-      .title { margin: max(6px, 0.6vw) 0 0; font: 500 var(--sc-hero-title-size) / 1.1 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+      /* Narrow phones scale the title down with the viewport, so one word fits on its line; a break
+         inside a word stays the last resort for a name longer than the screen. */
+      .title { margin: max(6px, 0.6vw) 0 0; font: 500 min(var(--sc-hero-title-size), 7.5vw) / 1.1 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: break-word; text-wrap: balance; }
       .hit { color: inherit; text-decoration: none; }
       .hit:hover { color: var(--sc-accent); }
       .hit:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
       .area { width: min(100%, 1120px); margin-top: var(--sc-space-7, 48px); }
       /* Phones: the bottom bar is the way on, there is no cue to clear. */
+      /* The page bar (and on a phone the fusion bar under it) floats at the bottom edge: the tiles end
+         clear of it and of the app-status chip, the same lane the follow pages keep (hq-pages). */
       @media (max-width: 1023px) {
-        :host { padding-bottom: var(--sc-space-6, 32px); }
+        :host { padding-bottom: calc(12px + var(--sc-safe-bottom, 0px) + 58px + 2 * var(--sc-space-2, 8px) + 48px); }
         .area { margin-top: var(--sc-space-5, 24px); }
+      }
+      @media (max-width: 720px) {
+        :host { padding-bottom: calc(var(--sc-float-bottom, 16px) + var(--sc-bar-h, 56px) + 58px + 3 * var(--sc-space-2, 8px) + 48px + var(--sc-space-2, 8px)); }
       }
     `,
   ],
