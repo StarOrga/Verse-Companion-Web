@@ -1,5 +1,5 @@
 import type { WishPosition } from '../nachschub/nachschub.model';
-import { groupWish, pickedPieces, pickedShare, setPicked, toggleGroup } from './hq-nachschub-flow.util';
+import { craftableGroups, groupBlueprintClass, groupWish, pickedPieces, pickedShare, setPicked, toggleGroup } from './hq-nachschub-flow.util';
 
 const w = (kind: string, className: string, qty: number, forClassName: string | null = null, name: string | null = null): WishPosition => ({
   kind,
@@ -73,5 +73,24 @@ describe('picking', () => {
 
   it('counts the picked pieces', () => {
     expect(pickedPieces(new Map([['a', 2], ['b', 5]]))).toBe(7);
+  });
+});
+
+describe('craftable switch on step 1 (Nur aus meinem Lager baubar)', () => {
+  const groups = groupWish([...WISH, w('material', 'gold', 1, 'Gallant_BP', 'Gold')]);
+
+  it('names the blueprint of a blueprint group as written, null for the other groups', () => {
+    expect(groups.map(groupBlueprintClass)).toEqual([null, null, null, 'p4ar', 'gallant', 'Gallant_BP']);
+  });
+
+  it('keeps only the blueprint groups the stock covers', () => {
+    const asked: string[] = [];
+    const out = craftableGroups(groups, (c) => (asked.push(c), c === 'gallant'));
+    expect(out.map((g) => g.id)).toEqual(['bp:gallant']);
+    expect(asked).toEqual(['p4ar', 'gallant', 'Gallant_BP']);
+  });
+
+  it('keeps nothing when nothing is craftable', () => {
+    expect(craftableGroups(groups, () => false)).toEqual([]);
   });
 });
