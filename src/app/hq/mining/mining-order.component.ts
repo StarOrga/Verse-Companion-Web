@@ -11,9 +11,9 @@ import { NavOriginService, PageCrumb, originCrumb, withoutRepeats } from '../../
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { codexRefinery, hqEinsatzHref, hqMining, hqMiningEdit } from '../hq-routes';
-import { formatDuration, nextStatus, payoutTable, refineRemainingMs, refinedScu, statusFlow } from './data/work-order-payout';
+import { formatDuration, lineRefines, lineValue, nextStatus, payoutTable, refineRemainingMs, refinedScu, statusFlow } from './data/work-order-payout';
 import { WorkOrderPricesService } from './data/work-order-prices.service';
-import { materialById, methodById, refineryById, unitOf, usesRefinery } from './data/work-order-reference';
+import { materialById, methodById, refineryById, salePriceId, unitOf, usesRefinery } from './data/work-order-reference';
 import { SharedWorkOrder, WorkOrder, WorkOrderLine, WorkOrderStatus } from './data/work-order.types';
 import { SharedWorkOrdersService } from './data/shared-work-orders.service';
 import { WorkOrdersService } from './data/work-orders.service';
@@ -253,7 +253,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
                 <tr>
                   <th scope="row">{{ materialName(l.materialId) }}</th>
                   <td class="num" [class.opt]="refines(o)">{{ l.qty | mpNum: 2 }} {{ 'mining.unit.' + unit(o) | translate }}</td>
-                  @if (refines(o)) { <td class="num">{{ refinedOf(o, l) | mpNum }} {{ 'mining.unit.scu' | translate }}</td> }
+                  @if (refines(o)) { <td class="num">@if (refinesLine(o, l)) { {{ refinedOf(o, l) | mpNum }} {{ 'mining.unit.scu' | translate }} } @else { – }</td> }
                   <td class="num">
                     {{ valueOf(o, l) | mpNum }}
                     @let src = sourceOf(l);
@@ -312,6 +312,8 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     td { color: var(--sc-fg-1); }
     .num { text-align: right; }
     td .src { display: block; white-space: normal; }
+    /* A long material name ("Construction Material Rubble") wraps, so the value column stays in view. */
+    .haul tbody th { white-space: normal; }
     .exp { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .exp li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; color: var(--sc-fg-1); }
     .exp li span:first-child { flex: 1; }
@@ -387,22 +389,23 @@ export class MiningOrderComponent {
     void this.shared.load();
   }
 
-  protected flow(o: HaulShape) { return statusFlow(o.kind); }
-  protected stepIndex(o: HaulShape) { return statusFlow(o.kind).indexOf(o.status); }
+  protected flow(o: HaulShape) { return statusFlow(o); }
+  protected stepIndex(o: HaulShape) { return statusFlow(o).indexOf(o.status); }
   protected next(o: WorkOrder) { return nextStatus(o); }
-  protected refines(o: HaulShape) { return usesRefinery(o.kind); }
+  protected refines(o: HaulShape) { return usesRefinery(o); }
+  protected refinesLine(o: HaulShape, l: WorkOrderLine) { return lineRefines(o, l); }
   protected unit(o: HaulShape) { return unitOf(o.kind); }
   protected refineryName(o: HaulShape) { return refineryById(o.refineryId)?.name ?? '—'; }
   protected methodName(o: HaulShape) { return methodById(o.methodId)?.name ?? '—'; }
   protected materialName(id: string) { return materialById(id)?.name ?? id; }
   protected refinedOf(o: HaulShape, l: WorkOrderLine) { return refinedScu(o, l); }
-  protected valueOf(o: HaulShape, l: WorkOrderLine) { return Math.round(refinedScu(o, l) * this.prices.priceOf(l.materialId).price); }
+  protected valueOf(o: HaulShape, l: WorkOrderLine) { return Math.round(lineValue(o, l, (id) => this.prices.priceOf(id).price)); }
   protected editLink(o: WorkOrder) { return hqMiningEdit(o.id); }
   protected claimant(o: WorkOrder, id: string | null): string | null {
     const m = id ? o.crew.find((x) => x.id === id) : undefined;
     return m && !m.isOwner ? m.name : null;
   }
-  protected sourceOf(l: WorkOrderLine): PriceLabel { return priceLabel(this.prices, l.materialId); }
+  protected sourceOf(l: WorkOrderLine): PriceLabel { return priceLabel(this.prices, salePriceId(l.materialId)); }
   protected usesListPrice(o: HaulShape) { return o.lines.some((l) => this.sourceOf(l).kind === 'reference'); }
   /** Members who still get money: only a positive payout waits to be paid out. */
   protected openPayouts(o: WorkOrder) { return this.openRows(o).filter((p) => p.total > 0).length; }

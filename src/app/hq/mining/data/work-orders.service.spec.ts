@@ -146,6 +146,26 @@ describe('WorkOrdersService (crew work orders, owner side)', () => {
     expect(svc.draft('salvage').crew[0].role).toBe('salvager');
   });
 
+  it('F4/F1: saves a salvage order with a refinery step as refining, with its typed marks, and reads them back', async () => {
+    const { svc, fake } = setup({ orders: () => ({ data: [{ ...ROW, refine_fee_typed: true, refine_minutes_typed: false }, { ...ROW, id: 'o0', created_at: '2026-11-29T08:00:00Z' }] }) });
+    await settle();
+    // read: a row with the columns, and one from before they existed
+    expect([svc.byId('o1')!.refineFeeTyped, svc.byId('o1')!.refineMinutesTyped]).toEqual([true, false]);
+    expect([svc.byId('o0')!.refineFeeTyped, svc.byId('o0')!.refineMinutesTyped]).toEqual([false, false]);
+    const d = draft(svc, { status: 'refining', refineryId: 'nyx-levski', methodId: 'dinyx', refineStartedAt: '2026-12-01T10:00:00Z', refineMinutes: 45, refineFee: 3210, refineFeeTyped: true, refineMinutesTyped: true, lines: [{ materialId: 'cm-rubble', qty: 40 }] });
+    const saved = await svc.create(d);
+    expect(saved).toMatchObject({ kind: 'salvage', status: 'refining', methodId: 'dinyx', refineFee: 3210, refineMinutes: 45, refineFeeTyped: true, refineMinutesTyped: true });
+    expect((saves(fake)[0].args as { p_order: Record<string, unknown> }).p_order).toMatchObject({ kind: 'salvage', status: 'refining', refinery_id: 'nyx-levski', method_id: 'dinyx', refine_started_at: '2026-12-01T10:00:00Z', refine_minutes: 45, refine_fee: 3210, refine_fee_typed: true, refine_minutes_typed: true });
+    // the same order without the step: refinery fields and marks are dropped, and "refining" is not one of its statuses
+    expect(await svc.create({ ...d, methodId: null })).toBeNull();
+    expect(svc.saveError()).toBe(WORK_ORDER_ERRORS.invalid);
+    const raw = await svc.create({ ...d, methodId: null, status: 'collected' });
+    expect(raw).toMatchObject({ status: 'collected', refineryId: null, methodId: null, refineStartedAt: null, refineFee: 0, refineMinutes: 0, refineFeeTyped: false, refineMinutesTyped: false });
+    // a refining order cannot be "collected"; a ROC order gets no step from a method
+    expect(await svc.create({ ...d, status: 'collected' })).toBeNull();
+    expect(await svc.create({ ...d, kind: 'roc' })).toBeNull();
+  });
+
   it('creates an order through one atomic save and stores every payout', async () => {
     const { svc, fake, analytics } = setup();
     await settle();

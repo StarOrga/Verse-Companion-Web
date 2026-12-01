@@ -30,7 +30,7 @@ const order = (over: Partial<WorkOrder> = {}): WorkOrder => ({
   id: 'o1', kind: 'ship', name: 'Quantainium Aberdeen', status: 'refining', einsatzId: null,
   crew: [member('me'), member('Kira', { userId: 'u-kira' }), member('Gast Tom')],
   lines: [{ materialId: 'quantanium', qty: 32 }], expenses: [], refineryId: null, methodId: null,
-  refineStartedAt: new Date().toISOString(), refineMinutes: 60, refineFee: 0, shareMode: 'equal', shortfallRule: 'reimburse',
+  refineStartedAt: new Date().toISOString(), refineMinutes: 60, refineFee: 0, refineFeeTyped: false, refineMinutesTyped: false, shareMode: 'equal', shortfallRule: 'reimburse',
   saleEstimate: 300_000, soldFor: null, soldAt: null, paidAt: null, createdAt: '2026-11-30T10:00:00Z', updatedAt: '2026-11-30T10:00:00Z',
   ...over,
 });
@@ -203,6 +203,155 @@ describe('MiningOrderEditComponent (form)', () => {
     fx.detectChanges();
     expect(c.feeTyped()).toBeNull();
     expect(c.fee()).toBe(estimateRefinery({ kind: 'ship', lines: [{ materialId: 'quantanium', qty: 80 }], methodId: c.methodId() }).fee);
+  });
+
+  it('F4: a salvage order has the refinery block behind a switch; off it works as before, on it saves a refining order', async () => {
+    const fx = await mount(MiningOrderEditComponent);
+    const c = fx.componentInstance as unknown as {
+      setKind: (k: string) => void; lines: { set: (v: unknown) => void }; setSalvageRefines: (on: boolean) => void; save: () => Promise<void>;
+      draft: () => WorkOrder; refineryId: () => string | null;
+    };
+    // ship: the block is always there, without a switch
+    expect(q(fx, '#mo-fee')).toBeTruthy();
+    expect(q(fx, '[data-field="refine-step"]')).toBeNull();
+    c.setKind('roc');
+    fx.detectChanges();
+    expect(q(fx, '#mo-ref')).toBeNull();
+
+    c.setKind('salvage');
+    c.lines.set([{ materialId: 'cm-rubble', qty: 40 }, { materialId: 'rmc', qty: 10 }]);
+    fx.detectChanges();
+    // off: the switch and its hint, no fields; the order is the old salvage order and raw salvage counts 0
+    expect(q(fx, '[data-field="refine-step"]')).toBeTruthy();
+    expect(q(fx, '[data-refine-step-hint]')?.textContent).toContain(de.mining.edit.refineStep.hint.off);
+    expect(q(fx, '#mo-fee')).toBeNull();
+    expect(q(fx, '[data-raw-unsold]')?.textContent).toContain(de.mining.edit.rawNeedsRefinery);
+    expect(c.draft()).toMatchObject({ kind: 'salvage', status: 'collected', refineryId: null, methodId: null, refineFee: 0, refineMinutes: 0, refineStartedAt: null });
+    expect(c.draft().saleEstimate).toBe(10 * materialById('rmc')!.price);
+
+    // on: station (Levski, the one with a bonus), method, fee and run time, prefilled from the refined raw amount
+    q<HTMLButtonElement>(fx, '[data-field="refine-step"] button:last-of-type')!.click();
+    fx.detectChanges();
+    expect(q(fx, '[data-refine-step-hint]')?.textContent).toContain(de.mining.edit.refineStep.hint.on);
+    expect(q(fx, '[data-raw-unsold]')).toBeNull();
+    expect(c.refineryId()).toBe('nyx-levski');
+    const d = c.draft();
+    const est = estimateRefinery({ kind: 'salvage', lines: [{ materialId: 'cm-rubble', qty: 40 }], methodId: d.methodId });
+    expect(est.fee).toBeGreaterThan(0);
+    expect(Number(q<HTMLInputElement>(fx, '#mo-fee')!.value)).toBe(est.fee);
+    expect(Number(q<HTMLInputElement>(fx, '#mo-min')!.value)).toBe(est.minutes);
+    expect(d).toMatchObject({ kind: 'salvage', status: 'refining', refineryId: 'nyx-levski', refineFee: est.fee, refineMinutes: est.minutes, refineFeeTyped: false });
+    expect(d.saleEstimate).toBeGreaterThan(10 * materialById('rmc')!.price);
+    await c.save();
+    const sent = f.calls.find((x) => x.name === 'create')!.args[0] as WorkOrder;
+    expect(sent.status).toBe('refining');
+    expect(sent.refineStartedAt).toBeTruthy();
+
+    // and off again
+    c.setSalvageRefines(false);
+    fx.detectChanges();
+    expect(q(fx, '#mo-fee')).toBeNull();
+    expect(c.draft().status).toBe('collected');
+  });
+
+  it('F4: editing a salvage order keeps its step; switching it on for a collected order starts the job', async () => {
+    const stored = order({ id: 's1', kind: 'salvage', status: 'ready', refineryId: 'nyx-levski', methodId: 'ferron', lines: [{ materialId: 'cm-salvage', qty: 20 }], refineFee: 4321, refineFeeTyped: true, refineStartedAt: '2026-11-30T09:00:00Z' });
+    const fx = await mount(MiningOrderEditComponent, { id: 's1' }, (fk) => fk.own.orders.set([stored]));
+    const c = fx.componentInstance as unknown as { draft: () => WorkOrder; salvageRefines: () => boolean };
+    expect(c.salvageRefines()).toBe(true);
+    expect(c.draft()).toMatchObject({ status: 'ready', methodId: 'ferron', refineFee: 4321, refineFeeTyped: true, refineStartedAt: '2026-11-30T09:00:00Z' });
+
+    TestBed.resetTestingModule();
+    const raw = order({ id: 's2', kind: 'salvage', status: 'collected', refineryId: null, methodId: null, refineStartedAt: null, refineMinutes: 0, lines: [{ materialId: 'cm-salvage', qty: 20 }] });
+    const fx2 = await mount(MiningOrderEditComponent, { id: 's2' }, (fk) => fk.own.orders.set([raw]));
+    const c2 = fx2.componentInstance as unknown as { draft: () => WorkOrder; salvageRefines: () => boolean; setSalvageRefines: (on: boolean) => void; save: () => Promise<void> };
+    expect(c2.salvageRefines()).toBe(false);
+    expect(q(fx2, '#mo-fee')).toBeNull();
+    c2.setSalvageRefines(true);
+    fx2.detectChanges();
+    expect(c2.draft().status).toBe('refining');
+    await c2.save();
+    const patch = f.calls.find((x) => x.name === 'update')!.args[1] as WorkOrder;
+    expect(patch.status).toBe('refining');
+    expect(patch.refineStartedAt).toBeTruthy();
+  });
+
+  it('F1: without own samples the fields say "rough guide"; with two typed orders of the method they say so and prefill the median', async () => {
+    const past = (id: string, fee: number, minutes: number, over: Partial<WorkOrder> = {}) =>
+      order({ id, status: 'paid', soldFor: 1, methodId: 'dinyx', lines: [{ materialId: 'gold', qty: 10 }], refineFee: fee, refineMinutes: minutes, refineFeeTyped: true, refineMinutesTyped: true, createdAt: new Date(Date.now() - 86_400_000).toISOString(), ...over });
+    const fx = await mount(MiningOrderEditComponent);
+    const c = fx.componentInstance as unknown as { lines: { set: (v: unknown) => void }; methodId: { set: (v: string) => void }; fee: () => number; minutes: () => number; draft: () => WorkOrder };
+    c.methodId.set('dinyx');
+    c.lines.set([{ materialId: 'quantanium', qty: 40 }]);
+    fx.detectChanges();
+    const rough = estimateRefinery({ kind: 'ship', lines: [{ materialId: 'quantanium', qty: 40 }], methodId: 'dinyx' });
+    expect(q(fx, '[data-follows="fee"]')?.textContent).toContain(de.mining.edit.followsEstimate);
+    expect(q(fx, '[data-follows="fee"]')?.getAttribute('data-samples')).toBe('0');
+    expect(text(fx)).toContain(de.miningData.source.methodFees);
+
+    // one typed order and one that followed the estimate: still the rough guide
+    f.own.orders.set([past('p1', 500, 20), past('p2', 99999, 999, { refineFeeTyped: false, refineMinutesTyped: false })]);
+    fx.detectChanges();
+    expect(c.fee()).toBe(rough.fee);
+    expect(q(fx, '[data-follows="fee"]')?.textContent).toContain(de.mining.edit.followsEstimate);
+
+    // a second typed order: 50 and 70 per SCU -> 60 x 40 SCU; 2 and 4 min per SCU -> 3 x 40
+    f.own.orders.set([past('p1', 500, 20), past('p3', 700, 40)]);
+    fx.detectChanges();
+    expect(c.fee()).toBe(2400);
+    expect(c.minutes()).toBe(120);
+    expect(Number(q<HTMLInputElement>(fx, '#mo-fee')!.value)).toBe(2400);
+    expect(q(fx, '[data-follows="fee"]')?.textContent).toContain('aus deinen letzten 2 Aufträgen mit dieser Methode');
+    expect(q(fx, '[data-follows="minutes"]')?.textContent).toContain('aus deinen letzten 2 Aufträgen mit dieser Methode');
+    expect(text(fx)).not.toContain(de.mining.edit.followsEstimate);
+    expect(text(fx)).not.toContain(de.miningData.source.methodFees);
+    // a value that follows the learned estimate is not "typed"
+    expect(c.draft()).toMatchObject({ refineFee: 2400, refineFeeTyped: false, refineMinutesTyped: false });
+
+    // typing marks the field; "use the estimate" names the own orders and takes the mark back
+    const feeInput = q<HTMLInputElement>(fx, '#mo-fee')!;
+    feeInput.value = '3333';
+    feeInput.dispatchEvent(new Event('input'));
+    fx.detectChanges();
+    expect(c.draft()).toMatchObject({ refineFee: 3333, refineFeeTyped: true, refineMinutesTyped: false });
+    const back = q<HTMLButtonElement>(fx, '[data-reset="fee"]')!;
+    expect(back.textContent).toContain('Aus deinen letzten 2 Aufträgen mit dieser Methode übernehmen: 2.400 aUEC');
+    back.click();
+    fx.detectChanges();
+    expect(c.draft()).toMatchObject({ refineFee: 2400, refineFeeTyped: false });
+
+    // another method has no samples: the rough guide again
+    c.methodId.set('ferron');
+    fx.detectChanges();
+    expect(q(fx, '[data-follows="fee"]')?.textContent).toContain(de.mining.edit.followsEstimate);
+  });
+
+  it('F1: an edit never learns from the order it edits, and keeps a stored value that only followed an older estimate without marking it typed', async () => {
+    const mk = (id: string, fee: number, over: Partial<WorkOrder> = {}) =>
+      order({ id, methodId: 'dinyx', lines: [{ materialId: 'gold', qty: 10 }], refineFee: fee, refineMinutes: 30, refineFeeTyped: true, refineMinutesTyped: true, createdAt: new Date(Date.now() - 86_400_000).toISOString(), ...over });
+    // the edited order followed the old rough guide (600); two others were typed since (50 and 70 per SCU)
+    const edited = mk('e', 600, { refineFeeTyped: false, refineMinutesTyped: false });
+    const fx = await mount(MiningOrderEditComponent, { id: 'e' }, (fk) => fk.own.orders.set([edited, mk('a', 500), mk('b', 700)]));
+    const c = fx.componentInstance as unknown as { fee: () => number; estimate: () => { fee: number; feeSamples: number }; draft: () => WorkOrder };
+    expect(c.estimate()).toMatchObject({ fee: 600, feeSamples: 2 });
+    // equal to the learned estimate here by construction: follows it, not typed
+    expect(c.draft().refineFeeTyped).toBe(false);
+
+    TestBed.resetTestingModule();
+    const kept = mk('e', 610, { refineFeeTyped: false, refineMinutesTyped: false });
+    const fx2 = await mount(MiningOrderEditComponent, { id: 'e' }, (fk) => fk.own.orders.set([kept, mk('a', 500), mk('b', 700)]));
+    const c2 = fx2.componentInstance as unknown as { fee: () => number; draft: () => WorkOrder };
+    expect(c2.fee()).toBe(610);
+    expect(c2.draft()).toMatchObject({ refineFee: 610, refineFeeTyped: false });
+    expect(q(fx2, '[data-reset="fee"]')).toBeTruthy();
+
+    // the edited order's own typed value is not one of its samples: with one other order the rough guide stays
+    TestBed.resetTestingModule();
+    const own = mk('e', 9000);
+    const fx3 = await mount(MiningOrderEditComponent, { id: 'e' }, (fk) => fk.own.orders.set([own, mk('a', 500)]));
+    const c3 = fx3.componentInstance as unknown as { estimate: () => { feeSamples: number }; draft: () => WorkOrder };
+    expect(c3.estimate().feeSamples).toBe(0);
+    expect(c3.draft()).toMatchObject({ refineFee: 9000, refineFeeTyped: true });
   });
 
   it('switches the shortfall rule and the live payout table follows it', async () => {
@@ -476,6 +625,27 @@ describe('MiningOrderComponent (detail)', () => {
     expect(q(fx, '[data-price]')?.getAttribute('data-price')).toBe('live');
     expect(q(fx, '[data-price]')?.textContent).toContain('Live-Preis, vor 12 Min.');
     expect(q(fx, 'sc-mining-ref-note')).toBeNull();
+  });
+
+  it('F4: the page of a refining salvage order shows the refinery block, the timer, the mining steps and the refined amount per line', async () => {
+    const o = order({ id: 's1', kind: 'salvage', name: 'Wrack Yela', status: 'refining', refineryId: 'nyx-levski', methodId: 'dinyx', refineFee: 5000, lines: [{ materialId: 'cm-rubble', qty: 100 }, { materialId: 'rmc', qty: 10 }] });
+    const fx = await mount(MiningOrderComponent, { id: 's1' }, (fk) => fk.own.orders.set([o]));
+    expect(q(fx, '#od-ref')).toBeTruthy();
+    expect(text(fx)).toContain('Levski');
+    expect(text(fx)).toContain('Dinyx Solventation');
+    expect(q(fx, '[role="timer"]')).toBeTruthy();
+    expect(text(fx)).toContain(de.mining.status.refining);
+    expect(text(fx)).not.toContain(de.mining.status.collected);
+    // 100 x 0.85 x 1.09 = 92.65 -> 93 SCU of Construction Materials; RMC is not refined
+    expect(text(fx)).toContain('93 SCU');
+    expect(q(fx, '[data-action="advance"]')).toBeTruthy();
+
+    TestBed.resetTestingModule();
+    const raw = order({ id: 's2', kind: 'salvage', status: 'collected', refineryId: null, methodId: null, refineStartedAt: null, lines: [{ materialId: 'rmc', qty: 10 }] });
+    const fx2 = await mount(MiningOrderComponent, { id: 's2' }, (fk) => fk.own.orders.set([raw]));
+    expect(q(fx2, '#od-ref')).toBeNull();
+    expect(q(fx2, '[role="timer"]')).toBeNull();
+    expect(text(fx2)).toContain(de.mining.status.collected);
   });
 
   it('says "not found" once both lists answered without the id', async () => {

@@ -6857,7 +6857,8 @@
     "material": {
       "note": {
         "quantanium": "Decays after mining – get it to a refinery fast",
-        "inert": "No sale value, but takes cargo space"
+        "inert": "No sale value, but takes cargo space",
+        "cmRaw": "Raw structural salvage: a refinery turns it into Construction Materials, and it sells at their price"
       }
     },
     "crew": {
@@ -6918,7 +6919,7 @@
         "ship": "Ship mining: ore goes to a refinery; you enter station, method and run time.",
         "roc": "ROC mining: gems sell directly, quantity in cSCU.",
         "fps": "Hand mining: gems sell directly, quantity in cSCU.",
-        "salvage": "Salvage: RMC and construction materials sell directly."
+        "salvage": "Salvage: RMC and Construction Materials sell directly. Raw structural salvage can go through a refinery if you want."
       },
       "name": "Name",
       "namePlaceholder": "e.g. Quantanium · Aberdeen",
@@ -6953,7 +6954,19 @@
       "einsatzHint": "Optional: links the order to one of your Einsätze.",
       "fee": "Refinery fee",
       "useEstimate": "Use the estimate: {{value}} {{unit}}",
-      "followsEstimate": "Prefilled with a rough estimate (a guide only); the terminal's value counts. Once you type, your value stays."
+      "followsEstimate": "Prefilled with a rough estimate (a guide only); the terminal's value counts. Once you type, your value stays.",
+      "followsOwn": "Prefilled from your last {{n}} orders with this method (middle value per SCU); the terminal's value counts. Once you type, your value stays.",
+      "useOwnEstimate": "Use the value from your last {{n}} orders with this method: {{value}} {{unit}}",
+      "rawNeedsRefinery": "Nobody buys this raw material unprocessed: without a refinery step it counts as 0 aUEC.",
+      "refineStep": {
+        "label": "Refinery step",
+        "off": "Sell directly",
+        "on": "Through a refinery",
+        "hint": {
+          "off": "Without a refinery: collected, sold, paid out. Switch over when raw structural salvage is processed first.",
+          "on": "Raw structural salvage goes to the refinery: station, method, fee and run time as in mining. RMC and Construction Materials still sell directly."
+        }
+      }
     },
     "payout": {
       "gross": "Sale",

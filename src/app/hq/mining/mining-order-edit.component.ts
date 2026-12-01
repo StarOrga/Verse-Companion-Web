@@ -13,9 +13,9 @@ import { FriendsService } from '../../social/friends.service';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
 import { newClientId } from '../data/hq-supplies-sync';
 import { codexRefinery, hqMining, hqMiningOrder } from '../hq-routes';
-import { estimateRefinery, estimateSale, refinedScu, statusFlow } from './data/work-order-payout';
+import { estimateRefinery, estimateSale, lineRefines, lineValue, refinedScu, statusFlow } from './data/work-order-payout';
 import { WorkOrderPricesService } from './data/work-order-prices.service';
-import { CREW_ROLES, REFINERIES, REFINING_METHODS, materialById, materialsOf, methodById, unitOf, usesRefinery } from './data/work-order-reference';
+import { CREW_ROLES, REFINERIES, REFINING_METHODS, bestRefineryFor, canRefine, materialById, materialsOf, methodById, salePriceId, unitOf, usesRefinery } from './data/work-order-reference';
 import {
   CrewRole,
   ShareMode,
@@ -41,7 +41,12 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
  *
  * Refinery fee and run time are two typed fields prefilled with `estimateRefinery()`. They follow the estimate
  * (haul, method) until the user types into them; from then on they keep the typed value, and "Schaetzung
- * uebernehmen" next to the field makes it follow the estimate again.
+ * uebernehmen" next to the field makes it follow the estimate again. The estimate is the median of the owner's own
+ * earlier orders with the same method once two of them carry a typed value (`estimateRefinery()`); the form says
+ * which of the two it shows, and a saved order remembers per field whether its value was typed.
+ *
+ * A salvage order has the refinery section too, behind a switch ("Direkt verkaufen" / "Ueber eine Raffinerie"):
+ * off = the order works as before (collected, sold, paid), on = station, method, fee and timer like a mining order.
  *
  * An edit is sent on the version the form was filled from. When that is no longer the stored one (another tab
  * or device saved in between), the save is refused and the form is filled again from the reloaded order: the
@@ -164,7 +169,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
                 <span class="unit">{{ 'mining.unit.' + unit() | translate }}</span>
               </label>
               <span class="yield">
-                @if (refines()) {
+                @if (refinesLine(l)) {
                   <span>→ {{ refinedOf(l) | mpNum }} {{ 'mining.unit.scu' | translate }}</span>
                 }
                 <span class="worth">{{ worthOf(l) | mpNum }} aUEC</span>
@@ -176,6 +181,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
               </button>
               @if (noteOf(l); as note) { <p class="hint line-note">{{ note | translate }}</p> }
+              @if (needsRefinery(l)) { <p class="hint line-note warn" data-raw-unsold>{{ 'mining.edit.rawNeedsRefinery' | translate }}</p> }
             </li>
           }
         </ul>
@@ -183,10 +189,16 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
         <sc-mining-ref-note group="materialPrices" />
       </section>
 
-      <!-- 4 · Raffinerie (ship only) -->
-      @if (refines()) {
-        <section class="sc-card sec" aria-labelledby="mo-ref">
+      <!-- 4 · Raffinerie (ship: always; salvage: behind the switch) -->
+      @if (canRefine()) {
+        <section class="sc-card sec" aria-labelledby="mo-ref" [attr.data-refines]="refines()">
           <h2 id="mo-ref" class="sec-h"><span class="n">4</span>{{ 'mining.edit.sec.refinery' | translate }}</h2>
+          @if (kind() === 'salvage') {
+            <sc-segmented variant="chips" data-field="refine-step" [options]="refineSteps" [value]="salvageRefines() ? 'on' : 'off'"
+              [ariaLabel]="'mining.edit.refineStep.label' | translate" (valueChange)="setSalvageRefines($event === 'on')" />
+            <p class="hint" data-refine-step-hint>{{ 'mining.edit.refineStep.hint.' + (salvageRefines() ? 'on' : 'off') | translate }}</p>
+          }
+          @if (refines()) {
           <div class="grid2">
             <div class="field">
               <span class="f-label">{{ 'mining.edit.refinery' | translate }}</span>
@@ -209,40 +221,43 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
             <div class="field" data-field="fee">
               <label class="f-label" for="mo-fee">{{ 'mining.edit.fee' | translate }}</label>
               <span class="qty">
-                <input id="mo-fee" class="sc-input" type="number" inputmode="numeric" min="0" [value]="fee()" (input)="feeTyped.set(toNum($any($event.target).value))" />
+                <input id="mo-fee" class="sc-input" type="number" inputmode="numeric" min="0" [value]="fee()" (input)="typeFee($any($event.target).value)" />
                 <span class="unit">aUEC</span>
               </span>
               @if (feeTyped() !== null && feeTyped() !== estimate().fee) {
-                <button type="button" class="to-est" scAction tier="secondary" data-reset="fee" (click)="feeTyped.set(null)">
-                  {{ 'mining.edit.useEstimate' | translate: { value: (estimate().fee | mpNum), unit: 'aUEC' } }}
+                <button type="button" class="to-est" scAction tier="secondary" data-reset="fee" [attr.data-samples]="estimate().feeSamples" (click)="feeTyped.set(null)">
+                  {{ (estimate().feeSamples ? 'mining.edit.useOwnEstimate' : 'mining.edit.useEstimate') | translate: { value: (estimate().fee | mpNum), unit: 'aUEC', n: estimate().feeSamples } }}
                 </button>
               } @else {
-                <span class="hint" data-follows="fee">{{ 'mining.edit.followsEstimate' | translate }}</span>
+                <span class="hint" data-follows="fee" [attr.data-samples]="estimate().feeSamples">{{ (estimate().feeSamples ? 'mining.edit.followsOwn' : 'mining.edit.followsEstimate') | translate: { n: estimate().feeSamples } }}</span>
               }
             </div>
             <div class="field" data-field="minutes">
               <label class="f-label" for="mo-min">{{ 'mining.edit.timer' | translate }}</label>
               <span class="qty">
-                <input id="mo-min" class="sc-input" type="number" inputmode="numeric" min="0" [value]="minutes()" (input)="minutesTyped.set(toNum($any($event.target).value))" />
+                <input id="mo-min" class="sc-input" type="number" inputmode="numeric" min="0" [value]="minutes()" (input)="typeMinutes($any($event.target).value)" />
                 <span class="unit">{{ 'mining.unit.min' | translate }}</span>
               </span>
               @if (minutesTyped() !== null && minutesTyped() !== estimate().minutes) {
-                <button type="button" class="to-est" scAction tier="secondary" data-reset="minutes" (click)="minutesTyped.set(null)">
-                  {{ 'mining.edit.useEstimate' | translate: { value: estimate().minutes, unit: ('mining.unit.min' | translate) } }}
+                <button type="button" class="to-est" scAction tier="secondary" data-reset="minutes" [attr.data-samples]="estimate().minutesSamples" (click)="minutesTyped.set(null)">
+                  {{ (estimate().minutesSamples ? 'mining.edit.useOwnEstimate' : 'mining.edit.useEstimate') | translate: { value: estimate().minutes, unit: ('mining.unit.min' | translate), n: estimate().minutesSamples } }}
                 </button>
               } @else {
-                <span class="hint" data-follows="minutes">{{ 'mining.edit.followsEstimate' | translate }}</span>
+                <span class="hint" data-follows="minutes" [attr.data-samples]="estimate().minutesSamples">{{ (estimate().minutesSamples ? 'mining.edit.followsOwn' : 'mining.edit.followsEstimate') | translate: { n: estimate().minutesSamples } }}</span>
               }
             </div>
           </div>
           <p class="hint">{{ 'mining.edit.timerHint' | translate }}</p>
-          <sc-mining-ref-note group="methodFees" />
+          <!-- The "no reliable source" note belongs to the rough guide: it goes once both fields follow own orders. -->
+          @if (!estimate().feeSamples) { <sc-mining-ref-note group="methodFees" /> }
+          @else if (!estimate().minutesSamples) { <sc-mining-ref-note group="methodTimes" /> }
+          }
         </section>
       }
 
       <!-- 5 · Kosten & Aufteilung -->
       <section class="sc-card sec" aria-labelledby="mo-split">
-        <h2 id="mo-split" class="sec-h"><span class="n">{{ refines() ? 5 : 4 }}</span>{{ 'mining.edit.sec.split' | translate }}</h2>
+        <h2 id="mo-split" class="sec-h"><span class="n">{{ canRefine() ? 5 : 4 }}</span>{{ 'mining.edit.sec.split' | translate }}</h2>
         <h3 class="sub-h">{{ 'mining.edit.expenses' | translate }}</h3>
         @if (expenses().length) {
           <ul class="lines">
@@ -330,6 +345,9 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
     .worth, .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
     .src.live { color: var(--sc-success); }
     .line-note { flex-basis: 100%; }
+    /* The label names its source ("aus deinen letzten n Auftraegen ..."): it wraps inside the field instead of running off a phone. */
+    .to-est { max-width: 100%; white-space: normal; text-align: start; }
+    .line-note.warn { padding-left: 8px; border-left: 2px solid var(--sc-warning); color: var(--sc-fg-1); }
     .claim { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .method-facts { display: flex; gap: 16px; flex-wrap: wrap; margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .method-facts b { color: var(--sc-fg-0); font-weight: 600; }
@@ -395,9 +413,18 @@ export class MiningOrderEditComponent {
   protected readonly lines = signal<readonly WorkOrderLine[]>([{ materialId: materialsOf('ship')[0]?.id ?? '', qty: 0 }]);
   protected readonly refineryId = signal<string | null>(REFINERIES[0]?.id ?? null);
   protected readonly methodId = signal<string | null>(REFINING_METHODS[0]?.id ?? null);
-  /** What the user typed into the two refinery fields; null = the field follows the estimate. */
+  /** Salvage only: the order has a refinery step (the switch of section 4). A ship order always has one. */
+  protected readonly salvageRefines = signal(false);
+  protected readonly refineSteps: readonly ScSegmentOption[] = (['off', 'on'] as const).map((k) => ({ value: k, labelKey: `mining.edit.refineStep.${k}` }));
+  /** The value held in the two refinery fields; null = the field follows the estimate. */
   protected readonly feeTyped = signal<number | null>(null);
   protected readonly minutesTyped = signal<number | null>(null);
+  /**
+   * The held value was typed by the user (now, or in the saved order). False for a value an edit merely keeps:
+   * a saved fee that followed an estimate which has moved since stays in the field, but is never a sample.
+   */
+  private readonly feeByUser = signal(false);
+  private readonly minutesByUser = signal(false);
   protected readonly expenses = signal<readonly WorkOrderExpense[]>([]);
   protected readonly shareMode = signal<ShareMode>(this.start.shareMode);
   protected readonly shortfallRule = signal<ShortfallRule>(this.start.shortfallRule);
@@ -412,7 +439,8 @@ export class MiningOrderEditComponent {
   protected readonly loaded = signal(false);
   protected readonly editing = computed(() => (this.id() ? this.orders.byId(this.id()) : undefined));
 
-  protected readonly refines = computed(() => usesRefinery(this.kind()));
+  protected readonly canRefine = computed(() => canRefine(this.kind()));
+  protected readonly refines = computed(() => this.kind() === 'ship' || (this.kind() === 'salvage' && this.salvageRefines()));
   protected readonly unit = computed(() => unitOf(this.kind()));
   protected readonly method = computed(() => methodById(this.methodId()));
   protected readonly ownerId = computed(() => this.crew().find((m) => m.isOwner)?.id ?? null);
@@ -439,8 +467,12 @@ export class MiningOrderEditComponent {
     this.crew().map((m) => (m.isOwner ? { value: m.id, labelKey: 'mining.crew.you' } : { value: m.id, labelKey: '', label: m.name })),
   );
 
-  /** The estimate that prefills fee and run time (follows haul and method). */
-  protected readonly estimate = computed(() => estimateRefinery({ kind: this.kind(), lines: this.lines(), methodId: this.methodId() }));
+  /** The owner's other orders: what the estimate learns from (never the order in the form, never a friend's). */
+  private readonly history = computed(() => this.orders.orders().filter((o) => o.id !== this.id()));
+  /** The estimate that prefills fee and run time (follows haul and method, and the owner's own typed values). */
+  protected readonly estimate = computed(() =>
+    estimateRefinery({ kind: this.kind(), lines: this.lines(), methodId: this.refines() ? this.methodId() : null }, this.history()),
+  );
   protected readonly fee = computed(() => (this.refines() ? (this.feeTyped() ?? this.estimate().fee) : 0));
   protected readonly minutes = computed(() => (this.refines() ? (this.minutesTyped() ?? this.estimate().minutes) : 0));
 
@@ -448,9 +480,10 @@ export class MiningOrderEditComponent {
     const refines = this.refines();
     const base = this.editing();
     const kind = this.kind();
-    const status = base && statusFlow(kind).includes(base.status) ? base.status : statusFlow(kind)[0];
     const lines = this.lines().filter((l) => l.qty > 0);
     const shape = { kind, refineryId: refines ? this.refineryId() : null, methodId: refines ? this.methodId() : null, lines };
+    const flow = statusFlow(shape);
+    const status = base && flow.includes(base.status) ? base.status : flow[0];
     return {
       ...shape,
       name: this.name().trim() || this.defaultName(),
@@ -458,9 +491,12 @@ export class MiningOrderEditComponent {
       einsatzId: this.einsatzId(),
       crew: this.crew(),
       expenses: this.expenses(),
-      refineStartedAt: refines ? (base && usesRefinery(base.kind) ? base.refineStartedAt : null) : null,
+      refineStartedAt: refines ? (base && usesRefinery(base) ? base.refineStartedAt : null) : null,
       refineMinutes: this.minutes(),
       refineFee: this.fee(),
+      // Typed = the user's own value AND not what the estimate says anyway (that would teach the estimate itself).
+      refineFeeTyped: refines && this.feeByUser() && this.feeTyped() !== null && this.feeTyped() !== this.estimate().fee,
+      refineMinutesTyped: refines && this.minutesByUser() && this.minutesTyped() !== null && this.minutesTyped() !== this.estimate().minutes,
       shareMode: this.shareMode(),
       shortfallRule: this.shortfallRule(),
       saleEstimate: estimateSale(shape, (id) => this.prices.priceOf(id).price),
@@ -491,16 +527,22 @@ export class MiningOrderEditComponent {
     this.linkedEinsatz.set(o.einsatzId);
     this.crew.set(o.crew);
     this.lines.set(o.lines.length ? o.lines : [{ materialId: materialsOf(o.kind)[0]?.id ?? '', qty: 0 }]);
-    if (usesRefinery(o.kind)) {
+    this.salvageRefines.set(o.kind === 'salvage' && usesRefinery(o));
+    if (usesRefinery(o)) {
       this.refineryId.set(o.refineryId);
       this.methodId.set(o.methodId);
-      // A stored value equal to today's estimate keeps following it; anything else was typed and stays.
-      const est = estimateRefinery(o);
+      // A stored value equal to today's estimate keeps following it; anything else stays in the field, typed or
+      // not (the fee of a job that is already running must not move because the estimate learned since).
+      const est = estimateRefinery(o, this.orders.orders().filter((x) => x.id !== o.id));
       this.feeTyped.set(o.refineFee === est.fee ? null : o.refineFee);
       this.minutesTyped.set(o.refineMinutes === est.minutes ? null : o.refineMinutes);
+      this.feeByUser.set(o.refineFeeTyped);
+      this.minutesByUser.set(o.refineMinutesTyped);
     } else {
       this.feeTyped.set(null);
       this.minutesTyped.set(null);
+      this.feeByUser.set(false);
+      this.minutesByUser.set(false);
     }
     this.expClaimant.set(null);
     this.expenses.set(o.expenses);
@@ -512,9 +554,24 @@ export class MiningOrderEditComponent {
   protected setKind(k: WorkOrderKind): void {
     if (k === this.kind()) return;
     this.kind.set(k);
+    this.salvageRefines.set(false);
+    // Salvage: the one station with a bonus for raw structural salvage is the start value of the optional step.
+    if (k === 'salvage') this.refineryId.set(bestRefineryFor('cm-rubble')?.refinery.id ?? this.refineryId());
     this.lines.set([{ materialId: materialsOf(k)[0]?.id ?? '', qty: 0 }]);
     const defaultRole: CrewRole = k === 'salvage' ? 'salvager' : k === 'ship' ? 'pilot' : 'miner';
     this.crew.update((c) => c.map((m) => (m.isOwner ? { ...m, role: defaultRole } : m)));
+  }
+
+  protected setSalvageRefines(on: boolean): void {
+    this.salvageRefines.set(on);
+  }
+  protected typeFee(v: string): void {
+    this.feeTyped.set(this.toNum(v));
+    this.feeByUser.set(true);
+  }
+  protected typeMinutes(v: string): void {
+    this.minutesTyped.set(this.toNum(v));
+    this.minutesByUser.set(true);
   }
 
   protected initial(m: WorkOrderCrewMember): string {
@@ -561,11 +618,18 @@ export class MiningOrderEditComponent {
   protected refinedOf(l: WorkOrderLine): number {
     return refinedScu(this.draft(), l);
   }
+  protected refinesLine(l: WorkOrderLine): boolean {
+    return lineRefines(this.draft(), l);
+  }
+  /** Raw structural salvage in an order without a refinery step: nobody buys it raw, it counts 0. */
+  protected needsRefinery(l: WorkOrderLine): boolean {
+    return !!materialById(l.materialId)?.refinesInto && !this.refines();
+  }
   protected worthOf(l: WorkOrderLine): number {
-    return Math.round(refinedScu(this.draft(), l) * this.prices.priceOf(l.materialId).price);
+    return Math.round(lineValue(this.draft(), l, (id) => this.prices.priceOf(id).price));
   }
   protected sourceOf(l: WorkOrderLine): PriceLabel {
-    return priceLabel(this.prices, l.materialId);
+    return priceLabel(this.prices, salePriceId(l.materialId));
   }
   protected noteOf(l: WorkOrderLine): string | null {
     return materialById(l.materialId)?.noteKey ?? null;
@@ -598,14 +662,16 @@ export class MiningOrderEditComponent {
       const d = this.draft();
       const id = this.id();
       if (id) {
-        const kindChanged = this.editing()?.kind !== d.kind;
-        const startedAt = d.refineStartedAt ?? (usesRefinery(d.kind) && kindChanged ? new Date().toISOString() : null);
+        // The refinery step is new on this order (another kind before, or a salvage order that sold raw): the job starts now.
+        const base = this.editing();
+        const stepAdded = usesRefinery(d) && !(base && base.kind === d.kind && usesRefinery(base));
+        const startedAt = d.refineStartedAt ?? (stepAdded ? new Date().toISOString() : null);
         if (await this.orders.update(id, { ...d, refineStartedAt: startedAt }, this.filledFrom ?? undefined)) void this.router.navigate(hqMiningOrder(id));
         else this.afterRefusedEdit(id);
         return;
       }
       // The refinery timer starts on save: the job was just handed in at the terminal.
-      const saved = await this.orders.create({ ...d, refineStartedAt: usesRefinery(d.kind) ? new Date().toISOString() : null });
+      const saved = await this.orders.create({ ...d, refineStartedAt: usesRefinery(d) ? new Date().toISOString() : null });
       if (saved) void this.router.navigate(hqMiningOrder(saved.id));
     } finally {
       this.saving.set(false);

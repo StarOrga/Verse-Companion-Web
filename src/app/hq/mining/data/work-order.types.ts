@@ -8,10 +8,13 @@
 /** Largest aUEC amount the app and the database accept: 9e15, below 2^53 - 1, so every sum stays exact. */
 export const MAX_AUEC = 9_000_000_000_000_000;
 
-/** How the haul was won. Ship mining goes through a refinery; ROC / on-foot gems and salvage sell raw. */
+/**
+ * How the haul was won. Ship mining goes through a refinery; ROC / on-foot gems sell raw; salvage sells raw or,
+ * with a refinery step (`methodId` set), sends its raw structural salvage through a refinery.
+ */
 export type WorkOrderKind = 'ship' | 'roc' | 'fps' | 'salvage';
 
-/** Life cycle. Kinds without a refinery skip `refining` and `ready` (they start at `collected`). */
+/** Life cycle. An order without a refinery step skips `refining` and `ready` (it starts at `collected`). */
 export type WorkOrderStatus = 'refining' | 'ready' | 'collected' | 'sold' | 'paid';
 
 /** How the profit is split. A new order starts with `equal`. */
@@ -69,7 +72,10 @@ export interface WorkOrder {
   readonly crew: readonly WorkOrderCrewMember[];
   readonly lines: readonly WorkOrderLine[];
   readonly expenses: readonly WorkOrderExpense[];
-  /** Refinery station and method ids of the reference list; null for kinds that sell raw. */
+  /**
+   * Refinery station and method ids of the reference list; null for an order that sells raw. For a salvage order
+   * `methodId` IS the switch: set = the order has a refinery step (`usesRefinery()`).
+   */
   readonly refineryId: string | null;
   readonly methodId: string | null;
   /** When the refinery job started (ISO) and how long it runs: typed from the terminal, prefilled by `estimateRefinery()`. */
@@ -77,6 +83,12 @@ export interface WorkOrder {
   readonly refineMinutes: number;
   /** Refinery fee in aUEC: typed from the terminal, prefilled by `estimateRefinery()`. Paid by the owner. */
   readonly refineFee: number;
+  /**
+   * The owner typed the fee / the run time (from the terminal); false = the field followed the estimate. Only typed
+   * values teach `estimateRefinery()`, so the estimate never learns from itself.
+   */
+  readonly refineFeeTyped: boolean;
+  readonly refineMinutesTyped: boolean;
   readonly shareMode: ShareMode;
   readonly shortfallRule: ShortfallRule;
   /** Estimated sale total (`estimateSale()`), used for the payout until the order is sold. */

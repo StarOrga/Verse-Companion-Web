@@ -23,7 +23,7 @@ const order = (over: Partial<WorkOrder> = {}): WorkOrder => ({
   id: 'o1', kind: 'ship', name: 'Quantainium Aberdeen', status: 'refining', einsatzId: null,
   crew: [member('me'), member('Kira')], lines: [{ materialId: 'quantanium', qty: 32 }], expenses: [],
   refineryId: 'hur-l2', methodId: 'dinyx', refineStartedAt: new Date(NOW - 30 * 60_000).toISOString(), refineMinutes: 90,
-  refineFee: 0, shareMode: 'equal', shortfallRule: 'reimburse', saleEstimate: 300_000, soldFor: null, soldAt: null, paidAt: null,
+  refineFee: 0, refineFeeTyped: false, refineMinutesTyped: false, shareMode: 'equal', shortfallRule: 'reimburse', saleEstimate: 300_000, soldFor: null, soldAt: null, paidAt: null,
   createdAt: '2026-11-30T10:00:00Z', updatedAt: '2026-11-30T10:00:00Z', ...over,
 });
 
@@ -35,6 +35,15 @@ describe('crew work orders on the HQ pages: the numbers', () => {
     // sold for 10 000, two equal shares, Kira not paid yet: 5 000 still owed
     expect(orderFigure(order({ status: 'sold', soldFor: 10_000 }), NOW)).toEqual({ kind: 'owed', amount: 5_000 });
     expect(orderFigure(order({ status: 'paid' }), NOW)).toEqual({ kind: 'none' });
+  });
+
+  it('F4: a refining salvage order has the timer, the card figure and its place like a mining order', () => {
+    const salvage = (over: Partial<WorkOrder> = {}) => order({ id: 's', kind: 'salvage', refineryId: 'nyx-levski', lines: [{ materialId: 'cm-rubble', qty: 40 }], ...over });
+    expect(orderFigure(salvage(), NOW)).toEqual({ kind: 'left', h: 1, m: 0 });
+    expect(orderFigure(salvage({ status: 'ready' }), NOW)).toEqual({ kind: 'value', amount: 300_000 });
+    const t = refineryTimers([salvage(), salvage({ id: 'raw', status: 'collected', methodId: null, refineryId: null, refineStartedAt: null })], NOW);
+    expect(t.map((x) => [x.order.id, x.ready, x.leftMs])).toEqual([['s', false, 60 * 60_000]]);
+    expect(openOrders([salvage({ id: 'raw', status: 'collected', methodId: null }), salvage()]).map((o) => o.id)).toEqual(['s', 'raw']);
   });
 
   it('lists open orders only, refinery timers first', () => {

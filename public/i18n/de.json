@@ -6857,7 +6857,8 @@
     "material": {
       "note": {
         "quantanium": "Zerfällt nach dem Abbau – zügig zur Raffinerie",
-        "inert": "Kein Verkaufswert, belegt aber Laderaum"
+        "inert": "Kein Verkaufswert, belegt aber Laderaum",
+        "cmRaw": "Rohmaterial aus der Strukturbergung: wird in der Raffinerie zu Construction Materials und zu deren Preis verkauft"
       }
     },
     "crew": {
@@ -6918,7 +6919,7 @@
         "ship": "Schiffsbergbau: Erz geht in die Raffinerie, du trägst Station, Methode und Laufzeit ein.",
         "roc": "ROC-Bergbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
         "fps": "Handabbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
-        "salvage": "Bergung: RMC und Baumaterial werden direkt verkauft."
+        "salvage": "Bergung: RMC und Construction Materials werden direkt verkauft. Rohmaterial aus der Strukturbergung kann wahlweise über eine Raffinerie laufen."
       },
       "name": "Name",
       "namePlaceholder": "z. B. Quantanium · Aberdeen",
@@ -6953,7 +6954,19 @@
       "einsatzHint": "Freiwillig: verknüpft den Auftrag mit einem deiner Einsätze.",
       "fee": "Raffineriegebühr",
       "useEstimate": "Schätzung übernehmen: {{value}} {{unit}}",
-      "followsEstimate": "Vorbelegt mit einer groben Schätzung (Richtwert); es gilt der Wert am Terminal. Sobald du tippst, bleibt dein Wert."
+      "followsEstimate": "Vorbelegt mit einer groben Schätzung (Richtwert); es gilt der Wert am Terminal. Sobald du tippst, bleibt dein Wert.",
+      "followsOwn": "Vorbelegt aus deinen letzten {{n}} Aufträgen mit dieser Methode (mittlerer Wert je SCU); es gilt der Wert am Terminal. Sobald du tippst, bleibt dein Wert.",
+      "useOwnEstimate": "Aus deinen letzten {{n}} Aufträgen mit dieser Methode übernehmen: {{value}} {{unit}}",
+      "rawNeedsRefinery": "Dieses Rohmaterial kauft niemand unverarbeitet: ohne Raffinerie-Schritt zählt es mit 0 aUEC.",
+      "refineStep": {
+        "label": "Raffinerie-Schritt",
+        "off": "Direkt verkaufen",
+        "on": "Über eine Raffinerie",
+        "hint": {
+          "off": "Ohne Raffinerie: gesammelt, verkauft, ausgezahlt. Schalte um, wenn Rohmaterial aus der Strukturbergung erst verarbeitet wird.",
+          "on": "Rohmaterial aus der Strukturbergung geht in die Raffinerie: Station, Methode, Gebühr und Laufzeit wie beim Bergbau. RMC und Construction Materials werden weiter direkt verkauft."
+        }
+      }
     },
     "payout": {
       "gross": "Verkaufserlös",

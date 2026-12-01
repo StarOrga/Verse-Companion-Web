@@ -1,8 +1,12 @@
-import { FEE_PER_SCU, MINUTES_PER_SCU, REFINERIES, REFINING_METHODS, ROLE_WEIGHTS, YIELD_FACTOR, materialsOf } from './work-order-reference';
+import { FEE_PER_SCU, MINUTES_PER_SCU, REFINERIES, REFINING_METHODS, ROLE_WEIGHTS, YIELD_FACTOR, materialById, materialsOf, refineryById, usesRefinery } from './work-order-reference';
 import {
+  ESTIMATE_MAX_AGE_DAYS,
+  ESTIMATE_MAX_SAMPLES,
   estimateRefinery,
   estimateSale,
   formatDuration,
+  lineRefines,
+  lineValue,
   nextStatus,
   payoutTable,
   refineRemainingMs,
@@ -24,7 +28,7 @@ const CREW = [OWNER, NOVA, BRASKO];
 function order(extra: Partial<WorkOrder> = {}): WorkOrder {
   return {
     id: 'o1', kind: 'salvage', name: 'Test', status: 'sold', einsatzId: null, crew: CREW, lines: [], expenses: [],
-    refineryId: null, methodId: null, refineStartedAt: null, refineMinutes: 0, refineFee: 0, shareMode: 'equal',
+    refineryId: null, methodId: null, refineStartedAt: null, refineMinutes: 0, refineFee: 0, refineFeeTyped: false, refineMinutesTyped: false, shareMode: 'equal',
     shortfallRule: 'reimburse', saleEstimate: 0, soldFor: null, soldAt: null, paidAt: null,
     createdAt: '2026-11-30T10:00:00Z', updatedAt: '2026-11-30T10:00:00Z', ...extra,
   };
@@ -78,15 +82,143 @@ describe('work order payout', () => {
 
     it('offers the estimate that prefills fee and run time from the method', () => {
       // 23 raw SCU
-      expect(estimateRefinery(ship)).toEqual({ fee: Math.round(23 * FEE_PER_SCU[method.costTier]), minutes: Math.max(5, Math.round(23 * MINUTES_PER_SCU[method.speedTier])) });
+      expect(estimateRefinery(ship)).toEqual({ fee: Math.round(23 * FEE_PER_SCU[method.costTier]), minutes: Math.max(5, Math.round(23 * MINUTES_PER_SCU[method.speedTier])), feeSamples: 0, minutesSamples: 0 });
       const other = REFINING_METHODS[REFINING_METHODS.length - 1];
-      expect(estimateRefinery({ ...ship, methodId: other.id })).toEqual({ fee: Math.round(23 * FEE_PER_SCU[other.costTier]), minutes: Math.max(5, Math.round(23 * MINUTES_PER_SCU[other.speedTier])) });
+      expect(estimateRefinery({ ...ship, methodId: other.id })).toMatchObject({ fee: Math.round(23 * FEE_PER_SCU[other.costTier]), minutes: Math.max(5, Math.round(23 * MINUTES_PER_SCU[other.speedTier])) });
     });
 
-    it('estimates nothing for kinds that sell raw, without a method or without a haul', () => {
-      expect(estimateRefinery(order({ kind: 'salvage', methodId: method.id, lines: [{ materialId: 'any-salvage', qty: 24 }] }))).toEqual({ fee: 0, minutes: 0 });
-      expect(estimateRefinery({ ...ship, methodId: null })).toEqual({ fee: 0, minutes: 0 });
-      expect(estimateRefinery({ ...ship, lines: [] })).toEqual({ fee: 0, minutes: 0 });
+    it('estimates nothing for orders that sell raw, without a method or without a haul', () => {
+      const none = { fee: 0, minutes: 0, feeSamples: 0, minutesSamples: 0 };
+      expect(estimateRefinery(order({ kind: 'roc', methodId: method.id, lines: [{ materialId: 'hadanite', qty: 24 }] }))).toEqual(none);
+      expect(estimateRefinery(order({ kind: 'salvage', methodId: null, lines: [{ materialId: 'cm-rubble', qty: 24 }] }))).toEqual(none);
+      // a refining salvage order whose haul holds nothing a refinery takes
+      expect(estimateRefinery(order({ kind: 'salvage', methodId: method.id, lines: [{ materialId: 'rmc', qty: 24 }] }))).toEqual(none);
+      expect(estimateRefinery({ ...ship, methodId: null })).toEqual(none);
+      expect(estimateRefinery({ ...ship, lines: [] })).toEqual(none);
+    });
+
+    describe('salvage with a refinery step (F4)', () => {
+      const levski = refineryById('nyx-levski')!;
+      const refining = order({ kind: 'salvage', refineryId: levski.id, methodId: method.id, status: 'refining', lines: [{ materialId: 'cm-rubble', qty: 100 }, { materialId: 'cm-pebbles', qty: 40 }, { materialId: 'rmc', qty: 10 }] });
+      const raw = order({ ...refining, refineryId: null, methodId: null, status: 'collected' });
+      const cmat = materialById('cmat')!;
+      const rmc = materialById('rmc')!;
+
+      it('has the step exactly when a method is chosen; other kinds never get one from a method', () => {
+        expect(usesRefinery(refining)).toBe(true);
+        expect(usesRefinery(raw)).toBe(false);
+        expect(usesRefinery({ kind: 'ship', methodId: null })).toBe(true);
+        expect(usesRefinery({ kind: 'roc', methodId: method.id })).toBe(false);
+        expect(usesRefinery({ kind: 'fps', methodId: method.id })).toBe(false);
+      });
+
+      it('refines only the raw structural salvage, with the station bonus and the method factor; RMC passes through', () => {
+        expect(levski.bonus['cm-rubble']).toBe(0.09);
+        expect(levski.bonus['cm-salvage']).toBe(0.08);
+        expect(lineRefines(refining, refining.lines[0])).toBe(true);
+        expect(lineRefines(refining, refining.lines[2])).toBe(false);
+        expect(lineRefines(raw, raw.lines[0])).toBe(false);
+        expect(refinedScu(refining, refining.lines[0])).toBe(refinedAmount(100, 0.09, factor));
+        expect(refinedScu(refining, refining.lines[1])).toBe(refinedAmount(40, 0, factor));
+        expect(refinedScu(refining, refining.lines[2])).toBe(10);
+      });
+
+      it('sells the refined amount at the price of Construction Materials (live price of the product first)', () => {
+        const refined = refinedAmount(100, 0.09, factor) + refinedAmount(40, 0, factor);
+        expect(estimateSale(refining)).toBe(Math.floor(refined * cmat.price + 10 * rmc.price));
+        expect(estimateSale(refining, (id) => (id === 'cmat' ? 20000 : null))).toBe(Math.floor(refined * 20000 + 10 * rmc.price));
+        // a price reported under the raw material's own id is never used: nobody buys it raw
+        expect(lineValue(refining, refining.lines[0], (id) => (id === 'cm-rubble' ? 1 : null))).toBe(refinedAmount(100, 0.09, factor) * cmat.price);
+      });
+
+      it('counts raw structural salvage as 0 in an order without the step, the rest as before', () => {
+        expect(estimateSale(raw)).toBe(10 * rmc.price);
+        expect(estimateSale(order({ kind: 'salvage', lines: [{ materialId: 'rmc', qty: 24 }, { materialId: 'cmat', qty: 2 }] }))).toBe(24 * rmc.price + 2 * cmat.price);
+      });
+
+      it('estimates fee and run time from the refined raw amount only (140 of 150 SCU)', () => {
+        expect(estimateRefinery(refining)).toMatchObject({ fee: Math.round(140 * FEE_PER_SCU[method.costTier]), minutes: Math.max(5, Math.round(140 * MINUTES_PER_SCU[method.speedTier])) });
+      });
+
+      it('pays a refined salvage order out like a mining order: the fee goes back to the owner first', () => {
+        const sale = estimateSale(refining);
+        const t = payoutTable({ ...refining, refineFee: 9000, saleEstimate: sale, expenses: [fuel(3000)] });
+        expect(t.gross).toBe(sale);
+        expect(t.costs).toBe(12000);
+        expect(t.rows.map((r) => r.reimburse)).toEqual([9000, 3000, 0]);
+        expect(sum(t.rows.map((r) => r.total))).toBe(BigInt(sale));
+        const each = Math.floor((sale - 12000) / 3);
+        expect(t.rows[2].total).toBe(each);
+      });
+    });
+
+    describe('the estimate learns from the own orders (F1)', () => {
+      const NOW = Date.parse('2026-12-01T12:00:00Z');
+      const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
+      const rough = estimateRefinery(ship, [], NOW);
+      /** An own order of 10 raw SCU with the method of `ship`: fee and minutes are per-10-SCU values. */
+      const past = (fee: number, minutes: number, extra: Partial<WorkOrder> = {}): WorkOrder =>
+        order({ kind: 'ship', methodId: method.id, lines: [{ materialId: oreA.id, qty: 10 }], refineFee: fee, refineMinutes: minutes, refineFeeTyped: true, refineMinutesTyped: true, createdAt: daysAgo(3), ...extra });
+
+      it('no samples: the rough guide', () => {
+        expect(estimateRefinery(ship, [], NOW)).toEqual({ ...rough, feeSamples: 0, minutesSamples: 0 });
+      });
+
+      it('one sample: still the rough guide', () => {
+        expect(estimateRefinery(ship, [past(500, 20)], NOW)).toEqual(rough);
+      });
+
+      it('two and more samples: the median per raw SCU times this haul, with the number of samples', () => {
+        // 50 and 70 aUEC per SCU -> median 60; 2 and 4 min per SCU -> median 3; ship is 23 raw SCU
+        expect(estimateRefinery(ship, [past(500, 20), past(700, 40)], NOW)).toEqual({ fee: 23 * 60, minutes: 69, feeSamples: 2, minutesSamples: 2 });
+        // an outlier does not move a median of three: 50, 70, 900 -> 70
+        expect(estimateRefinery(ship, [past(500, 20), past(700, 40), past(9000, 400)], NOW)).toMatchObject({ fee: 23 * 70, minutes: 23 * 4, feeSamples: 3, minutesSamples: 3 });
+      });
+
+      it('scales a sample by ITS raw amount', () => {
+        const big = past(6000, 300, { lines: [{ materialId: oreA.id, qty: 100 }] }); // 60 / SCU, 3 min / SCU
+        expect(estimateRefinery(ship, [big, past(600, 30)], NOW)).toMatchObject({ fee: 23 * 60, minutes: 69 });
+      });
+
+      it('learns per method: orders with another method teach nothing', () => {
+        const other = REFINING_METHODS[REFINING_METHODS.length - 1];
+        const history = [past(500, 20, { methodId: other.id }), past(700, 40, { methodId: other.id })];
+        expect(estimateRefinery(ship, history, NOW)).toEqual(rough);
+        expect(estimateRefinery({ ...ship, methodId: other.id }, history, NOW)).toMatchObject({ fee: 23 * 60, feeSamples: 2 });
+      });
+
+      it('ignores a value that followed the estimate, per field', () => {
+        const followed = past(99999, 9999, { refineFeeTyped: false, refineMinutesTyped: false });
+        expect(estimateRefinery(ship, [followed, followed, past(500, 20)], NOW)).toEqual(rough);
+        // the fee was typed twice, the run time once: only the fee is learned
+        const feeOnly = past(700, 9999, { refineMinutesTyped: false });
+        expect(estimateRefinery(ship, [past(500, 20), feeOnly], NOW)).toEqual({ fee: 23 * 60, minutes: rough.minutes, feeSamples: 2, minutesSamples: 0 });
+      });
+
+      it('counts a salvage order with a refinery step like a mining order, by its refined raw amount', () => {
+        const salvage = (fee: number) => past(fee, 20, { kind: 'salvage', lines: [{ materialId: 'cm-rubble', qty: 10 }, { materialId: 'rmc', qty: 500 }] });
+        expect(estimateRefinery(ship, [salvage(500), salvage(700)], NOW)).toMatchObject({ fee: 23 * 60, feeSamples: 2 });
+        // and the other way round: a refining salvage order learns from mining orders with the method
+        const target = order({ kind: 'salvage', methodId: method.id, lines: [{ materialId: 'cm-salvage', qty: 10 }, { materialId: 'rmc', qty: 90 }] });
+        expect(estimateRefinery(target, [past(500, 20), past(700, 40)], NOW)).toEqual({ fee: 600, minutes: 30, feeSamples: 2, minutesSamples: 2 });
+        // a salvage order WITHOUT the step is never a sample, whatever its fields hold
+        const raw = salvage(700);
+        expect(estimateRefinery(ship, [past(500, 20), { ...raw, methodId: null }], NOW)).toEqual(rough);
+      });
+
+      it('drops samples that are too old, without a haul or without a value', () => {
+        const old = past(700, 40, { createdAt: daysAgo(ESTIMATE_MAX_AGE_DAYS + 1) });
+        expect(estimateRefinery(ship, [past(500, 20), old], NOW)).toEqual(rough);
+        expect(estimateRefinery(ship, [past(500, 20), past(700, 40, { lines: [] }), past(0, 0)], NOW)).toEqual(rough);
+        // the start of the refinery job dates a sample when there is one
+        expect(estimateRefinery(ship, [past(500, 20), { ...old, refineStartedAt: daysAgo(1) }], NOW).feeSamples).toBe(2);
+      });
+
+      it('counts the newest samples only', () => {
+        const cheap = Array.from({ length: ESTIMATE_MAX_SAMPLES }, (_, i) => past(100, 10, { createdAt: daysAgo(1 + i) }));
+        const olderDear = Array.from({ length: 5 }, (_, i) => past(9000, 900, { createdAt: daysAgo(40 + i) }));
+        expect(estimateRefinery(ship, [...olderDear, ...cheap], NOW)).toEqual({ fee: 230, minutes: 23, feeSamples: ESTIMATE_MAX_SAMPLES, minutesSamples: ESTIMATE_MAX_SAMPLES });
+      });
     });
 
     it('estimates the sale from a given price and falls back to the list price', () => {
@@ -357,10 +489,24 @@ describe('work order payout', () => {
 
   describe('status and timer', () => {
     it('walks the status flow per kind', () => {
-      expect(statusFlow('ship')).toEqual(['refining', 'ready', 'sold', 'paid']);
-      expect(statusFlow('salvage')).toEqual(['collected', 'sold', 'paid']);
-      expect(nextStatus({ kind: 'ship', status: 'refining' })).toBe('ready');
-      expect(nextStatus({ kind: 'salvage', status: 'paid' })).toBeNull();
+      expect(statusFlow({ kind: 'ship', methodId: 'dinyx' })).toEqual(['refining', 'ready', 'sold', 'paid']);
+      expect(statusFlow({ kind: 'salvage', methodId: null })).toEqual(['collected', 'sold', 'paid']);
+      expect(statusFlow({ kind: 'roc', methodId: 'dinyx' })).toEqual(['collected', 'sold', 'paid']);
+      expect(nextStatus({ kind: 'ship', methodId: 'dinyx', status: 'refining' })).toBe('ready');
+      expect(nextStatus({ kind: 'salvage', methodId: null, status: 'paid' })).toBeNull();
+    });
+
+    it('F4: a salvage order with a refinery step walks the mining flow, without it the old one', () => {
+      const refining = { kind: 'salvage' as const, methodId: 'dinyx' };
+      expect(statusFlow(refining)).toEqual(['refining', 'ready', 'sold', 'paid']);
+      expect(nextStatus({ ...refining, status: 'refining' })).toBe('ready');
+      expect(nextStatus({ ...refining, status: 'ready' })).toBe('sold');
+      expect(nextStatus({ ...refining, status: 'sold' })).toBe('paid');
+      // 'collected' is not a step of a refining order
+      expect(nextStatus({ ...refining, status: 'collected' })).toBeNull();
+      expect(nextStatus({ kind: 'salvage', methodId: null, status: 'collected' })).toBe('sold');
+      const started = { status: 'refining' as const, refineStartedAt: '2026-11-30T10:00:00Z', refineMinutes: 30 };
+      expect(refineRemainingMs(started, Date.parse('2026-11-30T10:10:00Z'))).toBe(20 * 60_000);
     });
 
     it('counts the refinery timer down only while refining', () => {

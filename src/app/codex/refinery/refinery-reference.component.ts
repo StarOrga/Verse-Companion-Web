@@ -23,6 +23,8 @@ import {
   RefiningMethod,
   YIELD_FACTOR,
   bestRefineryFor,
+  isRefinable,
+  salePriceId,
   materialById,
 } from '../../hq/mining/data/work-order-reference';
 import { MiningNumberPipe, MiningRefNoteComponent, priceSource } from '../../hq/mining/mining.ui';
@@ -127,7 +129,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
               </tr></thead>
               <tbody>
                 @for (m of materials(); track m.id) {
-                  @let p = prices.priceOf(m.id);
+                  @let p = prices.priceOf(priceId(m));
                   @let ps = sourceOf(p);
                   <tr [attr.data-material]="m.id">
                     <th scope="row">
@@ -140,7 +142,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
                       <span class="src" [class.ref]="p.source === 'reference'">{{ ps.key | translate: ps.params }}@if (p.source === 'reference' && m.priceMidpoint) { · {{ 'mining.ref.midpoint' | translate }} }</span>
                     </td>
                     <td>
-                      @if (m.group === 'ore') {
+                      @if (refinable(m)) {
                         @if (best(m); as b) { <span class="best">{{ b.refinery.name }} <b class="up">{{ pct(b.bonus) }}</b></span> }
                         @else { <span class="muted">{{ 'mining.ref.noBonus' | translate }}</span> }
                       } @else {
@@ -328,7 +330,7 @@ export class RefineryReferenceComponent {
   protected readonly sourceRows = SOURCE_ROWS.map((id) => ({ id, info: REFERENCE_GROUPS[id] }));
   protected readonly tabs: readonly ScSegmentOption[] = (['materials', 'methods', 'refineries', 'sources'] as const).map((t) => ({ value: t, labelKey: `mining.ref.tab.${t}` }));
   protected readonly groups: readonly ScSegmentOption[] = (['all', 'ore', 'gem', 'salvage'] as const).map((g) => ({ value: g, labelKey: `mining.ref.group.${g}` }));
-  protected readonly oreOptions: readonly ScSelectOption[] = MATERIALS.filter((m) => m.group === 'ore' && m.id !== 'inert').map((m) => ({ value: m.id, labelKey: '', label: m.name }));
+  protected readonly oreOptions: readonly ScSelectOption[] = MATERIALS.filter((m) => isRefinable(m) && m.id !== 'inert').map((m) => ({ value: m.id, labelKey: '', label: m.name }));
   protected readonly methodOptions: readonly ScSelectOption[] = REFINING_METHODS.map((m) => ({ value: m.id, labelKey: '', label: m.name }));
   protected readonly refineryOptions: readonly ScSelectOption[] = REFINERIES.map((r) => ({ value: r.id, labelKey: '', label: r.name }));
 
@@ -343,9 +345,11 @@ export class RefineryReferenceComponent {
   protected readonly calc = computed(() => {
     const materialId = this.cMat();
     // The order pages' own formula (rounded), so the calculator and an order never disagree.
-    const refined = refinedScu({ kind: 'ship', refineryId: this.cRef(), methodId: this.cMethod() }, { materialId, qty: this.cScu() });
+    // Raw structural salvage is refined in a salvage order and sells at the price of its product.
+    const kind = materialById(materialId)?.group === 'salvage' ? 'salvage' : 'ship';
+    const refined = refinedScu({ kind, refineryId: this.cRef(), methodId: this.cMethod() }, { materialId, qty: this.cScu() });
     const bonus = REFINERIES.find((r) => r.id === this.cRef())?.bonus[materialId] ?? 0;
-    const price = this.prices.priceOf(materialId);
+    const price = this.prices.priceOf(salePriceId(materialId));
     return { refined, bonus, price, value: Math.round(refined * price.price) };
   });
 
@@ -353,6 +357,12 @@ export class RefineryReferenceComponent {
     void this.prices.load();
   }
 
+  protected refinable(m: MiningMaterial) {
+    return isRefinable(m);
+  }
+  protected priceId(m: MiningMaterial) {
+    return salePriceId(m.id);
+  }
   protected best(m: MiningMaterial) {
     return bestRefineryFor(m.id);
   }

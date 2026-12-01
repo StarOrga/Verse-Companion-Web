@@ -1,4 +1,4 @@
-import type { CrewRole, WorkOrderKind } from './work-order.types';
+import type { CrewRole, WorkOrder, WorkOrderKind } from './work-order.types';
 
 /**
  * The maintained reference list behind crew work orders and the refinery reference page: materials,
@@ -14,7 +14,7 @@ import type { CrewRole, WorkOrderKind } from './work-order.types';
  */
 
 /** Date the list was last maintained (ISO day). Bump it with every edit of a value below. */
-export const REFERENCE_AS_OF = '2026-11-30';
+export const REFERENCE_AS_OF = '2026-12-01';
 
 /**
  * How far a group's values can be trusted.
@@ -74,6 +74,11 @@ export interface MiningMaterial {
   readonly price: number;
   /** The fallback price is the midpoint of a published range (the source has no average for it). */
   readonly priceMidpoint?: true;
+  /**
+   * Raw structural salvage only: the id of the material a refinery turns it into. It has no sale price of its own
+   * (`price` is the product's), so it is worth something only in an order with a refinery step.
+   */
+  readonly refinesInto?: string;
   /** Handling note, i18n key or null. */
   readonly noteKey: string | null;
 }
@@ -85,8 +90,11 @@ const ROC: readonly WorkOrderKind[] = ['roc'];
 /**
  * Ship ores (sold refined), gems (sold raw) and salvage, by group and falling fallback price.
  * Left out on purpose: Diamond and Cobalt (not mineable in 4.10.3); Saldynium, Jaclium, Sadaryx and Carinite (mining
- * kind unknown); the raw structural-salvage inputs (Construction Material Salvage / Rubble / Pebbles): they are
- * refined, and a salvage order through a refinery is a model change nobody has decided yet.
+ * kind unknown).
+ * The three raw structural-salvage inputs (Construction Material Salvage / Rubble / Pebbles, since 4.3.2) are refined
+ * into Construction Materials: owner decision 2026-12-01 (oq-salvage-refining), a salvage order may carry a refinery
+ * step. Names: group `materialNames` (trust `names`, research § 4). They have no sale price of their own, so their
+ * fallback price is the product's (group `materialPrices`, `sourced`). Which ship size yields which type: not found.
  */
 export const MATERIALS: readonly MiningMaterial[] = [
   // The id keeps the common spelling; the game (and the price list) writes "Quantainium".
@@ -127,6 +135,9 @@ export const MATERIALS: readonly MiningMaterial[] = [
   { id: 'glacosite', name: 'Glacosite', group: 'gem', kinds: ROC, price: 96320, noteKey: null },
   { id: 'cmat', name: 'Construction Materials', group: 'salvage', kinds: ['salvage'], price: 11814, noteKey: null },
   { id: 'rmc', name: 'Recycled Material Composite', group: 'salvage', kinds: ['salvage'], price: 6869, noteKey: null },
+  { id: 'cm-salvage', name: 'Construction Material Salvage', group: 'salvage', kinds: ['salvage'], price: 11814, refinesInto: 'cmat', noteKey: 'mining.material.note.cmRaw' },
+  { id: 'cm-rubble', name: 'Construction Material Rubble', group: 'salvage', kinds: ['salvage'], price: 11814, refinesInto: 'cmat', noteKey: 'mining.material.note.cmRaw' },
+  { id: 'cm-pebbles', name: 'Construction Material Pebbles', group: 'salvage', kinds: ['salvage'], price: 11814, refinesInto: 'cmat', noteKey: 'mining.material.note.cmRaw' },
 ];
 
 /** 1 = best of the three tiers. */
@@ -189,8 +200,8 @@ const BONUS_MIC_L1 = { agricium: 0.08, aluminum: 0.07, copper: 0.04, corundum: 0
 
 /**
  * The 20 refineries with current reports, by system. A gateway station is named after the system it leads to, so the
- * system it sits in is added to its name. Pyro and Nyx bonuses rest on one source. Levski's bonuses for the raw
- * structural-salvage inputs are left out with those inputs; Stileron and Riccite have no bonus anywhere.
+ * system it sits in is added to its name. Pyro and Nyx bonuses rest on one source (that includes Levski's bonuses for
+ * the raw structural-salvage inputs: Rubble +9, Salvage +8, none for Pebbles); Stileron and Riccite have no bonus anywhere.
  */
 export const REFINERIES: readonly Refinery[] = [
   { id: 'arc-l1', name: 'ARC-L1 Wide Forest Station', system: 'stanton', bonus: BONUS_ARC_L1 },
@@ -218,6 +229,7 @@ export const REFINERIES: readonly Refinery[] = [
       ice: 0.1, tin: 0.09, agricium: 0.08, aluminum: 0.08, beryl: 0.08, bexalite: 0.08, borase: 0.08, copper: 0.08, corundum: 0.08,
       hephaestanite: 0.08, iron: 0.08, quartz: 0.08, silicon: 0.08, taranite: 0.08, titanium: 0.08, tungsten: 0.08,
       laranite: 0.07, gold: 0.05, quantanium: 0.05, lindinium: 0.04, savrilium: 0.01, torite: 0.01,
+      'cm-rubble': 0.09, 'cm-salvage': 0.08,
     },
   },
   { id: 'nyx-pyro-gateway', name: 'Pyro Gateway (Nyx)', system: 'nyx', bonus: BONUS_PYRO_LIKE },
@@ -270,6 +282,22 @@ export function bestRefineryFor(materialId: string): { readonly refinery: Refine
 export function unitOf(kind: WorkOrderKind): 'scu' | 'cscu' {
   return kind === 'roc' || kind === 'fps' ? 'cscu' : 'scu';
 }
-export function usesRefinery(kind: WorkOrderKind): boolean {
-  return kind === 'ship';
+/** Kinds whose haul CAN go through a refinery: ship ore always does, structural salvage may. */
+export function canRefine(kind: WorkOrderKind): boolean {
+  return kind === 'ship' || kind === 'salvage';
+}
+/**
+ * Whether this order has a refinery step: a ship mining order always, a salvage order when a refining method is
+ * chosen (`methodId`), no other kind. The step decides the status flow, the timer, the fee and the yield.
+ */
+export function usesRefinery(order: Pick<WorkOrder, 'kind' | 'methodId'>): boolean {
+  return order.kind === 'ship' || (order.kind === 'salvage' && order.methodId !== null);
+}
+/** A material a refinery takes: every ship ore, and the raw structural-salvage inputs. */
+export function isRefinable(m: MiningMaterial): boolean {
+  return m.group === 'ore' || !!m.refinesInto;
+}
+/** The material whose price a line sells at: the refined product for raw structural salvage, else itself. */
+export function salePriceId(materialId: string): string {
+  return materialById(materialId)?.refinesInto ?? materialId;
 }

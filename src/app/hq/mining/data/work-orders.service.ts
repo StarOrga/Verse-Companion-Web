@@ -167,9 +167,9 @@ export class WorkOrdersService {
     return {
       kind,
       name: '',
-      status: statusFlow(kind)[0],
+      status: statusFlow({ kind, methodId: null })[0],
       einsatzId: null,
-      crew: [{ id: newClientId(), name: '', userId: null, isOwner: true, role: kind === 'salvage' ? 'salvager' : usesRefinery(kind) ? 'pilot' : 'miner', shares: 1, paid: false, payout: 0 }],
+      crew: [{ id: newClientId(), name: '', userId: null, isOwner: true, role: kind === 'salvage' ? 'salvager' : kind === 'ship' ? 'pilot' : 'miner', shares: 1, paid: false, payout: 0 }],
       lines: [],
       expenses: [],
       refineryId: null,
@@ -177,6 +177,8 @@ export class WorkOrdersService {
       refineStartedAt: null,
       refineMinutes: 0,
       refineFee: 0,
+      refineFeeTyped: false,
+      refineMinutesTyped: false,
       shareMode: 'equal',
       shortfallRule: 'reimburse',
       saleEstimate: 0,
@@ -498,9 +500,9 @@ function without<V>(map: ReadonlyMap<string, V>, key: string): ReadonlyMap<strin
   return next;
 }
 
-/** Trims text, cuts amounts to whole aUEC and drops what a kind without a refinery cannot have. */
+/** Trims text, cuts amounts to whole aUEC and drops what an order without a refinery step cannot have. */
 function clean(order: WorkOrder): WorkOrder {
-  const refinery = usesRefinery(order.kind);
+  const refinery = usesRefinery(order);
   return {
     ...order,
     name: order.name.trim(),
@@ -512,6 +514,8 @@ function clean(order: WorkOrder): WorkOrder {
     refineStartedAt: refinery ? order.refineStartedAt : null,
     refineMinutes: refinery ? Math.max(0, Math.round(order.refineMinutes || 0)) : 0,
     refineFee: refinery ? whole(order.refineFee) : 0,
+    refineFeeTyped: refinery && order.refineFeeTyped === true,
+    refineMinutesTyped: refinery && order.refineMinutesTyped === true,
     saleEstimate: whole(order.saleEstimate),
     soldFor: order.soldFor === null || !Number.isFinite(order.soldFor) ? null : whole(order.soldFor),
   };
@@ -528,7 +532,7 @@ function withPayouts(order: WorkOrder): WorkOrder {
 export function validate(order: WorkOrder): string | null {
   const { invalid, limit, tooLarge } = WORK_ORDER_ERRORS;
   if (!order.name || order.name.length > WORK_ORDER_NAME_MAX) return invalid;
-  if (!statusFlow(order.kind).includes(order.status)) return invalid;
+  if (!statusFlow(order).includes(order.status)) return invalid;
   if (order.crew.filter((m) => m.isOwner).length !== 1) return invalid;
   // Two rows with one id would be one row on the server (and one payout counted twice in the table).
   if (new Set(order.crew.map((m) => m.id)).size !== order.crew.length) return invalid;
@@ -561,6 +565,8 @@ function toRow(o: WorkOrder, base: string | null, deletedAt: string | null): Sav
     refine_started_at: o.refineStartedAt,
     refine_minutes: o.refineMinutes,
     refine_fee: o.refineFee,
+    refine_fee_typed: o.refineFeeTyped,
+    refine_minutes_typed: o.refineMinutesTyped,
     share_mode: o.shareMode,
     shortfall_rule: o.shortfallRule,
     sale_estimate: o.saleEstimate,
@@ -594,6 +600,8 @@ function fromRow(r: OrderRowWithParts): WorkOrder {
     refineStartedAt: r.refine_started_at,
     refineMinutes: num(r.refine_minutes),
     refineFee: num(r.refine_fee),
+    refineFeeTyped: r.refine_fee_typed === true,
+    refineMinutesTyped: r.refine_minutes_typed === true,
     shareMode: r.share_mode,
     shortfallRule: r.shortfall_rule,
     saleEstimate: num(r.sale_estimate),

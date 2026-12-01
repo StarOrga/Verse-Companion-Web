@@ -7,10 +7,11 @@ import {
   materialById,
   methodById,
   refineryById,
+  salePriceId,
   unitOf,
   usesRefinery,
 } from './work-order-reference';
-import { MAX_AUEC, WorkOrder, WorkOrderCrewMember, WorkOrderKind, WorkOrderLine, WorkOrderStatus } from './work-order.types';
+import { MAX_AUEC, WorkOrder, WorkOrderCrewMember, WorkOrderLine, WorkOrderStatus } from './work-order.types';
 
 /**
  * The math of a crew work order: pure functions, no Angular, no I/O.
@@ -35,9 +36,18 @@ export function refinedAmount(raw: number, bonus = 0, yieldFactor = 1): number {
   return Math.round(Number(exact.toPrecision(12)));
 }
 
-/** SCU a line ends up as: ship ore after the refinery ({@link refinedAmount}), everything else as entered (cSCU / 100). */
+/**
+ * Whether this line goes through the order's refinery: every line of a ship mining order, and the raw
+ * structural-salvage inputs of a salvage order with a refinery step (RMC and Construction Materials sell as they are).
+ */
+export function lineRefines(order: Pick<WorkOrder, 'kind' | 'methodId'>, line: Pick<WorkOrderLine, 'materialId'>): boolean {
+  if (!usesRefinery(order)) return false;
+  return order.kind === 'ship' || !!materialById(line.materialId)?.refinesInto;
+}
+
+/** SCU a line ends up as: after the refinery ({@link refinedAmount}) when it goes through one, else as entered (cSCU / 100). */
 export function refinedScu(order: Pick<WorkOrder, 'kind' | 'refineryId' | 'methodId'>, line: WorkOrderLine): number {
-  if (!usesRefinery(order.kind)) return unitOf(order.kind) === 'cscu' ? line.qty / 100 : line.qty;
+  if (!lineRefines(order, line)) return unitOf(order.kind) === 'cscu' ? line.qty / 100 : line.qty;
   const method = methodById(order.methodId);
   const bonus = refineryById(order.refineryId)?.bonus[line.materialId] ?? 0;
   return refinedAmount(line.qty, bonus, method ? YIELD_FACTOR[method.yieldTier] : 1);
@@ -49,19 +59,92 @@ export function rawScu(order: Pick<WorkOrder, 'kind' | 'lines'>): number {
   return unitOf(order.kind) === 'cscu' ? sum / 100 : sum;
 }
 
+/** Raw SCU the refinery job takes in: the lines that go through it ({@link lineRefines}); 0 without a refinery step. */
+export function refineryRawScu(order: RefineInput): number {
+  return order.lines.reduce((s, l) => s + (lineRefines(order, l) ? l.qty : 0), 0);
+}
+
 /**
- * The estimate that prefills the two typed refinery fields (fee in aUEC, run time in minutes) from the
- * method and the reference list. Both are 0 for kinds that sell raw or without a method. A form that
- * leaves its fields alone saves exactly these numbers ("unchanged = the estimate"); the stored order
- * always holds what was in the fields.
+ * Sale value of one line, not rounded: what it ends up as x the price per SCU. Raw structural salvage sells as its
+ * refined product, and has no value in an order without a refinery step (nobody buys it raw).
  */
-export function estimateRefinery(order: RefineInput): { readonly fee: number; readonly minutes: number } {
+export function lineValue(
+  order: Pick<WorkOrder, 'kind' | 'refineryId' | 'methodId'>,
+  line: WorkOrderLine,
+  priceOf: (materialId: string) => number | null | undefined = () => null,
+): number {
+  if (materialById(line.materialId)?.refinesInto && !usesRefinery(order)) return 0;
+  const priceId = salePriceId(line.materialId);
+  return refinedScu(order, line) * (priceOf(priceId) ?? materialById(priceId)?.price ?? 0);
+}
+
+/** An own earlier order as the estimate reads it (never a shared order of a friend). */
+export type EstimateSample = Pick<
+  WorkOrder,
+  'kind' | 'lines' | 'methodId' | 'refineFee' | 'refineMinutes' | 'refineFeeTyped' | 'refineMinutesTyped' | 'refineStartedAt' | 'createdAt'
+>;
+
+/** A method's own values count from this many typed samples on; below, the rough guide stays. */
+export const ESTIMATE_MIN_SAMPLES = 2;
+/** At most this many samples per method count, the newest first: fees and run times move with the patches. */
+export const ESTIMATE_MAX_SAMPLES = 10;
+/** A sample older than this is dropped, however few there are. */
+export const ESTIMATE_MAX_AGE_DAYS = 180;
+
+export interface RefineryEstimate {
+  readonly fee: number;
+  readonly minutes: number;
+  /** Own orders the fee is the median of; 0 = the rough guide of the reference list. */
+  readonly feeSamples: number;
+  /** The same for the run time. */
+  readonly minutesSamples: number;
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((x, y) => x - y);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/**
+ * The estimate that prefills the two typed refinery fields (fee in aUEC, run time in minutes). Both are 0 for an
+ * order without a refinery step or without a method. A form that leaves its fields alone saves exactly these
+ * numbers ("unchanged = the estimate"); the stored order always holds what was in the fields.
+ *
+ * It learns from `history`, the owner's OWN earlier orders (the caller leaves out the order being edited and never
+ * passes a friend's shared order): per refining method, from orders where the owner TYPED the value
+ * (`refineFeeTyped` / `refineMinutesTyped`; a value that followed the estimate is never a sample, or the estimate
+ * would feed itself). Each sample is scaled by its raw amount (fee per raw SCU, minutes per raw SCU); the estimate is
+ * the median of the newest {@link ESTIMATE_MAX_SAMPLES} samples of the last {@link ESTIMATE_MAX_AGE_DAYS} days x
+ * this order's raw amount. Fee and run time are learned apart. Below {@link ESTIMATE_MIN_SAMPLES} samples the rough
+ * guide of the reference list (cost and speed tier) stays and `feeSamples` / `minutesSamples` is 0.
+ */
+export function estimateRefinery(order: RefineInput, history: readonly EstimateSample[] = [], now: number = Date.now()): RefineryEstimate {
   const method = methodById(order.methodId);
-  if (!usesRefinery(order.kind) || !method) return { fee: 0, minutes: 0 };
-  const raw = rawScu(order);
+  if (!usesRefinery(order) || !method) return { fee: 0, minutes: 0, feeSamples: 0, minutesSamples: 0 };
+  const raw = refineryRawScu(order);
+  const oldest = now - ESTIMATE_MAX_AGE_DAYS * 86_400_000;
+  const at = (o: EstimateSample) => Date.parse(o.refineStartedAt ?? o.createdAt);
+  const mine = history
+    .filter((o) => usesRefinery(o) && o.methodId === method.id && at(o) >= oldest)
+    .map((o) => ({ o, raw: refineryRawScu(o), at: at(o) }))
+    .filter((x) => x.raw > 0)
+    .sort((x, y) => y.at - x.at);
+  const rates = (typed: (o: EstimateSample) => boolean, value: (o: EstimateSample) => number): number[] =>
+    mine
+      .filter((x) => typed(x.o) && Number.isFinite(value(x.o)) && value(x.o) > 0)
+      .slice(0, ESTIMATE_MAX_SAMPLES)
+      .map((x) => value(x.o) / x.raw);
+  const fees = rates((o) => o.refineFeeTyped, (o) => o.refineFee);
+  const times = rates((o) => o.refineMinutesTyped, (o) => o.refineMinutes);
+  const ownFee = fees.length >= ESTIMATE_MIN_SAMPLES;
+  const ownTime = times.length >= ESTIMATE_MIN_SAMPLES;
+  const roughMinutes = Math.max(5, Math.round(raw * MINUTES_PER_SCU[method.speedTier]));
   return {
-    fee: Math.round(raw * FEE_PER_SCU[method.costTier]),
-    minutes: raw > 0 ? Math.max(5, Math.round(raw * MINUTES_PER_SCU[method.speedTier])) : 0,
+    fee: whole(Math.round(raw * (ownFee ? median(fees) : FEE_PER_SCU[method.costTier]))),
+    minutes: raw > 0 ? (ownTime ? Math.max(1, Math.round(raw * median(times))) : roughMinutes) : 0,
+    feeSamples: ownFee ? fees.length : 0,
+    minutesSamples: ownTime ? times.length : 0,
   };
 }
 
@@ -73,8 +156,7 @@ export function estimateSale(
   order: Pick<WorkOrder, 'kind' | 'refineryId' | 'methodId' | 'lines'>,
   priceOf: (materialId: string) => number | null | undefined = () => null,
 ): number {
-  const sum = order.lines.reduce((s, l) => s + refinedScu(order, l) * (priceOf(l.materialId) ?? materialById(l.materialId)?.price ?? 0), 0);
-  return whole(sum);
+  return whole(order.lines.reduce((s, l) => s + lineValue(order, l, priceOf), 0));
 }
 
 /** One row of the payout table. */
@@ -218,13 +300,13 @@ export function payoutTable(order: PayoutInput): PayoutTable {
   };
 }
 
-/** Status steps a kind walks through, in order. */
-export function statusFlow(kind: WorkOrderKind): readonly WorkOrderStatus[] {
-  return usesRefinery(kind) ? ['refining', 'ready', 'sold', 'paid'] : ['collected', 'sold', 'paid'];
+/** Status steps an order walks through, in order: with a refinery step ({@link usesRefinery}) or without. */
+export function statusFlow(order: Pick<WorkOrder, 'kind' | 'methodId'>): readonly WorkOrderStatus[] {
+  return usesRefinery(order) ? ['refining', 'ready', 'sold', 'paid'] : ['collected', 'sold', 'paid'];
 }
 
-export function nextStatus(order: Pick<WorkOrder, 'kind' | 'status'>): WorkOrderStatus | null {
-  const flow = statusFlow(order.kind);
+export function nextStatus(order: Pick<WorkOrder, 'kind' | 'methodId' | 'status'>): WorkOrderStatus | null {
+  const flow = statusFlow(order);
   const i = flow.indexOf(order.status);
   return i >= 0 && i < flow.length - 1 ? flow[i + 1] : null;
 }

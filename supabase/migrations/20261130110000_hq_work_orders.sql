@@ -186,6 +186,8 @@ create table if not exists public.hq_work_orders (
   refine_started_at timestamptz,
   refine_minutes    integer     not null default 0,
   refine_fee        bigint      not null default 0,
+  refine_fee_typed     boolean  not null default false,
+  refine_minutes_typed boolean  not null default false,
   share_mode        text        not null default 'equal',
   shortfall_rule    text        not null default 'reimburse',
   sale_estimate     bigint      not null default 0,
@@ -202,9 +204,17 @@ create table if not exists public.hq_work_orders (
 
   constraint hq_work_orders_kind       check (kind in ('ship', 'roc', 'fps', 'salvage')),
   constraint hq_work_orders_name_len   check (char_length(btrim(name)) between 1 and 80),
+  -- The refinery step: a ship mining order always has one; a salvage order has one exactly when method_id is set
+  -- (owner decision 2026-12-01, oq-salvage-refining); roc / fps never. With the step the order walks
+  -- refining -> ready -> sold -> paid, without it collected -> sold -> paid.
   constraint hq_work_orders_status     check (
-    (kind = 'ship' and status in ('refining', 'ready', 'sold', 'paid'))
-    or (kind <> 'ship' and status in ('collected', 'sold', 'paid'))),
+    case when kind = 'ship' or (kind = 'salvage' and method_id is not null)
+         then status in ('refining', 'ready', 'sold', 'paid')
+         else status in ('collected', 'sold', 'paid') end),
+  -- "Typed" marks a value of a refinery step: an order without the step cannot carry one.
+  constraint hq_work_orders_typed      check (
+    (not refine_fee_typed and not refine_minutes_typed)
+    or kind = 'ship' or (kind = 'salvage' and method_id is not null)),
   constraint hq_work_orders_ref_len    check (
     (refinery_id is null or char_length(refinery_id) between 1 and 80)
     and (method_id is null or char_length(method_id) between 1 and 80)),
@@ -227,6 +237,14 @@ comment on column public.hq_work_orders.einsatz_id is
   'Optional hq_einsaetze.id of the same user. ON DELETE SET NULL: purging the Einsatz keeps the order.';
 comment on column public.hq_work_orders.refine_fee is
   'Refinery fee as typed from the terminal (the app prefills its estimate). Paid by the owner, reimbursed first.';
+comment on column public.hq_work_orders.refine_fee_typed is
+  'true = the owner typed refine_fee (from the terminal); false = the field followed the app''s estimate. Only typed '
+  'values of the owner''s own orders teach that estimate (per method, median per raw SCU). Never sent to a friend.';
+comment on column public.hq_work_orders.refine_minutes_typed is
+  'The same for refine_minutes.';
+comment on column public.hq_work_orders.method_id is
+  'Refining method id of the app''s reference list. For kind salvage it is the switch of the optional refinery step: '
+  'set = refining / ready are valid statuses, null = the order sells raw (collected).';
 comment on column public.hq_work_orders.shortfall_rule is
   'When the sale does not cover the costs: reimburse = pro-rata reimbursement, no profit share; '
   'split = full reimbursement, the loss is split by the same weights (a payout may be negative).';
@@ -735,7 +753,7 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 4. atomic save (owner). SECURITY INVOKER: RLS and the approved gate limit it to the caller's own rows.
 --    p_order    = {id, base_updated_at?, einsatz_id?, kind, name, status, refinery_id?, method_id?, refine_started_at?,
---                  refine_minutes?, refine_fee?, share_mode?, shortfall_rule?, sale_estimate?, sold_for?, sold_at?,
+--                  refine_minutes?, refine_fee?, refine_fee_typed?, refine_minutes_typed?, share_mode?, shortfall_rule?, sale_estimate?, sold_for?, sold_at?,
 --                  paid_at?, deleted_at?, updated_at?}
 --    p_lines    = [{material_id, qty}]                                   ord = array index, max 30
 --    p_crew     = [{id, is_owner?, member_user_id?, name?, role, shares?, payout?, paid?}]   max 20
@@ -784,6 +802,7 @@ begin
       einsatz_id = o.einsatz_id, kind = o.kind, name = o.name, status = o.status,
       refinery_id = o.refinery_id, method_id = o.method_id, refine_started_at = o.refine_started_at,
       refine_minutes = coalesce(o.refine_minutes, 0), refine_fee = coalesce(o.refine_fee, 0),
+      refine_fee_typed = coalesce(o.refine_fee_typed, false), refine_minutes_typed = coalesce(o.refine_minutes_typed, false),
       share_mode = coalesce(o.share_mode, 'equal'), shortfall_rule = coalesce(o.shortfall_rule, 'reimburse'),
       sale_estimate = coalesce(o.sale_estimate, 0), sold_for = o.sold_for, sold_at = o.sold_at, paid_at = o.paid_at,
       deleted_at = o.deleted_at, updated_at = coalesce(o.updated_at, now())
@@ -792,17 +811,20 @@ begin
   else
     insert into public.hq_work_orders as w
       (user_id, id, einsatz_id, kind, name, status, refinery_id, method_id, refine_started_at, refine_minutes,
-       refine_fee, share_mode, shortfall_rule, sale_estimate, sold_for, sold_at, paid_at, deleted_at, updated_at)
+       refine_fee, refine_fee_typed, refine_minutes_typed, share_mode, shortfall_rule, sale_estimate, sold_for, sold_at,
+       paid_at, deleted_at, updated_at)
     values
       (uid, o.id, o.einsatz_id, o.kind, o.name, o.status, o.refinery_id, o.method_id, o.refine_started_at,
-       coalesce(o.refine_minutes, 0), coalesce(o.refine_fee, 0), coalesce(o.share_mode, 'equal'),
+       coalesce(o.refine_minutes, 0), coalesce(o.refine_fee, 0), coalesce(o.refine_fee_typed, false),
+       coalesce(o.refine_minutes_typed, false), coalesce(o.share_mode, 'equal'),
        coalesce(o.shortfall_rule, 'reimburse'), coalesce(o.sale_estimate, 0), o.sold_for, o.sold_at, o.paid_at,
        o.deleted_at, coalesce(o.updated_at, now()))
     on conflict (id) do update set
       einsatz_id = excluded.einsatz_id, kind = excluded.kind, name = excluded.name, status = excluded.status,
       refinery_id = excluded.refinery_id, method_id = excluded.method_id,
       refine_started_at = excluded.refine_started_at, refine_minutes = excluded.refine_minutes,
-      refine_fee = excluded.refine_fee, share_mode = excluded.share_mode, shortfall_rule = excluded.shortfall_rule,
+      refine_fee = excluded.refine_fee, refine_fee_typed = excluded.refine_fee_typed,
+      refine_minutes_typed = excluded.refine_minutes_typed, share_mode = excluded.share_mode, shortfall_rule = excluded.shortfall_rule,
       sale_estimate = excluded.sale_estimate, sold_for = excluded.sold_for, sold_at = excluded.sold_at,
       paid_at = excluded.paid_at, deleted_at = excluded.deleted_at, updated_at = excluded.updated_at
       where w.user_id = uid and w.deleted_at is null

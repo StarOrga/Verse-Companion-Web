@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import de from '../../../../public/i18n/de.json';
 import { MaterialPrice, WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
-import { MATERIALS, REFERENCE_GROUPS, REFINERIES, REFINING_METHODS, materialById } from '../../hq/mining/data/work-order-reference';
+import { MATERIALS, REFERENCE_GROUPS, REFINERIES, REFINING_METHODS, bestRefineryFor, canRefine, isRefinable, materialById, salePriceId } from '../../hq/mining/data/work-order-reference';
 import { LoadState } from '../../hq/mining/data/work-order.types';
 import { SEARCH_PLACES } from '../../shell/fusion-bar/search-context';
 import { useViewport } from '../../testing/viewport';
@@ -71,6 +71,26 @@ describe('the reference list (work-order-reference.ts, research 2026-11-30)', ()
     for (const r of REFINERIES) for (const id of Object.keys(r.bonus)) expect(materialById(id), `${r.id}:${id}`).toBeDefined();
     expect(REFINING_METHODS.find((m) => m.id === 'pyrometric')!.speedTier).toBe(3);
     expect(REFINING_METHODS.find((m) => m.id === 'kazen')!.speedTier).toBe(2);
+  });
+});
+
+describe('the raw structural-salvage inputs (F4, research § 4 and § 6)', () => {
+  it('lists the three raw inputs as salvage that refines into Construction Materials, with the Levski bonuses', () => {
+    const raw = MATERIALS.filter((m) => m.refinesInto);
+    expect(raw.map((m) => m.name)).toEqual(['Construction Material Salvage', 'Construction Material Rubble', 'Construction Material Pebbles']);
+    for (const m of raw) {
+      expect(m).toMatchObject({ group: 'salvage', kinds: ['salvage'], refinesInto: 'cmat', price: materialById('cmat')!.price });
+      expect(isRefinable(m)).toBe(true);
+      expect(salePriceId(m.id)).toBe('cmat');
+    }
+    expect(isRefinable(materialById('rmc')!)).toBe(false);
+    const withBonus = REFINERIES.filter((r) => raw.some((m) => r.bonus[m.id])).map((r) => r.id);
+    expect(withBonus).toEqual(['nyx-levski']);
+    expect(bestRefineryFor('cm-rubble')).toMatchObject({ bonus: 0.09 });
+    expect(bestRefineryFor('cm-salvage')).toMatchObject({ bonus: 0.08 });
+    expect(bestRefineryFor('cm-pebbles')).toBeNull();
+    expect(canRefine('salvage')).toBe(true);
+    expect(canRefine('roc')).toBe(false);
   });
 });
 

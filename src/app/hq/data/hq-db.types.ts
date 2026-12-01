@@ -384,6 +384,9 @@ export interface HqWorkOrderRow {
   refine_started_at: string | null;
   refine_minutes: number;
   refine_fee: number;
+  /** true = the owner typed the fee / the run time; false = the field followed the app's estimate. */
+  refine_fee_typed: boolean;
+  refine_minutes_typed: boolean;
   share_mode: 'equal' | 'role' | 'custom';
   shortfall_rule: 'reimburse' | 'split';
   sale_estimate: number;
