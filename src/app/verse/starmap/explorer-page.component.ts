@@ -15,7 +15,7 @@ import { VerseHeaderComponent } from '../shared/verse-header.component';
 import { GuessTrackComponent } from './guess-track.component';
 import { StarDomeComponent } from './star-dome.component';
 import { StarmapTourComponent } from './starmap-tour.component';
-import { STARS_PER_PATCH, defaultPatch, hasRankNews, isPatchLive, patchChoices, hasTierReward, patchMapView, rankNewsItems, rankProgressOf, readRankSeen } from './starmap.model';
+import { STARS_PER_PATCH, defaultPatch, hasRankNews, isPatchLive, openGuessElsewhere, patchChoices, hasTierReward, patchMapView, rankNewsItems, rankProgressOf, readRankSeen } from './starmap.model';
 
 export { wallpaperConstellations } from './wallpaper';
 
@@ -153,9 +153,11 @@ function isComplete(p: VerseExplorerPatch): boolean {
             @if (cometTarget(); as ct) {
               <sc-comet-track class="track comet" data-tour="comet" [patchLine]="ct.patchLine" [comet]="ct.comet" [current]="selected() === fallback()" />
             }
-            @if (p.guess.state !== 'unavailable') {
-              <sc-guess-track class="track guess" data-tour="guess" [patchLine]="p.patchLine" [guess]="p.guess" />
-            }
+            <!-- Always shown: an unavailable or finished guess says so (and points to an open one), never vanishes (#455). -->
+            @let og = otherGuess();
+            <sc-guess-track class="track guess" data-tour="guess" [patchLine]="p.patchLine" [guess]="p.guess"
+                            [nextLine]="og?.patchLine ?? null" [nextName]="og ? name(og.patchLine) : null"
+                            (openLine)="selectLine($event)" />
           </div>
         </section>
 
@@ -308,6 +310,12 @@ export class ExplorerPageComponent {
       if (up) return up;
     }
     return { patchLine: p.patchLine, comet: p.comet };
+  });
+  /** The newest other map whose ship can still be guessed, while the selected one has no open guess. */
+  readonly otherGuess = computed(() => {
+    const st = this.state();
+    const p = this.selected();
+    return st && p ? openGuessElsewhere(st, p) : null;
   });
   /** The hull's name once the guess was made or the constellation is complete. */
   readonly shapeName = computed(() => {

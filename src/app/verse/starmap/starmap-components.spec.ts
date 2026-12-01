@@ -442,7 +442,7 @@ describe('star map components', () => {
     expect(f.nativeElement.querySelector('.done')).toBeNull();
   });
 
-  it('the guess rail submits on click and hides when unavailable', async () => {
+  it('the guess rail submits on click and explains when unavailable', async () => {
     const open = { state: 'open', guessedClass: null, answerClass: null, answerName: null } as const;
     explorer.set({ ...STATE, patches: [patch('4.4', 2, { guess: open }), ...STATE.patches.slice(1)] });
     const f = TestBed.createComponent(ExplorerPageComponent);
@@ -458,7 +458,29 @@ describe('star map components', () => {
 
     explorer.set({ ...STATE, patches: [patch('4.4', 2, { guess: { ...open, state: 'unavailable' } }), ...STATE.patches.slice(1)] });
     f.detectChanges();
-    expect(f.nativeElement.querySelector('sc-guess-track')).toBeNull();
+    // Never silently missing (#455): the section stays and says why.
+    const track = f.nativeElement.querySelector('sc-guess-track') as HTMLElement;
+    expect(track).not.toBeNull();
+    expect(track.querySelector('.none')?.textContent).toContain('starmap.guess.foot.unavailable');
+  });
+
+  it('a map without an open guess leads to the map whose ship can still be guessed (#455)', async () => {
+    const open = { state: 'open', guessedClass: null, answerClass: null, answerName: null } as const;
+    explorer.set({
+      ...STATE,
+      patches: [patch('4.5', 0, { guess: open }), patch('4.4', 2, { liveAt: '2026-01-01T00:00:00Z' }), ...STATE.patches.slice(1)],
+      upcoming: { patchLine: '4.5', comet: STATE.patches[0].comet },
+    });
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    const btn = f.nativeElement.querySelector('sc-guess-track .next button') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    btn.click();
+    f.detectChanges();
+    expect(f.componentInstance.selected()?.patchLine).toBe('4.5');
+    expect(f.nativeElement.querySelector('sc-guess-track .next button')).toBeNull();
   });
 
   it('the guess rail explains an empty options load instead of seven ghost tokens', async () => {

@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { VerseApiService } from '../data/verse-api.service';
@@ -25,7 +26,7 @@ export function shortShipName(name: string): string {
 @Component({
   selector: 'sc-guess-track',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, ScTooltipDirective],
+  imports: [TranslatePipe, ScTooltipDirective, ScActionDirective],
   template: `
     @let g = guess();
     <div class="head">
@@ -70,10 +71,18 @@ export function shortShipName(name: string): string {
         </svg>
       </div>
     }
-    @if (footKey() || error()) {
+    @if (footKey() || error() || nextName()) {
       <div class="foot">
         @if (footKey(); as fk) { <span>{{ fk | translate: { name: answerName() } }}</span> }
         @if (error()) { <span class="err" role="alert">{{ error()! | translate }}</span> }
+        @if (nextName(); as nn) {
+          <!-- This map's guess is done or not possible: lead to the map whose ship can still be guessed (#455). -->
+          <span class="next">
+            <button type="button" scAction tier="secondary" (click)="openLine.emit(nextLine()!)">
+              {{ 'starmap.guess.openNext' | translate: { patch: nn } }}
+            </button>
+          </span>
+        }
       </div>
     }
   `,
@@ -109,6 +118,12 @@ export function shortShipName(name: string): string {
 export class GuessTrackComponent {
   readonly patchLine = input.required<string>();
   readonly guess = input.required<VerseGuess>();
+  /** Another map whose guess is still open (stored key), shown when this one is not open. */
+  readonly nextLine = input<string | null>(null);
+  /** Its display name (a renamed patch shows its current name). */
+  readonly nextName = input<string | null>(null);
+  /** Switch the map to {@link nextLine}. */
+  readonly openLine = output<string>();
 
   private readonly api = inject(VerseApiService);
   private readonly undo = inject(UndoToastService);

@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.5",
+  "current": "0.307.6",
   "releases": [
+    {
+      "version": "0.307.6",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Sternkarte: the Erkennen section is always shown; a map without an open riddle explains why or shows the answer, and offers a button to the newest map whose ship can still be guessed (#1337)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.5",
       "date": "2026-12-01",
