@@ -101,6 +101,16 @@ export function rangesToQuery(ranges: FpsRanges, defs: readonly FpsRangeDef[] = 
   return out;
 }
 
+/** Parsed ranges back into the fields' text, `<key>.<min|max>` (a link restores what the reader had typed). */
+export function rangeTextsOf(ranges: FpsRanges): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, b] of Object.entries(ranges)) {
+    if (b?.min != null) out[`${key}.min`] = String(b.min);
+    if (b?.max != null) out[`${key}.max`] = String(b.max);
+  }
+  return out;
+}
+
 /** How many values carry a bound: each counts once in the filter toggle's "(n)". */
 export function activeRangeCount(ranges: FpsRanges): number {
   return Object.values(ranges).filter((b) => b && normalizeBound(b)).length;

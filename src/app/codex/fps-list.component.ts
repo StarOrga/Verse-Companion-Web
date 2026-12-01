@@ -62,14 +62,14 @@ import {
   FpsRanges,
   FpsValues,
   activeRangeCount,
-  fpsArmorValues,
-  fpsWeaponValues,
-  parseBound,
   passesRanges,
   rangeDefsWithData,
+  rangeTextsOf,
   rangesFromQuery,
   rangesToQuery,
 } from './fps-value-ranges';
+import { FpsRangeFieldsComponent } from './fps-range-fields.component';
+import { loadFpsRangeValues } from './fps-range-values';
 
 /** Cards per "load more" step — the catalog itself is loaded whole. */
 const PAGE_SIZE = 60;
@@ -111,7 +111,7 @@ interface FacetOption {
 @Component({
   selector: 'sc-fps-list',
   standalone: true,
-  imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
+  imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, FpsRangeFieldsComponent, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fps-page">
@@ -276,39 +276,9 @@ interface FacetOption {
             </div>
           }
           <!-- Value ranges (concept round 9, r9-d-filters): only the values the
-               loaded category has data for. Text fields with a decimal keypad, not
-               type=number: a half-typed "1," must not be wiped by the binding, and
-               the native spinner is no app look. -->
-          @for (d of rangeDefs(); track d.key) {
-            <div class="facet range" [attr.data-range]="d.key">
-              <span [id]="'fps-range-' + d.key">{{ d.labelKey | translate }}@if (d.unit) {<span class="range-unit"> · {{ d.unit }}</span>}</span>
-              <div class="range-fields" role="group" [attr.aria-labelledby]="'fps-range-' + d.key"
-                   [class.bad]="rangeInverted(d.key)">
-                <input class="range-input" type="text" autocomplete="off"
-                       [attr.inputmode]="d.allowNegative ? 'text' : 'decimal'"
-                       [attr.data-bound]="'min'"
-                       [value]="rangeText(d.key, 'min')"
-                       (input)="setRangeText(d.key, 'min', $any($event.target).value)"
-                       [attr.placeholder]="'fps.ranges.min' | translate"
-                       [attr.aria-label]="'fps.ranges.minAria' | translate: { label: (d.labelKey | translate) }" />
-                <span class="range-dash" aria-hidden="true">–</span>
-                <input class="range-input" type="text" autocomplete="off"
-                       [attr.inputmode]="d.allowNegative ? 'text' : 'decimal'"
-                       [attr.data-bound]="'max'"
-                       [value]="rangeText(d.key, 'max')"
-                       (input)="setRangeText(d.key, 'max', $any($event.target).value)"
-                       [attr.placeholder]="'fps.ranges.max' | translate"
-                       [attr.aria-label]="'fps.ranges.maxAria' | translate: { label: (d.labelKey | translate) }" />
-                @if (rangeHasText(d.key)) {
-                  <button type="button" class="range-clear"
-                          (click)="clearRange(d.key)"
-                          [attr.aria-label]="'fps.ranges.clear' | translate: { label: (d.labelKey | translate) }"
-                          [scTooltip]="'fps.ranges.clear' | translate: { label: (d.labelKey | translate) }"
-                          scTooltipTier="label">×</button>
-                }
-              </div>
-            </div>
-          }
+               loaded category has data for; the fields are the one shared set. -->
+          <sc-fps-range-fields [defs]="rangeDefs()" [texts]="rangeTexts()"
+                               (textChange)="setRangeText($event.key, $event.bound, $event.text)" />
           <label class="facet check">
             <input type="checkbox" [ngModel]="includeVariants()" (ngModelChange)="setIncludeVariants($event)" />
             <span>{{ 'codex.filters.includeVariants' | translate }}</span>
@@ -691,33 +661,8 @@ interface FacetOption {
     .facet sc-select { min-width: 160px; }
     /* Maker names run long ("Clark Defense Systems") and the list is as wide as its trigger. */
     .facet.mfr sc-select { min-width: 220px; }
-    /* Value ranges: the facet's label line, two short fields, the same field
-       look as the search (bg-0, border, radius 4). */
-    .range-unit { text-transform: none; letter-spacing: 0; }
-    .range-fields { display: flex; align-items: center; gap: 4px; }
-    .range-input {
-      width: 72px; box-sizing: border-box; padding: 8px 8px; border-radius: 4px;
-      background: var(--sc-bg-0); border: 1px solid var(--sc-border); color: var(--sc-fg-0);
-      font-family: inherit; font-size: max(0.875rem, var(--sc-fs-input)); font-variant-numeric: tabular-nums;
-      min-height: max(36px, var(--sc-tap-min));
-    }
-    .range-input:focus { outline: none; border-color: var(--sc-accent); }
-    .range-input:focus-visible { box-shadow: var(--sc-focus-ring); }
-    .range-input::placeholder { color: var(--sc-fg-2); }
-    /* min > max names no row: the pair is ignored, and the frame says why. A hint, not an error. */
-    .range-fields.bad .range-input { border-color: var(--sc-warning); }
-    .range-dash { color: var(--sc-fg-2); }
-    .range-clear {
-      display: inline-flex; align-items: center; justify-content: center;
-      min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min));
-      border: none; border-radius: 4px; background: transparent; color: var(--sc-fg-2); font-size: 1.2rem; cursor: pointer;
-    }
-    .range-clear:hover { color: var(--sc-accent); }
-    .range-clear:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-    @media (max-width: 640px) {
-      .facet.range { flex: 1 1 100%; }
-      .range-input { flex: 1 1 0; width: auto; min-width: 0; }
-    }
+    /* Value ranges: the shared fields (fps-range-fields) take this row's label look. */
+    .facets { --sc-range-label-fs: max(0.66rem, var(--sc-fs-floor)); --sc-range-label-ls: 0.08em; --sc-range-label-gap: 4px; }
     .reset { align-self: center; padding: 7px 12px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-family: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
     .reset:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
 
@@ -931,7 +876,7 @@ export class FpsListComponent {
    * The value ranges as typed, `<key>.<min|max>` → raw text. The fields bind to
    * this text (a half-typed "1," stays), `ranges` is what parses.
    */
-  private readonly rangeTexts = signal<Readonly<Record<string, string>>>({});
+  protected readonly rangeTexts = signal<Readonly<Record<string, string>>>({});
   /** Value records per class name of the loaded category; null = not loaded (yet) or failed. */
   private readonly rangeValues = signal<ReadonlyMap<string, FpsValues> | null>(null);
   readonly rangeValuesLoading = signal(false);
@@ -1526,19 +1471,6 @@ export class FpsListComponent {
     this.rangeTexts.update((t) => ({ ...t, [`${key}.${bound}`]: text }));
   }
 
-  /** Whether either field of a range holds text — its clear button shows. */
-  rangeHasText(key: FpsRangeKey): boolean {
-    return !!this.rangeText(key, 'min').trim() || !!this.rangeText(key, 'max').trim();
-  }
-
-  /** Both bounds valid but min > max: the pair is ignored, the frame turns to the warning colour. */
-  rangeInverted(key: FpsRangeKey): boolean {
-    const d = FPS_RANGE_DEFS[this.category()].find((x) => x.key === key);
-    const min = parseBound(this.rangeText(key, 'min'), d?.allowNegative);
-    const max = parseBound(this.rangeText(key, 'max'), d?.allowNegative);
-    return min !== null && max !== null && min > max;
-  }
-
   clearRange(key: FpsRangeKey): void {
     this.rangeTexts.update((t) => {
       const next = { ...t };
@@ -1560,20 +1492,7 @@ export class FpsListComponent {
     this.rangeValues.set(null);
     this.rangeValuesLoading.set(true);
     try {
-      const map = new Map<string, FpsValues>();
-      if (category === 'weapon') {
-        const want = new Set(catalog.map((r) => r.classNameSlug));
-        for (const rec of await this.svc.getItemRankCohort('weapon')) {
-          if (want.has(rec.className)) map.set(rec.className, fpsWeaponValues(rec.metrics));
-        }
-      } else {
-        const names = catalog.filter((r) => !r.isVariant).map((r) => r.classNameSlug);
-        const results = await Promise.all(chunkOf(names, ARMOR_RATING_CHUNK).map((c) => this.svc.armorRating(c)));
-        for (const res of results) {
-          if ('failed' in res) throw res.error;
-          for (const row of res.rows ?? []) map.set(row.className, fpsArmorValues(row.values));
-        }
-      }
+      const map = await loadFpsRangeValues(this.svc, category, catalog);
       if (seq !== this.rangeSeq) return;
       this.rangeValues.set(map);
       // A linked range of a value this category has no data for would empty the list without a hint.
@@ -1670,25 +1589,6 @@ const PHONE_QUERY = '(max-width: 640px)';
 
 function matchPhone(): boolean {
   return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(PHONE_QUERY).matches;
-}
-
-/** Armour class names per rating RPC call: one call per ~400 keeps each well under the statement timeout. */
-const ARMOR_RATING_CHUNK = 400;
-
-function chunkOf<T>(items: readonly T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
-}
-
-/** Parsed ranges back into the fields' text (a link restores what the reader had typed). */
-function rangeTextsOf(ranges: FpsRanges): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const [key, b] of Object.entries(ranges)) {
-    if (b?.min != null) out[`${key}.min`] = String(b.min);
-    if (b?.max != null) out[`${key}.max`] = String(b.max);
-  }
-  return out;
 }
 
 function uniqSorted(values: (string | null)[]): string[] {
