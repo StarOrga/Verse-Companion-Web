@@ -9627,7 +9627,15 @@
       "einsatzLoading": "正在加载任务 …",
       "einsatzLinked": "已关联任务（未加载）",
       "saveShort": "创建",
-      "saveEditShort": "保存"
+      "saveEditShort": "保存",
+      "refineStep": {
+        "label": "精炼步骤",
+        "off": "直接出售",
+        "on": "经由精炼厂",
+        "empty": "此订单中没有任何条目进入精炼厂。请添加结构打捞的原料，或切换为“直接出售”。"
+      },
+      "rawNeedsRefinery": "这种原料未经加工没有人收购：没有精炼步骤时按 0 aUEC 计算。",
+      "useOwnEstimate": "使用你最近 {{n}} 个采用此方法的订单的数值：{{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "已缴入",

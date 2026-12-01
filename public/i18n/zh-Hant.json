@@ -9627,7 +9627,15 @@
       "einsatzLoading": "正在載入任務 …",
       "einsatzLinked": "已連結任務（未載入）",
       "saveShort": "建立",
-      "saveEditShort": "儲存"
+      "saveEditShort": "儲存",
+      "refineStep": {
+        "label": "精煉步驟",
+        "off": "直接出售",
+        "on": "經由精煉廠",
+        "empty": "此訂單中沒有任何項目進入精煉廠。請新增結構打撈的原料，或切換為「直接出售」。"
+      },
+      "rawNeedsRefinery": "這種原料未經加工沒有人收購：沒有精煉步驟時按 0 aUEC 計算。",
+      "useOwnEstimate": "使用你最近 {{n}} 筆採用此方法的訂單的數值：{{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "已繳入",

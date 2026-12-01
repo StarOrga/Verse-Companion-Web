@@ -9627,7 +9627,15 @@
       "einsatzLoading": "出動を読み込み中 …",
       "einsatzLinked": "リンク済みの出動（未読み込み）",
       "saveShort": "作成",
-      "saveEditShort": "保存"
+      "saveEditShort": "保存",
+      "refineStep": {
+        "label": "精製ステップ",
+        "off": "直接売却",
+        "on": "精製所を経由",
+        "empty": "この注文には精製所に送る行がありません。構造サルベージの原材料を追加するか、「直接売却」に切り替えてください。"
+      },
+      "rawNeedsRefinery": "この原材料は未加工のままでは誰も買いません。精製ステップなしでは 0 aUEC として計算されます。",
+      "useOwnEstimate": "この方式での直近 {{n}} 件の注文の値を使う: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "入金済み",

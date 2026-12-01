@@ -9627,7 +9627,15 @@
       "einsatzLoading": "Chargement des missions …",
       "einsatzLinked": "Mission liée (non chargée)",
       "saveShort": "Créer",
-      "saveEditShort": "Enregistrer"
+      "saveEditShort": "Enregistrer",
+      "refineStep": {
+        "label": "Étape de raffinage",
+        "off": "Vendre directement",
+        "on": "Via une raffinerie",
+        "empty": "Aucune ligne de cette commande ne passe par une raffinerie. Ajoutez du matériau brut de récupération structurelle ou passez à « Vendre directement »."
+      },
+      "rawNeedsRefinery": "Personne n’achète ce matériau brut non traité : sans étape de raffinage, il compte pour 0 aUEC.",
+      "useOwnEstimate": "Utiliser la valeur de vos {{n}} dernières commandes avec cette méthode : {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "versé",

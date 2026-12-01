@@ -247,10 +247,20 @@ describe('MiningOrderEditComponent (form)', () => {
     expect(sent.status).toBe('refining');
     expect(sent.refineStartedAt).toBeTruthy();
 
+    // on with nothing a refinery takes (RMC only): the form says so and does not save an empty refinery job
+    c.lines.set([{ materialId: 'rmc', qty: 10 }]);
+    fx.detectChanges();
+    expect(q(fx, '[data-refine-step-empty]')?.textContent).toContain(de.mining.edit.refineStep.empty);
+    expect(q<HTMLButtonElement>(fx, 'button[type="submit"]')!.disabled).toBe(true);
+    const before = f.calls.length;
+    await c.save();
+    expect(f.calls.length).toBe(before);
+
     // and off again
     c.setSalvageRefines(false);
     fx.detectChanges();
     expect(q(fx, '#mo-fee')).toBeNull();
+    expect(q(fx, '[data-refine-step-empty]')).toBeNull();
     expect(c.draft().status).toBe('collected');
   });
 
@@ -638,14 +648,19 @@ describe('MiningOrderComponent (detail)', () => {
     expect(text(fx)).not.toContain(de.mining.status.collected);
     // 100 x 0.85 x 1.09 = 92.65 -> 93 SCU of Construction Materials; RMC is not refined
     expect(text(fx)).toContain('93 SCU');
+    // the line that passes through keeps its amount in that column (on a phone the raw column is hidden)
+    expect(q(fx, 'td[data-passes]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('10 SCU');
+    expect(q(fx, '[data-raw-unsold]')).toBeNull();
     expect(q(fx, '[data-action="advance"]')).toBeTruthy();
 
     TestBed.resetTestingModule();
-    const raw = order({ id: 's2', kind: 'salvage', status: 'collected', refineryId: null, methodId: null, refineStartedAt: null, lines: [{ materialId: 'rmc', qty: 10 }] });
+    const raw = order({ id: 's2', kind: 'salvage', status: 'collected', refineryId: null, methodId: null, refineStartedAt: null, lines: [{ materialId: 'rmc', qty: 10 }, { materialId: 'cm-rubble', qty: 40 }] });
     const fx2 = await mount(MiningOrderComponent, { id: 's2' }, (fk) => fk.own.orders.set([raw]));
     expect(q(fx2, '#od-ref')).toBeNull();
     expect(q(fx2, '[role="timer"]')).toBeNull();
     expect(text(fx2)).toContain(de.mining.status.collected);
+    // raw structural salvage without the step counts 0, and the page says why (not only the form)
+    expect(q(fx2, '[data-raw-unsold]')?.textContent).toContain(de.mining.edit.rawNeedsRefinery);
   });
 
   it('says "not found" once both lists answered without the id', async () => {

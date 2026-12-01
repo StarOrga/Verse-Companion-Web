@@ -9627,7 +9627,15 @@
       "einsatzLoading": "Wczytywanie akcji …",
       "einsatzLinked": "Powiązana akcja (nie wczytano)",
       "saveShort": "Utwórz",
-      "saveEditShort": "Zapisz"
+      "saveEditShort": "Zapisz",
+      "refineStep": {
+        "label": "Etap rafinacji",
+        "off": "Sprzedaj bezpośrednio",
+        "on": "Przez rafinerię",
+        "empty": "Żadna pozycja tego zlecenia nie trafia do rafinerii. Dodaj surowiec z odzysku konstrukcyjnego albo przełącz na „Sprzedaj bezpośrednio”."
+      },
+      "rawNeedsRefinery": "Nikt nie kupuje tego surowca w stanie nieprzetworzonym: bez etapu rafinacji liczy się jako 0 aUEC.",
+      "useOwnEstimate": "Użyj wartości z twoich ostatnich {{n}} zleceń tą metodą: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "wpłacono",

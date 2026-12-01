@@ -9627,7 +9627,15 @@
       "einsatzLoading": "Görevler yükleniyor …",
       "einsatzLinked": "Bağlı görev (yüklenmedi)",
       "saveShort": "Oluştur",
-      "saveEditShort": "Kaydet"
+      "saveEditShort": "Kaydet",
+      "refineStep": {
+        "label": "Rafineri adımı",
+        "off": "Doğrudan sat",
+        "on": "Rafineri üzerinden",
+        "empty": "Bu siparişin hiçbir satırı rafineriye gitmiyor. Yapısal kurtarma ham maddesi ekle veya “Doğrudan sat” seçeneğine geç."
+      },
+      "rawNeedsRefinery": "Bu ham maddeyi işlenmeden kimse satın almaz: rafineri adımı olmadan 0 aUEC sayılır.",
+      "useOwnEstimate": "Bu yöntemle son {{n}} siparişindeki değeri kullan: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "yatırıldı",

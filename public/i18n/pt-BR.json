@@ -9627,7 +9627,15 @@
       "einsatzLoading": "Carregando missões …",
       "einsatzLinked": "Missão vinculada (não carregada)",
       "saveShort": "Criar",
-      "saveEditShort": "Salvar"
+      "saveEditShort": "Salvar",
+      "refineStep": {
+        "label": "Etapa de refino",
+        "off": "Vender diretamente",
+        "on": "Por uma refinaria",
+        "empty": "Nenhuma linha deste pedido passa por uma refinaria. Adicione material bruto de salvamento estrutural ou mude para “Vender diretamente”."
+      },
+      "rawNeedsRefinery": "Ninguém compra este material bruto sem processamento: sem a etapa de refino ele conta como 0 aUEC.",
+      "useOwnEstimate": "Usar o valor dos seus últimos {{n}} pedidos com este método: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "depositado",

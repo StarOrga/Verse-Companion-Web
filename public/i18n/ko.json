@@ -9627,7 +9627,15 @@
       "einsatzLoading": "출동 불러오는 중 …",
       "einsatzLinked": "연결된 출동(불러오지 않음)",
       "saveShort": "만들기",
-      "saveEditShort": "저장"
+      "saveEditShort": "저장",
+      "refineStep": {
+        "label": "정제 단계",
+        "off": "바로 판매",
+        "on": "정제소를 거쳐",
+        "empty": "이 주문에는 정제소로 가는 항목이 없습니다. 구조 인양 원자재를 추가하거나 “바로 판매”로 전환하세요."
+      },
+      "rawNeedsRefinery": "이 원자재는 가공하지 않으면 아무도 사지 않습니다. 정제 단계가 없으면 0 aUEC로 계산됩니다.",
+      "useOwnEstimate": "이 방식으로 진행한 최근 {{n}}건의 주문 값 사용: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "납입함",

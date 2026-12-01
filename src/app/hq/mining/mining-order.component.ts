@@ -253,7 +253,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
                 <tr>
                   <th scope="row">{{ materialName(l.materialId) }}</th>
                   <td class="num" [class.opt]="refines(o)">{{ l.qty | mpNum: 2 }} {{ 'mining.unit.' + unit(o) | translate }}</td>
-                  @if (refines(o)) { <td class="num">@if (refinesLine(o, l)) { {{ refinedOf(o, l) | mpNum }} {{ 'mining.unit.scu' | translate }} } @else { – }</td> }
+                  @if (refines(o)) { <td class="num" [attr.data-passes]="refinesLine(o, l) ? null : ''">{{ refinedOf(o, l) | mpNum: (refinesLine(o, l) ? 0 : 2) }} {{ 'mining.unit.scu' | translate }}</td> }
                   <td class="num">
                     {{ valueOf(o, l) | mpNum }}
                     @let src = sourceOf(l);
@@ -265,6 +265,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
           </table>
         </div>
         <!-- The list note only where a value is calculated with a list price; a live price names itself in its row. -->
+        @if (hasUnsoldRaw(o)) { <p class="owed raw-note" data-raw-unsold>{{ 'mining.edit.rawNeedsRefinery' | translate }}</p> }
         @if (usesListPrice(o)) { <sc-mining-ref-note group="materialPrices" /> }
         <a class="ref-link" [routerLink]="refineryLink">{{ 'mining.detail.prices' | translate }}</a>
       </section>
@@ -320,6 +321,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     .exp .who { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .exp b { font-variant-numeric: tabular-nums; color: var(--sc-fg-0); font-weight: 600; }
     .owed { margin: 0; padding: 8px 12px; border-left: 2px solid var(--sc-warning); color: var(--sc-fg-1); background: var(--sc-bg-1); }
+    .raw-note { margin-top: 8px; }
     .share-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
     .share-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--sc-border); }
     .share-row.guest { color: var(--sc-fg-2); }
@@ -394,6 +396,8 @@ export class MiningOrderComponent {
   protected next(o: WorkOrder) { return nextStatus(o); }
   protected refines(o: HaulShape) { return usesRefinery(o); }
   protected refinesLine(o: HaulShape, l: WorkOrderLine) { return lineRefines(o, l); }
+  /** Raw structural salvage in an order without a refinery step: it counts 0, and the page says why. */
+  protected hasUnsoldRaw(o: HaulShape) { return !usesRefinery(o) && o.lines.some((l) => !!materialById(l.materialId)?.refinesInto); }
   protected unit(o: HaulShape) { return unitOf(o.kind); }
   protected refineryName(o: HaulShape) { return refineryById(o.refineryId)?.name ?? '—'; }
   protected methodName(o: HaulShape) { return methodById(o.methodId)?.name ?? '—'; }

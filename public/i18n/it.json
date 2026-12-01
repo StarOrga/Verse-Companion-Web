@@ -9627,7 +9627,15 @@
       "einsatzLoading": "Caricamento missioni …",
       "einsatzLinked": "Missione collegata (non caricata)",
       "saveShort": "Crea",
-      "saveEditShort": "Salva"
+      "saveEditShort": "Salva",
+      "refineStep": {
+        "label": "Fase di raffinazione",
+        "off": "Vendi direttamente",
+        "on": "Tramite una raffineria",
+        "empty": "Nessuna riga di questo ordine passa per una raffineria. Aggiungi materiale grezzo da recupero strutturale o passa a «Vendi direttamente»."
+      },
+      "rawNeedsRefinery": "Nessuno compra questo materiale grezzo non lavorato: senza fase di raffinazione vale 0 aUEC.",
+      "useOwnEstimate": "Usa il valore dei tuoi ultimi {{n}} ordini con questo metodo: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "versato",

@@ -6962,6 +6962,7 @@
         "label": "Raffinerie-Schritt",
         "off": "Direkt verkaufen",
         "on": "Über eine Raffinerie",
+        "empty": "Keine Zeile dieses Auftrags geht in eine Raffinerie. Trage Rohmaterial aus der Strukturbergung ein oder stelle auf „Direkt verkaufen“.",
         "hint": {
           "off": "Ohne Raffinerie: gesammelt, verkauft, ausgezahlt. Schalte um, wenn Rohmaterial aus der Strukturbergung erst verarbeitet wird.",
           "on": "Rohmaterial aus der Strukturbergung geht in die Raffinerie: Station, Methode, Gebühr und Laufzeit wie beim Bergbau. RMC und Construction Materials werden weiter direkt verkauft."
@@ -7035,7 +7036,7 @@
       "priceError": "Live-Preise gerade nicht erreichbar: es gelten die Preise aus der Liste.",
       "calc": {
         "title": "Ausbeute-Rechner",
-        "raw": "Roh-Erz",
+        "raw": "Rohmenge",
         "bonus": "Stationsbonus",
         "value": "Verkaufswert raffiniert",
         "formula": "Raffiniert = Roh × {{base}} % × (1 + Stationsbonus) × Methodenfaktor, gerundet. Gebühr und Laufzeit nennt das Terminal."

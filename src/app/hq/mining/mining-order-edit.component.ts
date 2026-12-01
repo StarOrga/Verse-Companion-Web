@@ -197,6 +197,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
             <sc-segmented variant="chips" data-field="refine-step" [options]="refineSteps" [value]="salvageRefines() ? 'on' : 'off'"
               [ariaLabel]="'mining.edit.refineStep.label' | translate" (valueChange)="setSalvageRefines($event === 'on')" />
             <p class="hint" data-refine-step-hint>{{ 'mining.edit.refineStep.hint.' + (salvageRefines() ? 'on' : 'off') | translate }}</p>
+            @if (nothingRefines()) { <p class="hint line-note warn" role="status" data-refine-step-empty>{{ 'mining.edit.refineStep.empty' | translate }}</p> }
           }
           @if (refines()) {
           <div class="grid2">
@@ -501,7 +502,12 @@ export class MiningOrderEditComponent {
       soldFor: base ? base.soldFor : null,
     };
   });
-  protected readonly canSave = computed(() => this.draft().lines.length > 0 && !this.saving());
+  /** Salvage with the refinery step on, but no line that a refinery takes: the order would wait in a refinery with nothing in it. */
+  protected readonly nothingRefines = computed(() => {
+    const d = this.draft();
+    return d.kind === 'salvage' && this.salvageRefines() && d.lines.length > 0 && !d.lines.some((l) => lineRefines(d, l));
+  });
+  protected readonly canSave = computed(() => this.draft().lines.length > 0 && !this.nothingRefines() && !this.saving());
 
   constructor() {
     wireMiningPage();
@@ -562,6 +568,9 @@ export class MiningOrderEditComponent {
 
   protected setSalvageRefines(on: boolean): void {
     this.salvageRefines.set(on);
+    // An order saved without the step has no station of its own yet: start at the one with a bonus for raw salvage.
+    const best = bestRefineryFor('cm-rubble')?.refinery.id;
+    if (on && best && !this.editing()?.refineryId) this.refineryId.set(best);
   }
   protected typeFee(v: string): void {
     this.feeTyped.set(this.toNum(v));

@@ -9627,7 +9627,15 @@
       "einsatzLoading": "Cargando misiones …",
       "einsatzLinked": "Misión vinculada (no cargada)",
       "saveShort": "Crear",
-      "saveEditShort": "Guardar"
+      "saveEditShort": "Guardar",
+      "refineStep": {
+        "label": "Paso de refinería",
+        "off": "Vender directamente",
+        "on": "A través de una refinería",
+        "empty": "Ninguna línea de este pedido pasa por una refinería. Agrega material bruto de desguace estructural o cambia a «Vender directamente»."
+      },
+      "rawNeedsRefinery": "Nadie compra este material en bruto sin procesar: sin paso de refinería cuenta como 0 aUEC.",
+      "useOwnEstimate": "Usar el valor de tus últimos {{n}} pedidos con este método: {{value}} {{unit}}"
     },
     "payout": {
       "paidIn": "ingresado",

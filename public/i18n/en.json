@@ -6962,6 +6962,7 @@
         "label": "Refinery step",
         "off": "Sell directly",
         "on": "Through a refinery",
+        "empty": "No line of this order goes to a refinery. Add raw structural salvage or switch to “Sell directly”.",
         "hint": {
           "off": "Without a refinery: collected, sold, paid out. Switch over when raw structural salvage is processed first.",
           "on": "Raw structural salvage goes to the refinery: station, method, fee and run time as in mining. RMC and Construction Materials still sell directly."
@@ -7035,7 +7036,7 @@
       "priceError": "Live prices are unavailable right now: the list's prices apply.",
       "calc": {
         "title": "Yield calculator",
-        "raw": "Raw ore",
+        "raw": "Raw amount",
         "bonus": "Station bonus",
         "value": "Refined sale value",
         "formula": "Refined = raw × {{base}} % × (1 + station bonus) × method factor, rounded. The terminal quotes fee and run time."
