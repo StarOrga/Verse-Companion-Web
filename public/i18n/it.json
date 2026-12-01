@@ -6980,6 +6980,14 @@
           "scrap": "Smantella",
           "actions": "Azioni"
         }
+      },
+      "craftable": {
+        "switch": "Solo realizzabile dal mio magazzino",
+        "loading": "Confronto del tuo magazzino con il fabbisogno di materiali dei progetti …",
+        "emptyStock": "Il tuo magazzino è vuoto, quindi non copre nessun progetto.",
+        "none": "Il tuo magazzino non copre i materiali di nessun progetto. I progetti senza un fabbisogno di materiali noto non contano mai come realizzabili.",
+        "noneWish": "Nessun progetto della tua lista dei desideri si può realizzare dal tuo magazzino.",
+        "results": "Progetti realizzabili dal tuo magazzino"
       }
     },
     "nachschub": {

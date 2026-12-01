@@ -6980,6 +6980,14 @@
           "scrap": "Sök",
           "actions": "İşlemler"
         }
+      },
+      "craftable": {
+        "switch": "Yalnızca depomdan üretilebilenler",
+        "loading": "Deponuz planların malzeme ihtiyacıyla karşılaştırılıyor …",
+        "emptyStock": "Deponuz boş, bu yüzden hiçbir planı karşılamıyor.",
+        "none": "Deponuz hiçbir planın malzemesini karşılamıyor. Malzeme ihtiyacı bilinmeyen planlar asla üretilebilir sayılmaz.",
+        "noneWish": "İstek listenizdeki hiçbir plan deponuzdan üretilemiyor.",
+        "results": "Deponuzdan üretilebilen planlar"
       }
     },
     "nachschub": {

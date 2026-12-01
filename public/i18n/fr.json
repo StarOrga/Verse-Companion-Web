@@ -6980,6 +6980,14 @@
           "scrap": "Démonter",
           "actions": "Actions"
         }
+      },
+      "craftable": {
+        "switch": "Seulement fabricable avec mon stock",
+        "loading": "Comparaison de ton stock avec les besoins en matériaux des plans …",
+        "emptyStock": "Ton stock est vide, il ne couvre donc aucun plan.",
+        "none": "Ton stock ne couvre les matériaux d’aucun plan. Les plans sans besoin en matériaux connu ne comptent jamais comme fabricables.",
+        "noneWish": "Aucun plan de ta liste de souhaits ne peut être fabriqué avec ton stock.",
+        "results": "Plans fabricables avec ton stock"
       }
     },
     "nachschub": {

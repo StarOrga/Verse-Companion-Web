@@ -6980,6 +6980,14 @@
           "scrap": "Desmontar",
           "actions": "Acciones"
         }
+      },
+      "craftable": {
+        "switch": "Solo fabricable con mi almacén",
+        "loading": "Comparando tu almacén con el material que necesitan los planos …",
+        "emptyStock": "Tu almacén está vacío, así que no cubre ningún plano.",
+        "none": "Tu almacén no cubre el material de ningún plano. Los planos sin necesidad de material conocida nunca cuentan como fabricables.",
+        "noneWish": "Ningún plano de tu lista de deseos se puede fabricar con tu almacén.",
+        "results": "Planos fabricables con tu almacén"
       }
     },
     "nachschub": {

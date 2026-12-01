@@ -6980,6 +6980,14 @@
           "scrap": "Desmontar",
           "actions": "Ações"
         }
+      },
+      "craftable": {
+        "switch": "Só o que dá para fabricar com meu estoque",
+        "loading": "Comparando seu estoque com o material que as plantas precisam …",
+        "emptyStock": "Seu estoque está vazio, então não cobre nenhuma planta.",
+        "none": "Seu estoque não cobre o material de nenhuma planta. Plantas sem necessidade de material conhecida nunca contam como fabricáveis.",
+        "noneWish": "Nenhuma planta da sua lista de desejos pode ser fabricada com seu estoque.",
+        "results": "Plantas fabricáveis com seu estoque"
       }
     },
     "nachschub": {

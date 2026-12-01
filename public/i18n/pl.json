@@ -6980,6 +6980,14 @@
           "scrap": "Demontaż",
           "actions": "Akcje"
         }
+      },
+      "craftable": {
+        "switch": "Tylko do wytworzenia z mojego magazynu",
+        "loading": "Porównywanie magazynu z zapotrzebowaniem schematów na materiały …",
+        "emptyStock": "Twój magazyn jest pusty, więc nie pokrywa żadnego schematu.",
+        "none": "Twój magazyn nie pokrywa materiałów żadnego schematu. Schematy bez znanego zapotrzebowania na materiały nigdy nie liczą się jako możliwe do wytworzenia.",
+        "noneWish": "Żadnego schematu z twojej listy życzeń nie da się wytworzyć z magazynu.",
+        "results": "Schematy do wytworzenia z twojego magazynu"
       }
     },
     "nachschub": {
