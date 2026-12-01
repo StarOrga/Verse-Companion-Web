@@ -322,7 +322,7 @@ export type CodexClassicCtx = Pick<
                           <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
                         }
                       </td>
-                      <td>@if (shell ? shopRoute(opt) : null; as to) { <a class="buy-shop" [routerLink]="to" data-out="shop-link">{{ opt.terminal }}</a> } @else { {{ opt.terminal }} }</td>
+                      <td>@if (shell() ? shopRoute(opt) : null; as to) { <a class="buy-shop" [routerLink]="to" data-out="shop-link">{{ opt.terminal }}</a> } @else { {{ opt.terminal }} }</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
                   }
