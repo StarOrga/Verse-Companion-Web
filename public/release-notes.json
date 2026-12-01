@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.3",
+  "current": "0.307.4",
   "releases": [
+    {
+      "version": "0.307.4",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ start on phones: the title no longer breaks mid-word, the search field shows one text at a time, and the Lager/Planen tiles are no longer cut off or hidden under the bottom dock (#1336)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.3",
       "date": "2026-12-01",
