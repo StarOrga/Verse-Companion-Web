@@ -191,6 +191,8 @@ export function originCrumb(origin: NavOriginService, fallback: PageCrumb | null
   if (p === '/codex/keybinds') return { labelKey: 'pageHeader.crumb.keybinds', link: p, queryParams: q };
   // A shop page opened from the price table: back to the table with its filters.
   if (p === '/codex/commodities') return { labelKey: 'codex.commodities.title', link: p, queryParams: q };
+  // A material page opened from the refinery reference: back to the reference.
+  if (p === '/codex/refinery') return { labelKey: 'mining.ref.title', link: p, queryParams: q };
   if (p === '/hq/hangar') return { labelKey: 'pageHeader.crumb.hangar', link: p, queryParams: q };
   // HQ Planen (its crew work order cards lead to an order): back to Planen with the Nachschub / Einsatz it showed.
   if (p === '/hq/plan') return { labelKey: 'hq.pages.planen', link: p, queryParams: q };

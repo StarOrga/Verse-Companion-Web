@@ -28,6 +28,7 @@ import {
   materialById,
 } from '../../hq/mining/data/work-order-reference';
 import { MiningNumberPipe, MiningRefNoteComponent, priceSource } from '../../hq/mining/mining.ui';
+import { materialRoute } from '../materials/material-page.util';
 
 type RefTab = 'materials' | 'methods' | 'refineries' | 'sources';
 
@@ -133,7 +134,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
                   @let ps = sourceOf(p);
                   <tr [attr.data-material]="m.id">
                     <th scope="row">
-                      {{ m.name }}
+                      <a class="mat-link" [routerLink]="materialLink(m.id)" data-out="material-link">{{ m.name }}</a>
                       @if (m.noteKey) { <span class="note">{{ m.noteKey | translate }}</span> }
                     </th>
                     <td><span class="chips">@for (k of m.kinds; track k) { <span class="chip">{{ 'mining.kind.' + k | translate }}</span> }</span></td>
@@ -273,6 +274,8 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
     th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--sc-border); white-space: nowrap; vertical-align: middle; }
     thead th { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.06em; }
     tbody th { color: var(--sc-fg-0); font-weight: 600; }
+    .mat-link { color: var(--sc-accent); text-decoration: none; }
+    .mat-link:hover { text-decoration: underline; }
     td { color: var(--sc-fg-1); }
     .num { text-align: right; }
     .note { display: block; font-weight: 400; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); white-space: normal; }
@@ -357,6 +360,10 @@ export class RefineryReferenceComponent {
     void this.prices.load();
   }
 
+  /** The material's own Codex page (r9-d-mining). */
+  protected materialLink(id: string): string[] {
+    return materialRoute(id);
+  }
   protected refinable(m: MiningMaterial) {
     return isRefinable(m);
   }

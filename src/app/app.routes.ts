@@ -283,6 +283,14 @@ export const routes: Routes = [
         loadComponent: () => import('./codex/shops/shop.component').then((m) => m.ShopComponent),
       },
       {
+        // One page per material of the refinery reference (concept round 9, r9-d-mining): value, best refinery,
+        // blueprints that need it. Route named by `materialRoute()` (material-page.util.ts). Static segment placed
+        // BEFORE codex/:kind/:className.
+        path: 'codex/materials/:materialId',
+        data: { layout: 'tool' },
+        loadComponent: () => import('./codex/materials/material-page.component').then((m) => m.MaterialPageComponent),
+      },
+      {
         // Shell beta: the list is the parent and `:id` a routed overlay child
         // (overlay from a card click, page on a direct load). Beta off falls
         // through to the two flat routes below.

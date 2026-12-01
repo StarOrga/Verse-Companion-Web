@@ -49,6 +49,8 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { UndoToastService } from '../shared/undo-toast/undo-toast.service';
 import { WishlistStore } from '../hq/data/wishlist.store';
 import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub.model';
+import { BetaService } from '../core/beta.service';
+import { materialIdForIngredient, materialRoute } from './materials/material-page.util';
 
 @Component({
   selector: 'sc-blueprint-detail',
@@ -164,6 +166,9 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
                              [routerLink]="['/codex', ing.entityKind, ing.ingredientClassName]">
                             {{ ingredientName(ing) }}
                           </a>
+                        } @else if (shell() && materialPage(ing.ingredientClassName); as to) {
+                          <!-- Beta shell only (r9-d-mining): a material of the refinery reference links to its page. -->
+                          <a class="ing-name link" [routerLink]="to" data-out="material-link">{{ ingredientName(ing) }}</a>
                         } @else if (ing.ingredientClassName) {
                           <span class="ing-name">{{ ingredientName(ing) }}</span>
                         } @else {
@@ -305,6 +310,8 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
   `],
 })
 export class BlueprintDetailComponent implements OnInit {
+  /** The beta shell: the link from an ore ingredient to its material page is a beta-view addition (r9-d-mining). */
+  protected readonly shell = inject(BetaService).isEnabled('shell');
   private readonly stars = inject(StarTriggerService);
   private readonly navOrigin = inject(NavOriginService);
   /** Codex › where the reader came from, else the blueprint index. */
@@ -522,6 +529,12 @@ export class BlueprintDetailComponent implements OnInit {
     } finally {
       this.wishBusy.set(false);
     }
+  }
+
+  /** The material page of an ore ingredient (`/codex/materials/<id>`), or null when it is no reference material. */
+  protected materialPage(className: string | null): string[] | null {
+    const id = materialIdForIngredient(className);
+    return id ? materialRoute(id) : null;
   }
 
   ingredientName(ing: CodexBlueprintIngredient): string {
