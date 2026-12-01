@@ -10,6 +10,7 @@ import {
   defaultPatch,
   guidedStarIndex,
   nextTask,
+  openGuessElsewhere,
   patchChoices,
   patchMapView,
   railCurve,
@@ -225,6 +226,23 @@ describe('dome view helpers', () => {
     ]);
     // Nothing announced: the current name wins.
     expect(patchChoices(state([next, oldName, live])).map((p) => p.patchLine)).toEqual(['5.0', '4.10']);
+  });
+
+  it('points a finished or unavailable guess to the newest map with an open one (#455)', () => {
+    const done = { state: 'correct', guessedClass: 'A', answerClass: 'A', answerName: 'Aye' } as const;
+    const none = { state: 'unavailable', guessedClass: null, answerClass: null, answerName: null } as const;
+    const live = patch({ patchLine: '4.10', liveAt: '2026-11-12T15:17:47Z', guess: done });
+    const older = patch({ patchLine: '4.9', liveAt: '2026-07-15T18:00:04Z' });
+    const next = patch({ patchLine: '5.0', liveAt: null });
+    const oldName = patch({ patchLine: '4.11', liveAt: null, guess: none });
+    const st = state([next, oldName, live, older], { upcoming: { patchLine: '5.0', comet } });
+    expect(openGuessElsewhere(st, live)?.patchLine).toBe('5.0');
+    // The stray old name of the announced patch (no constellation) leads there too.
+    expect(openGuessElsewhere(st, oldName)?.patchLine).toBe('5.0');
+    // An open guess on the selected map needs no pointer.
+    expect(openGuessElsewhere(st, next)).toBeNull();
+    // Every other map guessed or unavailable: nothing to point to.
+    expect(openGuessElsewhere(state([live, oldName]), live)).toBeNull();
   });
 
   it('a scheduled LIVE date in the future is not the live patch', () => {
