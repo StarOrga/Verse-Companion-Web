@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.6] - 2026-12-01
+
+### Fixed
+- Sternkarte: the Erkennen section is always shown; a map without an open riddle explains why or shows the answer, and offers a button to the newest map whose ship can still be guessed (#1337)
+
 ## [0.307.5] - 2026-12-01
 
 ### Fixed
