@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.4",
+  "current": "0.307.5",
   "releases": [
+    {
+      "version": "0.307.5",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Sternkarte: each patch appears once in the switcher, and Live opens the patch that is actually live with its constellation, instead of a renamed tip line shown as a second 5.0 (#1335)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.4",
       "date": "2026-12-01",
