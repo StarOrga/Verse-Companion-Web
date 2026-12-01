@@ -95,13 +95,13 @@ const PRICES_CRUMB: PageCrumb = { labelKey: 'codex.commodities.title', link: '/c
                       <td class="num" data-side="buy">
                         @if (c.buy !== null) {
                           <b class="price">{{ c.buy | mpNum }} <small>aUEC</small></b>
-                          @if (c.scuBuy !== null) { <span class="stock" data-out="stock-buy">{{ 'codex.shops.stockBuy' | translate: { n: c.scuBuy } }}</span> }
+                          @if (c.scuBuy !== null) { <span class="stock" data-out="stock-buy">{{ 'codex.shops.stockBuy' | translate: { n: (c.scuBuy | mpNum) } }}</span> }
                         } @else { <span class="muted">{{ 'codex.shops.notSold' | translate }}</span> }
                       </td>
                       <td class="num" data-side="sell">
                         @if (c.sell !== null) {
                           <b class="price">{{ c.sell | mpNum }} <small>aUEC</small></b>
-                          @if (c.scuSell !== null) { <span class="stock" data-out="stock-sell">{{ 'codex.shops.stockSell' | translate: { n: c.scuSell } }}</span> }
+                          @if (c.scuSell !== null) { <span class="stock" data-out="stock-sell">{{ 'codex.shops.stockSell' | translate: { n: (c.scuSell | mpNum) } }}</span> }
                         } @else { <span class="muted">{{ 'codex.shops.notBought' | translate }}</span> }
                       </td>
                     </tr>

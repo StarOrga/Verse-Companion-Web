@@ -100,6 +100,9 @@ describe('CommoditiesComponent (/codex/commodities)', () => {
     expect(buy.textContent).toContain('Pyro');
     expect(buy.querySelector('[data-out="age"]')!.classList.contains('stale')).toBe(true);
     expect(buy.querySelector('sc-commodity-terminal [data-terminal="2"]')).not.toBeNull();
+    // Every place the table names is a real anchor to its shop page (r9-d-shops, C-06).
+    const shop = buy.querySelector<HTMLAnchorElement>('sc-commodity-terminal a[data-terminal="2"]')!;
+    expect(shop.getAttribute('href')).toBe('/codex/shops/2');
     expect(gold.querySelector('[data-side="sell"]')!.textContent).toContain('120');
     expect(el(fx).querySelector('tr[data-commodity="2"] [data-side="buy"]')!.textContent).toContain(de.codex.commodities.noBuy);
     expect(el(fx).querySelector('table')!.closest('.sc-table-scroll')).not.toBeNull();
