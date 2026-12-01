@@ -907,6 +907,14 @@ $dock-ease: cubic-bezier(0.55, 0, 0.2, 1);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+// Fields under the columns (the FPS value ranges of the Codex browse page): a wrapping row.
+.fextra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sc-space-3) 20px;
+  min-width: 0;
+  padding: 0 0 var(--sc-space-4);
+}
 .fcols {
   min-width: 0;
   padding: var(--sc-space-3) 0;

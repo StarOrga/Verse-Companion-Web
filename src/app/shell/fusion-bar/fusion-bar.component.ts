@@ -302,6 +302,9 @@ const MAX_TOKENS = 3;
               </fieldset>
             }
           </div>
+          @if (filters()?.extra; as extra) {
+            <div class="fextra"><ng-container [ngTemplateOutlet]="extra" /></div>
+          }
         } @else if (toolbar()) {
           <div class="fcols"><ng-container [ngTemplateOutlet]="toolbar()" /></div>
         }

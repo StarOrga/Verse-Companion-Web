@@ -32,6 +32,8 @@ export function withRangeText(texts: FpsRangeTexts, change: FpsRangeTextChange):
   return next;
 }
 
+let rangeFieldsSeq = 0;
+
 @Component({
   selector: 'sc-fps-range-fields',
   imports: [TranslatePipe, ScTooltipDirective],
@@ -41,8 +43,8 @@ export function withRangeText(texts: FpsRangeTexts, change: FpsRangeTextChange):
          by the binding, and the native spinner is no app look. -->
     @for (d of defs(); track d.key) {
       <div class="facet range" [attr.data-range]="d.key">
-        <span class="range-label" [id]="idPrefix() + '-' + d.key">{{ d.labelKey | translate }}@if (d.unit) {<span class="range-unit"> · {{ d.unit }}</span>}</span>
-        <div class="range-fields" role="group" [attr.aria-labelledby]="idPrefix() + '-' + d.key"
+        <span class="range-label" [id]="uid + '-' + d.key">{{ d.labelKey | translate }}@if (d.unit) {<span class="range-unit"> · {{ d.unit }}</span>}</span>
+        <div class="range-fields" role="group" [attr.aria-labelledby]="uid + '-' + d.key"
              [class.bad]="inverted(d)">
           <input class="range-input" type="text" autocomplete="off"
                  [attr.inputmode]="d.allowNegative ? 'text' : 'decimal'"
@@ -121,8 +123,8 @@ export class FpsRangeFieldsComponent {
   readonly defs = input.required<readonly FpsRangeDef[]>();
   /** The typed text, `<key>.<min|max>` → raw text. */
   readonly texts = input<FpsRangeTexts>({});
-  /** Prefix of the label ids: two sites on one page (toolbar and bar panel) must not share ids. */
-  readonly idPrefix = input('fps-range');
+  /** Label ids unique per instance: one page can render the set twice (toolbar and bar panel). */
+  protected readonly uid = 'fps-range-' + ++rangeFieldsSeq;
   /** One bound was typed or cleared. */
   readonly textChange = output<FpsRangeTextChange>();
 

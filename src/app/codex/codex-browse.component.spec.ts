@@ -9,7 +9,9 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexBrowseComponent } from './codex-browse.component';
-import { CodexListRow, CodexService } from './codex.service';
+import { ArmorRatingRow, CodexListRow, CodexService } from './codex.service';
+import type { ItemRankRecord } from './codex-item-rank';
+import { Location } from '@angular/common';
 import { HangarService } from '../hangar/hangar.service';
 import { AuthService } from '../auth/auth.service';
 import { RoleService } from '../auth/role.service';
@@ -87,6 +89,11 @@ describe('fpsToBrowseParams (old /codex/fps links)', () => {
     });
   });
 
+  it('keeps the value ranges of the category of the link (r9-d-filters)', () => {
+    expect(fpsToBrowseParams({ cat: 'weapon', dmgMin: '30', massMax: '6' })).toEqual({ kind: 'weapon', wg: 'fps', dmgMin: '30' });
+    expect(fpsToBrowseParams({ cat: 'armor', massMax: '6', tminMin: '-40', dmgMin: '30' })).toEqual({ kind: 'armor', massMax: '6', tminMin: '-40' });
+  });
+
   it('drops an unknown slot instead of filtering to zero rows', () => {
     expect(fpsToBrowseParams({ cat: 'armor', slot: 'Foo' })).toEqual({ kind: 'armor' });
   });
@@ -123,6 +130,10 @@ describe('CodexBrowseComponent', () => {
       diff?: { added: string[]; changed: string[] };
       /** Beta shell flag; undefined = the real BetaService (shell off). */
       shell?: boolean;
+      /** The value-range data (r9-d-filters): on-foot catalogs, weapon cohort, armour ratings. */
+      fpsCatalog?: { weapon: CodexListRow[]; armor: CodexListRow[] };
+      cohort?: ItemRankRecord[];
+      ratings?: ArmorRatingRow[];
     } = {},
   ): Promise<{
     fixture: ComponentFixture<CodexBrowseComponent>;
@@ -169,6 +180,11 @@ describe('CodexBrowseComponent', () => {
         return 0;
       }),
       suggestNames: vi.fn().mockName('suggestNames').mockResolvedValue([]),
+      listFpsCatalog: vi.fn().mockName('listFpsCatalog').mockImplementation(async (c: 'weapon' | 'armor') => opts.fpsCatalog?.[c] ?? []),
+      getItemRankCohort: vi.fn().mockName('getItemRankCohort').mockResolvedValue(opts.cohort ?? []),
+      armorRating: vi.fn().mockName('armorRating').mockImplementation(async (names: readonly string[]) => ({
+        rows: (opts.ratings ?? []).filter((r) => names.includes(r.className)),
+      })),
     };
     const hangar: Partial<HangarService> = {
       roleLoadouts: signal([]),
@@ -234,6 +250,105 @@ describe('CodexBrowseComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+  });
+
+  describe('value ranges (r9-d-filters)', () => {
+    const gun = (cls: string) => row(cls, { weaponClass: 'FPS' });
+    const cohort = (cls: string, alpha: number): ItemRankRecord => ({ className: cls, name: cls, size: 1, kind: 'weapon', subType: 'Medium', metrics: { alpha } });
+    const rating = (cls: string, mass: number | null): ArmorRatingRow => ({
+      className: cls, slot: 'core', itemType: null,
+      values: { damageReduction: null, tempMin: null, tempMax: null, radCapacity: null, radRate: null, gForce: null, mass, carryMicroScu: null },
+      pct: {} as ArmorRatingRow['pct'],
+    } as ArmorRatingRow);
+    const data = {
+      fpsCatalog: {
+        weapon: [gun('a_rifle'), gun('b_pistol'), gun('c_unknown')],
+        armor: [row('heavy_core', { attachType: 'Char_Armor_Torso' }), row('light_core', { attachType: 'Char_Armor_Torso' })],
+      },
+      // A ship gun in the cohort never reaches the FPS list's class names.
+      cohort: [cohort('a_rifle', 40), cohort('b_pistol', 20), cohort('ship_gun', 900)],
+      ratings: [rating('heavy_core', 18), rating('light_core', 6)],
+    };
+    const settle = async (fixture: ComponentFixture<CodexBrowseComponent>) => {
+      for (let i = 0; i < 3; i++) {
+        fixture.detectChanges();
+        await fixture.whenStable();
+      }
+      fixture.detectChanges();
+    };
+    const rangeKeys = (fixture: ComponentFixture<CodexBrowseComponent>) =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.filterbar .facet.range')).map((n) => n.getAttribute('data-range'));
+    const pause = () => new Promise((r) => setTimeout(r, 320));
+
+    it('offers the weapon ranges on FPS weapons, next to the select facets', async () => {
+      const { fixture } = await setup({ query: { kind: 'weapon', wg: 'fps' }, ...data });
+      await settle(fixture);
+      expect(rangeKeys(fixture)).toEqual(['dmg']);
+    });
+
+    it('offers the armour ranges the data has on armour', async () => {
+      const { fixture } = await setup({ query: { kind: 'armor' }, ...data });
+      await settle(fixture);
+      expect(rangeKeys(fixture)).toEqual(['mass']);
+    });
+
+    it('offers no range on ship weapons and none on ships, and loads no range data there', async () => {
+      const ship = await setup({ query: { kind: 'ship' }, ...data });
+      await settle(ship.fixture);
+      expect((ship.fixture.nativeElement as HTMLElement).querySelector('sc-fps-range-fields')).toBeNull();
+      expect(ship.cmp.rangeDefs()).toEqual([]);
+      expect(vi.mocked(ship.listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+      expect(vi.mocked(TestBed.inject(CodexService).listFpsCatalog)).not.toHaveBeenCalled();
+      TestBed.resetTestingModule();
+      const shipGuns = await setup({ query: { kind: 'weapon', wg: 'ship' }, ...data });
+      await settle(shipGuns.fixture);
+      expect(rangeKeys(shipGuns.fixture)).toEqual([]);
+    });
+
+    it('a linked range narrows the server query through classNameIn and fills the field', async () => {
+      const { fixture, cmp, listByKind } = await setup({ query: { kind: 'weapon', wg: 'fps', dmgMin: '30' }, ...data });
+      await settle(fixture);
+      expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toEqual(['a_rifle']);
+      expect(vi.mocked(listByKind).mock.lastCall![1].weaponClass).toBe('FPS');
+      const min = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.filterbar [data-range="dmg"] input[data-bound="min"]')!;
+      expect(min.value).toBe('30');
+      expect(cmp.activeFilterCount()).toBe(1);
+    });
+
+    it('a typed range re-queries after a pause and reaches the URL', async () => {
+      const { fixture, cmp, listByKind } = await setup({ query: { kind: 'armor' }, ...data });
+      await settle(fixture);
+      expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+      cmp.setRangeText({ key: 'mass', bound: 'max', text: '10' });
+      await pause();
+      await settle(fixture);
+      expect(vi.mocked(listByKind).mock.lastCall![0]).toBe('item');
+      expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toEqual(['light_core']);
+      expect(TestBed.inject(Location).path()).toContain('massMax=10');
+      expect(cmp.barTokens().map((t) => [t.id, t.value])).toContainEqual(['range-mass', '≤ 10 kg']);
+    });
+
+    it('a switch to another kind drops the ranges and their URL keys', async () => {
+      const { fixture, cmp, listByKind } = await setup({ query: { kind: 'weapon', wg: 'fps', dmgMin: '30' }, ...data });
+      await settle(fixture);
+      cmp.setCategory('ship');
+      await settle(fixture);
+      expect(cmp.rangeTexts()).toEqual({});
+      expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+      expect(TestBed.inject(Location).path()).not.toContain('dmgMin');
+    });
+
+    it('a range that matches nothing shows the filtered empty state, and its reset clears the range', async () => {
+      const { fixture, cmp, listByKind } = await setup({ query: { kind: 'armor', massMax: '1' }, ...data });
+      await settle(fixture);
+      expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toEqual([]);
+      const reset = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.empty .reset-all')!;
+      expect(reset).not.toBeNull();
+      reset.click();
+      await settle(fixture);
+      expect(cmp.rangeTexts()).toEqual({});
+      expect(cmp.hasActiveFilters()).toBe(false);
+    });
   });
 
   it('reads the legacy weaponClass param as the weapon super group', async () => {

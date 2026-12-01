@@ -96,6 +96,8 @@ export interface BarFilters {
   tokens: readonly BarFilterToken[];
   /** The panel's checkbox columns; absent → the page's own toolbar fills the panel. */
   facets?: readonly BarFacet[];
+  /** Fields the checkbox columns cannot carry (the FPS value ranges), rendered under them; null = none. */
+  extra?: TemplateRef<unknown> | null;
   reset: () => void;
 }
 
