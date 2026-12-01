@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.1",
+  "current": "0.307.2",
   "releases": [
+    {
+      "version": "0.307.2",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback watcher: its own checkout updates again; a regenerated project map no longer blocks the fast-forward, so watcher fixes reach the PC."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.1",
       "date": "2026-12-01",
