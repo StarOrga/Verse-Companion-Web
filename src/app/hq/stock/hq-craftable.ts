@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CodexService } from '../../codex/codex.service';
-import { cleanLocaleValue, humanizeClassName } from '../../codex/codex-format';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
+import { humanizeBlueprintName } from '../../codex/codex-format';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { HqInventoryService } from '../data/hq-inventory.service';
@@ -97,7 +98,33 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
 const ING_CHUNK = 25;
 const BP_CHUNK = 40;
-const NAME_CHUNK = 200;
+/** PostgREST answers at most this many rows per request: every ingredient read is paged until a short page. */
+export const CRAFTABLE_PAGE = 1000;
+/** Safety stop per chunk; hitting it means the answer would be cut short, which is an error, never "complete". */
+export const CRAFTABLE_MAX_PAGES = 20;
+
+/** The paging guard stopped a read: the result would be incomplete. */
+export class CraftableTruncatedError extends Error {
+  constructor() {
+    super('blueprint ingredient rows exceed the page guard');
+    this.name = 'CraftableTruncatedError';
+  }
+}
+
+type PageQuery = (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>;
+
+/** Reads every row of a query page by page (`.range()`) until a page comes back short. Throws on an error or the guard. */
+export async function readAllPages<T>(query: PageQuery): Promise<T[]> {
+  const out: T[] = [];
+  for (let page = 0; page < CRAFTABLE_MAX_PAGES; page++) {
+    const { data, error } = await query(page * CRAFTABLE_PAGE, page * CRAFTABLE_PAGE + CRAFTABLE_PAGE - 1);
+    if (error) throw error;
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < CRAFTABLE_PAGE) return out;
+  }
+  throw new CraftableTruncatedError();
+}
 
 interface IngredientRow {
   blueprint_class_name?: string | null;
@@ -114,6 +141,7 @@ export class HqCraftableService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly codex = inject(CodexService);
   private readonly inv = inject(HqInventoryService);
+  private readonly blueprintNames = inject(BlueprintNamesService);
 
   /** The switch "Nur aus meinem Lager baubar". */
   readonly onlyCraftable = signal(false);
@@ -142,7 +170,7 @@ export class HqCraftableService {
     const names = this.names();
     return this.candidates()
       .filter((c) => craftableFromStock(needs.get(c.toLowerCase()), (x) => stockQtyOf(rows, x)).craftable)
-      .map((c) => ({ className: c, name: names.get(c.toLowerCase()) || humanizeClassName(c) }))
+      .map((c) => ({ className: c, name: names.get(c.toLowerCase()) || humanizeBlueprintName(c) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 
@@ -162,13 +190,18 @@ export class HqCraftableService {
       }
       const found = new Set<string>();
       for (let i = 0; i < classes.length; i += ING_CHUNK) {
-        const { data, error } = await this.sb.client
-          .from('codex_blueprint_ingredients')
-          .select('blueprint_class_name')
-          .eq('build_id', build.id)
-          .in('ingredient_class_name', classes.slice(i, i + ING_CHUNK));
-        if (error) throw error;
-        for (const r of (data ?? []) as IngredientRow[]) if (r.blueprint_class_name) found.add(r.blueprint_class_name);
+        const slice = classes.slice(i, i + ING_CHUNK);
+        const rows = await readAllPages<IngredientRow>((from, to) =>
+          this.sb.client
+            .from('codex_blueprint_ingredients')
+            .select('blueprint_class_name')
+            .eq('build_id', build.id)
+            .in('ingredient_class_name', slice)
+            .order('blueprint_class_name', { ascending: true })
+            .order('ingredient_index', { ascending: true })
+            .range(from, to),
+        );
+        for (const r of rows) if (r.blueprint_class_name) found.add(r.blueprint_class_name);
       }
       const list = [...found];
       await this.loadNeeds(list, build.id);
@@ -209,13 +242,18 @@ export class HqCraftableService {
     const next = new Map(this.needs());
     for (const c of blueprints) next.set(c.toLowerCase(), null);
     for (let i = 0; i < blueprints.length; i += BP_CHUNK) {
-      const { data, error } = await this.sb.client
-        .from('codex_blueprint_ingredients')
-        .select('blueprint_class_name, ingredient_class_name, quantity')
-        .eq('build_id', buildId)
-        .in('blueprint_class_name', blueprints.slice(i, i + BP_CHUNK));
-      if (error) throw error;
-      for (const r of (data ?? []) as IngredientRow[]) {
+      const slice = blueprints.slice(i, i + BP_CHUNK);
+      const rows = await readAllPages<IngredientRow>((from, to) =>
+        this.sb.client
+          .from('codex_blueprint_ingredients')
+          .select('blueprint_class_name, ingredient_class_name, quantity')
+          .eq('build_id', buildId)
+          .in('blueprint_class_name', slice)
+          .order('blueprint_class_name', { ascending: true })
+          .order('ingredient_index', { ascending: true })
+          .range(from, to),
+      );
+      for (const r of rows) {
         if (!r.blueprint_class_name) continue;
         const k = r.blueprint_class_name.toLowerCase();
         next.set(k, [...(next.get(k) ?? []), { className: r.ingredient_class_name ?? null, qty: r.quantity ?? null }]);
@@ -224,20 +262,12 @@ export class HqCraftableService {
     this.needs.set(next);
   }
 
+  /** The names the blueprint pages show (`BlueprintNamesService`): what a blueprint crafts, not its class name. */
   private async loadNames(blueprints: readonly string[], buildId: string): Promise<void> {
+    if (blueprints.length === 0) return;
+    const found = await this.blueprintNames.namesOf(blueprints, buildId);
     const next = new Map(this.names());
-    for (let i = 0; i < blueprints.length; i += NAME_CHUNK) {
-      const { data, error } = await this.sb.client
-        .from('codex_blueprints')
-        .select('class_name, name_localized')
-        .eq('build_id', buildId)
-        .in('class_name', blueprints.slice(i, i + NAME_CHUNK));
-      if (error) throw error;
-      for (const r of (data ?? []) as { class_name?: string | null; name_localized?: string | null }[]) {
-        const name = cleanLocaleValue(r.name_localized ?? '');
-        if (r.class_name && name) next.set(r.class_name.toLowerCase(), name);
-      }
-    }
+    for (const [k, v] of found) next.set(k, v);
     this.names.set(next);
   }
 }

@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { BlueprintDetail, CodexKind, CodexService, ResolvedEntity, pickLocalized } from './codex.service';
+import { blueprintDisplayName, blueprintOutputName } from './blueprint-name';
 import { CodexCategoryIconComponent } from './codex-category-icon.component';
 import { ClassChipComponent } from '../shared/class-chip/class-chip.component';
 import {
@@ -31,7 +32,6 @@ import {
   formatQuantity,
   hasQualityRequirement,
   humanizeBlueprintCategory,
-  humanizeBlueprintName,
   humanizeClassName,
   humanizeKey,
   ingredientRoleLabel,
@@ -361,22 +361,21 @@ export class BlueprintDetailComponent implements OnInit {
   readonly displayName = computed(() => {
     const p = this.payload;
     if (!p) return '';
-    const fromPayload = p.name ? pickLocalized(p.name, this.lang) : '';
-    return (
-      fromPayload ||
-      cleanLocaleValue(this.detail()?.row['name_localized'] as string) ||
-      // No name on the blueprint itself: it is named after what it crafts, not after its slug.
-      this.outputName() ||
-      humanizeBlueprintName(this.detail()?.classNameSlug)
+    // One name source for every place that lists blueprints (blueprint-name.ts): the material page and the
+    // craftable list name a blueprint exactly like this page does.
+    return blueprintDisplayName(
+      {
+        className: this.detail()?.classNameSlug ?? '',
+        payloadName: p.name ?? null,
+        nameLocalized: this.detail()?.row['name_localized'] as string | null,
+        output: this.outputEntity(),
+      },
+      this.lang,
     );
   });
 
   /** The crafted thing's catalogue name once resolved ('' until then, or when the catalogue has none). */
-  private readonly outputName = computed(() => {
-    const e = this.outputEntity();
-    if (!e) return '';
-    return (e.name ? pickLocalized(e.name, this.lang) : '') || cleanLocaleValue(e.nameLocalized) || '';
-  });
+  private readonly outputName = computed(() => blueprintOutputName(this.outputEntity(), this.lang));
 
   readonly description = computed(() => {
     const p = this.payload;
