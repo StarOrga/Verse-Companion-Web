@@ -1,0 +1,239 @@
+import type { TerminalPrice } from '../commodities/data/commodity-prices.util';
+import {
+  findRoutes,
+  loadOf,
+  nearness,
+  parseStart,
+  positiveNumber,
+  returnCargo,
+  sortRoutes,
+  startPlace,
+  startPlaces,
+  terminalPlace,
+  type TradeQuery,
+} from './trade-routes.util';
+
+const NOW = Date.parse('2026-12-02T12:00:00Z');
+const hAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
+
+function tp(p: Partial<TerminalPrice> & { commodityId: number; terminalId: number }): TerminalPrice {
+  return {
+    commodity: `C${p.commodityId}`,
+    terminal: `T${p.terminalId}`,
+    system: 'Stanton',
+    place: null,
+    buy: null,
+    sell: null,
+    updatedAt: hAgo(1),
+    scuBuy: null,
+    scuSell: null,
+    ...p,
+  };
+}
+
+const q = (over: Partial<TradeQuery> = {}): TradeQuery => ({ scu: 100, budget: 1_000_000, now: NOW, ...over });
+
+describe('trade-routes util', () => {
+  describe('loadOf', () => {
+    it('is capped by the cargo space when everything else allows more', () => {
+      expect(loadOf(100, 1_000_000, 10, null, null)).toEqual({ load: 100, cap: 'cargo' });
+    });
+    it('is capped by the budget', () => {
+      expect(loadOf(100, 505, 10, null, null)).toEqual({ load: 50, cap: 'budget' });
+    });
+    it('is capped by the reported stock at the buy terminal', () => {
+      expect(loadOf(100, 1_000_000, 10, 30, null)).toEqual({ load: 30, cap: 'stock' });
+    });
+    it('is capped by the reported demand at the sell terminal', () => {
+      expect(loadOf(100, 1_000_000, 10, 80, 20)).toEqual({ load: 20, cap: 'demand' });
+    });
+    it('names the ship first on a tie', () => {
+      expect(loadOf(50, 500, 10, 50, 50).cap).toBe('cargo');
+    });
+    it('treats a missing stock or demand figure as no limit, never as zero', () => {
+      expect(loadOf(10, 1000, 10, null, null).load).toBe(10);
+    });
+    it('rounds a fractional cargo space down', () => {
+      expect(loadOf(12.9, 1_000_000, 1, null, null).load).toBe(12);
+    });
+  });
+
+  describe('findRoutes', () => {
+    const prices = [
+      tp({ commodityId: 1, terminalId: 10, place: 'Area 18', buy: 100 }),
+      tp({ commodityId: 1, terminalId: 20, place: 'Lorville', sell: 150 }),
+      tp({ commodityId: 1, terminalId: 30, place: 'Baijini Point', sell: 90 }),
+      tp({ commodityId: 2, terminalId: 10, place: 'Area 18', buy: 1000 }),
+      tp({ commodityId: 2, terminalId: 40, place: 'Orison', sell: 1300 }),
+    ];
+
+    it('computes load, investment, revenue, profit, margin and profit per SCU', () => {
+      const [r] = findRoutes(prices, q()).routes.filter((x) => x.commodityId === 1);
+      expect(r.load).toBe(100);
+      expect(r.investment).toBe(10_000);
+      expect(r.revenue).toBe(15_000);
+      expect(r.profit).toBe(5_000);
+      expect(r.marginPct).toBeCloseTo(50);
+      expect(r.profitPerScu).toBe(50);
+      expect(r.fresh).toBe(true);
+    });
+
+    it('drops pairs that lose money and pairs at the same terminal', () => {
+      const res = findRoutes(prices, q());
+      expect(res.routes.some((r) => r.sell.terminalId === 30)).toBe(false);
+      expect(res.routes.every((r) => r.buy.terminalId !== r.sell.terminalId)).toBe(true);
+    });
+
+    it('sorts by profit per run by default, margin and per SCU on request', () => {
+      expect(findRoutes(prices, q()).routes.map((r) => r.commodityId)).toEqual([2, 1]);
+      expect(findRoutes(prices, q({ sort: 'margin' })).routes.map((r) => r.commodityId)).toEqual([1, 2]);
+      expect(findRoutes(prices, q({ sort: 'perScu' })).routes.map((r) => r.commodityId)).toEqual([2, 1]);
+    });
+
+    it('keeps stale prices, marked, unless the fresh filter is on', () => {
+      const stale = [tp({ commodityId: 1, terminalId: 1, buy: 10, updatedAt: hAgo(100) }), tp({ commodityId: 1, terminalId: 2, sell: 20 })];
+      const all = findRoutes(stale, q());
+      expect(all.routes.length).toBe(1);
+      expect(all.routes[0].fresh).toBe(false);
+      expect(all.routes[0].buy.fresh).toBe(false);
+      expect(all.routes[0].sell.fresh).toBe(true);
+      expect(findRoutes(stale, q({ freshOnly: true }))).toEqual({ routes: [], empty: 'fresh' });
+    });
+
+    it('never counts an undated price as fresh', () => {
+      const undated = [tp({ commodityId: 1, terminalId: 1, buy: 10, updatedAt: null }), tp({ commodityId: 1, terminalId: 2, sell: 20 })];
+      expect(findRoutes(undated, q({ freshOnly: true })).routes.length).toBe(0);
+    });
+
+    it('names the budget as the reason when it buys not one SCU', () => {
+      expect(findRoutes(prices, q({ budget: 50 }))).toEqual({ routes: [], empty: 'budget' });
+    });
+
+    it('names "none" when no pair pays at all', () => {
+      expect(findRoutes([tp({ commodityId: 1, terminalId: 1, buy: 10 }), tp({ commodityId: 1, terminalId: 2, sell: 5 })], q()).empty).toBe('none');
+      expect(findRoutes([], q()).empty).toBe('none');
+    });
+
+    it('marks nearness and filters to one star system on request', () => {
+      const mixed = [
+        tp({ commodityId: 1, terminalId: 1, place: 'Area 18', buy: 10 }),
+        tp({ commodityId: 1, terminalId: 2, place: 'Baijini Point', sell: 12 }),
+        tp({ commodityId: 1, terminalId: 3, place: 'Lorville', sell: 13 }),
+        tp({ commodityId: 1, terminalId: 4, system: 'Pyro', place: 'Ruin Station', sell: 30 }),
+      ];
+      const near = Object.fromEntries(findRoutes(mixed, q()).routes.map((r) => [r.sell.terminalId, r.near]));
+      expect(near).toEqual({ 2: 'body', 3: 'system', 4: 'far' });
+      expect(findRoutes(mixed, q({ sameSystem: true })).routes.map((r) => r.sell.terminalId)).toEqual([3, 2]);
+      const onlyFar = [mixed[0], mixed[3]];
+      expect(findRoutes(onlyFar, q({ sameSystem: true })).empty).toBe('system');
+    });
+
+    it('with a start place keeps only buys in its star system and says how near the buy is', () => {
+      const two = [
+        tp({ commodityId: 1, terminalId: 1, place: 'Area 18', buy: 10 }),
+        tp({ commodityId: 1, terminalId: 2, system: 'Pyro', place: 'Checkmate', buy: 5 }),
+        tp({ commodityId: 1, terminalId: 3, place: 'Lorville', sell: 20 }),
+      ];
+      const start = startPlace({ system: 'Stanton', name: 'Area 18' });
+      const res = findRoutes(two, q({ start }));
+      expect(res.routes.map((r) => r.buy.terminalId)).toEqual([1]);
+      expect(res.routes[0].fromStart).toBe('here');
+      expect(findRoutes([two[1], two[2]], q({ start })).empty).toBe('start');
+    });
+  });
+
+  describe('returnCargo', () => {
+    const prices = [
+      tp({ commodityId: 1, terminalId: 1, place: 'Area 18', buy: 10 }),
+      tp({ commodityId: 1, terminalId: 2, place: 'Lorville', sell: 20 }),
+      tp({ commodityId: 2, terminalId: 3, place: 'Lorville', buy: 5 }),
+      tp({ commodityId: 2, terminalId: 4, place: 'Area 18', sell: 9 }),
+      tp({ commodityId: 3, terminalId: 3, place: 'Lorville', buy: 5 }),
+      tp({ commodityId: 3, terminalId: 5, place: 'Orison', sell: 50 }),
+    ];
+
+    it('finds the best cargo from the sell place back to the buy place without a start', () => {
+      const out = findRoutes(prices, q()).routes.find((r) => r.commodityId === 1)!;
+      const back = returnCargo(prices, out, q());
+      expect(back?.commodityId).toBe(2);
+      expect(back?.buy.terminalId).toBe(3);
+      expect(back?.sell.terminalId).toBe(4);
+    });
+
+    it('heads for the start place when there is one', () => {
+      const start = startPlace({ system: 'Stanton', name: 'Orison' });
+      const out = findRoutes(prices, q()).routes.find((r) => r.commodityId === 1)!;
+      expect(returnCargo(prices, out, q({ start }))?.commodityId).toBe(3);
+    });
+
+    it('obeys the same budget and fresh limits, and is null when nothing pays', () => {
+      const out = findRoutes(prices, q()).routes.find((r) => r.commodityId === 1)!;
+      expect(returnCargo(prices, out, q({ budget: 4 }))).toBeNull();
+      const back = returnCargo(prices, out, q({ scu: 3 }));
+      expect(back?.load).toBe(3);
+      expect(back?.cap).toBe('cargo');
+      const stale = prices.map((p) => (p.terminalId === 4 ? { ...p, updatedAt: hAgo(200) } : p));
+      expect(returnCargo(stale, out, q({ freshOnly: true }))).toBeNull();
+    });
+
+    it('is null when the sell place is unknown on the map', () => {
+      const out = findRoutes([tp({ commodityId: 9, terminalId: 7, system: null, buy: 1 }), tp({ commodityId: 9, terminalId: 8, system: null, sell: 2 })], q()).routes[0];
+      expect(returnCargo(prices, out, q())).toBeNull();
+    });
+  });
+
+  describe('places and parsing', () => {
+    it('places a terminal by its place name, else by its terminal name', () => {
+      expect(terminalPlace({ place: 'Area 18', terminal: 'TDD', system: 'Stanton' })?.planet).toBe('ArcCorp');
+      expect(terminalPlace({ place: 'Somewhere', terminal: 'Lorville TDD', system: 'Stanton' })?.planet).toBe('Hurston');
+      expect(terminalPlace({ place: null, terminal: 'Nowhere', system: null })).toBeNull();
+    });
+
+    it('falls back to the star systems when a place is unknown', () => {
+      expect(nearness({ at: null, system: 'Stanton' }, { at: null, system: 'stanton' })).toBe('system');
+      expect(nearness({ at: null, system: 'Stanton' }, { at: null, system: 'Pyro' })).toBe('far');
+      expect(nearness({ at: null, system: null }, { at: null, system: 'Pyro' })).toBe('unknown');
+    });
+
+    it('reads numbers from a link defensively', () => {
+      expect(positiveNumber('400000')).toBe(400000);
+      expect(positiveNumber('400.000')).toBe(400000);
+      expect(positiveNumber('96')).toBe(96);
+      expect(positiveNumber('-5')).toBeNull();
+      expect(positiveNumber('abc')).toBeNull();
+      expect(positiveNumber('')).toBeNull();
+      expect(positiveNumber(null)).toBeNull();
+      expect(positiveNumber('1e99')).toBe(1e12);
+    });
+
+    it('reads a start place as System|Place', () => {
+      expect(parseStart('Stanton|Area 18')).toEqual({ system: 'Stanton', name: 'Area 18' });
+      expect(parseStart('Area 18')).toBeNull();
+      expect(parseStart('|x')).toBeNull();
+      expect(parseStart('x|')).toBeNull();
+    });
+
+    it('lists start places once each, sorted by system and name', () => {
+      const list = startPlaces([
+        tp({ commodityId: 1, terminalId: 1, place: 'Lorville' }),
+        tp({ commodityId: 2, terminalId: 1, place: 'Lorville' }),
+        tp({ commodityId: 1, terminalId: 2, system: 'Pyro', place: 'Checkmate' }),
+        tp({ commodityId: 1, terminalId: 3, place: 'Area 18' }),
+        tp({ commodityId: 1, terminalId: 4, system: null, place: 'Ghost' }),
+      ]);
+      expect(list).toEqual([
+        { system: 'Pyro', name: 'Checkmate' },
+        { system: 'Stanton', name: 'Area 18' },
+        { system: 'Stanton', name: 'Lorville' },
+      ]);
+    });
+
+    it('sorts ties by profit, then name, stable', () => {
+      const routes = findRoutes(
+        [tp({ commodityId: 1, terminalId: 1, buy: 1 }), tp({ commodityId: 1, terminalId: 2, sell: 2 }), tp({ commodityId: 2, terminalId: 1, buy: 1 }), tp({ commodityId: 2, terminalId: 2, sell: 2 })],
+        q(),
+      ).routes;
+      expect(sortRoutes(routes, 'perScu').map((r) => r.commodity)).toEqual(['C1', 'C2']);
+    });
+  });
+});

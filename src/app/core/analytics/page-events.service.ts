@@ -13,7 +13,7 @@ export interface PageEvent {
 }
 
 /** Codex single-segment sections under `/codex/<section>`. */
-const CODEX_SECTIONS = ['fps', 'keybinds', 'upcoming', 'commodities'] as const;
+const CODEX_SECTIONS = ['fps', 'keybinds', 'upcoming', 'commodities', 'trade-routes'] as const;
 
 /**
  * Maps a router URL (path + fragment, never the query) to the one catalogue

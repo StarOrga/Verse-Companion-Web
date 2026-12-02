@@ -276,6 +276,13 @@ export const routes: Routes = [
           import('./codex/commodities/commodities.component').then((m) => m.CommoditiesComponent),
       },
       {
+        // Trade route finder (concept round 10, design Routenkarten, r10-d-place = codex): best buy -> sell pairs
+        // for a ship, a start place and a budget, inputs in the URL. Static segment placed BEFORE codex/:kind/:className.
+        path: 'codex/trade-routes',
+        data: { layout: 'tool' },
+        loadComponent: () => import('./codex/trade-routes/trade-routes.component').then((m) => m.TradeRoutesComponent),
+      },
+      {
         // One page per shop or terminal (concept round 9, r9-d-shops): what it buys and sells according to UEX.
         // Route named by `terminalRoute()` (commodity-prices.util.ts). Static segment placed BEFORE codex/:kind/:className.
         path: 'codex/shops/:terminalId',

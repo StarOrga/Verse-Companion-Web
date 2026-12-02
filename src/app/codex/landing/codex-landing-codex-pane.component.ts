@@ -226,6 +226,7 @@ export function activeBlock(category: LandingCategory, entries: readonly (Landin
         }
         <a class="keys" routerLink="/codex/refinery" data-tool="refinery"><span aria-hidden="true">⚒</span> {{ 'fusionBar.place.refinery' | translate }}</a>
         <a class="keys" routerLink="/codex/commodities" data-tool="commodities"><span aria-hidden="true">⇄</span> {{ 'fusionBar.place.commodities' | translate }}</a>
+        <a class="keys" routerLink="/codex/trade-routes" data-tool="trade-routes"><span aria-hidden="true">⇆</span> {{ 'fusionBar.place.tradeRoutes' | translate }}</a>
         <a class="keys" routerLink="/codex/keybinds"><span aria-hidden="true">⌨</span> {{ 'codex.landing.rail.keybinds' | translate }}</a>
       </div>
     </nav>

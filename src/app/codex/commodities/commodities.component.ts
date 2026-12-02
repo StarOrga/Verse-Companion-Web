@@ -1,6 +1,6 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MiningNumberPipe } from '../../hq/mining/mining.ui';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
@@ -35,7 +35,7 @@ import {
 @Component({
   selector: 'sc-commodities',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, CommodityTerminalComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, CommodityTerminalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -43,7 +43,9 @@ import {
       [eyebrow]="'codex.commodities.eyebrow' | translate"
       [title]="'codex.commodities.title' | translate"
       [subtitle]="'codex.commodities.subtitle' | translate"
-      [rememberAs]="'codex.commodities.title' | translate" />
+      [rememberAs]="'codex.commodities.title' | translate">
+      <a phAside class="to-routes" routerLink="/codex/trade-routes" data-link="trade-routes">{{ 'codex.commodities.toRoutes' | translate }} ›</a>
+    </sc-page-header>
 
     <section class="sc-card sec" aria-labelledby="cm-table" data-block="table">
       <h2 id="cm-table" class="sc-sr-only">{{ 'codex.commodities.title' | translate }}</h2>
@@ -159,6 +161,9 @@ import {
   styles: [`
     :host { display: block; min-width: 0; }
     sc-page-header { display: block; }
+    .to-routes { color: var(--sc-accent); text-decoration: none; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
+    .to-routes:hover { text-decoration: underline; }
+    .to-routes:focus-visible { outline: 1px solid transparent; border-radius: 2px; box-shadow: var(--sc-focus-ring); }
     .sec { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; margin-top: 16px; min-width: 0; }
     .filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; min-width: 0; }
     .field { display: flex; flex-direction: column; gap: 4px; min-width: 160px; }
