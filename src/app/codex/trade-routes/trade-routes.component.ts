@@ -174,14 +174,16 @@ const TRACK_DEBOUNCE_MS = 1500;
         <header class="c-head">
           <span class="rank" aria-hidden="true">{{ rank }}</span>
           <h3 class="ware">{{ r.commodity }}</h3>
-          <span class="near" [attr.data-near]="r.near" [scTooltip]="'codex.tradeRoutes.nearHint' | translate">{{ 'codex.tradeRoutes.near.' + r.near | translate }}</span>
+          @if (prices.coverage() !== 'partial') {
+            <span class="near" [attr.data-near]="r.near" [scTooltip]="'codex.tradeRoutes.nearHint' | translate">{{ 'codex.tradeRoutes.near.' + r.near | translate }}</span>
+          }
         </header>
         <p class="sentence">
           {{ 'codex.tradeRoutes.buyAt' | translate }} <b>{{ where(r.buy) }}</b> {{ 'codex.tradeRoutes.for' | translate }} {{ r.buy.price | mpNum }}
           → {{ 'codex.tradeRoutes.sellAt' | translate }} <b>{{ where(r.sell) }}</b> {{ 'codex.tradeRoutes.for' | translate }} {{ r.sell.price | mpNum }}
           {{ 'codex.tradeRoutes.perScu' | translate }}
         </p>
-        <p class="figure"><span class="plus">+{{ r.profit | mpNum }}</span> <small>{{ 'codex.tradeRoutes.perRun' | translate }}</small></p>
+        <p class="figure"><span class="plus">+{{ r.profit | mpNum }}</span>&nbsp;<small>{{ 'codex.tradeRoutes.perRun' | translate }}</small></p>
         <p class="line">
           {{ 'codex.tradeRoutes.load' | translate: { n: r.load, cap: ('codex.tradeRoutes.cap.' + r.cap | translate) } }}
           · {{ 'codex.tradeRoutes.investment' | translate: { n: (r.investment | mpNum) } }}
@@ -196,7 +198,7 @@ const TRACK_DEBOUNCE_MS = 1500;
           <a class="lnk" [routerLink]="shop(r.buy)" data-link="shop-buy">{{ r.buy.terminal }} ›</a>
           <a class="lnk" [routerLink]="shop(r.sell)" data-link="shop-sell">{{ r.sell.terminal }} ›</a>
         </p>
-        @if (back()) {
+        @if (showBack()) {
           @let b = backOf(r);
           <div class="back" data-out="return">
             <span class="b-title">{{ 'codex.tradeRoutes.back.title' | translate }}</span>
@@ -208,7 +210,7 @@ const TRACK_DEBOUNCE_MS = 1500;
               </p>
               <p class="line">
                 <ng-container *ngTemplateOutlet="age; context: { $implicit: b.buy }" /> · <ng-container *ngTemplateOutlet="age; context: { $implicit: b.sell }" />
-                · <a class="lnk" [routerLink]="shop(b.buy)">{{ b.buy.terminal }} ›</a> <a class="lnk" [routerLink]="shop(b.sell)">{{ b.sell.terminal }} ›</a>
+                · <a class="lnk" [routerLink]="shop(b.buy)">{{ b.buy.terminal }} ›</a>&nbsp;<a class="lnk" [routerLink]="shop(b.sell)">{{ b.sell.terminal }} ›</a>
               </p>
             } @else {
               <p class="line">{{ 'codex.tradeRoutes.back.none' | translate }}</p>
@@ -351,10 +353,15 @@ export class TradeRoutesComponent {
     return q && this.prices.state() === 'ready' ? findRoutes(this.prices.prices(), q) : null;
   });
   protected readonly shown = computed(() => (this.result()?.routes ?? []).slice(0, this.limit()));
+  /**
+   * The return cargo block: only with the switch on AND prices that carry places. The fallback prices have none,
+   * so every card would read "no return cargo" although the data simply cannot tell (its switch is disabled too).
+   */
+  protected readonly showBack = computed(() => this.back() && this.prices.coverage() !== 'partial');
   /** Return cargo per shown card, only while the switch is on (one reversed search per card). */
   private readonly backs = computed(() => {
     const q = this.query();
-    if (!this.back() || !q) return null;
+    if (!this.showBack() || !q) return null;
     const prices = this.prices.prices();
     return new Map(this.shown().map((r) => [this.key(r), returnCargo(prices, r, q)]));
   });

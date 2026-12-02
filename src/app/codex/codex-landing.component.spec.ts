@@ -132,10 +132,11 @@ describe('CodexLandingComponent', () => {
     expect(piece().querySelector('a.k-name, a.holo, a.c-value')).toBeNull();
     const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('sc-codex-landing-codex-pane a'));
     expect(links[links.length - 1].getAttribute('href')).toBe('/codex/keybinds');
-    // The tool pages sit above the keybindings, the commodity prices next to the refinery reference (r9-d-table).
-    expect(links[links.length - 2].getAttribute('href')).toBe('/codex/commodities');
+    // The tool pages sit above the keybindings: refinery reference, commodity prices (r9-d-table), trade routes (r10-d-place).
+    expect(links[links.length - 2].getAttribute('href')).toBe('/codex/trade-routes');
     expect(links[links.length - 2].classList.contains('keys')).toBe(true);
-    expect(links[links.length - 3].getAttribute('href')).toBe('/codex/refinery');
+    expect(links[links.length - 3].getAttribute('href')).toBe('/codex/commodities');
+    expect(links[links.length - 4].getAttribute('href')).toBe('/codex/refinery');
     expect(el.querySelector<HTMLAnchorElement>('sc-codex-landing-values-pane a.go')!.getAttribute('href')).toBe('/codex/weapon/BEHR_Rifle');
     // Removed parts (round 4: no filmstrip, no Datenkarte; brief A9 earlier).
     for (const sel of ['sc-codex-landing-filmstrip', 'sc-codex-landing-card', 'sc-codex-stage', 'sc-codex-compare-tray', 'sc-upcoming-teaser']) {

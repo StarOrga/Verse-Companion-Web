@@ -3585,7 +3585,7 @@
         "demand": "Nachfrage am Terminal"
       },
       "investment": "Einsatz {{n}}",
-      "margin": "Marge {{n}} %",
+      "margin": "Marge {{n}} %",
       "buyAge": "Kaufpreis",
       "sellAge": "Verkaufspreis",
       "stale": "alt",

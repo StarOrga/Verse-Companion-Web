@@ -3585,7 +3585,7 @@
         "demand": "terminal demand"
       },
       "investment": "Investment {{n}}",
-      "margin": "Margin {{n}} %",
+      "margin": "Margin {{n}} %",
       "buyAge": "Buy price",
       "sellAge": "Sell price",
       "stale": "old",
