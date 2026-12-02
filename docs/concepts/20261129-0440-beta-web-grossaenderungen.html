@@ -2,7 +2,7 @@
      rewrites it on every tab switch. body overflow is set by that function,
      the inline style below is only the first-paint value. -->
 <!DOCTYPE html>
-<html lang="de" data-theme="dark" data-page-version="2026-11-29T03:16:08" data-template="design">
+<html lang="de" data-theme="dark" data-page-version="2026-11-29T03:16:08" data-template="free">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1280,8 +1280,7 @@ body.anno-hidden .upin-layer .upin:not([data-upin-fresh]), body.anno-hidden .des
    It takes every other engine-owned bit of chrome along too — the bottom
    status messages and tips (.jr-toast, .submitted-toast, .hk-nudge, the
    .upin-hint / .dpin-hint pin hints) and the corner indicators
-   (.screen-indicator, .recovered-notes-strip), the review pill beside the
-   eye (.review-switch), the LIVE chip (.fidelity-chip), the past-round bar
+   (.screen-indicator, .recovered-notes-strip), the LIVE chip (.fidelity-chip), the past-round bar
    (.frozen-bar) and its veil (#content-dimmer, still armed underneath) — so
    the design itself is all that is left. An OPEN notes dock goes too: the eye
    closes it and opens it again on the way back (calmDock(), § Panel Chrome —
@@ -1294,7 +1293,7 @@ body.anno-hidden .panel-fab, body.anno-hidden .feedback-fab,
 body.anno-hidden .jr-toast, body.anno-hidden .submitted-toast,
 body.anno-hidden .hk-nudge, body.anno-hidden .upin-hint,
 body.anno-hidden .dpin-hint, body.anno-hidden .screen-indicator,
-body.anno-hidden .recovered-notes-strip, body.anno-hidden .review-switch,
+body.anno-hidden .recovered-notes-strip,
 body.anno-hidden .fidelity-chip, body.anno-hidden .frozen-bar,
 body.anno-hidden #content-dimmer {
   opacity: 0 !important; visibility: hidden; pointer-events: none;
@@ -1306,7 +1305,7 @@ body.anno-hidden #content-dimmer {
   body.anno-hidden .jr-toast, body.anno-hidden .submitted-toast,
   body.anno-hidden .hk-nudge, body.anno-hidden .upin-hint,
   body.anno-hidden .dpin-hint, body.anno-hidden .screen-indicator,
-  body.anno-hidden .recovered-notes-strip, body.anno-hidden .review-switch,
+  body.anno-hidden .recovered-notes-strip,
   body.anno-hidden .fidelity-chip, body.anno-hidden .frozen-bar,
   body.anno-hidden #content-dimmer { transition: none; }
 }
@@ -4098,6 +4097,16 @@ section[data-final-report] .fr-try {
   text-decoration: none;
 }
 section[data-final-report] .fr-try:focus-visible { outline: 2px solid var(--text-color, #c9d1d9); outline-offset: 3px; }
+/* "Abweichungen vom Konzept zeigen" (templates-final-report-review.md § The review button):
+   the quiet sibling of .fr-try, on its own line under it. */
+section[data-final-report] .fr-review {
+  display: flex; align-items: center; gap: 0.4rem; margin-top: 0.45rem; padding: 0.3rem 0.85rem;
+  border-radius: 999px; border: 1px solid var(--border-color, #30363d); background: transparent;
+  color: var(--text-color, #c9d1d9); font: inherit; font-size: 0.8rem; cursor: pointer;
+}
+section[data-final-report] .fr-review:hover { border-color: var(--accent-color, #58a6ff); }
+section[data-final-report] .fr-review:focus-visible { outline: 2px solid var(--accent-color, #58a6ff); outline-offset: 3px; }
+section[data-final-report]:is([data-closed], [data-baked]) .fr-review, body.concept-submitted section[data-final-report] .fr-review { display: none; }
 /* How to sign in on the try-it origin (#933) — one line under the button. */
 section[data-final-report] .fr-try-auth { margin: 0.4rem 0 0; font-size: 0.78rem; color: color-mix(in srgb, var(--text-color, #c9d1d9) 72%, transparent); }
 /* Vorher / Nachher share one place; the switch sits under the image. */
@@ -5106,37 +5115,6 @@ section[data-iteration]:not([data-active]) select {
   filter: grayscale(0.4);
 }
 
-.review-switch {
-  position: fixed; top: 3.75rem; left: calc(1rem + var(--anno-pin-size, 28px) + .5rem); z-index: 96;
-  box-sizing: border-box; height: var(--anno-pin-size, 28px); max-width: calc(100vw - 6rem);
-  display: inline-flex; align-items: center; gap: .4rem; padding: 0 .75rem;
-  border-radius: 999px; border: 2px solid var(--accent-color, #58a6ff);
-  background: var(--panel-bg, #161b22); color: var(--accent-color, #58a6ff);
-  font-weight: 600; font-size: .8125rem; line-height: 1; white-space: nowrap; cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0,0,0,.35);
-}
-.review-switch[hidden], body.fin-on .review-switch { display: none; }
-.review-switch:focus-visible { outline: 2px solid var(--accent-color, #58a6ff); outline-offset: 2px; }
-.review-switch-dot { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; flex: none; }
-.review-switch-label { overflow: hidden; text-overflow: ellipsis; }
-.review-switch[data-pulse] { animation: review-pulse 1.4s ease-in-out infinite; }
-@keyframes review-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-color, #58a6ff) 70%, transparent), 0 2px 8px rgba(0,0,0,.35); }
-  50% { box-shadow: 0 0 0 .6rem color-mix(in srgb, var(--accent-color, #58a6ff) 0%, transparent), 0 2px 8px rgba(0,0,0,.35); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .review-switch[data-pulse] { animation: none; box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--accent-color, #58a6ff) 45%, transparent); }
-}
-body.panel-open .review-switch { opacity: 0; pointer-events: none; }
-/* No eye outside design pages: the switch takes the eye's own slot. */
-html:not([data-template="design"]) .review-switch { left: 1rem; }
-/* Narrow viewports: the pill shrinks to the eye's footprint (dot only, label in
-   the data-tip), so it stays in the left gutter and never covers the heading. */
-@media (max-width: 1200px) {
-  .review-switch { width: var(--anno-pin-size, 28px); padding: 0; justify-content: center; }
-  .review-switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-
 .rv-note { margin: .75rem 0; padding: .6rem .8rem; border-radius: .5rem; border-left: 4px solid var(--warning-color, #d29922); background: var(--panel-bg, #161b22); }
 .rv-note.rv-green { border-left-color: var(--success-color, #3fb950); }
 .rv-note.rv-green::before { content: "Zusatz"; display: inline-block; margin-right: .5rem; padding: 0 .4rem; border-radius: 999px; font-size: .75rem; font-weight: 600; color: var(--success-color, #3fb950); border: 1px solid currentColor; }
@@ -6001,7 +5979,7 @@ html .feedback-dock .feedback-section textarea[data-attachable] { padding-right:
 }
 </style>
 </head>
-<body style="overflow: hidden">
+<body>
   <div class="concept-layout design fullscreen">
     <div class="concept-content">
       <header class="page-header" data-page-header>
@@ -13851,7 +13829,8 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
   </section>
 </section>
 
-<section data-iteration="10" data-iteration-template="design" data-stage="C" data-design-set="alternatives" data-viewports="desktop phone" data-viewport-default="desktop" id="iter-10" data-active>
+<section data-iteration="10" data-iteration-template="design" data-stage="C" data-design-set="alternatives" data-viewports="desktop phone" data-viewport-default="desktop" data-baked id="iter-10" hidden>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]},"designs":{},"screens":{},"views":{},"favorite":"r10-d2","fidelity":"off"}</script>
   <header class="iteration-intro">
     <h2>Runde 10 · Starhead-Ideen: der Handelsrouten-Finder als Klick-Prototyp</h2>
     <p>Drei Entwürfe für dieselbe Seite: Du wählst Schiff, Startort und Budget und siehst die Liste der besten Kauf- und Verkaufspaare mit Beispielwerten. Fünf Fragen zur Form stehen unter „Fragen zum Prototyp“.</p>
@@ -14134,14 +14113,14 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <div class="d101-scroll">
             <table class="d101-tbl">
               <thead><tr>
-                <th scope="col"><button type="button" class="d101-sort">Ware</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Kaufen bei</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Verkaufen bei</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Ladung</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Einsatz</button></th>
-                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on">Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Marge</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Nähe</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Ware</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Kaufen bei</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Verkaufen bei</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Ladung</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Einsatz</button></th>
+                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on" disabled>Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Marge</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Nähe</button></th>
                 <th scope="col"><span class="d10-sr">Öffnen</span></th>
               </tr></thead>
               <tbody>
@@ -14214,7 +14193,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Reicht das Wort unter der Ladung („Frachtraum“, „Budget“, „Bestand“), oder willst du die Rechnung schon in der Zeile sehen?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d1-s2-a1" data-annotation="r10-d1-s2-a1" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d1-s2-a1" data-annotation="r10-d1-s2-a1" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d1-s2-a1"></div>
             </div>
           </div>
@@ -14226,7 +14205,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Acht Spalten je Paar: Fehlt dir eine, oder kann eine weg, etwa Einsatz oder Nähe?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d1-s2-a2" data-annotation="r10-d1-s2-a2" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d1-s2-a2" data-annotation="r10-d1-s2-a2" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d1-s2-a2"></div>
             </div>
           </div>
@@ -14238,7 +14217,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Ein alter Preis ist nur am Preis markiert. Reicht das, oder soll die ganze Zeile zurücktreten?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d1-s2-a3" data-annotation="r10-d1-s2-a3" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d1-s2-a3" data-annotation="r10-d1-s2-a3" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d1-s2-a3"></div>
             </div>
           </div>
@@ -14292,14 +14271,14 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <div class="d101-scroll">
             <table class="d101-tbl">
               <thead><tr>
-                <th scope="col"><button type="button" class="d101-sort">Ware</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Kaufen bei</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Verkaufen bei</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Ladung</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Einsatz</button></th>
-                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on">Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Marge</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Nähe</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Ware</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Kaufen bei</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Verkaufen bei</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Ladung</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Einsatz</button></th>
+                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on" disabled>Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Marge</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Nähe</button></th>
                 <th scope="col"><span class="d10-sr">Öffnen</span></th>
               </tr></thead>
               <tbody>
@@ -14412,14 +14391,14 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <div class="d101-scroll">
             <table class="d101-tbl">
               <thead><tr>
-                <th scope="col"><button type="button" class="d101-sort">Ware</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Kaufen bei</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Verkaufen bei</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Ladung</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Einsatz</button></th>
-                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on">Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Marge</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Nähe</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Ware</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Kaufen bei</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Verkaufen bei</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Ladung</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Einsatz</button></th>
+                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on" disabled>Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Marge</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Nähe</button></th>
                 <th scope="col"><span class="d10-sr">Öffnen</span></th>
               </tr></thead>
               <tbody>
@@ -14532,14 +14511,14 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <div class="d101-scroll">
             <table class="d101-tbl">
               <thead><tr>
-                <th scope="col"><button type="button" class="d101-sort">Ware</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Kaufen bei</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Verkaufen bei</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Ladung</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Einsatz</button></th>
-                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on">Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Marge</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Nähe</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Ware</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Kaufen bei</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Verkaufen bei</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Ladung</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Einsatz</button></th>
+                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on" disabled>Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Marge</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Nähe</button></th>
                 <th scope="col"><span class="d10-sr">Öffnen</span></th>
               </tr></thead>
               <tbody>
@@ -14679,14 +14658,14 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <div class="d101-scroll">
             <table class="d101-tbl">
               <thead><tr>
-                <th scope="col"><button type="button" class="d101-sort">Ware</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Kaufen bei</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Verkaufen bei</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Ladung</button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Einsatz</button></th>
-                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on">Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
-                <th scope="col" class="d10-num"><button type="button" class="d101-sort">Marge</button></th>
-                <th scope="col"><button type="button" class="d101-sort">Nähe</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Ware</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Kaufen bei</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Verkaufen bei</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Ladung</button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Einsatz</button></th>
+                <th scope="col" class="d10-num" aria-sort="descending"><button type="button" class="d101-sort d101-on" disabled>Gewinn je Flug <span aria-hidden="true">▼</span></button></th>
+                <th scope="col" class="d10-num"><button type="button" class="d101-sort" disabled>Marge</button></th>
+                <th scope="col"><button type="button" class="d101-sort" disabled>Nähe</button></th>
                 <th scope="col"><span class="d10-sr">Öffnen</span></th>
               </tr></thead>
               <tbody>
@@ -14932,7 +14911,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Die drei besten Paare groß, der Rest als Zeilen: Ist drei die richtige Zahl?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d2-s2-a1" data-annotation="r10-d2-s2-a1" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d2-s2-a1" data-annotation="r10-d2-s2-a1" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d2-s2-a1"></div>
             </div>
           </div>
@@ -14944,7 +14923,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Liest sich „Kaufen in … → verkaufen in …“ vor dem Abflug schneller als eine Tabellenzeile?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d2-s2-a2" data-annotation="r10-d2-s2-a2" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d2-s2-a2" data-annotation="r10-d2-s2-a2" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d2-s2-a2"></div>
             </div>
           </div>
@@ -14956,7 +14935,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">„Preis prüfen“ führt zu beiden Shop-Seiten. Brauchst du die Links auf jeder Karte oder nur im geöffneten Paar?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d2-s2-a3" data-annotation="r10-d2-s2-a3" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d2-s2-a3" data-annotation="r10-d2-s2-a3" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d2-s2-a3"></div>
             </div>
           </div>
@@ -15412,11 +15391,11 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <section class="d10-card d103-goods" aria-label="Waren am Startort">
             <p class="d103-step"><span class="d103-n">2</span> Hier zu kaufen: Area 18 und das ArcCorp-System</p>
             <ul class="d103-list">
-              <li><button type="button" class="d103-good" aria-pressed="true"><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+84.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+42.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="true" disabled><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+84.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+42.000</b></span></button></li>
             </ul>
           </section>
           <section class="d10-card d103-dest" aria-label="Ziele">
@@ -15460,7 +15439,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Der Startort steht groß oben, Schiff und Budget klein darunter. Stimmt diese Gewichtung für dich?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d3-s2-a1" data-annotation="r10-d3-s2-a1" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d3-s2-a1" data-annotation="r10-d3-s2-a1" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d3-s2-a1"></div>
             </div>
           </div>
@@ -15472,7 +15451,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Links steht je Ware nur der Gewinn ihres besten Ziels. Reicht dir das, um eine Ware zu wählen?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d3-s2-a2" data-annotation="r10-d3-s2-a2" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d3-s2-a2" data-annotation="r10-d3-s2-a2" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d3-s2-a2"></div>
             </div>
           </div>
@@ -15484,7 +15463,7 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
               <span class="anno-bubble-question">Rechts die Ziele der gewählten Ware. Fehlt dir hier etwas, das du vor dem Beladen wissen musst?</span>
             </button>
             <div class="anno-bubble-body">
-              <textarea class="anno-answer" data-comment="anno-r10-d3-s2-a3" data-annotation="r10-d3-s2-a3" data-attachable placeholder="Deine Antwort…"></textarea>
+              <textarea class="anno-answer" data-comment="anno-r10-d3-s2-a3" data-annotation="r10-d3-s2-a3" data-attachable placeholder="Deine Antwort…" readonly></textarea>
               <div class="attach-slot" data-attach-slot="anno-r10-d3-s2-a3"></div>
             </div>
           </div>
@@ -15522,11 +15501,11 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <section class="d10-card d103-goods" aria-label="Waren am Startort">
             <p class="d103-step"><span class="d103-n">2</span> Hier zu kaufen: Area 18 und das ArcCorp-System</p>
             <ul class="d103-list">
-              <li><button type="button" class="d103-good" aria-pressed="true"><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+41.400</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+32.200</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+27.600</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+23.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+18.400</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="true" disabled><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+41.400</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+32.200</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+27.600</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+23.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+18.400</b></span></button></li>
             </ul>
           </section>
           <section class="d10-card d103-dest" aria-label="Ziele">
@@ -15588,11 +15567,11 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <section class="d10-card d103-goods" aria-label="Waren am Startort">
             <p class="d103-step"><span class="d103-n">2</span> Überall zu kaufen</p>
             <ul class="d103-list">
-              <li><button type="button" class="d103-good" aria-pressed="true"><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+84.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Gold</b><span class="d10-age">Checkmate · 5.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+72.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="true" disabled><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+84.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Gold</b><span class="d10-age">Checkmate · 5.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+72.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
             </ul>
           </section>
           <section class="d10-card d103-dest" aria-label="Ziele">
@@ -15660,11 +15639,11 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <section class="d10-card d103-goods" aria-label="Waren am Startort">
             <p class="d103-step"><span class="d103-n">2</span> Hier zu kaufen: Area 18 und das ArcCorp-System</p>
             <ul class="d103-list">
-              <li><button type="button" class="d103-good" aria-pressed="true"><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+84.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+42.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="true" disabled><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+84.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+42.000</b></span></button></li>
             </ul>
           </section>
           <section class="d10-card d103-dest" aria-label="Ziele">
@@ -15759,11 +15738,11 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
           <section class="d10-card d103-goods" aria-label="Waren am Startort">
             <p class="d103-step"><span class="d103-n">2</span> Hier zu kaufen: Area 18 und das ArcCorp-System</p>
             <ul class="d103-list">
-              <li><button type="button" class="d103-good" aria-pressed="true"><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+42.000</b></span></button></li>
-              <li><button type="button" class="d103-good" aria-pressed="false"><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+36.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="true" disabled><span class="d103-good-main"><b>Agricium</b><span class="d10-age">ArcCorp Mining Area 045 · 2.500 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+60.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Diamond</b><span class="d10-age">Baijini Point · 7.000 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+51.300</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Beryl</b><span class="d10-age">Shubin Mining SAL-2 · 2.600 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+48.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Laranite</b><span class="d10-age">ArcCorp Mining Area 056 · 2.800 aUEC je SCU · Bestand 70 SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+42.000</b></span></button></li>
+              <li><button type="button" class="d103-good" aria-pressed="false" disabled><span class="d103-good-main"><b>Medical Supplies</b><span class="d10-age">Area 18 · 1.900 aUEC je SCU</span></span><span class="d103-good-fig"><span class="d10-k">bestes Ziel</span><b class="d10-plus">+36.000</b></span></button></li>
             </ul>
           </section>
           <section class="d10-card d103-dest" aria-label="Ziele">
@@ -15898,22 +15877,22 @@ Ranglisten, Schnittstelle für andere Werkzeuge nicht in dieser Etappe</pre>
         <p data-stakes>Ob du ihn neben den Warenpreisen findest oder neben deinen Runs.</p>
         <div data-options>
           <label data-opt="codex" data-recommended>
-            <input type="radio" name="dm-r10-d-place" value="codex" checked>
+            <input type="radio" name="dm-r10-d-place" value="codex" checked disabled>
             <span data-opt-label>Als Werkzeugseite im Codex (/codex/trade-routes)</span>
             <span data-opt-consequence>Steht neben den Warenpreisen, verlinkt von ihnen und von der Codex-Startseite. Dein Schiff kommt aus dem Hangar, ohne Schiff tippst du die SCU. Gleicher Bau.</span>
           </label>
           <label data-opt="plan">
-            <input type="radio" name="dm-r10-d-place" value="plan">
+            <input type="radio" name="dm-r10-d-place" value="plan" disabled>
             <span data-opt-label>Unter HQ · Planen</span>
             <span data-opt-consequence>Näher an deinen Schiffen und Runs, gleicher Bau. Planen dreht sich aber um deine Wunschliste und deine Runs; wer nur eine Fracht sucht, muss dafür ins HQ, und die Warenpreise liegen im Codex.</span>
           </label>
         </div>
-        <textarea data-comment="r10-d-place-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r10-d-place-none" value="">
-      <input type="hidden" name="dm-r10-d-place-hes" value="">
-      <input type="hidden" name="dm-r10-d-place-touched" value="">
-      <input type="hidden" name="dm-r10-d-place-issue" value="">
-      <input type="hidden" name="dm-r10-d-place-epic" value="">
+        <textarea data-comment="r10-d-place-note" placeholder="Notiz (optional)" readonly></textarea>
+        <input type="hidden" name="dm-r10-d-place-none" value="" disabled>
+      <input type="hidden" name="dm-r10-d-place-hes" value="{&quot;ms&quot;:5022,&quot;revisits&quot;:0,&quot;median&quot;:5151}" disabled>
+      <input type="hidden" name="dm-r10-d-place-touched" value="1" disabled>
+      <input type="hidden" name="dm-r10-d-place-issue" value="" disabled>
+      <input type="hidden" name="dm-r10-d-place-epic" value="" disabled>
         <div data-alevel="3" data-title="Ort der Seite">
           <div data-slot="short"><p>Gleiche Preisquelle wie die Warenpreise im Codex; vom HQ zählt nur der Frachtraum.</p></div>
           <div data-slot="long">
@@ -15945,27 +15924,27 @@ HQ › Planen › Handelsrouten   /hq/plan/…            die andere Antwort</pr
         <p data-stakes>Welches Paar du zuerst siehst, ohne etwas umzustellen.</p>
         <div data-options>
           <label data-opt="run" data-recommended>
-            <input type="radio" name="dm-r10-d-sort" value="run" checked>
+            <input type="radio" name="dm-r10-d-sort" value="run" checked disabled>
             <span data-opt-label>Gewinn je Flug</span>
             <span data-opt-consequence>Oben steht, was ein Flug mit deinem Schiff und Budget einbringt. Marge und Gewinn je SCU bleiben als Sortierung wählbar.</span>
           </label>
           <label data-opt="margin">
-            <input type="radio" name="dm-r10-d-sort" value="margin">
+            <input type="radio" name="dm-r10-d-sort" value="margin" disabled>
             <span data-opt-label>Marge in %</span>
             <span data-opt-consequence>Bevorzugt kleine, teure Ladungen: Ein Paar mit 21 % und 42.000 aUEC steht vor einem mit 20 % und 60.000 aUEC.</span>
           </label>
           <label data-opt="scu">
-            <input type="radio" name="dm-r10-d-sort" value="scu">
+            <input type="radio" name="dm-r10-d-sort" value="scu" disabled>
             <span data-opt-label>Gewinn je SCU</span>
             <span data-opt-consequence>Bevorzugt kleine Schiffe: Die Preisdifferenz je SCU zählt, nicht wie viel dein Frachtraum fasst.</span>
           </label>
         </div>
-        <textarea data-comment="r10-d-sort-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r10-d-sort-none" value="">
-      <input type="hidden" name="dm-r10-d-sort-hes" value="">
-      <input type="hidden" name="dm-r10-d-sort-touched" value="">
-      <input type="hidden" name="dm-r10-d-sort-issue" value="">
-      <input type="hidden" name="dm-r10-d-sort-epic" value="">
+        <textarea data-comment="r10-d-sort-note" placeholder="Notiz (optional)" readonly></textarea>
+        <input type="hidden" name="dm-r10-d-sort-none" value="" disabled>
+      <input type="hidden" name="dm-r10-d-sort-hes" value="{&quot;ms&quot;:41769,&quot;revisits&quot;:0,&quot;median&quot;:5151}" disabled>
+      <input type="hidden" name="dm-r10-d-sort-touched" value="1" disabled>
+      <input type="hidden" name="dm-r10-d-sort-issue" value="" disabled>
+      <input type="hidden" name="dm-r10-d-sort-epic" value="" disabled>
         <div data-alevel="3" data-title="Erste Sortierung">
           <div data-slot="short"><p>Drei Sortierungen, drei verschiedene Paare oben.</p></div>
           <div data-slot="long">
@@ -15998,22 +15977,22 @@ HQ › Planen › Handelsrouten   /hq/plan/…            die andere Antwort</pr
         <p data-stakes>Ob die Liste in dünn gemeldeten Gegenden leer wirkt oder alte Preise zeigt.</p>
         <div data-options>
           <label data-opt="show" data-recommended>
-            <input type="radio" name="dm-r10-d-stale" value="show" checked>
+            <input type="radio" name="dm-r10-d-stale" value="show" checked disabled>
             <span data-opt-label>Zeigen und markieren, „Nur frische Preise“ als Schalter (aus)</span>
             <span data-opt-consequence>Du siehst jedes Paar; ein alter Preis trägt „alt“ und sein Alter, der Schalter blendet solche Paare aus. Gleicher Bau.</span>
           </label>
           <label data-opt="hide">
-            <input type="radio" name="dm-r10-d-stale" value="hide">
+            <input type="radio" name="dm-r10-d-stale" value="hide" disabled>
             <span data-opt-label>Ausblenden, mit einem Schalter zum Einblenden</span>
             <span data-opt-consequence>Oben stehen nur frische Preise. In Pyro und an kleinen Außenposten ist die Liste dann oft leer, bis du den Schalter umlegst.</span>
           </label>
         </div>
-        <textarea data-comment="r10-d-stale-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r10-d-stale-none" value="">
-      <input type="hidden" name="dm-r10-d-stale-hes" value="">
-      <input type="hidden" name="dm-r10-d-stale-touched" value="">
-      <input type="hidden" name="dm-r10-d-stale-issue" value="">
-      <input type="hidden" name="dm-r10-d-stale-epic" value="">
+        <textarea data-comment="r10-d-stale-note" placeholder="Notiz (optional)" readonly></textarea>
+        <input type="hidden" name="dm-r10-d-stale-none" value="" disabled>
+      <input type="hidden" name="dm-r10-d-stale-hes" value="{&quot;ms&quot;:5151,&quot;revisits&quot;:0,&quot;median&quot;:5151}" disabled>
+      <input type="hidden" name="dm-r10-d-stale-touched" value="1" disabled>
+      <input type="hidden" name="dm-r10-d-stale-issue" value="" disabled>
+      <input type="hidden" name="dm-r10-d-stale-epic" value="" disabled>
         <div data-alevel="3" data-title="Alte Preise">
           <div data-slot="short"><p>Mit dem Schalter fällt im Beispiel das beste Paar weg.</p></div>
           <div data-slot="long">
@@ -16039,22 +16018,22 @@ HQ › Planen › Handelsrouten   /hq/plan/…            die andere Antwort</pr
         <p data-stakes>Ob du kurze Wege erkennst oder jede Strecke selbst einschätzt.</p>
         <div data-options>
           <label data-opt="show" data-recommended>
-            <input type="radio" name="dm-r10-d-near" value="show" checked>
+            <input type="radio" name="dm-r10-d-near" value="show" checked disabled>
             <span data-opt-label>Nähe je Paar zeigen, dazu der Filter „nur im selben System“</span>
             <span data-opt-consequence>Selber Ort, selbes Planetensystem, selbes Sternsystem oder Sprung, je Paar. Keine Minuten, kein Gewinn je Stunde. Gleicher Bau.</span>
           </label>
           <label data-opt="none">
-            <input type="radio" name="dm-r10-d-near" value="none">
+            <input type="radio" name="dm-r10-d-near" value="none" disabled>
             <span data-opt-label>Nichts zur Entfernung zeigen, bis Flugzeiten da sind</span>
             <span data-opt-consequence>Etwas weniger Bau. Wie weit ein Paar liegt und ob ein Sprung nötig ist, schätzt du selbst.</span>
           </label>
         </div>
-        <textarea data-comment="r10-d-near-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r10-d-near-none" value="">
-      <input type="hidden" name="dm-r10-d-near-hes" value="">
-      <input type="hidden" name="dm-r10-d-near-touched" value="">
-      <input type="hidden" name="dm-r10-d-near-issue" value="">
-      <input type="hidden" name="dm-r10-d-near-epic" value="">
+        <textarea data-comment="r10-d-near-note" placeholder="Notiz (optional)" readonly></textarea>
+        <input type="hidden" name="dm-r10-d-near-none" value="" disabled>
+      <input type="hidden" name="dm-r10-d-near-hes" value="{&quot;ms&quot;:4939,&quot;revisits&quot;:0,&quot;median&quot;:5151}" disabled>
+      <input type="hidden" name="dm-r10-d-near-touched" value="1" disabled>
+      <input type="hidden" name="dm-r10-d-near-issue" value="" disabled>
+      <input type="hidden" name="dm-r10-d-near-epic" value="" disabled>
         <div data-alevel="3" data-title="Nähe statt Flugzeit">
           <div data-slot="short"><p>Vier grobe Stufen statt Minuten.</p></div>
           <div data-slot="long">
@@ -16080,22 +16059,22 @@ Was fehlt: Minuten je Strecke, daher auch kein Gewinn je Stunde.</pre>
         <p data-stakes>Ob die Liste einen Weg zeigt oder Hin- und Rückweg.</p>
         <div data-options>
           <label data-opt="oneway" data-recommended>
-            <input type="radio" name="dm-r10-d-return" value="oneway" checked>
+            <input type="radio" name="dm-r10-d-return" value="oneway" disabled>
             <span data-opt-label>Nur der Hinweg: kaufen in A, verkaufen in B</span>
             <span data-opt-consequence>≈ 2–3 Sessions, die Liste bleibt lesbar. Für den Rückweg wählst du B als neuen Startort.</span>
           </label>
           <label data-opt="return">
-            <input type="radio" name="dm-r10-d-return" value="return">
+            <input type="radio" name="dm-r10-d-return" value="return" checked disabled>
             <span data-opt-label>Zu jedem Paar eine Rückfracht ab B vorschlagen</span>
             <span data-opt-consequence>Rund eine Session mehr. Jedes Paar bekommt eine zweite Liste ab dem Ziel; die Seite wird länger und schwerer zu überblicken.</span>
           </label>
         </div>
-        <textarea data-comment="r10-d-return-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r10-d-return-none" value="">
-      <input type="hidden" name="dm-r10-d-return-hes" value="">
-      <input type="hidden" name="dm-r10-d-return-touched" value="">
-      <input type="hidden" name="dm-r10-d-return-issue" value="">
-      <input type="hidden" name="dm-r10-d-return-epic" value="">
+        <textarea data-comment="r10-d-return-note" placeholder="Notiz (optional)" readonly>gern als option einblendenlassen, wie als filter den rückweg</textarea>
+        <input type="hidden" name="dm-r10-d-return-none" value="" disabled>
+      <input type="hidden" name="dm-r10-d-return-hes" value="{&quot;ms&quot;:39036,&quot;revisits&quot;:2,&quot;median&quot;:5151}" disabled>
+      <input type="hidden" name="dm-r10-d-return-touched" value="1" disabled>
+      <input type="hidden" name="dm-r10-d-return-issue" value="" disabled>
+      <input type="hidden" name="dm-r10-d-return-epic" value="" disabled>
         <div data-alevel="3" data-title="Rückfracht">
           <div data-slot="short"><p>Die Rückfracht verdoppelt die Listen und kostet eine Session mehr.</p></div>
           <div data-slot="long">
@@ -16112,6 +16091,251 @@ Mit Rückfracht
         </div>
       </section>
     </section>
+  </section>
+</section>
+
+<section data-iteration="11" data-iteration-template="free" data-final-report data-stage="C" id="iter-11" data-active>
+  <p class="fr-sentence">Der Codex hat jetzt Warenpreise, Shop- und Materialseiten, Mindest- und Höchstwerte als Filter und einen Routenfinder; das Lager zeigt, was dein Bestand baut.</p>
+
+  <div class="fr-main">
+    <div class="fr-results">
+      <p class="fr-label">Was kam raus</p>
+      <ul class="fr-wins">
+        <li><span class="fr-win-icon" aria-hidden="true">💹</span><span><b>Warenpreise und Handelsrouten</b>: wo kaufen, wo verkaufen, Gewinn je Flug.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">🏪</span><span><b>Shop- und Materialseiten</b>: was ein Terminal handelt, wer ein Material braucht.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">🧰</span><span><b>„Nur aus meinem Lager baubar“</b> und Wertebereiche für Waffen und Rüstung.</span></li>
+      </ul>
+      <p class="fr-try-auth">🔑 Ausprobieren geht nach dem Ausliefern auf der Live-Seite; bis dahin zeigen die Bilder das Ergebnis.</p>
+    </div>
+    <div class="fr-ba" data-label-before="Warenpreise" data-label-after="Handelsrouten">
+      <figure class="fr-shot"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/commodities-1440.png" alt=""><figcaption>Warenpreise: 124 Waren, günstigster Kauf- und bester Verkaufsort mit Alter</figcaption></figure>
+      <figure class="fr-shot"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/routes-1440.png" alt=""><figcaption>Handelsrouten mit echten UEX-Preisen: 12 von 8181 Paaren</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="fr-holds">
+    <p class="fr-label">Was es aushält<small>Balken = wie weit die Anforderung erfüllt ist</small></p>
+    <div class="fr-meters">
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle automatischen Tests (701 Testdateien, 8637 grün, 1 übersprungen), alle 927 Tests der Server-Funktionen, Lint und der Produktions-Build liefen grün. Anforderung: kein roter Test (geschätzt).">
+        <span class="fr-meter-name">🧱 Stabilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">8637 Tests grün</b>
+      </div>
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 70%" data-tip="Die neue Preis-Funktion ist noch nicht in der Cloud. Bis dahin kennt der Routenfinder keine Orte: Startort, Nähe und Rückfracht sind nur mit Beispielpreisen geprüft. Einzelne UEX-Preise weit daneben stehen ungefiltert oben. Anforderung: echte Preise mit Orten bestätigt, Ausreißer erkennbar (geschätzt).">
+        <span class="fr-meter-name">🗄 Datenintegrität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">Orte nur mit Beispielpreisen</b>
+      </div>
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Die Schiffsdetailseite (klassisch, Beta, Holotisch) und die klassische Artikelansicht sind unverändert; die unabhängige Prüfung hat das am Diff bestätigt. Filter stehen in der Adresse und lassen sich teilen. Anforderung: nichts Eingefrorenes berührt (geschätzt).">
+        <span class="fr-meter-name">🔁 Kompatibilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">Schiffsseite unberührt</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-depth" tabindex="0" data-tip="5 / 7 · ✓ Code-Check · ✓ Trockentest · ✓ Zusammenspiel · ✓ Lokal durchgespielt · ✓ Prod-Build geprüft · ○ Live vertestet · ◌ Von dir abgenommen">
+    <span class="fr-depth-done">✓ Zuletzt bestanden: <b>Prod-Build geprüft</b></span>
+    <span class="fr-depth-next">○ Noch nicht gemacht: <b>Live vertestet</b></span>
+  </div>
+
+  <div class="fr-close">
+  <div class="fr-funde-box" data-open-questions>
+    <p class="fr-close-head"><span>🧭 Du entscheidest</span><small>9 Funde unterwegs</small></p>
+    <ul class="fr-funde">
+      <li data-oq-id="r11-oq-deploy-order"
+          data-issue-title="[CHORE] Deploy the commodity-prices function before the web build of stage C"
+          data-issue-type="chore"
+          data-issue-body="Ship step of the concept 20261129-0440-beta-web-grossaenderungen, stage C. The price table (/codex/commodities), the shop pages and the trade route finder (/codex/trade-routes) read all prices with system and place from the edge function supabase/functions/commodity-prices in its new form ?list=prices. The function is not deployed yet. Deployed after the web build, the table falls back to the slow per-commodity reads (one 400 in the console on the first visit) and the route finder has no places (no start place, no nearness tag, no return cargo). Order at the ship: npm run functions:deploy (commodity-prices) first, then the web build."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="Ausliefern" data-routed>
+        <span class="oq-label">Reihenfolge beim Ausliefern</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Die neue Preis-Funktion muss vor der Webseite live gehen. Sonst liest die Preistabelle jede Ware einzeln, und der Routenfinder kennt keine Orte: kein Startort, keine Nähe, keine Rückfracht.</dd>
+          <dt>Wo</dt><dd>Warenpreise, Shop-Seiten, Handelsrouten</dd>
+          <dt>Warum vorbelegt</dt><dd>Keine Entscheidung — ein Schritt beim Ausliefern.</dd>
+        </dl>
+        <span class="oq-done">Fest steht fürs Ausliefern — erst die Preis-Funktion, dann die Webseite · <code>supabase/functions/commodity-prices/</code></span>
+      </li>
+      <li data-oq-id="r11-oq-craftable-gaps"
+          data-issue-title="[FEATURE] Add the craftable-from-storage switch to the Nachschub wish search and the classic shell"
+          data-issue-type="feature"
+          data-issue-body="Ordered in round 9 of the concept 20261129-0440-beta-web-grossaenderungen (C-10 to C-12): a switch 'Nur aus meinem Lager baubar' that limits blueprints to those the own HQ stock can build, using the game's material needs. Built in the blueprint picker of HQ storage ('Blaupause anlegen') and in the Nachschub flow on Planen, where it filters the wish list (src/app/hq/stock/hq-craftable*.ts; names via src/app/codex/blueprint-name.ts; the ingredient read is paged). Not built: the typed wish search inside the Nachschub flow ('Gegenstand, Schiff oder Material suchen') ignores the switch, and the classic shell has no switch at all. Reuse the existing craftable check, add component tests for both places, add i18n keys de/en only if new text is needed."
+          data-issue-module="hq"
+          data-oq-origin="shortfall"
+          data-route-default="now"
+          data-route-reason="klein">
+        <span class="oq-label">Lager-Schalter an 2 Stellen</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Nicht ganz umgesetzt: die Suche nach Wünschen im Nachschub-Ablauf und die klassische Ansicht haben den Schalter „Nur aus meinem Lager baubar“ noch nicht.</dd>
+          <dt>Wo</dt><dd>Planen, Nachschub; klassische Ansicht</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — klein, die Prüfung dahinter steht schon.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-material-links"
+          data-issue-title="[FEATURE] Link the best sell place on a material page and the recipe card to the material page"
+          data-issue-type="feature"
+          data-issue-body="Ordered in round 9 of the concept 20261129-0440-beta-web-grossaenderungen (C-13 to C-15): one Codex page per refinery material (/codex/materials/<id>, src/app/codex/materials/), linked from the refinery reference and from blueprints. Two links are missing: (1) the material page shows its best sell place ('Bester Verkaufsort: Admin - Pyro Gateway (Nyx)' on Gold) as plain text instead of a link to that terminal's shop page /codex/shops/<id> (src/app/codex/shops/); (2) the recipe card on a blueprint page lists the material without a link to its material page. Both are real anchors (routerLink), beta view only; the classic item view is frozen by the owner. Add specs next to the existing material page specs."
+          data-issue-module="codex"
+          data-oq-origin="shortfall"
+          data-route-default="now"
+          data-route-reason="klein">
+        <span class="oq-label">Materiallinks fehlen</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Der beste Verkaufsort auf der Materialseite ist nur Text, und die Rezeptkarte einer Blaupause führt nicht zur Materialseite. <a href="20261129-0440-beta-web-grossaenderungen/assets/11/material-390.png" target="_blank" rel="noopener noreferrer">Bild: Gold am Handy</a></dd>
+          <dt>Wo</dt><dd>Materialseite, Blaupausen-Seite</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — zwei Links nach bekanntem Muster.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-holotisch-links"
+          data-issue-title="[FEATURE] Add shop and material links to the Holotisch item view after the ship page freeze"
+          data-issue-type="feature"
+          data-issue-body="Ordered in round 9 of the concept 20261129-0440-beta-web-grossaenderungen: C-06 (shop links from an item's buy list) and C-14 (material links from blueprints). Both were built on the beta item page only. The Holotisch item view belongs to the ship detail page, which is off limits for the whole concept and pinned by src/app/shell/lane/ship-freeze.ts; the classic item view is frozen by the owner as well. Once the freeze ends: add the same links there (real anchors to /codex/shops/<id> and /codex/materials/<id>), reusing the helpers in src/app/codex/shops/ and src/app/codex/materials/."
+          data-issue-module="codex"
+          data-oq-origin="shortfall"
+          data-route-default="issue"
+          data-route-reason="eingefroren">
+        <span class="oq-label">Links im Holotisch fehlen</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Nicht umgesetzt, weil die Schiffsdetailseite in diesem Konzept gesperrt ist: die Artikelansicht im Holotisch führt noch nicht zu Shop- und Materialseiten.</dd>
+          <dt>Wo</dt><dd>Holotisch, Artikelansicht</dd>
+          <dt>Warum vorbelegt</dt><dd>📌 Issue — erst nach dem Ende der Sperre der Schiffsseite.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-start-search"
+          data-issue-title="[FEATURE] Add a typed search to the start place field of the trade route finder"
+          data-issue-type="feature"
+          data-issue-body="Found while testing the trade route finder (/codex/trade-routes, src/app/codex/trade-routes/), built from round 10 of the concept 20261129-0440-beta-web-grossaenderungen. The optional start place is an sc-select without a filter box; with places from commodity-prices ?list=prices it lists 100+ terminals, which is slow to scroll, worst on phones. Add a typed search in that field (type to filter, keyboard selectable), keep the value in the link as today. Testable only with places: after the function is deployed, or locally with the example price set used for the stage C browser checks."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="im-Repo">
+        <span class="oq-label">Startort ohne Suche</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Der Startort ist eine lange Liste mit über hundert Orten und ohne Suchfeld. Wer „Lorville“ sucht, scrollt.</dd>
+          <dt>Wo</dt><dd>Handelsrouten, Feld „Startort“</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — ein Suchfeld im Startort, klein bis mittel.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-phone-filters"
+          data-issue-title="[BUG] Phone: no filter entry on the beta /codex browse page, classic filter sheet drops a range change"
+          data-issue-type="bug"
+          data-issue-body="Found while testing the new value range fields (C-08, C-09 of the concept 20261129-0440-beta-web-grossaenderungen; src/app/codex/fps-range-fields.component.ts, fps-value-ranges.ts). Both bugs are older than stage C. (1) On a phone the beta Codex browse page has no way to open its filters, so the range fields cannot be reached there. (2) In the classic shell the phone filter sheet does not write a range change into the URL when the sheet closes, so the filter is lost on reload and on sharing. Fix both, dock the beta filter entry into the phone lane (scLane='page'), and add a test that a range set in the sheet survives its close."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="klein">
+        <span class="oq-label">Handy-Filter im Codex</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Am Handy hat die Codex-Übersicht in der Beta keinen Filter-Knopf, und in der klassischen Ansicht vergisst das Filterblatt beim Schließen einen geänderten Wertebereich.</dd>
+          <dt>Wo</dt><dd>Codex-Übersicht und FPS-Listen am Handy</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — zwei kleine Fehler, beide älter als diese Etappe.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-phone-table"
+          data-issue-title="[DESIGN] Stack buy and sell per commodity in the price table on phones"
+          data-issue-type="design"
+          data-issue-body="Found in the stage C browser checks of the concept 20261129-0440-beta-web-grossaenderungen (screenshot assets/11/commodities-390.png). At 390 px the three-column price table of /codex/commodities (src/app/codex/commodities/) sits in a horizontal scroll container, so the 'Verkaufen bei' column starts off screen and the reader has to swipe sideways to see where to sell. Change: on phones render one stacked row per commodity (name, then buy price, place and age, then sell price, place and age under each other), as the trade route cards in src/app/codex/trade-routes/ already do; keep the table from tablet width up. Check 390 and 360 px for clipping, keep the place names as real anchors to /codex/shops/<id>, and keep sorting and filters reachable."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="klein">
+        <span class="oq-label">Preistabelle am Handy</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Warenpreise auf dem Handy: die Tabelle scrollt seitwärts, die Spalte „Verkaufen bei“ beginnt außerhalb des Bildschirms. <a href="20261129-0440-beta-web-grossaenderungen/assets/11/commodities-390.png" target="_blank" rel="noopener noreferrer">Bild: 390 px</a></dd>
+          <dt>Wo</dt><dd>Warenpreise am Handy</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — klein: Kauf und Verkauf je Ware untereinander, wie bei den Routenkarten.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-style-budget"
+          data-issue-title="[CHORE] Trim fusion-bar.component.scss back under its 18 kB style budget"
+          data-issue-type="chore"
+          data-issue-body="The production build warns that src/app/shell/fusion-bar/fusion-bar.component.scss is 96 bytes over its 18 kB component style budget, after the filter slot of the Codex browse page added 8 lines in stage C of the concept 20261129-0440-beta-web-grossaenderungen. A warning, not an error. Trim duplicate or dead rules instead of raising the budget; npm run build must end without the budget warning for this file."
+          data-issue-module="shell"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="klein">
+        <span class="oq-label">Stilbudget der Leiste</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Die Stildatei der oberen Leiste ist 96 Byte größer als erlaubt. Der Build warnt, bricht aber nicht ab.</dd>
+          <dt>Wo</dt><dd>Obere Leiste, für Nutzer unsichtbar</dd>
+          <dt>Warum vorbelegt</dt><dd>⚡ Jetzt — kürzen statt das Limit anheben.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-uex-outliers"
+          data-issue-title="[FEATURE] Flag implausible UEX prices as possible outliers in the price table and route finder"
+          data-issue-type="feature"
+          data-issue-body="Found in the stage C browser checks of the concept 20261129-0440-beta-web-grossaenderungen. UEX community prices carry single values far off the rest, e.g. a commodity sold for 23,000,000 aUEC, or the route 'Osoian Hides: buy at The Golden Riviera for 283,500, sell at Devlin Scrap and Salvage for 870,000 aUEC per SCU' with a load of 1 SCU. They reach the top of /codex/commodities (src/app/codex/commodities/) and /codex/trade-routes (src/app/codex/trade-routes/) as they are. Do not hide community data silently: define a plausibility rule first (e.g. distance from the commodity's median across terminals, a minimum number of reports), then show a hint 'Ausreißer?' on the value and let the sort keep or demote it. Needs a decision on the rule and on whether flagged pairs still rank first."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="braucht-Regel">
+        <span class="oq-label">Ausreißer bei UEX-Preisen</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Einzelne Meldungen liegen weit daneben und landen oben, zum Beispiel Osoian Hides für 870.000 aUEC je SCU bei 1 SCU Ladung. <a href="20261129-0440-beta-web-grossaenderungen/assets/11/routes-1440.png" target="_blank" rel="noopener noreferrer">Bild: Karte 3</a></dd>
+          <dt>Wo</dt><dd>Warenpreise, Handelsrouten</dd>
+          <dt>Warum vorbelegt</dt><dd>📌 Issue — ein Hinweis „Ausreißer?“ braucht erst eine eigene Regel; Daten still verstecken wollen wir nicht.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r11-oq-wish-ships"
+          data-issue-title="[FEATURE] Offer wish-list ships in the trade route finder"
+          data-issue-type="feature"
+          data-issue-body="The trade route finder (/codex/trade-routes, src/app/codex/trade-routes/, round 10 of the concept 20261129-0440-beta-web-grossaenderungen) takes the cargo size from a ship in the own hangar or from a typed SCU value. Ships on the wish list are not offered, so 'what would this ship earn' needs the SCU typed by hand. Add the wish-list ships as a second group in the ship field, with their cargo SCU from the ship data; keep the choice in the link."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="wenig-Nutzen">
+        <span class="oq-label">Nur eigene Schiffe</span>
+        <dl class="fr-fkv">
+          <dt>Was</dt><dd>Der Routenfinder bietet nur Schiffe aus deinem Hangar an. Für ein Wunschschiff tippst du den Frachtraum selbst ein.</dd>
+          <dt>Wo</dt><dd>Handelsrouten, Feld „Schiff“</dd>
+          <dt>Warum vorbelegt</dt><dd>📌 Issue — später; das Tippen der SCU reicht vorerst.</dd>
+        </dl>
+      </li>
+    </ul>
+    <p class="fr-funde-hint">↻ Ein Tipp auf die Pille wechselt: ⚡ Jetzt → 📌 Issue → Weglassen.</p>
+  </div>
+  </div>
+
+  <div class="fr-folds">
+  <details class="fr-fold">
+    <summary>🛠 Für Entwickler</summary>
+    <ul class="fr-dev">
+      <li>Commits <code>34897b10b</code> … <code>731eda3fd</code> auf <code>claude/website-design-polishing-run-eefbe8</code>, nicht ausgeliefert · Bereiche: codex, hq, supabase · <code>src/app/codex/commodities/</code>, <code>src/app/codex/trade-routes/</code>, <code>src/app/hq/stock/hq-craftable*.ts</code></li>
+      <li>Tests: 701 Dateien, 8637 grün, 1 übersprungen · Server-Funktionen 927/927 · Typecheck, Lint 0 Fehler, Build grün (eine Budget-Warnung, s. Funde) · Gate-Skripte, Design-Bericht und Wächter grün</li>
+      <li>Bestellt und gebaut: C-01…C-04 <code>/codex/commodities</code> · C-05…C-07 <code>/codex/shops/&lt;id&gt;</code> · C-08/C-09 Wertebereiche auf FPS-Listen und Codex-Übersicht (<a href="20261129-0440-beta-web-grossaenderungen/assets/11/ranges-browse-1440.png" target="_blank" rel="noopener noreferrer">Bild</a>) · C-10…C-12 Lager-Schalter (zwei Lücken, s. Funde) · C-13…C-15 <code>/codex/materials/&lt;id&gt;</code> · C-16 → Runde 10 → <code>/codex/trade-routes</code> · C-17/C-18 wie bestellt nicht gebaut</li>
+      <li>Runde 10: Codex-Werkzeug, verlinkt von Codex-Start, Preistabelle und Schnellsuche · Gewinn je Flug zuerst · alte Preise „alt“ markiert, Frisch-Filter aus · Nähe-Marke und „Nur im selben System“, keine Flugzeit · Rückfracht als Schalter „Rückfracht zeigen“, wie von dir gewünscht statt unserer Empfehlung</li>
+      <li>Unabhängige Prüfung: keine Blocker; sechs Befunde behoben und im Browser nachgeprüft (Lager-Prüfung brach bei 1000 Zeilen ab, Blaupausen-Namen, stiller Rückfall, wiederholter 400, umgedrehter Bereich, „Nirgends zu kaufen“ unter dem Frisch-Filter). Schiffsdetailseite und klassische Artikelansicht: Diff leer</li>
+      <li>Routenfinder im Browser bei 1440 und 390: echte Preise 8181 Paare, 2856 mit Frisch-Filter, kein Ergebnis bei Budget 1; Startort, Nähe und Rückfracht nur mit Beispielpreisen, weil der lokale Proxy bis zum Ausliefern keine Orte liefert</li>
+      <li>So gewollt: eine Detailseite, die aus dem Raffinerie-Nachschlagewerk oder der Preistabelle geöffnet wird, nennt diese Seite im Brotkrumen</li>
+      <li>Bilder (Beta-Ansicht, Testkonto; Klick öffnet groß):
+        <span style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.4rem">
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/ranges-browse-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/ranges-browse-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>FPS-Ausrüstung: Schaden pro Schuss 30 – höchst., 6 von 1425, Chip „≥ 30“</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/routes-places-example-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/routes-places-example-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span><b>Beispieldaten, keine echten Preise:</b> Nähe-Marken und Rückfracht</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/routes-noresult-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/routes-noresult-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Budget 1: „Kein lohnendes Paar“ mit „Budget ändern“</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/routes-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/routes-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Handelsrouten am Handy, echte Preise</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/commodities-fresh-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/commodities-fresh-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Warenpreise, „Nur frische Preise“ an: 118 Waren</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/commodities-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/commodities-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Warenpreise am Handy, Verkaufsspalte rechts angeschnitten (s. Funde)</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/shop-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/shop-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Shop-Seite Admin - Pyro Gateway (Nyx): Kauf- und Verkaufspreise</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/shop-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/shop-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Shop-Seite am Handy: vier Waren mit Preisalter</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/material-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/material-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Materialseite Iron: Wert, beste Raffinerie, 239 Blaupausen</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/material-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/material-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Materialseite Gold am Handy, bester Verkaufsort als Text</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/craftable-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/craftable-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>„Blaupause anlegen“ mit Schalter „Nur aus meinem Lager baubar“</span></a>
+          <a href="20261129-0440-beta-web-grossaenderungen/assets/11/craftable-flow-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="20261129-0440-beta-web-grossaenderungen/assets/11/craftable-flow-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Planen, Neue Operation: Schalter an, keine Wunsch-Blaupause baubar</span></a>
+        </span>
+      </li>
+    </ul>
+  </details>
+  </div>
+
+  <section data-tests hidden aria-label="Du testest">
+    <ul>
+      <li data-todo-id="r11-t-routes" data-crit="high" data-guide="">Handelsrouten mit Schiff, Startort, Rückfracht</li>
+      <li data-todo-id="r11-t-prices" data-crit="mid" data-guide="">Warenpreise: frische Preise, Shop öffnen</li>
+      <li data-todo-id="r11-t-craftable" data-crit="mid" data-guide="">Lager: Blaupause nur aus eigenem Lager</li>
+    </ul>
   </section>
 </section>
 </main>
@@ -16334,7 +16558,8 @@ Mit Rückfracht
 <button class="iteration-tab" role="tab" data-iteration="7" aria-selected="false" aria-controls="iter-7">Runde 7</button>
 <button class="iteration-tab" role="tab" data-final-report data-iteration="8" aria-selected="false" aria-controls="iter-8">Abschlussbericht</button>
 <button class="iteration-tab" role="tab" data-iteration="9" aria-selected="false" aria-controls="iter-9">Runde 9</button>
-<button class="iteration-tab" role="tab" data-iteration="10" aria-selected="true" aria-controls="iter-10">Runde 10</button>
+<button class="iteration-tab" role="tab" data-iteration="10" aria-selected="false" aria-controls="iter-10">Runde 10</button>
+<button class="iteration-tab" role="tab" data-final-report data-iteration="11" aria-selected="true" aria-controls="iter-11">Abschlussbericht</button>
 </nav>
       <!-- #section-nav also lives on the design skeleton: a free/decision round
            on a design concept (the final report is always free) renders its TOC
@@ -16739,7 +16964,7 @@ Mit Rückfracht
     <button type="button" id="frozen-bar-back">Zur aktuellen Runde</button>
   </div>
 <script type="application/json" id="concept-stages">
-{"stages":[{"id":"A","name":"HQ-Redesign","state":"built"},{"id":"B","name":"Crew-Aufträge","state":"built"},{"id":"C","name":"Starhead-Ideen","state":"open"},{"id":"D","name":"Weitere Kandidaten","state":"open"}],"current":"C","icon":"🧭","title":"Beta-Web Großänderungen"}
+{"stages":[{"id":"A","name":"HQ-Redesign","state":"built"},{"id":"B","name":"Crew-Aufträge","state":"built"},{"id":"C","name":"Starhead-Ideen","state":"built"},{"id":"D","name":"Weitere Kandidaten","state":"open"}],"current":"C","icon":"🧭","title":"Beta-Web Großänderungen"}
 </script>
 <script type="application/json" id="concept-decisions">
 {"submitted": false, "decisions": [], "comments": {"general": {"text": "", "attachments": []}, "items": []}}
@@ -17137,81 +17362,88 @@ Mit Rückfracht
   else later();
 })();
 
-// --- Review switch ("Umsetzung prüfen", templates-final-report-review.md § The review switch) ---
-// A pill beside the eye. On the closing page it asks Claude for a review round
-// (one `review` submission); on the review round it goes back to the closing
-// page. It pulses until the first click (sessionStorage remembers it), the
-// reduced-motion fallback is pure CSS. Visibility follows the active round, not
-// the connection, so it survives reloads.
-function wireReviewSwitch() {
-  // The button is part of the page skeleton; when a hand-written page lacks it, it is created
-  // here (same markup as § The review switch) so the closing page never loses the entry.
-  let btn = document.getElementById('review-switch');
-  if (!btn && document.querySelector('section[data-final-report], section[data-review]')) {
+// --- Review button ("Abweichungen zeigen", templates-final-report-review.md § The review button) ---
+// A secondary button in the report's own "Was kam raus" column, right under
+// "▶ Selbst ausprobieren": trying the build opens the app, this one shows the
+// build as a concept round with every deviation from the last concept marked.
+// One `review` submission, with the same submit bookkeeping as submitRefine()
+// (dimmer, _submittedAt / _submittedAction, durable ack, the shared pending
+// key), so the page shows that Claude is working and reloads into the round.
+// The review round needs no way back of its own: the round tabs reach the
+// closing page.
+function wireReviewButton() {
+  // Only the live closing page: a frozen one (baked after a review round or a
+  // later Etappe) and a closed one have nothing left to review from.
+  const fr = document.querySelector('section[data-final-report]:not([data-baked]):not([data-closed])');
+  if (!fr) return;
+  // Authored in the report body; a hand-written report without it gets it here,
+  // under the try-it button (or at the end of the results column).
+  let btn = fr.querySelector('#review-btn');
+  if (!btn) {
+    const host = fr.querySelector('.fr-results');
+    if (!host) return;
     btn = document.createElement('button');
-    btn.type = 'button'; btn.id = 'review-switch'; btn.className = 'review-switch'; btn.hidden = true;
-    btn.setAttribute('data-pulse', '');
-    btn.dataset.labelOpen = 'Umsetzung prüfen'; btn.dataset.labelBack = 'Zur Abschlussseite';
-    btn.dataset.tipOpen = 'Das fertige Ergebnis noch einmal als normales Concept ansehen: Abweichungen vom letzten Konzept sind als Auto-Notizen markiert, du kannst weiter iterieren und umsetzen lassen.';
-    btn.dataset.tipBack = 'Zurück zur Abschlussseite (Shippen / Abschließen)';
-    btn.innerHTML = '<span class="review-switch-dot" aria-hidden="true"></span><span class="review-switch-label">Umsetzung prüfen</span>';
-    document.body.appendChild(btn);
+    btn.type = 'button'; btn.id = 'review-btn'; btn.className = 'fr-review';
+    btn.dataset.tip = 'Zeigt den Build als Konzept-Runde: jede Abweichung vom Entschiedenen ist markiert, Zusätze kommen als Behalten / Zurückbauen.';
+    btn.textContent = 'Abweichungen vom Konzept zeigen';
+    const after = host.querySelector('.fr-try-auth') || host.querySelector('.fr-try');
+    if (after) after.after(btn); else host.appendChild(btn);
   }
-  if (!btn || btn.dataset.wired === 'true') return;
+  if (btn.dataset.wired === 'true') return;
   btn.dataset.wired = 'true';
-  let seen = false;
-  try { seen = sessionStorage.getItem('review-switch-seen') === '1'; } catch (e) { /* storage blocked: pulse each load */ }
-  if (seen) btn.removeAttribute('data-pulse');
-  const onReview = () => {
-    const s = document.querySelector('section[data-iteration].active') || document.querySelector('section[data-iteration]:not([hidden])');
-    return !!(s && s.hasAttribute('data-review'));
-  };
-  const sync = () => {
-    const fin = document.body.classList.contains('viewing-final');
-    const rev = !fin && onReview();
-    btn.hidden = !(fin || rev);
-    const label = btn.querySelector('.review-switch-label');
-    const mode = rev ? 'back' : 'open';
-    if (label) label.textContent = btn.dataset['label' + (rev ? 'Back' : 'Open')] || label.textContent;
-    btn.dataset.tip = btn.dataset['tip' + (rev ? 'Back' : 'Open')] || btn.dataset.tip || '';
-    btn.dataset.mode = mode;
-  };
-  btn.addEventListener('click', () => {
-    btn.removeAttribute('data-pulse');
-    try { sessionStorage.setItem('review-switch-seen', '1'); } catch (e) { /* ignore */ }
-    if (btn.dataset.mode === 'back') {
-      const fr = document.querySelector('section[data-final-report]');
-      const target = (document.querySelector('section[data-review]') || {}).dataset;
-      const n = (target && target.reviewFrom) || (fr && fr.dataset.iteration);
-      if (n != null && typeof showIteration === 'function') showIteration(Number(n));
-      return;
-    }
-    submitReview();
-  });
-  async function submitReview() {
-    const active = document.querySelector('section[data-final-report]');
-    if (!active) return;
-    const data = typeof collectDecisions === 'function' ? collectDecisions('review') : {};
-    const payload = Object.assign({}, data, {
-      submitted: true,
-      action: 'review',
-      submission_id: typeof newSubmissionId === 'function' ? newSubmissionId() : String(Date.now()),
-      iteration: active.dataset.iteration
-    });
-    document.getElementById('concept-decisions')?.replaceChildren(document.createTextNode(JSON.stringify(payload)));
-    document.body.classList.add('concept-submitted', 'content-dimmed');
-    try {
-      const res = await fetch('/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (res.ok) return;
-    } catch (e) { /* queued below */ }
-    if (typeof _guardedSetItem === 'function') _guardedSetItem('concept-pending-review', JSON.stringify(payload));
-  }
-  ['iteration:changed', 'view:changed', 'screen:changed'].forEach(ev => document.addEventListener(ev, sync));
-  new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-  sync();
+  btn.addEventListener('click', submitReview);
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireReviewSwitch);
-else wireReviewSwitch();
+
+async function submitReview() {
+  const active = typeof finalReportSection === 'function' ? finalReportSection() : document.querySelector('section[data-final-report]');
+  const sheet = document.getElementById('closeout-sheet');
+  // One click, one submission: a second click while the first runs would be a
+  // new submission_id and a new bridge version over the same pending slot.
+  if (!active || (sheet && sheet.dataset.frozen === 'true') || document.body.classList.contains('concept-submitted')) return;
+  const btn = document.getElementById('review-btn');
+  if (btn) btn.disabled = true;
+  const data = typeof collectDecisions === 'function' ? collectDecisions('review') : {};
+  const pins = (typeof window.documentPinsPayload === 'function') ? window.documentPinsPayload(active) : [];
+  const payload = Object.assign({}, data, {
+    submitted: true,
+    action: 'review',
+    submission_id: typeof newSubmissionId === 'function' ? newSubmissionId() : String(Date.now()),
+    iteration: active.dataset.iteration,
+    userPins: pins
+  });
+  if (sheet && typeof setCloseoutFrozen === 'function') setCloseoutFrozen(true);
+  document.getElementById('concept-decisions')?.replaceChildren(document.createTextNode(JSON.stringify(payload)));
+  document.body.classList.add('concept-submitted', 'content-dimmed');
+  if (typeof showContentDimmer === 'function') showContentDimmer();
+  _submittedAt = Date.now();
+  _submittedReloadCounter = _bootReloadCounter;
+  _submittedAction = 'review';
+  let durable = false;
+  let transportFailed = false;
+  try {
+    const res = await fetch('/decisions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const body = res.ok ? await res.json().catch(() => ({})) : {};
+    durable = res.ok && body.durable !== false;
+  } catch (e) {
+    transportFailed = true;
+  }
+  if (durable) return;
+  _guardedSetItem(STORAGE_KEY + '-pending', JSON.stringify(payload));
+  if (transportFailed) {
+    if (typeof showSubmitWarning === 'function') showSubmitWarning('Bridge nicht erreichbar — wird bei Reconnect automatisch nachgeholt. Deine Eingaben sind lokal gesichert.');
+    return;
+  }
+  if (typeof restoreCloseoutToReady === 'function') restoreCloseoutToReady();
+  if (btn) btn.disabled = false;
+  document.body.classList.remove('concept-submitted', 'content-dimmed');
+  if (typeof hideContentDimmer === 'function') hideContentDimmer();
+  _submittedAt = 0;
+  _submittedReloadCounter = null;
+  _submittedAction = null;
+  if (typeof showSubmitWarning === 'function') showSubmitWarning('Die Bridge konnte die Übermittlung nicht sichern (Speicherproblem). Nichts ist verloren — deine Eingaben liegen lokal. Bitte erneut absenden.');
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireReviewButton);
+else wireReviewButton();
 
 // --- Feedback dock (all templates) ---
 // The 💬 FAB and its dock are page chrome exactly like the ☰ panel above:

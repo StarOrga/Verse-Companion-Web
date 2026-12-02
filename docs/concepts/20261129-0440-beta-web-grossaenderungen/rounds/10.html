@@ -1,4 +1,5 @@
-<section data-iteration="10" data-iteration-template="design" data-stage="C" data-design-set="alternatives" data-viewports="desktop phone" data-viewport-default="desktop">
+<section data-iteration="10" data-iteration-template="design" data-stage="C" data-design-set="alternatives" data-viewports="desktop phone" data-viewport-default="desktop" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]},"designs":{},"screens":{},"views":{},"favorite":"r10-d2","fidelity":"off"}</script>
   <header class="iteration-intro">
     <h2>{{iteration.tab}} 10 · Starhead-Ideen: der Handelsrouten-Finder als Klick-Prototyp</h2>
     <p>Drei Entwürfe für dieselbe Seite: Du wählst Schiff, Startort und Budget und siehst die Liste der besten Kauf- und Verkaufspaare mit Beispielwerten. Fünf Fragen zur Form stehen unter „Fragen zum Prototyp“.</p>
@@ -2057,8 +2058,8 @@
         </div>
         <textarea data-comment="r10-d-place-note" placeholder="Notiz (optional)"></textarea>
         <input type="hidden" name="dm-r10-d-place-none" value="">
-      <input type="hidden" name="dm-r10-d-place-hes" value="">
-      <input type="hidden" name="dm-r10-d-place-touched" value="">
+      <input type="hidden" name="dm-r10-d-place-hes" value="{&quot;ms&quot;:5022,&quot;revisits&quot;:0,&quot;median&quot;:5151}">
+      <input type="hidden" name="dm-r10-d-place-touched" value="1">
       <input type="hidden" name="dm-r10-d-place-issue" value="">
       <input type="hidden" name="dm-r10-d-place-epic" value="">
         <div data-alevel="3" data-title="Ort der Seite">
@@ -2109,8 +2110,8 @@ HQ › Planen › Handelsrouten   /hq/plan/…            die andere Antwort</pr
         </div>
         <textarea data-comment="r10-d-sort-note" placeholder="Notiz (optional)"></textarea>
         <input type="hidden" name="dm-r10-d-sort-none" value="">
-      <input type="hidden" name="dm-r10-d-sort-hes" value="">
-      <input type="hidden" name="dm-r10-d-sort-touched" value="">
+      <input type="hidden" name="dm-r10-d-sort-hes" value="{&quot;ms&quot;:41769,&quot;revisits&quot;:0,&quot;median&quot;:5151}">
+      <input type="hidden" name="dm-r10-d-sort-touched" value="1">
       <input type="hidden" name="dm-r10-d-sort-issue" value="">
       <input type="hidden" name="dm-r10-d-sort-epic" value="">
         <div data-alevel="3" data-title="Erste Sortierung">
@@ -2157,8 +2158,8 @@ HQ › Planen › Handelsrouten   /hq/plan/…            die andere Antwort</pr
         </div>
         <textarea data-comment="r10-d-stale-note" placeholder="Notiz (optional)"></textarea>
         <input type="hidden" name="dm-r10-d-stale-none" value="">
-      <input type="hidden" name="dm-r10-d-stale-hes" value="">
-      <input type="hidden" name="dm-r10-d-stale-touched" value="">
+      <input type="hidden" name="dm-r10-d-stale-hes" value="{&quot;ms&quot;:5151,&quot;revisits&quot;:0,&quot;median&quot;:5151}">
+      <input type="hidden" name="dm-r10-d-stale-touched" value="1">
       <input type="hidden" name="dm-r10-d-stale-issue" value="">
       <input type="hidden" name="dm-r10-d-stale-epic" value="">
         <div data-alevel="3" data-title="Alte Preise">
@@ -2198,8 +2199,8 @@ HQ › Planen › Handelsrouten   /hq/plan/…            die andere Antwort</pr
         </div>
         <textarea data-comment="r10-d-near-note" placeholder="Notiz (optional)"></textarea>
         <input type="hidden" name="dm-r10-d-near-none" value="">
-      <input type="hidden" name="dm-r10-d-near-hes" value="">
-      <input type="hidden" name="dm-r10-d-near-touched" value="">
+      <input type="hidden" name="dm-r10-d-near-hes" value="{&quot;ms&quot;:4939,&quot;revisits&quot;:0,&quot;median&quot;:5151}">
+      <input type="hidden" name="dm-r10-d-near-touched" value="1">
       <input type="hidden" name="dm-r10-d-near-issue" value="">
       <input type="hidden" name="dm-r10-d-near-epic" value="">
         <div data-alevel="3" data-title="Nähe statt Flugzeit">
@@ -2227,20 +2228,20 @@ Was fehlt: Minuten je Strecke, daher auch kein Gewinn je Stunde.</pre>
         <p data-stakes>Ob die Liste einen Weg zeigt oder Hin- und Rückweg.</p>
         <div data-options>
           <label data-opt="oneway" data-recommended>
-            <input type="radio" name="dm-r10-d-return" value="oneway" checked>
+            <input type="radio" name="dm-r10-d-return" value="oneway">
             <span data-opt-label>Nur der Hinweg: kaufen in A, verkaufen in B</span>
             <span data-opt-consequence>≈ 2–3 Sessions, die Liste bleibt lesbar. Für den Rückweg wählst du B als neuen Startort.</span>
           </label>
           <label data-opt="return">
-            <input type="radio" name="dm-r10-d-return" value="return">
+            <input type="radio" name="dm-r10-d-return" value="return" checked>
             <span data-opt-label>Zu jedem Paar eine Rückfracht ab B vorschlagen</span>
             <span data-opt-consequence>Rund eine Session mehr. Jedes Paar bekommt eine zweite Liste ab dem Ziel; die Seite wird länger und schwerer zu überblicken.</span>
           </label>
         </div>
-        <textarea data-comment="r10-d-return-note" placeholder="Notiz (optional)"></textarea>
+        <textarea data-comment="r10-d-return-note" placeholder="Notiz (optional)">gern als option einblendenlassen, wie als filter den rückweg</textarea>
         <input type="hidden" name="dm-r10-d-return-none" value="">
-      <input type="hidden" name="dm-r10-d-return-hes" value="">
-      <input type="hidden" name="dm-r10-d-return-touched" value="">
+      <input type="hidden" name="dm-r10-d-return-hes" value="{&quot;ms&quot;:39036,&quot;revisits&quot;:2,&quot;median&quot;:5151}">
+      <input type="hidden" name="dm-r10-d-return-touched" value="1">
       <input type="hidden" name="dm-r10-d-return-issue" value="">
       <input type="hidden" name="dm-r10-d-return-epic" value="">
         <div data-alevel="3" data-title="Rückfracht">
