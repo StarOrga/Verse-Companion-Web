@@ -5004,6 +5004,7 @@
         "results_missing": "Die Ergebnisse fehlen.",
         "r2_not_configured": "Der Speicher (R2) ist nicht eingerichtet.",
         "internal": "Interner Fehler der Übersetzungs-Pipeline.",
+        "transient": "Die Datenbank war kurz nicht erreichbar. Bitte in einer Minute erneut versuchen.",
         "worker_limit": "Der Auftrag hat das CPU- oder Speicherlimit des Workers mehrfach hintereinander überschritten und wurde gestoppt.",
         "no_live_build": "Es gibt keinen aktuellen LIVE-Build.",
         "source_not_permitted": "Für diese Quelle ist die Lizenz nicht geklärt.",

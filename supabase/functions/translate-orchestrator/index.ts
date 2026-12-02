@@ -32,7 +32,8 @@ import { deleteObject, getObject, listObjects, putObject, r2FromEnv } from '../i
 import { BUILD_ID_RE, LANG_RE } from '../ingest-catalog/_locale-shards.ts';
 import { makeLlm } from './_anthropic.ts';
 import { makeDb } from './_db.ts';
-import { approve, cancel, startFull, tickAll, TranslateError } from './_machine.ts';
+import { approve, cancel, startFull, tickAll } from './_machine.ts';
+import { errMessage, failureResponse } from './_transient.ts';
 import type { Deps } from './_machine.ts';
 import type { Store } from './_io.ts';
 import { requestLearning } from './_learn_pass.ts';
@@ -213,11 +214,11 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
         return json({ error: 'unknown_op' }, 400);
     }
   } catch (e) {
-    if (e instanceof TranslateError) return json({ error: e.key }, 409);
-    // Upstream fetch problems of a community source (not our bug): keep the key, 502.
-    const em = String((e as Error)?.message ?? '');
-    if (em.startsWith('translate.source_')) return json({ error: em }, 502);
-    logError('translate-orchestrator failed', { op, error: String((e as Error)?.message ?? e) });
-    return json({ error: 'translate.internal' }, 500);
+    // 409 verdict, 502 community upstream, 503 transient DB/network fault (PostHog: server:translate_transient,
+    // not an $exception), 500 for the rest: _transient.ts.
+    const res = failureResponse(e, op, CORS);
+    if (res.status === 503) logWarn('transient failure', { op, error: errMessage(e) });
+    else if (res.status === 500) logError('translate-orchestrator failed', { op, error: errMessage(e) });
+    return res;
   }
 }, { cron: true }));
