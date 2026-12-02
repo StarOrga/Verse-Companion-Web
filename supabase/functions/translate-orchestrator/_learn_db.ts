@@ -138,8 +138,9 @@ export interface LearnDb {
   listApprovedLangs(): Promise<string[]>;
 }
 
-function fail(e: { message?: string } | null): never {
-  throw new Error(e?.message ?? 'db error');
+function fail(e: { message?: string; code?: string } | null): never {
+  // The SQLSTATE / PostgREST code travels on, so index.ts can tell a transient fault (_transient.ts).
+  throw Object.assign(new Error(e?.message ?? 'db error'), { code: e?.code });
 }
 
 export function makeLearnDb(sb: Client, now: () => Date = () => new Date()): LearnDb {

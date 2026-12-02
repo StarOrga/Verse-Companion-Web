@@ -44,7 +44,7 @@ const KNOWN_JOB_ERRORS = new Set([
   'translate.job_not_found', 'translate.lang_unknown', 'translate.no_api_key',
   'translate.no_base_build', 'translate.not_awaiting_approval', 'translate.not_cancellable',
   'translate.plan_missing', 'translate.results_missing', 'translate.r2_not_configured',
-  'translate.internal', 'translate.worker_limit', 'translate.no_live_build', 'translate.source_not_permitted',
+  'translate.internal', 'translate.transient', 'translate.worker_limit', 'translate.no_live_build', 'translate.source_not_permitted',
   'translate.source_unknown', 'translate.nothing_to_do', 'translate.phase_unknown', 'translate.job_cleanup_pending',
   'translate.resubmit_limit',
 ]);

@@ -410,6 +410,10 @@ walks are the two of "A job runs in slices": `rows` by key, then one hash digit 
   counts it, and three kills in a row without progress give up with `translate.worker_limit`. A pass that
   gives up goes through phase `abort`, which deletes its work files (150 per slice), and then is `failed`
   with its error.
+- **A request that hits a transient fault answers 503.** A broken connection to PostgREST, a statement
+  timeout or a gateway error page (`_transient.ts`) answers `503 translate.transient` with `retry-after`
+  and reaches PostHog as `server:translate_transient` (op, code, message), not as an `$exception`: the next
+  tick heals it. Any other unhandled error stays `500 translate.internal` and opens an issue.
 - **Batches.** Before a learning batch is created the pass records the intent (`state.intent`); the batch id
   is saved right after the provider answered. A request killed in between leaves a paid batch nobody reads:
   the next run creates it again, logs `translate learning batch may exist twice` and counts it in
