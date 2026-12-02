@@ -11,8 +11,9 @@ type Client = any;
 
 const OPEN = ['estimating', 'queued', 'submitted', 'validating', 'post_editing', 'publishing'];
 
-function fail(e: { message?: string } | null): never {
-  throw new Error(e?.message ?? 'db error');
+function fail(e: { message?: string; code?: string } | null): never {
+  // The SQLSTATE / PostgREST code travels on, so index.ts can tell a transient fault (_transient.ts).
+  throw Object.assign(new Error(e?.message ?? 'db error'), { code: e?.code });
 }
 
 export function makeDb(sb: Client, now: () => Date): Db {

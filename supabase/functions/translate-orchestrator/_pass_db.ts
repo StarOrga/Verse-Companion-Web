@@ -14,8 +14,9 @@ type Client = any;
 /** The step of every pass kind (the tick hands this to `advancePass`). */
 export const PASS_STEPS: Record<PassKind, PassStep> = { learn: learnStep, seed: seedStep, overlay: overlayStep };
 
-function fail(e: { message?: string } | null): never {
-  throw new Error(e?.message ?? 'db error');
+function fail(e: { message?: string; code?: string } | null): never {
+  // The SQLSTATE / PostgREST code travels on, so index.ts can tell a transient fault (_transient.ts).
+  throw Object.assign(new Error(e?.message ?? 'db error'), { code: e?.code });
 }
 
 export function makePassDb(sb: Client, now: () => Date): PassDb {
