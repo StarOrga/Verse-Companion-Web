@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.8] - 2026-12-02
+
+### Fixed
+- Translation back-translation spend is booked again (the ledger accepted no `back` rows), and a brief database connection drop in the translation cron now answers 503 with retry-after instead of reporting an internal error
+
 ## [0.307.7] - 2026-12-02
 
 ### Changed
