@@ -3247,7 +3247,8 @@
       "source": "가격: UEX Corp 커뮤니티 데이터, 프록시를 통해 10분마다 읽음.",
       "missingSome": "{{n}}개 상품을 불러오지 못했습니다. 해당 가격이 표에 없습니다.",
       "noFreshBuy": "최신 구매가 없음",
-      "noFreshSell": "최신 판매가 없음"
+      "noFreshSell": "최신 판매가 없음",
+      "toRoutes": "무역 경로 찾기"
     },
     "shops": {
       "eyebrow": "코덱스 · 상점",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "재료를 찾을 수 없음",
       "notFoundBody": "이 재료는 정제 참고서에 없습니다.",
       "toReference": "정제 참고서로"
+    },
+    "tradeRoutes": {
+      "eyebrow": "코덱스 · 도구",
+      "title": "무역 경로",
+      "subtitle": "지금 있는 곳에서 내 함선에 이득이 되는 화물은? 최고의 구매·판매 쌍과 각 가격의 경과 시간.",
+      "toTable": "상품 가격으로",
+      "inputsAria": "입력",
+      "ship": "내 격납고의 함선",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "격납고에 화물칸이 있는 함선이 없습니다. SCU를 직접 입력하세요.",
+      "scu": "화물 용량 (SCU)",
+      "scuPlaceholder": "예: 96",
+      "start": "출발지",
+      "startAny": "상관없음",
+      "budget": "예산 (aUEC)",
+      "budgetPlaceholder": "예: 400000",
+      "sortBy": "정렬 기준",
+      "sort": {
+        "profit": "운항당 수익",
+        "margin": "마진 %",
+        "perScu": "SCU당 수익"
+      },
+      "freshOnly": "최신 가격만 (최근 {{h}}시간)",
+      "sameSystem": "같은 성계만",
+      "returnCargo": "귀환 화물 표시",
+      "startHint": "화물 용량과 예산을 입력하세요. 운항당 수익 순으로 최고의 구매·판매 쌍이 표시되고, 변경할 때마다 바로 다시 계산합니다.",
+      "count": "{{n}}쌍 중 {{shown}} · 정렬: {{sort}}",
+      "buyAt": "구매:",
+      "sellAt": "판매:",
+      "for": "가격",
+      "perScu": "aUEC/SCU",
+      "perRun": "aUEC/운항",
+      "load": "{{n}} SCU · 제한: {{cap}}",
+      "cap": {
+        "cargo": "화물 용량",
+        "budget": "예산",
+        "stock": "터미널 재고",
+        "demand": "터미널 수요"
+      },
+      "investment": "투자 {{n}}",
+      "margin": "마진 {{n}} %",
+      "buyAge": "구매가",
+      "sellAge": "판매가",
+      "stale": "오래됨",
+      "check": "가격 확인:",
+      "near": {
+        "here": "같은 장소",
+        "body": "같은 행성계",
+        "system": "같은 성계",
+        "far": "다른 성계 (점프)",
+        "unknown": "거리 알 수 없음"
+      },
+      "fromStart": "출발지에서: {{near}}",
+      "nearHint": "거리는 장소 지도에서 얻은 대략적인 값이며 비행 시간은 없습니다.",
+      "back": {
+        "title": "귀환 화물",
+        "none": "이득이 되는 귀환 화물이 없습니다."
+      },
+      "more": "{{n}}개 더 보기",
+      "empty": {
+        "title": "이득이 되는 쌍 없음",
+        "budget": "예산으로 어떤 쌍도 1 SCU조차 살 수 없습니다. 예산을 늘리세요.",
+        "fresh": "최신 가격만으로는 남는 쌍이 없습니다.",
+        "system": "같은 성계 안에서 이득이 되는 쌍이 없습니다.",
+        "start": "출발지 성계에는 살 만한 것이 없습니다.",
+        "none": "현재 가격으로는 수익이 나는 쌍이 없습니다."
+      },
+      "action": {
+        "budget": "예산 변경",
+        "fresh": "모든 가격 표시",
+        "system": "모든 성계 표시",
+        "start": "출발지 상관없음"
+      },
+      "partial": "이 가격에는 장소 정보가 없어 출발지와 거리를 쓸 수 없습니다.",
+      "placeTip": "가격 데이터의 출발지 (성계별)"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "소셜",
       "refinery": "정제소와 재료",
       "commodities": "상품 가격",
-      "crewOrders": "크루 작업 주문"
+      "crewOrders": "크루 작업 주문",
+      "tradeRoutes": "무역 경로"
     }
   },
   "adminHub": {

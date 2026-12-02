@@ -3247,7 +3247,8 @@
       "source": "Ceny: dane społeczności UEX Corp, odczytywane co 10 minut przez nasze proxy.",
       "missingSome": "Nie udało się wczytać {{n}} towarów; ich cen brakuje w tabeli.",
       "noFreshBuy": "Brak aktualnej ceny zakupu",
-      "noFreshSell": "Brak aktualnej ceny sprzedaży"
+      "noFreshSell": "Brak aktualnej ceny sprzedaży",
+      "toRoutes": "Znajdź szlaki handlowe"
     },
     "shops": {
       "eyebrow": "Codex · Sklep",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "Nie znaleziono materiału",
       "notFoundBody": "Tego materiału nie ma w kompendium rafinacji.",
       "toReference": "Do kompendium rafinacji"
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Narzędzie",
+      "title": "Szlaki handlowe",
+      "subtitle": "Jaki ładunek opłaca się dla twojego statku z miejsca, w którym jesteś? Najlepsze pary kupna i sprzedaży, każda cena z jej wiekiem.",
+      "toTable": "Do cen towarów",
+      "inputsAria": "Dane",
+      "ship": "Statek z twojego hangaru",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "Brak statku z ładownią w hangarze: wpisz SCU ręcznie.",
+      "scu": "Ładownia (SCU)",
+      "scuPlaceholder": "np. 96",
+      "start": "Miejsce startu",
+      "startAny": "dowolne",
+      "budget": "Budżet (aUEC)",
+      "budgetPlaceholder": "np. 400000",
+      "sortBy": "Sortuj według",
+      "sort": {
+        "profit": "Zysk na kurs",
+        "margin": "Marża w %",
+        "perScu": "Zysk na SCU"
+      },
+      "freshOnly": "Tylko świeże ceny (ostatnie {{h}} h)",
+      "sameSystem": "Tylko ten sam system",
+      "returnCargo": "Pokaż ładunek powrotny",
+      "startHint": "Wpisz ładownię i budżet. Pojawią się najlepsze pary kupna i sprzedaży, posortowane według zysku na kurs; każda zmiana od razu przelicza.",
+      "count": "{{shown}} z {{n}} par · sortowane według {{sort}}",
+      "buyAt": "Kup w",
+      "sellAt": "sprzedaj w",
+      "for": "za",
+      "perScu": "aUEC za SCU",
+      "perRun": "aUEC na kurs",
+      "load": "{{n}} SCU · ograniczone przez {{cap}}",
+      "cap": {
+        "cargo": "ładownię",
+        "budget": "budżet",
+        "stock": "zapas terminala",
+        "demand": "popyt terminala"
+      },
+      "investment": "Wkład {{n}}",
+      "margin": "Marża {{n}} %",
+      "buyAge": "Cena kupna",
+      "sellAge": "Cena sprzedaży",
+      "stale": "stara",
+      "check": "Sprawdź cenę:",
+      "near": {
+        "here": "to samo miejsce",
+        "body": "ten sam układ planetarny",
+        "system": "ten sam układ gwiezdny",
+        "far": "inny układ gwiezdny (skok)",
+        "unknown": "odległość nieznana"
+      },
+      "fromStart": "od startu: {{near}}",
+      "nearHint": "Odległość tylko zgrubnie z mapy miejsc, bez czasu lotu.",
+      "back": {
+        "title": "Ładunek powrotny",
+        "none": "Nie znaleziono opłacalnego ładunku powrotnego."
+      },
+      "more": "Pokaż {{n}} więcej",
+      "empty": {
+        "title": "Brak opłacalnej pary",
+        "budget": "Twój budżet nie wystarcza na ani jedno SCU żadnej pary. Zwiększ budżet.",
+        "fresh": "Przy samych świeżych cenach nie zostaje żadna para.",
+        "system": "W jednym systemie nie opłaca się żadna para.",
+        "start": "W układzie miejsca startu nic nie opłaca się kupić.",
+        "none": "Ceny nie dają teraz żadnej pary z zyskiem."
+      },
+      "action": {
+        "budget": "Zmień budżet",
+        "fresh": "Pokaż wszystkie ceny",
+        "system": "Pokaż wszystkie systemy",
+        "start": "Dowolne miejsce startu"
+      },
+      "partial": "Te ceny nie podają miejsc: miejsce startu i odległość są niedostępne.",
+      "placeTip": "Miejsca startu z danych cenowych, według układu"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "Społeczność",
       "refinery": "Rafineria i materiały",
       "commodities": "Ceny towarów",
-      "crewOrders": "Zlecenia załogi"
+      "crewOrders": "Zlecenia załogi",
+      "tradeRoutes": "Szlaki handlowe"
     }
   },
   "adminHub": {

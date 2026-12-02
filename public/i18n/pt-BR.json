@@ -3247,7 +3247,8 @@
       "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy.",
       "missingSome": "Não foi possível carregar {{n}} mercadorias; os preços delas faltam na tabela.",
       "noFreshBuy": "Sem preço de compra recente",
-      "noFreshSell": "Sem preço de venda recente"
+      "noFreshSell": "Sem preço de venda recente",
+      "toRoutes": "Encontrar rotas comerciais"
     },
     "shops": {
       "eyebrow": "Codex · Loja",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "Material não encontrado",
       "notFoundBody": "Este material não está na referência de refino.",
       "toReference": "Para a referência de refino"
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Ferramenta",
+      "title": "Rotas comerciais",
+      "subtitle": "Que carga compensa para sua nave de onde você está? Os melhores pares de compra e venda, cada preço com sua idade.",
+      "toTable": "Para os preços de mercadorias",
+      "inputsAria": "Entradas",
+      "ship": "Nave do seu hangar",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "Nenhuma nave com porão no seu hangar: digite os SCU à mão.",
+      "scu": "Porão (SCU)",
+      "scuPlaceholder": "ex.: 96",
+      "start": "Local de partida",
+      "startAny": "qualquer",
+      "budget": "Orçamento (aUEC)",
+      "budgetPlaceholder": "ex.: 400000",
+      "sortBy": "Ordenar por",
+      "sort": {
+        "profit": "Lucro por viagem",
+        "margin": "Margem em %",
+        "perScu": "Lucro por SCU"
+      },
+      "freshOnly": "Só preços recentes (últimas {{h}} h)",
+      "sameSystem": "Só o mesmo sistema",
+      "returnCargo": "Mostrar carga de volta",
+      "startHint": "Informe porão e orçamento. Os melhores pares de compra e venda aparecem, ordenados por lucro por viagem; cada mudança recalcula na hora.",
+      "count": "{{shown}} de {{n}} pares · ordenados por {{sort}}",
+      "buyAt": "Comprar em",
+      "sellAt": "vender em",
+      "for": "por",
+      "perScu": "aUEC por SCU",
+      "perRun": "aUEC por viagem",
+      "load": "{{n}} SCU · limitado por {{cap}}",
+      "cap": {
+        "cargo": "porão",
+        "budget": "orçamento",
+        "stock": "estoque do terminal",
+        "demand": "demanda do terminal"
+      },
+      "investment": "Investimento {{n}}",
+      "margin": "Margem {{n}} %",
+      "buyAge": "Preço de compra",
+      "sellAge": "Preço de venda",
+      "stale": "antigo",
+      "check": "Conferir preço:",
+      "near": {
+        "here": "mesmo local",
+        "body": "mesmo sistema planetário",
+        "system": "mesmo sistema estelar",
+        "far": "outro sistema estelar (salto)",
+        "unknown": "proximidade desconhecida"
+      },
+      "fromStart": "da partida: {{near}}",
+      "nearHint": "Proximidade aproximada pelo mapa de locais, sem tempo de voo.",
+      "back": {
+        "title": "Carga de volta",
+        "none": "Nenhuma carga de volta lucrativa encontrada."
+      },
+      "more": "Mostrar mais {{n}}",
+      "empty": {
+        "title": "Nenhum par lucrativo",
+        "budget": "Seu orçamento não compra nem um SCU de nenhum par. Aumente o orçamento.",
+        "fresh": "Só com preços recentes não sobra nenhum par.",
+        "system": "Nenhum par compensa dentro de um mesmo sistema.",
+        "start": "No sistema estelar do local de partida nada compensa comprar.",
+        "none": "Os preços não dão agora nenhum par com lucro."
+      },
+      "action": {
+        "budget": "Alterar orçamento",
+        "fresh": "Mostrar todos os preços",
+        "system": "Mostrar todos os sistemas",
+        "start": "Qualquer local de partida"
+      },
+      "partial": "Estes preços não indicam locais: partida e proximidade indisponíveis.",
+      "placeTip": "Locais de partida dos dados de preços, por sistema estelar"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "Social",
       "refinery": "Refinaria e materiais",
       "commodities": "Preços de mercadorias",
-      "crewOrders": "Ordens de tripulação"
+      "crewOrders": "Ordens de tripulação",
+      "tradeRoutes": "Rotas comerciais"
     }
   },
   "adminHub": {

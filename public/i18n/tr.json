@@ -3247,7 +3247,8 @@
       "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur.",
       "missingSome": "{{n}} emtia yüklenemedi; fiyatları tabloda eksik.",
       "noFreshBuy": "Güncel alış fiyatı yok",
-      "noFreshSell": "Güncel satış fiyatı yok"
+      "noFreshSell": "Güncel satış fiyatı yok",
+      "toRoutes": "Ticaret rotası bul"
     },
     "shops": {
       "eyebrow": "Codex · Mağaza",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "Malzeme bulunamadı",
       "notFoundBody": "Bu malzeme rafineri başvurusunda yok.",
       "toReference": "Rafineri başvurusuna"
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Araç",
+      "title": "Ticaret rotaları",
+      "subtitle": "Bulunduğun yerden gemin için hangi kargo kârlı? En iyi alış-satış çiftleri, her fiyat yaşıyla birlikte.",
+      "toTable": "Emtia fiyatlarına",
+      "inputsAria": "Girdiler",
+      "ship": "Hangarındaki gemi",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "Hangarında kargo alanı olan gemi yok: SCU değerini elle gir.",
+      "scu": "Kargo alanı (SCU)",
+      "scuPlaceholder": "örn. 96",
+      "start": "Başlangıç yeri",
+      "startAny": "fark etmez",
+      "budget": "Bütçe (aUEC)",
+      "budgetPlaceholder": "örn. 400000",
+      "sortBy": "Sıralama",
+      "sort": {
+        "profit": "Sefer başına kâr",
+        "margin": "Marj (%)",
+        "perScu": "SCU başına kâr"
+      },
+      "freshOnly": "Yalnızca güncel fiyatlar (son {{h}} sa)",
+      "sameSystem": "Yalnızca aynı sistem",
+      "returnCargo": "Dönüş kargosunu göster",
+      "startHint": "Kargo alanını ve bütçeyi gir. En iyi alış-satış çiftleri sefer başına kâra göre sıralı görünür; her değişiklik hemen yeniden hesaplanır.",
+      "count": "{{n}} çiftten {{shown}} · sıralama: {{sort}}",
+      "buyAt": "Satın al:",
+      "sellAt": "sat:",
+      "for": "fiyat",
+      "perScu": "aUEC / SCU",
+      "perRun": "aUEC / sefer",
+      "load": "{{n}} SCU · sınırlayan: {{cap}}",
+      "cap": {
+        "cargo": "kargo alanı",
+        "budget": "bütçe",
+        "stock": "terminal stoku",
+        "demand": "terminal talebi"
+      },
+      "investment": "Yatırım {{n}}",
+      "margin": "Marj %{{n}}",
+      "buyAge": "Alış fiyatı",
+      "sellAge": "Satış fiyatı",
+      "stale": "eski",
+      "check": "Fiyatı kontrol et:",
+      "near": {
+        "here": "aynı yer",
+        "body": "aynı gezegen sistemi",
+        "system": "aynı yıldız sistemi",
+        "far": "başka yıldız sistemi (atlama)",
+        "unknown": "yakınlık bilinmiyor"
+      },
+      "fromStart": "başlangıçtan: {{near}}",
+      "nearHint": "Yakınlık yer haritasından kaba olarak; uçuş süresi yok.",
+      "back": {
+        "title": "Dönüş kargosu",
+        "none": "Kârlı dönüş kargosu bulunamadı."
+      },
+      "more": "{{n}} tane daha göster",
+      "empty": {
+        "title": "Kârlı çift yok",
+        "budget": "Bütçen hiçbir çiftten tek bir SCU almaya yetmiyor. Bütçeyi artır.",
+        "fresh": "Yalnızca güncel fiyatlarla hiçbir çift kalmıyor.",
+        "system": "Aynı sistem içinde kârlı çift yok.",
+        "start": "Başlangıç yerinin yıldız sisteminde alınmaya değer bir şey yok.",
+        "none": "Fiyatlar şu anda kârlı bir çift vermiyor."
+      },
+      "action": {
+        "budget": "Bütçeyi değiştir",
+        "fresh": "Tüm fiyatları göster",
+        "system": "Tüm sistemleri göster",
+        "start": "Başlangıç fark etmez"
+      },
+      "partial": "Bu fiyatlar yer belirtmiyor: başlangıç yeri ve yakınlık kullanılamaz.",
+      "placeTip": "Fiyat verilerinden başlangıç yerleri, yıldız sistemine göre"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "Sosyal",
       "refinery": "Rafineri ve malzemeler",
       "commodities": "Emtia fiyatları",
-      "crewOrders": "Mürettebat iş emirleri"
+      "crewOrders": "Mürettebat iş emirleri",
+      "tradeRoutes": "Ticaret rotaları"
     }
   },
   "adminHub": {

@@ -3247,7 +3247,8 @@
       "source": "価格: UEX Corp のコミュニティデータ。当サイトのプロキシ経由で 10 分ごとに取得。",
       "missingSome": "{{n}} 件の商品を読み込めませんでした。その価格は表にありません。",
       "noFreshBuy": "最新の購入価格なし",
-      "noFreshSell": "最新の売却価格なし"
+      "noFreshSell": "最新の売却価格なし",
+      "toRoutes": "交易ルートを探す"
     },
     "shops": {
       "eyebrow": "コーデックス · ショップ",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "素材が見つかりません",
       "notFoundBody": "この素材は精製リファレンスにありません。",
       "toReference": "精製リファレンスへ"
+    },
+    "tradeRoutes": {
+      "eyebrow": "コーデックス · ツール",
+      "title": "交易ルート",
+      "subtitle": "今いる場所から、あなたの船に儲かる貨物は？ 最良の購入・売却ペアを、各価格の経過時間とともに。",
+      "toTable": "商品価格へ",
+      "inputsAria": "入力",
+      "ship": "ハンガーの船",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "ハンガーに貨物室のある船がありません。SCU を手入力してください。",
+      "scu": "貨物容量 (SCU)",
+      "scuPlaceholder": "例: 96",
+      "start": "出発地",
+      "startAny": "どこでも",
+      "budget": "予算 (aUEC)",
+      "budgetPlaceholder": "例: 400000",
+      "sortBy": "並べ替え",
+      "sort": {
+        "profit": "1便あたりの利益",
+        "margin": "利益率 %",
+        "perScu": "SCUあたりの利益"
+      },
+      "freshOnly": "新しい価格のみ (直近 {{h}} 時間)",
+      "sameSystem": "同じ星系のみ",
+      "returnCargo": "帰りの貨物を表示",
+      "startHint": "貨物容量と予算を入力すると、1便あたりの利益順に最良の購入・売却ペアが表示されます。変更するたびにすぐ再計算します。",
+      "count": "{{n}} ペア中 {{shown}} · 並び順: {{sort}}",
+      "buyAt": "購入:",
+      "sellAt": "売却:",
+      "for": "価格",
+      "perScu": "aUEC/SCU",
+      "perRun": "aUEC/便",
+      "load": "{{n}} SCU · 上限: {{cap}}",
+      "cap": {
+        "cargo": "貨物容量",
+        "budget": "予算",
+        "stock": "ターミナル在庫",
+        "demand": "ターミナル需要"
+      },
+      "investment": "投資 {{n}}",
+      "margin": "利益率 {{n}} %",
+      "buyAge": "購入価格",
+      "sellAge": "売却価格",
+      "stale": "古い",
+      "check": "価格を確認:",
+      "near": {
+        "here": "同じ場所",
+        "body": "同じ惑星系",
+        "system": "同じ星系",
+        "far": "別の星系 (ジャンプ)",
+        "unknown": "距離不明"
+      },
+      "fromStart": "出発地から: {{near}}",
+      "nearHint": "距離は場所マップからの大まかな目安で、飛行時間はありません。",
+      "back": {
+        "title": "帰りの貨物",
+        "none": "利益の出る帰りの貨物は見つかりません。"
+      },
+      "more": "さらに {{n}} 件表示",
+      "empty": {
+        "title": "利益の出るペアなし",
+        "budget": "予算ではどのペアも 1 SCU すら買えません。予算を増やしてください。",
+        "fresh": "新しい価格のみではペアが残りません。",
+        "system": "同じ星系内で利益の出るペアはありません。",
+        "start": "出発地の星系に買う価値のあるものはありません。",
+        "none": "現在の価格では利益の出るペアがありません。"
+      },
+      "action": {
+        "budget": "予算を変更",
+        "fresh": "すべての価格を表示",
+        "system": "すべての星系を表示",
+        "start": "出発地はどこでも"
+      },
+      "partial": "これらの価格には場所がありません。出発地と距離は使えません。",
+      "placeTip": "価格データの出発地 (星系別)"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "ソーシャル",
       "refinery": "精製所と素材",
       "commodities": "商品価格",
-      "crewOrders": "クルー作業オーダー"
+      "crewOrders": "クルー作業オーダー",
+      "tradeRoutes": "交易ルート"
     }
   },
   "adminHub": {

@@ -3247,7 +3247,8 @@
       "source": "Prix : données communautaires d’UEX Corp, lues toutes les 10 minutes via notre proxy.",
       "missingSome": "{{n}} marchandises n’ont pas pu être chargées ; leurs prix manquent dans le tableau.",
       "noFreshBuy": "Aucun prix d’achat récent",
-      "noFreshSell": "Aucun prix de vente récent"
+      "noFreshSell": "Aucun prix de vente récent",
+      "toRoutes": "Trouver des routes commerciales"
     },
     "shops": {
       "eyebrow": "Codex · Boutique",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "Matériau introuvable",
       "notFoundBody": "Ce matériau ne figure pas dans la référence de raffinage.",
       "toReference": "Vers la référence de raffinage"
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Outil",
+      "title": "Routes commerciales",
+      "subtitle": "Quelle cargaison rapporte pour ton vaisseau depuis ta position ? Les meilleures paires achat-vente, chaque prix avec son âge.",
+      "toTable": "Vers les prix des marchandises",
+      "inputsAria": "Saisies",
+      "ship": "Vaisseau de ton hangar",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "Aucun vaisseau avec soute dans ton hangar : saisis les SCU à la main.",
+      "scu": "Soute (SCU)",
+      "scuPlaceholder": "p. ex. 96",
+      "start": "Lieu de départ",
+      "startAny": "peu importe",
+      "budget": "Budget (aUEC)",
+      "budgetPlaceholder": "p. ex. 400000",
+      "sortBy": "Trier par",
+      "sort": {
+        "profit": "Bénéfice par trajet",
+        "margin": "Marge en %",
+        "perScu": "Bénéfice par SCU"
+      },
+      "freshOnly": "Prix récents seulement ({{h}} dernières h)",
+      "sameSystem": "Même système seulement",
+      "returnCargo": "Afficher le fret retour",
+      "startHint": "Saisis la soute et le budget. Les meilleures paires achat-vente s'affichent, triées par bénéfice par trajet ; chaque changement recalcule aussitôt.",
+      "count": "{{shown}} sur {{n}} paires · triées par {{sort}}",
+      "buyAt": "Acheter à",
+      "sellAt": "vendre à",
+      "for": "pour",
+      "perScu": "aUEC par SCU",
+      "perRun": "aUEC par trajet",
+      "load": "{{n}} SCU · limité par {{cap}}",
+      "cap": {
+        "cargo": "la soute",
+        "budget": "le budget",
+        "stock": "le stock du terminal",
+        "demand": "la demande du terminal"
+      },
+      "investment": "Mise {{n}}",
+      "margin": "Marge {{n}} %",
+      "buyAge": "Prix d'achat",
+      "sellAge": "Prix de vente",
+      "stale": "ancien",
+      "check": "Vérifier le prix :",
+      "near": {
+        "here": "même lieu",
+        "body": "même système planétaire",
+        "system": "même système stellaire",
+        "far": "autre système stellaire (saut)",
+        "unknown": "proximité inconnue"
+      },
+      "fromStart": "depuis le départ : {{near}}",
+      "nearHint": "Proximité approximative d'après la carte des lieux, sans temps de vol.",
+      "back": {
+        "title": "Fret retour",
+        "none": "Aucun fret retour rentable trouvé."
+      },
+      "more": "Afficher {{n}} de plus",
+      "empty": {
+        "title": "Aucune paire rentable",
+        "budget": "Ton budget n'achète pas un seul SCU d'aucune paire. Augmente le budget.",
+        "fresh": "Avec les prix récents seulement, il ne reste aucune paire.",
+        "system": "Aucune paire ne rapporte dans un même système.",
+        "start": "Rien ne vaut l'achat dans le système stellaire du lieu de départ.",
+        "none": "Les prix ne donnent actuellement aucune paire bénéficiaire."
+      },
+      "action": {
+        "budget": "Modifier le budget",
+        "fresh": "Afficher tous les prix",
+        "system": "Afficher tous les systèmes",
+        "start": "Départ peu importe"
+      },
+      "partial": "Ces prix ne nomment aucun lieu : lieu de départ et proximité indisponibles.",
+      "placeTip": "Lieux de départ issus des prix, par système stellaire"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "Social",
       "refinery": "Raffinerie et matériaux",
       "commodities": "Prix des marchandises",
-      "crewOrders": "Ordres d’équipage"
+      "crewOrders": "Ordres d’équipage",
+      "tradeRoutes": "Routes commerciales"
     }
   },
   "adminHub": {

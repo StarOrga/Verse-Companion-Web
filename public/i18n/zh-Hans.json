@@ -3247,7 +3247,8 @@
       "source": "价格：UEX Corp 社区数据，每 10 分钟通过我们的代理读取。",
       "missingSome": "有 {{n}} 种商品无法加载，表中缺少它们的价格。",
       "noFreshBuy": "无最新买入价",
-      "noFreshSell": "无最新卖出价"
+      "noFreshSell": "无最新卖出价",
+      "toRoutes": "查找贸易路线"
     },
     "shops": {
       "eyebrow": "法典 · 商店",
@@ -3308,6 +3309,81 @@
       "notFoundTitle": "未找到材料",
       "notFoundBody": "该材料不在精炼参考中。",
       "toReference": "前往精炼参考"
+    },
+    "tradeRoutes": {
+      "eyebrow": "法典 · 工具",
+      "title": "贸易路线",
+      "subtitle": "从你所在的位置出发，哪种货物对你的飞船最划算？最佳的买入-卖出组合，每个价格都附带时效。",
+      "toTable": "前往商品价格",
+      "inputsAria": "输入",
+      "ship": "你机库中的飞船",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "机库中没有带货舱的飞船：请手动输入 SCU。",
+      "scu": "货舱容量 (SCU)",
+      "scuPlaceholder": "例如 96",
+      "start": "出发地",
+      "startAny": "任意",
+      "budget": "预算 (aUEC)",
+      "budgetPlaceholder": "例如 400000",
+      "sortBy": "排序方式",
+      "sort": {
+        "profit": "每趟利润",
+        "margin": "利润率 %",
+        "perScu": "每 SCU 利润"
+      },
+      "freshOnly": "仅新鲜价格（最近 {{h}} 小时）",
+      "sameSystem": "仅同一星系",
+      "returnCargo": "显示回程货物",
+      "startHint": "输入货舱容量和预算后，将按每趟利润显示最佳买入-卖出组合；每次更改都会立即重新计算。",
+      "count": "{{n}} 组中的 {{shown}} 组 · 排序：{{sort}}",
+      "buyAt": "买入地",
+      "sellAt": "卖出地",
+      "for": "价格",
+      "perScu": "aUEC/SCU",
+      "perRun": "aUEC/趟",
+      "load": "{{n}} SCU · 受限于{{cap}}",
+      "cap": {
+        "cargo": "货舱容量",
+        "budget": "预算",
+        "stock": "终端库存",
+        "demand": "终端需求"
+      },
+      "investment": "投入 {{n}}",
+      "margin": "利润率 {{n}} %",
+      "buyAge": "买入价",
+      "sellAge": "卖出价",
+      "stale": "过时",
+      "check": "核对价格：",
+      "near": {
+        "here": "同一地点",
+        "body": "同一行星系",
+        "system": "同一星系",
+        "far": "其他星系（跃迁）",
+        "unknown": "距离未知"
+      },
+      "fromStart": "距出发地：{{near}}",
+      "nearHint": "距离仅根据地点图粗略估计，不含飞行时间。",
+      "back": {
+        "title": "回程货物",
+        "none": "未找到有利可图的回程货物。"
+      },
+      "more": "再显示 {{n}} 组",
+      "empty": {
+        "title": "没有有利可图的组合",
+        "budget": "你的预算买不起任何组合的一个 SCU。请提高预算。",
+        "fresh": "仅用新鲜价格时没有剩余组合。",
+        "system": "同一星系内没有有利可图的组合。",
+        "start": "出发地所在星系没有值得买入的商品。",
+        "none": "当前价格下没有盈利的组合。"
+      },
+      "action": {
+        "budget": "修改预算",
+        "fresh": "显示所有价格",
+        "system": "显示所有星系",
+        "start": "任意出发地"
+      },
+      "partial": "这些价格未标明地点：出发地和距离不可用。",
+      "placeTip": "来自价格数据的出发地，按星系分组"
     }
   },
   "blueprint": {
@@ -8623,7 +8699,8 @@
       "social": "社交",
       "refinery": "精炼厂与材料",
       "commodities": "商品价格",
-      "crewOrders": "船员工单"
+      "crewOrders": "船员工单",
+      "tradeRoutes": "贸易路线"
     }
   },
   "adminHub": {
