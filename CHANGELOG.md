@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.7] - 2026-12-02
+
+### Changed
+- Claude's test browsers keep every database read for a minute and edge-function answers for their own cache time, so automated test runs no longer reload the same data hundreds of times a day (Supabase egress quota)
+
 ## [0.307.6] - 2026-12-01
 
 ### Fixed
