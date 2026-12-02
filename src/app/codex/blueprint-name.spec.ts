@@ -3,8 +3,12 @@ import { TranslateService } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { BlueprintNamesService, blueprintDisplayName, blueprintLang } from './blueprint-name';
 import { CodexService, ResolvedEntity } from './codex.service';
+import type { LocalizedText } from './codex.types';
 
-const entity = (className: string, name: { en: string; de: string } | null, nameLocalized: string | null = null): ResolvedEntity => ({
+/** A localized name as the catalogue stores it (the raw key is not read by the name logic). */
+const t = (en: string, de: string): LocalizedText => ({ en, de, key: '' });
+
+const entity = (className: string, name: LocalizedText | null, nameLocalized: string | null = null): ResolvedEntity => ({
   kind: 'weapon',
   className,
   name,
@@ -16,20 +20,20 @@ const entity = (className: string, name: { en: string; de: string } | null, name
 
 describe('blueprintDisplayName (the blueprint page name, shared)', () => {
   it('names a blueprint after what it crafts, in the reader language, when it has no name of its own', () => {
-    const output = entity('AMRS_ScatterGun_S3', { en: 'PyroBurst Scattergun', de: 'PyroBurst-Schrotflinte' });
+    const output = entity('AMRS_ScatterGun_S3', t('PyroBurst Scattergun', 'PyroBurst-Schrotflinte'));
     expect(blueprintDisplayName({ className: 'BP_CRAFT_AMRS_ScatterGun_S3', output }, 'de')).toBe('PyroBurst-Schrotflinte');
     expect(blueprintDisplayName({ className: 'BP_CRAFT_AMRS_ScatterGun_S3', output }, 'en')).toBe('PyroBurst Scattergun');
   });
 
   it('prefers the payload name, then name_localized, over the output', () => {
-    const output = entity('X', { en: 'Out', de: 'Out' });
-    expect(blueprintDisplayName({ className: 'BP_CRAFT_X', payloadName: { en: 'Own', de: 'Eigen' }, nameLocalized: 'Loc', output }, 'de')).toBe('Eigen');
+    const output = entity('X', t('Out', 'Out'));
+    expect(blueprintDisplayName({ className: 'BP_CRAFT_X', payloadName: t('Own', 'Eigen'), nameLocalized: 'Loc', output }, 'de')).toBe('Eigen');
     expect(blueprintDisplayName({ className: 'BP_CRAFT_X', nameLocalized: 'Loc', output }, 'de')).toBe('Loc');
   });
 
   it('falls back to the class name without BP_CRAFT_ when nothing resolves, like the page', () => {
     expect(blueprintDisplayName({ className: 'BP_CRAFT_APAR_MassDriver_S2', output: null }, 'de')).toBe('APAR Mass Driver S2');
-    expect(blueprintDisplayName({ className: 'BP_CRAFT_X', payloadName: { en: '@key', de: '' }, output: entity('X', null, '@loc') }, 'en')).toBe('X');
+    expect(blueprintDisplayName({ className: 'BP_CRAFT_X', payloadName: t('@key', ''), output: entity('X', null, '@loc') }, 'en')).toBe('X');
   });
 
   it('reads the reader language as de or en', () => {
@@ -64,9 +68,14 @@ describe('BlueprintNamesService.namesOf', () => {
 
   it('names every blueprint as its page does, batching the blueprint rows and the output lookups', async () => {
     const many = Array.from({ length: 150 }, (_, i) => `BP_CRAFT_Gun_${i}`);
-    const rows = many.map((c, i) => ({ class_name: c, name_localized: null, output_class_name: `Gun_${i}`, name: null }));
+    const rows: { class_name: string; name_localized: string | null; output_class_name: string; name: null }[] = many.map((c, i) => ({
+      class_name: c,
+      name_localized: null,
+      output_class_name: `Gun_${i}`,
+      name: null,
+    }));
     rows.push({ class_name: 'BP_CRAFT_Own', name_localized: 'Eigener Name', output_class_name: 'Own_Out', name: null });
-    const resolved = new Map(many.map((_, i) => [`Gun_${i}`, entity(`Gun_${i}`, { en: `Gun ${i}`, de: `Waffe ${i}` })]));
+    const resolved = new Map(many.map((_, i) => [`Gun_${i}`, entity(`Gun_${i}`, t(`Gun ${i}`, `Waffe ${i}`))]));
     const { svc, inCalls, resolveEntities } = setup(rows, resolved);
     const out = await svc.namesOf([...many, 'BP_CRAFT_Own', 'BP_CRAFT_Missing_Thing'], 'b1');
     expect(inCalls.length).toBe(2); // 152 class names in chunks of 100
