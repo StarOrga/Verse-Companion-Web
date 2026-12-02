@@ -90,8 +90,8 @@ import {
   activeRangeCount,
   passesRanges,
   rangeDefsWithData,
-  rangeTextsOf,
   rangesFromQuery,
+  rangeTextsFromQuery,
   rangesToQuery,
 } from './fps-value-ranges';
 import { FpsRangeFieldsComponent, FpsRangeTextChange, FpsRangeTexts, withRangeText } from './fps-range-fields.component';
@@ -2480,10 +2480,11 @@ export class CodexBrowseComponent implements OnInit {
       take('crew', (v) => isCrewBand(v) && this.crewBand.set(v));
     }
     if (q.get('v') === '1') this.includeVariants.set(true);
-    // Value ranges of FPS weapons / armour; text, a negative amount or min > max is dropped (rangesFromQuery).
+    // Value ranges of FPS weapons / armour; text and a negative amount are dropped. An inverted pair (min > max)
+    // stays in the fields with the warning frame and filters nothing, as when it is typed (rangeTextsFromQuery).
     const rangeCat = this.rangeCategory();
     if (rangeCat) {
-      const texts = rangeTextsOf(rangesFromQuery((k) => q.get(k), FPS_RANGE_DEFS[rangeCat]));
+      const texts = rangeTextsFromQuery((k) => q.get(k), FPS_RANGE_DEFS[rangeCat]);
       this.rangeTexts.set(texts);
       this.appliedRangeTexts.set(texts);
     }

@@ -9,6 +9,7 @@ import {
   passesRanges,
   rangeDefsWithData,
   rangesFromQuery,
+  rangeTextsFromQuery,
   rangesToQuery,
 } from './fps-value-ranges';
 
@@ -81,6 +82,13 @@ describe('fps value ranges', () => {
       const q: Record<string, string> = { dmgMin: 'lots', dpsMin: '-3', rofMin: '900', rofMax: '300', massMax: '10' };
       // massMax belongs to armour: the weapon defs do not read it.
       expect(rangesFromQuery((k) => q[k] ?? null, FPS_RANGE_DEFS.weapon)).toEqual({});
+    });
+
+    it('restores an inverted pair of a link into the fields (the fields flag it, the list ignores it)', () => {
+      const q: Record<string, string> = { dmgMin: 'lots', dpsMin: '-3', rofMin: '900', rofMax: '300' };
+      expect(rangeTextsFromQuery((k) => q[k] ?? null, FPS_RANGE_DEFS.weapon)).toEqual({ 'rof.min': '900', 'rof.max': '300' });
+      const t: Record<string, string> = { tminMin: '-20', tminMax: '-60' };
+      expect(rangeTextsFromQuery((k) => t[k] ?? null, FPS_RANGE_DEFS.armor)).toEqual({ 'tmin.min': '-20', 'tmin.max': '-60' });
     });
 
     it('lets temperatures go below zero', () => {

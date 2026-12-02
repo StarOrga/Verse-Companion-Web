@@ -64,8 +64,8 @@ import {
   activeRangeCount,
   passesRanges,
   rangeDefsWithData,
-  rangeTextsOf,
   rangesFromQuery,
+  rangeTextsFromQuery,
   rangesToQuery,
 } from './fps-value-ranges';
 import { FpsRangeFieldsComponent } from './fps-range-fields.component';
@@ -1258,9 +1258,10 @@ export class FpsListComponent {
     this.size.set(q.get('size') ?? '');
     this.grade.set(q.get('grade') ?? '');
     this.includeVariants.set(q.get('v') === '1');
-    // Value ranges of this category; text, a negative amount or min > max is
-    // dropped without a word (rangesFromQuery).
-    this.rangeTexts.set(rangeTextsOf(rangesFromQuery((k) => q.get(k), FPS_RANGE_DEFS[this.category()])));
+    // Value ranges of this category; text and a negative amount are dropped. An
+    // inverted pair stays in the fields with the warning frame and filters nothing,
+    // as when it is typed (rangeTextsFromQuery).
+    this.rangeTexts.set(rangeTextsFromQuery((k) => q.get(k), FPS_RANGE_DEFS[this.category()]));
     this.equipInto.set(q.get('equipInto'));
     // The set page links one gear slot at a time: narrow the list to the
     // weapon type that slot takes, unless the link already named a facet.

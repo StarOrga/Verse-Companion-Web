@@ -89,6 +89,23 @@ export function rangesFromQuery(get: (key: string) => string | null, defs: reado
   return out;
 }
 
+/**
+ * The fields' text a link restores, `<key>.<min|max>`: every bound that parses, an inverted pair (min > max)
+ * included. The fields then show it in the warning frame and the list ignores it, exactly as when the reader types
+ * an inverted pair; text and (where not allowed) negative amounts are still left out.
+ */
+export function rangeTextsFromQuery(get: (key: string) => string | null, defs: readonly FpsRangeDef[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const d of defs) {
+    const k = rangeParamKeys(d.key);
+    const min = parseBound(get(k.min), d.allowNegative);
+    const max = parseBound(get(k.max), d.allowNegative);
+    if (min !== null) out[`${d.key}.min`] = String(min);
+    if (max !== null) out[`${d.key}.max`] = String(max);
+  }
+  return out;
+}
+
 /** The query entries for every def: a set bound as its number, every other key null (removed). */
 export function rangesToQuery(ranges: FpsRanges, defs: readonly FpsRangeDef[] = ALL_FPS_RANGE_DEFS): Record<string, string | null> {
   const out: Record<string, string | null> = {};

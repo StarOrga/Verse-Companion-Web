@@ -315,6 +315,17 @@ describe('CodexBrowseComponent', () => {
       expect(cmp.activeFilterCount()).toBe(1);
     });
 
+    it('a linked inverted range keeps its values in the warning frame and filters nothing, like a typed one', async () => {
+      const { fixture, cmp, listByKind } = await setup({ query: { kind: 'weapon', wg: 'fps', dmgMin: '60', dmgMax: '10' }, ...data });
+      await settle(fixture);
+      expect(cmp.rangeTexts()).toEqual({ 'dmg.min': '60', 'dmg.max': '10' });
+      const pair = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.filterbar [data-range="dmg"] .range-fields')!;
+      expect(pair.classList.contains('bad')).toBe(true);
+      expect(pair.querySelector<HTMLInputElement>('input[data-bound="min"]')!.value).toBe('60');
+      expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+      expect(cmp.activeFilterCount()).toBe(0);
+    });
+
     it('a typed range re-queries after a pause and reaches the URL', async () => {
       const { fixture, cmp, listByKind } = await setup({ query: { kind: 'armor' }, ...data });
       await settle(fixture);

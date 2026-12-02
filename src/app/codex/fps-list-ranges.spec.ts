@@ -138,6 +138,14 @@ describe('FpsListComponent (value ranges, r9-d-filters)', () => {
     expect(url()).not.toContain('rofMin');
   });
 
+  it('keeps an inverted pair of a link in its fields with the warning frame and filters nothing, like a typed one', async () => {
+    const { names, cmp, el } = await browse({ cat: 'weapon', rofMin: '900', rofMax: '100' });
+    expect(cmp.rangeText('rof', 'min')).toBe('900');
+    expect(cmp.rangeText('rof', 'max')).toBe('100');
+    expect(el.querySelector('[data-range="rof"] .range-fields')!.classList.contains('bad')).toBe(true);
+    expect(names()).toEqual(['Alpha Rifle', 'Beta Pistol', 'Gamma Unknown']);
+  });
+
   it('clears one range, and "reset" clears them all', async () => {
     const { cmp, names, url, settle } = await browse({ cat: 'weapon', dmgMin: '30', rofMax: '400' });
     // dmg >= 30 and rof <= 400 → nobody: the existing empty state.
