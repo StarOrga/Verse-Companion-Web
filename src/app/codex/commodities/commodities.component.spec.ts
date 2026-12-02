@@ -34,6 +34,7 @@ function fake(state: CommodityPricesState, prices: TerminalPrice[] = PRICES, cov
     coverage: signal(coverage),
     fetchedAt: signal<string | null>(null),
     progress: signal<{ done: number; of: number } | null>(null),
+    missing: signal(0),
     load: (force = false) => (loads.push(force), Promise.resolve()),
     loads,
   };
