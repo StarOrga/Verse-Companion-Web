@@ -538,3 +538,15 @@ dropped.
   (only after the caller's own vote), `verse_community_stars()`,
   `verse_kartograph_rank()`.
 - pgTAP: `supabase/tests/database/verse_hub_rls.test.sql`.
+
+## Egress quota (free plan, incident 2026-11-30)
+
+The org ran to 11.26 GB of 5.5 GB egress in one cycle (mail of 2026-11-30, Fair Use restriction
+announced for 2026-12-03). Measured from the logs (`/v1/projects/<ref>/analytics/endpoints/logs`,
+ClickHouse SQL on the unified `logs` table, `source = 'edge_logs'` / `'function_edge_logs'`):
+storage is negligible (big assets live on R2), human traffic is small, and **Claude's own headless
+browsers** (`HeadlessChrome/158.0.8127.18`) made up to 80 % of all API requests (51 718 of 63 719 on
+2026-11-29): each fresh profile reloads ~25 tables plus the cacheable edge functions on every page.
+`scripts/lib/agent-supabase-guard.cjs` therefore keeps every table read 60 s per user (dropped at that
+user's next write) and every edge-function GET for its own `public, max-age`. Logs on the free plan
+reach back about 7 days; the per-day egress chart is only in the dashboard (Org → Usage).
