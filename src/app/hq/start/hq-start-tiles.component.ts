@@ -294,7 +294,10 @@ export function agoText(iso: string, lang: string | undefined, now: number = Dat
         .now.on::after { width: 88px; height: 88px; margin: -44px 0 0 -44px; }
         .launch, .go { margin-top: 6px; }
         .row { --hq-side-h: 140px; }
-        .side { padding: 12px; }
+        /* Half a phone is narrow: a tile grows with its lines instead of cutting them (#453), and its
+           detail line wraps to two lines before it ellipsizes. */
+        .side { height: auto; min-height: var(--hq-side-h); padding: 12px; }
+        .side > small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
         .side > b { font-size: 0.875rem; }
         small { font-size: max(0.75rem, var(--sc-fs-floor)); }
         .edge.left { text-align: left; align-items: flex-start; }

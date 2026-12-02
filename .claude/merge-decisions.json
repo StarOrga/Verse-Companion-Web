@@ -3141,6 +3141,16 @@
         "hunks": [
           "d7ad1699307a"
         ]
+      },
+      {
+        "ship": "claude/project-thread-9zgn6s",
+        "by": "Claude",
+        "value": "current: generated from CHANGELOG (0.307.0, stale 0.306.1 replaced)",
+        "decided": true,
+        "at": "2026-12-01T15:38:35.339Z",
+        "hunks": [
+          "8c865f914fb8"
+        ]
       }
     ],
     "src/app/admin/admin.component.ts›.share-btn›tier": [

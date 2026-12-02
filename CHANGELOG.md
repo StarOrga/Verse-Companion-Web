@@ -4,6 +4,36 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.6] - 2026-12-01
+
+### Fixed
+- Sternkarte: the Erkennen section is always shown; a map without an open riddle explains why or shows the answer, and offers a button to the newest map whose ship can still be guessed (#1337)
+
+## [0.307.5] - 2026-12-01
+
+### Fixed
+- Sternkarte: each patch appears once in the switcher, and Live opens the patch that is actually live with its constellation, instead of a renamed tip line shown as a second 5.0 (#1335)
+
+## [0.307.4] - 2026-12-01
+
+### Fixed
+- HQ start on phones: the title no longer breaks mid-word, the search field shows one text at a time, and the Lager/Planen tiles are no longer cut off or hidden under the bottom dock (#1336)
+
+## [0.307.3] - 2026-12-01
+
+### Fixed
+- Feedback routine: topics without a stored route (old panel) now also get the Vorher/Nachher review images; the run passes the page the change lives on (#1334)
+
+## [0.307.2] - 2026-12-01
+
+### Fixed
+- Feedback watcher: its own checkout updates again; a regenerated project map no longer blocks the fast-forward, so watcher fixes reach the PC.
+
+## [0.307.1] - 2026-12-01
+
+### Fixed
+- Feedback watcher: an expired Claude login ("OAuth session expired") now pauses the queue instead of failing every topic three times; a failed run names its real error instead of "error (success)".
+
 ## [0.307.0] - 2026-11-29
 
 ### Changed

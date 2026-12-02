@@ -8699,7 +8699,8 @@
         "wrong": "No star this time – the answer stays in the star map.",
         "unavailable": "No ship to recognise is set for this star map right now. It is picked automatically once the codex has the patch's game data – then you can guess here."
       },
-      "undoToast": "Guess placed: {{name}}"
+      "undoToast": "Guess placed: {{name}}",
+      "openNext": "Recognise the {{patch}} constellation"
     },
     "series": {
       "kind": "Series",

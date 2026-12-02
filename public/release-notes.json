@@ -1,7 +1,119 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.306.1",
+  "current": "0.307.6",
   "releases": [
+    {
+      "version": "0.307.6",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Sternkarte: the Erkennen section is always shown; a map without an open riddle explains why or shows the answer, and offers a button to the newest map whose ship can still be guessed (#1337)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.5",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Sternkarte: each patch appears once in the switcher, and Live opens the patch that is actually live with its constellation, instead of a renamed tip line shown as a second 5.0 (#1335)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.4",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ start on phones: the title no longer breaks mid-word, the search field shows one text at a time, and the Lager/Planen tiles are no longer cut off or hidden under the bottom dock (#1336)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.3",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback routine: topics without a stored route (old panel) now also get the Vorher/Nachher review images; the run passes the page the change lives on (#1334)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.2",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback watcher: its own checkout updates again; a regenerated project map no longer blocks the fast-forward, so watcher fixes reach the PC."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.1",
+      "date": "2026-12-01",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback watcher: an expired Claude login (\"OAuth session expired\") now pauses the queue instead of failing every topic three times; a failed run names its real error instead of \"error (success)\"."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.0",
+      "date": "2026-11-29",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex energy dock: coolers run at the state their pips reach (for example 70 %, 85 %, 100 %), the cooling load counts the reactor's work like in game, and the IR signature rises with the cooling load, also above 100 % (#1316)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.306.1",
       "date": "2026-11-29",

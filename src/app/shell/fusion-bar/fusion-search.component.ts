@@ -141,6 +141,11 @@ const VERSE_HOME = /^\/(verse)?(?:[?#]|$)/;
  * Every row is a real anchor; the field keeps focus (aria-activedescendant).
  */
 
+/** The typed demo: how long the placeholder and each example stand, and how many rounds it runs. */
+const DEMO_PLACEHOLDER_MS = 1800;
+const DEMO_WORD_MS = 2000;
+const DEMO_ROUNDS = 3;
+
 @Component({
   selector: 'sc-fusion-search',
   standalone: true,
@@ -206,10 +211,12 @@ const VERSE_HOME = /^\/(verse)?(?:[?#]|$)/;
           <!-- Staged and idle: the placeholder fades, example searches type themselves
                (concept r8 sty1–3). Decoration only — the input's label stays its name. -->
           <span class="demo" aria-hidden="true">
-            <span class="demo-ph">{{ ('fusionBar.placeholder.' + context().key) | translate }}</span>
-            @for (k of demoKeys; track k) {
+            <!-- One text at a time (#453): a single step signal shows either the placeholder or one
+                 example, so a stalled or restarted CSS timeline can never lay two over each other. -->
+            <span class="demo-ph" [class.off]="demoStep() !== 0">{{ ('fusionBar.placeholder.' + context().key) | translate }}</span>
+            @for (k of demoKeys; track k; let i = $index) {
               @let text = k | translate;
-              <span class="demo-t" [style.--n]="text.length">{{ text }}</span>
+              <span class="demo-t" [class.on]="demoStep() === i + 1" [style.--n]="text.length">{{ text }}</span>
             }
           </span>
         }
@@ -519,15 +526,12 @@ const VERSE_HOME = /^\/(verse)?(?:[?#]|$)/;
       font-size: max(0.92rem, var(--sc-fs-input, 1rem)); color: var(--sc-fg-0);
     }
     .demo-ph, .demo-t { position: absolute; left: 0; white-space: nowrap; }
-    .demo-ph { color: var(--sc-fg-2); animation: fs-demo-ph 8s ease-out 3; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .demo-t { clip-path: inset(0 100% 0 0); animation: 8s steps(var(--n, 10)) 3; }
-    .demo-t:nth-child(2) { animation-name: fs-demo-1; }
-    .demo-t:nth-child(3) { animation-name: fs-demo-2; }
-    .demo-t:nth-child(4) { animation-name: fs-demo-3; }
-    @keyframes fs-demo-ph { 0%, 18% { opacity: 1; } 22%, 94% { opacity: 0; } 98%, 100% { opacity: 1; } }
-    @keyframes fs-demo-1 { 0%, 22% { clip-path: inset(0 100% 0 0); } 30%, 42% { clip-path: inset(0 0 0 0); } 43%, 100% { clip-path: inset(0 100% 0 0); } }
-    @keyframes fs-demo-2 { 0%, 44% { clip-path: inset(0 100% 0 0); } 54%, 66% { clip-path: inset(0 0 0 0); } 67%, 100% { clip-path: inset(0 100% 0 0); } }
-    @keyframes fs-demo-3 { 0%, 68% { clip-path: inset(0 100% 0 0); } 80%, 95% { clip-path: inset(0 0 0 0); } 96%, 100% { clip-path: inset(0 100% 0 0); } }
+    .demo-ph { color: var(--sc-fg-2); overflow: hidden; text-overflow: ellipsis; max-width: 100%; transition: opacity 0.25s ease-out; }
+    .demo-ph.off { opacity: 0; }
+    /* Hidden unless it is the step's one text; it starts typing once the placeholder has faded. */
+    .demo-t { max-width: 100%; overflow: hidden; visibility: hidden; clip-path: inset(0 100% 0 0); }
+    .demo-t.on { visibility: visible; animation: fs-demo-type 0.8s steps(var(--n, 10)) 0.3s both; }
+    @keyframes fs-demo-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
     .input::-webkit-search-cancel-button { display: none; }
     .close:focus-visible, .cta:focus-visible, .retry:focus-visible, .expand:focus-visible,
     .collapse:focus-visible, .sum-b:focus-visible, .dym-b:focus-visible {
@@ -822,6 +826,8 @@ export class FusionSearchComponent {
   readonly demoOn = computed(
     () => this.demo() && !this.reducedMotion && !this.open() && !this.focused() && !this.engine.input() && this.chips().length === 0,
   );
+  /** What the demo shows: 0 the placeholder, 1–3 one example search. Never two at once (#453). */
+  readonly demoStep = signal(0);
   /** Tool pages: the slimmer field. */
   readonly compact = input(false);
   /** Open/closed — the bar widens the field and keeps itself shown while open. */
@@ -966,6 +972,26 @@ export class FusionSearchComponent {
   private statusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    // The demo's steps: placeholder, then each example in turn, three rounds, then the placeholder stays.
+    effect((onCleanup) => {
+      if (!this.demoOn()) {
+        untracked(() => this.demoStep.set(0));
+        return;
+      }
+      let step = 0;
+      let rounds = 0;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const tick = (): void => {
+        step = (step + 1) % (this.demoKeys.length + 1);
+        if (step === 0) rounds += 1;
+        this.demoStep.set(step);
+        if (step === 0 && rounds >= DEMO_ROUNDS) return;
+        timer = setTimeout(tick, step === 0 ? DEMO_PLACEHOLDER_MS : DEMO_WORD_MS);
+      };
+      untracked(() => this.demoStep.set(0));
+      timer = setTimeout(tick, DEMO_PLACEHOLDER_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
       if (e instanceof NavigationEnd) {
         this.url.set(e.urlAfterRedirects);

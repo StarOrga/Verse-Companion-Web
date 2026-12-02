@@ -21,7 +21,8 @@
  *
  * NEVER BLOCKING: a topic without a route (old panel), an unreachable page or a failed upload prints
  * `{ok:false, reason}` and exits 0; the review reply goes out without images and the Abnahme card shows
- * "Kein Bild aufgenommen". Exit 2 is for a malformed call only.
+ * "Kein Bild aufgenommen". Exit 2 is for a malformed call only. A topic without a route whose change
+ * lives on a page gets its images through `--route` (the route given to verify:ship-live, leading slash).
  */
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
@@ -215,7 +216,7 @@ async function main() {
     const row = rows?.[0];
     if (!row) return emit({ ok: false, reason: 'topic-not-found' });
     const url = targetUrl(flag('route') ?? row.route, flag('origin') ?? DEFAULT_ORIGIN);
-    if (!url) return emit({ ok: false, reason: 'no-route' });
+    if (!url) return emit({ ok: false, reason: 'no-route', hint: 'pass --route /<the page the change lives on>' });
     if (argv.includes('--dry-run')) return emit({ ok: true, dryRun: true, kind, url, column: COLUMN[kind] });
 
     const route = flag('route') ?? row.route;

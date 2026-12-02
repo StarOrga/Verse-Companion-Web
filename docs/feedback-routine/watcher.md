@@ -103,7 +103,7 @@ Branches that match no item are never touched.
 | Run crashes or exits without a result | `classifyExit` | postflight, backoff | yes |
 | Run ends fine, item untouched | item still queued | backoff; only claimed items are charged when other items were resolved | yes |
 | Usage limit | `rate_limit_event` rejected, 429, or message text | cool down until the announced reset, panel amber | no |
-| Claude login expired | 401/403 or message text | 1 h cooldown, toast | no |
+| Claude login expired | 401/403 or message text (also "Failed to authenticate: OAuth session expired", which arrives as `is_error: true` with subtype `success` and no status) | 1 h cooldown, toast | no |
 | API overload or no network | 5xx or message text | 10 min cooldown | no |
 | Runner checkout cannot be built | `ensureRunner` throws | 10 min cooldown, the next run rebuilds it | no |
 | Claude CLI missing | spawn error | counts as a crash, so the item gets a reply after 3 attempts | yes |
