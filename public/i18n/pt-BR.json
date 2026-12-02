@@ -3244,7 +3244,10 @@
       "emptyBody": "Nenhum preço corresponde a estes filtros. Escolha outro sistema ou mostre também preços mais antigos.",
       "reset": "Redefinir filtros",
       "partial": "Esta fonte de preços ainda não indica sistemas estelares: o filtro de sistema está desligado e os locais mostram apenas nomes de terminais.",
-      "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy."
+      "source": "Preços: dados da comunidade da UEX Corp, lidos a cada 10 minutos pelo nosso proxy.",
+      "missingSome": "Não foi possível carregar {{n}} mercadorias; os preços delas faltam na tabela.",
+      "noFreshBuy": "Sem preço de compra recente",
+      "noFreshSell": "Sem preço de venda recente"
     },
     "shops": {
       "eyebrow": "Codex · Loja",

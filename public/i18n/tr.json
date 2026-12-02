@@ -3244,7 +3244,10 @@
       "emptyBody": "Bu filtrelere uyan fiyat yok. Başka bir sistem seç ya da eski fiyatları da göster.",
       "reset": "Filtreleri sıfırla",
       "partial": "Bu fiyat kaynağı henüz yıldız sistemlerini belirtmiyor: sistem filtresi kapalı, yerler yalnızca terminal adlarını gösteriyor.",
-      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur."
+      "source": "Fiyatlar: UEX Corp topluluk verileri, proxy’miz üzerinden 10 dakikada bir okunur.",
+      "missingSome": "{{n}} emtia yüklenemedi; fiyatları tabloda eksik.",
+      "noFreshBuy": "Güncel alış fiyatı yok",
+      "noFreshSell": "Güncel satış fiyatı yok"
     },
     "shops": {
       "eyebrow": "Codex · Mağaza",

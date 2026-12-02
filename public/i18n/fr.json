@@ -3244,7 +3244,10 @@
       "emptyBody": "Aucun prix ne correspond à ces filtres. Choisis un autre système ou affiche aussi les prix plus anciens.",
       "reset": "Réinitialiser les filtres",
       "partial": "Cette source de prix n’indique pas encore les systèmes stellaires : le filtre de système est désactivé et les lieux ne montrent que les noms de terminal.",
-      "source": "Prix : données communautaires d’UEX Corp, lues toutes les 10 minutes via notre proxy."
+      "source": "Prix : données communautaires d’UEX Corp, lues toutes les 10 minutes via notre proxy.",
+      "missingSome": "{{n}} marchandises n’ont pas pu être chargées ; leurs prix manquent dans le tableau.",
+      "noFreshBuy": "Aucun prix d’achat récent",
+      "noFreshSell": "Aucun prix de vente récent"
     },
     "shops": {
       "eyebrow": "Codex · Boutique",

@@ -71,6 +71,12 @@ import {
       </div>
       @if (prices.coverage() === 'partial' && prices.state() === 'ready') {
         <p class="hint" data-state="partial">{{ 'codex.commodities.partial' | translate }}</p>
+        @if (prices.missing() > 0) {
+          <div class="miss" role="status" data-state="missing">
+            <p class="hint">{{ 'codex.commodities.missingSome' | translate: { n: prices.missing() } }}</p>
+            <button type="button" scAction tier="secondary" (click)="retry()" data-action="retry-missing">{{ 'errors.retry' | translate }}</button>
+          </div>
+        }
       }
 
       @switch (prices.state()) {
@@ -143,7 +149,10 @@ import {
           <span class="age" [class.stale]="!isFreshOffer(o)" data-out="age">{{ a.key | translate: a.params }}</span>
         </span>
       } @else {
-        <span class="muted" [attr.data-side]="side">{{ (side === 'buy' ? 'codex.commodities.noBuy' : 'codex.commodities.noSell') | translate }}</span>
+        <!-- With "nur frische Preise" on, an empty cell only means no FRESH price: an old one may exist. -->
+        <span class="muted" [attr.data-side]="side">{{ (fresh()
+          ? (side === 'buy' ? 'codex.commodities.noFreshBuy' : 'codex.commodities.noFreshSell')
+          : (side === 'buy' ? 'codex.commodities.noBuy' : 'codex.commodities.noSell')) | translate }}</span>
       }
     </ng-template>
   `,
@@ -158,6 +167,7 @@ import {
     .f-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 0; }
     .state p { margin: 0; }
+    .miss { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .state sc-skeleton { align-self: stretch; }
     .s-title { color: var(--sc-fg-0); font-weight: 600; }
     .hint, .count, .attr { margin: 0; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); max-width: var(--sc-measure); }

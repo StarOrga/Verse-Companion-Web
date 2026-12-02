@@ -3244,7 +3244,10 @@
       "emptyBody": "Żadna cena nie pasuje do tych filtrów. Wybierz inny układ lub pokaż też starsze ceny.",
       "reset": "Resetuj filtry",
       "partial": "To źródło cen nie podaje jeszcze układów gwiezdnych: filtr układu jest wyłączony, a miejsca pokazują tylko nazwy terminali.",
-      "source": "Ceny: dane społeczności UEX Corp, odczytywane co 10 minut przez nasze proxy."
+      "source": "Ceny: dane społeczności UEX Corp, odczytywane co 10 minut przez nasze proxy.",
+      "missingSome": "Nie udało się wczytać {{n}} towarów; ich cen brakuje w tabeli.",
+      "noFreshBuy": "Brak aktualnej ceny zakupu",
+      "noFreshSell": "Brak aktualnej ceny sprzedaży"
     },
     "shops": {
       "eyebrow": "Codex · Sklep",

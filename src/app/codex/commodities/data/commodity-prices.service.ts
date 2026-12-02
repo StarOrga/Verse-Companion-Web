@@ -17,6 +17,26 @@ export type PriceCoverage = 'full' | 'partial';
 export const COMMODITY_PRICES_REFRESH_MS = 10 * 60_000;
 const REQUEST_TIMEOUT_MS = 20_000;
 const PARALLEL = 6;
+/**
+ * sessionStorage flag: this browser session already learned that the deployed proxy refuses `?list=prices`, so a
+ * later visit goes straight to the per-commodity form instead of paying a 400 first.
+ */
+export const BATCH_UNSUPPORTED_KEY = 'sc.commodityPrices.batchUnsupported';
+
+function batchKnownUnsupported(): boolean {
+  try {
+    return sessionStorage.getItem(BATCH_UNSUPPORTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+function rememberBatchUnsupported(): void {
+  try {
+    sessionStorage.setItem(BATCH_UNSUPPORTED_KEY, '1');
+  } catch {
+    /* private mode or storage off: the next visit asks again, nothing else changes */
+  }
+}
 
 type RawPrice = Partial<Record<keyof TerminalPrice, unknown>>;
 interface AllBody {
@@ -67,7 +87,8 @@ export function toTerminalPrice(r: RawPrice | null | undefined): TerminalPrice |
  * Asks `?list=prices` (one answer with system and place). A proxy that refuses it (HTTP 400, the function
  * deployed before that form) or answers another shape is read the old way: the commodity list, then one
  * `?id_commodity=` request per commodity, a few at a time; those rows carry no system or place
- * (`coverage() === 'partial'`). Any other failure is the error state.
+ * (`coverage() === 'partial'`), and commodities whose request failed are counted in `missing()`. A refused batch form
+ * is remembered for the browser session (sessionStorage). Any other failure is the error state.
  */
 @Injectable({ providedIn: 'root' })
 export class CommodityPricesService {
@@ -85,6 +106,8 @@ export class CommodityPricesService {
   readonly fetchedAt = signal<string | null>(null);
   /** Fallback progress: commodities read so far and in total; null outside the fallback. */
   readonly progress = signal<{ done: number; of: number } | null>(null);
+  /** Commodities the fallback could not read (their prices are missing from `prices()`); 0 when complete. */
+  readonly missing = signal(0);
 
   /** Read the prices. Never throws. Does nothing while fresh prices are there unless `force` (also the retry). */
   load(force = false): Promise<void> {
@@ -100,6 +123,7 @@ export class CommodityPricesService {
     this.state.set('loading');
     this.error.set(null);
     this.progress.set(null);
+    this.missing.set(0);
     try {
       const all = await this.loadAll();
       const prices = all ?? (await this.loadEach());
@@ -119,11 +143,17 @@ export class CommodityPricesService {
 
   /** `?list=prices`. Null = this proxy does not answer that form (400 or another shape); other failures throw. */
   private async loadAll(): Promise<TerminalPrice[] | null> {
+    if (batchKnownUnsupported()) return null;
     let body: AllBody | null;
     try {
       body = await this.get<AllBody | null>('?list=prices');
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 400) return null;
+      if (err instanceof HttpErrorResponse && err.status === 400) {
+        // The function deployed before `?list=prices`: expected until it is redeployed, so a warning, not an error.
+        logWarn('codex', 'price proxy does not answer ?list=prices yet, reading per commodity');
+        rememberBatchUnsupported();
+        return null;
+      }
       throw err;
     }
     if (!body || body.scope !== 'all' || !Array.isArray(body.prices)) return null;
@@ -159,6 +189,7 @@ export class CommodityPricesService {
     }
     if (failed === ids.length) throw lastError;
     if (failed > 0) logWarn('codex', 'some commodity prices could not be read', { failed, of: ids.length });
+    this.missing.set(failed);
     return found;
   }
 
