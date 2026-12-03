@@ -2375,6 +2375,61 @@
       "handling": "Handhabung",
       "general": "Allgemein"
     },
+    "extraStats": {
+      "channel": "Schadensart",
+      "armor": {
+        "title": "Schutz & Tragkraft",
+        "hint": "Schutz: der Anteil eines Treffers, den das Teil abhält. Schwelle: Schaden bis zu diesem Wert kommt gar nicht durch.",
+        "protection": "Schutz",
+        "threshold": "Schwelle",
+        "capacity": "Tragkraft"
+      },
+      "shield": {
+        "title": "Schild-Resistenzen",
+        "hint": "Resistenz: der Anteil des Schadens, den der Schild ignoriert (negativ: er nimmt mehr). Absorption: der Anteil, den der Schild auf seine HP nimmt statt der Hülle. Zwei Werte: Bereich je nach Schildzustand.",
+        "resistance": "Resistenz",
+        "absorption": "Absorption"
+      },
+      "fireModes": {
+        "title": "Feuermodi",
+        "charged": "aufgeladen",
+        "shots": "{{n}} Schuss pro Salve",
+        "pellets": "{{n}} Projektile pro Schuss",
+        "cooldown": "{{s}} s Abklingzeit",
+        "spinUp": "{{s}} s Anlaufzeit",
+        "heat": "{{n}} Hitze pro Schuss"
+      },
+      "fireMode": {
+        "single": "Einzelschuss",
+        "burst": "Salve",
+        "rapid": "Dauerfeuer"
+      },
+      "mining": {
+        "laserTitle": "Bergbaulaser",
+        "moduleTitle": "Bergbaumodul",
+        "hint": "Prozentwerte mit Vorzeichen verändern den jeweiligen Wert des Gesteins oder Lasers um diesen Anteil.",
+        "beamPower": "Laserleistung",
+        "optimalRangeM": "Optimale Reichweite",
+        "maxRangeM": "Maximale Reichweite",
+        "extractionPower": "Extraktionsleistung",
+        "extractionOptimalRangeM": "Extraktion optimal bis",
+        "extractionMaxRangeM": "Extraktion maximal bis",
+        "throttleMinimum": "Minimale Drosselung",
+        "throttleLerpSpeed": "Drosselungstempo",
+        "laserInstability": "Laserinstabilität",
+        "optimalChargeWindowSize": "Größe des optimalen Ladefensters",
+        "optimalChargeWindowRate": "Ladetempo im optimalen Fenster",
+        "catastrophicChargeWindowRate": "Ladetempo im kritischen Fenster",
+        "resistance": "Gesteinsresistenz",
+        "shatterDamage": "Zersplitterungsschaden",
+        "clusterFactor": "Cluster-Faktor",
+        "filter": "Filter (Fremdmaterial)"
+      },
+      "module": {
+        "charges": "Ladungen",
+        "lifetime": "Wirkdauer"
+      }
+    },
     "damage": {
       "physical": "Physisch",
       "energy": "Energie",

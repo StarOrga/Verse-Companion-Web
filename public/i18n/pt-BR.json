@@ -3384,6 +3384,53 @@
       },
       "partial": "Estes preços não indicam locais: partida e proximidade indisponíveis.",
       "placeTip": "Locais de partida dos dados de preços, por sistema estelar"
+    },
+    "extraStats": {
+      "channel": "Tipo de dano",
+      "armor": {
+        "title": "Proteção e capacidade de carga",
+        "protection": "Proteção",
+        "threshold": "Limiar",
+        "capacity": "Capacidade de carga"
+      },
+      "shield": {
+        "title": "Resistências do escudo",
+        "resistance": "Resistência",
+        "absorption": "Absorção"
+      },
+      "fireModes": {
+        "title": "Modos de disparo",
+        "charged": "carregado"
+      },
+      "fireMode": {
+        "single": "Tiro único",
+        "burst": "Rajada",
+        "rapid": "Automático"
+      },
+      "mining": {
+        "laserTitle": "Laser de mineração",
+        "moduleTitle": "Módulo de mineração",
+        "beamPower": "Potência do laser",
+        "optimalRangeM": "Alcance ideal",
+        "maxRangeM": "Alcance máximo",
+        "extractionPower": "Potência de extração",
+        "extractionOptimalRangeM": "Extração ideal até",
+        "extractionMaxRangeM": "Extração máxima até",
+        "throttleMinimum": "Aceleração mínima",
+        "throttleLerpSpeed": "Velocidade de aceleração",
+        "laserInstability": "Instabilidade do laser",
+        "optimalChargeWindowSize": "Tamanho da janela de carga ideal",
+        "optimalChargeWindowRate": "Taxa de carga ideal",
+        "catastrophicChargeWindowRate": "Taxa de carga catastrófica",
+        "resistance": "Resistência da rocha",
+        "shatterDamage": "Dano de fragmentação",
+        "clusterFactor": "Fator de aglomerado",
+        "filter": "Filtro (material inerte)"
+      },
+      "module": {
+        "charges": "Cargas",
+        "lifetime": "Duração"
+      }
     }
   },
   "blueprint": {

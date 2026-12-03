@@ -104,6 +104,8 @@ import {
 } from './detail/codex-detail-facts';
 import { ShipLinkFormStore } from './detail/ship-link-form.store';
 import { CodexBuySourcesComponent } from './detail/codex-buy-sources.component';
+import { CodexExtraStatsComponent } from './detail/codex-extra-stats.component';
+import { withoutExtraStatKeys, withoutMiningKeys } from './detail/codex-extra-stats';
 import { CodexLoadoutDraftStore } from './detail/codex-loadout-draft.store';
 import {
   computeLoadoutStats,
@@ -339,7 +341,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
 @Component({
   selector: 'sc-codex-detail',
   standalone: true,
-  imports: [ScSkeletonComponent, DeferErrorComponent, ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
+  imports: [CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
   providers: [ShipLinkFormStore, CodexLoadoutDraftStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -1200,6 +1202,13 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
           </div>
         }
       </section>
+    }
+
+    <!-- ── Schema-9 values (Etappe D): armour + shield resistances, fire modes, mining laser and module.
+         Item stage only: the classic item view and the ship page keep their own blocks. Each block renders
+         only when its keys are in the payload. ── -->
+    @if (itemStage() && showTab('werte')) {
+      <sc-codex-extra-stats [kind]="detail()!.kind" [payload]="detail()!.payload" />
     }
 
     <!-- ── Hardpoints, grouped by category ───────────────────── -->
@@ -4169,14 +4178,19 @@ export class CodexDetailComponent implements OnInit {
   readonly componentStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'component') return [];
-    return curateComponentStats((d.payload as ComponentPayload | undefined)?.stats, { resource: true, improved: true });
+    // The item stage shows the shield's resistance table (sc-codex-extra-stats); its keys leave this grid there.
+    // The classic view keeps the grid as it was.
+    const stats = (d.payload as ComponentPayload | undefined)?.stats;
+    return curateComponentStats(this.itemStage() ? withoutExtraStatKeys(stats) : stats, { resource: true, improved: true });
   });
 
   readonly weaponParams = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'weapon') return [];
     const params = (d.payload as WeaponPayload | undefined)?.weaponParams;
-    return [...meaningfulRows(params, { improved: true }), ...weaponBallisticRows(params, this.weaponAmmo())];
+    // Item stage: the `mining.*` numbers move into the mining laser block; ballistics still read the full set.
+    const grid = this.itemStage() ? withoutMiningKeys(params) : params;
+    return [...meaningfulRows(grid, { improved: true }), ...weaponBallisticRows(params, this.weaponAmmo())];
   });
 
   // Personal FPS armor / undersuit pieces carry an SCItem*Params stat block in
@@ -4184,7 +4198,9 @@ export class CodexDetailComponent implements OnInit {
   readonly armorStats = computed<StatRow[]>(() => {
     const d = this.detail();
     if (!d || d.kind !== 'item') return [];
-    return curateComponentStats((d.payload as ItemPayload | undefined)?.stats, { improved: true });
+    // Item stage: resistances and carry capacity live in their own block (sc-codex-extra-stats).
+    const stats = (d.payload as ItemPayload | undefined)?.stats;
+    return curateComponentStats(this.itemStage() ? withoutExtraStatKeys(stats) : stats, { improved: true });
   });
 
   // Decision stats grouped by what the thing is FOR (Slice 3) — not a flat

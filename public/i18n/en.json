@@ -2375,6 +2375,61 @@
       "handling": "Handling",
       "general": "General"
     },
+    "extraStats": {
+      "channel": "Damage type",
+      "armor": {
+        "title": "Protection & carry capacity",
+        "hint": "Protection: the share of a hit the piece stops. Threshold: damage up to this value does not get through at all.",
+        "protection": "Protection",
+        "threshold": "Threshold",
+        "capacity": "Carry capacity"
+      },
+      "shield": {
+        "title": "Shield resistances",
+        "hint": "Resistance: the share of the damage the shield ignores (negative: it takes more). Absorption: the share the shield takes on its HP instead of the hull. Two values: the range across the shield's state.",
+        "resistance": "Resistance",
+        "absorption": "Absorption"
+      },
+      "fireModes": {
+        "title": "Fire modes",
+        "charged": "charged",
+        "shots": "{{n}} rounds per burst",
+        "pellets": "{{n}} pellets per shot",
+        "cooldown": "{{s}} s cooldown",
+        "spinUp": "{{s}} s spin-up",
+        "heat": "{{n}} heat per shot"
+      },
+      "fireMode": {
+        "single": "Single",
+        "burst": "Burst",
+        "rapid": "Rapid"
+      },
+      "mining": {
+        "laserTitle": "Mining laser",
+        "moduleTitle": "Mining module",
+        "hint": "Signed percentages change the rock's or the laser's value by that share.",
+        "beamPower": "Laser power",
+        "optimalRangeM": "Optimal range",
+        "maxRangeM": "Maximum range",
+        "extractionPower": "Extraction power",
+        "extractionOptimalRangeM": "Extraction optimal up to",
+        "extractionMaxRangeM": "Extraction maximum up to",
+        "throttleMinimum": "Minimum throttle",
+        "throttleLerpSpeed": "Throttle speed",
+        "laserInstability": "Laser instability",
+        "optimalChargeWindowSize": "Optimal charge window size",
+        "optimalChargeWindowRate": "Optimal charge rate",
+        "catastrophicChargeWindowRate": "Catastrophic charge rate",
+        "resistance": "Rock resistance",
+        "shatterDamage": "Shatter damage",
+        "clusterFactor": "Cluster factor",
+        "filter": "Filter (inert material)"
+      },
+      "module": {
+        "charges": "Charges",
+        "lifetime": "Duration"
+      }
+    },
     "damage": {
       "physical": "Physical",
       "energy": "Energy",

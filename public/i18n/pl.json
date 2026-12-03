@@ -3384,6 +3384,53 @@
       },
       "partial": "Te ceny nie podają miejsc: miejsce startu i odległość są niedostępne.",
       "placeTip": "Miejsca startu z danych cenowych, według układu"
+    },
+    "extraStats": {
+      "channel": "Rodzaj obrażeń",
+      "armor": {
+        "title": "Ochrona i udźwig",
+        "protection": "Ochrona",
+        "threshold": "Próg",
+        "capacity": "Udźwig"
+      },
+      "shield": {
+        "title": "Odporności tarczy",
+        "resistance": "Odporność",
+        "absorption": "Absorpcja"
+      },
+      "fireModes": {
+        "title": "Tryby ognia",
+        "charged": "ładowany"
+      },
+      "fireMode": {
+        "single": "Pojedynczy",
+        "burst": "Seria",
+        "rapid": "Ciągły"
+      },
+      "mining": {
+        "laserTitle": "Laser górniczy",
+        "moduleTitle": "Moduł górniczy",
+        "beamPower": "Moc lasera",
+        "optimalRangeM": "Optymalny zasięg",
+        "maxRangeM": "Maksymalny zasięg",
+        "extractionPower": "Moc wydobycia",
+        "extractionOptimalRangeM": "Optymalne wydobycie do",
+        "extractionMaxRangeM": "Maksymalne wydobycie do",
+        "throttleMinimum": "Minimalna przepustnica",
+        "throttleLerpSpeed": "Tempo przepustnicy",
+        "laserInstability": "Niestabilność lasera",
+        "optimalChargeWindowSize": "Rozmiar optymalnego okna ładowania",
+        "optimalChargeWindowRate": "Optymalne tempo ładowania",
+        "catastrophicChargeWindowRate": "Krytyczne tempo ładowania",
+        "resistance": "Odporność skały",
+        "shatterDamage": "Obrażenia rozbicia",
+        "clusterFactor": "Współczynnik skupiska",
+        "filter": "Filtr (materiał obojętny)"
+      },
+      "module": {
+        "charges": "Ładunki",
+        "lifetime": "Czas działania"
+      }
     }
   },
   "blueprint": {

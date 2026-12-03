@@ -3384,6 +3384,53 @@
       },
       "partial": "이 가격에는 장소 정보가 없어 출발지와 거리를 쓸 수 없습니다.",
       "placeTip": "가격 데이터의 출발지 (성계별)"
+    },
+    "extraStats": {
+      "channel": "피해 유형",
+      "armor": {
+        "title": "방호 및 적재량",
+        "protection": "방호",
+        "threshold": "임계값",
+        "capacity": "적재량"
+      },
+      "shield": {
+        "title": "실드 저항",
+        "resistance": "저항",
+        "absorption": "흡수"
+      },
+      "fireModes": {
+        "title": "사격 모드",
+        "charged": "충전"
+      },
+      "fireMode": {
+        "single": "단발",
+        "burst": "점사",
+        "rapid": "연사"
+      },
+      "mining": {
+        "laserTitle": "채굴 레이저",
+        "moduleTitle": "채굴 모듈",
+        "beamPower": "레이저 출력",
+        "optimalRangeM": "최적 사거리",
+        "maxRangeM": "최대 사거리",
+        "extractionPower": "추출 출력",
+        "extractionOptimalRangeM": "최적 추출 거리",
+        "extractionMaxRangeM": "최대 추출 거리",
+        "throttleMinimum": "최소 스로틀",
+        "throttleLerpSpeed": "스로틀 속도",
+        "laserInstability": "레이저 불안정성",
+        "optimalChargeWindowSize": "최적 충전 구간 크기",
+        "optimalChargeWindowRate": "최적 충전 속도",
+        "catastrophicChargeWindowRate": "임계 충전 속도",
+        "resistance": "암석 저항",
+        "shatterDamage": "파쇄 피해",
+        "clusterFactor": "군집 계수",
+        "filter": "필터(불활성 물질)"
+      },
+      "module": {
+        "charges": "충전 횟수",
+        "lifetime": "지속 시간"
+      }
     }
   },
   "blueprint": {

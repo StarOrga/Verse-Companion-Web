@@ -3384,6 +3384,53 @@
       },
       "partial": "Ces prix ne nomment aucun lieu : lieu de départ et proximité indisponibles.",
       "placeTip": "Lieux de départ issus des prix, par système stellaire"
+    },
+    "extraStats": {
+      "channel": "Type de dégâts",
+      "armor": {
+        "title": "Protection et capacité de charge",
+        "protection": "Protection",
+        "threshold": "Seuil",
+        "capacity": "Capacité de charge"
+      },
+      "shield": {
+        "title": "Résistances du bouclier",
+        "resistance": "Résistance",
+        "absorption": "Absorption"
+      },
+      "fireModes": {
+        "title": "Modes de tir",
+        "charged": "chargé"
+      },
+      "fireMode": {
+        "single": "Coup par coup",
+        "burst": "Rafale",
+        "rapid": "Automatique"
+      },
+      "mining": {
+        "laserTitle": "Laser de minage",
+        "moduleTitle": "Module de minage",
+        "beamPower": "Puissance du laser",
+        "optimalRangeM": "Portée optimale",
+        "maxRangeM": "Portée maximale",
+        "extractionPower": "Puissance d'extraction",
+        "extractionOptimalRangeM": "Extraction optimale jusqu'à",
+        "extractionMaxRangeM": "Extraction maximale jusqu'à",
+        "throttleMinimum": "Régulation minimale",
+        "throttleLerpSpeed": "Vitesse de régulation",
+        "laserInstability": "Instabilité du laser",
+        "optimalChargeWindowSize": "Taille de la fenêtre de charge optimale",
+        "optimalChargeWindowRate": "Vitesse de charge optimale",
+        "catastrophicChargeWindowRate": "Vitesse de charge critique",
+        "resistance": "Résistance de la roche",
+        "shatterDamage": "Dégâts de fragmentation",
+        "clusterFactor": "Facteur de groupe",
+        "filter": "Filtre (matériau inerte)"
+      },
+      "module": {
+        "charges": "Charges",
+        "lifetime": "Durée"
+      }
     }
   },
   "blueprint": {

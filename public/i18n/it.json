@@ -3384,6 +3384,53 @@
       },
       "partial": "Questi prezzi non indicano luoghi: partenza e vicinanza non disponibili.",
       "placeTip": "Luoghi di partenza dai dati dei prezzi, per sistema stellare"
+    },
+    "extraStats": {
+      "channel": "Tipo di danno",
+      "armor": {
+        "title": "Protezione e capacità di carico",
+        "protection": "Protezione",
+        "threshold": "Soglia",
+        "capacity": "Capacità di carico"
+      },
+      "shield": {
+        "title": "Resistenze dello scudo",
+        "resistance": "Resistenza",
+        "absorption": "Assorbimento"
+      },
+      "fireModes": {
+        "title": "Modalità di fuoco",
+        "charged": "caricato"
+      },
+      "fireMode": {
+        "single": "Colpo singolo",
+        "burst": "Raffica",
+        "rapid": "Automatico"
+      },
+      "mining": {
+        "laserTitle": "Laser minerario",
+        "moduleTitle": "Modulo minerario",
+        "beamPower": "Potenza del laser",
+        "optimalRangeM": "Portata ottimale",
+        "maxRangeM": "Portata massima",
+        "extractionPower": "Potenza di estrazione",
+        "extractionOptimalRangeM": "Estrazione ottimale fino a",
+        "extractionMaxRangeM": "Estrazione massima fino a",
+        "throttleMinimum": "Regolazione minima",
+        "throttleLerpSpeed": "Velocità di regolazione",
+        "laserInstability": "Instabilità del laser",
+        "optimalChargeWindowSize": "Ampiezza della finestra di carica ottimale",
+        "optimalChargeWindowRate": "Velocità di carica ottimale",
+        "catastrophicChargeWindowRate": "Velocità di carica catastrofica",
+        "resistance": "Resistenza della roccia",
+        "shatterDamage": "Danno da frantumazione",
+        "clusterFactor": "Fattore di cluster",
+        "filter": "Filtro (materiale inerte)"
+      },
+      "module": {
+        "charges": "Cariche",
+        "lifetime": "Durata"
+      }
     }
   },
   "blueprint": {

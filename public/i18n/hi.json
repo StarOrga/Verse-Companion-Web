@@ -3384,6 +3384,53 @@
       },
       "partial": "ये कीमतें कोई जगह नहीं बतातीं: शुरुआती जगह और नज़दीकी उपलब्ध नहीं।",
       "placeTip": "कीमत डेटा से शुरुआती जगहें, तारा प्रणाली अनुसार"
+    },
+    "extraStats": {
+      "channel": "क्षति का प्रकार",
+      "armor": {
+        "title": "सुरक्षा और वहन क्षमता",
+        "protection": "सुरक्षा",
+        "threshold": "सीमा",
+        "capacity": "वहन क्षमता"
+      },
+      "shield": {
+        "title": "शील्ड प्रतिरोध",
+        "resistance": "प्रतिरोध",
+        "absorption": "अवशोषण"
+      },
+      "fireModes": {
+        "title": "फायर मोड",
+        "charged": "चार्ज किया हुआ"
+      },
+      "fireMode": {
+        "single": "एकल शॉट",
+        "burst": "बर्स्ट",
+        "rapid": "रैपिड"
+      },
+      "mining": {
+        "laserTitle": "माइनिंग लेज़र",
+        "moduleTitle": "माइनिंग मॉड्यूल",
+        "beamPower": "लेज़र शक्ति",
+        "optimalRangeM": "इष्टतम रेंज",
+        "maxRangeM": "अधिकतम रेंज",
+        "extractionPower": "निष्कर्षण शक्ति",
+        "extractionOptimalRangeM": "इष्टतम निष्कर्षण तक",
+        "extractionMaxRangeM": "अधिकतम निष्कर्षण तक",
+        "throttleMinimum": "न्यूनतम थ्रॉटल",
+        "throttleLerpSpeed": "थ्रॉटल गति",
+        "laserInstability": "लेज़र अस्थिरता",
+        "optimalChargeWindowSize": "इष्टतम चार्ज विंडो का आकार",
+        "optimalChargeWindowRate": "इष्टतम चार्ज दर",
+        "catastrophicChargeWindowRate": "विनाशकारी चार्ज दर",
+        "resistance": "चट्टान प्रतिरोध",
+        "shatterDamage": "विखंडन क्षति",
+        "clusterFactor": "क्लस्टर कारक",
+        "filter": "फ़िल्टर (निष्क्रिय सामग्री)"
+      },
+      "module": {
+        "charges": "चार्ज",
+        "lifetime": "अवधि"
+      }
     }
   },
   "blueprint": {

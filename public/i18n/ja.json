@@ -3384,6 +3384,53 @@
       },
       "partial": "これらの価格には場所がありません。出発地と距離は使えません。",
       "placeTip": "価格データの出発地 (星系別)"
+    },
+    "extraStats": {
+      "channel": "ダメージ種別",
+      "armor": {
+        "title": "防護と積載量",
+        "protection": "防護",
+        "threshold": "しきい値",
+        "capacity": "積載量"
+      },
+      "shield": {
+        "title": "シールド耐性",
+        "resistance": "耐性",
+        "absorption": "吸収"
+      },
+      "fireModes": {
+        "title": "射撃モード",
+        "charged": "チャージ"
+      },
+      "fireMode": {
+        "single": "単発",
+        "burst": "バースト",
+        "rapid": "連射"
+      },
+      "mining": {
+        "laserTitle": "採掘レーザー",
+        "moduleTitle": "採掘モジュール",
+        "beamPower": "レーザー出力",
+        "optimalRangeM": "最適射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "抽出出力",
+        "extractionOptimalRangeM": "最適抽出距離",
+        "extractionMaxRangeM": "最大抽出距離",
+        "throttleMinimum": "最小スロットル",
+        "throttleLerpSpeed": "スロットル速度",
+        "laserInstability": "レーザー不安定性",
+        "optimalChargeWindowSize": "最適チャージ範囲の幅",
+        "optimalChargeWindowRate": "最適チャージ速度",
+        "catastrophicChargeWindowRate": "臨界チャージ速度",
+        "resistance": "岩石耐性",
+        "shatterDamage": "粉砕ダメージ",
+        "clusterFactor": "クラスター係数",
+        "filter": "フィルター（不活性物質）"
+      },
+      "module": {
+        "charges": "チャージ数",
+        "lifetime": "効果時間"
+      }
     }
   },
   "blueprint": {

@@ -3384,6 +3384,53 @@
       },
       "partial": "這些價格未標明地點：出發地和距離不可用。",
       "placeTip": "來自價格資料的出發地，按星系分組"
+    },
+    "extraStats": {
+      "channel": "傷害類型",
+      "armor": {
+        "title": "防護與攜帶容量",
+        "protection": "防護",
+        "threshold": "閾值",
+        "capacity": "攜帶容量"
+      },
+      "shield": {
+        "title": "護盾抗性",
+        "resistance": "抗性",
+        "absorption": "吸收"
+      },
+      "fireModes": {
+        "title": "射擊模式",
+        "charged": "蓄力"
+      },
+      "fireMode": {
+        "single": "單發",
+        "burst": "點射",
+        "rapid": "連射"
+      },
+      "mining": {
+        "laserTitle": "採礦雷射",
+        "moduleTitle": "採礦模組",
+        "beamPower": "雷射功率",
+        "optimalRangeM": "最佳射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "提取功率",
+        "extractionOptimalRangeM": "最佳提取距離",
+        "extractionMaxRangeM": "最大提取距離",
+        "throttleMinimum": "最低節流",
+        "throttleLerpSpeed": "節流速度",
+        "laserInstability": "雷射不穩定性",
+        "optimalChargeWindowSize": "最佳充能窗口大小",
+        "optimalChargeWindowRate": "最佳充能速率",
+        "catastrophicChargeWindowRate": "臨界充能速率",
+        "resistance": "岩石抗性",
+        "shatterDamage": "碎裂傷害",
+        "clusterFactor": "簇集係數",
+        "filter": "過濾（惰性物質）"
+      },
+      "module": {
+        "charges": "次數",
+        "lifetime": "持續時間"
+      }
     }
   },
   "blueprint": {

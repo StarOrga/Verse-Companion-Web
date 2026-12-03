@@ -3384,6 +3384,53 @@
       },
       "partial": "Эти цены не называют мест: место старта и близость недоступны.",
       "placeTip": "Места старта из данных о ценах, по звёздным системам"
+    },
+    "extraStats": {
+      "channel": "Тип урона",
+      "armor": {
+        "title": "Защита и грузоподъёмность",
+        "protection": "Защита",
+        "threshold": "Порог",
+        "capacity": "Грузоподъёмность"
+      },
+      "shield": {
+        "title": "Сопротивления щита",
+        "resistance": "Сопротивление",
+        "absorption": "Поглощение"
+      },
+      "fireModes": {
+        "title": "Режимы огня",
+        "charged": "заряженный"
+      },
+      "fireMode": {
+        "single": "Одиночный",
+        "burst": "Очередь",
+        "rapid": "Автоматический"
+      },
+      "mining": {
+        "laserTitle": "Добывающий лазер",
+        "moduleTitle": "Добывающий модуль",
+        "beamPower": "Мощность лазера",
+        "optimalRangeM": "Оптимальная дальность",
+        "maxRangeM": "Максимальная дальность",
+        "extractionPower": "Мощность извлечения",
+        "extractionOptimalRangeM": "Оптимальное извлечение до",
+        "extractionMaxRangeM": "Максимальное извлечение до",
+        "throttleMinimum": "Минимальная мощность",
+        "throttleLerpSpeed": "Скорость регулировки",
+        "laserInstability": "Нестабильность лазера",
+        "optimalChargeWindowSize": "Размер оптимального окна заряда",
+        "optimalChargeWindowRate": "Скорость оптимального заряда",
+        "catastrophicChargeWindowRate": "Скорость критического заряда",
+        "resistance": "Сопротивление породы",
+        "shatterDamage": "Урон раскола",
+        "clusterFactor": "Коэффициент скопления",
+        "filter": "Фильтр (инертный материал)"
+      },
+      "module": {
+        "charges": "Заряды",
+        "lifetime": "Длительность"
+      }
     }
   },
   "blueprint": {

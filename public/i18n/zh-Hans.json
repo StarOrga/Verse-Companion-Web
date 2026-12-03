@@ -3384,6 +3384,53 @@
       },
       "partial": "这些价格未标明地点：出发地和距离不可用。",
       "placeTip": "来自价格数据的出发地，按星系分组"
+    },
+    "extraStats": {
+      "channel": "伤害类型",
+      "armor": {
+        "title": "防护与携带容量",
+        "protection": "防护",
+        "threshold": "阈值",
+        "capacity": "携带容量"
+      },
+      "shield": {
+        "title": "护盾抗性",
+        "resistance": "抗性",
+        "absorption": "吸收"
+      },
+      "fireModes": {
+        "title": "射击模式",
+        "charged": "蓄力"
+      },
+      "fireMode": {
+        "single": "单发",
+        "burst": "点射",
+        "rapid": "连射"
+      },
+      "mining": {
+        "laserTitle": "采矿激光",
+        "moduleTitle": "采矿模块",
+        "beamPower": "激光功率",
+        "optimalRangeM": "最佳射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "提取功率",
+        "extractionOptimalRangeM": "最佳提取距离",
+        "extractionMaxRangeM": "最大提取距离",
+        "throttleMinimum": "最低节流",
+        "throttleLerpSpeed": "节流速度",
+        "laserInstability": "激光不稳定性",
+        "optimalChargeWindowSize": "最佳充能窗口大小",
+        "optimalChargeWindowRate": "最佳充能速率",
+        "catastrophicChargeWindowRate": "临界充能速率",
+        "resistance": "岩石抗性",
+        "shatterDamage": "碎裂伤害",
+        "clusterFactor": "簇集系数",
+        "filter": "过滤（惰性物质）"
+      },
+      "module": {
+        "charges": "次数",
+        "lifetime": "持续时间"
+      }
     }
   },
   "blueprint": {

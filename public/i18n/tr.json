@@ -3384,6 +3384,53 @@
       },
       "partial": "Bu fiyatlar yer belirtmiyor: başlangıç yeri ve yakınlık kullanılamaz.",
       "placeTip": "Fiyat verilerinden başlangıç yerleri, yıldız sistemine göre"
+    },
+    "extraStats": {
+      "channel": "Hasar türü",
+      "armor": {
+        "title": "Koruma ve taşıma kapasitesi",
+        "protection": "Koruma",
+        "threshold": "Eşik",
+        "capacity": "Taşıma kapasitesi"
+      },
+      "shield": {
+        "title": "Kalkan dirençleri",
+        "resistance": "Direnç",
+        "absorption": "Emilim"
+      },
+      "fireModes": {
+        "title": "Atış modları",
+        "charged": "şarjlı"
+      },
+      "fireMode": {
+        "single": "Tekli atış",
+        "burst": "Seri atış",
+        "rapid": "Otomatik"
+      },
+      "mining": {
+        "laserTitle": "Madencilik lazeri",
+        "moduleTitle": "Madencilik modülü",
+        "beamPower": "Lazer gücü",
+        "optimalRangeM": "Optimum menzil",
+        "maxRangeM": "Azami menzil",
+        "extractionPower": "Çıkarma gücü",
+        "extractionOptimalRangeM": "Optimum çıkarma mesafesi",
+        "extractionMaxRangeM": "Azami çıkarma mesafesi",
+        "throttleMinimum": "Asgari kısma",
+        "throttleLerpSpeed": "Kısma hızı",
+        "laserInstability": "Lazer kararsızlığı",
+        "optimalChargeWindowSize": "Optimum şarj penceresi boyutu",
+        "optimalChargeWindowRate": "Optimum şarj hızı",
+        "catastrophicChargeWindowRate": "Kritik şarj hızı",
+        "resistance": "Kaya direnci",
+        "shatterDamage": "Parçalama hasarı",
+        "clusterFactor": "Küme çarpanı",
+        "filter": "Filtre (etkisiz madde)"
+      },
+      "module": {
+        "charges": "Şarjlar",
+        "lifetime": "Süre"
+      }
     }
   },
   "blueprint": {
