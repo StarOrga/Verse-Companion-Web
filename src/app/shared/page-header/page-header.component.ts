@@ -112,6 +112,9 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
     .sub {
       margin: 0; color: var(--sc-fg-2); max-width: var(--sc-measure);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      /* The uncut line must not count as the header's min-content width, or a grid/flex parent
+         widens to it and a phone scrolls sideways (keybinds REQ-24 at 375px). */
+      contain: inline-size;
     }
     .ph-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .ph-actions:empty { display: none; }
@@ -131,6 +134,9 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
     /* Beta "shell": the trail lives in the Fusion bar from tablet up (phones keep it here). */
     @media (min-width: 721px) {
       :host-context([data-layout]) .crumbs { display: none; }
+      /* …and with no aside the row would stay as empty space above the title. */
+      :host-context([data-layout]) .ph-top:not(:has(.ph-aside > *)) { display: none; }
+      :host-context([data-layout]) .ph-main { margin-top: 0; }
     }
   `],
 })
