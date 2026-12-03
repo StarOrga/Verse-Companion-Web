@@ -4632,6 +4632,9 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "Abschnitte dieser Seite"
+    },
     "role": {
       "confirmTitle": "Rolle ändern?",
       "confirm": "{{email}} auf {{role}} setzen? Der Zugriff ändert sich sofort.",
@@ -6357,6 +6360,7 @@
       "viewer": "Nutzer"
     },
     "sheet": {
+      "pickTopic": "Wähle links ein Thema, um seinen Verlauf hier zu lesen und zu antworten.",
       "close": "Zurück zur Liste",
       "showOneMore": "1 weitere einblenden ({{count}} dazwischen)",
       "hideBetween": "Zwischennachrichten ausblenden",

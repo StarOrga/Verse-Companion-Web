@@ -4632,6 +4632,9 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "Sections on this page"
+    },
     "role": {
       "confirmTitle": "Change role?",
       "confirm": "Set {{email}} to {{role}}? Their access changes immediately.",
@@ -6357,6 +6360,7 @@
       "viewer": "User"
     },
     "sheet": {
+      "pickTopic": "Pick a topic on the left to read its history and answer here.",
       "close": "Back to the list",
       "showOneMore": "Show 1 more ({{count}} in between)",
       "hideBetween": "Hide the messages in between",

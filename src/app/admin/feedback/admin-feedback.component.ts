@@ -18,7 +18,8 @@ import {
   untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BetaService } from '../../core/beta.service';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -240,6 +241,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       [class.sc-dense]="embedded()"
       [class.large]="isLarge()"
       [class.overlay-open]="overlayOpen()"
+      [class.two-pane]="twoPane()"
       [class.composing]="composerOpen()">
       @if (!embedded()) {
         <!-- The admin pages' one header (admin feedback #422). The title doubles as
@@ -300,6 +302,11 @@ type AvatarTone = 'adm' | 'col' | 'usr';
              chips are a state decision (isLarge) first and a width decision
              second: a large board that is nonetheless narrow (the page on a
              phone) hides them again via the container query on the topbar. -->
+        <!-- THE LIST. A box only in the β two-pane board (left column, stays
+             put while a topic is read on the right); everywhere else it is
+             display: contents, so the classic board and the panel lay out
+             exactly as before. -->
+        <div class="fb-list">
         <div class="topbar">
           <div class="search-box" [class.active]="searchQuery().length > 0">
             <!-- A drawn magnifier, not a font glyph: the old ⎋ character came out
@@ -544,6 +551,13 @@ type AvatarTone = 'adm' | 'col' | 'usr';
             {{ 'adminFeedback.compose.newTopic' | translate }}
           </button>
         }
+        </div>
+        <!-- The right pane before a topic is picked (β two-pane board only). -->
+        @if (twoPane() && !openRow()) {
+          <div class="fb-pane-empty" data-pane="empty">
+            <p>{{ 'adminFeedback.sheet.pickTopic' | translate }}</p>
+          </div>
+        }
       }
 
       <!-- ============================================================ -->
@@ -566,12 +580,14 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           [class.is-new]="isNew(m)"
           [class.arrived]="arrived(m.id)"
           [class.settled]="settled(m.id)"
+          [class.selected]="twoPane() && openId() === m.id"
           [style.--i]="i ?? 0"
           [id]="feed ? cardDomId(m.id) + '-feed' : cardDomId(m.id)">
           <button
             type="button"
             class="card-head"
             (click)="openTopic(m.id)"
+            [attr.aria-current]="twoPane() && openId() === m.id ? 'true' : null"
             [scTooltip]="'adminFeedback.stream.openTopic' | translate">
             <ng-container [ngTemplateOutlet]="avatar" [ngTemplateOutletContext]="{ $implicit: m.author, self: m.author_id === selfId(), machine: isMachine(m.origin, m.author_id, m.source), sender: sender(m.origin, m.author_id, m.source) }"></ng-container>
             <span class="ch-body">
@@ -791,7 +807,16 @@ type AvatarTone = 'adm' | 'col' | 'usr';
            the fold. What was NOT elsewhere in this sheet was the ship/issue
            link, so that one moved into the ⋯ menu rather than disappearing. -->
       @if (openRow(); as m) {
-        <div class="sheet topic" role="dialog" aria-modal="true" [attr.aria-label]="cardTitle(m, 96)" [attr.inert]="declineTopicRow() ? '' : null">
+        <!-- β two-pane board: the same sheet, docked as the right pane — a
+             region beside the list, not a modal over it. -->
+        <div
+          class="sheet topic"
+          [class.in-pane]="twoPane()"
+          [attr.data-pane]="twoPane() ? 'thread' : null"
+          [attr.role]="twoPane() ? 'region' : 'dialog'"
+          [attr.aria-modal]="twoPane() ? null : 'true'"
+          [attr.aria-label]="cardTitle(m, 96)"
+          [attr.inert]="declineTopicRow() ? '' : null">
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="closeTopic()" [attr.aria-label]="'adminFeedback.sheet.close' | translate" [scTooltip]="'adminFeedback.sheet.close' | translate">←</button>
             @if (topicNo(m); as no) { <span class="topic-no">#{{ no }}</span> }
@@ -1335,6 +1360,56 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     }
     .page.embedded .sheet { inset: 0; }
     .page:not(.embedded) .sheet { position: fixed; z-index: 30; max-width: var(--sc-ov-m); margin: 0 auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5); }
+
+    /* ---- β two-pane board (concept beta-web-grossaenderungen, stage D) ----
+       The routed page with the shell β on, from 1024px: the list on the left
+       stays where it is, the opened topic (the same .sheet.topic, history and
+       composer) docks on the right instead of covering the page. Elsewhere
+       .fb-list is display: contents and nothing changes.
+       ds-new: list/detail two-pane layout with a sticky detail pane and a dashed empty-pane hint, StarUI candidate "master-detail". */
+    .fb-list { display: contents; }
+    .page.two-pane {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-auto-flow: row dense;
+      column-gap: var(--sc-space-5);
+      row-gap: var(--sc-gap-2);
+      align-items: start;
+    }
+    .page.two-pane > * { grid-column: 1 / -1; }
+    .page.two-pane > .fb-list { grid-column: 1; display: flex; flex-direction: column; gap: var(--sc-gap-2); min-width: 0; }
+    .page.two-pane > .sheet.in-pane,
+    .page.two-pane > .fb-pane-empty {
+      grid-column: 2;
+      position: sticky;
+      top: calc(var(--sc-header-h, 0px) + var(--sc-space-2));
+    }
+    .page.two-pane > .sheet.in-pane {
+      inset: auto;
+      z-index: 1;
+      max-width: none;
+      margin: 0;
+      /* vh first as the fallback; dvh keeps a mobile URL bar from cutting the composer off. */
+      height: calc(100vh - var(--sc-header-h, 0px) - var(--sc-space-6));
+      height: calc(100dvh - var(--sc-header-h, 0px) - var(--sc-space-6));
+      border: 1px solid var(--sc-border);
+      border-radius: var(--sc-radius-md);
+      box-shadow: none;
+    }
+    .fb-pane-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      padding: var(--sc-space-6);
+      border: 1px dashed var(--sc-border);
+      border-radius: var(--sc-radius-md);
+      color: var(--sc-fg-2);
+      text-align: center;
+    }
+    .fb-pane-empty p { margin: 0; max-width: var(--sc-measure, 60ch); }
+    /* The row whose topic is open on the right. */
+    .page.two-pane .card.selected { border-color: var(--sc-accent); box-shadow: inset 3px 0 0 var(--sc-accent); }
     .sh-head { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 52px; padding: 6px var(--sc-pad-2); border-bottom: 1px solid var(--sc-border); }
     .sh-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: 1.1rem; cursor: pointer; }
     .sh-btn:hover { background: var(--sc-bg-2); color: var(--sc-fg-0); }
@@ -1393,7 +1468,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        opens stay pinned to the bottom like the desktop composer (.sc-dock-phone
        in styles.scss); the sheet draws its own frame there. */
     @media (max-width: 720px) {
-      .page:not(.embedded) > .compose-sheet {
+      .page:not(.embedded) > .fb-list > .compose-sheet {
         padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px;
         background: var(--sc-bg-2); max-height: calc(100dvh - 140px); overflow-y: auto;
       }
@@ -1444,10 +1519,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
          one squeezed card above a composer that had to scroll inside itself;
          the sheet's own ✕ brings the stream back. The stream is collapsed,
          not removed, so its scroll position survives the round trip. */
-      .page.embedded.composing > .topbar,
-      .page.embedded.composing > .threads-stale { display: none; }
-      .page.embedded.composing > .scroll { flex: 0 0 0; visibility: hidden; margin-top: calc(-1 * var(--sc-gap-2)); }
-      .page.embedded.composing > .compose-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 0; border-top: 0; }
+      .page.embedded.composing > .fb-list > .topbar,
+      .page.embedded.composing > .fb-list > .threads-stale { display: none; }
+      .page.embedded.composing > .fb-list > .scroll { flex: 0 0 0; visibility: hidden; margin-top: calc(-1 * var(--sc-gap-2)); }
+      .page.embedded.composing > .fb-list > .compose-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 0; border-top: 0; }
     }
   `],
 })
@@ -1474,6 +1549,17 @@ export class AdminFeedbackComponent implements OnInit {
    *  page is always large; the docked window never is (admin feedback a4f30011). */
   readonly large = input(false);
   readonly isLarge = computed(() => !this.embedded() || this.large());
+
+  /** The app-wide shell β: the new board (two panes) lives behind it; off = the classic board. */
+  private readonly betaShell = inject(BetaService).isEnabled('shell');
+  /** Desktop width (≥ 1024px): room for the list and a topic side by side. */
+  readonly wide = signal(false);
+  /**
+   * β two-pane board: the routed page (never the FAB panel) with the shell β on,
+   * at desktop width, on the stream view. The list stays left, the opened topic
+   * docks right. A phone keeps the single list and opens a topic as its own view.
+   */
+  readonly twoPane = computed(() => !this.embedded() && this.betaShell() && this.wide() && this.view() !== 'progress');
 
   readonly messages = signal<FeedbackRow[]>([]);
   readonly busy = signal(false);
@@ -1954,14 +2040,33 @@ export class AdminFeedbackComponent implements OnInit {
 
   // ---- The opened topic (full-panel sheet) ----------------------------------
 
-  private readonly openId = signal<string | null>(null);
+  readonly openId = signal<string | null>(null);
   readonly openRow = computed(() => {
     const id = this.openId();
     return id ? (this.messages().find((m) => m.id === id) ?? null) : null;
   });
 
-  /** Any sheet over the stream — the stream hides behind it. */
-  readonly overlayOpen = computed(() => this.openRow() !== null || this.filtersOpen() || this.declineTopicRow() !== null);
+  /** Any sheet over the stream — the stream hides behind it. In the two-pane board the topic sits beside it. */
+  readonly overlayOpen = computed(
+    () => (this.openRow() !== null && !this.twoPane()) || this.filtersOpen() || this.declineTopicRow() !== null,
+  );
+
+  private readonly router = inject(Router, { optional: true });
+  /**
+   * Two-pane board: the open topic is `?topic=<id>` (the same parameter a link
+   * into the board already used), so a copied URL opens the same thread.
+   * Replaces the history entry — switching topics is reading, not navigating.
+   */
+  private syncTopicParam(id: string | null): void {
+    if (!this.twoPane() || !this.router || !this.route) return;
+    if ((this.route.snapshot.queryParamMap.get('topic') ?? null) === id) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { topic: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   /**
    * A topic someone outside the board asked to see (the telemetry page's
@@ -2006,7 +2111,11 @@ export class AdminFeedbackComponent implements OnInit {
   }
 
   openTopic(id: string): void {
+    // Two-pane board: picking another row swaps the pane; the keyboard's way
+    // back is still the row that opened the first one.
+    if (this.twoPane() && this.openId() !== null && this.openId() !== id) this._returnFocus.length = 0;
     this.openId.set(id);
+    this.syncTopicParam(id);
     this.focusSheet();
     // Reading a delivered topic counts as having looked at the feed.
     const row = this.messages().find((m) => m.id === id);
@@ -2028,6 +2137,7 @@ export class AdminFeedbackComponent implements OnInit {
   closeTopic(): void {
     if (this.openId() === null) return;
     this.openId.set(null);
+    this.syncTopicParam(null);
     this._moreOpen.set(new Set());
     this.returnFocus();
   }
@@ -2349,6 +2459,11 @@ export class AdminFeedbackComponent implements OnInit {
       const onPhoneChange = (e: MediaQueryListEvent): void => this.phone.set(e.matches);
       mq.addEventListener('change', onPhoneChange);
       inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', onPhoneChange));
+      const wideMq = matchMedia('(min-width: 1024px)');
+      this.wide.set(wideMq.matches);
+      const onWideChange = (e: MediaQueryListEvent): void => this.wide.set(e.matches);
+      wideMq.addEventListener('change', onWideChange);
+      inject(DestroyRef).onDestroy(() => wideMq.removeEventListener('change', onWideChange));
     }
     useAutoRefresh(() => this.refresh(), { enabled: () => !this.busy() });
     inject(DestroyRef).onDestroy(() => this.stampLastSeen());
