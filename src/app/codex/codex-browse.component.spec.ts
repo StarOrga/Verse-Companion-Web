@@ -339,6 +339,44 @@ describe('CodexBrowseComponent', () => {
       expect(cmp.barTokens().map((t) => [t.id, t.value])).toContainEqual(['range-mass', '≤ 10 kg']);
     });
 
+    it('phone sheet: a range typed there survives the close in the URL (r11-oq-phone-filters)', async () => {
+      const { fixture, cmp } = await setup({ query: { kind: 'armor' }, shell: false, ...data });
+      await settle(fixture);
+      let landed!: () => void;
+      (cmp as unknown as { historySettled: () => Promise<void> }).historySettled = () => new Promise<void>((r) => (landed = r));
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('.filter-fab')!.click();
+      await settle(fixture);
+      const max = document.querySelector<HTMLInputElement>('.sheet-filters [data-range="mass"] input[data-bound="max"]')!;
+      max.value = '10';
+      max.dispatchEvent(new Event('input'));
+      // "Show results" right away, inside the typing pause: the range applies on close.
+      document.querySelector<HTMLButtonElement>('sc-popup [scAction][tier="primary"]')!.click();
+      await settle(fixture);
+      expect(cmp.filtersOpen()).toBe(false);
+      const location = TestBed.inject(Location);
+      expect(location.path()).toContain('massMax=10');
+      // The sheet's step back lands on the entry from before the sheet; the list state is mirrored onto it again.
+      location.replaceState('/?kind=armor');
+      landed();
+      await settle(fixture);
+      expect(location.path()).toContain('massMax=10');
+    });
+
+    it('beta shell: the phone filter button docks into the page row and opens the same sheet', async () => {
+      const { fixture, cmp } = await setup({ query: { kind: 'armor' }, shell: true, ...data });
+      await settle(fixture);
+      const fab = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.filter-fab');
+      expect(fab).not.toBeNull();
+      expect(fab!.getAttribute('sclane')).toBe('page');
+      fab!.click();
+      await settle(fixture);
+      expect(cmp.filtersOpen()).toBe(true);
+      expect(document.querySelector('.sheet-filters [data-range="mass"]')).not.toBeNull();
+      cmp.closeFilters();
+      await settle(fixture);
+    });
+
     it('a switch to another kind drops the ranges and their URL keys', async () => {
       const { fixture, cmp, listByKind } = await setup({ query: { kind: 'weapon', wg: 'fps', dmgMin: '30' }, ...data });
       await settle(fixture);
@@ -566,10 +604,12 @@ describe('CodexBrowseComponent', () => {
     expect(pin.textContent).not.toContain('☆');
   });
 
-  it('d-filter: with the beta shell on there is no phone filter button or sheet', async () => {
+  it('r11-oq-phone-filters: with the beta shell on /codex keeps the phone filter button (the bar panel does not open there), Upcoming leaves it to the bar', async () => {
     const { fixture } = await setup({ query: { kind: 'ship' }, shell: true });
-    expect(fixture.nativeElement.querySelector('.filter-fab')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.sheet')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.filter-fab')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const upcoming = await setup({ query: { kind: 'upcoming' }, shell: true });
+    expect(upcoming.fixture.nativeElement.querySelector('.filter-fab')).toBeNull();
   });
 
   it('keeps the phone filter button with the shell off', async () => {

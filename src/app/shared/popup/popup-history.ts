@@ -33,6 +33,8 @@ const stack: Entry[] = [];
 let expecting = 0;
 let expectTimer: ReturnType<typeof setTimeout> | null = null;
 let listening = false;
+/** Resolvers of {@link popupHistorySettled}, released once no step back is in flight. */
+let waiters: (() => void)[] = [];
 let seq = 0;
 
 function markerOf(state: unknown): string | null {
@@ -51,6 +53,7 @@ function stepBack(): void {
     expectTimer = null;
     expecting = 0;
     settle();
+    releaseWaiters();
   }, EXPECT_TIMEOUT_MS);
   history.back();
 }
@@ -81,6 +84,7 @@ function onPopstate(ev: PopStateEvent): void {
       if (expectTimer) clearTimeout(expectTimer);
       expectTimer = null;
       settle();
+      releaseWaiters();
     }
     return;
   }
@@ -90,6 +94,24 @@ function onPopstate(ev: PopStateEvent): void {
   ev.stopImmediatePropagation();
   t.onBack();
   settle();
+}
+
+function releaseWaiters(): void {
+  if (expecting > 0 || waiters.length === 0) return;
+  const run = waiters;
+  waiters = [];
+  for (const w of run) w();
+}
+
+/**
+ * Resolves once no step back of a closing popup is in flight (at once when none is). A page that
+ * mirrors its state into the URL with `replaceState` while a popup is open writes onto the popup's
+ * entry; the step back on close lands on the entry under it, which still has the URL from before
+ * the popup. Mirroring once more after this resolves puts the state on the entry that stays.
+ */
+export function popupHistorySettled(): Promise<void> {
+  if (expecting === 0) return Promise.resolve();
+  return new Promise((resolve) => waiters.push(resolve));
 }
 
 function listen(): void {

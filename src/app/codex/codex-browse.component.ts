@@ -44,6 +44,7 @@ import { UpcomingShip, UpcomingShipsService, upcomingRoleLabel } from './upcomin
 import { HoloSilhouette, SilhouetteKind } from './holo-silhouette';
 import { OverlayOriginService } from '../shared/overlay-frame/overlay-origin.service';
 import { ScPopupComponent } from '../shared/popup/sc-popup.component';
+import { popupHistorySettled } from '../shared/popup/popup-history';
 import { reloadOnBuildRefresh } from './build-refresh.util';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AnalyticsService } from '../core/analytics.service';
@@ -498,21 +499,22 @@ export function blueprintCategoriesForGroup(
         </div>
       </div>
 
-      <!-- Phones, legacy shell only: the facets live in a panel popup (full screen on phones) behind one button. With the
-           beta shell the bar's own filter panel carries every facet (d-filter = bar). -->
-      @if (!shellOn()) {
+      <!-- Phones: the facets and value ranges live in a panel popup (full screen on phones) behind one button in the page
+           row of the phone lane. The beta bar's filter panel opens only on the Codex tool pages (its kind switch), not on
+           /codex itself, so the button stays in the beta shell too; only Upcoming leaves it to the bar (r11-oq-phone-filters). -->
+      @if (!shellOn() || !isUpcoming()) {
         <button type="button" class="filter-fab" scLane="page" (click)="filtersOpen.set(true)" [attr.aria-expanded]="filtersOpen()">
           {{ 'codex.browse.filterButton' | translate: { count: activeFilterCount() } }}
         </button>
         @if (filtersOpen()) {
           <sc-popup kind="panel" [modal]="true" [eyebrow]="'codex.title' | translate" [title]="'codex.browse.filtersTitle' | translate"
-                    (closed)="filtersOpen.set(false)">
+                    (closed)="closeFilters()">
             <div class="sheet-body">
               <ng-container [ngTemplateOutlet]="treeTpl" />
               @if (!isUpcoming()) { <div class="sheet-filters"><ng-container [ngTemplateOutlet]="filtersTpl" /></div> }
             </div>
             <ng-container popupActions>
-              <button scAction tier="primary" type="button" (click)="filtersOpen.set(false)">
+              <button scAction tier="primary" type="button" (click)="closeFilters()">
                 {{ 'codex.browse.showResults' | translate: { count: listTotal() } }}
               </button>
             </ng-container>
@@ -1510,7 +1512,7 @@ export class CodexBrowseComponent implements OnInit {
       return;
     }
     this.applyArea(n.target);
-    this.filtersOpen.set(false);
+    if (this.filtersOpen()) this.closeFilters();
   }
 
   /** Switch the list to one area of the tree, in place. */
@@ -2212,34 +2214,7 @@ export class CodexBrowseComponent implements OnInit {
     // Mirror the list state into the URL (replaceUrl): Back from a detail page,
     // a reload or a shared link lands on the same list, not on ships again.
     effect(() => {
-      const queryParams: Record<string, string | null> = {
-        kind: this.category(),
-        // The upcoming grid owns its own search box (on the RSI feed service).
-        q: (this.isUpcoming() ? this.rsi.query() : this.searchTerm()) || null,
-        mfr: this.manufacturer() || null,
-        fits: this.kind() === 'ship' ? this.fitsItem() || null : null,
-        ammo: this.kind() === 'weapon' ? this.ammoOf() || null : null,
-        fresh: this.patchFresh() && this.freshAvailable() ? '1' : null,
-        own: this.ownedOnly() && this.kind() === 'blueprint' ? '1' : null,
-        size: this.size() || null,
-        grade: this.grade() || null,
-        ck: this.componentKind() || null,
-        wg: this.weaponGroup() || null,
-        wsg: this.weaponSubGroup() || null,
-        bpc: this.blueprintCategory() || null,
-        group: this.blueprintGroup() || null,
-        ig: this.category() === 'item' ? this.itemGroup() || null : null,
-        ag: this.kind() === 'ammunition' ? this.ammoGroup() || null : null,
-        role: this.kind() === 'ship' ? this.shipRole() || null : null,
-        crew: this.kind() === 'ship' ? this.crewBand() || null : null,
-        slot: this.category() === ARMOR_CATEGORY ? this.armorSlot() || null : null,
-        v: this.includeVariants() ? '1' : null,
-        // Value ranges (r9-d-filters), the keys of /codex/fps: every key of both categories, so
-        // a list without ranges (or another category) drops them.
-        ...rangesToQuery(this.ranges()),
-        // Superseded by wg — a landing link's weaponClass must not linger.
-        weaponClass: null,
-      };
+      const queryParams = this.urlParams();
       if (!this.routeApplied()) return;
       untracked(() => this.writeUrl(queryParams));
     });
@@ -2324,6 +2299,63 @@ export class CodexBrowseComponent implements OnInit {
       // Advisory only: without the counts the page is exactly what it was.
       if (seq === this.crossSeq) this.crossHits.set([]);
     }
+  }
+
+  /** The list state as URL query keys (null drops a key): the URL mirror effect and the phone sheet's close read it. */
+  private urlParams(): Record<string, string | null> {
+    return {
+      kind: this.category(),
+      // The upcoming grid owns its own search box (on the RSI feed service).
+      q: (this.isUpcoming() ? this.rsi.query() : this.searchTerm()) || null,
+      mfr: this.manufacturer() || null,
+      fits: this.kind() === 'ship' ? this.fitsItem() || null : null,
+      ammo: this.kind() === 'weapon' ? this.ammoOf() || null : null,
+      fresh: this.patchFresh() && this.freshAvailable() ? '1' : null,
+      own: this.ownedOnly() && this.kind() === 'blueprint' ? '1' : null,
+      size: this.size() || null,
+      grade: this.grade() || null,
+      ck: this.componentKind() || null,
+      wg: this.weaponGroup() || null,
+      wsg: this.weaponSubGroup() || null,
+      bpc: this.blueprintCategory() || null,
+      group: this.blueprintGroup() || null,
+      ig: this.category() === 'item' ? this.itemGroup() || null : null,
+      ag: this.kind() === 'ammunition' ? this.ammoGroup() || null : null,
+      role: this.kind() === 'ship' ? this.shipRole() || null : null,
+      crew: this.kind() === 'ship' ? this.crewBand() || null : null,
+      slot: this.category() === ARMOR_CATEGORY ? this.armorSlot() || null : null,
+      v: this.includeVariants() ? '1' : null,
+      // Value ranges (r9-d-filters), the keys of /codex/fps: every key of both categories, so
+      // a list without ranges (or another category) drops them.
+      ...rangesToQuery(this.ranges()),
+      // Superseded by wg — a landing link's weaponClass must not linger.
+      weaponClass: null,
+    };;
+  }
+
+  /**
+   * Closes the phone filter sheet. A range still in its typing pause applies now, and once the sheet's history
+   * entry is gone the list state is mirrored again: while the sheet was open every URL write landed on the sheet's
+   * own entry, and its step back restored the URL from before it (r11-oq-phone-filters: lost on reload and sharing).
+   */
+  /** When the sheet's history step back has landed (a seam for the spec). */
+  protected historySettled: () => Promise<void> = popupHistorySettled;
+
+  closeFilters(): void {
+    if (this.rangeTimer) {
+      clearTimeout(this.rangeTimer);
+      this.rangeTimer = null;
+      this.appliedRangeTexts.set(this.rangeTexts());
+    }
+    this.filtersOpen.set(false);
+    afterNextRender(
+      () => {
+        void this.historySettled().then(() => {
+          if (this.routeApplied() && !this.filtersOpen()) this.writeUrl(untracked(() => this.urlParams()));
+        });
+      },
+      { injector: this.injector },
+    );
   }
 
   private writeUrl(queryParams: Record<string, string | null>): void {
