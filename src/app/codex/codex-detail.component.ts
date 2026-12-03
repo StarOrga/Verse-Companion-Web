@@ -298,6 +298,7 @@ import { UpcomingShipsService } from './upcoming-ships.service';
 import { ShipLinkService } from './ship-link.service';
 import { AuthService } from '../auth/auth.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { shopRouteOf } from './shops/data/shop.util';
 import { priceAge } from './price-age';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
@@ -1329,7 +1330,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
                           <small class="buy-age" [scTooltip]="(age.stale ? 'codex.detail.whereToBuyStale' : 'codex.detail.whereToBuyAgeHint') | translate">{{ age.text }}</small>
                         }
                       </td>
-                      <td>{{ opt.terminal }}</td>
+                      <td>@if (shopRoute(opt); as to) { <a class="buy-shop" [routerLink]="to" data-out="shop-link">{{ opt.terminal }}</a> } @else { {{ opt.terminal }} }</td>
                       <td class="muted">{{ opt.location }}</td>
                     </tr>
                   }
@@ -1749,6 +1750,9 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       letter-spacing: 0.06em; color: var(--sc-fg-2); border-bottom: 1px solid var(--sc-border); }
     .buy-table td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); }
     .buy-price { color: var(--sc-accent); font-family: var(--sc-font-display); white-space: nowrap; }
+    /* Shop link to /codex/shops/<id> when UEX names the terminal (shopRouteOf), as on the classic view. */
+    .buy-shop { color: var(--sc-accent); text-decoration: none; }
+    .buy-shop:hover { text-decoration: underline; }
     /* Price age (non-ship only): a quiet line under the price; a price past the stale threshold dims. */
     .buy-age { display: block; font-family: var(--sc-font-body, inherit); font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .buy-stale td { opacity: 0.6; }
@@ -5875,6 +5879,8 @@ export class CodexDetailComponent implements OnInit {
   fmt(n: number): string {
     return formatNumber(n);
   }
+  /** The shop page of a where-to-buy row (`/codex/shops/<id>`), null when UEX names no terminal. */
+  protected readonly shopRoute = shopRouteOf;
   /** Age of a UEX shop price for the where-to-buy list; null without a date. Ships do not show it. */
   buyAge(opt: BuyOption): { text: string; stale: boolean } | null {
     return priceAge(opt.updatedAt, Date.now(), (k, v) => this.t.instant(k, v) as string);
