@@ -22,6 +22,7 @@ import { equippedMass, itemMass, SummaryOccupant } from './ship-summary-panels';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
 import { KpiKey, MissionDef } from './codex-mission';
 import { sustainedDps, weaponParamsOf } from './codex-sustained-dps';
+import { mountShotDamage } from './codex-weapon-ballistics';
 import {
   MissileCategory,
   MissileSignal,
@@ -212,7 +213,7 @@ export function computeKpiSheet(
 
   for (const o of occupants) {
     if ((o.section === 'weapons' || o.section === 'remoteTurrets' || o.section === 'mannedTurrets') && entityKindOf(o) === 'weapon') {
-      const rawAlpha = alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
+      const rawAlpha = mountShotDamage(o.payload, o.ammoPayload);
       // A gun the dock left without power still counts, it just deals 0.
       const alpha = rawAlpha !== null && isPowerOffline(o.payload) ? 0 : rawAlpha;
       if (alpha !== null) {
@@ -530,7 +531,7 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
     if (o.section !== 'weapons' && o.section !== 'remoteTurrets' && o.section !== 'mannedTurrets') continue;
     if (entityKindOf(o) !== 'weapon') continue;
     const p = o.payload as { className?: string; size?: number | null; weaponParams?: Record<string, unknown> } | null;
-    const rawAlpha = alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
+    const rawAlpha = mountShotDamage(o.payload, o.ammoPayload);
     if (rawAlpha === null) continue;
     const offline = isPowerOffline(o.payload);
     const alpha = offline ? 0 : rawAlpha;

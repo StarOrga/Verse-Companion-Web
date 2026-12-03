@@ -12,6 +12,7 @@
 // invented figure.
 
 import { alphaDamage, damagePerSecond, EquippedStatFormat } from './codex-equipped-stats';
+import { mountShotDamage } from './codex-weapon-ballistics';
 import { cleanLocaleValue, humanizeClassName } from './codex-format';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
 import { quantumRangeGm } from './codex-loadout-stats';
@@ -237,7 +238,7 @@ export function buildWeaponPreview(
   // burst number under the Dauer-DPS label.
   const rows = occupants.map((o) => {
     const count = Math.max(1, o.count || 1);
-    const alpha = alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
+    const alpha = mountShotDamage(o.payload, o.ammoPayload);
     const rate = fireRateOf(o.ammoPayload) ?? fireRateOf(o.payload);
     const burst = alpha != null ? damagePerSecond(alpha, rate) : null;
     const sustained = sustainedDps(burst, rate, weaponParamsOf(o.payload)).value;

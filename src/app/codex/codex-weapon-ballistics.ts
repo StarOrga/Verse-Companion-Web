@@ -18,6 +18,18 @@ export function shotDamage(weaponParams: unknown, ammoPayload: unknown): number 
 }
 
 /**
+ * The same damage per trigger pull for a gun mounted on a ship: the round it
+ * fires first, the gun's own payload as the fallback, both times the gun's
+ * pellets per shot. The ship page's KPI band, rank card, loadout analysis and
+ * Holotisch weapon column all read this, so a scattergun counts every pellet
+ * there just as on the weapon page.
+ */
+export function mountShotDamage(payload: unknown, ammoPayload: unknown): number | null {
+  const weaponParams = (payload as { weaponParams?: unknown } | null | undefined)?.weaponParams;
+  return shotDamage(weaponParams, ammoPayload) ?? shotDamage(weaponParams, payload);
+}
+
+/**
  * The read-outs a standalone weapon page lacked: damage per shot, burst DPS,
  * projectile speed and range, derived from the weapon's fire rate and the round
  * it fires (`codex_ammunition`). Empty when the round is unknown.
