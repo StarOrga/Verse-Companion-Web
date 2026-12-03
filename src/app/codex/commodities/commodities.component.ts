@@ -119,9 +119,11 @@ import {
                     <tr [attr.data-commodity]="r.commodityId">
                       <th scope="row">{{ r.commodity }}</th>
                       <td class="num">
+                        <span class="cell-label" data-out="cell-label">{{ 'codex.commodities.col.buy' | translate }}</span>
                         <ng-container *ngTemplateOutlet="offer; context: { $implicit: r.buy, side: 'buy', id: r.commodityId }" />
                       </td>
                       <td class="num">
+                        <span class="cell-label" data-out="cell-label">{{ 'codex.commodities.col.sell' | translate }}</span>
                         <ng-container *ngTemplateOutlet="offer; context: { $implicit: r.sell, side: 'sell', id: r.commodityId }" />
                       </td>
                     </tr>
@@ -217,11 +219,27 @@ import {
       .sec { padding: 12px 8px; }
       .filters, .hint, .count, .attr { padding-inline: 8px; }
       .field { min-width: 0; flex: 1 1 140px; }
-      /* Three narrow columns fit a 390px phone without sideways scrolling; at 320px the table scrolls in its box. */
-      th, td { padding: 8px 4px; }
-      td { min-width: 104px; }
-      tbody th { min-width: 76px; hyphens: auto; overflow-wrap: break-word; }
-      .sort { letter-spacing: 0.02em; }
+    }
+    .cell-label { display: none; }
+    /*
+     * Phones (r11-oq-phone-table): one stacked block per commodity instead of three columns, like the route
+     * cards: the name, then buy price, place and age, then sell price, place and age. The column headers are
+     * visually hidden (the "Sortieren nach" picker above sorts), each cell names its side. From 768px (tablet)
+     * up the table stays.
+     */
+    @media (max-width: 767px) {
+      table, tbody, tr, tbody th, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+      tr { display: flex; flex-direction: column; gap: 8px; padding: 12px 8px; border-bottom: 1px solid var(--sc-border); }
+      tbody th, td { min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+      .num { text-align: left; }
+      .cell-label {
+        display: block; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor));
+        text-transform: uppercase; letter-spacing: 0.04em;
+      }
+      .offer { display: flex; align-items: flex-start; max-width: none; }
+      .price-row { justify-content: flex-start; }
+      .where { text-align: left; }
     }
   `],
 })

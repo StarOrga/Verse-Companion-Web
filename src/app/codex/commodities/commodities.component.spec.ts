@@ -165,13 +165,45 @@ describe('CommoditiesComponent (/codex/commodities)', () => {
     expect(SEARCH_PLACES.find((s) => s.id === 'commodities')?.link).toEqual(['/codex', 'commodities']);
   });
 
-  describe('on a phone (390px)', () => {
-    useViewport(390, 844);
-    it('keeps the table inside the page width (it scrolls in its own box)', async () => {
-      const fx = await mount();
-      const host = el(fx).getBoundingClientRect();
-      const scroll = el(fx).querySelector<HTMLElement>('.sc-table-scroll')!.getBoundingClientRect();
-      expect(scroll.right).toBeLessThanOrEqual(Math.max(host.right, 390) + 1);
-    });
+  it('keeps the three-column table from tablet width up, with the per-cell side labels hidden', async () => {
+    const fx = await mount();
+    expect(getComputedStyle(el(fx).querySelector('thead')!).position).not.toBe('absolute');
+    const label = el(fx).querySelector<HTMLElement>('[data-out="cell-label"]')!;
+    expect(getComputedStyle(label).display).toBe('none');
   });
+
+  for (const width of [390, 360]) {
+    describe(`on a phone (${width}px, r11-oq-phone-table)`, () => {
+      useViewport(width, 844);
+      const LONG = p({ commodityId: 3, commodity: 'Recycled Material Composite', terminalId: 9,
+        terminal: 'Admin - Baijini Point Orbital Station Long Name', place: 'ArcCorp Lagrange Point 1', buy: 1_234_567, sell: 2_345_678 });
+
+      it('stacks one block per commodity: name, buy and sell under each other, nothing off screen', async () => {
+        const fx = await mount(fake('ready', [...PRICES, LONG]));
+        const scroll = el(fx).querySelector<HTMLElement>('.sc-table-scroll')!;
+        expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth + 1);
+        const row = el(fx).querySelector<HTMLElement>('tr[data-commodity="3"]')!;
+        const name = row.querySelector('th')!.getBoundingClientRect();
+        const buy = row.querySelector('[data-side="buy"]')!.getBoundingClientRect();
+        const sell = row.querySelector('[data-side="sell"]')!.getBoundingClientRect();
+        expect(buy.top).toBeGreaterThanOrEqual(name.bottom - 1);
+        expect(sell.top).toBeGreaterThanOrEqual(buy.bottom - 1);
+        expect(sell.right).toBeLessThanOrEqual(width);
+        expect(sell.left).toBeGreaterThanOrEqual(0);
+        const labels = Array.from(row.querySelectorAll<HTMLElement>('[data-out="cell-label"]'));
+        expect(labels.map((l) => l.textContent!.trim())).toEqual([de.codex.commodities.col.buy, de.codex.commodities.col.sell]);
+        expect(getComputedStyle(labels[0]).display).toBe('block');
+        // The place stays a real anchor to its shop page.
+        expect(row.querySelector('[data-side="sell"] sc-commodity-terminal a')!.getAttribute('href')).toBe('/codex/shops/9');
+      });
+
+      it('keeps the sort reachable without the column headers', async () => {
+        const fx = await mount();
+        const sort = el(fx).querySelector<HTMLElement>('[data-filter="sort"] .trigger')!.getBoundingClientRect();
+        expect(sort.width).toBeGreaterThan(0);
+        expect(sort.right).toBeLessThanOrEqual(width);
+        expect(getComputedStyle(el(fx).querySelector('thead')!).position).toBe('absolute');
+      });
+    });
+  }
 });
