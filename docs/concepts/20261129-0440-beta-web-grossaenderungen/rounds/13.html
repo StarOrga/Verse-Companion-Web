@@ -1,0 +1,136 @@
+<section data-iteration="13" data-iteration-template="free" data-final-report data-stage="D">
+  <p class="fr-sentence">Das Feedback-Board hat in der Beta zwei Spalten, /admin springt über eine Leiste zu jedem Abschnitt, Daten stehen ausgeschrieben da, und der Uploader liest vier neue Wertegruppen aus dem Spiel.</p>
+
+  <div class="fr-main">
+    <div class="fr-results">
+      <p class="fr-label">{{final.results}}</p>
+      <ul class="fr-wins">
+        <li><span class="fr-win-icon" aria-hidden="true">🗂</span><span><b>Feedback-Board in zwei Spalten</b>: Liste links, Thema rechts, nur in der Beta.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">🎯</span><span><b>Schrotflinten zählen jede Kugel</b>: 8 × 11 = 88 je Schuss, auch im Holotisch.</span></li>
+        <li><span class="fr-win-icon" aria-hidden="true">🧬</span><span><b>Resistenzen, Feuermodi, Bergbauwerte</b>: im Codex, sobald der neue Uploader lief.</span></li>
+      </ul>
+      <p class="fr-try-auth">🔑 Ausprobieren geht nach dem Ausliefern auf der Live-Seite; bis dahin zeigen die Bilder das Ergebnis.</p>
+    </div>
+    <div class="fr-ba" data-label-before="Feedback-Board" data-label-after="/admin">
+      <figure class="fr-shot"><img src="{{slug}}/assets/13/feedback-2pane-1440.png" alt=""><figcaption>Beta: Liste links, das offene Thema rechts mit Verlauf und Antwortfeld</figcaption></figure>
+      <figure class="fr-shot"><img src="{{slug}}/assets/13/admin-sections-1440.png" alt=""><figcaption>/admin: Leiste mit Sprungzielen über den Abschnitten (Namen und E-Mails ausgeblendet)</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="fr-holds">
+    <p class="fr-label">{{final.holds}}<small>{{final.holds_hint}}</small></p>
+    <div class="fr-meters">
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Alle automatischen Tests (705 Testdateien, 8695 grün, 1 übersprungen), alle 935 Tests der Server-Funktionen, 638 Tests der Uploader-Auslese, Lint und der Produktions-Build liefen grün. Anforderung: kein roter Test (geschätzt).">
+        <span class="fr-meter-name">🧱 Stabilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">8695 Tests grün</b>
+      </div>
+      <div class="fr-meter" data-grade="part" style="--fr-fill: 60%" data-tip="Die vier neuen Wertegruppen sind gegen Testdaten geprüft, nicht gegen echte Spieldateien: die Feldnamen sind nur zum Teil im Datenschema belegt. Bis ein Uploader-Lauf mit der neuen Version durch ist, zeigt der Codex dort nichts, nie eine geschätzte Zahl. Der News-Schreiber läuft erst nach dem Ausliefern. Anforderung: neue Werte aus einem echten Lauf bestätigt (geschätzt).">
+        <span class="fr-meter-name">🗄 Datenintegrität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">Neue Werte nur mit Testdaten</b>
+      </div>
+      <div class="fr-meter" data-grade="full" style="--fr-fill: 100%" data-tip="Auf der Schiffsdetailseite änderte sich nur, was du freigegeben hast: die Schrotflinten-Rechnung und die Shop- und Materiallinks im Holotisch. Die klassische Artikelansicht und das klassische Feedback-Board sind unverändert. Anforderung: nichts Eingefrorenes darüber hinaus berührt (geschätzt).">
+        <span class="fr-meter-name">🔁 Kompatibilität</span>
+        <div class="fr-meter-bar" aria-hidden="true"></div>
+        <b class="fr-meter-value">Schiffsseite nur wie freigegeben</b>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-depth" tabindex="0" data-tip="5 / 7 · ✓ {{final.level_code}} · ✓ {{final.level_dry}} · ✓ {{final.level_interplay}} · ✓ {{final.level_local}} · ✓ {{final.level_prod}} · ○ {{final.level_live}} · ◌ {{final.level_accept}}">
+    <span class="fr-depth-done">✓ {{final.depth_done}}: <b>{{final.level_prod}}</b></span>
+    <span class="fr-depth-next">○ {{final.depth_next}}: <b>{{final.level_live}}</b></span>
+  </div>
+
+  <div class="fr-close">
+  <div class="fr-funde-box" data-open-questions>
+    <p class="fr-close-head"><span>🧭 {{final.group_decide}}</span><small>3 {{final.funde_fold}}</small></p>
+    <ul class="fr-funde">
+      <li data-oq-id="r13-oq-ship-order"
+          data-issue-title="[CHORE] Ship order for the concept beta-web-grossaenderungen: migrations, functions, web, uploader"
+          data-issue-type="chore"
+          data-issue-body="Ship step of the concept 20261129-0440-beta-web-grossaenderungen (stages A to D, one pull request). Order: (1) supabase migration list against the cloud project, then apply in this order: 20261129120100_hq_spot_places, 20261130100000_hq_inventory_log_moves, 20261130110000_hq_work_orders, 20261203110000_news_cache_writer, and 20261203120000_advisor_hardening LAST, in a quiet window, only with the owner's explicit go (it rewrites policies and revokes EXECUTE from public/anon; it sets lock_timeout 3s, so a busy table makes it fail cleanly instead of blocking). (2) Deploy the edge function commodity-prices (new ?list=prices; without it the price table falls back to one read per commodity and the route finder has no places), then fetch-verse-news (now also writes news_cache; the cron from the news migration calls it at :11 and :41). (3) The web build. (4) A data-uploader release: the resource dock, the done-screen tiles and the extraction schema 9 (armour and shield resistances, FPS fire modes, mining laser and module values) only reach users with it."
+          data-issue-module="supabase"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="Ausliefern" data-routed>
+        <span class="oq-label">Reihenfolge beim Ausliefern</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Erst die fünf Datenbank-Änderungen, die Absicherung der Rechte zuletzt und nur mit deinem Go. Dann die Preis- und die News-Funktion, dann die Webseite, dann ein neuer Uploader.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Datenbank, Server-Funktionen, Webseite, Data Uploader</dd>
+          <dt>{{final.fund_why}}</dt><dd>Keine Entscheidung — ein Schritt beim Ausliefern.</dd>
+        </dl>
+        <span class="oq-done">Fest steht fürs Ausliefern — Migrationen, Funktionen, Webseite, Uploader; die Absicherung der Rechte erst nach deinem Go · <code>supabase/migrations/20261203120000_advisor_hardening.sql</code></span>
+      </li>
+      <li data-oq-id="r13-oq-style-budget"
+          data-issue-title="[CHORE] Trim admin-feedback.component.ts styles back under the 18 kB budget"
+          data-issue-type="chore"
+          data-issue-body="The production build warns that the component styles of src/app/admin/feedback/admin-feedback.component.ts are 19.10 kB, 1.10 kB over the 18 kB anyComponentStyle budget, after the beta two-pane board of stage D (concept 20261129-0440-beta-web-grossaenderungen) added its grid, pane and folded-composer rules. A warning, not an error. A scan for dead selectors found none (the remaining unmatched classes are built at runtime: baton t-*, progress s0-s3, b-declined/b-rejected). Trim by merging repeated declarations (chip, row and sheet rules share most of their values) or by moving the two-pane block into a child component; do not raise the budget and do not split the stylesheet only to dodge the check. npm run build must end without the budget warning for this file; the admin-feedback spec must stay green."
+          data-issue-module="admin"
+          data-oq-origin="found"
+          data-route-default="now"
+          data-route-reason="mittel">
+        <span class="oq-label">Stilbudget Feedback-Board</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Die Stildatei des Feedback-Boards ist durch die zwei Spalten 1,1 kB größer als erlaubt. Der Build warnt, bricht aber nicht ab. Tote Regeln gibt es nicht; kürzen heißt hier umbauen.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Feedback-Board, für Nutzer unsichtbar</dd>
+          <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — mittel: Regeln zusammenlegen statt das Limit anheben.</dd>
+        </dl>
+      </li>
+      <li data-oq-id="r13-oq-ship-freeze"
+          data-issue-title="[DESIGN] Bring the ship detail page onto the polished design and end its style freeze"
+          data-issue-type="design"
+          data-issue-body="The concept 20261129-0440-beta-web-grossaenderungen kept the ship detail page (Codex ship, HQ hangar ship, classic, beta, Holotisch) out of all design changes, by the owner's wish; only the shotgun DPS fix and the Holotisch shop/material links were let in (stage D). To keep its pixels, src/app/shell/lane/ship-freeze.ts marks html[data-sc-ship-freeze] on that page and styles.scss pins the old values back there (e.g. the primary action label size); its own comment says to delete the file, its call in the shell and the pinned rules when the freeze ends. After this ship the rest of the site runs on the new tokens and actions, the ship page on the old ones. Also over budget there (older than this concept or from the lifted fixes): codex-detail.component.ts styles 18.30 kB, codex-hardpoint-layout 18.31 kB, codex-holo-stage 23.31 kB, codex-holo-table 22.63 kB. Needs its own concept: which polish the ship page takes, then remove the freeze and trim the styles."
+          data-issue-module="codex"
+          data-oq-origin="found"
+          data-route-default="issue"
+          data-route-reason="braucht-Concept">
+        <span class="oq-label">Schiffsseite bleibt alt</span>
+        <dl class="fr-fkv">
+          <dt>{{final.fund_what}}</dt><dd>Nach dem Ausliefern läuft die ganze Seite im neuen Stil, nur die Schiffsdetailseite hält per Sperre die alten Werte fest. Die Sperre ist als Übergang gebaut und soll wieder weg.</dd>
+          <dt>{{final.fund_where}}</dt><dd>Schiffsdetailseite (Codex und Hangar), Holotisch</dd>
+          <dt>{{final.fund_why}}</dt><dd>📌 Issue — die Schiffsseite braucht ein eigenes Konzept, bevor die Sperre fällt.</dd>
+        </dl>
+      </li>
+    </ul>
+    <p class="fr-funde-hint">{{final.funde_hint}}</p>
+  </div>
+  </div>
+
+  <div class="fr-folds">
+  <details class="fr-fold">
+    <summary>🛠 {{final.dev_fold}}</summary>
+    <ul class="fr-dev">
+      <li>Commits <code>a58fd027d</code> … <code>fcedf2fab</code> auf <code>claude/website-design-polishing-run-eefbe8</code>, nicht ausgeliefert · Bereiche: admin, codex, core/locale, supabase, data-uploader · <code>src/app/admin/feedback/admin-feedback.component.ts</code>, <code>src/app/core/locale/date-format.ts</code>, <code>data-uploader/python/sc_extract/dataforge_extract.py</code></li>
+      <li>Tests: 705 Dateien, 8695 grün, 1 übersprungen · Server-Funktionen 935/935 · Uploader-Auslese 638 grün, Uploader-Oberfläche 663 grün (Electron- und numpy-Teile hier nicht installiert, nicht gelaufen) · Typecheck, Lint 0 Fehler, Build grün (Budget-Warnung s. Funde) · Gate-Skripte und Design-Bericht grün</li>
+      <li>Gebaut wie bestellt: zwei Spalten nur in der Beta · /admin mit Sprungleiste (#requests, #reports nur bei Meldungen, #people) · Uploader-Dock ab 13 px, Fertig-Seite mit Silhouetten und 3D-Modellen · Auslese Schema 9 · Werte-Tab im Codex · News-Schreiber mit Zeitplan · <code>--sc-fg</code> ersetzt (Energie-Dock der Schiffsseite bleibt) · Datum ausgeschrieben · Advisor-Migration geprüft, umbenannt auf <code>20261203120000</code>, nicht angewendet</li>
+      <li>Im Browser bei 1440 und 390 (Beta, Testkonto, nur lesend): zwei Spalten und <code>?topic=</code> · Handy behält eine Liste · /admin-Sprung · ausgeschriebene Daten · Etappe C nachgeholt: Preistabelle am Handy gestapelt, Materialseite verlinkt den Shop, Filter-Knopf der Codex-Übersicht am Handy, 0 Ausreißer-Marken mit echten Preisen. Dabei behoben: Sortierpfeil war ein schwarzes Dreieck · Schrotflinte auch im Waffenfenster und in der Holotisch-Rangkarte · Antwortfeld verdeckte die Liste, klappt jetzt zur Leiste „＋ Neues Thema“. Die Uploader-Oberfläche lief hier nicht (kein Electron), s. Aufgaben</li>
+      <li>Bilder (Klick öffnet groß; „Server nicht erreichbar“ auf /admin kommt von der Schreibsperre des Testlaufs):
+        <span style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.4rem">
+          <a href="{{slug}}/assets/13/feedback-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/feedback-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Feedback-Board am Handy: eine Liste wie bisher</span></a>
+          <a href="{{slug}}/assets/13/commodities-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/commodities-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Warenpreise am Handy: gestapelt, Sortierpfeil</span></a>
+          <a href="{{slug}}/assets/13/commodities-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/commodities-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Warenpreise: 124 Waren mit Preisalter</span></a>
+          <a href="{{slug}}/assets/13/routes-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/routes-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Handelsrouten vor der Eingabe</span></a>
+          <a href="{{slug}}/assets/13/material-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/material-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Quantainium: bester Verkaufsort als Link</span></a>
+          <a href="{{slug}}/assets/13/codex-filter-390.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/codex-filter-390.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Codex am Handy: „Filter (0)“ unten</span></a>
+          <a href="{{slug}}/assets/13/hq-storage-1440.png" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;gap:0.2rem;width:9rem;font-size:0.72rem;line-height:1.3;color:inherit;text-decoration:none"><img src="{{slug}}/assets/13/hq-storage-1440.png" alt="" loading="lazy" style="width:100%;height:5rem;object-fit:cover;object-position:top;border:1px solid var(--border-color, #30363d);border-radius:4px"><span>Lager mit den neuen Textfarben</span></a>
+        </span>
+      </li>
+    </ul>
+  </details>
+  </div>
+
+  <section data-tests hidden aria-label="{{final.group_tests}}">
+    <ul>
+      <li data-todo-id="r13-t-uploader-run" data-crit="high" data-guide="">Uploader-Lauf: neue Werte im Codex prüfen</li>
+      <li data-todo-id="r13-t-uploader-ui" data-crit="mid" data-guide="">Uploader: Ressourcen-Dock und Fertig-Seite</li>
+      <li data-todo-id="r13-t-news" data-crit="mid" data-guide="">Neuigkeiten nach dem Ausliefern frisch?</li>
+    </ul>
+  </section>
+  <section data-handoffs hidden aria-label="{{final.group_handoffs}}">
+    <ul>
+      <li data-todo-id="r13-h-leaked-pw" data-crit="mid" data-guide="web">Supabase: Schutz vor Leak-Passwörtern an</li>
+    </ul>
+  </section>
+</section>
