@@ -7280,6 +7280,8 @@
       "owedIn": "Noch offen: Einzahlung von {{n}} aus der Crew.",
       "soldTitle": "Verkauf eintragen",
       "soldBody": "Was hat der Verkauf eingebracht? Vorausgefüllt ist die Schätzung.",
+      "soldInvalid": "Bitte nur eine ganze Zahl in aUEC eingeben (z. B. 12.000.000).",
+      "editSale": "Erlös ändern",
       "soldInput": "Erlös in aUEC",
       "missingTitle": "Auftrag nicht gefunden",
       "missingBody": "Diesen Auftrag gibt es nicht (mehr), oder er ist nicht mit dir geteilt.",

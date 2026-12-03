@@ -206,6 +206,18 @@ describe('HQ routes', () => {
     }
   });
 
+  it('sends an old /hq/ops?einsatz=<id> link to Planen with the query, so it still opens that Einsatz', () => {
+    const guard = hq?.children?.find((c) => c.path === 'ops')?.canMatch?.[0] as () => unknown;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => true } }],
+    });
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'currentNavigation').mockReturnValue({ extractedUrl: router.parseUrl('/hq/ops?einsatz=e1#crew') } as never);
+    const out = TestBed.runInInjectionContext(() => guard());
+    expect(router.serializeUrl(out as UrlTree)).toBe('/hq/plan?einsatz=e1#crew');
+  });
+
   it('matches the redirecting /hq/hangar only in full, so /hq/hangar/:id (own ship, exemplar links) is never redirected', () => {
     expect(hq?.children?.find((c) => c.path === 'hangar')?.pathMatch).toBe('full');
   });

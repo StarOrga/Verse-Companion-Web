@@ -7280,6 +7280,8 @@
       "owedIn": "Still open: pay-in from {{n}} of the crew.",
       "soldTitle": "Record the sale",
       "soldBody": "What did the sale bring in? The estimate is prefilled.",
+      "soldInvalid": "Enter a whole number of aUEC (e.g. 12,000,000).",
+      "editSale": "Edit sale",
       "soldInput": "Sale in aUEC",
       "missingTitle": "Order not found",
       "missingBody": "This order does not exist (any more), or it is not shared with you.",

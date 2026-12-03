@@ -428,7 +428,13 @@ export const routes: Routes = [
             // canMatch next to redirectTo is rejected in dev mode (NG04014).
             path: 'ops',
             data: { layout: 'tool' },
-            canMatch: [() => (inject(BetaService).isEnabled('shell')() ? inject(Router).parseUrl(hqPageHref('planen')) : true)],
+            // Query and fragment ride along: an old /hq/ops?einsatz=<id> link still opens that Einsatz.
+            canMatch: [() => {
+              if (!inject(BetaService).isEnabled('shell')()) return true;
+              const router = inject(Router);
+              const from = router.currentNavigation()?.extractedUrl;
+              return router.createUrlTree([hqPageHref('planen')], { queryParams: from?.queryParams, fragment: from?.fragment ?? undefined });
+            }],
             loadComponent: () => import('./hq/hq-ops.component').then((m) => m.HqOpsComponent),
           },
           {
