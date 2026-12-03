@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import de from '../../../../public/i18n/de.json';
+import { LocaleService } from '../../core/locale/locale.service';
 import { NavOriginService } from '../../shared/page-header/nav-origin.service';
 import { CommodityPricesService, CommodityPricesState } from '../commodities/data/commodity-prices.service';
 import { TerminalPrice } from '../commodities/data/commodity-prices.util';
@@ -84,6 +85,8 @@ async function mount(ps = fakePrices('ready'), cat = fakeCatalog(), id = '7'): P
   const t = TestBed.inject(TranslateService);
   t.setTranslation('de', de);
   t.use('de');
+  // Numbers follow the browser locale when no region is stored: CI's headless Chromium reads en-US ("4,200").
+  TestBed.inject(LocaleService).setBrowserSignals({ languages: ['de-DE'] });
   const fx = TestBed.createComponent(ShopComponent);
   document.body.appendChild(fx.nativeElement);
   fx.detectChanges();

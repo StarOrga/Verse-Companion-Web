@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import de from '../../../../public/i18n/de.json';
 import { BetaService } from '../../core/beta.service';
+import { LocaleService } from '../../core/locale/locale.service';
 import { useViewport } from '../../testing/viewport';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
@@ -95,7 +96,13 @@ async function mount<T>(cmp: Type<T>, inputs: Record<string, unknown> = {}, arra
   const translate = TestBed.inject(TranslateService);
   translate.setTranslation('de', de);
   translate.use('de');
+  pinGermanNumbers();
   return create(cmp, inputs);
+}
+
+/** Numbers follow the browser locale when no region is stored: CI's headless Chromium reads en-US ("1,000"), so pin de-DE. */
+function pinGermanNumbers(): void {
+  TestBed.inject(LocaleService).setBrowserSignals({ languages: ['de-DE'] });
 }
 
 async function create<T>(cmp: Type<T>, inputs: Record<string, unknown> = {}): Promise<ComponentFixture<T>> {
@@ -539,6 +546,7 @@ describe('MiningPayoutTableComponent', () => {
     const t = TestBed.inject(TranslateService);
     t.setTranslation('de', de);
     t.use('de');
+    pinGermanNumbers();
     const o = order({
       crew: [member('me'), member('Kira')], saleEstimate: 1_000, shortfallRule: 'split',
       expenses: [{ label: 'Fuel', amount: 5_000, claimantId: null }],
