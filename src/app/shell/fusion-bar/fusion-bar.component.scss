@@ -919,26 +919,9 @@ $dock-ease: cubic-bezier(0.55, 0, 0.2, 1);
   min-width: 0;
   padding: var(--sc-space-3) 0;
 }
-// The page's own controls never run past the panel's edge (phone: the list filter input).
-:host ::ng-deep .fcols :is(.search-row, .facets, input[type='search']) {
-  box-sizing: border-box;
-  max-width: 100%;
-  min-width: 0;
-}
-:host ::ng-deep .fcols .search-row {
-  width: 100%;
-}
-:host ::ng-deep .fcols .facets {
-  flex-wrap: wrap;
-}
-// The page's toolbar card loses its own card look inside the panel.
-:host ::ng-deep .fcols > .sc-card {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
+// No page hands a toolbar over (*scBarToolbar) any more: the deep rules that tamed a page's own search row,
+// facets and card inside .fcols went with the last one (r11-oq-style-budget). A new toolbar page styles its
+// controls for the panel itself.
 .ffoot {
   display: flex;
   justify-content: space-between;
