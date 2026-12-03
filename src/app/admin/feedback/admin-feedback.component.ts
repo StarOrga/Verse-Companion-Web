@@ -1137,32 +1137,41 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        overview. Nothing in a row is meant to be reached sideways. */
     .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-height: 0; display: flex; flex-direction: column; gap: var(--sc-gap-2); scrollbar-width: thin; }
     .page:not(.embedded) .scroll { overflow: visible; }
-    .view-in { animation: fb-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-    .page.overlay-open .scroll, .page.overlay-open .topbar, .page.overlay-open .new-topic-bar, .page.overlay-open .compose-sheet, .page.overlay-open .main-composer { visibility: hidden; }
+    /* A sheet rises the same way as a view, from further down (--rise, set on .sheet below). */
+    .view-in, .sheet { animation: fb-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .page.overlay-open :is(.scroll, .topbar, .new-topic-bar, .compose-sheet, .main-composer) { visibility: hidden; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
     .err { padding: 10px 14px; background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-danger); border-radius: 4px; }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 32px var(--sc-pad-1); }
 
     /* ---- Controls at rest ---- */
-    .topbar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; container-type: inline-size; container-name: topbar; }
+    .topbar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; container: topbar / inline-size; }
     /* A hint, not the failure of an action: normal accent, never the danger red (AUD-022). */
     .threads-stale { flex: 0 0 auto; margin: 6px 0 0; padding: 6px 10px; border-left: 2px solid var(--sc-accent); color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
     .tb-title { font-weight: 600; font-size: 0.9rem; }
     .search-box { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: 8px; }
     .search-box:focus-within, .search-box.active { border-color: var(--sc-accent); }
-    .search-icon { display: block; width: 18px; height: 18px; color: var(--sc-fg-2); flex: 0 0 auto; }
+    /* Stroke glyphs, not emoji (.tb-icon: admin feedback a33ba528): they take
+       the button's colour, so hover and the active accent reach them too. */
+    .search-icon, .tb-icon { display: block; flex: none; width: 18px; height: 18px; }
+    .search-icon { color: var(--sc-fg-2); }
     .search-box input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--sc-fg-0); font: inherit; font-size: max(0.86rem, var(--sc-fs-input)); outline: none; }
-    .search-clear { flex: 0 0 auto; min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min)); background: transparent; border: 0; color: var(--sc-fg-2); font-size: 1.1rem; cursor: pointer; }
-    .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: max(0.82rem, var(--sc-fs-floor)); cursor: pointer; }
-    .tb-btn:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
+    .search-clear, .cs-close { background: transparent; border: 0; color: var(--sc-fg-2); cursor: pointer; }
+    .search-clear { flex: 0 0 auto; min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min)); font-size: 1.1rem; }
+    /* The board's bordered controls share one base: the toolbar buttons, the
+       filter chips, "load more" and the folded new-topic bar. Each rule below
+       keeps only what sets it apart (the chip's 48px pill, the dashed edge).
+       Hover: a tappable micro button lifts a pixel — enough to say "this
+       reacts", never enough to move the layout. */
+    .load-more, .new-topic-bar, .tb-btn, .f-chip { align-items: center; min-height: 44px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; cursor: pointer; transition: 0.16s ease; transition-property: transform, border-color, background-color, color, box-shadow; }
+    .tb-btn { display: inline-flex; justify-content: center; gap: 6px; min-width: 44px; padding: 0 12px; background: var(--sc-bg-1); font-size: max(0.82rem, var(--sc-fs-floor)); }
+    .tb-btn:hover, .f-chip:hover, .load-more:hover, .new-topic-bar:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
     .tb-btn.active { border-color: var(--sc-accent); color: var(--sc-accent); }
     .tb-btn.progress { font-size: max(0.86rem, var(--sc-fs-floor)); }
-    /* Stroke glyph, not an emoji: it takes the button's colour, so hover and
-       the active accent reach it too (admin feedback a33ba528). */
-    .tb-icon { display: block; flex: none; width: 18px; height: 18px; }
     .tb-icon.head { color: var(--sc-accent); }
     .tb-icon svg, .fp i svg { display: block; width: 100%; height: 100%; }
-    .tb-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--sc-accent); color: var(--sc-bg-0); font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 700; text-align: center; }
+    .tb-count, .bh-count { border-radius: 999px; font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 700; text-align: center; }
+    .tb-count { min-width: 18px; padding: 0 5px; background: var(--sc-accent); color: var(--sc-bg-0); }
     @media (max-width: 420px) { .tb-btn.filter .tb-label, .tb-btn.progress .tb-label { display: none; } }
     /* Large board (page / maximized panel): the search field stops at the
        docked window's content width instead of spanning the row, the quick
@@ -1184,11 +1193,13 @@ type AvatarTone = 'adm' | 'col' | 'usr';
 
     /* ---- Bands ---- */
     .band { display: flex; flex-direction: column; gap: var(--sc-gap-3); }
-    .band-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 2px; background: transparent; border: 0; border-bottom: 1px solid var(--sc-border); color: var(--sc-fg-1); font: inherit; text-align: left; cursor: pointer; }
+    /* The frameless buttons (band and card heads, "mehr", sheet and menu buttons) share one reset. */
+    .band-head, .card-head, .read-more, .sh-btn, .menu-item { background: transparent; border: 0; font: inherit; cursor: pointer; }
+    .band-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 2px; border-bottom: 1px solid var(--sc-border); color: var(--sc-fg-1); text-align: left; }
     .band-head.static { cursor: default; }
-    .bh-title { font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .bh-title, .fq { font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
     .band.yours .bh-title { color: var(--sc-fg-0); }
-    .bh-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--sc-bg-3); color: var(--sc-fg-1); font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 700; text-align: center; }
+    .bh-count { min-width: 20px; padding: 1px 6px; background: var(--sc-bg-3); color: var(--sc-fg-1); }
     .bh-count.hot { background: var(--sc-accent); color: var(--sc-bg-0); }
     .bh-new { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 600; }
     /* The chevron is a fixed square box. Rotated 90° an inline glyph box turns
@@ -1200,7 +1211,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .band-empty { margin: 0; padding: 8px 4px; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
     .day-head { display: flex; align-items: center; gap: 8px; margin: 4px 2px 0; font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--sc-fg-2); }
     .dh-count { font-weight: 400; }
-    .load-more { min-height: 44px; background: transparent; border: 1px dashed var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: max(0.8rem, var(--sc-fs-floor)); cursor: pointer; }
+    .load-more { background: transparent; border-style: dashed; font-size: max(0.8rem, var(--sc-fs-floor)); }
 
     /* ---- Card ----
        A row sits ON the panel surface: outline only, no fill and no glow.
@@ -1208,7 +1219,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        halos of a band's rows overlapped into one continuous light haze —
        an odd shared background wrapped around every group of issues (admin
        feedback 96259f21). The 1 px border still tells one row from the next. */
-    .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: var(--sc-pad-3); background: transparent; box-shadow: none; }
+    .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: var(--sc-pad-3); background: transparent; box-shadow: none; animation: fb-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
     .card.done { opacity: 0.88; }
 
     /* ---- Motion (admin feedback cf74472a) ----
@@ -1227,10 +1238,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           the sc-snap idiom from styles.scss — because it does not move.
        The global reduced-motion rule clamps every duration here to 0.01 ms,
        and the service skips its own waits, so a reduced viewer gets the end
-       state at once. */
-    .card { animation: fb-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
+       state at once. (The rise itself sits on .card above.) */
     @keyframes fb-rise {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(var(--rise, 6px)); }
       to   { opacity: 1; transform: none; }
     }
     .card::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; }
@@ -1262,20 +1272,18 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       35%  { transform: scale(1.22); }
       100% { transform: scale(1); }
     }
-    /* Hover: the title takes the accent and a tappable micro button lifts a
-       pixel — enough to say "this reacts", never enough to move the layout. */
+    /* Hover: the title takes the accent (the micro buttons: see .tb-btn). */
     .topic-title, .card-head { transition: color 0.16s ease; }
-    .load-more, .new-topic-bar, .tb-btn, .f-chip { transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease; }
-    .card-head { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 0; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+    .card-head { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 0; color: inherit; text-align: left; border-radius: 6px; }
     .card-head:focus-visible, .band-head:focus-visible, .tb-btn:focus-visible, .sh-btn:focus-visible, .read-more:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.32); }
     .f-row:focus-visible, .menu-item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--sc-accent); }
     .ch-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .ch-title-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
     .topic-no { flex: 0 0 auto; color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .topic-title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: 0.88rem; color: var(--sc-fg-0); }
+    .topic-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.88rem; color: var(--sc-fg-0); }
     .card-head:hover .topic-title { color: var(--sc-accent); }
     .ch-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .ch-time { margin-left: auto; white-space: nowrap; }
+    .ch-time, .msg-ts { margin-left: auto; white-space: nowrap; }
     .baton { font-weight: 600; color: var(--sc-fg-1); }
     .baton.t-admin { color: var(--sc-fg-0); }
     /* The routine's question to the admin, in the admin red (feedback
@@ -1321,13 +1329,13 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .fp.b-declined i:nth-child(n+3), .fp.b-rejected i:nth-child(n+3) { opacity: 0.3; }
 
     /* ---- Messages ---- */
-    .msg { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--sc-bg-2); border: 1px solid var(--sc-border); border-radius: 8px; }
+    .msg, .thread, .sh-composer, .compose-sheet { display: flex; flex-direction: column; gap: 6px; }
+    .msg { padding: 8px 10px; background: var(--sc-bg-2); border: 1px solid var(--sc-border); border-radius: 8px; }
     .msg.system { border-left: 3px solid var(--sc-accent); }
     .msg.self { border-left: 3px solid var(--sc-accent-hot); }
     .msg.first { background: transparent; border: 0; padding: 0; }
     .msg-head { display: flex; align-items: center; gap: 8px; font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .msg-head .who { font-weight: 600; color: var(--sc-fg-1); }
-    .msg-ts { margin-left: auto; white-space: nowrap; }
     .ai { font-weight: 700; letter-spacing: 0.08em; color: var(--sc-accent); }
     /* overflow-x: the scrollport for a marked-up runaway token (.sc-longword,
        styles.scss) — it overflows this box instead of reflowing the card. */
@@ -1335,9 +1343,8 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .msg-body :is(p, ul, ol) { margin: 0 0 0.5em; }
     .msg-body :is(p, ul, ol):last-child { margin-bottom: 0; }
     .msg.clamped .msg-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .read-more { align-self: flex-start; min-height: 32px; padding: 0 6px; background: transparent; border: 0; color: var(--sc-accent); font: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
+    .read-more { align-self: flex-start; min-height: 32px; padding: 0 6px; color: var(--sc-accent); font-size: max(0.76rem, var(--sc-fs-floor)); }
     .sent { --att-size: 40px; }
-    .thread { display: flex; flex-direction: column; gap: 6px; }
     /* A message that enters the thread — one more revealed behind "…", or the
        reply just sent — rises in the same way a row does. */
     .thread .msg, .band-empty { animation: fb-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -1352,14 +1359,13 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .ac-ask input { width: 20px; height: 20px; }
 
     /* ---- Sheets (topic, filters, decline) — the whole panel ---- */
-    .sheet { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--sc-bg-1); border-radius: inherit; animation: fb-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-    /* A sheet slides up out of the stream it covers; closing is instant, so
-       the eye is already on the stream when a row folds away behind it. */
-    @keyframes fb-sheet-in {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: none; }
-    }
-    .page.embedded .sheet { inset: 0; }
+    /* A sheet slides up out of the stream it covers (fb-rise from 14px, the
+       animation is set with .view-in); closing is instant, so the eye is
+       already on the stream when a row folds away behind it. Its children
+       drop --rise again, so a row or message inside still rises 6px (the
+       ⋯ menu sets its own: it drops 4px from above). */
+    .sheet { --rise: 14px; position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--sc-bg-1); border-radius: inherit; }
+    .sheet > :not(.more-menu) { --rise: initial; }
     .page:not(.embedded) .sheet { position: fixed; z-index: 30; max-width: var(--sc-ov-m); margin: 0 auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5); }
 
     /* ---- β two-pane board (concept beta-web-grossaenderungen, stage D) ----
@@ -1373,14 +1379,12 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       display: grid;
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       grid-auto-flow: row dense;
-      column-gap: var(--sc-space-5);
-      row-gap: var(--sc-gap-2);
+      gap: var(--sc-gap-2) var(--sc-space-5);
       align-items: start;
     }
     .page.two-pane > * { grid-column: 1 / -1; }
     .page.two-pane > .fb-list { grid-column: 1; display: flex; flex-direction: column; gap: var(--sc-gap-2); min-width: 0; }
-    .page.two-pane > .sheet.in-pane,
-    .page.two-pane > .fb-pane-empty {
+    .page.two-pane > :is(.sheet.in-pane, .fb-pane-empty) {
       grid-column: 2;
       position: sticky;
       top: calc(var(--sc-header-h, 0px) + var(--sc-space-2));
@@ -1411,36 +1415,32 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .fb-pane-empty p { margin: 0; max-width: var(--sc-measure, 60ch); }
     /* The row whose topic is open on the right. */
     .page.two-pane .card.selected { border-color: var(--sc-accent); box-shadow: inset 3px 0 0 var(--sc-accent); }
-    /* The folded new-topic bar and the sheet it opens stay pinned under the list. */
-    .page.two-pane > .fb-list > .new-topic-bar, .page.two-pane > .fb-list > .compose-sheet { position: sticky; bottom: calc(12px + var(--sc-safe-bottom)); z-index: 1; }
+    /* The folded new-topic bar and the sheet it opens stay pinned under the
+       list (the sticky rule is shared with .main-composer below). */
     .page.two-pane > .fb-list > .compose-sheet { padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-2); }
     .sh-head { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 52px; padding: 6px var(--sc-pad-2); border-bottom: 1px solid var(--sc-border); }
-    .sh-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: 1.1rem; cursor: pointer; }
+    .sh-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; color: var(--sc-fg-1); font-size: 1.1rem; }
     .sh-btn:hover { background: var(--sc-bg-2); color: var(--sc-fg-0); }
     .sh-btn.text { font-size: max(0.78rem, var(--sc-fs-floor)); padding: 0 10px; color: var(--sc-accent); }
-    .sh-title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: 0.9rem; }
+    .sh-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.9rem; }
     .sh-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sc-gap-2); padding: var(--sc-pad-2); scrollbar-width: thin; }
     /* The sticky reply bar. Its top border is the ONLY frame down here (admin
        feedback 187574ed) — the composer inside runs frameless — and the
        distance to the panel edge is one small padding instead of two nested
        ones. The bottom keeps the safe-area inset: on a phone the home bar
        would otherwise sit on the send button. */
-    .sh-composer { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 8px var(--sc-pad-3); border-top: 1px solid var(--sc-border); background: var(--sc-bg-1); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .sh-composer { flex: 0 0 auto; padding: 8px var(--sc-pad-3); border-top: 1px solid var(--sc-border); background: var(--sc-bg-1); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
     /* The sign-off, projected into the composer's send row (admin feedback
        187574ed). It is the SECOND decision on that line, so it stays a quiet
        outline next to the red send button — never a second CTA — and it never
        shrinks below the touch floor the rest of the row keeps. */
     .sh-composer .sign-off { flex: 0 0 auto; white-space: nowrap; }
-    .more-menu { display: flex; flex-direction: column; flex: 0 0 auto; border-bottom: 1px solid var(--sc-border); background: var(--sc-bg-2); animation: fb-drop 160ms ease-out both; }
-    @keyframes fb-drop {
-      from { opacity: 0; transform: translateY(-4px); }
-      to   { opacity: 1; transform: none; }
-    }
-    .menu-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 var(--sc-pad-1); background: transparent; border: 0; color: var(--sc-fg-0); font: inherit; font-size: max(0.84rem, var(--sc-fs-floor)); text-align: left; text-decoration: none; cursor: pointer; }
+    .more-menu { display: flex; flex-direction: column; flex: 0 0 auto; border-bottom: 1px solid var(--sc-border); background: var(--sc-bg-2); --rise: -4px; animation: fb-rise 160ms ease-out both; }
+    .menu-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 var(--sc-pad-1); color: var(--sc-fg-0); font-size: max(0.84rem, var(--sc-fs-floor)); text-align: left; text-decoration: none; }
     .menu-item:hover { background: var(--sc-bg-3); }
     .menu-item.danger { color: var(--sc-danger); }
     .done-btn { justify-content: center; }
-    .fq { margin-top: 4px; font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-fg-2); }
+    .fq { margin-top: 4px; color: var(--sc-fg-2); }
     .f-rows { display: flex; flex-direction: column; border: 1px solid var(--sc-border); border-radius: 8px; overflow: hidden; }
     .f-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; background: var(--sc-bg-2); border: 0; border-bottom: 1px solid var(--sc-border); color: var(--sc-fg-1); font: inherit; font-size: max(0.86rem, var(--sc-fs-floor)); text-align: left; cursor: pointer; }
     .f-row:last-child { border-bottom: 0; }
@@ -1448,8 +1448,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     /* Filter answers: chips that wrap instead of stacking, so a three-question
        sheet stays one screen tall at 490 px and every option stays visible. */
     .answer-options, .f-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .f-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 48px; padding: 0 14px; background: var(--sc-bg-2); border: 1px solid var(--sc-border); border-radius: 999px; color: var(--sc-fg-1); font: inherit; font-size: max(0.86rem, var(--sc-fs-floor)); text-align: left; cursor: pointer; }
-    .f-chip:hover, .load-more:hover, .new-topic-bar:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
+    .f-chip { display: inline-flex; gap: 6px; max-width: 100%; min-height: 48px; padding: 0 14px; background: var(--sc-bg-2); border-radius: 999px; font-size: max(0.86rem, var(--sc-fs-floor)); text-align: left; }
     .f-chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .f-chip.sub { border-style: dashed; }
     /* Selected is a filled pill with a tick — the state has to read without
@@ -1457,7 +1456,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .f-chip.on { background: var(--sc-accent); border-color: var(--sc-accent); color: var(--sc-bg-0); font-weight: 600; }
     .f-chip.on::before { content: '✓'; flex: 0 0 auto; font-size: 0.9em; line-height: 1; }
     .f-chip.on .dot.hot { background: var(--sc-bg-0); }
-    .f-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .topic-title, .sh-title, .f-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .f-count { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--sc-bg-1); color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 600; }
     .f-chip.on .f-count { background: rgba(0, 0, 0, 0.24); color: var(--sc-bg-0); }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
@@ -1467,18 +1466,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .decline-input { width: 100%; box-sizing: border-box; padding: 8px 10px 22px; resize: vertical; background: var(--sc-bg-2); border: 1px solid var(--sc-danger); border-radius: 6px; color: var(--sc-fg-0); font: inherit; font-size: max(0.84rem, var(--sc-fs-input)); }
 
     /* ---- Composer bar ---- */
-    .main-composer { position: sticky; bottom: calc(12px + var(--sc-safe-bottom)); z-index: 1; }
-    /* Phone, full board: the folded "＋ Neues Thema" bar and the sheet it
-       opens stay pinned to the bottom like the desktop composer (.sc-dock-phone
-       in styles.scss); the sheet draws its own frame there. */
-    @media (max-width: 720px) {
-      .page:not(.embedded) > .fb-list > .compose-sheet {
-        padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px;
-        background: var(--sc-bg-2); max-height: calc(100dvh - 140px); overflow-y: auto;
-      }
-    }
+    .main-composer, .page.two-pane > .fb-list > :is(.new-topic-bar, .compose-sheet) { position: sticky; bottom: calc(12px + var(--sc-safe-bottom)); z-index: 1; }
     .page.embedded .main-composer { position: static; }
-    .new-topic-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; background: var(--sc-bg-2); border: 1px dashed var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: max(0.82rem, var(--sc-fs-floor)); cursor: pointer; }
+    .new-topic-bar { flex: 0 0 auto; display: flex; justify-content: center; gap: 8px; background: var(--sc-bg-2); border-style: dashed; font-size: max(0.82rem, var(--sc-fs-floor)); }
     .nt-plus { font-size: 1.1rem; color: var(--sc-accent); }
     /* No box of its own (admin feedback ae072e63: "4 Randverschachtelungen im
        Feedback Panel mit der Außenwand, ich finde 3 maximal, wenn nicht sogar
@@ -1487,10 +1477,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        the sheet keeps a single top rule to part it from the stream, the way the
        opened topic's reply bar (.sh-composer) already does, and hands its side
        padding back to the page. Panel wall → field: two. */
-    .compose-sheet { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0; border-top: 1px solid var(--sc-border); }
+    .compose-sheet { flex: 0 0 auto; padding: 8px 0 0; border-top: 1px solid var(--sc-border); }
     .cs-head { display: flex; align-items: center; justify-content: space-between; }
     .cs-title { font-weight: 600; font-size: max(0.82rem, var(--sc-fs-floor)); }
-    .cs-close { min-width: 40px; min-height: 40px; background: transparent; border: 0; color: var(--sc-fg-2); font-size: 1rem; cursor: pointer; }
+    .cs-close { min-width: 40px; min-height: 40px; font-size: 1rem; }
 
     @media (max-width: 720px) {
       /* PHONE SHEET (Jerry, 2026-11-23: "das Feedback-Panel in mobile sieht
@@ -1500,9 +1490,14 @@ type AvatarTone = 'adm' | 'col' | 'usr';
          put the card borders against the glass, and every layer below had its
          own idea of the edge (14 / 8 / 6px). */
       .page.embedded { padding: var(--sc-pad-1); }
-      .page.embedded .sh-head,
-      .page.embedded .sh-body { padding-inline: var(--sc-pad-1); }
-      .page.embedded .sh-composer { padding-inline: var(--sc-pad-1); }
+      .page.embedded :is(.sh-head, .sh-body, .sh-composer) { padding-inline: var(--sc-pad-1); }
+      /* Phone, full board: the folded "＋ Neues Thema" bar and the sheet it
+         opens stay pinned to the bottom like the desktop composer (.sc-dock-phone
+         in styles.scss); the sheet draws its own frame there. */
+      .page:not(.embedded) > .fb-list > .compose-sheet {
+        padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px;
+        background: var(--sc-bg-2); max-height: calc(100dvh - 140px); overflow-y: auto;
+      }
       /* Eight px off each side of the sign-off pill is what keeps "＋ · 📷 ·
          🎤 · ✓ Abgenommen · ⏎" on ONE line down to a 360px phone instead of
          dropping the send key onto a line of its own. */
@@ -1523,8 +1518,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
          one squeezed card above a composer that had to scroll inside itself;
          the sheet's own ✕ brings the stream back. The stream is collapsed,
          not removed, so its scroll position survives the round trip. */
-      .page.embedded.composing > .fb-list > .topbar,
-      .page.embedded.composing > .fb-list > .threads-stale { display: none; }
+      .page.embedded.composing > .fb-list > :is(.topbar, .threads-stale) { display: none; }
       .page.embedded.composing > .fb-list > .scroll { flex: 0 0 0; visibility: hidden; margin-top: calc(-1 * var(--sc-gap-2)); }
       .page.embedded.composing > .fb-list > .compose-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 0; border-top: 0; }
     }
