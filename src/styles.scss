@@ -312,6 +312,9 @@ html[data-sc-layout] body { font-size: 0.9375rem; }
    the page header's own crumbs would repeat it right below. */
 @media (max-width: 720px) {
   html[data-sc-bar] sc-page-header nav.crumbs { display: none; }
+  /* …and with no aside the empty crumb row would stay as space above the title — except where an HQ page keeps its
+     phone crumb (below). */
+  html[data-sc-bar] sc-page-header:not([data-phone-crumb]) .ph-top:not(:has(.ph-aside > *)) { display: none; }
   /* ds-ok: HQ iteration 4 - the bar shows no area name on a phone, so an HQ page keeps a one-line "HQ ›" crumb above its h1
      (the page header opts in with data-phone-crumb; desktop keeps the bar's crumb). */
   html[data-sc-bar] sc-page-header[data-phone-crumb] nav.crumbs { display: block; margin-top: 12px; }
@@ -2111,6 +2114,8 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
   --sc-hero-title-size: clamp(26px, 2.7vw, 50px);
 }
 .sc-stage-hero[data-stage-hero] sc-page-header .eyebrow {
+  /* The plain header hides its eyebrow (page-header.component.ts); a main page hero keeps it. */
+  display: block;
   margin: 0;
   font: var(--sc-hero-eyebrow);
   letter-spacing: 0.24em;

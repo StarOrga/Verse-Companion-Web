@@ -1,7 +1,103 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.10",
+  "current": "0.309.0",
   "releases": [
+    {
+      "version": "0.309.0",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: Lagebild start page with week-based insights, rail navigation, spots as stock places and a move action with its own line in the Load log"
+            },
+            {
+              "title": "",
+              "text": "HQ crew work orders for mining and salvage: refinery step, estimates from own orders, payout split; sourced refinery reference values in the Codex"
+            },
+            {
+              "title": "",
+              "text": "Codex: commodity price table (one block per commodity on phones) with outlier marks on community prices, and a trade route finder at /codex/trade-routes that offers wish-list ships"
+            },
+            {
+              "title": "",
+              "text": "Codex beta view and Holotisch item view link the best sell place and recipe materials"
+            },
+            {
+              "title": "",
+              "text": "Codex shows armour and shield resistances, FPS fire modes and mining laser and module values (data arrives with the next Data Uploader release)"
+            },
+            {
+              "title": "",
+              "text": "Admin: sticky section bar with linkable sections on /admin; two-pane feedback board in the beta view from desktop width"
+            },
+            {
+              "title": "",
+              "text": "Data Uploader: done screen counts silhouettes and 3D models; extraction of resistances, fire modes and mining values"
+            },
+            {
+              "title": "",
+              "text": "News: /v1/news is served from news_cache, filled by fetch-verse-news"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "One phone bottom lane for page bars, docked bars and toasts; shared labels raised to the 13px floor"
+            },
+            {
+              "title": "",
+              "text": "Undefined --sc-fg replaced with StarUI text tokens; Data Uploader resource dock on the StarUI scale"
+            },
+            {
+              "title": "",
+              "text": "Dates are written with the month name"
+            },
+            {
+              "title": "",
+              "text": "Database policies hardened per the Supabase security advisor (anon EXECUTE revoked, policies rewritten)"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Shotgun DPS and alpha count every pellet on the ship page, in the weapon popup and in the rail graph"
+            },
+            {
+              "title": "",
+              "text": "Codex browse filters reachable on phones; the sc-select filter box takes focus once the list has rendered; sort direction arrow drawn as a stroke"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.308.0",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Page headers are more compact: no eyebrow line above the title, the subtitle stays on one line (full text as tooltip when cut) and the space above the content shrinks; the admin user page gains about 60px"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.10",
       "date": "2026-12-03",

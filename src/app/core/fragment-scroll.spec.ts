@@ -31,6 +31,11 @@ describe('fragment scroll', () => {
     // end the settle phase as soon as the first scroll lands: that scroll is what matters.
     // A fixed 300 ms cancel raced the observer's animation frame on a loaded CI runner.
     const spy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => queueMicrotask(() => cancel()));
+    // A busy CI page may hold animation frames back for seconds (main went red on this, 2026-12-03):
+    // the frame only batches observer callbacks, so a macrotask stands in for it here.
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+      (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 0) as unknown as number,
+    );
     const settled = new Promise<boolean>((res) => {
       cancel = scrollToFragmentWhenReady(window, 'late', (found) => res(found));
       setTimeout(() => {

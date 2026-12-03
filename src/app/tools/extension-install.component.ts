@@ -35,7 +35,9 @@ const EXTENSION_ZIP_URL =
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page sc-card-page">
-      <sc-page-header [title]="'extension.install.title' | translate" [subtitle]="'extension.install.subtitle' | translate" />
+      <sc-page-header [title]="'extension.install.title' | translate" [subtitle]="'extension.install.lead' | translate" />
+      <!-- The why (no site may read another) is too long for the one-line subtitle: it opens the page body. -->
+      <p class="why">{{ 'extension.install.subtitle' | translate }}</p>
 
       @if (installed()) {
         <div class="sc-card ok wide">
@@ -123,6 +125,7 @@ const EXTENSION_ZIP_URL =
       .page { padding-bottom: 48px; }
       h2 { margin: 0 0 8px; font-size: 0.95rem; font-family: var(--sc-font-display); letter-spacing: 0.04em; }
       p { line-height: 1.6; font-size: 0.86rem; }
+      .why { margin: 0; color: var(--sc-fg-2); max-width: var(--sc-measure); }
       .hint { color: var(--sc-fg-2); font-size: 0.8rem; }
       .ok { border-color: color-mix(in srgb, var(--sc-success) 45%, transparent); }
       .ok strong { color: var(--sc-success); }

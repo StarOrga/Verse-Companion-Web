@@ -4699,7 +4699,7 @@
     },
     "retry": "Erneut versuchen",
     "title": "User-Management",
-    "subtitle": "Nur Admins können Rollen ändern. Letzter Admin kann nicht demoted werden — promote vorher einen weiteren Admin.",
+    "subtitle": "Konten, Rollen und Einladungen verwalten.",
     "lastAdmin": "Letzter Admin",
     "lastAdminTip": "Erst einen weiteren Admin promoten, bevor diese Rolle geändert werden kann — sonst hätte das System keinen Admin mehr.",
     "protected": "Geschützt",
@@ -5762,7 +5762,7 @@
   },
   "hangar": {
     "title": "Mein Hangar",
-    "subtitle": "Deine persönliche Flotte: Schiffskonfigurationen, Komponenten-Loadouts und Rollen-Sets — auf Basis der Live-Spieldaten im Codex.",
+    "subtitle": "Deine Flotte: Schiffe, Loadouts und Rollen-Sets auf Basis der Live-Daten.",
     "counts": {
       "owned": "Im Besitz",
       "wishlist": "Wünsche"
@@ -6534,6 +6534,7 @@
     },
     "install": {
       "title": "Hangar-Import — Browser-Erweiterung",
+      "lead": "Liest deine RSI-Hangarseite und übergibt die Schiffsliste.",
       "subtitle": "Verse Companion kann robertsspaceindustries.com nicht selbst auslesen: Browser verbieten es einer Seite, eine andere zu lesen. Eine kleine Browser-Erweiterung darf die Hangarseite lesen, die du ohnehin gerade offen hast — und die Schiffsliste hierher übergeben.",
       "detected": {
         "title": "Erweiterung erkannt",
@@ -6595,7 +6596,7 @@
     },
     "importPage": {
       "title": "Schiffe aus deinem RSI-Hangar importieren",
-      "subtitle": "Die Browser-Erweiterung hat die Schiffsliste auf deiner Hangarseite gelesen. Prüfe sie unten — vor deiner Bestätigung wird nichts in deinen Hangar geschrieben.",
+      "subtitle": "Prüfe die gelesene Schiffsliste – gespeichert wird erst nach deiner Bestätigung.",
       "waiting": "Warte auf die Browser-Erweiterung…",
       "review": "Prüfen und bestätigen",
       "cancel": "Abbrechen und Liste verwerfen",
@@ -8139,7 +8140,7 @@
     },
     "spots": {
       "title": "Spots",
-      "subtitle": "Deine gespeicherten Orte aus der Desktop-App. Hier umbenennen oder löschen; die App übernimmt es beim nächsten Abgleich.",
+      "subtitle": "Gespeicherte Orte der Desktop-App umbenennen oder löschen.",
       "loading": "Deine Spots werden geladen …",
       "empty": "Noch keine Spots. Spots legst du in der Desktop-App an (Verse Navigation); nach dem Abgleich erscheinen sie hier.",
       "retry": "Erneut versuchen",
@@ -9820,7 +9821,7 @@
     "hub": {
       "eyebrow": "Apps",
       "title": "Apps",
-      "subtitle": "Alles, was neben der Website läuft: Verse Data Uploader, Starscape und die Browser-Erweiterung.",
+      "subtitle": "Was neben der Website läuft: Data Uploader, Starscape, Browser-Erweiterung.",
       "breadcrumbAria": "Apps",
       "uploader": {
         "name": "Verse Data Uploader",
@@ -10725,7 +10726,7 @@
   "adminEvents": {
     "eyebrow": "Admin",
     "title": "Event-Datenblätter",
-    "subtitle": "Felder unter 80 % Sicherheit bleiben unbekannt, bis du sie freigibst oder von Hand setzt.",
+    "subtitle": "Felder unter 80 % Sicherheit bleiben offen, bis du sie freigibst.",
     "retry": "Erneut versuchen",
     "listAria": "Events",
     "pending": "{{n}} warten",

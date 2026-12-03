@@ -4699,7 +4699,7 @@
     },
     "retry": "Try again",
     "title": "User Management",
-    "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
+    "subtitle": "Manage accounts, roles and invitations.",
     "lastAdmin": "Last admin",
     "lastAdminTip": "Promote another admin first before changing this role — otherwise the system would be left without any admin.",
     "protected": "Protected",
@@ -5762,7 +5762,7 @@
   },
   "hangar": {
     "title": "My Hangar",
-    "subtitle": "Your personal fleet: ship configurations, component loadouts and role sets — built on the live game data in the Codex.",
+    "subtitle": "Your fleet: ships, loadouts and role sets built on the live game data.",
     "counts": {
       "owned": "Owned",
       "wishlist": "Wishes"
@@ -6534,6 +6534,7 @@
     },
     "install": {
       "title": "Hangar import — browser extension",
+      "lead": "Reads your RSI hangar page and hands the ship list over.",
       "subtitle": "Verse Companion cannot read robertsspaceindustries.com by itself: browsers forbid one site from reading another. A small browser extension can read the hangar page you are already looking at — and hand the ship list to your hangar here.",
       "detected": {
         "title": "Extension detected",
@@ -6595,7 +6596,7 @@
     },
     "importPage": {
       "title": "Import ships from your RSI hangar",
-      "subtitle": "The browser extension read the ship list on your hangar page. Check it below — nothing is written to your hangar before you confirm.",
+      "subtitle": "Check the ship list it read – nothing is saved before you confirm.",
       "waiting": "Waiting for the browser extension…",
       "review": "Review and confirm",
       "cancel": "Cancel and discard the list",
@@ -8139,7 +8140,7 @@
     },
     "spots": {
       "title": "Spots",
-      "subtitle": "Your saved places from the desktop app. Rename or delete them here; the app picks the change up on its next sync.",
+      "subtitle": "Rename or delete the places saved in the desktop app.",
       "loading": "Loading your spots …",
       "empty": "No spots yet. Spots are created in the desktop app (Verse Navigation); once synced, they show up here.",
       "retry": "Try again",
@@ -9820,7 +9821,7 @@
     "hub": {
       "eyebrow": "Apps",
       "title": "Apps",
-      "subtitle": "Everything that runs next to the website: the Verse Data Uploader, Starscape and the browser extension.",
+      "subtitle": "What runs next to the website: Data Uploader, Starscape, browser extension.",
       "breadcrumbAria": "Apps",
       "uploader": {
         "name": "Verse Data Uploader",
@@ -10725,7 +10726,7 @@
   "adminEvents": {
     "eyebrow": "Admin",
     "title": "Event data sheets",
-    "subtitle": "Fields below 80 % confidence stay unknown until you approve them or set them by hand.",
+    "subtitle": "Fields below 80 % confidence stay open until you approve them.",
     "retry": "Try again",
     "listAria": "Events",
     "pending": "{{n}} waiting",

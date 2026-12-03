@@ -57,10 +57,27 @@ describe('PageHeaderComponent', () => {
     expect(links[1].textContent?.trim()).toBe('Gladius');
     expect(el.querySelectorAll('h1').length).toBe(1);
     expect(el.querySelector('h1')?.textContent?.trim()).toBe('Mantis GT-220');
-    expect(el.querySelector('.eyebrow')?.textContent?.trim()).toBe('Gatling · S3');
+    // The plain header shows two lines, not three: the eyebrow stays in the DOM for a stage hero only.
+    expect(getComputedStyle(el.querySelector('.eyebrow')!).display).toBe('none');
     expect(el.querySelector('.sub')).toBeNull();
     expect(el.querySelector('.ph-aside .aside-probe')).not.toBeNull();
     expect(el.querySelector('.ph-actions .action-probe')).not.toBeNull();
+  });
+
+  it('keeps the subtitle to one ellipsised line with the whole text as its tooltip only when cut', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.subtitle.set('Lorem ipsum dolor sit amet '.repeat(40));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const sub = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.sub')!;
+    const cs = getComputedStyle(sub);
+    expect(cs.whiteSpace).toBe('nowrap');
+    expect(cs.textOverflow).toBe('ellipsis');
+    expect(sub.scrollWidth).toBeGreaterThan(sub.clientWidth);
+    sub.dispatchEvent(new PointerEvent('pointerenter'));
+    fixture.detectChanges();
+    const header = fixture.debugElement.children[0].componentInstance as { subClipped(): boolean };
+    expect(header.subClipped()).toBe(true);
   });
 
   it('renders the crumb row only when the page title lives elsewhere', async () => {
