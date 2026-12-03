@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.308.0",
+  "current": "0.309.0",
   "releases": [
     {
-      "version": "0.308.0",
+      "version": "0.309.0",
       "date": "2026-12-03",
       "sections": [
         {
@@ -13,6 +13,22 @@
             {
               "title": "",
               "text": "Installed web app (PWA) gets its own icon: the Verse Companion mark with a small globe badge, so it is distinguishable from the native desktop app on the desktop and taskbar. The apps menu's \"install as web app\" entry shows the same icon instead of a bare globe. Favicon and browser tab stay unchanged."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.308.0",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Page headers are more compact: no eyebrow line above the title, the subtitle stays on one line (full text as tooltip when cut) and the space above the content shrinks; the admin user page gains about 60px"
             }
           ]
         }
