@@ -15,6 +15,7 @@ import { catalogAlreadyLanded } from '../lib/resume-compat.js';
 import { startPatchCountdown, repaintPatchCountdown } from './patch-countdown.js';
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
+import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
 import { CATALOG_SUBTHEMES, phasesOf, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
 import { openSettingsDialog, closeSettingsDialogIfOpen } from './settings-dialog.js';
@@ -290,6 +291,8 @@ export const state = {
   skinResult: null as SkinShipResult[] | null,
   /** Warn-level outcome of the last skin upload (failed ships) — survives the cleanup status line. */
   skinUploadStatus: null as string | null,
+  /** Outcome of the silhouette and 3D-model parts for the Done screen (lib/done-parts). */
+  doneParts: emptyDoneParts(),
   // Portable-only "a newer version is available" hint, shown on the Discover
   // (first) screen only and dismissible for the session.
   manualUpdate: null as { currentVersion: string; latestVersion: string } | null,
@@ -1522,6 +1525,7 @@ export function resetForNewRun(): void {
   state.extractDone = false;
   state.skinResult = null;
   state.skinUploadStatus = null;
+  state.doneParts = emptyDoneParts();
   state.runPlan = null;
   state.subthemePlan = null;
   state.forceAll = false;
@@ -2551,6 +2555,7 @@ async function doStartUpload(): Promise<void> {
   // bundle's "first upload" message can't coexist with a new "duplicate" error.
   clearUploadFeedback();
   lastCatalogFailure = null;
+  state.doneParts = emptyDoneParts();
   paintJobNotice();
   paintNav();
   const ready = $('#run-ready-note');
@@ -2805,6 +2810,7 @@ async function doUploadAfterAuth(): Promise<void> {
       setStage('skinsBuild', 'skipped');
       setStage('skinsUpload', 'skipped');
       drawerAppendLog(t('subthemes.skipped', { name: subthemeName('hulls') }));
+      notePart('models', { kind: 'skipped' });
     } else {
       // True only when every ship landed — a lost ship, a pause or missing
       // tools leave the hulls unrecorded, so the next run uploads them again.
@@ -2820,6 +2826,7 @@ async function doUploadAfterAuth(): Promise<void> {
     state.skinUploadStatus = msg;
     setStage(activeStage() ?? 'skinsBuild', 'warn');
     setAuthStatus(msg, 'warn');
+    notePart('models', { kind: 'missing', warn: msg });
   }
   uploadProgress?.stop();
 
@@ -2894,6 +2901,7 @@ async function runContinuation(
       setStage('silUpload', 'skipped');
       drawerAppendLog(t('subthemes.noLiveBuild'), 'warn');
       setAuthStatus(t('subthemes.noLiveBuild'), 'warn');
+      notePart('silhouettes', { kind: 'missing', warn: t('subthemes.noLiveBuild') });
     } else {
       const sil = await runSilhouetteStep(result, false, buildId);
       if (sil === 'paused') {
@@ -2919,6 +2927,7 @@ async function runContinuation(
       state.skinUploadStatus = msg;
       setStage(activeStage() ?? 'skinsBuild', 'warn');
       setAuthStatus(msg, 'warn');
+      notePart('models', { kind: 'missing', warn: msg });
     }
   }
   uploadProgress?.stop();
@@ -2943,6 +2952,11 @@ async function runContinuation(
   }
 }
 
+/** Record a run part's outcome for the Done screen's tiles. */
+function notePart(key: DonePartKey, part: DonePart): void {
+  state.doneParts = { ...state.doneParts, [key]: part };
+}
+
 /**
  * Step 2 · Silhouetten. Builds the top-down outlines (Holotable + tile art)
  * locally, then sends them to the build row the Codex step created. Non-fatal
@@ -2958,6 +2972,7 @@ async function runSilhouetteStep(
     setStage('silBuild', 'skipped');
     setStage('silUpload', 'skipped');
     drawerAppendLog(t('subthemes.skipped', { name: subthemeName('silhouettes') }));
+    notePart('silhouettes', { kind: 'skipped' });
     await window.sc.catalog.silhouettesSkipped();
     return 'skipped';
   }
@@ -2966,6 +2981,7 @@ async function runSilhouetteStep(
     // A resume past this step: its rows are on the server already.
     setStage('silBuild', 'done');
     setStage('silUpload', 'done');
+    notePart('silhouettes', { kind: 'done' });
     return 'ok';
   }
 
@@ -2990,7 +3006,9 @@ async function runSilhouetteStep(
     });
   } catch (err) {
     warned = true;
-    tipStage('silBuild', `${t('silhouettes.buildFailed')}: ${(err as Error).message}`);
+    const line = `${t('silhouettes.buildFailed')}: ${(err as Error).message}`;
+    notes.push(line);
+    tipStage('silBuild', line);
   }
   uploadProgress?.update({ indeterminate: false });
   if (built === 'stopped') {
@@ -3000,13 +3018,17 @@ async function runSilhouetteStep(
   if (built !== 'ok') {
     setStage('silBuild', 'warn');
     setStage('silUpload', 'skipped');
+    notePart('silhouettes', { kind: 'missing', warn: notes.join('\n') || t('silhouettes.buildFailed') });
     await window.sc.catalog.silhouettesSkipped();
     return 'warn';
   }
   setStage('silBuild', warned ? 'warn' : 'done');
 
   // 2. upload
-  if (!state.authToken) return 'warn';
+  if (!state.authToken) {
+    notePart('silhouettes', { kind: 'missing', warn: t('pipeline.silUploadFailed') });
+    return 'warn';
+  }
   startStage('silUpload');
   uploadProgress?.update({ phaseLabel: t('pipeline.stage.silUpload'), indeterminate: true, detail: '', hint: '' });
   const unsub = window.sc.catalog.onEvent((ev) => {
@@ -3026,16 +3048,21 @@ async function runSilhouetteStep(
       const n = res.counts?.['silhouettes'] ?? 0;
       uploadProgress?.update({ overallPct: 100, indeterminate: false });
       setStage('silUpload', 'done', n.toLocaleString());
+      notePart('silhouettes', { kind: 'count', n, warn: warned ? notes.join('\n') : undefined });
       return warned ? 'warn' : 'ok';
     }
     if (res.error === 'paused' || res.error === 'cancelled') return 'paused';
+    const msg = `${t('pipeline.silUploadFailed')}: ${res.error ?? '—'}`;
     setStage('silUpload', 'warn');
-    tipStage('silUpload', `${t('pipeline.silUploadFailed')}: ${res.error ?? '—'}`);
-    drawerAppendLog(`${t('pipeline.silUploadFailed')}: ${res.error ?? '—'}`, 'warn');
+    tipStage('silUpload', msg);
+    drawerAppendLog(msg, 'warn');
+    notePart('silhouettes', { kind: 'missing', warn: msg });
     return 'warn';
   } catch (err) {
+    const msg = `${t('pipeline.silUploadFailed')}: ${(err as Error).message}`;
     setStage('silUpload', 'warn');
-    tipStage('silUpload', `${t('pipeline.silUploadFailed')}: ${(err as Error).message}`);
+    tipStage('silUpload', msg);
+    notePart('silhouettes', { kind: 'missing', warn: msg });
     return 'warn';
   } finally {
     unsub();
@@ -3576,11 +3603,10 @@ async function buildAndUploadSkins(
   if (await pauseRequested()) return false;
   if (!tools.ok) {
     progress?.update({ indeterminate: false });
-    setAuthStatus(
-      `${t('skins.toolsFailed')}: ${tools.error ?? '—'}`,
-      'warn',
-    );
+    const msg = `${t('skins.toolsFailed')}: ${tools.error ?? '—'}`;
+    setAuthStatus(msg, 'warn');
     setStage('skinsBuild', 'warn');
+    notePart('models', { kind: 'missing', warn: msg });
     return false;
   }
 
@@ -3633,12 +3659,10 @@ async function buildAndUploadSkins(
   }
   if (!built.ok || !built.ships) {
     progress?.update({ indeterminate: false });
-    setAuthStatus(
-      tOr('skins.buildFailed', '3D-Skins-Build fehlgeschlagen (Bundle ist hochgeladen)'),
-      'warn',
-      { detail: built.error ?? undefined },
-    );
+    const msg = tOr('skins.buildFailed', '3D-Skins-Build fehlgeschlagen (Bundle ist hochgeladen)');
+    setAuthStatus(msg, 'warn', { detail: built.error ?? undefined });
     setStage('skinsBuild', 'warn');
+    notePart('models', { kind: 'missing', warn: built.error ? `${msg}: ${built.error}` : msg });
     return false;
   }
   const ships = built.ships;
@@ -3648,6 +3672,7 @@ async function buildAndUploadSkins(
     setStage('skinsBuild', 'done');
     tipStage('skinsBuild', t('skins.none'));
     setStage('skinsUpload', 'skipped');
+    notePart('models', { kind: 'missing', warn: t('skins.none') });
     return true;
   }
 
@@ -3725,6 +3750,8 @@ async function buildAndUploadSkins(
   // in the status box, because the operator has to act on it.
   setStage('skinsUpload', status.level === 'warn' ? 'warn' : 'done', `${tally.live} / ${tally.attempted}`);
   tipStage('skinsUpload', status.message);
+  // The 3D-model tile on Done: ships whose models are live now (fresh + cached).
+  notePart('models', { kind: 'count', n: tally.live, warn: status.level === 'warn' ? status.message : undefined });
   if (status.level === 'warn') setAuthStatus(status.message, status.level);
   return status.level !== 'warn';
 }

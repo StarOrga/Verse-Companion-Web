@@ -50,7 +50,15 @@
     "title": "Everything uploaded",
     "openWeb": "Open in the web app",
     "newRun": "Start a new run",
-    "countingDown": "Shutting down in {{secs}}s — Esc to cancel."
+    "countingDown": "Shutting down in {{secs}}s — Esc to cancel.",
+    "part": {
+      "silhouettes": "Silhouettes",
+      "models": "3D models",
+      "missing": "missing",
+      "noneWarn": "None of these arrived in this run.",
+      "done": "already uploaded",
+      "skipped": "skipped"
+    }
   },
   "discover": {
     "pickOne": "Pick an installation first.",
