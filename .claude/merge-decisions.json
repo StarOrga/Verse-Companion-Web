@@ -1180,6 +1180,16 @@
         "hunks": [
           "7f7d6e6ae32c"
         ]
+      },
+      {
+        "ship": "claude/project-thread-9kthxf",
+        "by": "JerryT2T",
+        "value": "3926 tracked files (regenerated, includes the 7 new vc-web icons)",
+        "decided": true,
+        "at": "2026-12-03T21:42:39.415Z",
+        "hunks": [
+          "74c8af4538be"
+        ]
       }
     ],
     ".claude/project-map.md›header›tracked-files": [
@@ -1430,6 +1440,18 @@
         "at": "2026-11-16T21:00:36.879Z",
         "hunks": [
           "2b2be5841d5e"
+        ]
+      }
+    ],
+    ".claude/project-map.md›public›file-count": [
+      {
+        "ship": "claude/project-thread-9kthxf",
+        "by": "JerryT2T",
+        "value": "public/ (111) (regenerated, includes the 7 new vc-web icons)",
+        "decided": true,
+        "at": "2026-12-03T21:42:39.415Z",
+        "hunks": [
+          "c3c81668d198"
         ]
       }
     ],
