@@ -178,7 +178,9 @@ type Step = 1 | 2;
               <sc-hq-wish-search (added)="onWishAdded($event)" />
               @if (groups().length === 0) {
                 <p class="dlg-msg">{{ 'hq.flow.emptyWish' | translate }} {{ 'hq.flow.emptyHintSearch' | translate }}</p>
-              } @else {
+              }
+              <!-- Also on an empty wish list while the switch is on: it filters the search above, so it stays reachable. -->
+              @if (groups().length || craft.onlyCraftable()) {
                 <sc-hq-craftable-switch surface="plan" />
               }
               @if (groups().length && craft.onlyCraftable() && !shownGroups().length) {

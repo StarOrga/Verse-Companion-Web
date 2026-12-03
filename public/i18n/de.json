@@ -7523,6 +7523,7 @@
         "placeholder": "Gegenstand, Schiff oder Material suchen",
         "searching": "Suche läuft …",
         "none": "Nichts gefunden.",
+        "noneCraftable": "Kein Treffer ist eine Blaupause, die sich aus deinem Lager bauen lässt.",
         "results": "Suchergebnisse",
         "onList": "bei deinen Wünschen",
         "add": "Zu den Wünschen",

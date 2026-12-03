@@ -7523,6 +7523,7 @@
         "placeholder": "Search an item, ship or material",
         "searching": "Searching …",
         "none": "Nothing found.",
+        "noneCraftable": "No hit is a blueprint your stock can build.",
         "results": "Search results",
         "onList": "among your wishes",
         "add": "Add to wishes",
