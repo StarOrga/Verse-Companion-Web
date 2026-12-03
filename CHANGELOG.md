@@ -4,6 +4,12 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.307.10] - 2026-12-03
+
+### Fixed
+- Feedback „Alle Themen“: counters now include the admin „Wartet auf dich“ rows and follow „Diese Seite | Überall“, so they match „Du bist dran“.
+- Abnahme card: a review without captured images says once why instead of two empty „Kein Bild aufgenommen“ frames; a failed image load no longer reads „Bild wird geladen“ forever.
+
 ## [0.307.9] - 2026-12-03
 
 ### Changed
