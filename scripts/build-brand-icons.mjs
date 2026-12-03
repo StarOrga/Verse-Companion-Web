@@ -26,7 +26,7 @@ import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import pngToIco from 'png-to-ico';
-import { deriveAppMark, trayMark, monoMark, inlineMark, PRODUCTS, C } from './brand/marks.mjs';
+import { deriveAppMark, trayMark, monoMark, inlineMark, PRODUCTS, TRAY_PRODUCTS, C } from './brand/marks.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BRAND = resolve(ROOT, 'public/icons/brand');
@@ -38,7 +38,7 @@ const MASTER = resolve(BRAND, 'vc-mark.svg');
  * unhashed, so a changed mark must get a NEW name or caches keep the old one.
  * The 2026-11 re-vendor (#344) moved `scc-*` to `vc-*` for exactly that reason.
  */
-const FILE_PREFIX = { scc: 'vc', starscape: 'starscape', uploader: 'uploader' };
+const FILE_PREFIX = { scc: 'vc', starscape: 'starscape', uploader: 'uploader', web: 'vc-web' };
 
 const CHECK = process.argv.includes('--check');
 
@@ -142,18 +142,18 @@ for (const p of PRODUCTS) {
   appMark[p] = deriveAppMark(masterSvg, p, 'app');
   smallMark[p] = deriveAppMark(masterSvg, p, 'small');
   // `scc` IS the master — do not rewrite it, it is vendored, not generated.
-  if (p !== 'scc') emit(resolve(BRAND, `${p}-mark.svg`), text(appMark[p]));
-  emit(resolve(BRAND, `${FILE_PREFIX[p]}-mark-tray.svg`), text(trayMark(p, masterSvg)));
+  if (p !== 'scc') emit(resolve(BRAND, `${FILE_PREFIX[p]}-mark.svg`), text(appMark[p]));
+  if (TRAY_PRODUCTS.includes(p)) emit(resolve(BRAND, `${FILE_PREFIX[p]}-mark-tray.svg`), text(trayMark(p, masterSvg)));
 }
 // The small tier is never written as a file: for `scc` it IS the master, and for
 // the siblings it only exists to be rasterised below (and inlined into HTML).
 
-const tray = Object.fromEntries(PRODUCTS.map((p) => [p, trayMark(p, masterSvg)]));
+const tray = Object.fromEntries(TRAY_PRODUCTS.map((p) => [p, trayMark(p, masterSvg)]));
 
 // The web apps menu shows the siblings by their tray icon (what the user sees in
 // the notification area), at 28 CSS px — 48 px covers a 1.5× screen. Generated,
 // not extracted by hand from the .ico, so it follows the master like the rest.
-for (const p of PRODUCTS) {
+for (const p of TRAY_PRODUCTS) {
   if (p !== 'scc' && want(p)) emit(resolve(BRAND, `${p}-tray-48.png`), png(tray[p], 48));
 }
 
@@ -233,6 +233,35 @@ const ogCard = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" w
 emit(resolve(BRAND, 'vc-og-1200x630.png'), pngBox(ogCard, 1200, 630, C.canvas));
 
 emit(resolve(BRAND, 'vc-mark-mono.svg'), text(monoMark()));
+}
+
+// ── 2a. Installed web app (PWA) ─────────────────────────────────────────────
+//
+// The manifest's icons: the master with the globe badge, so the installed web
+// app is told apart from the native desktop app on the taskbar, the desktop and
+// the Start menu. The favicon and the browser tab (section 2) stay the plain
+// master. The 32/48 px files carry the small tier's bolder badge: Chrome builds
+// the Windows shortcut .ico from the manifest size nearest each frame, and the
+// app tier's fine globe would blur into a dot there. The 48 px file doubles as
+// the apps menu's install entry (shown at 28 CSS px, like the siblings).
+
+if (want('web')) {
+  say(CHECK ? 'checking web app rasters…' : 'writing web app rasters…');
+  emit(resolve(BRAND, 'vc-web-32.png'), png(smallMark.web, 32));
+  emit(resolve(BRAND, 'vc-web-48.png'), png(smallMark.web, 48));
+  emit(resolve(BRAND, 'vc-web-192.png'), png(appMark.web, 192));
+  emit(resolve(BRAND, 'vc-web-512.png'), png(appMark.web, 512));
+  // Same canvas fill as vc-maskable-512.png, but inset further (360 px, not 410):
+  // the badge sits at the lower right and has to stay inside the 80% safe circle.
+  const embedWeb = (buf, x, y, w, h) =>
+    `<image href="data:image/png;base64,${buf.toString('base64')}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  const maskableWeb = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="${C.canvas}"/>
+  ${embedWeb(png(appMark.web, 360), 76, 76, 360, 360)}
+</svg>`;
+  emit(resolve(BRAND, 'vc-web-maskable-512.png'), png(maskableWeb, 512, { background: C.canvas }));
+  // iOS "Add to Home Screen" is the installed web app there.
+  emit(resolve(BRAND, 'vc-web-apple-touch-180.png'), png(appMark.web, 180, { background: C.canvas }));
 }
 
 // ── 2b. Inlined copies of the mark ──────────────────────────────────────────
@@ -361,9 +390,10 @@ if (!ONLY) {
   const rows = [
     ['app tier', (p) => [[png(appMark[p], 128), 128]]],
     ['small tier', (p) => [48, 32, 24, 16].map((s) => [png(smallMark[p], s), s])],
-    ['tray tier', (p) => [24, 16].map((s) => [png(tray[p], s), s])],
+    ['tray tier', (p) => (tray[p] ? [24, 16].map((s) => [png(tray[p], s), s]) : [])],
   ];
 
+  const SHEET_W = 40 + PRODUCTS.length * 250;
   const parts = [];
   let y = 24;
   for (const [name, get] of rows) {
@@ -382,14 +412,14 @@ if (!ONLY) {
   // The taskbar strips are the point of the whole exercise: this is where a
   // dark disc used to disappear and where the three products must stay apart.
   for (const bg of ['#1c1c1c', '#f3f3f3']) {
-    parts.push(`<rect x="40" y="${y + 4}" width="600" height="30" fill="${bg}"/>`);
+    parts.push(`<rect x="40" y="${y + 4}" width="${SHEET_W - 80}" height="30" fill="${bg}"/>`);
     let x = 54;
     for (const p of PRODUCTS) {
       parts.push(img(png(smallMark[p], 24), x, y + 7, 24));
       x += 40;
     }
     x += 34;
-    for (const p of PRODUCTS) {
+    for (const p of TRAY_PRODUCTS) {
       parts.push(img(png(tray[p], 16), x, y + 11, 16));
       x += 30;
     }
@@ -397,11 +427,11 @@ if (!ONLY) {
   }
 
   const H = y + 16;
-  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 ${H}" width="700" height="${H}">
-  <rect width="700" height="${H}" fill="${C.canvas}"/>
+  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET_W} ${H}" width="${SHEET_W}" height="${H}">
+  <rect width="${SHEET_W}" height="${H}" fill="${C.canvas}"/>
   ${parts.join('\n  ')}
 </svg>`;
-  const sheetPng = pngBox(sheet, 700, H, C.canvas);
+  const sheetPng = pngBox(sheet, SHEET_W, H, C.canvas);
   if (SHEET_ONLY) {
     mkdirSync(dirname(resolve(SHEET_ONLY)), { recursive: true });
     writeFileSync(resolve(SHEET_ONLY), sheetPng);

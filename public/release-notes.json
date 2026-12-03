@@ -1,9 +1,9 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.309.0",
+  "current": "0.311.0",
   "releases": [
     {
-      "version": "0.309.0",
+      "version": "0.311.0",
       "date": "2026-12-03",
       "sections": [
         {
@@ -77,6 +77,22 @@
             {
               "title": "",
               "text": "Codex browse filters reachable on phones; the sc-select filter box takes focus once the list has rendered; sort direction arrow drawn as a stroke"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.310.0",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Installed web app (PWA) gets its own icon: the Verse Companion mark with a small globe badge, so it is distinguishable from the native desktop app on the desktop and taskbar. The apps menu's \"install as web app\" entry shows the same icon instead of a bare globe. Favicon and browser tab stay unchanged."
             }
           ]
         }

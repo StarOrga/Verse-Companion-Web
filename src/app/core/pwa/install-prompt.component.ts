@@ -36,7 +36,7 @@ const SWIPE_DISMISS_PX = 64;
         (touchend)="swipeEnd()"
         (touchcancel)="dragY.set(0)"
       >
-        <img class="icon" src="icons/brand/vc-192.png" alt="" width="48" height="48" />
+        <img class="icon" src="icons/brand/vc-web-192.png" alt="" width="48" height="48" />
         <div class="txt">
           <strong class="title">{{ 'pwa.card.title' | translate }}</strong>
           <span class="benefit">{{ 'pwa.card.benefit' | translate }}</span>

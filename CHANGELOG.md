@@ -4,7 +4,7 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.309.0] - 2026-12-03
+## [0.311.0] - 2026-12-03
 
 ### Added
 - HQ: Lagebild start page with week-based insights, rail navigation, spots as stock places and a move action with its own line in the Load log
@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Shotgun DPS and alpha count every pellet on the ship page, in the weapon popup and in the rail graph
 - Codex browse filters reachable on phones; the sc-select filter box takes focus once the list has rendered; sort direction arrow drawn as a stroke
+
+## [0.310.0] - 2026-12-03
+
+### Added
+- Installed web app (PWA) gets its own icon: the Verse Companion mark with a small globe badge, so it is distinguishable from the native desktop app on the desktop and taskbar. The apps menu's "install as web app" entry shows the same icon instead of a bare globe. Favicon and browser tab stay unchanged.
 
 ## [0.308.0] - 2026-12-03
 
