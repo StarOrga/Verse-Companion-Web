@@ -1,7 +1,39 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.6",
+  "current": "0.307.8",
   "releases": [
+    {
+      "version": "0.307.8",
+      "date": "2026-12-02",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Translation back-translation spend is booked again (the ledger accepted no back rows), and a brief database connection drop in the translation cron now answers 503 with retry-after instead of reporting an internal error"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.307.7",
+      "date": "2026-12-02",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Claude's test browsers keep every database read for a minute and edge-function answers for their own cache time, so automated test runs no longer reload the same data hundreds of times a day (Supabase egress quota)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.6",
       "date": "2026-12-01",
