@@ -108,4 +108,10 @@ describe('toDateOrNull', () => {
     expect(toDateOrNull(new Date('nope'))).toBeNull();
     expect(toDateOrNull(D)).toBe(D);
   });
+
+  it('reads a bare calendar date as that day where the reader is, never the day before', () => {
+    const d = toDateOrNull('2026-12-04')!;
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 11, 4]);
+    expect(formatScDate('2026-12-04', { language: 'de', region: 'DE', style: 'date' })).toContain('4');
+  });
 });
