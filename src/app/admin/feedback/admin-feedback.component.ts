@@ -509,9 +509,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
         <!-- The composer bar, pinned to the bottom (settled core 7). On the full
              board it is the whole composer; in the docked panel — and on a
              phone, where the full composer pinned at the bottom covered half
-             the board — it folds to a slim "＋ Neues Thema" bar so the stream
-             owns the screen. -->
-        @if (!embedded() && !phone()) {
+             the board, and in the β two-pane list column, where it covered
+             half the list — it folds to a slim "＋ Neues Thema" bar so the
+             stream owns the screen. -->
+        @if (!embedded() && !phone() && !twoPane()) {
           <sc-feedback-composer
             class="main-composer"
             [draftScope]="draftScope"
@@ -1410,6 +1411,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .fb-pane-empty p { margin: 0; max-width: var(--sc-measure, 60ch); }
     /* The row whose topic is open on the right. */
     .page.two-pane .card.selected { border-color: var(--sc-accent); box-shadow: inset 3px 0 0 var(--sc-accent); }
+    /* The folded new-topic bar and the sheet it opens stay pinned under the list. */
+    .page.two-pane > .fb-list > .new-topic-bar, .page.two-pane > .fb-list > .compose-sheet { position: sticky; bottom: calc(12px + var(--sc-safe-bottom)); z-index: 1; }
+    .page.two-pane > .fb-list > .compose-sheet { padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-2); }
     .sh-head { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 52px; padding: 6px var(--sc-pad-2); border-bottom: 1px solid var(--sc-border); }
     .sh-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: 1.1rem; cursor: pointer; }
     .sh-btn:hover { background: var(--sc-bg-2); color: var(--sc-fg-0); }

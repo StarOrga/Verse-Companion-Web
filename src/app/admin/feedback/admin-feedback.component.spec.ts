@@ -1610,6 +1610,22 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     expect(router.url).not.toContain('topic=');
   });
 
+  it('β on: the new-topic composer folds to a bar under the list instead of covering it', async () => {
+    const { fixture, cmp, el } = await mountPage(true);
+    const list = el.querySelector<HTMLElement>('.page.two-pane > .fb-list')!;
+    expect(list.querySelector('.main-composer'), 'no always-open composer in the narrow column').toBeNull();
+    list.querySelector<HTMLButtonElement>('.new-topic-bar')!.click();
+    fixture.detectChanges();
+    expect(cmp.composerOpen()).toBe(true);
+    expect(list.querySelector('.compose-sheet sc-feedback-composer')).not.toBeNull();
+  });
+
+  it('classic (β off) keeps the always-open composer', async () => {
+    const { el } = await mountPage(false);
+    expect(el.querySelector('.main-composer')).not.toBeNull();
+    expect(el.querySelector('.new-topic-bar')).toBeNull();
+  });
+
   it('never splits the FAB panel, even with the β on', async () => {
     localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
     const { cmp, el } = await mount(fixtureTables());
