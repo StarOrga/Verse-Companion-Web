@@ -584,7 +584,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       .lg-main { grid-row: 2 / 4; grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(98px, calc(30dvh - 72px), 188px) auto; }
       .lg-hero { align-self: end; max-width: none; padding: 0 var(--sc-page-gutter, 16px) 14px; }
       .join { margin: 0; font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
-      .tag { margin-top: 4px; font-size: 0.85rem; }
+      .tag { margin-top: 4px; font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)); }
       .lg-hero { display: flex; flex-direction: column-reverse; }
       .pitch, .perks, .hero-cta-slot { display: none; }
       .lg-panel { padding-top: clamp(20px, 4vh, 40px); border-left: 0; border-top: 1px solid var(--sc-border); box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35); justify-content: flex-start; }
