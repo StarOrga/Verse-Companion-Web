@@ -170,7 +170,7 @@ export interface SectionRailGo {
         /* 148px, or as wide as a longer name needs ("Sprache & Bedienung" ran 35px past the stop and its focus ring);
            interpolate-size lets the width still glide where the browser can animate to a keyword, elsewhere it switches. */
         :host:not(.inline) .stop { interpolate-size: allow-keywords; }
-        :host:not(.inline) .stop:hover, :host:not(.inline) .stop:focus-visible { width: max-content; min-width: 148px; color: var(--sc-fg); }
+        :host:not(.inline) .stop:hover, :host:not(.inline) .stop:focus-visible { width: max-content; min-width: 148px; color: var(--sc-fg-0); }
         :host:not(.inline) .stop[aria-current] { background: none; color: var(--sc-accent); font-weight: 400; }
         :host:not(.inline) .stop[aria-current]::before {
           content: '';
@@ -198,7 +198,7 @@ export interface SectionRailGo {
       }
       :host(.inline) .stop svg { flex: none; width: 20px; height: 20px; }
       :host(.inline) .label { opacity: 0; transition: opacity 0.15s; }
-      :host(.inline) .stop:hover, :host(.inline) .stop:focus-visible { width: max-content; min-width: 148px; color: var(--sc-fg); background: var(--sc-bg-1); }
+      :host(.inline) .stop:hover, :host(.inline) .stop:focus-visible { width: max-content; min-width: 148px; color: var(--sc-fg-0); background: var(--sc-bg-1); }
       :host(.inline) .stop:hover .label, :host(.inline) .stop:focus-visible .label { opacity: 1; }
       :host(.inline) .stop[aria-current] { color: var(--sc-accent); }
       :host(.inline) .stop[aria-current]::before {

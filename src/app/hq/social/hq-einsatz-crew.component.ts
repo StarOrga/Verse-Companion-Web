@@ -78,7 +78,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
       .hint, .counts { margin: 0; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
       .slots, .rsvps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-1, 4px); }
       .slots li { display: flex; gap: var(--sc-space-2, 8px); align-items: center; }
-      input { flex: 1; min-width: 0; font: inherit; color: var(--sc-fg); background: var(--sc-bg-0, var(--sc-bg-1)); border: 1px solid var(--sc-border); border-radius: var(--sc-radius); padding: var(--sc-space-2, 8px); min-height: 2.5rem; box-sizing: border-box; }
+      input { flex: 1; min-width: 0; font: inherit; color: var(--sc-fg-0); background: var(--sc-bg-0, var(--sc-bg-1)); border: 1px solid var(--sc-border); border-radius: var(--sc-radius); padding: var(--sc-space-2, 8px); min-height: 2.5rem; box-sizing: border-box; }
       input:focus-visible, a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .actions { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }
       .rsvps li { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }

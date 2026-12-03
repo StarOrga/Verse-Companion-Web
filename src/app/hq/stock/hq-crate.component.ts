@@ -53,7 +53,7 @@ export function qualityTone(q: number | null): 'unknown' | 'low' | 'mid' | 'high
   styles: [
     `
       :host { display: block; min-width: 0; }
-      .crate { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; width: 100%; height: 100%; min-height: 90px; padding: 24px 9px 7px; border: 1px solid color-mix(in srgb, var(--sc-accent) 40%, transparent); border-radius: 4px; overflow: hidden; color: var(--sc-fg); font: inherit; text-align: start; cursor: pointer;
+      .crate { position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; width: 100%; height: 100%; min-height: 90px; padding: 24px 9px 7px; border: 1px solid color-mix(in srgb, var(--sc-accent) 40%, transparent); border-radius: 4px; overflow: hidden; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer;
         background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 14%, transparent), color-mix(in srgb, var(--sc-bg-0) 95%, transparent)), repeating-linear-gradient(90deg, transparent 0 18px, color-mix(in srgb, var(--sc-accent) 5%, transparent) 18px 19px); transition: border-color .15s, box-shadow .15s; }
       .crate.box { justify-content: flex-start; padding: 8px 10px; border-color: var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
       .crate:hover { border-color: var(--sc-accent); }

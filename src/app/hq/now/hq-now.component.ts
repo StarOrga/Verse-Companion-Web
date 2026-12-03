@@ -322,7 +322,7 @@ const UPCOMING = 4;
       .etab { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
       .etab b { color: var(--sc-accent); font-family: var(--sc-font-display, inherit); }
       .etab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
-      .etab[aria-pressed='true'] { color: var(--sc-fg); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
+      .etab[aria-pressed='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .etab.fin { text-decoration: line-through; }
       .etab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .anchor { margin-top: auto; padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, var(--sc-border)); border-left-width: 3px; border-radius: var(--sc-radius, 10px); background: var(--sc-surface-2, var(--sc-bg-0)); }
@@ -332,14 +332,14 @@ const UPCOMING = 4;
       .where.unknown { color: var(--sc-fg-2); font-size: 0.95rem; }
       .ship { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.85rem; }
       .zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.8rem; }
-      .zone { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-fg); font-size: max(0.75rem, var(--sc-fs-floor)); }
+      .zone { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
       .zone.warn { border-color: var(--sc-warning); color: var(--sc-warning); }
       .zone.unknown { border-color: var(--sc-border); color: var(--sc-fg-2); }
       .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
       .app-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: var(--sc-space-2, 8px) 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); }
       /* Phones cannot start the desktop app (the action hides itself): the state words alone say nothing new there. */
       @media (max-width: 749px) { .app-off { display: none; } }
-      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
+      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg-0); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
       .connect-title { font-weight: 600; font-size: 1rem; color: var(--sc-accent); }
       @media (max-width: 749px) { .connect { display: none; } }
       .connect-go { margin-top: var(--sc-space-2, 8px); }

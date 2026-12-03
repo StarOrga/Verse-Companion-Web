@@ -612,14 +612,14 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .tabs { display: inline-flex; flex-wrap: wrap; padding: 3px; border: 1px solid var(--sc-border); border-radius: 999px; background: var(--sc-bg-0); }
       .tab { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px; border-radius: 999px; color: var(--sc-fg-2); text-decoration: none; }
       .tab svg { width: 16px; height: 16px; }
-      .tab:hover { color: var(--sc-fg); }
-      .tab[aria-current='page'] { color: var(--sc-fg); background: color-mix(in srgb, var(--sc-accent) 20%, transparent); box-shadow: 0 0 0 1px var(--sc-accent); }
+      .tab:hover { color: var(--sc-fg-0); }
+      .tab[aria-current='page'] { color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 20%, transparent); box-shadow: 0 0 0 1px var(--sc-accent); }
       .tab[aria-current='page'] svg { color: var(--sc-accent); }
       .tab:focus-visible, .chip:focus-visible, .tog:focus-visible, .bay:focus-visible, .mode button:focus-visible, .tile:focus-visible, .set:focus-visible, .pad:focus-visible, .lock:focus-visible, .band:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .head-r { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; align-items: center; gap: var(--sc-space-2, 8px); }
       .mode { display: inline-flex; padding: 3px; border: 1px solid var(--sc-border); border-radius: 8px; }
       .mode button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
-      .mode button[aria-pressed='true'] { color: var(--sc-fg); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
+      .mode button[aria-pressed='true'] { color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .menu-wrap { position: relative; }
       .menu-wrap svg { width: 18px; height: 18px; fill: currentColor; }
       .menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 240px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
@@ -638,7 +638,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .chip b { color: var(--sc-fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
       .chip.zero { opacity: .45; }
       .chip:hover { border-color: var(--sc-accent); opacity: 1; }
-      .chip[aria-checked='true'] { color: var(--sc-fg); border-color: var(--sc-accent); border-style: solid; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); opacity: 1; }
+      .chip[aria-checked='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); border-style: solid; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); opacity: 1; }
       .sep { width: 1px; height: 20px; background: var(--sc-border); }
       /* B9: chips and toggles are one line; on wide frames its children lay out in the bar itself. */
       .line { display: contents; }
@@ -669,7 +669,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .row { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
       /* #337: every container is one size (CRATE_W × CRATE_H − GAP), long content clamps inside it instead of growing it. */
       sc-hq-crate { flex: 0 0 auto; width: 150px; height: 104px; }
-      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); font: inherit; font-size: 0.8125rem; text-align: start; text-decoration: none; }
+      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg-0); font: inherit; font-size: 0.8125rem; text-align: start; text-decoration: none; }
       .set small, .pad small, .lock small { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .set:hover, .pad:hover, .lock:hover { border-color: var(--sc-accent); }
       .set.add { justify-content: center; border-style: dashed; color: var(--sc-accent); cursor: pointer; }
@@ -689,7 +689,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .stacks { display: flex; flex-wrap: wrap; gap: 8px; }
       .ghost, .tiers { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--sc-border); border-radius: 8px; }
       .ghost h3, .tiers h3 { margin: 0; font-size: 0.85rem; }
-      .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); text-decoration: none; font-size: 0.8125rem; }
+      .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg-0); text-decoration: none; font-size: 0.8125rem; }
       .alt small { display: block; color: var(--sc-fg-2); }
       a.alt:hover { outline: 1px solid var(--sc-accent); }
       .codex-hits ul { flex-direction: column; flex-wrap: nowrap; gap: 6px; }

@@ -180,7 +180,7 @@ export interface HqTile {
         all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 100%;
         display: grid; gap: var(--sc-space-1, 4px); padding: var(--sc-space-3, 12px);
         background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius);
-        color: var(--sc-fg);
+        color: var(--sc-fg-0);
       }
       .tile:hover { border-color: var(--sc-accent); }
       .tile:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }

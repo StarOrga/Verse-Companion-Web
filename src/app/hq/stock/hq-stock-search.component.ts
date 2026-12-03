@@ -172,7 +172,7 @@ type Field = 'item' | 'ort';
       .f.item { flex: 2 1 220px; }
       .f.ort { flex: 1 1 160px; }
       .f.qty { flex: 0 1 140px; }
-      input { width: 100%; min-height: 36px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; box-sizing: border-box; }
+      input { width: 100%; min-height: 36px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: inherit; box-sizing: border-box; }
       input:focus-visible { outline: 1px solid transparent; border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring); }
       .acts { display: inline-flex; gap: var(--sc-space-2, 8px); }
       .sug { position: absolute; z-index: 15; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); max-height: 280px; overflow-y: auto; }
@@ -184,9 +184,9 @@ type Field = 'item' | 'ort';
       .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px); }
       .lbl { color: var(--sc-fg-2); font-size: 0.82rem; margin-right: 4px; }
       .chip, .pchip { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: var(--sc-bg-0); color: var(--sc-fg-2); font: inherit; font-size: 0.82rem; cursor: pointer; }
-      .chip[aria-checked='true'], .pchip[aria-expanded='true'] { color: var(--sc-fg); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
+      .chip[aria-checked='true'], .pchip[aria-expanded='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .chip:focus-visible, .pchip:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
-      .pchip b { color: var(--sc-fg); }
+      .pchip b { color: inherit; }
       .pchip small { color: var(--sc-fg-2); }
       .res { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); margin: 0; padding: 0; list-style: none; }
       .grow { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }

@@ -119,7 +119,7 @@ export const HQ_TABS: readonly HqTab[] = [
         border-bottom: 2px solid transparent;
         white-space: nowrap;
       }
-      .hq-tab:hover { color: var(--sc-fg); }
+      .hq-tab:hover { color: var(--sc-fg-0); }
       .hq-tab.active { color: var(--sc-accent); border-bottom-color: var(--sc-accent); }
       .hq-tab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
       .supplies-btn { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); flex: none; }

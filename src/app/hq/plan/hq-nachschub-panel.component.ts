@@ -227,7 +227,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); flex: none; }
       .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .name { display: flex; align-items: center; gap: 4px; margin: 0; font: 700 1.1rem var(--sc-font-display, inherit); letter-spacing: 0.02em; min-width: 0; overflow-wrap: anywhere; }
-      .rename { min-height: 36px; width: min(28ch, 100%); padding: 0 10px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: 700 1.05rem var(--sc-font-display, inherit); }
+      .rename { min-height: 36px; width: min(28ch, 100%); padding: 0 10px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: 700 1.05rem var(--sc-font-display, inherit); }
       .rename:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .pen svg, .acts svg, .good svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .prog { display: inline-flex; align-items: center; gap: 8px; color: var(--sc-fg-2); font-size: 0.82rem; }
@@ -246,8 +246,8 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .ecard.fin .pick { text-decoration: line-through; color: var(--sc-fg-2); }
       .ecard header { display: flex; align-items: center; gap: 8px; }
       .eid { padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); font: 700 0.72rem var(--sc-font-display, inherit); }
-      .pick { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--sc-fg); font: 600 0.9rem var(--sc-font-body, inherit); text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .erename { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: 600 0.9rem var(--sc-font-body, inherit); }
+      .pick { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--sc-fg-0); font: 600 0.9rem var(--sc-font-body, inherit); text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .erename { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: 600 0.9rem var(--sc-font-body, inherit); }
       .erename[aria-invalid='true'] { border-color: var(--sc-warning); }
       .erename:hover { border-color: var(--sc-accent-hover, var(--sc-accent)); }
       .erename:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -274,7 +274,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .af-title { margin: 0; font-size: 0.85rem; font-weight: 600; }
       .af-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
       .af-field > span:first-child { color: var(--sc-fg-2); font-size: max(0.78rem, var(--sc-fs-floor, 0.75rem)); }
-      .af-input { min-height: 36px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; }
+      .af-input { min-height: 36px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: inherit; }
       .af-input:hover { border-color: var(--sc-accent); }
       .af-input:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .af-row { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); align-items: flex-end; }
@@ -285,7 +285,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .plain { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); margin-bottom: var(--sc-space-3, 12px); }
       .plain-ic svg { width: 20px; height: 20px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
       .plain-txt { margin: 0; flex: 1 1 18rem; min-width: 0; color: var(--sc-fg-2); font-size: 0.85rem; overflow-wrap: anywhere; }
-      .plain-txt b { color: var(--sc-fg); font-weight: 600; }
+      .plain-txt b { color: var(--sc-fg-2); font-weight: 600; }
       .plain-acts { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }
       @media (pointer: coarse) { .plain-acts > button { min-height: 48px; } }
       .n-title { margin: 0; font-weight: 600; }

@@ -450,7 +450,7 @@ export interface StockStart {
       .state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sc-space-2, 8px); }
       .state p { margin: 0; }
       input {
-        font: inherit; color: var(--sc-fg); background: var(--sc-bg-0, var(--sc-bg-1)); border: 1px solid var(--sc-border);
+        font: inherit; color: var(--sc-fg-0); background: var(--sc-bg-0, var(--sc-bg-1)); border: 1px solid var(--sc-border);
         border-radius: var(--sc-radius); padding: var(--sc-space-2, 8px); min-height: 2.75rem; box-sizing: border-box; width: 100%;
       }
       input:focus-visible, .chip:focus-visible, .list:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
