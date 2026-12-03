@@ -437,3 +437,98 @@ describe('ScSelectComponent — labelParams', () => {
     expect(fixture.componentInstance.value()).toBe('7');
   });
 });
+
+@Component({
+  standalone: true,
+  imports: [ScSelectComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `
+    <sc-select [options]="options" [value]="value()" [filterable]="true" placeholderKey="any"
+               ariaLabel="Place" (valueChange)="value.set($event)" />
+  `,
+})
+class FilterHostComponent {
+  readonly options: readonly ScSelectOption[] = [
+    { value: 'Stanton|Area18', labelKey: '', label: 'Area18 · Stanton', groupKey: 'g.stanton' },
+    { value: 'Stanton|Lorville', labelKey: '', label: 'Lorville · Stanton', groupKey: 'g.stanton' },
+    { value: 'Pyro|Orbituary', labelKey: '', label: 'Orbituary · Pyro', groupKey: 'g.pyro' },
+    { value: 'Pyro|Ruin', labelKey: '', label: 'Ruin Station · Pyro', groupKey: 'g.pyro' },
+  ];
+  readonly value = signal<string | null>(null);
+}
+
+describe('ScSelectComponent — filterable and groups', () => {
+  let fixture: ComponentFixture<FilterHostComponent>;
+  const q = <T extends HTMLElement>(sel: string) => fixture.nativeElement.querySelector(sel) as T | null;
+  const labels = () =>
+    Array.from(fixture.nativeElement.querySelectorAll('.option .label') as NodeListOf<HTMLElement>).map((e) => e.textContent!.trim());
+  const keyOn = (el: HTMLElement, k: string) => {
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    fixture.detectChanges();
+  };
+  const type = (text: string) => {
+    const f = q<HTMLInputElement>('.filter')!;
+    f.value = text;
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [FilterHostComponent], providers: [provideTranslateService()] }).compileComponents();
+    const i18n = TestBed.inject(TranslateService);
+    i18n.setTranslation('en', {
+      any: 'Anywhere',
+      g: { stanton: 'Stanton', pyro: 'Pyro' },
+      common: { select: { filter: 'Type to filter', noMatch: 'No match' } },
+    });
+    i18n.use('en');
+    fixture = TestBed.createComponent(FilterHostComponent);
+    // Attached, so focus moves into the filter box like on a page.
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+  });
+  afterEach(() => fixture.nativeElement.remove());
+
+  it('shows no filter box while closed, one when open, with the group headings', async () => {
+    expect(q('.filter')).toBeNull();
+    q<HTMLButtonElement>('.trigger')!.click();
+    fixture.detectChanges();
+    await Promise.resolve();
+    const f = q<HTMLInputElement>('.filter')!;
+    expect(f).not.toBeNull();
+    expect(document.activeElement).toBe(f);
+    expect(f.getAttribute('placeholder')).toBe('Type to filter');
+    const groups = Array.from(fixture.nativeElement.querySelectorAll('.group') as NodeListOf<HTMLElement>).map((e) => e.textContent!.trim());
+    expect(groups).toEqual(['Stanton', 'Pyro']);
+    expect(labels()).toEqual(['Anywhere', 'Area18 · Stanton', 'Lorville · Stanton', 'Orbituary · Pyro', 'Ruin Station · Pyro']);
+  });
+
+  it('filters case-insensitively and picks with the keyboard from the box', () => {
+    q<HTMLButtonElement>('.trigger')!.click();
+    fixture.detectChanges();
+    type('PYRO');
+    expect(labels()).toEqual(['Orbituary · Pyro', 'Ruin Station · Pyro']);
+    const f = q<HTMLInputElement>('.filter')!;
+    keyOn(f, 'ArrowDown');
+    keyOn(f, 'Enter');
+    expect(fixture.componentInstance.value()).toBe('Pyro|Ruin');
+    expect(q('.filter')).toBeNull();
+  });
+
+  it('says so when nothing matches, and Escape closes back to the trigger', () => {
+    q<HTMLButtonElement>('.trigger')!.click();
+    fixture.detectChanges();
+    type('zzz');
+    expect(labels()).toEqual([]);
+    expect(q('[data-state="no-match"]')!.textContent!.trim()).toBe('No match');
+    keyOn(q<HTMLInputElement>('.filter')!, 'Escape');
+    expect(q('.panel')).toBeNull();
+    expect(document.activeElement).toBe(q('.trigger'));
+  });
+
+  it('a key typed on the closed trigger opens the list filtered by it', () => {
+    keyOn(q<HTMLButtonElement>('.trigger')!, 'l');
+    expect(q<HTMLInputElement>('.filter')!.value).toBe('l');
+    expect(labels()).toEqual(['Lorville · Stanton']);
+  });
+});

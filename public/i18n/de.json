@@ -54,7 +54,9 @@
   },
   "common": {
     "select": {
-      "none": "Keine Auswahl"
+      "none": "Keine Auswahl",
+      "filter": "Tippen zum Filtern",
+      "noMatch": "Kein Treffer"
     },
     "dialog": {
       "confirm": "Bestätigen",

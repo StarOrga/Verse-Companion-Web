@@ -54,7 +54,9 @@
   },
   "common": {
     "select": {
-      "none": "No selection"
+      "none": "No selection",
+      "filter": "Type to filter",
+      "noMatch": "No match"
     },
     "dialog": {
       "confirm": "Confirm",

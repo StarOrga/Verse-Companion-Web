@@ -78,7 +78,7 @@ const TRACK_DEBOUNCE_MS = 1500;
         </label>
         <div class="field">
           <span class="f-label" [scTooltip]="'codex.tradeRoutes.placeTip' | translate">{{ 'codex.tradeRoutes.start' | translate }}</span>
-          <sc-select [options]="startOptions()" [value]="startKey()" placeholderKey="codex.tradeRoutes.startAny"
+          <sc-select [options]="startOptions()" [value]="startKey()" placeholderKey="codex.tradeRoutes.startAny" [filterable]="true"
                      [disabled]="prices.coverage() === 'partial'"
                      [ariaLabel]="'codex.tradeRoutes.start' | translate" (valueChange)="setStart($event)" data-in="start" />
         </div>

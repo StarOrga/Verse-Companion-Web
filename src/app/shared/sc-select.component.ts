@@ -33,6 +33,17 @@ export interface ScSelectOption {
    * is the current value; clicks, Enter and the arrow keys pass it by.
    */
   readonly disabled?: boolean;
+  /**
+   * i18n key of the group this option belongs to. Consecutive options with the
+   * same key are listed under one group heading (e.g. "Hangar" / "Wish list");
+   * options without a key carry no heading.
+   */
+  readonly groupKey?: string;
+}
+
+/** Lower case without accents, for the filter match ("Hurston" finds "hurston", "Orisón" finds "orison"). */
+function fold(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 /** Sentinel for "nothing picked" — `null` on the wire, `''` inside the list. */
@@ -90,8 +101,31 @@ let uid = 0;
     </button>
 
     @if (open()) {
-      <ul class="panel" [id]="listId" role="listbox" [class.up]="dropUp()">
-        @for (o of choices(); track o.value; let i = $index) {
+      <div class="panel" [class.up]="dropUp()">
+      @if (filterable()) {
+        <input
+          class="filter sc-input"
+          type="text"
+          role="combobox"
+          autocomplete="off"
+          spellcheck="false"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          [attr.aria-controls]="listId"
+          [attr.aria-label]="filterPlaceholderKey() | translate"
+          [attr.placeholder]="filterPlaceholderKey() | translate"
+          [attr.aria-activedescendant]="shown().length ? optionId(activeIndex()) : null"
+          [value]="query()"
+          (input)="setQuery($any($event.target).value)"
+          (keydown)="onKeydown($event)"
+          data-in="filter"
+        />
+      }
+      <ul class="list" [id]="listId" role="listbox">
+        @for (o of shown(); track o.value; let i = $index) {
+          @if (o.groupKey && o.groupKey !== shown()[i - 1]?.groupKey) {
+            <li class="group" role="presentation" data-out="group">{{ o.groupKey | translate }}</li>
+          }
           <li
             [id]="optionId(i)"
             class="option"
@@ -107,8 +141,11 @@ let uid = 0;
             <span class="tick" aria-hidden="true"></span>
             <span class="label">{{ o.label ?? (o.labelKey | translate: o.labelParams) }}</span>
           </li>
+        } @empty {
+          <li class="empty" role="presentation" data-state="no-match">{{ 'common.select.noMatch' | translate }}</li>
         }
       </ul>
+      </div>
     }
   `,
   styles: [`
@@ -146,12 +183,25 @@ let uid = 0;
 
     .panel {
       position: absolute; z-index: 30; inset-inline: 0; top: calc(100% + 4px);
-      margin: 0; padding: 4px; list-style: none;
-      max-height: 260px; overflow-y: auto; overscroll-behavior: contain;
+      display: flex; flex-direction: column; gap: 4px; padding: 4px;
       background: var(--sc-bg-1); border: 1px solid var(--sc-accent); border-radius: 10px;
       box-shadow: var(--sc-glow), 0 12px 30px rgb(0 0 0 / 45%);
     }
     .panel.up { top: auto; bottom: calc(100% + 4px); }
+    .list {
+      margin: 0; padding: 0; list-style: none;
+      max-height: 260px; overflow-y: auto; overscroll-behavior: contain;
+    }
+    /* Filter box of a filterable list: the app's text field, one 40px row above the options. */
+    .filter { width: 100%; min-height: 40px; box-sizing: border-box; }
+    /* ds-new: group heading inside a listbox (a small caption row); StarUI's select has no groups yet. */
+    .group, .empty {
+      padding: 8px 10px 4px; color: var(--sc-fg-2);
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor, 13px));
+    }
+    .group { font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+    .group:not(:first-child) { margin-top: 4px; border-top: 1px solid var(--sc-border); }
+    .empty { padding-block: 8px; }
 
     .option {
       display: flex; align-items: center; gap: 8px; cursor: pointer;
@@ -198,6 +248,15 @@ export class ScSelectComponent {
   /** Ready-made text for that row, overriding `placeholderKey` — see `label`. */
   readonly placeholderLabel = input<string | null>(null);
   readonly ariaLabel = input('');
+  /**
+   * Opt-in type-to-filter box at the top of the open list, for long lists
+   * (100+ places). Focus moves into the box while the list is open; arrows,
+   * Enter and Escape work there as on the trigger. A key typed on the closed
+   * trigger opens the list with that key as the filter.
+   */
+  readonly filterable = input(false);
+  /** i18n key of the filter box's placeholder and accessible name. */
+  readonly filterPlaceholderKey = input('common.select.filter');
 
   readonly valueChange = output<string | null>();
 
@@ -205,6 +264,8 @@ export class ScSelectComponent {
   readonly open = signal(false);
   readonly dropUp = signal(false);
   readonly activeIndex = signal(0);
+  /** Text in the filter box; reset whenever the list opens. */
+  readonly query = signal('');
 
   /**
    * Placeholder first, then the caller's options — so index 0 is "none"
@@ -220,6 +281,18 @@ export class ScSelectComponent {
         ]
       : [...this.options()],
   );
+
+  /**
+   * The rows actually listed: every choice, or with a filter text the choices
+   * whose label contains it (case- and accent-insensitive). The empty row only
+   * shows with no filter text. All keyboard indices point into this list.
+   */
+  readonly shown = computed<readonly ScSelectOption[]>(() => {
+    const all = this.choices();
+    const q = fold(this.query());
+    if (!this.filterable() || !q) return all;
+    return all.filter((o) => o.value !== NONE && fold(this.labelOf(o)).includes(q));
+  });
 
   readonly currentValue = computed(() => this.value() ?? NONE);
 
@@ -249,7 +322,7 @@ export class ScSelectComponent {
   }
 
   choose(i: number): void {
-    const picked = this.choices()[i];
+    const picked = this.shown()[i];
     if (!picked || picked.disabled) return;
     this.close();
     this.triggerEl()?.focus();
@@ -259,7 +332,8 @@ export class ScSelectComponent {
 
   onKeydown(ev: KeyboardEvent): void {
     if (this.disabled()) return;
-    const last = this.choices().length - 1;
+    const last = this.shown().length - 1;
+    const inFilter = ev.target instanceof HTMLInputElement;
 
     switch (ev.key) {
       case 'ArrowDown':
@@ -274,17 +348,20 @@ export class ScSelectComponent {
         else this.moveTo(this.activeIndex() - 1, last, -1);
         return;
       case 'Home':
+        if (inFilter) return;
         ev.preventDefault();
         if (!this.open()) this.openList();
         else this.moveTo(0, last, 1);
         return;
       case 'End':
+        if (inFilter) return;
         ev.preventDefault();
         if (!this.open()) this.openList();
         else this.moveTo(last, last, -1);
         return;
       case 'Enter':
       case ' ':
+        if (inFilter && ev.key === ' ') return;
         ev.preventDefault();
         if (this.open()) this.choose(this.activeIndex());
         else this.openList();
@@ -294,13 +371,20 @@ export class ScSelectComponent {
           ev.preventDefault();
           ev.stopPropagation();
           this.close();
+          if (inFilter) this.triggerEl()?.focus();
         }
         return;
       case 'Tab':
         this.close();
         return;
       default:
-        if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey) this.typeahead(ev);
+        if (inFilter || ev.key.length !== 1 || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        if (this.filterable()) {
+          // The typed key seeds the filter box of the list it opens.
+          ev.preventDefault();
+          if (!this.open()) this.openList();
+          this.setQuery(this.query() + ev.key);
+        } else this.typeahead(ev);
     }
   }
 
@@ -313,8 +397,20 @@ export class ScSelectComponent {
     if (this.open() && (!next || !this.host.nativeElement.contains(next))) this.close();
   }
 
+  setQuery(q: string): void {
+    this.query.set(q);
+    const i = this.shown().findIndex((o) => !o.disabled);
+    this.activeIndex.set(i < 0 ? 0 : i);
+    this.scrollActiveIntoView();
+  }
+
+  private labelOf(o: ScSelectOption): string {
+    return o.label ?? String(this.i18n.instant(o.labelKey, o.labelParams) ?? '');
+  }
+
   private openList(): void {
     if (this.disabled()) return;
+    this.query.set('');
     const i = this.choices().findIndex((o) => o.value === this.currentValue());
     this.activeIndex.set(i < 0 ? 0 : i);
     // Open upward when the panel would otherwise run off the bottom — the
@@ -324,11 +420,14 @@ export class ScSelectComponent {
     this.dropUp.set(room < 280 && (rect?.top ?? 0) > 280);
     this.open.set(true);
     this.scrollActiveIntoView();
+    if (this.filterable()) {
+      queueMicrotask(() => (this.host.nativeElement.querySelector('.filter') as HTMLInputElement | null)?.focus());
+    }
   }
 
   /** Move the highlight to `to`, stepping on in `dir` past disabled options; stays put when none is left. */
   private moveTo(to: number, last: number, dir: 1 | -1): void {
-    const items = this.choices();
+    const items = this.shown();
     let i = Math.min(last, Math.max(0, to));
     while (i >= 0 && i <= last && items[i]?.disabled) i += dir;
     if (i < 0 || i > last) return;
@@ -344,7 +443,7 @@ export class ScSelectComponent {
     for (let n = 0; n < items.length; n++) {
       const i = (from + n) % items.length;
       if (items[i].disabled) continue;
-      const label = items[i].label ?? String(this.i18n.instant(items[i].labelKey, items[i].labelParams) ?? '');
+      const label = this.labelOf(items[i]);
       if (label.toLowerCase().startsWith(needle)) {
         ev.preventDefault();
         if (!this.open()) this.openList();
