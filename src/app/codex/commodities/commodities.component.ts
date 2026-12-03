@@ -65,8 +65,20 @@ import {
         </div>
         <div class="field">
           <span class="f-label">{{ 'codex.commodities.sortBy' | translate }}</span>
-          <sc-select [options]="sortOptions" [value]="sort()" [allowEmpty]="false"
-                     [ariaLabel]="'codex.commodities.sortBy' | translate" (valueChange)="setSort($any($event ?? 'name'))" data-filter="sort" />
+          <div class="sort-row">
+            <sc-select [options]="sortOptions" [value]="sort()" [allowEmpty]="false"
+                       [ariaLabel]="'codex.commodities.sortBy' | translate" (valueChange)="setSort($any($event ?? 'name'))" data-filter="sort" />
+            <!-- The direction next to the picker: on phones the column headers (which flip it) are hidden. -->
+            @let dirKey = dir() === 'asc' ? 'codex.commodities.dirToDesc' : 'codex.commodities.dirToAsc';
+            <button type="button" scAction tier="tertiary" data-filter="dir" [attr.data-dir]="dir()" (click)="flipDir()"
+                    [attr.aria-label]="dirKey | translate" [scTooltip]="dirKey | translate" scTooltipTier="label">
+              @if (dir() === 'asc') {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+              }
+            </button>
+          </div>
         </div>
         <label class="field check">
           <input type="checkbox" [checked]="fresh()" (change)="setFresh($any($event.target).checked)" data-filter="fresh" />
@@ -178,6 +190,8 @@ import {
     .field { display: flex; flex-direction: column; gap: 4px; min-width: 160px; }
     .field.grow { flex: 1 1 220px; }
     .field.check { flex-direction: row; align-items: center; gap: 8px; min-height: 36px; min-width: 0; cursor: pointer; color: var(--sc-fg-1); }
+    .sort-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .sort-row sc-select { flex: 1 1 auto; min-width: 0; }
     .f-label { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .state { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 0; }
     .state p { margin: 0; }
@@ -308,6 +322,11 @@ export class CommoditiesComponent {
     if (!COMMODITY_SORTS.includes(s)) return;
     this.sort.set(s);
     this.dir.set(defaultDir(s));
+    this.writeUrl();
+  }
+  /** The direction button next to the sort picker: flips the current sort, kept in the URL like a header click. */
+  protected flipDir(): void {
+    this.dir.set(this.dir() === 'asc' ? 'desc' : 'asc');
     this.writeUrl();
   }
   /** A header click: a new column starts in its natural direction, the same column flips. */

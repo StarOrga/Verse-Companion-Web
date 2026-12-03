@@ -197,6 +197,21 @@ describe('CommoditiesComponent (/codex/commodities)', () => {
         expect(row.querySelector('[data-side="sell"] sc-commodity-terminal a')!.getAttribute('href')).toBe('/codex/shops/9');
       });
 
+      it('flips the sort direction next to the picker, kept in the URL like a header click', async () => {
+        const fx = await mount(fake('ready'), '/codex/commodities?sort=sell');
+        expect(rowsOf(fx)).toEqual(['Agricium', 'Gold']);
+        const btn = el(fx).querySelector<HTMLButtonElement>('button[data-filter="dir"]')!;
+        const box = btn.getBoundingClientRect();
+        expect(box.width).toBeGreaterThan(0);
+        expect(box.right).toBeLessThanOrEqual(width);
+        expect(btn.getAttribute('aria-label')).toBe(de.codex.commodities.dirToAsc);
+        btn.click();
+        fx.detectChanges();
+        expect(rowsOf(fx)).toEqual(['Gold', 'Agricium']);
+        expect(TestBed.inject(Location).path()).toContain('dir=asc');
+        expect(btn.getAttribute('aria-label')).toBe(de.codex.commodities.dirToDesc);
+      });
+
       it('keeps the sort reachable without the column headers', async () => {
         const fx = await mount();
         const sort = el(fx).querySelector<HTMLElement>('[data-filter="sort"] .trigger')!.getBoundingClientRect();

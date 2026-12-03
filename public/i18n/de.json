@@ -264,6 +264,8 @@
       "system": "Sternsystem",
       "allSystems": "Alle Systeme",
       "sortBy": "Sortieren nach",
+      "dirToAsc": "Aufsteigend sortieren",
+      "dirToDesc": "Absteigend sortieren",
       "freshOnly": "Nur frische Preise (letzte {{h}} h)",
       "sort": {
         "name": "Name",
