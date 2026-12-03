@@ -187,13 +187,17 @@ export class CodexWeaponDetailComponent {
       value: dealt.has(channel) ? num(dealt.get(channel)!, 'dec') : null,
     }));
 
-    const alpha = alphaDamage(ammo ?? null) ?? alphaDamage(payload);
     const fireRate = toFiniteNumber(weaponParams?.['fireRate'] ?? null);
     const projectilesPerShot = toFiniteNumber(
       (weaponParams?.['projectilesPerShot'] ?? weaponParams?.['pelletCount'] ?? null) as
         | number
         | null,
     );
+    // Damage per trigger pull: the round record holds ONE pellet, a shotgun
+    // fires several per shot (same rule as `shotDamage`, codex-weapon-ballistics.ts).
+    const pelletAlpha = alphaDamage(ammo ?? null) ?? alphaDamage(payload);
+    const alpha =
+      pelletAlpha === null ? null : pelletAlpha * (projectilesPerShot !== null && projectilesPerShot > 0 ? projectilesPerShot : 1);
     const range = projectileRange(ammoP?.speed, ammoP?.lifetime);
     const penetration = penetrationDistance(ammo ?? null);
 
