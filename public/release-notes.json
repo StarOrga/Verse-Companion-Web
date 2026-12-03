@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.10",
+  "current": "0.308.0",
   "releases": [
+    {
+      "version": "0.308.0",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Installed web app (PWA) gets its own icon: the Verse Companion mark with a small globe badge, so it is distinguishable from the native desktop app on the desktop and taskbar. The apps menu's \"install as web app\" entry shows the same icon instead of a bare globe. Favicon and browser tab stay unchanged."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.10",
       "date": "2026-12-03",
