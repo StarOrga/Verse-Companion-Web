@@ -294,9 +294,10 @@ export class VerseBriefingComponent {
   readonly introSeconds = INTRO_SECONDS[this.intro];
 
   /**
-   * The newest editorial news from the live feed as a digest item — the digest
-   * reads news_cache, which stays empty while the feed comes from the
-   * fetch-verse-news edge function, so the hero would otherwise never show news.
+   * The newest editorial news from the live feed as a digest item. The digest
+   * reads news_cache, which fetch-verse-news fills on every fresh build and a
+   * 30-minute pg_cron job keeps current (20261203110000_news_cache_writer.sql);
+   * this stays as the fallback while the table is empty or lags the feed.
    */
   private readonly feedNews = computed<VerseDigestItem[]>(() => {
     const newest = (this.news.feed()?.news ?? [])
@@ -405,7 +406,7 @@ export class VerseBriefingComponent {
   /** The next line for the Patches hook ("Wann 4.11 kommt …"). */
   readonly nextLine = computed(() => this.status()?.next?.line ?? null);
 
-  /** News count from the digest; the live feed fills in while news_cache is empty. */
+  /** News count from the digest; the live feed fills in while news_cache is empty or behind. */
   readonly gates = computed<Gate[]>(() => {
     const counts = this.api.digest()?.counts;
     const now = Date.now();
