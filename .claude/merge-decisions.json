@@ -2802,6 +2802,16 @@
         "hunks": [
           "492d5366a29d"
         ]
+      },
+      {
+        "ship": "claude/project-thread-yvuf26",
+        "by": "Claude",
+        "value": "generated from CHANGELOG (newer version wins)",
+        "decided": true,
+        "at": "2026-12-03T20:55:19.640Z",
+        "hunks": [
+          "deb0e654bf32"
+        ]
       }
     ],
     "public/release-notes.json›current›version": [
