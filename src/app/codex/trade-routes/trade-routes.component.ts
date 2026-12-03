@@ -176,6 +176,9 @@ const TRACK_DEBOUNCE_MS = 1500;
         <header class="c-head">
           <span class="rank" aria-hidden="true">{{ rank }}</span>
           <h3 class="ware">{{ r.commodity }}</h3>
+          @if (r.outlier) {
+            <span class="outlier" tabindex="0" [scTooltip]="'codex.commodities.outlier.tip' | translate" data-out="outlier">{{ 'codex.commodities.outlier.tag' | translate }}</span>
+          }
           @if (prices.coverage() !== 'partial') {
             <span class="near" [attr.data-near]="r.near" [scTooltip]="'codex.tradeRoutes.nearHint' | translate">{{ 'codex.tradeRoutes.near.' + r.near | translate }}</span>
           }
@@ -266,6 +269,13 @@ const TRACK_DEBOUNCE_MS = 1500;
       font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); line-height: 22px; white-space: nowrap;
     }
     .near[data-near='far'], .near[data-near='unknown'] { color: var(--sc-warning); border-color: color-mix(in srgb, var(--sc-warning) 50%, transparent); }
+    /* ds-new: possible-outlier tag of a UEX price (r11-oq-uex-outliers), the nearness pill in the warning tone; same look in the price table. */
+    .outlier {
+      padding: 0 8px; border: 1px solid color-mix(in srgb, var(--sc-warning) 50%, transparent); border-radius: 999px;
+      color: var(--sc-warning); background: color-mix(in srgb, var(--sc-warning) 10%, transparent);
+      font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); line-height: 22px; white-space: nowrap; cursor: help;
+    }
+    .outlier:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .sentence { color: var(--sc-fg-1); overflow-wrap: anywhere; }
     .sentence b { color: var(--sc-fg-0); }
     .figure { font-variant-numeric: tabular-nums; }

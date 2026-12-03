@@ -236,4 +236,27 @@ describe('trade-routes util', () => {
       expect(sortRoutes(routes, 'perScu').map((r) => r.commodity)).toEqual(['C1', 'C2']);
     });
   });
+
+  describe('possible outliers (r11-oq-uex-outliers)', () => {
+    const prices = [
+      tp({ commodityId: 1, terminalId: 1, buy: 100 }),
+      tp({ commodityId: 1, terminalId: 2, sell: 150 }),
+      tp({ commodityId: 1, terminalId: 3, sell: 160 }),
+      tp({ commodityId: 1, terminalId: 4, sell: 2_000_000 }),
+      tp({ commodityId: 2, terminalId: 1, buy: 100 }),
+      tp({ commodityId: 2, terminalId: 2, sell: 120 }),
+    ];
+    const ids = (sort: 'profit' | 'margin' | 'perScu') =>
+      findRoutes(prices, q({ sort })).routes.map((r) => `${r.commodityId}:${r.sell.terminalId}:${r.outlier ? 'x' : '-'}`);
+
+    it('flags the route on a far-off price and ranks it after every other one, under every sort', () => {
+      for (const sort of ['profit', 'margin', 'perScu'] as const) {
+        expect(ids(sort)).toEqual(['1:3:-', '1:2:-', '2:2:-', '1:4:x']);
+      }
+    });
+
+    it('keeps the route (nothing is hidden)', () => {
+      expect(findRoutes(prices, q()).routes.some((r) => r.outlier && r.sell.price === 2_000_000)).toBe(true);
+    });
+  });
 });

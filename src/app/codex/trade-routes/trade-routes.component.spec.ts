@@ -100,6 +100,22 @@ describe('TradeRoutesComponent (/codex/trade-routes)', () => {
     expect(el(fx).querySelectorAll('[data-in="ship"] .group').length).toBe(0);
   });
 
+  it('tags a route on a possible outlier price and lists it last (r11-oq-uex-outliers)', async () => {
+    const fx = await mount({
+      url: '/codex/trade-routes?scu=10&budget=100000',
+      prices: [
+        p({ terminalId: 1, buy: 100 }),
+        p({ terminalId: 2, terminal: 'Lorville', place: 'Lorville', sell: 150 }),
+        p({ terminalId: 3, terminal: 'Orison', place: 'Orison', sell: 160 }),
+        p({ terminalId: 4, terminal: 'New Babbage', place: 'New Babbage', sell: 900_000 }),
+      ],
+    });
+    const cards = Array.from(el(fx).querySelectorAll<HTMLElement>('article[data-route]'));
+    expect(cards.map((c) => c.getAttribute('data-route'))).toEqual(['1:1:3', '1:1:2', '1:1:4']);
+    expect(cards[2].querySelector('[data-out="outlier"]')!.textContent!.trim()).toBe(de.codex.commodities.outlier.tag);
+    expect(cards[0].querySelector('[data-out="outlier"]')).toBeNull();
+  });
+
   it('the start place field filters as you type', async () => {
     const fx = await mount({
       prices: [

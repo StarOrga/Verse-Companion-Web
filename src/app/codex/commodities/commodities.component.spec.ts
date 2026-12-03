@@ -145,6 +145,22 @@ describe('CommoditiesComponent (/codex/commodities)', () => {
     expect(rowsOf(fx)).toEqual(['Agricium', 'Gold']);
   });
 
+  it('marks a far-off price as a possible outlier without hiding it (r11-oq-uex-outliers)', async () => {
+    const fx = await mount(fake('ready', [
+      ...PRICES,
+      p({ terminalId: 3, terminal: 'Lorville', sell: 110 }),
+      p({ terminalId: 4, terminal: 'Orison', sell: 23_000_000 }),
+    ]));
+    const gold = el(fx).querySelector<HTMLElement>('tr[data-commodity="1"]')!;
+    const sell = gold.querySelector<HTMLElement>('[data-side="sell"]')!;
+    expect(sell.textContent).toContain('23');
+    const tag = sell.querySelector<HTMLElement>('[data-out="outlier"]')!;
+    expect(tag.textContent!.trim()).toBe(de.codex.commodities.outlier.tag);
+    expect(tag.hasAttribute('title')).toBe(false);
+    // Two buy reports only: no verdict on that side.
+    expect(gold.querySelector('[data-side="buy"] [data-out="outlier"]')).toBeNull();
+  });
+
   it('is found by the quick search', () => {
     expect(SEARCH_PLACES.find((s) => s.id === 'commodities')?.link).toEqual(['/codex', 'commodities']);
   });

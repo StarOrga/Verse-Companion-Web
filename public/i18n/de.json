@@ -296,7 +296,11 @@
       "reset": "Filter zurücksetzen",
       "partial": "Diese Preisquelle nennt noch keine Sternsysteme: Der Systemfilter ist aus, die Orte zeigen nur Terminalnamen.",
       "source": "Preise: Community-Daten von UEX Corp, alle 10 Minuten über unseren Proxy gelesen.",
-      "toRoutes": "Handelsrouten finden"
+      "toRoutes": "Handelsrouten finden",
+      "outlier": {
+        "tag": "Ausreißer?",
+        "tip": "Weicht stark vom Median der gemeldeten Preise ab"
+      }
     },
     "materials": {
       "eyebrow": "Material",

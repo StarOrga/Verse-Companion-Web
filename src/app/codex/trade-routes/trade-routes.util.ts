@@ -6,6 +6,7 @@
 // place map. No flight time, no profit per hour, no kilometres: the app does not know them.
 
 import { isFresh, priceAgeMs, type TerminalPrice } from '../commodities/data/commodity-prices.util';
+import { priceOutliers } from '../commodities/data/price-outliers';
 import { placeOfName, placeTier } from '../../hq/plan/map/hq-places';
 import type { MapPlace } from '../../hq/plan/map/hq-map.types';
 import { slug } from '../../hq/plan/map/hq-route';
@@ -58,6 +59,8 @@ export interface TradeRoute {
   readonly near: TradeNear;
   /** Nearness of the start place to the buy place; null without a start place. */
   readonly fromStart: TradeNear | null;
+  /** The buy or the sell price is a possible outlier (`priceOutliers`); such a route ranks after every other. */
+  readonly outlier: boolean;
 }
 
 export interface TradeQuery {
@@ -134,10 +137,14 @@ function sortValue(r: TradeRoute, sort: TradeSort): number {
   return sort === 'margin' ? r.marginPct : sort === 'perScu' ? r.profitPerScu : r.profit;
 }
 
-/** Best first by the chosen figure; ties by profit, then commodity name, then terminal ids (stable output). */
+/**
+ * Best first by the chosen figure; ties by profit, then commodity name, then terminal ids (stable output).
+ * Routes on a possible outlier price go after every other route, whatever the sort (r11-oq-uex-outliers).
+ */
 export function sortRoutes(routes: readonly TradeRoute[], sort: TradeSort = 'profit'): TradeRoute[] {
   return [...routes].sort(
     (a, b) =>
+      Number(a.outlier) - Number(b.outlier) ||
       sortValue(b, sort) - sortValue(a, sort) ||
       b.profit - a.profit ||
       a.commodity.localeCompare(b.commodity) ||
@@ -177,6 +184,8 @@ export function findRoutes(prices: readonly TerminalPrice[], q: TradeQuery, rest
     return s;
   };
 
+  // Over the whole list, so the median sees every report (the fresh filter applies per pair below).
+  const outliers = priceOutliers(prices);
   const routes: TradeRoute[] = [];
   // Counters for the empty reason: profitable pairs seen before each filter cut them.
   let profitable = 0;
@@ -217,6 +226,7 @@ export function findRoutes(prices: readonly TerminalPrice[], q: TradeQuery, rest
           fresh: bs.fresh && ss.fresh,
           near,
           fromStart: start ? nearness({ at: start, system: start.system }, bs) : null,
+          outlier: outliers.has('buy', commodityId, b.terminalId) || outliers.has('sell', commodityId, s.terminalId),
         });
       }
     }

@@ -10,7 +10,9 @@ import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.compon
 import { ScSkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { mirrorQueryParams } from '../codex-url-state';
 import { CommodityTerminalComponent } from './commodity-terminal.component';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { CommodityPricesService } from './data/commodity-prices.service';
+import { priceOutliers } from './data/price-outliers';
 import {
   BestOffer,
   COMMODITY_SORTS,
@@ -35,7 +37,7 @@ import {
 @Component({
   selector: 'sc-commodities',
   standalone: true,
-  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, CommodityTerminalComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, MiningNumberPipe, ScActionDirective, PageHeaderComponent, ScSelectComponent, ScSkeletonComponent, ScTooltipDirective, CommodityTerminalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -117,10 +119,10 @@ import {
                     <tr [attr.data-commodity]="r.commodityId">
                       <th scope="row">{{ r.commodity }}</th>
                       <td class="num">
-                        <ng-container *ngTemplateOutlet="offer; context: { $implicit: r.buy, side: 'buy' }" />
+                        <ng-container *ngTemplateOutlet="offer; context: { $implicit: r.buy, side: 'buy', id: r.commodityId }" />
                       </td>
                       <td class="num">
-                        <ng-container *ngTemplateOutlet="offer; context: { $implicit: r.sell, side: 'sell' }" />
+                        <ng-container *ngTemplateOutlet="offer; context: { $implicit: r.sell, side: 'sell', id: r.commodityId }" />
                       </td>
                     </tr>
                   }
@@ -142,10 +144,15 @@ import {
       <p class="attr">{{ 'codex.commodities.source' | translate }} <a href="https://uexcorp.space" target="_blank" rel="noopener noreferrer">uexcorp.space</a></p>
     </section>
 
-    <ng-template #offer let-o let-side="side">
+    <ng-template #offer let-o let-side="side" let-id="id">
       @if (o) {
         <span class="offer" [attr.data-side]="side">
-          <b class="price">{{ o.price | mpNum }} <small>aUEC</small></b>
+          <span class="price-row">
+            @if (outliers().has(side, id, o.terminalId)) {
+              <span class="outlier" tabindex="0" [scTooltip]="'codex.commodities.outlier.tip' | translate" data-out="outlier">{{ 'codex.commodities.outlier.tag' | translate }}</span>
+            }
+            <b class="price">{{ o.price | mpNum }} <small>aUEC</small></b>
+          </span>
           <span class="where"><sc-commodity-terminal [terminalId]="o.terminalId" [name]="o.terminal" />@if (placeOf(o); as pl) { <span class="pl"> · {{ pl }}</span> }</span>
           @let a = age(o);
           <span class="age" [class.stale]="!isFreshOffer(o)" data-out="age">{{ a.key | translate: a.params }}</span>
@@ -195,6 +202,14 @@ import {
     .arrow { display: inline-block; width: 12px; color: var(--sc-accent); }
     .offer { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 280px; }
     .price { color: var(--sc-fg-0); font-weight: 600; }
+    .price-row { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
+    /* ds-new: possible-outlier tag of a UEX price (r11-oq-uex-outliers), a warning-tone pill; same look on the route cards. */
+    .outlier {
+      padding: 0 8px; border: 1px solid color-mix(in srgb, var(--sc-warning) 50%, transparent); border-radius: 999px;
+      color: var(--sc-warning); background: color-mix(in srgb, var(--sc-warning) 10%, transparent);
+      font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-weight: 400; line-height: 22px; white-space: nowrap; cursor: help;
+    }
+    .outlier:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .price small, .where, .age, .muted { font-weight: 400; color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .where { text-align: right; overflow-wrap: anywhere; }
     .age.stale { color: var(--sc-warning); }
@@ -240,6 +255,8 @@ export class CommoditiesComponent {
     if (chosen && !names.includes(chosen)) names.push(chosen);
     return names.map((s) => ({ value: s, labelKey: '', label: s }));
   });
+  /** Possible outliers over every reported price (not the filtered view), so the median sees all reports. */
+  protected readonly outliers = computed(() => priceOutliers(this.prices.prices()));
   protected readonly hasFilters = computed(() => !!this.q().trim() || !!this.system() || this.fresh());
   protected readonly rows = computed(() => {
     const now = this.now();

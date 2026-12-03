@@ -296,7 +296,11 @@
       "reset": "Reset filters",
       "partial": "This price source does not name star systems yet: the system filter is off and the places show terminal names only.",
       "source": "Prices: community data of UEX Corp, read through our proxy every 10 minutes.",
-      "toRoutes": "Find trade routes"
+      "toRoutes": "Find trade routes",
+      "outlier": {
+        "tag": "Outlier?",
+        "tip": "Far off the median of the reported prices"
+      }
     },
     "materials": {
       "eyebrow": "Material",
