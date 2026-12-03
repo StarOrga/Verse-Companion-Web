@@ -8154,6 +8154,7 @@
       "delete": "Delete",
       "created": "Created {{date}}",
       "deleteTitle": "Delete this spot?",
+      "gonePlace": "Deleted spot",
       "deleteMessage": "\"{{name}}\" will be removed from all your devices."
     },
     "ops": {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { groupPlaces, placeInfo } from './hq-stock-places';
 import { formatLocationName } from '../now/hq-live.util';
-import { isKnownSpotPlace, registerSpotPlaces, spotIdOf, spotPlaceId, spotPlaceOf, spotToPlace } from './hq-spot-places';
+import { isKnownSpotPlace, registerSpotPlaces, setGoneSpotLabel, spotIdOf, spotPlaceId, spotPlaceOf, spotToPlace } from './hq-spot-places';
 
 const spot = (id: string, name: string, system_code: string | null = 'STANTON', parent_body: string | null = 'Hurston') => ({ id, name, system_code, parent_body });
 
@@ -31,6 +31,15 @@ describe('hq spot places', () => {
     // A rename relabels the stock without rewriting it: the location string is the id.
     registerSpotPlaces([spot('a', 'Wreck Beta')]);
     expect(formatLocationName('spot:a')).toBe('Wreck Beta');
+  });
+
+  it('names the stock of a deleted spot in the UI language once the label is known, never by its raw id', () => {
+    registerSpotPlaces([]);
+    setGoneSpotLabel('Gelöschter Spot');
+    expect(formatLocationName('spot:9f1c')).toBe('Gelöschter Spot');
+    expect(placeInfo('spot:9f1c').id).toBe('spot:9f1c');
+    setGoneSpotLabel('');
+    expect(spotPlaceOf('spot:9f1c')?.name).toBe('9f1c');
   });
 
   it('groups spots with the catalogue under their system and body, filterable by their id', () => {
