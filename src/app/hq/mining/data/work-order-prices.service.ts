@@ -209,8 +209,9 @@ function toLive(materialId: string, best: ReturnType<typeof bestSale>): Material
   return best ? { materialId, price: Math.round(best.sell), source: 'live', updatedAt: best.updatedAt, terminal: best.terminal || null, ...(best.terminalId != null ? { terminalId: best.terminalId } : {}) } : null;
 }
 
+interface BestSale { sell: number; updatedAt: string | null; terminal: string; terminalId: number | null }
+
 /** The terminal that pays the most; ties go to the more recently updated price. */
-type BestSale = { sell: number; updatedAt: string | null; terminal: string; terminalId: number | null };
 function bestSale(prices: NonNullable<CommodityPricesBody['prices']>): BestSale | null {
   let best: BestSale | null = null;
   for (const p of prices) {
