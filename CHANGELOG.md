@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Shotgun DPS and alpha count every pellet on the ship page, in the weapon popup and in the rail graph
 - Codex browse filters reachable on phones; the sc-select filter box takes focus once the list has rendered; sort direction arrow drawn as a stroke
 
+## [0.310.1] - 2026-12-03
+
+### Changed
+- The repository's migration history matches the live database again (five migrations that were already applied are now recorded on main)
+
 ## [0.310.0] - 2026-12-03
 
 ### Added

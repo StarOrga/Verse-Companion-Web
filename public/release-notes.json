@@ -83,6 +83,22 @@
       ]
     },
     {
+      "version": "0.310.1",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The repository's migration history matches the live database again (five migrations that were already applied are now recorded on main)"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.310.0",
       "date": "2026-12-03",
       "sections": [
