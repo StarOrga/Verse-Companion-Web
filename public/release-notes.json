@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.307.9",
+  "current": "0.308.0",
   "releases": [
+    {
+      "version": "0.308.0",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Page headers are more compact: no eyebrow line above the title, the subtitle stays on one line (full text as tooltip when cut) and the space above the content shrinks; the admin user page gains about 60px"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.307.9",
       "date": "2026-12-03",
