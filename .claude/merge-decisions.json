@@ -1282,6 +1282,21 @@
         "hunks": [
           "3731ac34177d"
         ]
+      },
+      {
+        "ship": "#1345",
+        "by": "Jerry",
+        "value": "3926 tracked files."
+      },
+      {
+        "ship": "claude/prod-migrations-sync",
+        "by": "JerryT2T",
+        "value": "regenerated after merge",
+        "decided": true,
+        "at": "2026-12-03T22:36:03.713Z",
+        "hunks": [
+          "9e8ea944d9ee"
+        ]
       }
     ],
     ".claude/project-map.md›header›tracked-files-count": [
@@ -3120,6 +3135,21 @@
         "at": "2026-12-03T22:14:32.276Z",
         "hunks": [
           "5aec63345dda"
+        ]
+      },
+      {
+        "ship": "#1345",
+        "by": "Jerry",
+        "value": "\"current\": \"0.310.0\""
+      },
+      {
+        "ship": "claude/prod-migrations-sync",
+        "by": "JerryT2T",
+        "value": "\"current\": \"0.310.1\"",
+        "decided": true,
+        "at": "2026-12-03T22:36:03.713Z",
+        "hunks": [
+          "a3d3b24e4dea"
         ]
       }
     ],
