@@ -3302,6 +3302,23 @@
         ]
       }
     ],
+    "src/app/codex/codex-detail.component.ts›@Component›imports": [
+      {
+        "ship": "#1328",
+        "by": "Jerry",
+        "value": "adds CodexBuySourcesComponent"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "JerryT2T",
+        "value": "upstream list incl. CodexBuySourcesComponent + CodexExtraStatsComponent",
+        "decided": true,
+        "at": "2026-12-03T21:13:48.207Z",
+        "hunks": [
+          "ce17695ef068"
+        ]
+      }
+    ],
     "src/app/codex/codex-detail.component.ts›Component.imports›list": [
       {
         "ship": "#1199",
