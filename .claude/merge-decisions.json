@@ -820,6 +820,18 @@
         ]
       }
     ],
+    ".claude/project-map.md›generated›counts": [
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "JerryT2T",
+        "value": "regenerated from the merged tree",
+        "decided": true,
+        "at": "2026-12-03T21:41:43.270Z",
+        "hunks": [
+          "4999562d19d9"
+        ]
+      }
+    ],
     ".claude/project-map.md›generated›file counts": [
       {
         "ship": "claude/focus-borders-starmap-4c0ef0",
