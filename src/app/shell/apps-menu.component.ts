@@ -98,14 +98,11 @@ export interface AppEntry {
             }
             }
             @if (pwa.manualAvailable()) {
-              <!-- The web app (PWA), not a desktop download: a globe instead of the VC mark the SCC desktop app
-                   already carries, and its own wording, so the two never read as the same app (feedback 503b995c). -->
+              <!-- The web app (PWA), not a desktop download: the VC mark with a globe badge, the same icon the
+                   installed web app gets on the desktop, so it never reads as the native SCC app (feedback 503b995c). -->
               <button type="button" class="entry pwa-entry" (click)="installPwa()">
-                <!-- ds-new: inline globe glyph for "web app"; StarUI has no web/browser icon yet -->
                 <span class="ico" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
-                  </svg>
+                  <img src="icons/brand/vc-web-48.png" alt="" width="28" height="28" />
                 </span>
                 <span class="txt">
                   <strong>{{ 'pwa.menu' | translate }}</strong>

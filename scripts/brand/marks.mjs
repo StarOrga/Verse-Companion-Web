@@ -27,6 +27,14 @@
  *   - Data Uploader: an upward arrow — it pushes extracted data up into SCC.
  *   - Starscape:     a monitor — it paints the verse across the desktop.
  *
+ * THE INSTALLED WEB APP (`web`) is not another product: it IS Verse Companion,
+ * installed from the browser as a PWA. So its badge does not sit over the core
+ * like the siblings' — the core glow is VC's own identity and stays visible.
+ * A small globe sits on the lower-right edge instead, the way an OS marks a
+ * variant of an app it already knows. It keeps the installed PWA apart from the
+ * native desktop app on the taskbar and the desktop. The browser tab (favicon)
+ * keeps the plain master: inside the browser there is nothing to tell apart.
+ *
  * COLOUR IS DELIBERATELY NOT A DIFFERENTIATOR. In the desktop app the tray icon
  * already uses hue to encode *state* (active / notification / error). If it
  * also encoded product identity, a red icon would be ambiguous: broken, or the
@@ -55,7 +63,13 @@ export const C = {
   gold: '#c8a84b', // the master's secondary wisp accent
 };
 
-export const PRODUCTS = ['scc', 'starscape', 'uploader'];
+export const PRODUCTS = ['scc', 'starscape', 'uploader', 'web'];
+
+/**
+ * Products that live in the Windows notification area. The installed web app
+ * (`web`) has no tray of its own, so it gets no tray-tier file.
+ */
+export const TRAY_PRODUCTS = ['scc', 'starscape', 'uploader'];
 
 // ─── Product badges ───────────────────────────────────────────────────────────
 //
@@ -204,6 +218,42 @@ const starscapeGlyph = () => {
 </g>`;
 };
 
+/**
+ * Installed web app — a globe on a dark plate at the lower-right edge of the
+ * master, cut out of it by a canvas-coloured ring so it reads as a separate
+ * badge even at 32px. `app` draws meridian, equator and two parallels at a
+ * fine weight; `small` keeps only rim, meridian and equator, drawn bold and
+ * larger, because finer lines merge into a blot below 64px.
+ *
+ * The ink gradient is in user space on purpose: a horizontal line has a
+ * zero-height bounding box, so an objectBoundingBox gradient would leave the
+ * equator and the parallels unpainted.
+ */
+const webBadge = ({ tier, cx, cy, r, globe, sw, cut }) => {
+  const g = globe;
+  const lat = (dy) => {
+    const half = Math.sqrt(g * g - dy * dy);
+    return `<path d="M${cx - half},${cy + dy} L${cx + half},${cy + dy}"/>`;
+  };
+  return `
+<!-- ===== PRODUCT BADGE: installed web app, ${tier} tier (laid over the untouched master) ===== -->
+<g>
+  <defs>
+    <radialGradient id="web-${tier}-badge-plate" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="#1a3d54"/><stop offset="100%" stop-color="${C.canvas}"/></radialGradient>
+    <linearGradient id="web-${tier}-badge-ink" gradientUnits="userSpaceOnUse" x1="${cx}" y1="${cy - g}" x2="${cx}" y2="${cy + g}"><stop offset="0%" stop-color="#eaf7fd"/><stop offset="100%" stop-color="${C.hi}"/></linearGradient>
+  </defs>
+  <circle cx="${cx}" cy="${cy}" r="${r + cut / 2}" fill="${C.canvas}"/>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#web-${tier}-badge-plate)" stroke="${C.base}" stroke-width="${tier === 'app' ? 3 : 6}" stroke-opacity=".9"/>
+  <g fill="none" stroke="url(#web-${tier}-badge-ink)" stroke-width="${sw}" stroke-linecap="round">
+    <circle cx="${cx}" cy="${cy}" r="${g}"/>
+    <ellipse cx="${cx}" cy="${cy}" rx="${g * 0.42}" ry="${g}"/>
+    ${lat(0)}
+    ${tier === 'app' ? `${lat(-g * 0.5)}
+    ${lat(g * 0.5)}` : ''}
+  </g>
+</g>`;
+};
+
 /** Badge geometry per tier: `app` is the glass-plate badge, `small` the large glyph. */
 const BADGE = {
   uploader: {
@@ -221,6 +271,10 @@ const BADGE = {
       stand: { neck: 5, gap: 8, foot: 18, h: 6 }, star: 11,
     }),
     small: starscapeGlyph(),
+  },
+  web: {
+    app: webBadge({ tier: 'app', cx: 228, cy: 228, r: 50, globe: 33, sw: 4.5, cut: 10 }),
+    small: webBadge({ tier: 'small', cx: 214, cy: 214, r: 74, globe: 52, sw: 11, cut: 16 }),
   },
 };
 
@@ -310,6 +364,7 @@ export function monoMark() {
  * repo, and this file only mirrors that construction for the family sheet.
  */
 export function trayMark(product, masterSvg) {
+  if (!TRAY_PRODUCTS.includes(product)) throw new Error(`${product} has no tray icon`);
   if (product !== 'scc') {
     if (!masterSvg) throw new Error(`trayMark(${product}) needs the master SVG`);
     return deriveAppMark(masterSvg, product, 'tray');
