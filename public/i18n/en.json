@@ -192,7 +192,8 @@
       "weakPassword": "That password is too weak. Pick a longer or less predictable one.",
       "samePassword": "The new password has to differ from the current one.",
       "emailInvalid": "This email address is invalid.",
-      "linkExpired": "The link has expired or was already used. Request a new one."
+      "linkExpired": "The link has expired or was already used. Request a new one.",
+      "missingFields": "Enter your email and password."
     }
   },
   "nav": {

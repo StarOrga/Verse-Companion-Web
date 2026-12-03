@@ -192,7 +192,8 @@
       "weakPassword": "Das Passwort ist zu schwach. Nimm ein längeres oder weniger vorhersehbares.",
       "samePassword": "Das neue Passwort muss sich vom bisherigen unterscheiden.",
       "emailInvalid": "Diese E-Mail-Adresse ist ungültig.",
-      "linkExpired": "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an."
+      "linkExpired": "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
+      "missingFields": "Bitte gib E-Mail und Passwort ein."
     }
   },
   "nav": {
