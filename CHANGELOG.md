@@ -4,7 +4,7 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.309.0] - 2026-12-03
+## [0.310.0] - 2026-12-03
 
 ### Added
 - Installed web app (PWA) gets its own icon: the Verse Companion mark with a small globe badge, so it is distinguishable from the native desktop app on the desktop and taskbar. The apps menu's "install as web app" entry shows the same icon instead of a bare globe. Favicon and browser tab stay unchanged.
