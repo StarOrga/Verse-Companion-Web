@@ -3106,6 +3106,21 @@
         "hunks": [
           "1701891a0c24"
         ]
+      },
+      {
+        "ship": "#1343",
+        "by": "Jerry",
+        "value": "\"current\": \"0.308.0\""
+      },
+      {
+        "ship": "claude/prod-migrations-sync",
+        "by": "JerryT2T",
+        "value": "\"current\": \"0.308.1\"",
+        "decided": true,
+        "at": "2026-12-03T22:14:32.276Z",
+        "hunks": [
+          "5aec63345dda"
+        ]
       }
     ],
     "public/release-notes.json›root›current": [
