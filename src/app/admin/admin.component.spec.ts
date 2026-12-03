@@ -113,7 +113,7 @@ describe('AdminComponent', () => {
       Array.from(el(f).querySelectorAll<HTMLAnchorElement>('nav[data-section-bar] a'));
 
     it('links each section as a real /admin#id anchor, only the ones on the page', async () => {
-      world.users = [user(ME, 'me@x.io', 'admin')];
+      world.users = [user(ME, 'user@example.com', 'admin')];
       const f = await mount();
       expect(links(f).map((a) => a.getAttribute('href'))).toEqual(['/admin#requests', '/admin#people']);
       expect(links(f).map((a) => a.textContent!.trim())).toEqual(['admin.requests.title', 'admin.people.title']);
@@ -124,7 +124,7 @@ describe('AdminComponent', () => {
     });
 
     it('adds Conspicuous accounts between the two while an account has open reports', async () => {
-      world.users = [user(ME, 'me@x.io', 'admin'), user('u2', 'bad@x.io', 'viewer', { report_count: 2 })];
+      world.users = [user(ME, 'user@example.com', 'admin'), user('u2', 'flagged@example.com', 'viewer', { report_count: 2 })];
       const f = await mount();
       expect(links(f).map((a) => a.getAttribute('href'))).toEqual(['/admin#requests', '/admin#reports', '/admin#people']);
       expect(el(f).querySelector('#reports')).not.toBeNull();
