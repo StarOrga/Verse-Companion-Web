@@ -90,6 +90,36 @@ describe('FeedbackAdminTurnComponent', () => {
     expect(text()).not.toContain('Titel 1');
   });
 
+  it('lists only the items of the "Diese Seite" route when given one', () => {
+    const onPage = { ...review('r1', 1), route: '/admin/telemetry?tab=x' };
+    const elsewhere = { ...review('r2', 2), route: '/hq' };
+    const noSpot = review('r3', 3);
+    items.set([onPage, elsewhere, noSpot].map((row) => ({ kind: 'review', row }) as TurnItem));
+    fixture.componentRef.setInput('route', '/admin/telemetry');
+    fixture.detectChanges();
+    expect(text()).toContain('1 von 1');
+    expect(text()).toContain('Titel 1');
+    fixture.componentRef.setInput('route', null);
+    fixture.detectChanges();
+    expect(text()).toContain('1 von 3');
+  });
+
+  it('says once why a review has no before/after images instead of two empty frames', () => {
+    items.set([{ kind: 'review', row: review('r1', 1) }]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.sc-turn-ba')).toBeNull();
+    expect(text()).toContain('ohne Stelle gemeldet');
+  });
+
+  it('shows the before/after pair when the routine captured images', () => {
+    const row = { ...review('r1', 1), route: '/hq', review_before_url: 'https://x/before.png', review_after_url: 'https://x/after.png' };
+    items.set([{ kind: 'review', row }]);
+    fixture.detectChanges();
+    const imgs = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.sc-turn-ba img')].map((i) => i.getAttribute('src'));
+    expect(imgs).toEqual(['https://x/before.png', 'https://x/after.png']);
+  });
+
   it('offers no "Nächste Abnahme" for a single review and accepts through the service', () => {
     items.set([{ kind: 'review', row: review('r1', 1) }]);
     fixture.detectChanges();

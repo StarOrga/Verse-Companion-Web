@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FeedbackAttachmentSignerService } from '../../../feedback/feedback-attachment-signer.service';
@@ -18,6 +18,7 @@ import {
 import { relativeFromNow } from '../routine-heartbeat.service';
 import { AdminTurnService } from './admin-turn.service';
 import { TurnItem, splitRoute, walkReviews } from './admin-turn.logic';
+import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
 
 /**
  * The admin "Wartet auf dich" rows of the Feedback am Ort dock's "Alle Themen" sheet
@@ -31,7 +32,9 @@ import { TurnItem, splitRoute, walkReviews } from './admin-turn.logic';
  *  - Abnahme with Vorher/Nachher, "Passt" / "Nachbessern" and "Naechste Abnahme" through all
  *    pending reviews ("2 von 5"). Reviews are walked one at a time; the others stay folded.
  *
- * Outputs: none. The sheet that hosts it may read `AdminTurnService.count()` for its counter.
+ * Input `route`: the sheet's "Diese Seite" scope. Set, only the items whose topic hangs on that
+ * page are listed (the same rule as the sheet's own groups and its counters); null = everywhere.
+ * Outputs: none. The sheet counts the same items through the dock's admin pins.
  */
 @Component({
   selector: 'sc-feedback-admin-turn',
@@ -44,7 +47,7 @@ import { TurnItem, splitRoute, walkReviews } from './admin-turn.logic';
         <button type="button" scAction tier="secondary" (click)="turn.refresh()">{{ 'adminFeedback.amOrt.retry' | translate }}</button>
       </p>
     }
-    @if (turn.loaded() && turn.items().length === 0 && !turn.errorKey()) {
+    @if (turn.loaded() && scopedItems().length === 0 && !turn.errorKey()) {
       <p class="sc-turn-empty">{{ 'adminFeedback.amOrt.empty' | translate }}</p>
     }
     @for (item of visibleItems(); track item.kind + item.row.id) {
@@ -123,24 +126,29 @@ import { TurnItem, splitRoute, walkReviews } from './admin-turn.logic';
             <div class="sc-turn-count" aria-live="polite">
               {{ 'adminFeedback.amOrt.reviewOf' | translate: { n: walk().position, total: walk().total } }}
             </div>
-            <div class="sc-turn-ba">
-              <figure>
-                <figcaption>{{ 'adminFeedback.amOrt.before' | translate }}</figcaption>
-                @if (imageUrl(item.row.review_before_url); as src) {
-                  <img [src]="src" [alt]="'adminFeedback.amOrt.beforeAlt' | translate" loading="lazy" />
-                } @else {
-                  <span class="sc-turn-noimg">{{ noImageKey(item.row.review_before_url) | translate }}</span>
-                }
-              </figure>
-              <figure class="is-now">
-                <figcaption>{{ 'adminFeedback.amOrt.after' | translate }}</figcaption>
-                @if (imageUrl(item.row.review_after_url); as src) {
-                  <img [src]="src" [alt]="'adminFeedback.amOrt.afterAlt' | translate" loading="lazy" />
-                } @else {
-                  <span class="sc-turn-noimg">{{ noImageKey(item.row.review_after_url) | translate }}</span>
-                }
-              </figure>
-            </div>
+            @if (item.row.review_before_url || item.row.review_after_url) {
+              <div class="sc-turn-ba">
+                <figure>
+                  <figcaption>{{ 'adminFeedback.amOrt.before' | translate }}</figcaption>
+                  @if (imageUrl(item.row.review_before_url); as src) {
+                    <img [src]="src" [alt]="'adminFeedback.amOrt.beforeAlt' | translate" loading="lazy" />
+                  } @else {
+                    <span class="sc-turn-noimg">{{ noImageKey(item.row.review_before_url) | translate }}</span>
+                  }
+                </figure>
+                <figure class="is-now">
+                  <figcaption>{{ 'adminFeedback.amOrt.after' | translate }}</figcaption>
+                  @if (imageUrl(item.row.review_after_url); as src) {
+                    <img [src]="src" [alt]="'adminFeedback.amOrt.afterAlt' | translate" loading="lazy" />
+                  } @else {
+                    <span class="sc-turn-noimg">{{ noImageKey(item.row.review_after_url) | translate }}</span>
+                  }
+                </figure>
+              </div>
+            } @else {
+              <!-- No capture at all (a topic filed without a spot): one line instead of two empty frames. -->
+              <p class="sc-turn-assess is-none">{{ (item.row.route ? 'adminFeedback.amOrt.noImages' : 'adminFeedback.amOrt.noImagesNoSpot') | translate }}</p>
+            }
             @if (item.row.summary) { <p class="sc-turn-assess">{{ item.row.summary }}</p> }
             @if (reopening() === item.row.id) {
               <div class="sc-turn-decline">
@@ -228,8 +236,18 @@ export class FeedbackAdminTurnComponent {
   private readonly currentReview = signal<string | null>(null);
   private lastReviewIndex = 0;
 
+  /** The sheet's "Diese Seite" route; null = every page. */
+  readonly route = input<string | null>(null);
+
+  /** The items in the sheet's scope: what this list shows and what the sheet counts. */
+  protected readonly scopedItems = computed<TurnItem[]>(() => {
+    const route = this.route();
+    const all = this.turn.items();
+    return route ? all.filter((i) => sameRoutePath(i.row.route, route)) : all;
+  });
+
   protected readonly walk = computed(() => {
-    const ids = this.turn.reviews().map((i) => i.row.id);
+    const ids = this.scopedItems().filter((i) => i.kind === 'review').map((i) => i.row.id);
     const w = walkReviews(ids, this.currentReview(), this.lastReviewIndex);
     this.lastReviewIndex = Math.max(0, w.index);
     return w;
@@ -238,7 +256,7 @@ export class FeedbackAdminTurnComponent {
   /** Release and question rows in full; of the reviews only the one the walk stands on. */
   protected readonly visibleItems = computed<TurnItem[]>(() => {
     const cur = this.walk().currentId;
-    return this.turn.items().filter((i) => i.kind !== 'review' || i.row.id === cur);
+    return this.scopedItems().filter((i) => i.kind !== 'review' || i.row.id === cur);
   });
 
   constructor() {
@@ -287,7 +305,8 @@ export class FeedbackAdminTurnComponent {
   }
 
   protected noImageKey(ref: string | null | undefined): string {
-    return ref ? 'adminFeedback.amOrt.imageLoading' : 'adminFeedback.amOrt.noImage';
+    if (!ref) return 'adminFeedback.amOrt.noImage';
+    return this.signer.failed(ref) ? 'adminFeedback.amOrt.imageFailed' : 'adminFeedback.amOrt.imageLoading';
   }
 
   // ---- Freigabe: decline form ---------------------------------------------------------------
