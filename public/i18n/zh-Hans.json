@@ -190,7 +190,8 @@
       "weakPassword": "此密码太弱。请使用更长或更不易被猜到的密码。",
       "samePassword": "新密码必须与当前密码不同。",
       "emailInvalid": "此邮箱地址无效。",
-      "linkExpired": "链接已过期或已被使用。请重新申请一个。"
+      "linkExpired": "链接已过期或已被使用。请重新申请一个。",
+      "missingFields": "请输入邮箱和密码。"
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "删除",
       "created": "创建于 {{date}}",
       "deleteTitle": "删除此地点？",
-      "deleteMessage": "“{{name}}”将从你的所有设备中移除。"
+      "deleteMessage": "“{{name}}”将从你的所有设备中移除。",
+      "gonePlace": "已删除的地点"
     },
     "ops": {
       "title": "出动",
@@ -9897,7 +9899,9 @@
       "paidInNo": "尚未标记为已缴入"
     },
     "detail": {
-      "owedIn": "未结：船员中 {{n}} 人待缴入。"
+      "owedIn": "未结：船员中 {{n}} 人待缴入。",
+      "editSale": "编辑售价",
+      "soldInvalid": "请输入 aUEC 整数（例如 12,000,000）。"
     }
   }
 }

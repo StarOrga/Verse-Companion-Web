@@ -190,7 +190,8 @@
       "weakPassword": "비밀번호가 너무 약해요. 더 길거나 예측하기 어려운 비밀번호를 사용해 주세요.",
       "samePassword": "새 비밀번호는 기존 비밀번호와 달라야 해요.",
       "emailInvalid": "이메일 주소가 올바르지 않아요.",
-      "linkExpired": "링크가 만료되었거나 이미 사용되었어요. 새로 요청해 주세요."
+      "linkExpired": "링크가 만료되었거나 이미 사용되었어요. 새로 요청해 주세요.",
+      "missingFields": "이메일과 비밀번호를 입력하세요."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "삭제",
       "created": "{{date}}에 생성됨",
       "deleteTitle": "이 스팟을 삭제할까요?",
-      "deleteMessage": "\"{{name}}\"이(가) 모든 기기에서 삭제돼요."
+      "deleteMessage": "\"{{name}}\"이(가) 모든 기기에서 삭제돼요.",
+      "gonePlace": "삭제된 지점"
     },
     "ops": {
       "title": "출격",
@@ -9897,7 +9899,9 @@
       "paidInNo": "아직 납입함으로 표시되지 않음"
     },
     "detail": {
-      "owedIn": "미완료: 크루 {{n}}명의 납입."
+      "owedIn": "미완료: 크루 {{n}}명의 납입.",
+      "editSale": "판매액 수정",
+      "soldInvalid": "aUEC를 정수로 입력하세요(예: 12,000,000)."
     }
   }
 }

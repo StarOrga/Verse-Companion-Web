@@ -190,7 +190,8 @@
       "weakPassword": "Essa senha é muito fraca. Escolha uma mais longa ou menos previsível.",
       "samePassword": "A nova senha precisa ser diferente da atual.",
       "emailInvalid": "Este endereço de e-mail é inválido.",
-      "linkExpired": "O link expirou ou já foi usado. Solicite um novo."
+      "linkExpired": "O link expirou ou já foi usado. Solicite um novo.",
+      "missingFields": "Informe seu e-mail e sua senha."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "Excluir",
       "created": "Criado em {{date}}",
       "deleteTitle": "Excluir este spot?",
-      "deleteMessage": "\"{{name}}\" será removido de todos os seus dispositivos."
+      "deleteMessage": "\"{{name}}\" será removido de todos os seus dispositivos.",
+      "gonePlace": "Local excluído"
     },
     "ops": {
       "title": "Ops",
@@ -9897,7 +9899,9 @@
       "paidInNo": "ainda não marcado como depositado"
     },
     "detail": {
-      "owedIn": "Em aberto: depósito de {{n}} da tripulação."
+      "owedIn": "Em aberto: depósito de {{n}} da tripulação.",
+      "editSale": "Editar venda",
+      "soldInvalid": "Informe um número inteiro de aUEC (ex.: 12.000.000)."
     }
   }
 }

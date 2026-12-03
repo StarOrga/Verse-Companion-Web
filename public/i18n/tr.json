@@ -190,7 +190,8 @@
       "weakPassword": "Bu parola çok zayıf. Daha uzun veya daha az tahmin edilebilir bir tane seç.",
       "samePassword": "Yeni parola mevcut paroladan farklı olmalı.",
       "emailInvalid": "Bu e-posta adresi geçersiz.",
-      "linkExpired": "Bağlantının süresi dolmuş veya zaten kullanılmış. Yeni bir tane iste."
+      "linkExpired": "Bağlantının süresi dolmuş veya zaten kullanılmış. Yeni bir tane iste.",
+      "missingFields": "E-posta adresini ve şifreni gir."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "Sil",
       "created": "{{date}} tarihinde oluşturuldu",
       "deleteTitle": "Bu nokta silinsin mi?",
-      "deleteMessage": "\"{{name}}\" tüm cihazlarından kaldırılacak."
+      "deleteMessage": "\"{{name}}\" tüm cihazlarından kaldırılacak.",
+      "gonePlace": "Silinmiş nokta"
     },
     "ops": {
       "title": "Einsatz'lar",
@@ -9897,7 +9899,9 @@
       "paidInNo": "henüz yatırıldı olarak işaretlenmedi"
     },
     "detail": {
-      "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor."
+      "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor.",
+      "editSale": "Satışı düzenle",
+      "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000)."
     }
   }
 }

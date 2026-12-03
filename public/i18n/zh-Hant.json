@@ -190,7 +190,8 @@
       "weakPassword": "此密碼太弱。請使用更長或較不易猜測的密碼。",
       "samePassword": "新密碼必須與目前的密碼不同。",
       "emailInvalid": "此電子郵件地址無效。",
-      "linkExpired": "連結已過期或已被使用過。請重新申請一個。"
+      "linkExpired": "連結已過期或已被使用過。請重新申請一個。",
+      "missingFields": "請輸入電子郵件和密碼。"
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "刪除",
       "created": "建立於 {{date}}",
       "deleteTitle": "刪除此據點？",
-      "deleteMessage": "「{{name}}」將從你的所有裝置中移除。"
+      "deleteMessage": "「{{name}}」將從你的所有裝置中移除。",
+      "gonePlace": "已刪除的地點"
     },
     "ops": {
       "title": "任務",
@@ -9897,7 +9899,9 @@
       "paidInNo": "尚未標記為已繳入"
     },
     "detail": {
-      "owedIn": "未結：船員中 {{n}} 人待繳入。"
+      "owedIn": "未結：船員中 {{n}} 人待繳入。",
+      "editSale": "編輯售價",
+      "soldInvalid": "請輸入 aUEC 整數（例如 12,000,000）。"
     }
   }
 }
