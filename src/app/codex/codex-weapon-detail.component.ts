@@ -21,6 +21,7 @@ import {
 } from './codex-equipped-stats';
 import { countermeasureKind, decoysToOutshine, isCountermeasureLauncher } from './codex-countermeasure';
 import { toFiniteNumber } from '../hangar/loadout-stats';
+import { pelletsPerShot } from './codex-weapon-ballistics';
 import { swapAimStats, swapResourceStats } from './swap-table';
 import { sustainedDps } from './codex-sustained-dps';
 
@@ -197,7 +198,7 @@ export class CodexWeaponDetailComponent {
     // fires several per shot (same rule as `shotDamage`, codex-weapon-ballistics.ts).
     const pelletAlpha = alphaDamage(ammo ?? null) ?? alphaDamage(payload);
     const alpha =
-      pelletAlpha === null ? null : pelletAlpha * (projectilesPerShot !== null && projectilesPerShot > 0 ? projectilesPerShot : 1);
+      pelletAlpha === null ? null : pelletAlpha * pelletsPerShot(weaponParams);
     const range = projectileRange(ammoP?.speed, ammoP?.lifetime);
     const penetration = penetrationDistance(ammo ?? null);
 

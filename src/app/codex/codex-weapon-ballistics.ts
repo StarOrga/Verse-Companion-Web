@@ -13,8 +13,17 @@ function positive(v: unknown): number | null {
 export function shotDamage(weaponParams: unknown, ammoPayload: unknown): number | null {
   const alpha = alphaDamage(ammoPayload);
   if (alpha === null) return null;
-  const pellets = positive((weaponParams as { projectilesPerShot?: unknown } | null | undefined)?.projectilesPerShot);
-  return alpha * (pellets ?? 1);
+  return alpha * pelletsPerShot(weaponParams);
+}
+
+/**
+ * Pellets one trigger pull fires: `projectilesPerShot`, else the older `pelletCount`, else 1.
+ * The one reading for the weapon page and every ship-side figure, so the two never disagree.
+ */
+export function pelletsPerShot(weaponParams: unknown): number {
+  const wp = weaponParams as { projectilesPerShot?: unknown; pelletCount?: unknown } | null | undefined;
+  const num = (v: unknown) => positive(typeof v === 'string' && v.trim() !== '' ? Number(v) : v);
+  return num(wp?.projectilesPerShot) ?? num(wp?.pelletCount) ?? 1;
 }
 
 /**
