@@ -3556,7 +3556,7 @@
       "inputsAria": "Inputs",
       "ship": "Ship from your hangar",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "No ship with cargo space in your hangar: type the SCU by hand.",
+      "noShips": "No ship with cargo space in your hangar or on your wish list: type the SCU by hand.",
       "scu": "Cargo space (SCU)",
       "scuPlaceholder": "e.g. 96",
       "start": "Start place",
@@ -3621,7 +3621,11 @@
         "start": "Any start place"
       },
       "partial": "These prices name no places: start place and nearness are not available.",
-      "placeTip": "Start places from the price data, by star system"
+      "placeTip": "Start places from the price data, by star system",
+      "shipGroup": {
+        "hangar": "Hangar",
+        "wish": "Wish list"
+      }
     }
   },
   "blueprint": {

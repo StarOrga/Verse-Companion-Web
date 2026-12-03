@@ -3556,7 +3556,7 @@
       "inputsAria": "Eingaben",
       "ship": "Schiff aus deinem Hangar",
       "shipOption": "{{name}} · {{scu}} SCU",
-      "noShips": "Kein Schiff mit Frachtraum im Hangar: trag die SCU von Hand ein.",
+      "noShips": "Kein Schiff mit Frachtraum im Hangar oder auf der Wunschliste: trag die SCU von Hand ein.",
       "scu": "Frachtraum (SCU)",
       "scuPlaceholder": "z. B. 96",
       "start": "Startort",
@@ -3621,7 +3621,11 @@
         "start": "Startort egal"
       },
       "partial": "Diese Preise nennen keine Orte: Startort und Nähe stehen nicht zur Verfügung.",
-      "placeTip": "Startorte aus den Preisdaten, nach Sternsystem"
+      "placeTip": "Startorte aus den Preisdaten, nach Sternsystem",
+      "shipGroup": {
+        "hangar": "Hangar",
+        "wish": "Wunschliste"
+      }
     }
   },
   "blueprint": {

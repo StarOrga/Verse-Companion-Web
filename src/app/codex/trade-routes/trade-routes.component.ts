@@ -35,6 +35,8 @@ interface ShipChoice {
   readonly classNameSlug: string;
   readonly name: string;
   readonly scu: number;
+  /** On the wish list, not owned. */
+  readonly wish: boolean;
 }
 
 const PAGE = 12;
@@ -319,9 +321,20 @@ export class TradeRoutesComponent {
   /** True once the reader changed an input on this page (the analytics event is for changes, not for a link). */
   private changed = false;
 
-  protected readonly shipOptions = computed<ScSelectOption[]>(() =>
-    this.ships().map((s) => ({ value: s.classNameSlug, labelKey: 'codex.tradeRoutes.shipOption', label: `${s.name} · ${s.scu} SCU` })),
-  );
+  /**
+   * Hangar ships, then wish list ships (r11-oq-wish-ships) under their own heading. The hangar group carries a
+   * heading only when a wish list group follows; a list of owned ships alone needs none.
+   */
+  protected readonly shipOptions = computed<ScSelectOption[]>(() => {
+    const ships = this.ships();
+    const grouped = ships.some((s) => s.wish);
+    return ships.map((s) => ({
+      value: s.classNameSlug,
+      labelKey: 'codex.tradeRoutes.shipOption',
+      label: `${s.name} · ${s.scu} SCU`,
+      groupKey: s.wish ? 'codex.tradeRoutes.shipGroup.wish' : grouped ? 'codex.tradeRoutes.shipGroup.hangar' : undefined,
+    }));
+  });
   protected readonly startOptions = computed<ScSelectOption[]>(() => {
     const list = startPlaces(this.prices.prices()).map((p) => ({ value: `${p.system}|${p.name}`, labelKey: '', label: `${p.name} · ${p.system}` }));
     const chosen = this.startKey();
@@ -480,18 +493,20 @@ export class TradeRoutesComponent {
   private async loadShips(): Promise<void> {
     try {
       await this.hangar.loadAll();
-      const owned = this.hangar.ships().filter((s) => s.status === 'owned');
-      const rows = await this.codex.getShipsByClassNames(owned.map((s) => s.shipClassName), ['name', 'cargoScu']);
+      // Owned ships first, so a ship that is both owned and wished is listed once, in the hangar group.
+      // A wished ship the reader does not own is the hangar's own row with status 'wishlist' (search-wishlist.service).
+      const all = [...this.hangar.ships()].sort((a, b) => Number(a.status === 'wishlist') - Number(b.status === 'wishlist'));
+      const rows = await this.codex.getShipsByClassNames(all.map((s) => s.shipClassName), ['name', 'cargoScu']);
       const out: ShipChoice[] = [];
-      for (const s of owned) {
+      for (const s of all) {
         const row = rows.get(s.shipClassName) ?? [...rows.values()].find((r) => r.classNameSlug.toLowerCase() === s.shipClassName.toLowerCase());
         const payload = (row?.payload ?? null) as { cargoScu?: unknown; name?: unknown } | null;
         const scu = typeof payload?.cargoScu === 'number' && payload.cargoScu > 0 ? Math.floor(payload.cargoScu) : null;
         if (!row || !scu || out.some((o) => o.classNameSlug === row.classNameSlug)) continue;
         const name = s.customName || row.nameLocalized || (typeof payload?.name === 'string' ? payload.name : row.classNameSlug);
-        out.push({ classNameSlug: row.classNameSlug, name, scu });
+        out.push({ classNameSlug: row.classNameSlug, name, scu, wish: s.status === 'wishlist' });
       }
-      out.sort((a, b) => b.scu - a.scu || a.name.localeCompare(b.name));
+      out.sort((a, b) => Number(a.wish) - Number(b.wish) || b.scu - a.scu || a.name.localeCompare(b.name));
       this.ships.set(out);
       // A ship from a shared link without a typed SCU fills it in.
       const picked = out.find((o) => o.classNameSlug === this.ship());
