@@ -28,9 +28,9 @@ describe('LoginComponent — incomplete form', () => {
         provideRouter([]),
         { provide: AccessRequestService, useValue: { submit: () => Promise.resolve({ kind: 'ok' }) } },
         { provide: AuthService, useValue: { ready: () => false, realUser: () => null, signInWithPassword } },
-        { provide: AnalyticsService, useValue: { track: () => {} } },
+        { provide: AnalyticsService, useValue: { track: () => undefined } },
         { provide: SupabaseClientProvider, useValue: { client: {} } },
-        { provide: ImpersonationService, useValue: { viewAs: () => null, exit: () => {} } },
+        { provide: ImpersonationService, useValue: { viewAs: () => null, exit: () => undefined } },
         { provide: VerseBodiesService, useValue: { attach: () => () => undefined } },
       ],
     });
