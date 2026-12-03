@@ -2,24 +2,27 @@ import type { DateOrder, RegionCode } from './locale.types';
 import { dateOrderForRegion, usesTwelveHourClock } from './region.data';
 
 /**
- * The app's single date renderer (feedback 38b3d25a).
+ * The app's single date renderer.
  *
- * The admin's spec: **always spell the month out**, in the order the user's
- * region reads dates, separated by ` / `:
+ * The owner's spec (concept 20261129-0440, Etappe D; it replaces the earlier
+ * slash form of feedback 38b3d25a): **the month written out**, in the written
+ * form the language uses, fields in the order the user's region reads dates:
  *
- * | region order | example (de) | example (en) |
- * |--------------|--------------|--------------|
- * | `dmy`        | `31 / Juli / 2026`   | `31 / July / 2026`   |
- * | `mdy`        | `Juli / 31 / 2026`   | `July / 31 / 2026`   |
- * | `ymd`        | `2026 / Juli / 31`   | `2026 / July / 31`   |
+ * | region order | example (de)         | example (en)         |
+ * |--------------|----------------------|----------------------|
+ * | `dmy`        | `30. September 2026` | `30 September 2026`  |
+ * | `mdy`        | `September 30, 2026` | `September 30, 2026` |
+ * | `ymd`        | `2026 September 30`  | `2026 September 30`  |
  *
  * The month NAME comes from the language (`Juli` vs `July`), the ORDER comes
- * from the region — the two axes stay independent, which is the whole point of
- * resolving them separately.
+ * from the region — the two axes stay independent. Where the language's own
+ * written form already reads in the region's order (de-DE, en-US, en-GB) ICU's
+ * form is used as is; otherwise the fields are re-ordered into a plain form.
  *
- * Timestamps append the clock behind a `·`: `31 / Juli / 2026 · 14:05`. The
- * 12- vs 24-hour choice is regional and pinned by `usesTwelveHourClock()`
- * rather than left to ICU, so a `de-US` pairing renders predictably.
+ * Timestamps append the clock behind a comma: `29. November 2026, 03:13` /
+ * `November 29, 2026, 3:13 AM`. The 12- vs 24-hour choice is regional and
+ * pinned by `usesTwelveHourClock()` rather than left to ICU, so a `de-US`
+ * pairing renders predictably.
  */
 
 export type ScDateStyle =
@@ -41,10 +44,8 @@ export interface ScDateFormatOptions {
   readonly style?: ScDateStyle;
 }
 
-/** Field separator. Punctuation, not copy — identical in every language. */
-const FIELD_SEPARATOR = ' / ';
-/** Separates the calendar date from the clock. */
-const DATE_TIME_SEPARATOR = ' · ';
+/** Separates the calendar date from the clock. Punctuation, not copy — identical in every language. */
+const DATE_TIME_SEPARATOR = ', ';
 
 /** Parses whatever a call site holds into a valid `Date`, or `null`. */
 export function toDateOrNull(value: ScDateInput): Date | null {
@@ -77,29 +78,29 @@ function part(parts: readonly Intl.DateTimeFormatPart[], type: Intl.DateTimeForm
   return parts.find((p) => p.type === type)?.value ?? '';
 }
 
-/** `31 / Juli / 2026` — calendar fields in the region's order, month spelled out. */
+/** `30. September 2026` / `September 30, 2026` — month written out, fields in the region's order. */
 export function formatScCalendarDate(date: Date, language: string, region: RegionCode): string {
-  const locale = intlLocaleOf(language, region);
-  const parts = formatter(locale, {
-    day: '2-digit',
+  const parts = formatter(intlLocaleOf(language, region), {
+    day: 'numeric',
     month: 'long',
     year: 'numeric',
   }).formatToParts(date);
-  const day = part(parts, 'day');
-  const month = part(parts, 'month');
-  const year = part(parts, 'year');
-  return orderedFields(dateOrderForRegion(region), day, month, year).join(FIELD_SEPARATOR);
+  const order = dateOrderForRegion(region);
+  const fields = parts.filter((p) => p.type === 'day' || p.type === 'month' || p.type === 'year');
+  if (fields.map((p) => p.type[0]).join('') === order) return parts.map((p) => p.value).join('');
+  // The language's own written form reads in another order (de-US, en-JP):
+  // keep its words, put them in the region's order.
+  const dayAt = parts.findIndex((p) => p.type === 'day');
+  const dayDot = parts[dayAt + 1]?.type === 'literal' && parts[dayAt + 1].value.startsWith('.') ? '.' : '';
+  return orderedFields(order, part(parts, 'day'), part(parts, 'month'), part(parts, 'year'), dayDot);
 }
 
 /**
- * `13. Oktober 2026, 18:14` / `October 13, 2026, 6:14 PM` — the region's own written long form, for
- * running prose where the slash-separated fields read like a form (Holotisch patch line, round-7 E2).
+ * `13. Oktober 2026, 18:14` / `October 13, 2026, 6:14 PM` — the same as `formatScDate(…, 'datetime')`,
+ * kept as a named entry point for running prose (Holotisch patch line, round-7 E2).
  */
 export function formatScLongDateTime(value: ScDateInput, language: string, region: RegionCode): string {
-  const date = toDateOrNull(value);
-  if (!date) return '';
-  const day = formatter(intlLocaleOf(language, region), { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
-  return `${day}, ${formatScTime(date, language, region)}`;
+  return formatScDate(value, { language, region, style: 'datetime' });
 }
 
 /**
@@ -123,12 +124,13 @@ export function formatScMonthName(date: Date, language: string, region: RegionCo
   return formatter(intlLocaleOf(language, region), { month: 'long' }).format(date);
 }
 
-/** `14:05` (24h regions) or `2:05 PM` (12h regions). */
+/** `03:13` (24h regions) or `3:13 AM` (12h regions, hour unpadded). */
 export function formatScTime(date: Date, language: string, region: RegionCode): string {
+  const twelve = usesTwelveHourClock(region);
   return formatter(intlLocaleOf(language, region), {
-    hour: '2-digit',
+    hour: twelve ? 'numeric' : '2-digit',
     minute: '2-digit',
-    hour12: usesTwelveHourClock(region),
+    hour12: twelve,
   }).format(date);
 }
 
@@ -139,14 +141,14 @@ export function intlLocaleOf(language: string, region: RegionCode): string {
   return /^[A-Z]{2}$/.test(reg) ? `${lang}-${reg}` : lang;
 }
 
-function orderedFields(order: DateOrder, day: string, month: string, year: string): string[] {
+function orderedFields(order: DateOrder, day: string, month: string, year: string, dayDot: string): string {
   switch (order) {
     case 'mdy':
-      return [month, day, year];
+      return `${month} ${day}, ${year}`;
     case 'ymd':
-      return [year, month, day];
+      return `${year} ${month} ${day}`;
     default:
-      return [day, month, year];
+      return `${day}${dayDot} ${month} ${year}`;
   }
 }
 

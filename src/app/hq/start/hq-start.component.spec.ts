@@ -3,108 +3,130 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
+import { AnalyticsService } from '../../core/analytics.service';
+import { BetaService } from '../../core/beta.service';
+import { DesktopCapabilityService } from '../../core/desktop-capability.service';
 import { SccAppLauncherService } from '../../desktop/scc-app-launcher.service';
 import { HangarService } from '../../hangar/hangar.service';
-import { HqEinsatzService } from '../data/hq-einsatz.service';
-import { EventHqService } from '../events/event-hq.service';
 import { HqInventoryService } from '../data/hq-inventory.service';
-import { HqStatsService } from '../data/hq-stats.service';
 import { HqOwnershipService } from '../hq-ownership.service';
-import { HqPageNavService } from '../hq-page-nav.service';
-import { HqSuppliesService } from '../hq-supplies.service';
+import { NachschubFocusService } from '../nachschub/nachschub-focus.service';
 import { NachschubService } from '../nachschub/nachschub.service';
+import { HqAppConnectionService } from '../now/hq-app-connection.service';
+import type { HqAppStatus } from '../now/hq-app-status.util';
 import { HqLiveService } from '../now/hq-live.service';
-import { HqPatchHit } from './hq-start-feed.service';
+import type { HqInsight } from './hq-insights';
+import { agoText, clockText, durationParts, signedText } from './hq-start-format';
+import { HqStartInsightsService } from './hq-start-insights.service';
 import { HqStartComponent } from './hq-start.component';
-import { HqStartTilesComponent, agoText, missionsThisWeek } from './hq-start-tiles.component';
+
+const DAY = 86_400_000;
+const K = 'hq.start.insights.';
 
 interface Setup {
-  user?: boolean;
   ships?: number;
+  items?: { location: string; name: string }[];
+  /** Age in days of the one inventory count; none = no count. */
+  countAgeDays?: number;
+  live?: boolean;
+  app?: HqAppStatus;
+  lastSign?: string | null;
+  canInstall?: boolean;
+  /** Active Operations: positions done/total and planned Einsätze. */
+  ops?: { id: string; name: string; done: number; total: number; einsaetze: number; type?: string }[];
+  nsLoaded?: boolean;
+  nsError?: string | null;
   hangarError?: string | null;
-  state?: Record<string, unknown> | null;
-  events?: { type: string; at: string }[];
-  liveLoaded?: boolean;
-  liveError?: string | null;
-  upcoming?: unknown[];
-  einsatzReady?: boolean;
-  syncError?: string | null;
-  supplies?: number;
-  remembered?: boolean;
-  snapshots?: { location: string; taken_at: string }[];
-  missions?: number;
-  openEvents?: string[];
+  insights?: HqInsight[];
+  insightsLoaded?: boolean;
+  insightsError?: string | null;
 }
 
-const liveState = () => ({
-  presence: { at: new Date().toISOString(), gameRunning: true },
-  location: { name: 'Stanton4_NewBabbage', system: 'Stanton' },
-  currentShip: { name: 'Cutlass Black' },
+const insight = (id: HqInsight['id'], score: number, warn = false): HqInsight => ({
+  id,
+  label: 'trend',
+  line: { key: K + id, params: { n: 3 } },
+  basis: { key: K + id + 'Basis', params: {} },
+  warn,
+  score,
 });
-const step = (label: string, state: 'todo' | 'done' = 'todo') => ({ ord: 0, kind: 'buy', label, state });
-const einsatz = (id: string, title: string, steps: unknown[]) => ({ id, title, status: 'planned', steps });
 
 function providers(o: Setup) {
+  const ops = o.ops ?? [];
+  const track = vi.fn().mockName('track');
+  const loadInsights = vi.fn().mockName('loadInsights');
+  const reload = vi.fn().mockName('reload');
   const launcher = {
     launch: () => Promise.resolve(false),
-    launchedBefore: () => !!o.remembered,
+    launchedBefore: () => true,
     downloadInstaller: vi.fn().mockName('downloadInstaller'),
     rememberLaunch: vi.fn().mockName('rememberLaunch'),
-    remembered: signal(!!o.remembered),
+    remembered: signal(true),
   };
-  const refresh = vi.fn().mockName('refresh');
-  const sync = vi.fn().mockName('sync');
+  const liveState = o.live
+    ? { presence: { at: new Date().toISOString(), gameRunning: true }, location: { name: 'Stanton4_NewBabbage', system: 'Stanton' }, currentShip: { name: 'Cutlass Black' }, contracts: [{ missionId: 'm1', name: 'Bounty: Ruto' }, { missionId: 'm2', name: 'Delivery' }] }
+    : null;
   return {
+    track,
+    loadInsights,
+    reload,
     launcher,
-    refresh,
-    sync,
     list: [
-      provideRouter([]),
+      provideRouter([{ path: '**', children: [] }]),
       provideTranslateService(),
-      { provide: AuthService, useValue: { user: signal(o.user === false ? null : { id: 'u1' }) } },
+      { provide: BetaService, useValue: { isEnabled: () => signal(true) } },
+      { provide: AnalyticsService, useValue: { track } },
+      { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+      { provide: DesktopCapabilityService, useValue: { canInstall: signal(o.canInstall ?? true) } },
+      { provide: SccAppLauncherService, useValue: launcher },
       {
         provide: HangarService,
         useValue: {
-          ships: signal(Array.from({ length: o.ships ?? 0 }, (_, i) => ({ id: `s${i}`, status: 'owned' }))),
+          ships: signal(Array.from({ length: o.ships ?? 4 }, (_, i) => ({ id: `s${i}`, status: 'owned' }))),
           roleLoadouts: signal([{ id: 'r1' }]),
           error: signal(o.hangarError ?? null),
           loadAll: () => Promise.resolve(),
         },
       },
-      { provide: HqOwnershipService, useValue: { configs: signal([{ id: 'c1' }, { id: 'c2' }]), ensureLoaded: () => Promise.resolve() } },
+      { provide: HqOwnershipService, useValue: { configs: signal([]) } },
       {
         provide: HqInventoryService,
-        useValue: { snapshots: signal(o.snapshots ?? []), items: signal([]), error: signal(null), loaded: signal(true), load: () => Promise.resolve() },
-      },
-      {
-        provide: HqStatsService,
-        useValue: { stats: signal(o.missions ? { blueprints: { total: 37 }, missions: { series: [{ bucket: new Date().toISOString(), value: o.missions }] } } : null) },
-      },
-      {
-        provide: HqLiveService,
         useValue: {
-          state: signal(o.state ?? null),
-          events: signal(o.events ?? []),
-          stateUpdatedAt: signal(null),
-          loaded: signal(o.liveLoaded ?? true),
-          error: signal(o.liveError ?? null),
-          refresh,
+          snapshots: signal(o.countAgeDays === undefined ? [] : [{ location: 'Stanton4_NewBabbage', taken_at: new Date(Date.now() - o.countAgeDays * DAY - 3_600_000).toISOString() }]),
+          items: signal((o.items ?? [{ location: 'Stanton4_NewBabbage', name: 'Medpen' }]).map((i) => ({ ...i, class_name: null, qty: 1, unit: 'pcs' }))),
+          error: signal(null),
+          loaded: signal(true),
+          load: () => Promise.resolve(),
         },
       },
       {
-        provide: HqEinsatzService,
-        useValue: { upcoming: signal(o.upcoming ?? []), items: signal(o.upcoming ?? []), ready: signal(o.einsatzReady ?? true), syncError: signal(o.syncError ?? null), sync },
+        provide: NachschubService,
+        useValue: {
+          active: signal(ops),
+          packages: signal(ops),
+          loaded: signal(o.nsLoaded ?? true),
+          error: signal(o.nsError ?? null),
+          ensureLoaded: () => Promise.resolve(),
+          reload,
+          evaluation: (id: string) => ({ progress: { done: ops.find((x) => x.id === id)!.done, total: ops.find((x) => x.id === id)!.total } }),
+          linesOf: () => [],
+          einsatzProgress: (id: string) => ({ done: 0, total: ops.find((x) => x.id === id)!.einsaetze }),
+        },
       },
-      { provide: HqSuppliesService, useValue: { open: signal(Array.from({ length: o.supplies ?? 0 }, (_, i) => ({ id: `n${i}` }))) } },
-      // "N in Operationen" counts the open lines of active Operationen (NachschubService.openActiveLines).
-      { provide: NachschubService, useValue: { openActiveLines: signal(Array.from({ length: o.supplies ?? 0 }, (_, i) => ({ id: `n${i}` }))) } },
-      { provide: SccAppLauncherService, useValue: launcher },
+      { provide: NachschubFocusService, useValue: { selected: signal(ops[0] ?? null) } },
+      { provide: HqLiveService, useValue: { state: signal(liveState), events: signal([]), stateUpdatedAt: signal(null) } },
       {
-        provide: EventHqService,
-        useValue: (() => {
-          const open = signal((o.openEvents ?? []).map((name) => ({ event: { name } })));
-          return { open, nearest: () => open()[0] ?? null, ensure: () => undefined };
-        })(),
+        provide: HqAppConnectionService,
+        useValue: {
+          gameLive: signal(!!o.live),
+          status: signal<HqAppStatus>(o.live ? 'tracking' : (o.app ?? 'off')),
+          settled: signal(true),
+          lastSignAt: signal(o.lastSign === undefined ? new Date(Date.now() - 22 * DAY).toISOString() : o.lastSign),
+        },
+      },
+      {
+        provide: HqStartInsightsService,
+        useValue: { insights: signal(o.insights ?? []), loaded: signal(o.insightsLoaded ?? true), error: signal(o.insightsError ?? null), loading: signal(false), load: loadInsights },
       },
     ],
   };
@@ -113,281 +135,219 @@ function providers(o: Setup) {
 async function mount(o: Setup = {}) {
   const p = providers(o);
   TestBed.configureTestingModule({ providers: p.list });
-  const f = TestBed.createComponent(HqStartTilesComponent);
+  const f = TestBed.createComponent(HqStartComponent);
   f.detectChanges();
   await Promise.resolve();
   await Promise.resolve();
   f.detectChanges();
   const el = f.nativeElement as HTMLElement;
-  const tile = (name: string) => el.querySelector(`[data-tile="${name}"]`) as HTMLElement;
-  return { f, el, tile, ...p };
+  const card = el.querySelector('sc-hq-start-next') as HTMLElement;
+  const col = (name: string) => el.querySelector(`[data-col="${name}"]`) as HTMLElement;
+  const band = el.querySelector('sc-hq-start-band') as HTMLElement;
+  return { f, el, card, col, band, ...p };
 }
 
-describe('HqStartTilesComponent', () => {
+const primaries = (el: HTMLElement) => Array.from(el.querySelectorAll('.sc-action--primary'));
+
+describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics banner)', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('stands Bestand left, Jetzt centre, Planen right; on the phone Jetzt is pulled first by the grid', async () => {
-    const { el } = await mount();
-    expect(Array.from(el.querySelectorAll('[data-tile]')).map((t) => t.getAttribute('data-tile'))).toEqual(['bestand', 'jetzt', 'planen']);
+  it('builds the page in the mock\'s order: title row with the search slot, Next-step card, two columns, banner', async () => {
+    const { el } = await mount({ countAgeDays: 22 });
+    expect(el.querySelectorAll('h1').length).toBe(1);
+    expect(el.querySelector('h1')?.textContent).toContain('hq.start.title');
+    expect(el.querySelector('header [data-stage-slot][data-stage-inline]')).not.toBeNull();
+    const order = Array.from(el.querySelectorAll('.wrap > *')).map((n) => n.tagName.toLowerCase());
+    expect(order).toEqual(['header', 'sc-hq-start-next', 'sc-hq-start-columns', 'sc-hq-start-band']);
+    expect(Array.from(el.querySelectorAll('[data-col]')).map((c) => c.getAttribute('data-col'))).toEqual(['storage', 'plan']);
   });
 
-  it('each tile is one real anchor to its page, never nesting an own target', async () => {
-    const { el, tile } = await mount({ ships: 0, upcoming: [einsatz('e1', 'Bounty v3', [step('S3')])] });
-    expect(tile('bestand').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#inventar');
-    expect(tile('jetzt').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#jetzt');
-    expect(tile('planen').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#planen');
-    expect(el.querySelector('a a')).toBeNull();
+  it('has no eyebrow, no tab row, no Now band, no news and no floating app pill', async () => {
+    const { el } = await mount({ countAgeDays: 22, insights: [insight('gap', 90)] });
+    expect(el.querySelector('.kicker-hero, .eyebrow, sc-hq-nav, sc-hq-live-ticker, [data-tile="jetzt"]')).toBeNull();
+    expect(el.textContent).not.toContain('news');
+    expect(el.querySelector('a[href^="/verse"], a[href*="news"]')).toBeNull();
   });
 
-  it('a plain click goes through the page nav, a modified click is left to the browser', async () => {
-    const { tile } = await mount();
-    const nav = TestBed.inject(HqPageNavService);
-    const open = vi.fn().mockName('open');
-    nav.attach(open);
-    const a = tile('planen').querySelector('a.stretch') as HTMLAnchorElement;
-    let leftAlone: boolean | null = null;
-    a.addEventListener('click', (e) => { leftAlone = !e.defaultPrevented; e.preventDefault(); }, { once: true });
-    a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
-    expect(leftAlone).toBe(true);
-    expect(open).not.toHaveBeenCalled();
-    const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
-    a.dispatchEvent(plain);
-    expect(plain.defaultPrevented).toBe(true);
-    expect(open).toHaveBeenCalledTimes(1);
-    expect(open).toHaveBeenCalledWith('planen');
-  });
-
-  it('Bestand and Planen show no visible open-link line; the words sit in the anchor name and tooltip only', async () => {
-    const { tile } = await mount({ ships: 3 });
-    const bestand = tile('bestand').querySelector('a.stretch') as HTMLAnchorElement;
-    const planen = tile('planen').querySelector('a.stretch') as HTMLAnchorElement;
-    expect(bestand.getAttribute('aria-label')).toBe('hq.start.bestand.open');
-    expect(planen.getAttribute('aria-label')).toBe('hq.start.planen.open');
-    expect(tile('bestand').querySelector('.cta')).toBeNull();
-    expect(tile('planen').querySelector('.cta')).toBeNull();
-    expect(bestand.textContent?.trim()).toBe('');
-  });
-
-  it('Bestand and Planen share one fixed height, whatever they hold', async () => {
-    const { tile } = await mount({ ships: 3, upcoming: [einsatz('e1', 'Bounty v3', [step('S3')])], openEvents: ['Xenothreat', 'Jumptown', 'Siege of Orison'] });
-    const h = (n: string) => tile(n).getBoundingClientRect().height;
-    expect(getComputedStyle(tile('bestand')).height).toBe(getComputedStyle(tile('planen')).height);
-    expect(h('bestand')).toBeGreaterThan(0);
-    expect(Math.abs(h('bestand') - h('planen'))).toBeLessThan(0.5);
-    expect(Math.abs(tile('bestand').getBoundingClientRect().width - tile('planen').getBoundingClientRect().width)).toBeLessThan(0.5);
-  });
-
-  it('every tile says its hotkey for assistive tech (1 Bestand, 2 Jetzt, 3 Planen)', async () => {
-    const { tile } = await mount();
-    expect(['bestand', 'jetzt', 'planen'].map((n) => tile(n).querySelector('a.stretch')?.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', '3']);
-  });
-
-  describe('Bestand', () => {
-    it('empty: no ships, the next step is marked and RSI-Hangar holen has its own target', async () => {
-      const { tile } = await mount({ ships: 0 });
-      expect(tile('bestand').classList).toContain('next');
-      expect(tile('bestand').textContent).toContain('hq.start.bestand.empty');
-      expect(tile('bestand').querySelector('a.own')?.getAttribute('href')).toBe('/hq/hangar');
+  describe('Next-step card: one primary, Now first', () => {
+    it('game live: where you are and what runs, primary "Open Now", status "Live · as of …"', async () => {
+      const { card, el, track } = await mount({ live: true, countAgeDays: 22, ops: [{ id: 'n1', name: 'Op', done: 0, total: 1, einsaetze: 0 }] });
+      expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('now');
+      expect(card.querySelector('h2')?.textContent).toContain('hq.start.next.now.at');
+      expect(card.querySelector('.sub')?.textContent).toContain('hq.start.next.now.ship');
+      expect(card.querySelector('.sub')?.textContent).toContain('hq.start.next.now.contract');
+      expect(card.querySelector('.why')?.getAttribute('data-app')).toBe('live');
+      expect(card.querySelector('.why')?.textContent).toContain('hq.start.next.why.live');
+      const go = card.querySelector<HTMLAnchorElement>('a.go')!;
+      expect(go.getAttribute('href')).toBe('/hq/now');
+      expect(go.textContent).toContain('hq.start.next.now.go');
+      expect(primaries(el).length).toBe(1);
+      go.addEventListener('click', (e) => e.preventDefault(), { once: true });
+      go.click();
+      expect(track).toHaveBeenCalledWith('hq:next_step_select', { step: 'now', action: 'open' });
     });
 
-    it('with ships: count, sets, Bestand ansehen; no own target', async () => {
-      const { tile } = await mount({ ships: 23, missions: 3 });
-      expect(tile('bestand').classList).not.toContain('next');
-      expect(tile('bestand').textContent).toContain('hq.start.bestand.ships');
-      expect(tile('bestand').textContent).toContain('hq.start.bestand.sets');
-      expect(tile('bestand').textContent).toContain('hq.start.bestand.blueprints');
-      expect(tile('bestand').querySelector('a.own')).toBeNull();
+    it('app off and a stale count: the age in the warning colour, primary starts the app, status "App off · last seen …"', async () => {
+      const { card, el } = await mount({ countAgeDays: 22 });
+      expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('stale');
+      expect(card.querySelector('h2 span.warn')?.textContent).toContain('hq.start.next.stale.age');
+      expect(card.querySelector('.sub')?.textContent).toContain('hq.start.next.stale.sub.launch');
+      expect(card.querySelector('.why')?.getAttribute('data-app')).toBe('off');
+      expect(card.querySelector('.why')?.textContent).toContain('hq.start.next.why.off');
+      const launch = card.querySelector('sc-hq-app-launch a')!;
+      expect(launch.classList).toContain('sc-action--primary');
+      expect(launch.textContent).toContain('hq.start.next.stale.launch');
+      expect(primaries(el).length).toBe(1);
     });
 
-    it('an old stock stand gets a warning line, a fresh one none', async () => {
-      const old = new Date(Date.now() - 9 * 86_400_000).toISOString();
-      const a = await mount({ ships: 1, snapshots: [{ location: 'x', taken_at: old }] });
-      expect(a.tile('bestand').querySelector('.warn')?.textContent).toContain('hq.start.bestand.stale');
+    it('a device that cannot run the app recounts by hand: a real anchor to Storage', async () => {
+      const { card, el } = await mount({ countAgeDays: 22, canInstall: false });
+      expect(card.querySelector('sc-hq-app-launch')).toBeNull();
+      const go = card.querySelector<HTMLAnchorElement>('a.go')!;
+      expect(go.getAttribute('href')).toBe('/hq/storage?bestand=inventar');
+      expect(go.textContent).toContain('hq.start.next.stale.manual');
+      expect(card.querySelector('.sub')?.textContent).toContain('hq.start.next.stale.sub.manual');
+      expect(primaries(el).length).toBe(1);
+    });
+
+    it('the app never connected: the stale step offers the download, status says so', async () => {
+      const { card } = await mount({ countAgeDays: 22, app: 'missing', lastSign: null });
+      expect(card.querySelector('.why')?.getAttribute('data-app')).toBe('missing');
+      expect(card.querySelector('sc-hq-app-launch a')?.textContent).toContain('hq.app.downloadCta');
+    });
+
+    it('entries without a place are the Storage step when the count is fresh', async () => {
+      const { card } = await mount({ countAgeDays: 1, items: [{ location: '', name: 'A' }, { location: ' ', name: 'B' }, { location: 'Area18', name: 'C' }] });
+      expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('unplaced');
+      // Storage has no "without a place" filter: the step says where they are and opens the inventory, no more.
+      expect(card.querySelector('a.go')?.textContent).toContain('hq.start.next.unplaced.go');
+      expect(card.querySelector('a.go')?.getAttribute('href')).toBe('/hq/storage?bestand=inventar');
+    });
+
+    it('then Plan: an Operation without Einsätze is proposed from the card, and only from the card', async () => {
+      const { card, col, el } = await mount({ countAgeDays: 1, ops: [{ id: 'n1', name: 'Hull C run', done: 0, total: 1, einsaetze: 0 }] });
+      expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('plan');
+      const go = card.querySelector<HTMLAnchorElement>('a.go')!;
+      expect(go.getAttribute('href')).toBe('/hq/plan?propose=n1');
+      expect(col('plan').querySelector('a.act')).toBeNull();
+      expect(primaries(el).length).toBe(1);
+    });
+
+    it('nothing to do: the calm all-set state without a primary action', async () => {
+      const { card, el } = await mount({ countAgeDays: 1, ops: [{ id: 'n1', name: 'Op', done: 1, total: 2, einsaetze: 2 }] });
+      expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('clear');
+      expect(card.querySelector('h2')?.textContent).toContain('hq.start.next.clear.title');
+      expect(card.querySelector('.go')).toBeNull();
+      expect(primaries(el).length).toBe(0);
+    });
+
+    it('never holds a second candidate: one title, one action', async () => {
+      const { card } = await mount({ live: true, countAgeDays: 22, items: [{ location: '', name: 'A' }], ops: [{ id: 'n1', name: 'Op', done: 0, total: 1, einsaetze: 0 }] });
+      expect(card.querySelectorAll('h2').length).toBe(1);
+      expect(card.querySelectorAll('.go').length).toBe(1);
+    });
+  });
+
+  describe('Storage and Plan columns', () => {
+    it('Storage is one real anchor with ships, sets, items, the top place and the stale count as a warning', async () => {
+      const { col } = await mount({ ships: 4, countAgeDays: 22, items: [{ location: 'Stanton4_NewBabbage', name: 'A' }, { location: 'Stanton4_NewBabbage', name: 'B' }, { location: 'Area18', name: 'C' }] });
+      const s = col('storage');
+      expect(s.tagName).toBe('A');
+      expect(s.getAttribute('href')).toBe('/hq/storage');
+      expect(Array.from(s.querySelectorAll('.figs b')).map((b) => b.textContent?.trim())).toEqual(['4', '1', '3']);
+      expect(s.querySelector('.line b')?.textContent).toBe('New Babbage');
+      expect(s.querySelector('.line')?.textContent).toContain('microTech');
+      expect(s.querySelector('.line.warn')?.textContent).toContain('hq.start.bestand.stale');
+      expect(s.querySelector('a')).toBeNull();
+    });
+
+    it('Plan shows the Operation with its progress, "Propose Einsätze" as a secondary step and the way to planning', async () => {
+      const { col } = await mount({ countAgeDays: 22, ops: [{ id: 'n1', name: 'Op', done: 0, total: 1, einsaetze: 0 }] });
+      const p = col('plan');
+      expect(p.querySelector('.n')?.textContent?.trim()).toBe('1');
+      // The Operation's name is the column's title line, above the progress bar, also with one Operation (mock r5-d2-s1).
+      const name = p.querySelector('[data-op-name]')!;
+      expect(name.textContent).toBe('Op');
+      expect(name.compareDocumentPosition(p.querySelector('.prog')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(p.querySelector('.prog b')?.textContent).toBe('0/1');
+      expect(p.querySelector('.line')?.textContent).toContain('hq.panel.noEinsaetze');
+      const act = p.querySelector<HTMLAnchorElement>('a.act')!;
+      expect(act.classList).toContain('sc-action--secondary');
+      expect(act.getAttribute('href')).toBe('/hq/plan?propose=n1');
+      expect(p.querySelector('a.more')?.getAttribute('href')).toBe('/hq/plan');
+    });
+
+    it('an event Operation or one with Einsätze offers no proposal', async () => {
+      const a = await mount({ countAgeDays: 22, ops: [{ id: 'n1', name: 'Op', done: 0, total: 2, einsaetze: 3 }] });
+      expect(a.col('plan').querySelector('a.act')).toBeNull();
+      expect(a.col('plan').querySelector('.line')?.textContent).toContain('hq.start.plan.einsaetze');
       TestBed.resetTestingModule();
-      const b = await mount({ ships: 1, snapshots: [{ location: 'x', taken_at: new Date().toISOString() }] });
-      expect(b.tile('bestand').querySelector('.warn')).toBeNull();
+      const b = await mount({ countAgeDays: 22, ops: [{ id: 'n1', name: 'Ev', done: 0, total: 2, einsaetze: 0, type: 'event' }] });
+      expect(b.col('plan').querySelector('a.act')).toBeNull();
     });
 
-    it('a load failure is an error state with retry, not the empty state', async () => {
-      const { tile } = await mount({ ships: 0, hangarError: 'errors.hq.load' });
-      expect(tile('bestand').querySelector('[role="alert"]')?.textContent).toContain('errors.hq.load');
-      expect(tile('bestand').textContent).not.toContain('hq.start.bestand.empty');
-      expect(tile('bestand').querySelector('button.retry')).not.toBeNull();
-    });
-  });
-
-  describe('Planen', () => {
-    it('empty: nothing planned, no own target', async () => {
-      const { tile } = await mount();
-      expect(tile('planen').textContent).toContain('hq.start.planen.empty');
-      expect(tile('planen').querySelector('a.own')).toBeNull();
-    });
-
-    it('with plans: count and name, no text link of its own; the whole tile leads to Planen', async () => {
-      const { tile, f } = await mount({ upcoming: [einsatz('e1', 'Bounty v3', [step('S3'), step('Core')])] });
-      f.detectChanges();
-      expect(tile('planen').textContent).toContain('hq.start.planen.count');
-      expect(tile('planen').textContent).toContain('Bounty v3');
-      expect(tile('planen').querySelector('a.own')).toBeNull();
-      expect(tile('planen').querySelector('a.stretch')?.getAttribute('href')).toBe('/hq#planen');
-    });
-
-    it('open events are one compact line inside the tile, not a link box of their own', async () => {
-      const { tile, f } = await mount({ openEvents: ['Xenothreat', 'Jumptown', 'Siege of Orison'] });
-      f.detectChanges();
-      const mark = tile('planen').querySelector('[data-event-marker]') as HTMLElement;
-      expect(mark).not.toBeNull();
-      expect(mark.tagName).toBe('SPAN');
-      expect(mark.textContent).toContain('hq.events.marker');
-      expect(tile('planen').querySelectorAll('a').length).toBe(1);
-      const line = parseFloat(getComputedStyle(mark).lineHeight) || 20;
-      expect(mark.getBoundingClientRect().height).toBeLessThan(line * 1.6);
-    });
-
-    it('a sync failure before the first pull is an error state with retry', async () => {
-      const { tile, sync } = await mount({ einsatzReady: false, syncError: 'errors.hq.sync' });
-      expect(tile('planen').querySelector('[role="alert"]')?.textContent).toContain('errors.hq.sync');
-      (tile('planen').querySelector('button.retry') as HTMLButtonElement).click();
-      expect(sync).toHaveBeenCalled();
+    it('a failed load is an error with retry, never the empty state', async () => {
+      const { col, reload } = await mount({ nsLoaded: false, nsError: 'errors.hq.x' });
+      const p = col('plan');
+      expect(p.querySelector('[role="alert"]')?.textContent).toContain('errors.hq.x');
+      expect(p.textContent).not.toContain('hq.start.planen.empty');
+      const retry = p.querySelector<HTMLButtonElement>('button[data-retry]')!;
+      expect(retry.classList).toContain('sc-action--secondary');
+      retry.click();
+      expect(reload).toHaveBeenCalled();
     });
   });
 
-  describe('Jetzt', () => {
-    const appAnchor = (tile: HTMLElement) => tile.querySelector('sc-hq-app-launch a.go') as HTMLAnchorElement | null;
-
-    it('no signal and no memory: App fehlt, App downloaden', async () => {
-      const { tile } = await mount();
-      expect(tile('jetzt').textContent).toContain('hq.appStatus.state.missing');
-      expect(appAnchor(tile('jetzt'))?.textContent).toContain('hq.app.downloadCta');
+  describe('statistics banner', () => {
+    it('shows the three most relevant insights: one lead in display type, two beside it, "Stats ›" to the page', async () => {
+      const { band, loadInsights } = await mount({ countAgeDays: 22, insights: [insight('gap', 90), insight('missionsTrend', 80, true), insight('bestPeriod', 55), insight('balance', 30)] });
+      expect(loadInsights).toHaveBeenCalled();
+      expect(band.querySelector('.lead [data-insight]')?.getAttribute('data-insight')).toBe('gap');
+      expect(band.querySelector('.lead-line')?.textContent).toContain(K + 'gap');
+      expect(band.querySelector('.lead .basis')?.textContent).toContain(K + 'gapBasis');
+      expect(Array.from(band.querySelectorAll('.rest > li')).map((li) => li.getAttribute('data-insight'))).toEqual(['missionsTrend', 'bestPeriod']);
+      expect(band.querySelector('.rest .line.warn')).not.toBeNull();
+      expect(band.textContent).not.toContain(K + 'balance');
+      expect(band.querySelector('a.more')?.getAttribute('href')).toBe('/hq/stats');
+      // quieter than the Next-step card: no action in it
+      expect(band.querySelector('.sc-action, button')).toBeNull();
     });
 
-    it('local memory alone: App aus, App starten', async () => {
-      const { tile } = await mount({ remembered: true });
-      expect(tile('jetzt').textContent).toContain('hq.appStatus.state.off');
-      expect(appAnchor(tile('jetzt'))?.textContent).toContain('hq.app.launch');
+    it('no statistics yet: one quiet line that says so, no frame and no figure', async () => {
+      const { band } = await mount({ countAgeDays: 22, insights: [] });
+      expect(band.querySelector('.band')).toBeNull();
+      expect(band.querySelector('[data-empty]')?.textContent).toContain(K + 'empty');
+      expect(band.querySelector('a.more')?.getAttribute('href')).toBe('/hq/stats');
     });
 
-    it('an account signal in a new browser: App aus, App starten', async () => {
-      const { tile } = await mount({ state: { location: { name: 'Stanton4_NewBabbage', system: 'Stanton' } } });
-      expect(tile('jetzt').textContent).toContain('hq.appStatus.state.off');
-      expect(appAnchor(tile('jetzt'))?.textContent).toContain('hq.app.launch');
-    });
-
-    it('a fresh life sign without the game: App bereit, waiting, no button', async () => {
-      const { tile } = await mount({ state: { presence: { at: new Date().toISOString(), gameRunning: false } } });
-      expect(tile('jetzt').textContent).toContain('hq.appStatus.state.ready');
-      expect(tile('jetzt').textContent).toContain('hq.appStatus.waiting');
-      expect(tile('jetzt').querySelector('sc-hq-app-launch')).toBeNull();
-    });
-
-    it('live with a planned Einsatz: green state, place, ship, and a button with its next step', async () => {
-      const { tile, launcher } = await mount({
-        state: liveState(),
-        upcoming: [einsatz('e1', 'Bounty v3', [step('Done', 'done'), step('S3-Repeater')])],
-      });
-      const now = tile('jetzt');
-      expect(now.classList).toContain('on');
-      expect(now.textContent).toContain('hq.start.now.live');
-      expect(now.textContent).toContain('New Babbage');
-      expect(now.textContent).toContain('Stanton');
-      expect(now.textContent).toContain('Cutlass Black');
-      expect(now.querySelector('a.own.go')?.getAttribute('href')).toBe('/hq?einsatz=e1#planen');
-      expect(now.querySelector('sc-hq-app-launch')).toBeNull();
-      expect(launcher.rememberLaunch).toHaveBeenCalled();
-    });
-
-    it('live without a planned Einsatz: no button at all', async () => {
-      const { tile } = await mount({ state: liveState() });
-      expect(tile('jetzt').classList).toContain('on');
-      expect(tile('jetzt').querySelector('a.own.go')).toBeNull();
-      expect(tile('jetzt').querySelector('button')).toBeNull();
-    });
-
-    it('live with an Einsatz whose steps are all done: no button either', async () => {
-      const { tile } = await mount({ state: liveState(), upcoming: [einsatz('e1', 'x', [step('a', 'done')])] });
-      expect(tile('jetzt').querySelector('a.own.go')).toBeNull();
-    });
-
-    it('offline shows no rings class and does not remember the app', async () => {
-      const { tile, launcher } = await mount({ state: { location: 'Area18' } });
-      expect(tile('jetzt').classList).not.toContain('on');
-      expect(launcher.rememberLaunch).not.toHaveBeenCalled();
-    });
-
-    it('a live load failure is an error state with retry', async () => {
-      const { tile, refresh } = await mount({ liveError: 'errors.hq.live' });
-      expect(tile('jetzt').querySelector('[role="alert"]')?.textContent).toContain('errors.hq.live');
-      (tile('jetzt').querySelector('button.retry') as HTMLButtonElement).click();
-      expect(refresh).toHaveBeenCalled();
-    });
-
-    it('a signed-out reader sees the offline state, never an endless loading line', async () => {
-      const { tile } = await mount({ user: false, liveLoaded: false });
-      expect(tile('jetzt').textContent).toContain('hq.appStatus.state.missing');
-      expect(tile('bestand').textContent).toContain('hq.start.bestand.empty');
-    });
-  });
-
-  describe('Statistik', () => {
-    it('is absent on a first visit', async () => {
-      const { el } = await mount();
-      expect(el.querySelector('a.stat')).toBeNull();
-    });
-
-    it('is a quiet real anchor with hotkey 4 and the missions of this week', async () => {
-      const { el } = await mount({ ships: 2, missions: 14 });
-      const a = el.querySelector('a.stat') as HTMLAnchorElement;
-      expect(a.getAttribute('href')).toBe('/hq#statistik');
-      expect(a.getAttribute('aria-keyshortcuts')).toBe('4');
-      expect(a.textContent).toContain('hq.start.stats.missions');
-    });
-
-    it('counts from this week\'s Monday and writes relative times', () => {
-      const wed = Date.UTC(2026, 10, 4, 12);
-      const series = [
-        { bucket: '2026-11-01', value: 5 },
-        { bucket: '2026-11-02', value: 2 },
-        { bucket: '2026-11-04', value: 1 },
-      ];
-      expect(missionsThisWeek(series, wed)).toBe(3);
-      expect(agoText(new Date(wed - 2 * 86_400_000).toISOString(), 'en', wed)).toBe('2 days ago');
-      expect(agoText(new Date(wed - 5 * 60_000).toISOString(), 'en', wed)).toBe('5 minutes ago');
+    it('a failed read is an error with retry, not the empty line', async () => {
+      const { band, loadInsights } = await mount({ insights: [], insightsLoaded: false, insightsError: 'errors.hq.stats' });
+      expect(band.querySelector('[role="alert"]')?.textContent).toContain('errors.hq.stats');
+      expect(band.querySelector('[data-empty]')).toBeNull();
+      loadInsights.mockClear();
+      const retry = band.querySelector<HTMLButtonElement>('button[data-retry]')!;
+      expect(retry.classList).toContain('sc-action--secondary');
+      retry.click();
+      expect(loadInsights).toHaveBeenCalled();
     });
   });
 });
 
-describe('HqStartComponent hero', () => {
-  async function hero(patch: HqPatchHit | null) {
-    const p = providers({});
-    TestBed.configureTestingModule({ providers: p.list });
-    const f = TestBed.createComponent(HqStartComponent);
-    f.componentRef.setInput('patch', patch);
-    f.detectChanges();
-    await Promise.resolve();
-    f.detectChanges();
-    return f.nativeElement as HTMLElement;
-  }
-  afterEach(() => TestBed.resetTestingModule());
+describe('HQ Start formatting helpers', () => {
+  const now = Date.parse('2026-11-01T12:00:00Z');
 
-  it('without a hit: eyebrow, the one h1 and the stage search', async () => {
-    const el = await hero(null);
-    expect(el.querySelector('.kicker')?.textContent).toContain('hq.start.kicker');
-    expect(el.querySelector('h1')?.textContent).toContain('hq.start.title');
-    expect(el.querySelector('[scStageSearch]')).not.toBeNull();
+  it('agoText takes the largest unit that fits', () => {
+    expect(agoText('2026-11-01T11:40:00Z', 'en', now)).toBe('20 minutes ago');
+    expect(agoText('2026-11-01T07:00:00Z', 'en', now)).toBe('5 hours ago');
+    expect(agoText('2026-10-30T12:00:00Z', 'en', now)).toBe('2 days ago');
+    expect(agoText('2026-10-31T12:00:00Z', 'de', now)).toBe('gestern');
   });
 
-  it('a patch hit replaces eyebrow and title, and the title is a real link', async () => {
-    const el = await hero({ plan: 'Bounty v3', build: '4.3.1', name: 'S3-Repeater', pct: 8, weaker: true, link: ['/hq/hangar', 'sh1'] });
-    expect(el.querySelector('.kicker')?.textContent).toContain('hq.start.patch.eyebrow');
-    const a = el.querySelector('h1 a') as HTMLAnchorElement;
-    expect(a.getAttribute('href')).toBe('/hq/hangar/sh1');
-    expect(a.textContent).toContain('hq.start.patch.weaker');
-  });
-
-  it('a hit without a set stays plain text', async () => {
-    const el = await hero({ plan: null, build: null, name: 'x', pct: 3, weaker: false });
-    expect(el.querySelector('.kicker')?.textContent).toContain('hq.start.patch.eyebrowPlain');
-    expect(el.querySelector('h1 a')).toBeNull();
-    expect(el.querySelector('h1')?.textContent).toContain('hq.start.patch.stronger');
+  it('formats a clock time, a duration and a signed number', () => {
+    expect(clockText('2026-11-01T12:05:00Z', 'en')).toMatch(/\d{2}:05/);
+    expect(durationParts(95 * 60_000)).toEqual({ h: 1, m: 35 });
+    expect(signedText(1200, 'en')).toBe('+1,200');
+    expect(signedText(-300, 'en')).toBe('−300');
+    expect(signedText(0, 'en')).toBe('0');
   });
 });

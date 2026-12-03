@@ -3205,6 +3205,232 @@
       "share": "Copiar enlace a «{{name}}»",
       "shareCopied": "Enlace copiado: quien lo abra verá esta configuración.",
       "shareFailed": "No se ha podido copiar el enlace."
+    },
+    "commodities": {
+      "eyebrow": "Codex · Herramienta",
+      "title": "Precios de mercancías",
+      "subtitle": "Cada mercancía comerciable con el lugar más barato para comprar y el mejor para vender, cada precio con su antigüedad.",
+      "filtersAria": "Filtrar y ordenar la tabla",
+      "search": "Mercancía",
+      "searchPlaceholder": "Buscar por nombre",
+      "system": "Sistema estelar",
+      "allSystems": "Todos los sistemas",
+      "sortBy": "Ordenar por",
+      "freshOnly": "Solo precios recientes (últimas {{h}} h)",
+      "sort": {
+        "name": "Nombre",
+        "buy": "Compra más barata",
+        "sell": "Mejor venta",
+        "age": "Precio más reciente"
+      },
+      "col": {
+        "name": "Mercancía",
+        "buy": "Comprar en",
+        "sell": "Vender en"
+      },
+      "count": "{{n}} mercancías",
+      "noBuy": "No se vende en ningún sitio",
+      "noSell": "No se compra en ningún sitio",
+      "age": {
+        "min": "hace {{n}} min",
+        "h": "hace {{n}} h",
+        "d": "hace {{n}} días",
+        "unknown": "sin fecha"
+      },
+      "loading": "Leyendo precios …",
+      "loadingN": "Leyendo precios … {{done}} de {{of}} mercancías",
+      "error": "No se pudieron leer los precios.",
+      "emptyTitle": "Ninguna mercancía coincide",
+      "emptyBody": "Ningún precio coincide con estos filtros. Elige otro sistema o muestra también precios más antiguos.",
+      "reset": "Restablecer filtros",
+      "partial": "Esta fuente de precios aún no indica sistemas estelares: el filtro de sistema está desactivado y los lugares solo muestran nombres de terminal.",
+      "source": "Precios: datos de la comunidad de UEX Corp, leídos cada 10 minutos a través de nuestro proxy.",
+      "missingSome": "No se pudieron cargar {{n}} mercancías; sus precios faltan en la tabla.",
+      "noFreshBuy": "Sin precio de compra reciente",
+      "noFreshSell": "Sin precio de venta reciente",
+      "toRoutes": "Buscar rutas comerciales"
+    },
+    "shops": {
+      "eyebrow": "Codex · Tienda",
+      "unnamed": "Tienda",
+      "loading": "Leyendo la tienda …",
+      "error": "No se pudo leer la tienda.",
+      "notFoundTitle": "Tienda no encontrada",
+      "notFoundBody": "UEX no conoce ninguna tienda ni terminal con este número.",
+      "toTable": "A los precios de mercancías",
+      "commoditiesError": "No se pudieron leer los precios de las mercancías.",
+      "offersError": "No se pudieron leer los objetos de esta tienda.",
+      "secCommodities": "Mercancías",
+      "secItems": "Objetos",
+      "secVehicles": "Naves",
+      "colCommodity": "Mercancía",
+      "colItem": "Objeto",
+      "colVehicle": "Nave",
+      "colBuy": "Compras",
+      "colSell": "Vendes",
+      "stockBuy": "{{n}} SCU en existencias",
+      "stockSell": "acepta {{n}} SCU",
+      "notSold": "no se vende",
+      "notBought": "no se compra",
+      "emptyTitle": "Sin precios",
+      "emptyBody": "UEX no indica nada que esta tienda compre o venda.",
+      "source": "Precios: datos de la comunidad de UEX Corp, leídos a través de nuestro proxy. Existencias solo donde un informe de UEX las indica."
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "MÍN",
+      "max": "MÁX",
+      "apply": "Aplicar",
+      "chipStock": "Existencias",
+      "stat": {
+        "tractorRange": "Alcance"
+      }
+    },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · valores de la referencia de refinería",
+      "valueTitle": "Valor",
+      "meaningRefined": "Precio de venta por SCU, refinado",
+      "meaningRaw": "Precio de venta por SCU, en bruto",
+      "meaningProduct": "Tras la refinería se vende como {{product}}: precio por SCU de ese producto",
+      "bestSell": "Mejor lugar de venta: {{terminal}}",
+      "priceError": "No se pudieron cargar los precios en vivo; se aplica el precio de la lista.",
+      "bestTitle": "Mejor refinería",
+      "bonus": "Bonificación de rendimiento",
+      "bestRule": "La estación con la mayor bonificación de rendimiento para este material entre las {{n}} refinerías.",
+      "noBonus": "Ninguna refinería da una bonificación para este material.",
+      "noRefine": "Se vende en bruto, sin refinería.",
+      "bpTitle": "Planos que lo necesitan",
+      "bpLoading": "Cargando planos …",
+      "bpError": "No se pudieron cargar los planos.",
+      "bpNone": "Ningún plano de la versión actual del juego necesita este material.",
+      "bpShowAll": "Mostrar los {{n}}",
+      "noLocations": "Los lugares donde encontrarlo aún no están disponibles.",
+      "notFoundTitle": "Material no encontrado",
+      "notFoundBody": "Este material no está en la referencia de refinería.",
+      "toReference": "A la referencia de refinería"
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Herramienta",
+      "title": "Rutas comerciales",
+      "subtitle": "¿Qué carga compensa para tu nave desde donde estás? Los mejores pares de compra y venta, cada precio con su antigüedad.",
+      "toTable": "A los precios de mercancías",
+      "inputsAria": "Entradas",
+      "ship": "Nave de tu hangar",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "Ninguna nave con bodega en tu hangar: escribe los SCU a mano.",
+      "scu": "Bodega (SCU)",
+      "scuPlaceholder": "p. ej. 96",
+      "start": "Lugar de salida",
+      "startAny": "cualquiera",
+      "budget": "Presupuesto (aUEC)",
+      "budgetPlaceholder": "p. ej. 400000",
+      "sortBy": "Ordenar por",
+      "sort": {
+        "profit": "Beneficio por viaje",
+        "margin": "Margen en %",
+        "perScu": "Beneficio por SCU"
+      },
+      "freshOnly": "Solo precios recientes (últimas {{h}} h)",
+      "sameSystem": "Solo el mismo sistema",
+      "returnCargo": "Mostrar carga de vuelta",
+      "startHint": "Introduce bodega y presupuesto. Aparecerán los mejores pares de compra y venta, ordenados por beneficio por viaje; cada cambio recalcula al instante.",
+      "count": "{{shown}} de {{n}} pares · ordenados por {{sort}}",
+      "buyAt": "Comprar en",
+      "sellAt": "vender en",
+      "for": "por",
+      "perScu": "aUEC por SCU",
+      "perRun": "aUEC por viaje",
+      "load": "{{n}} SCU · limitado por {{cap}}",
+      "cap": {
+        "cargo": "bodega",
+        "budget": "presupuesto",
+        "stock": "existencias del terminal",
+        "demand": "demanda del terminal"
+      },
+      "investment": "Inversión {{n}}",
+      "margin": "Margen {{n}} %",
+      "buyAge": "Precio de compra",
+      "sellAge": "Precio de venta",
+      "stale": "antiguo",
+      "check": "Comprobar precio:",
+      "near": {
+        "here": "mismo lugar",
+        "body": "mismo sistema planetario",
+        "system": "mismo sistema estelar",
+        "far": "otro sistema estelar (salto)",
+        "unknown": "cercanía desconocida"
+      },
+      "fromStart": "desde la salida: {{near}}",
+      "nearHint": "Cercanía aproximada según el mapa de lugares; sin tiempo de vuelo.",
+      "back": {
+        "title": "Carga de vuelta",
+        "none": "No se encontró carga de vuelta rentable."
+      },
+      "more": "Mostrar {{n}} más",
+      "empty": {
+        "title": "Ningún par rentable",
+        "budget": "Tu presupuesto no alcanza ni para un SCU de ningún par. Aumenta el presupuesto.",
+        "fresh": "Con solo precios recientes no queda ningún par.",
+        "system": "Ningún par compensa dentro de un mismo sistema.",
+        "start": "En el sistema estelar del lugar de salida no compensa comprar nada.",
+        "none": "Los precios no dan ahora ningún par con beneficio."
+      },
+      "action": {
+        "budget": "Cambiar presupuesto",
+        "fresh": "Mostrar todos los precios",
+        "system": "Mostrar todos los sistemas",
+        "start": "Cualquier lugar de salida"
+      },
+      "partial": "Estos precios no indican lugares: no hay lugar de salida ni cercanía.",
+      "placeTip": "Lugares de salida de los datos de precios, por sistema estelar"
+    },
+    "extraStats": {
+      "channel": "Tipo de daño",
+      "armor": {
+        "title": "Protección y capacidad de carga",
+        "protection": "Protección",
+        "threshold": "Umbral",
+        "capacity": "Capacidad de carga"
+      },
+      "shield": {
+        "title": "Resistencias del escudo",
+        "resistance": "Resistencia",
+        "absorption": "Absorción"
+      },
+      "fireModes": {
+        "title": "Modos de disparo",
+        "charged": "cargado"
+      },
+      "fireMode": {
+        "single": "Disparo único",
+        "burst": "Ráfaga",
+        "rapid": "Automático"
+      },
+      "mining": {
+        "laserTitle": "Láser de minería",
+        "moduleTitle": "Módulo de minería",
+        "beamPower": "Potencia del láser",
+        "optimalRangeM": "Alcance óptimo",
+        "maxRangeM": "Alcance máximo",
+        "extractionPower": "Potencia de extracción",
+        "extractionOptimalRangeM": "Extracción óptima hasta",
+        "extractionMaxRangeM": "Extracción máxima hasta",
+        "throttleMinimum": "Regulación mínima",
+        "throttleLerpSpeed": "Velocidad de regulación",
+        "laserInstability": "Inestabilidad del láser",
+        "optimalChargeWindowSize": "Tamaño de la ventana de carga óptima",
+        "optimalChargeWindowRate": "Ritmo de carga óptimo",
+        "catastrophicChargeWindowRate": "Ritmo de carga catastrófico",
+        "resistance": "Resistencia de la roca",
+        "shatterDamage": "Daño de fractura",
+        "clusterFactor": "Factor de cúmulo",
+        "filter": "Filtro (material inerte)"
+      },
+      "module": {
+        "charges": "Cargas",
+        "lifetime": "Duración"
+      }
     }
   },
   "blueprint": {
@@ -3280,6 +3506,21 @@
       "weaponType": "Tipo de arma",
       "armorSlot": "Ranura de armadura",
       "toggle": "Filtros ({{count}})"
+    },
+    "ranges": {
+      "dmg": "Daño por disparo",
+      "dps": "Daño por segundo",
+      "rof": "Cadencia de fuego",
+      "mass": "Masa",
+      "dr": "Reducción de daño",
+      "tmin": "Temperatura más baja",
+      "tmax": "Temperatura más alta",
+      "carry": "Capacidad de carga",
+      "min": "mín.",
+      "max": "máx.",
+      "minAria": "{{label}} como mínimo",
+      "maxAria": "{{label}} como máximo",
+      "clear": "Borrar el filtro {{label}}"
     },
     "weaponType": {
       "sidearm": "Arma secundaria",
@@ -6635,16 +6876,6 @@
       "einsaetze": "Misiones de esta operación",
       "archived": "Completada: esta operación está en el archivo, sus misiones siguen aquí. Puedes reactivarla en Planificar › Archivo."
     },
-    "ticker": {
-      "none": "aún sin eventos",
-      "ago": {
-        "now": "ahora mismo",
-        "minutes": "hace {{n}} min",
-        "hours": "hace {{n}} h",
-        "day": "hace 1 día",
-        "days": "hace {{n}} días"
-      }
-    },
     "bestand": {
       "title": "Almacén",
       "tabsAria": "Áreas del almacén",
@@ -6875,6 +7106,14 @@
           "scrap": "Desmontar",
           "actions": "Acciones"
         }
+      },
+      "craftable": {
+        "switch": "Solo fabricable con mi almacén",
+        "loading": "Comparando tu almacén con el material que necesitan los planos …",
+        "emptyStock": "Tu almacén está vacío, así que no cubre ningún plano.",
+        "none": "Tu almacén no cubre el material de ningún plano. Los planos sin necesidad de material conocida nunca cuentan como fabricables.",
+        "noneWish": "Ningún plano de tu lista de deseos se puede fabricar con tu almacén.",
+        "results": "Planos fabricables con tu almacén"
       }
     },
     "nachschub": {
@@ -7103,62 +7342,19 @@
       "goto": "Ir a {{page}}"
     },
     "start": {
-      "kicker": "Tu HQ",
       "title": "Cuartel general",
       "loading": "Cargando…",
       "retry": "Reintentar",
-      "patch": {
-        "eyebrow": "{{plan}} · Novedad en {{build}}",
-        "eyebrowPlan": "{{plan}} · Novedad en este parche",
-        "eyebrowBuild": "Novedad en {{build}}",
-        "eyebrowPlain": "Novedad en este parche",
-        "weaker": "{{name}} {{pct}} % más débil.",
-        "stronger": "{{name}} {{pct}} % más fuerte."
-      },
       "bestand": {
-        "empty": "Aún no hay naves",
-        "emptyHint": "Naves, sets e inventario.",
         "import": "Obtener hangar de RSI",
-        "ships": "{{n}} naves",
-        "shipsOne": "1 nave",
-        "sets": "{{n}} sets",
-        "setsOne": "1 set",
-        "blueprints": "{{n}} planos",
-        "blueprintsOne": "1 plano",
         "stale": "Inventario con {{n}} días de antigüedad",
         "open": "Ver almacén"
-      },
-      "now": {
-        "live": "En vivo",
-        "noneHint": "Estado en vivo desde el juego.",
-        "last": "Visto por última vez: {{place}}, {{ago}}.",
-        "lastTime": "Visto por última vez: {{ago}}.",
-        "nextTip": "Siguiente paso de tu primera misión planificada.",
-        "step": {
-          "buy": "Comprar {{label}}",
-          "mission": "Misión: {{label}}",
-          "mine": "Minar {{label}}",
-          "refine": "Refinar {{label}}",
-          "craft": "Fabricar {{label}}",
-          "transport": "Transportar {{label}}",
-          "pickup": "Recoger {{label}}",
-          "event": "Evento: {{label}}"
-        }
       },
       "planen": {
         "empty": "Aún no hay nada planificado",
         "emptyHint": "De una operación nace una misión.",
-        "count": "{{n}} pendientes",
-        "needs": "{{n}} en operaciones",
         "open": "Abrir planificación"
-      },
-      "stats": {
-        "missions": "{{n}} misiones",
-        "missionsOne": "1 misión",
-        "week": "esta semana",
-        "open": "Estadísticas"
-      },
-      "tip": "{{action}} · Atajo: {{key}}"
+      }
     },
     "hotkey": "Atajo: {{key}}",
     "step": {
@@ -7592,7 +7788,6 @@
     },
     "app": {
       "launch": "Iniciar app",
-      "launchNow": "Iniciar ahora",
       "starting": "Iniciando la app…",
       "started": "La app se está iniciando. Inicia sesión allí y tus datos llegarán aquí.",
       "downloading": "App no encontrada: la descarga está en curso (unos 500 MB). Ejecuta después la instalación.",
@@ -7648,8 +7843,6 @@
     },
     "events": {
       "teaser": "Evento disponible",
-      "markerOne": "{{n}} evento abierto",
-      "marker": "{{n}} eventos abiertos",
       "dot": "Eventos abiertos",
       "end": {
         "official": "hasta el {{date}}",
@@ -7743,24 +7936,6 @@
         "off": "App apagada",
         "ready": "App lista",
         "tracking": "Seguimiento"
-      },
-      "waiting": "esperando a Star Citizen",
-      "last": "visto por última vez",
-      "close": "Cerrar",
-      "aussicht": {
-        "aria": "Qué hace la app en esta página",
-        "title": "Con la app",
-        "toggle": "Qué hace la app en esta página",
-        "start": "Con la app ves aquí en directo dónde estás, qué pilotas y qué viene a continuación.",
-        "inventar": "La app lee tu inventario y tus naves del juego. No tienes que escribir nada.",
-        "jetzt": "La app informa de dónde estás ahora mismo y marca los pasos por sí sola:",
-        "planen": "La app detecta cuándo llega una línea de tu operación y la cierra.",
-        "statistik": "La app cuenta mientras juegas: tiempo de juego, sesiones, misiones y pérdidas. Sin ella, esta página queda vacía.",
-        "jetztList": {
-          "e1": "Tu ubicación y tu nave, p. ej. «Stanton › New Babbage».",
-          "e2": "Tu siguiente paso de una misión planificada, p. ej. una compra o un viaje.",
-          "e3": "Los últimos eventos, p. ej. «Misión completada» o «Salto cuántico finalizado»."
-        }
       }
     },
     "logbook": {
@@ -8568,7 +8743,11 @@
       "ops": "Ops",
       "extension": "Extensión de navegador",
       "download": "Descargas",
-      "social": "Social"
+      "social": "Social",
+      "refinery": "Refinería y materiales",
+      "commodities": "Precios de mercancías",
+      "crewOrders": "Órdenes de tripulación",
+      "tradeRoutes": "Rutas comerciales"
     }
   },
   "adminHub": {
@@ -9639,6 +9818,86 @@
       "step3": "Toca «Añadir» en la parte superior derecha.",
       "addLabel": "Añadir",
       "done": "Entendido"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "Todas las órdenes de tripulación",
+      "loadError": "Las órdenes de tripulación no están disponibles ahora.",
+      "empty": "Aún no hay ninguna orden de tripulación.",
+      "emptyBody": "Tras una salida de minería o rescate: introduce tripulación, carga y refinería; el reparto se calcula solo.",
+      "aria": "Órdenes de tripulación abiertas",
+      "figure": {
+        "value": "Valor ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC pendientes para la tripulación"
+      },
+      "more": "+{{n}} más en la lista",
+      "einsatz": {
+        "aria": "Órdenes de tripulación de esta misión",
+        "sold": "Vendido por {{amount}} aUEC",
+        "estimate": "est. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Refinería en curso",
+        "loadError": "Los temporizadores de refinería no están disponibles ahora."
+      },
+      "stats": {
+        "toList": "A las órdenes de tripulación",
+        "loadError": "Las órdenes de tripulación no están disponibles ahora.",
+        "none": "Ninguna orden de tripulación se pagó en este periodo.",
+        "toCrew": "Pagado a la tripulación",
+        "own": "Tu parte de beneficio",
+        "ownLoss": "{{amount}} aUEC de pérdida asumida",
+        "count": "Órdenes pagadas"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "Materiales",
+        "methods": "Métodos",
+        "refineries": "Estaciones",
+        "sources": "Fuentes de datos"
+      },
+      "group": {
+        "all": "Todos",
+        "ore": "Mineral",
+        "gem": "Gema",
+        "salvage": "Rescate"
+      },
+      "calc": {
+        "title": "Calculadora de rendimiento",
+        "raw": "Mineral en bruto",
+        "bonus": "Bonificación de estación",
+        "value": "Valor de venta refinado"
+      }
+    },
+    "price": {
+      "loading": "Cargando precio en vivo …"
+    },
+    "edit": {
+      "einsatzLoading": "Cargando misiones …",
+      "einsatzLinked": "Misión vinculada (no cargada)",
+      "saveShort": "Crear",
+      "saveEditShort": "Guardar",
+      "refineStep": {
+        "label": "Paso de refinería",
+        "off": "Vender directamente",
+        "on": "A través de una refinería",
+        "empty": "Ninguna línea de este pedido pasa por una refinería. Añade material bruto de desguace estructural o cambia a «Vender directamente»."
+      },
+      "rawNeedsRefinery": "Nadie compra este material en bruto sin procesar: sin paso de refinería cuenta como 0 aUEC.",
+      "useOwnEstimate": "Usar el valor de tus últimos {{n}} pedidos con este método: {{value}} {{unit}}"
+    },
+    "payout": {
+      "paidIn": "ingresado",
+      "markPaidIn": "Marcar a {{name}} como ingresado"
+    },
+    "shared": {
+      "paidInYes": "marcado como ingresado",
+      "paidInNo": "aún no marcado como ingresado"
+    },
+    "detail": {
+      "owedIn": "Pendiente: ingreso de {{n}} de la tripulación."
     }
   }
 }

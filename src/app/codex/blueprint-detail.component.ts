@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { BlueprintDetail, CodexKind, CodexService, ResolvedEntity, pickLocalized } from './codex.service';
+import { blueprintDisplayName, blueprintOutputName } from './blueprint-name';
 import { CodexCategoryIconComponent } from './codex-category-icon.component';
 import { ClassChipComponent } from '../shared/class-chip/class-chip.component';
 import {
@@ -31,7 +32,6 @@ import {
   formatQuantity,
   hasQualityRequirement,
   humanizeBlueprintCategory,
-  humanizeBlueprintName,
   humanizeClassName,
   humanizeKey,
   ingredientRoleLabel,
@@ -49,6 +49,8 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { UndoToastService } from '../shared/undo-toast/undo-toast.service';
 import { WishlistStore } from '../hq/data/wishlist.store';
 import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub.model';
+import { BetaService } from '../core/beta.service';
+import { materialIdForIngredient, materialRoute } from './materials/material-page.util';
 
 @Component({
   selector: 'sc-blueprint-detail',
@@ -164,6 +166,9 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
                              [routerLink]="['/codex', ing.entityKind, ing.ingredientClassName]">
                             {{ ingredientName(ing) }}
                           </a>
+                        } @else if (shell() && materialPage(ing.ingredientClassName); as to) {
+                          <!-- Beta shell only (r9-d-mining): a material of the refinery reference links to its page. -->
+                          <a class="ing-name link" [routerLink]="to" data-out="material-link">{{ ingredientName(ing) }}</a>
                         } @else if (ing.ingredientClassName) {
                           <span class="ing-name">{{ ingredientName(ing) }}</span>
                         } @else {
@@ -305,6 +310,8 @@ import { blueprintMaterialWishes, clampWishQty } from '../hq/nachschub/nachschub
   `],
 })
 export class BlueprintDetailComponent implements OnInit {
+  /** The beta shell: the link from an ore ingredient to its material page is a beta-view addition (r9-d-mining). */
+  protected readonly shell = inject(BetaService).isEnabled('shell');
   private readonly stars = inject(StarTriggerService);
   private readonly navOrigin = inject(NavOriginService);
   /** Codex › where the reader came from, else the blueprint index. */
@@ -354,22 +361,21 @@ export class BlueprintDetailComponent implements OnInit {
   readonly displayName = computed(() => {
     const p = this.payload;
     if (!p) return '';
-    const fromPayload = p.name ? pickLocalized(p.name, this.lang) : '';
-    return (
-      fromPayload ||
-      cleanLocaleValue(this.detail()?.row['name_localized'] as string) ||
-      // No name on the blueprint itself: it is named after what it crafts, not after its slug.
-      this.outputName() ||
-      humanizeBlueprintName(this.detail()?.classNameSlug)
+    // One name source for every place that lists blueprints (blueprint-name.ts): the material page and the
+    // craftable list name a blueprint exactly like this page does.
+    return blueprintDisplayName(
+      {
+        className: this.detail()?.classNameSlug ?? '',
+        payloadName: p.name ?? null,
+        nameLocalized: this.detail()?.row['name_localized'] as string | null,
+        output: this.outputEntity(),
+      },
+      this.lang,
     );
   });
 
   /** The crafted thing's catalogue name once resolved ('' until then, or when the catalogue has none). */
-  private readonly outputName = computed(() => {
-    const e = this.outputEntity();
-    if (!e) return '';
-    return (e.name ? pickLocalized(e.name, this.lang) : '') || cleanLocaleValue(e.nameLocalized) || '';
-  });
+  private readonly outputName = computed(() => blueprintOutputName(this.outputEntity(), this.lang));
 
   readonly description = computed(() => {
     const p = this.payload;
@@ -522,6 +528,12 @@ export class BlueprintDetailComponent implements OnInit {
     } finally {
       this.wishBusy.set(false);
     }
+  }
+
+  /** The material page of an ore ingredient (`/codex/materials/<id>`), or null when it is no reference material. */
+  protected materialPage(className: string | null): string[] | null {
+    const id = materialIdForIngredient(className);
+    return id ? materialRoute(id) : null;
   }
 
   ingredientName(ing: CodexBlueprintIngredient): string {

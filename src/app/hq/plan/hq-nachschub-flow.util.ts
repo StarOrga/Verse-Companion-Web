@@ -105,3 +105,20 @@ export function pickedPieces(picks: ReadonlyMap<string, number>): number {
   for (const q of picks.values()) n += q;
   return n;
 }
+
+/** The blueprint class of a blueprint group (as written, for the Codex lookup); null for every other group. */
+export function groupBlueprintClass(g: FlowGroup): string | null {
+  if (g.type !== 'blueprint') return null;
+  return g.blueprint?.className || g.rows.find((r) => (r.forClassName ?? '').trim())?.forClassName?.trim() || g.id.slice(3) || null;
+}
+
+/**
+ * The switch "Nur aus meinem Lager baubar" on step 1: only the blueprint groups whose blueprint the stock covers stay
+ * (`isCraftable` = `HqCraftableService.check(...).craftable`); ships, items and loose material have no recipe, so they go.
+ */
+export function craftableGroups(groups: readonly FlowGroup[], isCraftable: (blueprintClassName: string) => boolean): FlowGroup[] {
+  return groups.filter((g) => {
+    const bp = groupBlueprintClass(g);
+    return !!bp && isCraftable(bp);
+  });
+}

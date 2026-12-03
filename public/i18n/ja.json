@@ -3205,6 +3205,232 @@
       "share": "「{{name}}」へのリンクをコピー",
       "shareCopied": "リンクをコピーしました。開いた人にこのレイアウトが表示されます。",
       "shareFailed": "リンクをコピーできませんでした。"
+    },
+    "commodities": {
+      "eyebrow": "Codex · ツール",
+      "title": "商品価格",
+      "subtitle": "取引可能なすべての商品について、最安の購入場所と最高の売却場所を、各価格の経過時間とともに表示します。",
+      "filtersAria": "表の絞り込みと並べ替え",
+      "search": "商品",
+      "searchPlaceholder": "名前で検索",
+      "system": "星系",
+      "allSystems": "すべての星系",
+      "sortBy": "並べ替え",
+      "freshOnly": "新しい価格のみ（直近 {{h}} 時間）",
+      "sort": {
+        "name": "名前",
+        "buy": "最安の購入",
+        "sell": "最高の売却",
+        "age": "最新の価格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "購入場所",
+        "sell": "売却場所"
+      },
+      "count": "{{n}} 件の商品",
+      "noBuy": "購入できる場所なし",
+      "noSell": "売却できる場所なし",
+      "age": {
+        "min": "{{n}} 分前",
+        "h": "{{n}} 時間前",
+        "d": "{{n}} 日前",
+        "unknown": "日付なし"
+      },
+      "loading": "価格を読み込み中 …",
+      "loadingN": "価格を読み込み中 … {{of}} 件中 {{done}} 件",
+      "error": "価格を読み込めませんでした。",
+      "emptyTitle": "該当する商品がありません",
+      "emptyBody": "この条件に合う価格がありません。別の星系を選ぶか、古い価格も表示してください。",
+      "reset": "フィルターをリセット",
+      "partial": "この価格ソースはまだ星系を示していません。星系フィルターはオフで、場所はターミナル名のみです。",
+      "source": "価格: UEX Corp のコミュニティデータ。当サイトのプロキシ経由で 10 分ごとに取得。",
+      "missingSome": "{{n}} 件の商品を読み込めませんでした。その価格は表にありません。",
+      "noFreshBuy": "最新の購入価格なし",
+      "noFreshSell": "最新の売却価格なし",
+      "toRoutes": "交易ルートを探す"
+    },
+    "shops": {
+      "eyebrow": "コーデックス · ショップ",
+      "unnamed": "ショップ",
+      "loading": "ショップを読み込み中 …",
+      "error": "ショップを読み込めませんでした。",
+      "notFoundTitle": "ショップが見つかりません",
+      "notFoundBody": "この番号のショップや端末は UEX に登録されていません。",
+      "toTable": "商品価格へ",
+      "commoditiesError": "商品価格を読み込めませんでした。",
+      "offersError": "このショップのアイテムを読み込めませんでした。",
+      "secCommodities": "商品",
+      "secItems": "アイテム",
+      "secVehicles": "艦船",
+      "colCommodity": "商品",
+      "colItem": "アイテム",
+      "colVehicle": "艦船",
+      "colBuy": "購入",
+      "colSell": "売却",
+      "stockBuy": "在庫 {{n}} SCU",
+      "stockSell": "{{n}} SCU 買取",
+      "notSold": "販売なし",
+      "notBought": "買取なし",
+      "emptyTitle": "価格なし",
+      "emptyBody": "このショップが売買するものは UEX に登録されていません。",
+      "source": "価格: UEX Corp のコミュニティデータ（当サイトのプロキシ経由）。在庫は UEX の報告にある場合のみ表示。"
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "適用",
+      "chipStock": "在庫",
+      "stat": {
+        "tractorRange": "射程"
+      }
+    },
+    "materials": {
+      "eyebrow": "素材",
+      "subtitle": "{{group}} · 精製リファレンスの値",
+      "valueTitle": "価値",
+      "meaningRefined": "SCUあたりの売却価格（精製後）",
+      "meaningRaw": "SCUあたりの売却価格（未加工）",
+      "meaningProduct": "精製後に{{product}}として売却：その製品のSCUあたり価格",
+      "bestSell": "最良の売却先：{{terminal}}",
+      "priceError": "ライブ価格を読み込めませんでした。リストの価格が適用されます。",
+      "bestTitle": "最適な精製所",
+      "bonus": "収率ボーナス",
+      "bestRule": "全{{n}}か所の精製所のうち、この素材の収率ボーナスが最も高いステーション。",
+      "noBonus": "この素材にボーナスを与える精製所はありません。",
+      "noRefine": "未加工で売却、精製所なし。",
+      "bpTitle": "これを必要とする設計図",
+      "bpLoading": "設計図を読み込み中 …",
+      "bpError": "設計図を読み込めませんでした。",
+      "bpNone": "現在のゲームバージョンでこの素材を必要とする設計図はありません。",
+      "bpShowAll": "{{n}}件すべて表示",
+      "noLocations": "産出場所はまだ利用できません。",
+      "notFoundTitle": "素材が見つかりません",
+      "notFoundBody": "この素材は精製リファレンスにありません。",
+      "toReference": "精製リファレンスへ"
+    },
+    "tradeRoutes": {
+      "eyebrow": "コーデックス · ツール",
+      "title": "交易ルート",
+      "subtitle": "今いる場所から、あなたの船に儲かる貨物は？ 最良の購入・売却ペアを、各価格の経過時間とともに。",
+      "toTable": "商品価格へ",
+      "inputsAria": "入力",
+      "ship": "ハンガーの船",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "ハンガーに貨物室のある船がありません。SCU を手入力してください。",
+      "scu": "貨物容量 (SCU)",
+      "scuPlaceholder": "例: 96",
+      "start": "出発地",
+      "startAny": "どこでも",
+      "budget": "予算 (aUEC)",
+      "budgetPlaceholder": "例: 400000",
+      "sortBy": "並べ替え",
+      "sort": {
+        "profit": "1便あたりの利益",
+        "margin": "利益率 %",
+        "perScu": "SCUあたりの利益"
+      },
+      "freshOnly": "新しい価格のみ (直近 {{h}} 時間)",
+      "sameSystem": "同じ星系のみ",
+      "returnCargo": "帰りの貨物を表示",
+      "startHint": "貨物容量と予算を入力すると、1便あたりの利益順に最良の購入・売却ペアが表示されます。変更するたびにすぐ再計算します。",
+      "count": "{{n}} ペア中 {{shown}} · 並び順: {{sort}}",
+      "buyAt": "購入:",
+      "sellAt": "売却:",
+      "for": "価格",
+      "perScu": "aUEC/SCU",
+      "perRun": "aUEC/便",
+      "load": "{{n}} SCU · 上限: {{cap}}",
+      "cap": {
+        "cargo": "貨物容量",
+        "budget": "予算",
+        "stock": "ターミナル在庫",
+        "demand": "ターミナル需要"
+      },
+      "investment": "投資 {{n}}",
+      "margin": "利益率 {{n}} %",
+      "buyAge": "購入価格",
+      "sellAge": "売却価格",
+      "stale": "古い",
+      "check": "価格を確認:",
+      "near": {
+        "here": "同じ場所",
+        "body": "同じ惑星系",
+        "system": "同じ星系",
+        "far": "別の星系 (ジャンプ)",
+        "unknown": "距離不明"
+      },
+      "fromStart": "出発地から: {{near}}",
+      "nearHint": "距離は場所マップからの大まかな目安で、飛行時間はありません。",
+      "back": {
+        "title": "帰りの貨物",
+        "none": "利益の出る帰りの貨物は見つかりません。"
+      },
+      "more": "さらに {{n}} 件表示",
+      "empty": {
+        "title": "利益の出るペアなし",
+        "budget": "予算ではどのペアも 1 SCU すら買えません。予算を増やしてください。",
+        "fresh": "新しい価格のみではペアが残りません。",
+        "system": "同じ星系内で利益の出るペアはありません。",
+        "start": "出発地の星系に買う価値のあるものはありません。",
+        "none": "現在の価格では利益の出るペアがありません。"
+      },
+      "action": {
+        "budget": "予算を変更",
+        "fresh": "すべての価格を表示",
+        "system": "すべての星系を表示",
+        "start": "出発地はどこでも"
+      },
+      "partial": "これらの価格には場所がありません。出発地と距離は使えません。",
+      "placeTip": "価格データの出発地 (星系別)"
+    },
+    "extraStats": {
+      "channel": "ダメージ種別",
+      "armor": {
+        "title": "防護と積載量",
+        "protection": "防護",
+        "threshold": "しきい値",
+        "capacity": "積載量"
+      },
+      "shield": {
+        "title": "シールド耐性",
+        "resistance": "耐性",
+        "absorption": "吸収"
+      },
+      "fireModes": {
+        "title": "射撃モード",
+        "charged": "チャージ"
+      },
+      "fireMode": {
+        "single": "単発",
+        "burst": "バースト",
+        "rapid": "連射"
+      },
+      "mining": {
+        "laserTitle": "採掘レーザー",
+        "moduleTitle": "採掘モジュール",
+        "beamPower": "レーザー出力",
+        "optimalRangeM": "最適射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "抽出出力",
+        "extractionOptimalRangeM": "最適抽出距離",
+        "extractionMaxRangeM": "最大抽出距離",
+        "throttleMinimum": "最小スロットル",
+        "throttleLerpSpeed": "スロットル速度",
+        "laserInstability": "レーザー不安定性",
+        "optimalChargeWindowSize": "最適チャージ範囲の幅",
+        "optimalChargeWindowRate": "最適チャージ速度",
+        "catastrophicChargeWindowRate": "臨界チャージ速度",
+        "resistance": "岩石耐性",
+        "shatterDamage": "粉砕ダメージ",
+        "clusterFactor": "クラスター係数",
+        "filter": "フィルター（不活性物質）"
+      },
+      "module": {
+        "charges": "チャージ数",
+        "lifetime": "効果時間"
+      }
     }
   },
   "blueprint": {
@@ -3280,6 +3506,21 @@
       "weaponType": "武器タイプ",
       "armorSlot": "アーマースロット",
       "toggle": "フィルター({{count}})"
+    },
+    "ranges": {
+      "dmg": "1発あたりのダメージ",
+      "dps": "秒間ダメージ",
+      "rof": "連射速度",
+      "mass": "質量",
+      "dr": "ダメージ軽減",
+      "tmin": "最低温度",
+      "tmax": "最高温度",
+      "carry": "積載量",
+      "min": "最小",
+      "max": "最大",
+      "minAria": "{{label}} 以上",
+      "maxAria": "{{label}} 以下",
+      "clear": "{{label}} のフィルターを解除"
     },
     "weaponType": {
       "sidearm": "サイドアーム",
@@ -6635,16 +6876,6 @@
       "einsaetze": "このオペレーションの任務",
       "archived": "完了：このオペレーションはアーカイブにあり、任務はここで引き続き実行されます。プラン › アーカイブで再有効化できます。"
     },
-    "ticker": {
-      "none": "イベントはまだありません",
-      "ago": {
-        "now": "たった今",
-        "minutes": "{{n}} 分前",
-        "hours": "{{n}} 時間前",
-        "day": "1 日前",
-        "days": "{{n}} 日前"
-      }
-    },
     "bestand": {
       "title": "倉庫",
       "tabsAria": "倉庫のエリア",
@@ -6875,6 +7106,14 @@
           "scrap": "分解",
           "actions": "操作"
         }
+      },
+      "craftable": {
+        "switch": "在庫から製作可能なもののみ",
+        "loading": "在庫を設計図の必要素材と照合しています …",
+        "emptyStock": "在庫が空のため、どの設計図も満たせません。",
+        "none": "どの設計図の素材も在庫で満たせません。必要素材が不明な設計図は製作可能として数えません。",
+        "noneWish": "ウィッシュリストの設計図はどれも在庫から製作できません。",
+        "results": "在庫から製作可能な設計図"
       }
     },
     "nachschub": {
@@ -7103,62 +7342,19 @@
       "goto": "{{page}}へ移動"
     },
     "start": {
-      "kicker": "あなたのHQ",
       "title": "本部",
       "loading": "読み込み中…",
       "retry": "再試行",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}}の新情報",
-        "eyebrowPlan": "{{plan}} · 今回のパッチの新情報",
-        "eyebrowBuild": "{{build}}の新情報",
-        "eyebrowPlain": "今回のパッチの新情報",
-        "weaker": "{{name}}が{{pct}}%弱体化。",
-        "stronger": "{{name}}が{{pct}}%強化。"
-      },
       "bestand": {
-        "empty": "船はまだありません",
-        "emptyHint": "船、セット、インベントリ。",
         "import": "RSIハンガーを取得",
-        "ships": "{{n}}隻",
-        "shipsOne": "1隻",
-        "sets": "{{n}}セット",
-        "setsOne": "1セット",
-        "blueprints": "{{n}}個のブループリント",
-        "blueprintsOne": "1個のブループリント",
         "stale": "インベントリは{{n}}日前の情報",
         "open": "倉庫を見る"
-      },
-      "now": {
-        "live": "ライブ",
-        "noneHint": "ゲームからのライブ状況。",
-        "last": "最終確認：{{place}}、{{ago}}。",
-        "lastTime": "最終確認：{{ago}}。",
-        "nextTip": "最初に計画した任務の次のステップ。",
-        "step": {
-          "buy": "{{label}}を購入",
-          "mission": "ミッション：{{label}}",
-          "mine": "{{label}}を採掘",
-          "refine": "{{label}}を精製",
-          "craft": "{{label}}をクラフト",
-          "transport": "{{label}}を輸送",
-          "pickup": "{{label}}を受け取る",
-          "event": "イベント：{{label}}"
-        }
       },
       "planen": {
         "empty": "まだ何も計画されていません",
         "emptyHint": "オペレーションが任務になります。",
-        "count": "未完了{{n}}件",
-        "needs": "オペレーション内{{n}}件",
         "open": "プランを開く"
-      },
-      "stats": {
-        "missions": "ミッション{{n}}件",
-        "missionsOne": "ミッション1件",
-        "week": "今週",
-        "open": "統計"
-      },
-      "tip": "{{action}} · ホットキー：{{key}}"
+      }
     },
     "hotkey": "ホットキー：{{key}}",
     "step": {
@@ -7592,7 +7788,6 @@
     },
     "app": {
       "launch": "アプリを起動",
-      "launchNow": "今すぐ起動",
       "starting": "アプリを起動しています…",
       "started": "アプリを起動しています。そこでサインインすると、データがここに反映されます。",
       "downloading": "アプリが見つかりません：ダウンロードを開始しました（約500 MB）。完了後にセットアップを実行してください。",
@@ -7648,8 +7843,6 @@
     },
     "events": {
       "teaser": "イベント参加可能",
-      "markerOne": "開催中のイベント {{n}}件",
-      "marker": "開催中のイベント {{n}}件",
       "dot": "開催中のイベント",
       "end": {
         "official": "{{date}}まで",
@@ -7743,24 +7936,6 @@
         "off": "アプリオフ",
         "ready": "アプリ準備完了",
         "tracking": "トラッキング"
-      },
-      "waiting": "Star Citizenを待機中",
-      "last": "最終確認",
-      "close": "閉じる",
-      "aussicht": {
-        "aria": "このページでのアプリの動作",
-        "title": "アプリでできること",
-        "toggle": "このページでのアプリの動作",
-        "start": "アプリを使うと、現在地、搭乗中の船、次にやることをここでリアルタイムに確認できます。",
-        "inventar": "アプリがゲームからインベントリと船を読み取ります。手入力は不要です。",
-        "jetzt": "アプリが現在地を報告し、ステップを自動でチェックします：",
-        "planen": "オペレーションの項目が届くと、アプリがそれを検知して完了にします。",
-        "statistik": "アプリがプレイ中にプレイ時間、セッション、ミッション、損失をカウントします。アプリがないと、このページは空のままです。",
-        "jetztList": {
-          "e1": "現在地と船（例：「Stanton › New Babbage」）。",
-          "e2": "計画した行程の次のステップ（例：購入や移動）。",
-          "e3": "最新のイベント（例：「ミッション完了」「量子ジャンプ終了」）。"
-        }
       }
     },
     "logbook": {
@@ -8568,7 +8743,11 @@
       "ops": "任務",
       "extension": "ブラウザ拡張機能",
       "download": "ダウンロード",
-      "social": "ソーシャル"
+      "social": "ソーシャル",
+      "refinery": "精製所と素材",
+      "commodities": "商品価格",
+      "crewOrders": "クルー作業オーダー",
+      "tradeRoutes": "交易ルート"
     }
   },
   "adminHub": {
@@ -9639,6 +9818,86 @@
       "step3": "右上の「追加」をタップします。",
       "addLabel": "追加",
       "done": "了解"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "すべてのクルー作業オーダー",
+      "loadError": "クルー作業オーダーは現在利用できません。",
+      "empty": "クルー作業オーダーはまだありません。",
+      "emptyBody": "採掘やサルベージの後に：クルー、収穫、精製所を入力すると、分配は自動で計算されます。",
+      "aria": "未完了のクルー作業オーダー",
+      "figure": {
+        "value": "価値 ≈ {{amount}} aUEC",
+        "owed": "クルーへの未払い {{amount}} aUEC"
+      },
+      "more": "リストにあと {{n}} 件",
+      "einsatz": {
+        "aria": "この出動のクルー作業オーダー",
+        "sold": "{{amount}} aUEC で売却",
+        "estimate": "見積 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精製中",
+        "loadError": "クルー作業オーダーの精製タイマーは現在利用できません。"
+      },
+      "stats": {
+        "toList": "クルー作業オーダーへ",
+        "loadError": "クルー作業オーダーは現在利用できません。",
+        "none": "この期間に支払われたクルー作業オーダーはありません。",
+        "toCrew": "クルーへの支払い",
+        "own": "あなたの利益分",
+        "ownLoss": "{{amount}} aUEC の損失を負担",
+        "count": "支払い済みオーダー"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "素材",
+        "methods": "方式",
+        "refineries": "ステーション",
+        "sources": "データソース"
+      },
+      "group": {
+        "all": "すべて",
+        "ore": "鉱石",
+        "gem": "宝石",
+        "salvage": "サルベージ"
+      },
+      "calc": {
+        "title": "収率計算機",
+        "raw": "原鉱",
+        "bonus": "ステーションボーナス",
+        "value": "精製後の売却価値"
+      }
+    },
+    "price": {
+      "loading": "ライブ価格を読み込み中 …"
+    },
+    "edit": {
+      "einsatzLoading": "出動を読み込み中 …",
+      "einsatzLinked": "リンク済みの出動（未読み込み）",
+      "saveShort": "作成",
+      "saveEditShort": "保存",
+      "refineStep": {
+        "label": "精製ステップ",
+        "off": "直接売却",
+        "on": "精製所を経由",
+        "empty": "この注文には精製所に送る行がありません。構造サルベージの原材料を追加するか、「直接売却」に切り替えてください。"
+      },
+      "rawNeedsRefinery": "この原材料は未加工のままでは誰も買いません。精製ステップなしでは 0 aUEC として計算されます。",
+      "useOwnEstimate": "この方式での直近 {{n}} 件の注文の値を使う: {{value}} {{unit}}"
+    },
+    "payout": {
+      "paidIn": "入金済み",
+      "markPaidIn": "{{name}} を入金済みにする"
+    },
+    "shared": {
+      "paidInYes": "入金済みとしてマーク",
+      "paidInNo": "まだ入金済みとしてマークされていません"
+    },
+    "detail": {
+      "owedIn": "未完了：クルー {{n}} 名からの入金。"
     }
   }
 }

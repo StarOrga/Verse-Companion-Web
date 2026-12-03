@@ -83,8 +83,8 @@ import { RSVP_ANSWERS, RsvpAnswer, SharedEinsatz, friendPath } from '../../socia
       .steps { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); }
       .rsvp { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); }
       .seg { min-height: 36px; padding: 0 var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; cursor: pointer; }
-      .seg:hover:not(:disabled) { color: var(--sc-fg); border-color: var(--sc-fg-2); }
-      .seg[aria-pressed='true'] { color: var(--sc-fg); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
+      .seg:hover:not(:disabled) { color: var(--sc-fg-0); border-color: var(--sc-fg-2); }
+      .seg[aria-pressed='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .seg:disabled { cursor: default; opacity: 0.6; }
       .slot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); }
       .slot sc-select { flex: 0 1 16rem; min-width: 10rem; }

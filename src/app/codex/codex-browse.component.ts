@@ -19,6 +19,7 @@ import {
   input,
   signal,
   untracked,
+  TemplateRef,
 } from '@angular/core';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { PageCornerService } from '../shell/corners/page-corner.service';
@@ -43,6 +44,7 @@ import { UpcomingShip, UpcomingShipsService, upcomingRoleLabel } from './upcomin
 import { HoloSilhouette, SilhouetteKind } from './holo-silhouette';
 import { OverlayOriginService } from '../shared/overlay-frame/overlay-origin.service';
 import { ScPopupComponent } from '../shared/popup/sc-popup.component';
+import { popupHistorySettled } from '../shared/popup/popup-history';
 import { reloadOnBuildRefresh } from './build-refresh.util';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AnalyticsService } from '../core/analytics.service';
@@ -79,10 +81,28 @@ import { ItemPathService } from '../hq/data/item-path.service';
 import { HqInventoryService } from '../hq/data/hq-inventory.service';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { mirrorQueryParams } from './codex-url-state';
+import {
+  FPS_RANGE_DEFS,
+  FpsRangeCategory,
+  FpsRangeDef,
+  FpsRangeKey,
+  FpsRanges,
+  FpsValues,
+  activeRangeCount,
+  passesRanges,
+  rangeDefsWithData,
+  rangesFromQuery,
+  rangeTextsFromQuery,
+  rangesToQuery,
+} from './fps-value-ranges';
+import { FpsRangeFieldsComponent, FpsRangeTextChange, FpsRangeTexts, withRangeText } from './fps-range-fields.component';
+import { loadFpsRangeValues } from './fps-range-values';
+import { logWarn } from '../core/log';
 import { ARMOR_CATEGORY, ARMOR_SLOT_IDS, AreaNode, AreaTarget, CodexCategory, UPCOMING_CATEGORY, armorAttachTypeOf, inferWeaponSuperGroup } from './codex-browse-params';
 import { FPS_ARMOR_SLOT_ID, fpsArmorWeightKey, fpsWeaponTypeKey } from './fps-labels';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { ScLaneDirective } from '../shell/lane/phone-lane';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { CodexDidYouMeanComponent } from './codex-did-you-mean.component';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
@@ -115,6 +135,7 @@ import {
 } from './codex-area-taxonomy';
 import { CodexPrefsService } from './codex-prefs.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { shopRouteOf } from './shops/data/shop.util';
 
 /**
  * A row of the list: a list row after variant folding, livery grouping (FPS
@@ -189,7 +210,7 @@ export function blueprintCategoriesForGroup(
 @Component({
   selector: 'sc-codex-browse',
   standalone: true,
-  imports: [ShareButtonComponent, CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent],
+  imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent, FpsRangeFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="browse" [class.pm-on]="enter()" [class.pm-hold]="!go()">
@@ -428,7 +449,7 @@ export function blueprintCategoriesForGroup(
                                   <li class="offer">
                                     <span class="o-where">
                                       <strong>{{ o.place || o.location }}</strong>
-                                      <span class="o-sub">{{ o.terminal }}@if (o.system) { · {{ o.system }} }</span>
+                                      <span class="o-sub">@if (shopRoute(o); as to) { <a class="o-shop" [routerLink]="to" data-out="shop-link">{{ o.terminal }}</a> } @else { {{ o.terminal }} }@if (o.system) { · {{ o.system }} }</span>
                                     </span>
                                     <span class="o-price">{{ 'codex.buy.price' | translate: { price: auec(o.price) } }}</span>
                                   </li>
@@ -444,7 +465,7 @@ export function blueprintCategoriesForGroup(
                             <!-- The way to the Nachschub is the wishlist (one path: Wunschliste, then Inventar / Hangar / Sammlung). -->
                             <sc-item-path [kind]="kind()" [className]="r.classNameSlug" [name]="cardName(r)"
                                           level="secondary" nextStep="wish" />
-                            <a class="to-plan" routerLink="/hq" fragment="planen">{{ 'codex.buy.openPlan' | translate }}</a>
+                            <a class="to-plan" routerLink="/hq/plan">{{ 'codex.buy.openPlan' | translate }}</a>
                           </div>
                         </div>
                       }
@@ -478,21 +499,22 @@ export function blueprintCategoriesForGroup(
         </div>
       </div>
 
-      <!-- Phones, legacy shell only: the facets live in a panel popup (full screen on phones) behind one button. With the
-           beta shell the bar's own filter panel carries every facet (d-filter = bar). -->
-      @if (!shellOn()) {
-        <button type="button" class="filter-fab" (click)="filtersOpen.set(true)" [attr.aria-expanded]="filtersOpen()">
+      <!-- Phones: the facets and value ranges live in a panel popup (full screen on phones) behind one button in the page
+           row of the phone lane. The beta bar's filter panel opens only on the Codex tool pages (its kind switch), not on
+           /codex itself, so the button stays in the beta shell too; only Upcoming leaves it to the bar (r11-oq-phone-filters). -->
+      @if (!shellOn() || !isUpcoming()) {
+        <button type="button" class="filter-fab" scLane="page" (click)="filtersOpen.set(true)" [attr.aria-expanded]="filtersOpen()">
           {{ 'codex.browse.filterButton' | translate: { count: activeFilterCount() } }}
         </button>
         @if (filtersOpen()) {
           <sc-popup kind="panel" [modal]="true" [eyebrow]="'codex.title' | translate" [title]="'codex.browse.filtersTitle' | translate"
-                    (closed)="filtersOpen.set(false)">
+                    (closed)="closeFilters()">
             <div class="sheet-body">
               <ng-container [ngTemplateOutlet]="treeTpl" />
               @if (!isUpcoming()) { <div class="sheet-filters"><ng-container [ngTemplateOutlet]="filtersTpl" /></div> }
             </div>
             <ng-container popupActions>
-              <button scAction tier="primary" type="button" (click)="filtersOpen.set(false)">
+              <button scAction tier="primary" type="button" (click)="closeFilters()">
                 {{ 'codex.browse.showResults' | translate: { count: listTotal() } }}
               </button>
             </ng-container>
@@ -509,6 +531,10 @@ export function blueprintCategoriesForGroup(
         <p class="side-h">{{ 'codex.browse.areaLabel' | translate }}</p>
         <ng-container [ngTemplateOutlet]="nodesTpl" [ngTemplateOutletContext]="{ $implicit: areaTree(), depth: 0 }" />
       </nav>
+    </ng-template>
+
+    <ng-template #rangesTpl>
+      <sc-fps-range-fields [defs]="rangeDefs()" [texts]="rangeTexts()" (textChange)="setRangeText($event)" />
     </ng-template>
 
     <ng-template #filtersTpl>
@@ -553,6 +579,11 @@ export function blueprintCategoriesForGroup(
                        [ariaLabel]="'codex.filters.grade' | translate"
                        (valueChange)="setGrade($event ?? '')" />
           </div>
+        }
+        <!-- Value ranges (r9-d-filters): FPS weapons and armour only, and only the values the
+             loaded category has data for. The same shared fields as the equip-mode FPS list. -->
+        @if (rangeDefs().length) {
+          <sc-fps-range-fields [defs]="rangeDefs()" [texts]="rangeTexts()" (textChange)="setRangeText($event)" />
         }
         <!-- Component kind and blueprint group/bucket are areas of the tree now (package C). -->
         @if (supportsVariants()) {
@@ -688,6 +719,8 @@ export function blueprintCategoriesForGroup(
     .chip.on { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); }
     .chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .sheet-filters { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); }
+    /* The range labels take this page's facet label look: .side-h (13px, .12em) and the 2px facet gap + 8px under it, plus the 4px its taller line box adds. */
+    .filterbar, .sheet-filters { --sc-range-label-fs: 13px; --sc-range-label-ls: .12em; --sc-range-label-gap: 14px; }
     .list { padding: 0; overflow: hidden; }
     .list-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--sc-border); flex-wrap: wrap; }
     .list-search {
@@ -826,6 +859,8 @@ export function blueprintCategoriesForGroup(
     .o-where { display: flex; flex-direction: column; min-width: 0; }
     .o-where strong { color: var(--sc-fg-0); font-weight: 600; overflow-wrap: anywhere; }
     .o-sub { font-size: 13px; color: var(--sc-fg-2); overflow-wrap: anywhere; }
+    .o-shop { color: var(--sc-accent); text-decoration: none; }
+    .o-shop:hover { text-decoration: underline; }
     .o-price { color: var(--sc-fg-0); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .buy-note { margin: 0; font-size: 13px; color: var(--sc-fg-2); }
     .buy-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -873,8 +908,9 @@ export function blueprintCategoriesForGroup(
       .buy { padding-left: 14px; }
       .filter-fab {
         display: inline-flex; align-items: center; justify-content: center;
-        position: fixed; z-index: 30; left: var(--sc-space-3, 12px); right: var(--sc-fab-clear-inline);
-        bottom: var(--sc-float-bottom); min-height: 48px; border-radius: 999px;
+        /* The page row of the phone bottom lane (styles.scss "PHONE BOTTOM LANE"): the compare tray stands above it. */
+        position: fixed; z-index: 30; left: var(--sc-space-3, 12px); right: max(var(--sc-space-3, 12px), var(--sc-lane-page-end));
+        bottom: var(--sc-lane-page-bottom); min-height: 48px; border-radius: 999px;
         border: 1px solid var(--sc-accent); background: var(--sc-bg-1); color: var(--sc-accent); font: inherit; cursor: pointer;
       }
       .filter-fab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -1197,7 +1233,7 @@ export class CodexBrowseComponent implements OnInit {
   readonly activeFilterCount = computed(
     () =>
       [this.manufacturer(), this.size(), this.grade(), this.componentKind(), this.blueprintCategory(), this.blueprintGroup(), this.shipRole(), this.crewBand()].filter(Boolean)
-        .length + (this.includeVariants() ? 1 : 0),
+        .length + (this.includeVariants() ? 1 : 0) + this.activeRanges(),
   );
 
   readonly sortSelect = computed<ScSelectOption[]>(() => [
@@ -1476,7 +1512,7 @@ export class CodexBrowseComponent implements OnInit {
       return;
     }
     this.applyArea(n.target);
-    this.filtersOpen.set(false);
+    if (this.filtersOpen()) this.closeFilters();
   }
 
   /** Switch the list to one area of the tree, in place. */
@@ -1574,6 +1610,40 @@ export class CodexBrowseComponent implements OnInit {
   readonly itemGroup = signal('');
   /** Ammunition area group (package C): 'fps' under Munition, 'vehicle' under Schiffe. */
   readonly ammoGroup = signal<AmmoGroup | ''>('');
+
+  /**
+   * Which value ranges the list offers (concept round 9, r9-d-filters): on-foot weapons
+   * (`kind=weapon&wg=fps`) and armour; null for every other list (ships, ship weapons …).
+   */
+  readonly rangeCategory = computed<FpsRangeCategory | null>(() =>
+    this.category() === ARMOR_CATEGORY ? 'armor' : this.kind() === 'weapon' && this.weaponGroup() === 'fps' ? 'weapon' : null,
+  );
+  /** The range fields' text as typed, `<key>.<min|max>` → raw text. */
+  readonly rangeTexts = signal<FpsRangeTexts>({});
+  /** The text the list and the URL apply: the typed text after a short pause, not one query per keystroke. */
+  private readonly appliedRangeTexts = signal<FpsRangeTexts>({});
+  private rangeTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The compared values per category, once loaded (best effort: a failure hides the ranges). */
+  private readonly rangeValueMaps = signal<Partial<Record<FpsRangeCategory, ReadonlyMap<string, FpsValues>>>>({});
+  private rangeValuesPending: { category: FpsRangeCategory; buildId: string; promise: Promise<ReadonlyMap<string, FpsValues> | null> } | null = null;
+  /** The ranges the loaded category has data for — the only ones offered. */
+  readonly rangeDefs = computed<FpsRangeDef[]>(() => {
+    const cat = this.rangeCategory();
+    const values = cat ? this.rangeValueMaps()[cat] : undefined;
+    return cat && values ? rangeDefsWithData(FPS_RANGE_DEFS[cat], values) : [];
+  });
+  /** The applied bounds of the current category: valid numbers, min ≤ max. */
+  readonly ranges = computed<FpsRanges>(() => {
+    const cat = this.rangeCategory();
+    if (!cat) return {};
+    const texts = this.appliedRangeTexts();
+    return rangesFromQuery((k) => {
+      const m = /^(.*)(Min|Max)$/.exec(k);
+      return m ? (texts[`${m[1]}.${m[2].toLowerCase()}`] ?? null) : null;
+    }, FPS_RANGE_DEFS[cat]);
+  });
+  private readonly activeRanges = computed(() => activeRangeCount(this.ranges()));
+  private readonly rangesTpl = viewChild<TemplateRef<unknown>>('rangesTpl');
   /** Non-usable records shown (settings opt-in). */
   private readonly codexPrefs = inject(CodexPrefsService);
   /** Tree counts that need their own head query, by node id. */
@@ -1849,7 +1919,8 @@ export class CodexBrowseComponent implements OnInit {
       !!this.blueprintGroup() ||
       !!this.shipRole() ||
       !!this.crewBand() ||
-      this.includeVariants(),
+      this.includeVariants() ||
+      this.activeRanges() > 0,
   );
 
   /**
@@ -1905,6 +1976,11 @@ export class CodexBrowseComponent implements OnInit {
       add('crew', 'codex.filters.crew', this.t.instant('codex.crewBand.' + this.crewBand()) as string, () => this.setCrewBand(''));
     }
     if (this.includeVariants()) add('variants', 'fusionBar.filter.variants', null, () => this.setIncludeVariants(false));
+    const ranges = this.ranges();
+    for (const d of this.rangeDefs()) {
+      const b = ranges[d.key];
+      if (b) add('range-' + d.key, d.labelKey, rangeTokenValue(b.min, b.max, d.unit), () => this.clearRange(d.key));
+    }
     return out;
   });
 
@@ -2068,6 +2144,7 @@ export class CodexBrowseComponent implements OnInit {
         kindTotal: this.isUpcoming() ? null : this.kindCount(this.kind()),
         tokens: this.barTokens(),
         facets: this.isUpcoming() ? [] : this.barFacets(),
+        extra: !this.isUpcoming() && this.rangeDefs().length ? (this.rangesTpl() ?? null) : null,
         reset: () => this.resetFilters(),
       })),
     );
@@ -2130,37 +2207,14 @@ export class CodexBrowseComponent implements OnInit {
       this.crewBand();
       this.itemGroup();
       this.ammoGroup();
+      this.ranges();
       this.runQuery(true);
     });
 
     // Mirror the list state into the URL (replaceUrl): Back from a detail page,
     // a reload or a shared link lands on the same list, not on ships again.
     effect(() => {
-      const queryParams: Record<string, string | null> = {
-        kind: this.category(),
-        // The upcoming grid owns its own search box (on the RSI feed service).
-        q: (this.isUpcoming() ? this.rsi.query() : this.searchTerm()) || null,
-        mfr: this.manufacturer() || null,
-        fits: this.kind() === 'ship' ? this.fitsItem() || null : null,
-        ammo: this.kind() === 'weapon' ? this.ammoOf() || null : null,
-        fresh: this.patchFresh() && this.freshAvailable() ? '1' : null,
-        own: this.ownedOnly() && this.kind() === 'blueprint' ? '1' : null,
-        size: this.size() || null,
-        grade: this.grade() || null,
-        ck: this.componentKind() || null,
-        wg: this.weaponGroup() || null,
-        wsg: this.weaponSubGroup() || null,
-        bpc: this.blueprintCategory() || null,
-        group: this.blueprintGroup() || null,
-        ig: this.category() === 'item' ? this.itemGroup() || null : null,
-        ag: this.kind() === 'ammunition' ? this.ammoGroup() || null : null,
-        role: this.kind() === 'ship' ? this.shipRole() || null : null,
-        crew: this.kind() === 'ship' ? this.crewBand() || null : null,
-        slot: this.category() === ARMOR_CATEGORY ? this.armorSlot() || null : null,
-        v: this.includeVariants() ? '1' : null,
-        // Superseded by wg — a landing link's weaponClass must not linger.
-        weaponClass: null,
-      };
+      const queryParams = this.urlParams();
       if (!this.routeApplied()) return;
       untracked(() => this.writeUrl(queryParams));
     });
@@ -2170,6 +2224,27 @@ export class CodexBrowseComponent implements OnInit {
       const term = this.searchTerm().trim();
       const active = this.category();
       untracked(() => void this.loadCrossHits(term, active));
+    });
+
+    // The values the ranges compare, for FPS weapons and armour only.
+    effect(() => {
+      const cat = this.rangeCategory();
+      const build = this.svc.build();
+      untracked(() => {
+        if (cat && build) void this.ensureRangeValues(cat);
+      });
+    });
+    // Ranges belong to one category (damage vs mass): leaving it drops them. The route's own
+    // ranges are applied before this first looks.
+    let rangeCat: FpsRangeCategory | null | undefined;
+    effect(() => {
+      const cat = this.rangeCategory();
+      if (!this.routeApplied()) return;
+      if (rangeCat !== undefined && cat !== rangeCat) untracked(() => this.clearRanges());
+      rangeCat = cat;
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.rangeTimer) clearTimeout(this.rangeTimer);
     });
 
     // Complete facet values for the active kind's dropdowns (AUD-063) — reread
@@ -2224,6 +2299,63 @@ export class CodexBrowseComponent implements OnInit {
       // Advisory only: without the counts the page is exactly what it was.
       if (seq === this.crossSeq) this.crossHits.set([]);
     }
+  }
+
+  /** The list state as URL query keys (null drops a key): the URL mirror effect and the phone sheet's close read it. */
+  private urlParams(): Record<string, string | null> {
+    return {
+      kind: this.category(),
+      // The upcoming grid owns its own search box (on the RSI feed service).
+      q: (this.isUpcoming() ? this.rsi.query() : this.searchTerm()) || null,
+      mfr: this.manufacturer() || null,
+      fits: this.kind() === 'ship' ? this.fitsItem() || null : null,
+      ammo: this.kind() === 'weapon' ? this.ammoOf() || null : null,
+      fresh: this.patchFresh() && this.freshAvailable() ? '1' : null,
+      own: this.ownedOnly() && this.kind() === 'blueprint' ? '1' : null,
+      size: this.size() || null,
+      grade: this.grade() || null,
+      ck: this.componentKind() || null,
+      wg: this.weaponGroup() || null,
+      wsg: this.weaponSubGroup() || null,
+      bpc: this.blueprintCategory() || null,
+      group: this.blueprintGroup() || null,
+      ig: this.category() === 'item' ? this.itemGroup() || null : null,
+      ag: this.kind() === 'ammunition' ? this.ammoGroup() || null : null,
+      role: this.kind() === 'ship' ? this.shipRole() || null : null,
+      crew: this.kind() === 'ship' ? this.crewBand() || null : null,
+      slot: this.category() === ARMOR_CATEGORY ? this.armorSlot() || null : null,
+      v: this.includeVariants() ? '1' : null,
+      // Value ranges (r9-d-filters), the keys of /codex/fps: every key of both categories, so
+      // a list without ranges (or another category) drops them.
+      ...rangesToQuery(this.ranges()),
+      // Superseded by wg — a landing link's weaponClass must not linger.
+      weaponClass: null,
+    };;
+  }
+
+  /**
+   * Closes the phone filter sheet. A range still in its typing pause applies now, and once the sheet's history
+   * entry is gone the list state is mirrored again: while the sheet was open every URL write landed on the sheet's
+   * own entry, and its step back restored the URL from before it (r11-oq-phone-filters: lost on reload and sharing).
+   */
+  /** When the sheet's history step back has landed (a seam for the spec). */
+  protected historySettled: () => Promise<void> = popupHistorySettled;
+
+  closeFilters(): void {
+    if (this.rangeTimer) {
+      clearTimeout(this.rangeTimer);
+      this.rangeTimer = null;
+      this.appliedRangeTexts.set(this.rangeTexts());
+    }
+    this.filtersOpen.set(false);
+    afterNextRender(
+      () => {
+        void this.historySettled().then(() => {
+          if (this.routeApplied() && !this.filtersOpen()) this.writeUrl(untracked(() => this.urlParams()));
+        });
+      },
+      { injector: this.injector },
+    );
   }
 
   private writeUrl(queryParams: Record<string, string | null>): void {
@@ -2380,6 +2512,14 @@ export class CodexBrowseComponent implements OnInit {
       take('crew', (v) => isCrewBand(v) && this.crewBand.set(v));
     }
     if (q.get('v') === '1') this.includeVariants.set(true);
+    // Value ranges of FPS weapons / armour; text and a negative amount are dropped. An inverted pair (min > max)
+    // stays in the fields with the warning frame and filters nothing, as when it is typed (rangeTextsFromQuery).
+    const rangeCat = this.rangeCategory();
+    if (rangeCat) {
+      const texts = rangeTextsFromQuery((k) => q.get(k), FPS_RANGE_DEFS[rangeCat]);
+      this.rangeTexts.set(texts);
+      this.appliedRangeTexts.set(texts);
+    }
     this.patchFresh.set(NEW_SORT_KINDS.includes(this.kind()) && q.get('fresh') === '1');
     this.ownedOnly.set(this.kind() === 'blueprint' && q.get('own') === '1');
     this.sortNew.set(NEW_SORT_KINDS.includes(this.kind()) && q.get('sort') === 'new');
@@ -2580,6 +2720,77 @@ export class CodexBrowseComponent implements OnInit {
     this.shipRole.set('');
     this.crewBand.set('');
     this.includeVariants.set(false);
+    this.clearRanges();
+  }
+
+  /** One bound typed or cleared: the field shows it at once, the list follows after a short pause. */
+  setRangeText(change: FpsRangeTextChange): void {
+    this.rangeTexts.update((t) => withRangeText(t, change));
+    if (this.rangeTimer) clearTimeout(this.rangeTimer);
+    this.rangeTimer = setTimeout(() => {
+      this.rangeTimer = null;
+      this.appliedRangeTexts.set(this.rangeTexts());
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  /** Drops one range at once (its bar token, a value without data). */
+  clearRange(key: FpsRangeKey): void {
+    const drop = (t: FpsRangeTexts) => withRangeText(withRangeText(t, { key, bound: 'min', text: '' }), { key, bound: 'max', text: '' });
+    this.rangeTexts.update(drop);
+    this.appliedRangeTexts.update(drop);
+  }
+
+  /** Drops every range at once (reset, a category switch). */
+  clearRanges(): void {
+    if (this.rangeTimer) clearTimeout(this.rangeTimer);
+    this.rangeTimer = null;
+    this.rangeTexts.set({});
+    this.appliedRangeTexts.set({});
+  }
+
+  /**
+   * The compared values of one category, once per category and build: the whole on-foot catalog
+   * (lean, no variants) and its values (fps-range-values). Null when a read failed: the ranges
+   * are hidden then and not applied, the list stays.
+   */
+  private ensureRangeValues(cat: FpsRangeCategory): Promise<ReadonlyMap<string, FpsValues> | null> {
+    const buildId = this.svc.build()?.id ?? '';
+    const pending = this.rangeValuesPending;
+    if (pending && pending.category === cat && pending.buildId === buildId) return pending.promise;
+    const promise = (async (): Promise<ReadonlyMap<string, FpsValues> | null> => {
+      try {
+        const catalog = await this.svc.listFpsCatalog(cat, false, true);
+        const values = await loadFpsRangeValues(this.svc, cat, catalog);
+        this.rangeValueMaps.update((m) => ({ ...m, [cat]: values }));
+        // A linked range of a value this category has no data for would empty the list without a hint.
+        if (this.rangeCategory() === cat) {
+          const offered = new Set(rangeDefsWithData(FPS_RANGE_DEFS[cat], values).map((d) => d.key));
+          for (const d of FPS_RANGE_DEFS[cat]) if (!offered.has(d.key)) this.clearRange(d.key);
+        }
+        return values;
+      } catch (err) {
+        logWarn('codex', 'browse range values failed; ranges hidden', { category: cat, err });
+        // The next look may try again.
+        const now = this.rangeValuesPending;
+        if (now && now.category === cat && now.buildId === buildId) this.rangeValuesPending = null;
+        return null;
+      }
+    })();
+    this.rangeValuesPending = { category: cat, buildId, promise };
+    return promise;
+  }
+
+  /**
+   * The class names that pass the applied ranges, or undefined without a range. Resolves to null
+   * when the values could not be read: the ranges are not applied then (they are hidden too).
+   */
+  private rangeRestriction(): Promise<string[] | null> | undefined {
+    const cat = this.rangeCategory();
+    const ranges = this.ranges();
+    if (!cat || activeRangeCount(ranges) === 0) return undefined;
+    return this.ensureRangeValues(cat).then((values) =>
+      values ? [...values].filter(([, v]) => passesRanges(v, ranges)).map(([name]) => name) : null,
+    );
   }
 
   /** The filtered empty state's way out: the search AND the facets, not the facets alone. */
@@ -2644,6 +2855,9 @@ export class CodexBrowseComponent implements OnInit {
   priceLabel(offers: readonly BuyOption[]): string {
     return offers.some((o) => o.price !== offers[0].price) ? 'codex.buy.from' : 'codex.buy.price';
   }
+
+  /** The shop page of an offer (concept round 9, r9-d-shops), null when UEX names no terminal. */
+  readonly shopRoute = shopRouteOf;
 
   /** A shop written out: the place plus the terminal, e.g. "Area18 – Astro Armada". */
   offerWhere(o: BuyOption): string {
@@ -2735,7 +2949,21 @@ export class CodexBrowseComponent implements OnInit {
    * per value through the reverse-lookup RPCs; undefined = no restriction.
    * A failed lookup throws into the list's error state (never an unfiltered list).
    */
-  private restriction(kind: CodexKind): Promise<string[]> | undefined {
+  private restriction(kind: CodexKind): Promise<string[] | undefined> | undefined {
+    const base = this.baseRestriction(kind);
+    const range = this.rangeRestriction();
+    if (!range) return base;
+    // An active value range narrows the server query to the class names that pass it, so the
+    // count and "load more" stay true; intersected with any other restriction.
+    return Promise.all([base, range]).then(([names, passing]) => {
+      if (passing === null) return names;
+      if (!names) return passing;
+      const keep = new Set(passing);
+      return names.filter((n) => keep.has(n));
+    });
+  }
+
+  private baseRestriction(kind: CodexKind): Promise<string[]> | undefined {
     const lookup = this.ownedRestriction(kind) ?? this.lookupRestriction(kind);
     if (!this.patchFresh() || !NEW_SORT_KINDS.includes(kind)) return lookup;
     const diff = this.injector.get(CodexBuildDiffService);
@@ -2809,6 +3037,13 @@ export class CodexBrowseComponent implements OnInit {
       if (seq === this.loadSeq) this.loading.set(false);
     }
   }
+}
+
+/** A range as its bar token shows it: "30–60", "≥ 30", "≤ 6 kg" (symbols and units, nothing to translate). */
+export function rangeTokenValue(min: number | null, max: number | null, unit: string): string {
+  const u = unit ? ' ' + unit : '';
+  if (min !== null && max !== null) return `${min}–${max}${u}`;
+  return min !== null ? `≥ ${min}${u}` : `≤ ${max}${u}`;
 }
 
 function uniqSorted(values: (string | null)[]): string[] {

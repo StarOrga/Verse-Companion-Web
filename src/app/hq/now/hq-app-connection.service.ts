@@ -7,7 +7,7 @@ import { LIVE_PRESENCE_MAX_AGE_MS, isGameLive, presenceAt } from './hq-live.util
 const TICK_MS = 30_000;
 
 /**
- * The ONE answer to "what is the desktop app doing?" for every HQ surface (status chip, Start tile, Jetzt connect
+ * The ONE answer to "what is the desktop app doing?" for every HQ surface (Start's Next-step card, rail live dot, Jetzt connect
  * block). It reads what the app itself reports (live state / events) — never the Starscape wallpaper app's check-in,
  * which says nothing about it — plus this browser's memory that the app answered here once.
  */

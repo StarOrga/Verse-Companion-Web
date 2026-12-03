@@ -1,6 +1,6 @@
 import { EventHqService } from '../events/event-hq.service';
 import { HqLiveService } from '../now/hq-live.service';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, input } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -10,6 +10,7 @@ import { HQ_STATS_RANGES, HqStatsService } from '../data/hq-stats.service';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HqLogbookComponent } from './hq-logbook.component';
 import { HqSparkComponent } from './hq-spark.component';
+import { HqStatsPayoutsComponent } from './hq-stats-payouts.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 
 export type HqTileId = 'auec' | 'missions' | 'contracts' | 'deaths' | 'crimestat' | 'refinery' | 'blueprints' | 'fines' | 'fuel';
@@ -38,11 +39,11 @@ export interface HqTile {
 @Component({
   selector: 'sc-hq-stats',
   standalone: true,
-  imports: [TranslatePipe, ScSegmentedComponent, HqSparkComponent, ScPopupComponent, HqAppLaunchComponent, ScActionDirective, HqLogbookComponent],
+  imports: [TranslatePipe, ScSegmentedComponent, HqSparkComponent, ScPopupComponent, HqAppLaunchComponent, ScActionDirective, HqLogbookComponent, HqStatsPayoutsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="head">
-      <h2 class="page-title" id="hq-stats-title">{{ 'hq.pages.statistik' | translate }}</h2>
+      @if (!headless()) { <h2 class="page-title" id="hq-stats-title">{{ 'hq.pages.statistik' | translate }}</h2> }
       <sc-segmented
         [options]="rangeOptions"
         [value]="svc.range()"
@@ -103,6 +104,9 @@ export interface HqTile {
         <p class="note warn" role="status">{{ svc.error()! | translate }}</p>
       }
     }
+
+    <!-- Crew-Auftraege: paid-out totals over the same range (concept round 7). -->
+    <sc-hq-stats-payouts [range]="svc.range()" />
 
     @if (events.doneEvents().length) {
       <section class="evdone" aria-labelledby="hq-stats-events">
@@ -176,7 +180,7 @@ export interface HqTile {
         all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 100%;
         display: grid; gap: var(--sc-space-1, 4px); padding: var(--sc-space-3, 12px);
         background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius);
-        color: var(--sc-fg);
+        color: var(--sc-fg-0);
       }
       .tile:hover { border-color: var(--sc-accent); }
       .tile:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -224,6 +228,8 @@ export interface HqTile {
   ],
 })
 export class HqStatsComponent implements OnInit {
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly svc = inject(HqStatsService);
   readonly auth = inject(AuthService);
   private readonly live = inject(HqLiveService);

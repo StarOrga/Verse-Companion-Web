@@ -34,7 +34,7 @@ import {
   type PathStep,
   type PathTone,
 } from '../../hq/data/item-path.service';
-import { HQ_ROOT, hangarRedirectLink, hqStockLink, type HqPageLink } from '../../hq/hq-routes';
+import { hangarRedirectLink, hqPageHref, hqStockLink, type HqPageLink } from '../../hq/hq-routes';
 import { NachschubFocusService } from '../../hq/nachschub/nachschub-focus.service';
 import type { AssignTargets } from '../../hq/nachschub/nachschub.service';
 import { WishRemovalFlowService } from '../../hq/nachschub/wish-removal-flow.service';
@@ -198,7 +198,7 @@ export function nextStepOf(s: ItemPathState): PathStep | null {
               @if (state().wished) {
                 @for (a of shownAssignments(); track a.packageId) {
                   <!-- B4: a real link into the HQ to that Operation; marks before the text "1 von 4 Einsätzen". -->
-                  <a class="strip asg" data-strip="operation" [routerLink]="hqRoot" fragment="planen"
+                  <a class="strip asg" data-strip="operation" [routerLink]="hqRoot"
                      (click)="onOperationLink($event, a.packageId)" (auxclick)="onOperationLink($event, a.packageId)">
                     <svg class="strip-i" viewBox="0 0 24 24" aria-hidden="true">@for (d of icons.nachschub; track $index) { <path [attr.d]="d" /> }</svg>
                     <span class="asg-name">{{ 'pathCtl.assign.line' | translate: { n: a.qty, name: a.packageName } }}</span>
@@ -211,7 +211,7 @@ export function nextStepOf(s: ItemPathState): PathStep | null {
                   </a>
                 }
                 @if (moreAssignments() > 0) {
-                  <a class="strip-more" [routerLink]="hqRoot" fragment="planen" (click)="onLink($event)">
+                  <a class="strip-more" [routerLink]="hqRoot" (click)="onLink($event)">
                     {{ (moreAssignments() === 1 ? 'pathCtl.assign.moreOne' : 'pathCtl.assign.more') | translate: { n: moreAssignments() } }}
                   </a>
                 }
@@ -613,7 +613,8 @@ export class ItemPathComponent implements OnDestroy {
     return wanted && s.steps.includes(wanted) ? wanted : nextStepOf(s);
   });
 
-  readonly hqRoot = [HQ_ROOT];
+  /** Planen, where Operations live (concept hq-redesign-prototype: a route, no longer /hq#planen). */
+  readonly hqRoot = [hqPageHref('planen')];
   /** A write of the picker is under way. */
   readonly assigning = signal(false);
   /** A lowering of the wish runs through the removal flow (its dialog may be open). */

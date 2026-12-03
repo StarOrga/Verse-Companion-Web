@@ -12,6 +12,8 @@ import type { BuyOption } from '../uex-shop.service';
 import { formatNumber } from '../codex-format';
 import { BUY_TOP, ShopRow, WikeloNeed, groupShops, haveOf, rankShops, shopSource, toShopRows } from './codex-holo-buy';
 import { foldText, fuzzyFilter } from './codex-holo-fuzzy';
+import { RouterLink } from '@angular/router';
+import { materialIdForIngredient, materialRoute } from '../materials/material-page.util';
 
 type WishState = 'idle' | 'busy' | 'error';
 
@@ -25,7 +27,7 @@ type WishState = 'idle' | 'busy' | 'error';
 @Component({
   selector: 'sc-codex-holo-buy-tab',
   standalone: true,
-  imports: [TranslatePipe, ScActionDirective, NgTemplateOutlet],
+  imports: [TranslatePipe, ScActionDirective, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loading()) {
@@ -76,7 +78,7 @@ type WishState = 'idle' | 'busy' | 'error';
               @if (wikeloNeeds().length) {
                 <ul class="need">
                   @for (n of wikeloNeeds(); track n.className) {
-                    <li [class.ok]="have(n) >= n.qty">{{ n.qty }} × {{ n.name }} <em>{{ 'codex.holo.akte.buy.wikeloHave' | translate: { have: have(n), need: n.qty } }}</em></li>
+                    <li [class.ok]="have(n) >= n.qty">{{ n.qty }} × @if (materialOf(n); as to) {<a class="lnk" [routerLink]="to" data-out="material-link">{{ n.name }}</a>} @else {<span>{{ n.name }}</span>} <em>{{ 'codex.holo.akte.buy.wikeloHave' | translate: { have: have(n), need: n.qty } }}</em></li>
                   }
                 </ul>
               } @else {
@@ -99,7 +101,7 @@ type WishState = 'idle' | 'busy' | 'error';
 
     <ng-template #rowTpl let-r>
       <div class="row" [class.done]="wishedFrom() === shopSourceOf(r)">
-        <div class="who"><b>{{ r.terminal }}</b><small>{{ r.where }}</small></div>
+        <div class="who"><b>@if (r.route; as to) {<a class="lnk" [routerLink]="to" data-out="shop-link">{{ r.terminal }}</a>} @else {<span>{{ r.terminal }}</span>}</b><small>{{ r.where }}</small></div>
         <span class="price">{{ fmt(r.price) }} <small>{{ 'codex.holo.akte.buy.aUEC' | translate }}</small></span>
         <ng-container [ngTemplateOutlet]="wishTpl" [ngTemplateOutletContext]="{ $implicit: shopSourceOf(r), source: 'shop' }" />
       </div>
@@ -142,6 +144,10 @@ type WishState = 'idle' | 'busy' | 'error';
     .ok { color: var(--sc-accent); font-size: max(12px, var(--sc-fs-floor)); white-space: nowrap; }
     .need { list-style: none; margin: var(--sc-space-1) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-1); font-size: max(11.5px, var(--sc-fs-floor)); color: var(--sc-fg-1); }
     .need li.ok { color: var(--sc-accent); }
+    /* Shop and material names as links (/codex/shops/<id>, the material page) when an id is known. */
+    .lnk { color: var(--sc-accent); text-decoration: none; }
+    .lnk:hover { text-decoration: underline; }
+    .lnk:focus-visible { outline: 1px solid transparent; border-radius: 2px; box-shadow: var(--sc-focus-ring); }
     .need em { font-style: normal; color: var(--sc-fg-2); margin-inline-start: var(--sc-space-2); }
     .more, .undo { align-self: flex-start; min-height: 28px; padding: 0 4px; border: 0; background: none; color: var(--sc-accent); font: inherit; font-size: max(12px, var(--sc-fs-floor)); cursor: pointer; text-decoration: underline; }
     .more:focus-visible, .undo:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
@@ -173,6 +179,11 @@ export class CodexHoloBuyTabComponent {
   private readonly t = inject(TranslateService);
 
   protected readonly BUY_TOP = BUY_TOP;
+  /** The material page of a part the Wikelo trade asks for, null when the Codex knows no such material. */
+  protected materialOf(n: WikeloNeed): string[] | null {
+    const id = materialIdForIngredient(n.className) ?? materialIdForIngredient(n.name);
+    return id ? materialRoute(id) : null;
+  }
   readonly query = signal('');
   readonly expanded = signal(false);
   protected readonly state = signal<WishState>('idle');

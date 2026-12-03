@@ -37,19 +37,19 @@ import { placeSuggestions } from './hq-stock-search.model';
       :host { position: relative; display: inline-flex; flex: 0 0 auto; }
       /* ds-ok: fixed max width so a long place name never pushes the tab bar (concept round 4 a). */
       .here { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); max-width: 180px; min-height: 34px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: var(--sc-bg-0); color: var(--sc-fg-2); font: inherit; font-size: 0.82rem; cursor: pointer; }
-      .here:hover { color: var(--sc-fg); }
+      .here:hover { color: var(--sc-fg-0); }
       .here:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
       .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .dot { flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--sc-fg-2); box-sizing: border-box; }
       .app .dot { background: var(--sc-success, #4ade80); border-color: var(--sc-success, #4ade80); }
       .manual .dot { background: var(--sc-accent); border-color: var(--sc-accent); }
-      .app, .manual { color: var(--sc-fg); }
+      .app, .manual { color: var(--sc-fg-0); }
       .pop { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: 260px; padding: var(--sc-space-2, 8px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       .note { margin: 0; color: var(--sc-fg-2); font-size: 0.82rem; }
-      .field { min-height: 36px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; }
+      .field { min-height: 36px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: inherit; }
       .field:focus-visible { outline: 1px solid transparent; border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring); }
       .list { margin: 0; padding: 0; list-style: none; max-height: 260px; overflow-y: auto; }
-      .list button { display: flex; width: 100%; min-height: 36px; align-items: center; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg); font: inherit; text-align: start; cursor: pointer; }
+      .list button { display: flex; width: 100%; min-height: 36px; align-items: center; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer; }
       .list button:hover, .list [aria-selected='true'] button { background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
       .list button:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring-inset); }
       .list .none { color: var(--sc-fg-2); }

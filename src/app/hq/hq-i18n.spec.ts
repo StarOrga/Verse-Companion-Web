@@ -45,10 +45,13 @@ describe('hq.* wording', () => {
     expect(Object.keys(hq.step.kind).sort()).toEqual(['buy', 'craft', 'event', 'mine', 'mission', 'pickup', 'refine', 'transport']);
   });
 
-  it('the Start "Jetzt" tile has a next-step label for every step kind (no raw key for an event step)', () => {
+  it('the retired Start tiles, tab row and app pill left no strings behind', () => {
     for (const tree of [de, en]) {
-      const hq = (tree as unknown as { hq: { step: { kind: Tree }; start: { now: { step: Tree } } } }).hq;
-      expect(Object.keys(hq.start.now.step).sort()).toEqual(Object.keys(hq.step.kind).sort());
+      const hq = (tree as unknown as { hq: Record<string, Tree> }).hq;
+      expect(hq['nav']).toBeUndefined();
+      expect(hq['ticker']).toBeUndefined();
+      expect(Object.keys(hq['appStatus'])).toEqual(['state']);
+      expect(Object.keys(hq['start'])).toEqual(['title', 'loading', 'retry', 'bestand', 'planen', 'next', 'storage', 'plan', 'insights']);
     }
   });
 });

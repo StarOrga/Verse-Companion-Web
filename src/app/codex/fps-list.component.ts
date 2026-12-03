@@ -46,6 +46,7 @@ import { mirrorQueryParams } from './codex-url-state';
 import { FPS_ARMOR_SLOT_ID, FPS_WEAPON_TYPE_ID, fpsArmorWeightKey, fpsWeaponTypeKey } from './fps-labels';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { ScLaneDirective } from '../shell/lane/phone-lane';
 import { ClassChipComponent } from '../shared/class-chip/class-chip.component';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { SET_SLOT_TRANSITION_NAME, SetArsenalTransition } from './set/set-arsenal-transition';
@@ -53,6 +54,22 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { CodexSearchTriggerComponent } from './search/codex-search-trigger.component';
 import { CODEX_ROOT_CRUMB } from '../shared/page-header/nav-origin.service';
+import { logWarn } from '../core/log';
+import {
+  FPS_RANGE_DEFS,
+  FpsRangeDef,
+  FpsRangeKey,
+  FpsRanges,
+  FpsValues,
+  activeRangeCount,
+  passesRanges,
+  rangeDefsWithData,
+  rangesFromQuery,
+  rangeTextsFromQuery,
+  rangesToQuery,
+} from './fps-value-ranges';
+import { FpsRangeFieldsComponent } from './fps-range-fields.component';
+import { loadFpsRangeValues } from './fps-range-values';
 
 /** Cards per "load more" step — the catalog itself is loaded whole. */
 const PAGE_SIZE = 60;
@@ -94,7 +111,7 @@ interface FacetOption {
 @Component({
   selector: 'sc-fps-list',
   standalone: true,
-  imports: [ShareButtonComponent, CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
+  imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, NeuroFieldDirective, FormsModule, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexBoardFigureComponent, CodexStatusBannerComponent, ScSelectComponent, ScTooltipDirective, FpsRangeFieldsComponent, AddToSetComponent, PageHeaderComponent, CodexSearchTriggerComponent, ClassChipComponent, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="fps-page">
@@ -258,6 +275,10 @@ interface FacetOption {
                          (valueChange)="setGrade($event ?? '')" />
             </div>
           }
+          <!-- Value ranges (concept round 9, r9-d-filters): only the values the
+               loaded category has data for; the fields are the one shared set. -->
+          <sc-fps-range-fields [defs]="rangeDefs()" [texts]="rangeTexts()"
+                               (textChange)="setRangeText($event.key, $event.bound, $event.text)" />
           <label class="facet check">
             <input type="checkbox" [ngModel]="includeVariants()" (ngModelChange)="setIncludeVariants($event)" />
             <span>{{ 'codex.filters.includeVariants' | translate }}</span>
@@ -277,7 +298,7 @@ interface FacetOption {
       } @else {
         <div class="result-head">
           <span class="count">
-            @if (loading() && rows().length === 0) {
+            @if (listLoading() && rows().length === 0) {
               <!-- Not "0 results" above the skeletons: nothing has been counted yet. -->
               {{ 'codex.results.loading' | translate }}
             } @else {
@@ -293,7 +314,7 @@ interface FacetOption {
           <p class="partial-note">{{ 'fps.armorStatsHint' | translate }}</p>
         }
 
-        @if (loading() && rows().length === 0) {
+        @if (listLoading() && rows().length === 0) {
           <div class="grid">
             @for (s of skeletons; track s; let i = $index) {
               <div class="card-wrap skel sc-skel-field" scNeuroField [neuroIndex]="i" [style.--sc-skel-i]="i"></div>
@@ -441,7 +462,7 @@ interface FacetOption {
            stick to the bottom of the viewport. The live region exists for the
            whole equip mode so screen readers announce each new message. -->
       @if (targetSet(); as set) {
-        <div class="equip-confirm-live" aria-live="polite" aria-atomic="true">
+        <div class="equip-confirm-live" scLane="transient" aria-live="polite" aria-atomic="true">
           @if (equipConfirm(); as c) {
             <div class="sc-card equip-confirm" [class.removed]="c.removed">
               <span class="equip-confirm-msg">
@@ -556,6 +577,8 @@ interface FacetOption {
       padding-inline-end: var(--sc-fab-clear-inline);
     }
     .equip-confirm-live:empty { display: none; }
+    /* Phone: the transient row of the bottom lane (styles.scss "PHONE BOTTOM LANE"), so above the docked fusion bar. */
+    @media (max-width: 720px) { .equip-confirm-live { bottom: var(--sc-lane-transient-bottom); } }
     .equip-confirm {
       pointer-events: auto;
       display: flex; align-items: center; gap: 4px 16px; flex-wrap: wrap;
@@ -638,6 +661,8 @@ interface FacetOption {
     .facet sc-select { min-width: 160px; }
     /* Maker names run long ("Clark Defense Systems") and the list is as wide as its trigger. */
     .facet.mfr sc-select { min-width: 220px; }
+    /* Value ranges: the shared fields (fps-range-fields) take this row's label look. */
+    .facets { --sc-range-label-fs: max(0.66rem, var(--sc-fs-floor)); --sc-range-label-ls: 0.08em; --sc-range-label-gap: 4px; }
     .reset { align-self: center; padding: 7px 12px; border-radius: 4px; background: transparent; border: 1px solid var(--sc-border); color: var(--sc-fg-2); font-family: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
     .reset:hover { color: var(--sc-accent); border-color: var(--sc-accent); }
 
@@ -801,7 +826,8 @@ export class FpsListComponent {
     () =>
       [this.manufacturer(), this.size(), this.grade()].filter(Boolean).length +
       (this.subType() && this.subType() !== this.pinnedSubType() ? 1 : 0) +
-      (this.includeVariants() ? 1 : 0),
+      (this.includeVariants() ? 1 : 0) +
+      this.activeRanges(),
   );
   toggleFilters(): void {
     this.filtersOpen.update((v) => !v);
@@ -846,6 +872,32 @@ export class FpsListComponent {
   readonly subType = signal('');
   readonly includeVariants = signal(false);
 
+  /**
+   * The value ranges as typed, `<key>.<min|max>` → raw text. The fields bind to
+   * this text (a half-typed "1," stays), `ranges` is what parses.
+   */
+  protected readonly rangeTexts = signal<Readonly<Record<string, string>>>({});
+  /** Value records per class name of the loaded category; null = not loaded (yet) or failed. */
+  private readonly rangeValues = signal<ReadonlyMap<string, FpsValues> | null>(null);
+  readonly rangeValuesLoading = signal(false);
+  private rangeSeq = 0;
+  /** The ranges the loaded category has data for — the only ones the bar shows. */
+  readonly rangeDefs = computed<FpsRangeDef[]>(() => {
+    const values = this.rangeValues();
+    return values ? rangeDefsWithData(FPS_RANGE_DEFS[this.category()], values) : [];
+  });
+  /** The applicable bounds: valid numbers of the category's ranges, min ≤ max. */
+  readonly ranges = computed<FpsRanges>(() => {
+    const texts = this.rangeTexts();
+    return rangesFromQuery((k) => {
+      const m = /^(.*)(Min|Max)$/.exec(k);
+      return m ? (texts[`${m[1]}.${m[2].toLowerCase()}`] ?? null) : null;
+    }, FPS_RANGE_DEFS[this.category()]);
+  });
+  private readonly activeRanges = computed(() => activeRangeCount(this.ranges()));
+  /** The catalog, or the values a set range needs, still on the way: the grid shows skeletons. */
+  readonly listLoading = computed(() => this.loading() || (this.rangeValuesLoading() && this.activeRanges() > 0));
+
   /** The whole category as loaded — every filter below runs on this. */
   private readonly catalog = signal<FpsRow[]>([]);
   /** How many cards are on screen; "load more" raises it, any filter change resets it. */
@@ -868,8 +920,15 @@ export class FpsListComponent {
     const sub = this.subType();
     const armor = this.category() === 'armor';
     const fitting = this.fittingSlot();
+    const values = this.rangeValues();
+    const ranges = this.ranges();
+    const ranged = this.activeRanges() > 0;
+    // A set range waits for its values (skeletons, see listLoading); when they
+    // failed to load the ranges are hidden and not applied.
+    if (ranged && !values && this.rangeValuesLoading()) return [];
     return this.catalog().filter(
       (r) =>
+        (!ranged || !values || passesRanges(values.get(r.classNameSlug), ranges)) &&
         (!fitting || slotAccepts(fitting, { className: r.classNameSlug, subType: r.subType })) &&
         (!matches || matches(...this.searchFields(r))) &&
         (!mfr || r.manufacturerCode === mfr) &&
@@ -1011,7 +1070,8 @@ export class FpsListComponent {
       !!this.size() ||
       !!this.grade() ||
       this.subType() !== this.pinnedSubType() ||
-      this.includeVariants(),
+      this.includeVariants() ||
+      Object.values(this.rangeTexts()).some((t) => !!t.trim()),
   );
 
   constructor() {
@@ -1051,6 +1111,9 @@ export class FpsListComponent {
         size: this.size() || null,
         grade: this.grade() || null,
         v: this.includeVariants() ? '1' : null,
+        // Value ranges (r9-d-filters): `<key>Min` / `<key>Max`, every key of
+        // both categories named, so a switch clears the other's.
+        ...rangesToQuery(this.ranges()),
       };
       untracked(() => this.writeUrl(queryParams));
     });
@@ -1195,6 +1258,10 @@ export class FpsListComponent {
     this.size.set(q.get('size') ?? '');
     this.grade.set(q.get('grade') ?? '');
     this.includeVariants.set(q.get('v') === '1');
+    // Value ranges of this category; text and a negative amount are dropped. An
+    // inverted pair stays in the fields with the warning frame and filters nothing,
+    // as when it is typed (rangeTextsFromQuery).
+    this.rangeTexts.set(rangeTextsFromQuery((k) => q.get(k), FPS_RANGE_DEFS[this.category()]));
     this.equipInto.set(q.get('equipInto'));
     // The set page links one gear slot at a time: narrow the list to the
     // weapon type that slot takes, unless the link already named a facet.
@@ -1391,7 +1458,53 @@ export class FpsListComponent {
     this.manufacturer.set('');
     this.size.set('');
     this.grade.set('');
+    // Ranges are per category too (damage vs mass).
+    this.rangeTexts.set({});
     this.category.set(c);
+  }
+
+  /** The typed text of one bound. */
+  rangeText(key: FpsRangeKey, bound: 'min' | 'max'): string {
+    return this.rangeTexts()[`${key}.${bound}`] ?? '';
+  }
+
+  setRangeText(key: FpsRangeKey, bound: 'min' | 'max', text: string): void {
+    this.rangeTexts.update((t) => ({ ...t, [`${key}.${bound}`]: text }));
+  }
+
+  clearRange(key: FpsRangeKey): void {
+    this.rangeTexts.update((t) => {
+      const next = { ...t };
+      delete next[`${key}.min`];
+      delete next[`${key}.max`];
+      return next;
+    });
+  }
+
+  /**
+   * The values the ranges compare, per class name: weapons from the rank
+   * cohort the Holotisch graphs read (damage per shot, DPS, fire rate), armour
+   * from the armour rating RPC the set page reads (mass, damage reduction,
+   * temperatures, carry). Best effort: a failure hides the ranges, the list
+   * itself stays.
+   */
+  private async loadRangeValues(category: FpsCategory, catalog: readonly FpsRow[]): Promise<void> {
+    const seq = ++this.rangeSeq;
+    this.rangeValues.set(null);
+    this.rangeValuesLoading.set(true);
+    try {
+      const map = await loadFpsRangeValues(this.svc, category, catalog);
+      if (seq !== this.rangeSeq) return;
+      this.rangeValues.set(map);
+      // A linked range of a value this category has no data for would empty the list without a hint.
+      const offered = new Set(this.rangeDefs().map((d) => d.key));
+      for (const d of FPS_RANGE_DEFS[category]) if (!offered.has(d.key)) this.clearRange(d.key);
+    } catch (err) {
+      if (seq !== this.rangeSeq) return;
+      logWarn('codex', 'fps range values failed; ranges hidden', { category, err });
+    } finally {
+      if (seq === this.rangeSeq) this.rangeValuesLoading.set(false);
+    }
   }
 
   onSearchInput(value: string): void {
@@ -1419,6 +1532,7 @@ export class FpsListComponent {
     // page's purpose, not a filter — a reset returns to it, never drops it.
     this.subType.set(this.pinnedSubType());
     this.includeVariants.set(false);
+    this.rangeTexts.set({});
   }
 
   /** The filtered empty state's way out: the search AND the facets, not the facets alone. */
@@ -1459,6 +1573,7 @@ export class FpsListComponent {
       const catalog = rows.map((r) => ({ ...r, detailKind }));
       this.catalog.set(catalog);
       this.dropUnknownFacets();
+      void this.loadRangeValues(category, catalog);
       // The tab keeps the category's own size, not what the current search and
       // facets leave of it — it still shows after the reader switches tabs.
       this.counts.update((c) => ({ ...c, [category]: this.fold(catalog, includeVariants).length }));

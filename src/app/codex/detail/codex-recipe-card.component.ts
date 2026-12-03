@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { BetaService } from '../../core/beta.service';
+import { materialIdForIngredient, materialRoute } from '../materials/material-page.util';
 
 /** One material of a crafting recipe, already labelled by codex-detail. */
 export interface RecipeViewRow {
@@ -12,6 +14,8 @@ export interface RecipeViewRow {
   qty: string | null;
   /** Formatted quality floor, or null when the floor rules nothing out. */
   minQuality: string | null;
+  /** The ingredient's class name when the caller has it; the material link reads it before the name. */
+  className?: string | null;
 }
 
 /** The recipe that produces the open entity (#187), ready to render. */
@@ -44,7 +48,12 @@ export interface RecipeView {
         <ul class="compat-list">
           @for (i of recipe().rows; track i.key) {
             <li>
-              <span class="compat-link plain">{{ i.name }}</span>
+              @if (shell() && materialPage(i); as to) {
+                <!-- Beta shell only (r11-oq-material-links): a refinery-reference material links to its page. -->
+                <a class="compat-link" [routerLink]="to" data-out="material-link">{{ i.name }}</a>
+              } @else {
+                <span class="compat-link plain">{{ i.name }}</span>
+              }
               <span class="compat-meta">
                 @if (i.role; as role) { <span class="chip subtle">{{ role }}</span> }
                 @if (i.qty != null) { <span class="chip">{{ i.qty }} SCU</span> }
@@ -86,4 +95,12 @@ export interface RecipeView {
 })
 export class CodexRecipeCardComponent {
   readonly recipe = input.required<RecipeView>();
+  /** The beta shell: the material link is a beta-view addition, the classic view keeps plain names. */
+  protected readonly shell = inject(BetaService).isEnabled('shell');
+
+  /** The material page of a row (`/codex/materials/<id>`), or null when the row names no reference material. */
+  protected materialPage(row: RecipeViewRow): string[] | null {
+    const id = materialIdForIngredient(row.className) ?? materialIdForIngredient(row.name);
+    return id ? materialRoute(id) : null;
+  }
 }

@@ -98,6 +98,16 @@ export class HqStatsService {
 
   private seq = 0;
 
+  /**
+   * One range's statistics without touching the Statistik page's state (its range switch, its tiles): HQ Start reads
+   * the last 30 days for its insight banner whatever range the page was left on. Throws on failure.
+   */
+  async fetch(range: HqStatsRange): Promise<HqStats> {
+    const { data, error } = await this.sb.client.rpc('hq_stats' as never, { p_range: range } as never);
+    if (error) throw error;
+    return normalizeStats(data as Partial<HqStats> | null, range);
+  }
+
   async load(range: HqStatsRange = this.range()): Promise<void> {
     const mine = ++this.seq;
     this.range.set(range);

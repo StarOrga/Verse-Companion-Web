@@ -96,6 +96,8 @@ export interface BarFilters {
   tokens: readonly BarFilterToken[];
   /** The panel's checkbox columns; absent → the page's own toolbar fills the panel. */
   facets?: readonly BarFacet[];
+  /** Fields the checkbox columns cannot carry (the FPS value ranges), rendered under them; null = none. */
+  extra?: TemplateRef<unknown> | null;
   reset: () => void;
 }
 
@@ -168,11 +170,11 @@ export class ShellChromeService {
   readonly pageSearch = computed<((term: string) => void) | null>(() => this.pageSearchOwners().at(-1)?.apply ?? null);
 
   /**
-   * The HQ page in view on the beta landing (`/hq`: start · bestand · jetzt · planen · statistik),
-   * or null off the landing. Published by `HqPagesComponent` from its visible section. The bar
-   * condenses by scroll depth as on every main page (each page is a full viewport, so a follow
-   * page always stands under the docked subheader); this signal drives what depends on the PAGE:
-   * the search context (exclusion per page) and the chip label.
+   * The HQ page in view under the beta shell (start · inventar · jetzt · planen · statistik), or null off
+   * those pages. Each page is a route: `HqLandingComponent` publishes `start` on `/hq`,
+   * `HqPageFrameComponent` the page of `/hq/storage`, `/hq/now`, `/hq/plan`, `/hq/stats`. This signal drives
+   * what depends on the PAGE: the search context (exclusion per page), the chip label, and the HQ frame's
+   * rail and phone bar.
    */
   readonly hqPage = this.hqPageState.asReadonly();
 

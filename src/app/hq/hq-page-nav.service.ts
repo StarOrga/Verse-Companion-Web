@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { HQ_EINSATZ_PARAM, HQ_PAGES, HqPageId, hqPageHref } from './hq-routes';
@@ -13,23 +14,21 @@ export const HQ_PAGE_ICONS: Readonly<Record<HqPageId, string>> = {
   statistik: 'M5 20V11M12 20V5M19 20v-7',
 };
 
-/** The digit that jumps to a page: its place after Start (Bestand 1 … Statistik 4). Start has none. */
+/** The digit that jumps to a page: its place after Start (Storage 1, Now 2, Plan 3, Stats 4). Start has none. */
 export function hqPageHotkey(page: HqPageId): number | null {
   const i = HQ_PAGES.indexOf(page);
   return i > 0 ? i : null;
 }
 
 /**
- * The glue between the five navigation surfaces (rail, phone bar, cue) and the landing that
- * scrolls: every one of them is a real `<a href="/hq#planen">`; a PLAIN left click is handed to
- * the landing (smooth scroll, one history entry), every modified click (new tab) keeps the
- * browser's own behaviour. `HqPagesComponent` attaches the handler while it is on screen; without
- * it (another route) the click simply follows the href.
+ * The glue between the HQ navigation surfaces (the left-edge rail, the phone bottom bar, links on Start) and the
+ * router: every one of them is a real `<a href="/hq/plan">`; a PLAIN left click becomes a router navigation (one
+ * history entry, no page load), every modified click (new tab) keeps the browser's own behaviour.
  */
 @Injectable({ providedIn: 'root' })
 export class HqPageNavService {
   private readonly chrome = inject(ShellChromeService);
-  private handler: ((page: HqPageId) => void) | null = null;
+  private readonly router = inject(Router);
 
   readonly pages = HQ_PAGES;
   /** No hover and no hardware keyboard to speak of: hotkey hints stay away. */
@@ -38,39 +37,33 @@ export class HqPageNavService {
   readonly routeFocus = signal<{ id: string } | null>(routeFromUrl());
   /** The Lager tab the stock page shows (Alles, Inventar, Hangar, Sammlungen); null while it is not built. */
   readonly stockTab = signal<string | null>(null);
-  /** The page in view (Start when the landing has not reported one yet). */
+  /** The page in view, from the route (Start while no HQ page has reported one yet). */
   readonly active = computed<HqPageId>(() => this.chrome.hqPage() ?? 'start');
-
-  /** The landing registers how to go to a page; returns the unregister function. */
-  attach(handler: (page: HqPageId) => void): () => void {
-    this.handler = handler;
-    return () => {
-      if (this.handler === handler) this.handler = null;
-    };
-  }
 
   href(page: HqPageId): string {
     return hqPageHref(page);
   }
 
-  /** Go to a page from code (the landing scrolls; off the landing nothing is attached). */
+  /** Go to a page from code: a router navigation; Planen opens on the Einsatz in focus. */
   open(page: HqPageId): void {
-    this.handler?.(page);
+    const focus = this.routeFocus();
+    const queryParams = page === 'planen' && focus ? { [HQ_EINSATZ_PARAM]: focus.id } : {};
+    void this.router.navigate([hqPageHref(page)], { queryParams });
   }
 
   /** `(click)` of an anchor that opens exactly one route; a modified click follows its href. */
   openRoute(ev: MouseEvent, id: string): void {
-    if (!this.handler || !isPlainLeftClick(ev)) return;
+    if (!isPlainLeftClick(ev)) return;
     ev.preventDefault();
     this.routeFocus.set({ id });
-    this.handler('planen');
+    this.open('planen');
   }
 
   /** `(click)` of every page anchor. */
   go(ev: MouseEvent, page: HqPageId): void {
-    if (!this.handler || !isPlainLeftClick(ev)) return;
+    if (!isPlainLeftClick(ev)) return;
     ev.preventDefault();
-    this.handler(page);
+    this.open(page);
   }
 }
 

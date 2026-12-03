@@ -18,6 +18,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { claimRootAttr, setRootVar } from '../../core/root-var';
+import { PhoneLaneService } from '../lane/phone-lane';
 import { onScrollTick } from '../../core/scroll-tick';
 import { NgTemplateOutlet } from '@angular/common';
 import { NavigationEnd, NavigationStart, Router, RouterLink, Scroll } from '@angular/router';
@@ -35,6 +36,7 @@ import { FusionSearchComponent } from './fusion-search.component';
 import { ShellChromeService, introBeatCss } from './shell-chrome.service';
 import { snapTravelPx } from '../../shared/snap-travel';
 import { STAGE_SLOT_MOVED } from './stage-hero.directive';
+import { hqPageOfUrl } from '../../hq/hq-routes';
 import {
   AREA_ENTRIES,
   BarMode,
@@ -300,6 +302,9 @@ const MAX_TOKENS = 3;
               </fieldset>
             }
           </div>
+          @if (filters()?.extra; as extra) {
+            <div class="fextra"><ng-container [ngTemplateOutlet]="extra" /></div>
+          }
         } @else if (toolbar()) {
           <div class="fcols"><ng-container [ngTemplateOutlet]="toolbar()" /></div>
         }
@@ -336,6 +341,7 @@ const MAX_TOKENS = 3;
 export class FusionBarComponent {
   private readonly router = inject(Router);
   private readonly modalInert = inject(ModalInertService);
+  private readonly lane = inject(PhoneLaneService);
   private readonly layout = inject(LayoutService);
   readonly chrome = inject(ShellChromeService);
   private readonly appRef = inject(ApplicationRef);
@@ -642,6 +648,7 @@ export class FusionBarComponent {
       this.chrome.setBarHidden(false);
       this.chrome.setStageSearch('none');
       claimRootAttr('data-sc-bar', this, null);
+      this.lane.setShellBar(0);
       if (typeof document !== 'undefined') {
         document.documentElement.style.removeProperty('--sc-topbar-h');
         document.documentElement.style.removeProperty('--sc-bar-stack-h');
@@ -942,7 +949,10 @@ export class FusionBarComponent {
     const vw = document.body.getBoundingClientRect().width;
     const w = Math.round(a.width);
     setVar(el, '--_st-top', `${Math.round(a.top - h.top)}px`);
-    setVar(el, '--_st-left', `${Math.round((vw - w) / 2 - h.left)}px`);
+    // A slot that opts in with `data-stage-inline` stands in its page's own row (HQ Start: beside the title, HQ
+    // redesign round 5), so the field takes the slot's own x instead of the viewport axis.
+    const left = anchor.hasAttribute('data-stage-inline') ? a.left : (vw - w) / 2;
+    setVar(el, '--_st-left', `${Math.round(left - h.left)}px`);
     setVar(el, '--_st-w', `${w}px`);
     if (!this.placed()) {
       this.zone.run(() => {
@@ -1016,6 +1026,9 @@ export class FusionBarComponent {
     // Phone: the whole bottom stack (bar + panel) the page must keep free.
     const stack = this.phone() && !staged && !compact ? Math.round(h) : 0;
     setRootVar('--sc-bar-stack-h', `${stack}px`);
+    // The lane's bottom row: a page bar and every transient bar stand above it. The row is kept while the bar
+    // is still staged in a page's hero (it docks into that row on the first scroll), so nothing above it jumps then.
+    this.lane.setShellBar(this.phone() && !compact ? stack || readBarHeight() : 0);
     // Phone: the route line is fixed at the top (the bar itself sits at the bottom); a page's own
     // sticky head parks below it (--sc-route-h), not under it.
     const routeEl = el.querySelector<HTMLElement>('.route');
@@ -1090,6 +1103,9 @@ export class FusionBarComponent {
   autofocusSearch(): void {
     if (this.variant() !== 'app' || this.mode() === 'stage' || this.phone()) return;
     if (!matches('(pointer: fine)') || matches('(pointer: coarse)')) return;
+    // The HQ pages have page hotkeys (1 to 4, the rail's digits): a caret the reader did not put into the field
+    // would swallow them after every page change. "/" and Ctrl+K still take the reader into the field.
+    if (hqPageOfUrl(this.url()) !== null) return;
     if (typeof document === 'undefined') return;
     const active = document.activeElement;
     if (active && active !== document.body) {

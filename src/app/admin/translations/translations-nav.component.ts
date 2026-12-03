@@ -1,4 +1,4 @@
-import { usePageBarLane } from '../../core/page-bar-lane';
+import { dockInLane } from '../../shell/lane/phone-lane';
 import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -90,7 +90,8 @@ const BAR_SLACK_PX = 12;
 
 /**
  * Phone / tablet bottom bar of the six sections (below 1024 px), modelled on the HQ page bar: icon + short label
- * anchors in a `.sc-dock-phone` bar clear of the safe area and the feedback launcher's lane; hides on scroll down,
+ * anchors in the page row of the phone bottom lane (`shell/lane/phone-lane.ts`), clear of the safe area, the docked
+ * fusion bar and the feedback launcher's lane; hides on scroll down,
  * returns on scroll up. On narrow phones only the current section keeps its name.
  */
 @Component({
@@ -100,7 +101,7 @@ const BAR_SLACK_PX = 12;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.hidden]': 'hidden()', '[class.above-bar]': 'shellOn()' },
   template: `
-    <nav class="bar sc-dock-phone" [attr.aria-label]="'admin.translations.rail.label' | translate">
+    <nav class="bar" [attr.aria-label]="'admin.translations.rail.label' | translate">
       @for (t of tabs; track t) {
         <a class="tab" [href]="href(t)" (click)="go($event, t)" [attr.data-test]="'bar-' + t"
            [attr.aria-label]="'admin.translations.tabs.' + t | translate"
@@ -116,30 +117,29 @@ const BAR_SLACK_PX = 12;
       :host { display: none; }
       @media (max-width: 1023px) {
         :host {
-          display: block; position: sticky; bottom: calc(12px + var(--sc-safe-bottom, 0px)); z-index: 4;
-          margin-top: var(--sc-space-4, 16px); margin-inline-end: var(--sc-fab-clear-inline, 0px);
-          pointer-events: none; transition: translate 0.25s ease;
+          /* The page row of the phone bottom lane (styles.scss "PHONE BOTTOM LANE"). */
+          display: block; position: sticky; bottom: var(--sc-lane-page-bottom); z-index: 4;
+          margin-top: var(--sc-space-4, 16px); margin-inline-end: var(--sc-lane-page-end);
+          pointer-events: none; transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s;
         }
-        :host(.hidden) { translate: 0 calc(100% + var(--sc-float-bottom, 12px) + 12px); }
+        /* Hidden is really gone, not only pushed down (as on the HQ page bar): at the page end the bar rests in the flow
+           above the footer, and slid down from there it lay on the footer's first line (seen at 390 x 844). */
+        :host(.hidden) { translate: 0 calc(100% + var(--sc-lane-page-bottom) + 12px); opacity: 0; visibility: hidden; transition: translate 0.25s ease, opacity 0.25s ease, visibility 0s 0.25s; }
+        :host(.hidden) .bar { pointer-events: none; }
       }
       .bar {
-        position: static; pointer-events: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sc-space-1, 4px);
+        pointer-events: auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sc-space-1, 4px);
         padding: var(--sc-space-1, 4px); border: 1px solid var(--sc-border); border-radius: 14px;
         background: color-mix(in srgb, var(--sc-bg-1) 96%, transparent);
       }
       .tab {
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px;
-        padding: 4px 2px; border-radius: 10px; color: var(--sc-fg-2); text-decoration: none; font-size: max(0.7rem, var(--sc-fs-floor));
+        padding: 4px 2px; border-radius: 10px; color: var(--sc-fg-2); text-decoration: none; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor));
       }
       .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .tab[aria-current='page'] { color: var(--sc-accent-hot); background: color-mix(in srgb, var(--sc-accent-hot) 12%, transparent); }
       .tab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
-      @media (max-width: 720px) {
-        :host(.above-bar) { bottom: calc(var(--sc-float-bottom, 12px) + var(--sc-bar-h, 56px) + var(--sc-space-2, 8px)); margin-inline-end: 0; }
-        :host(.above-bar) .bar { margin-inline-end: 0; }
-        :host(.above-bar.hidden) { translate: 0 calc(100% + var(--sc-float-bottom, 12px) + var(--sc-bar-h, 56px) + var(--sc-space-2, 8px) + 12px); }
-      }
       /* Six labels do not fit a phone row: only the current section keeps its name (the aria-label names the rest). */
       @media (max-width: 600px) {
         .bar { display: flex; }
@@ -150,6 +150,8 @@ const BAR_SLACK_PX = 12;
       }
       @media (orientation: landscape) and (max-height: 500px) {
         :host, :host(.above-bar) { position: static; translate: 0 0; margin-inline-end: 0; }
+        :host(.hidden) { opacity: 1; visibility: visible; }
+        :host(.hidden) .bar { pointer-events: auto; }
         .bar { display: flex; overflow-x: auto; scrollbar-width: none; }
         .tab { flex: 1 0 auto; flex-direction: row; gap: 6px; min-height: 44px; padding-inline: 12px; }
         .tab span { display: inline !important; }
@@ -168,7 +170,7 @@ export class TranslationsPageBarComponent {
   protected readonly href = translationsTabHref;
 
   constructor() {
-    usePageBarLane(() => this.shellOn() && !this.hidden());
+    dockInLane('page', () => !this.hidden());
     const zone = inject(NgZone);
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {

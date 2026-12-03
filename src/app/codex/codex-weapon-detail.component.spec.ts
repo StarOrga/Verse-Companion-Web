@@ -106,6 +106,25 @@ describe('CodexWeaponDetailComponent', () => {
     expect(hpRow!.querySelector('.v')!.textContent?.trim()).toBe('1,500');
   });
 
+  it('counts every pellet of a shotgun shot in alpha and burst DPS', () => {
+    fixture.componentRef.setInput(
+      'entry',
+      entry({
+        payload: { ...WEAPON_PAYLOAD, weaponParams: { fireRate: 90, projectilesPerShot: 8 } },
+        ammoPayload: { ...AMMO_PAYLOAD, impactDamage: { physical: 11 } },
+      }),
+    );
+    fixture.detectChanges();
+    const rowValue = (key: string): string => {
+      const row = (Array.from(fixture.nativeElement.querySelectorAll('.row')) as HTMLElement[]).find((r) =>
+        r.querySelector('.k')?.textContent?.includes(key),
+      );
+      return row?.querySelector('.v')?.textContent?.trim() ?? '';
+    };
+    expect(rowValue('codex.weaponDetail.row.alpha')).toMatch(/^88\b/);
+    expect(rowValue('codex.weaponDetail.row.burstDps')).toMatch(/^132\b/);
+  });
+
   it('closes on Escape', () => {
     fixture.componentRef.setInput('entry', entry());
     fixture.detectChanges();

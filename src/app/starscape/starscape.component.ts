@@ -486,7 +486,7 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
     .tile-share:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .tile-toast {
       position: fixed; z-index: 30; left: 50%; transform: translateX(-50%);
-      bottom: var(--sc-float-bottom, 16px); padding: 8px 14px; border-radius: 999px;
+      bottom: var(--sc-lane-transient-bottom, 16px); padding: 8px 14px; border-radius: 999px;
       background: var(--sc-bg-2); border: 1px solid var(--sc-border); color: var(--sc-fg-0);
       max-width: calc(100vw - 2 * var(--sc-fab-clear-inline, 88px));
     }

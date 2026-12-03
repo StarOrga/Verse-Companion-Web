@@ -3,6 +3,8 @@ import { PageHeaderComponent } from '../shared/page-header/page-header.component
 import { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
+import { RouterLink } from '@angular/router';
+import { isPlainLeftClick } from '../core/modified-click.util';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { useAutoRefresh } from '../core/auto-refresh';
@@ -158,7 +160,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
 @Component({
   selector: 'sc-admin',
   standalone: true,
-  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent, ScRowMenuComponent],
+  imports: [ScDatePipe, ScSelectComponent, TranslatePipe, ScTooltipDirective, ScActionDirective, PageHeaderComponent, ScRowMenuComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -168,6 +170,16 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         [eyebrow]="'adminHub.groups.people' | translate"
         [title]="'admin.title' | translate"
         [subtitle]="'admin.subtitle' | translate" />
+
+      <!-- The page's sections as one sticky bar of real anchors (concept
+           beta-web-grossaenderungen, stage D): each name is a link to
+           /admin#<id>, so it can be copied, opened in a new tab, or shared,
+           and it lists only the sections that exist right now. -->
+      <nav class="section-bar" data-section-bar [attr.aria-label]="'admin.sections.label' | translate">
+        @for (s of sections(); track s.id) {
+          <a class="sb-link" routerLink="/admin" [fragment]="s.id" (click)="jumpTo($event, s.id)">{{ s.labelKey | translate }}</a>
+        }
+      </nav>
 
       <!--
         Invite applications from the signed-out landing page (feedback
@@ -182,7 +194,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         panel's list, the invitation is its "+" and the share link its second
         icon. The invite form used to be a card of its own below the reports.
       -->
-      <div class="sc-card requests-card access-card" [class.is-idle]="accessIdle()">
+      <div id="requests" class="sc-card requests-card access-card admin-section" [class.is-idle]="accessIdle()">
         <div class="access-head">
           <div class="invite-head">
             <h2>
@@ -343,7 +355,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         is what the affected user gets shown.
       -->
       @if (flaggedUsers().length > 0) {
-        <div class="sc-card reports-card">
+        <div id="reports" class="sc-card reports-card admin-section">
           <div class="invite-head">
             <h2>
               {{ 'admin.reports.title' | translate }}
@@ -498,7 +510,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         on that address), carrying its own timer and a withdraw action, and it
         disappears from the list the moment it turns into an account row.
       -->
-      <div class="sc-card people-card">
+      <div id="people" class="sc-card people-card admin-section">
       <div class="invite-head people-head">
         <h2>{{ 'admin.people.title' | translate }}</h2>
         <p class="hint">{{ 'admin.people.subtitle' | translate }}</p>
@@ -691,6 +703,40 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 20px; }
+    /* The section bar sticks under the shell header (--sc-header-h is the
+       header's measured height, 0 while it is scrolled away).
+       ds-new: sticky in-page section bar (pill strip of text anchors), StarUI candidate "section bar"; the section rail is an icon edge rail, not a labelled bar. */
+    .section-bar {
+      position: sticky;
+      top: calc(var(--sc-header-h, 0px) + var(--sc-space-2));
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: var(--sc-space-1);
+      padding: var(--sc-space-1);
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: var(--sc-bg-1);
+      border: 1px solid var(--sc-border);
+      border-radius: 999px;
+    }
+    .sb-link {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 var(--sc-space-3);
+      border-radius: 999px;
+      color: var(--sc-fg-1);
+      font-size: max(0.875rem, var(--sc-fs-floor));
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .sb-link:hover { background: var(--sc-bg-2); color: var(--sc-fg-0); }
+    .sb-link:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    /* A jump (bar click or a #id deep link) parks the heading below the sticky
+       bar; <html> already pads for the shell header (scroll-padding-top). */
+    .admin-section { scroll-margin-top: calc(36px + 2 * var(--sc-space-1) + var(--sc-space-4)); }
     .hint { color: var(--sc-fg-2); margin: 4px 0 0; }
     .err {
       padding: 10px 14px;
@@ -763,7 +809,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       text-transform: uppercase;
       color: var(--sc-fg-2);
     }
-    /* A date spelled out ("September / 30 / 2026") never breaks mid-date; the phone grid below lets it wrap again. */
+    /* A date spelled out ("September 30, 2026") never breaks mid-date; the phone grid below lets it wrap again. */
     @media (min-width: 641px) { .table td.c-stat { white-space: nowrap; } }
     .table thead th.sortable { white-space: nowrap; }
     /* The sort control is a real button filling the header cell; it takes the header's own look. */
@@ -1106,6 +1152,25 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
 })
 export class AdminComponent implements OnInit {
   readonly crumbs: PageCrumb[] = [{ labelKey: 'adminHub.title', link: '/admin/hub' }];
+
+  /** The sticky bar's stops, in page order; "Auffällige Konten" only while its card is on the page. */
+  readonly sections = computed<readonly { id: string; labelKey: string }[]>(() => [
+    { id: 'requests', labelKey: 'admin.requests.title' },
+    ...(this.flaggedUsers().length > 0 ? [{ id: 'reports', labelKey: 'admin.reports.title' }] : []),
+    { id: 'people', labelKey: 'admin.people.title' },
+  ]);
+
+  /**
+   * The router updates the URL to /admin#id; a plain left click also scrolls
+   * right away, because a second click on the same fragment is not a new
+   * navigation and the router's anchor scroll would not fire again.
+   * Modified clicks fall through to the browser (new tab, copy link).
+   */
+  jumpTo(event: MouseEvent, id: string): void {
+    if (!isPlainLeftClick(event)) return;
+    document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }
+
   private readonly sb = inject(SupabaseClientProvider);
   private readonly roles = inject(RoleService);
   private readonly auth = inject(AuthService);

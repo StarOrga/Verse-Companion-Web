@@ -92,7 +92,7 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
       content: '›'; color: var(--sc-fg-2); margin: 0 8px; opacity: 0.6;
     }
     .crumb {
-      font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-decoration: none;
+      font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor)); color: var(--sc-fg-2); text-decoration: none;
       max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       display: inline-flex; align-items: center; min-height: var(--sc-tap-min);
       transition: color 0.16s;
@@ -104,7 +104,8 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
     }
     .ph-top:not(:has(.crumbs, .ph-aside > *)) + .ph-main { margin-top: 0; }
     .ph-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; }
-    /* Shown only in a main page hero (styles.scss .sc-stage-hero), never in the plain header. */
+    /* Shown only in a main page hero (styles.scss .sc-stage-hero, which sets its font at the
+       --sc-fs-label-min floor), never in the plain header. */
     .eyebrow { display: none; }
     .ph-h { margin: 0; line-height: 1.15; }
     /* Level 2 keeps the h1 look: only the outline changes, never the page. */
@@ -121,6 +122,8 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
     @media (max-width: 720px) {
       .ph-main { flex-direction: column; align-items: stretch; }
       .crumb { max-width: 22ch; }
+      /* Tighter on a phone: with the 13px crumb a short aside (a time stamp and one action) no longer fitted beside the trail at 390px. */
+      .ph-top { column-gap: var(--sc-ph-top-gap, 8px); }
     }
     /* Touch: a long path scrolls sideways in one row instead of wrapping into two rows of thin targets;
        every crumb is >= 44px wide and as tall as the touch floor (separators are decoration). */
@@ -130,6 +133,9 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
       .crumbs li { flex: none; scroll-snap-align: start; }
       .crumb { min-width: 44px; justify-content: center; padding-inline: 10px; }
       .crumbs li + li::before { margin: 0 2px; }
+      /* The trail starts on the page edge, in line with the eyebrow and the title below it: the first crumb keeps its
+         44px target but not the leading pad. */
+      .crumbs li:first-child .crumb { padding-inline-start: var(--sc-crumb-lead-pad, 0px); justify-content: var(--sc-crumb-lead-justify, flex-start); }
     }
     /* Beta "shell": the trail lives in the Fusion bar from tablet up (phones keep it here). */
     @media (min-width: 721px) {

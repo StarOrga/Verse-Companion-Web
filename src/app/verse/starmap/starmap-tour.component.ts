@@ -82,7 +82,7 @@ interface Box {
       /* Phone: the scaffold's panel is full screen, which would cover the very element the tour
          rings. The coach mark stays a card at the bottom (the scaffold's float input). */
       @media (max-width: 720px) {
-        .card { position: fixed; inset: auto 8px var(--sc-float-bottom, 8px) 8px; }
+        .card { position: fixed; inset: auto 8px var(--sc-lane-transient-bottom, 8px) 8px; }
         .card { --sc-popup-max-h: 70dvh; }
       }
     `,

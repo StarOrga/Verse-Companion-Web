@@ -3205,6 +3205,232 @@
       "share": "複製「{{name}}」的連結",
       "shareCopied": "連結已複製 – 開啟者即可看到此配置。",
       "shareFailed": "無法複製連結。"
+    },
+    "commodities": {
+      "eyebrow": "Codex · 工具",
+      "title": "商品價格",
+      "subtitle": "每種可交易商品的最便宜購買地點和最佳出售地點，每個價格都標示其時效。",
+      "filtersAria": "篩選和排序表格",
+      "search": "商品",
+      "searchPlaceholder": "依名稱搜尋",
+      "system": "星系",
+      "allSystems": "所有星系",
+      "sortBy": "排序方式",
+      "freshOnly": "僅新近價格（最近 {{h}} 小時）",
+      "sort": {
+        "name": "名稱",
+        "buy": "最便宜買入",
+        "sell": "最佳賣出",
+        "age": "最新價格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "買入地點",
+        "sell": "賣出地點"
+      },
+      "count": "{{n}} 種商品",
+      "noBuy": "無處可買",
+      "noSell": "無處可賣",
+      "age": {
+        "min": "{{n}} 分鐘前",
+        "h": "{{n}} 小時前",
+        "d": "{{n}} 天前",
+        "unknown": "無日期"
+      },
+      "loading": "正在讀取價格 …",
+      "loadingN": "正在讀取價格 … {{done}} / {{of}} 種商品",
+      "error": "無法讀取價格。",
+      "emptyTitle": "沒有符合的商品",
+      "emptyBody": "沒有符合這些篩選條件的價格。請選擇其他星系，或同時顯示較舊的價格。",
+      "reset": "重設篩選",
+      "partial": "此價格來源尚未提供星系：星系篩選已關閉，地點只顯示終端名稱。",
+      "source": "價格：UEX Corp 社群資料，每 10 分鐘透過我們的代理讀取。",
+      "missingSome": "有 {{n}} 種商品無法載入，表中缺少它們的價格。",
+      "noFreshBuy": "無最新買入價",
+      "noFreshSell": "無最新賣出價",
+      "toRoutes": "查找貿易路線"
+    },
+    "shops": {
+      "eyebrow": "法典 · 商店",
+      "unnamed": "商店",
+      "loading": "正在讀取商店 …",
+      "error": "無法讀取該商店。",
+      "notFoundTitle": "找不到商店",
+      "notFoundBody": "UEX 中沒有此編號的商店或終端。",
+      "toTable": "前往商品價格",
+      "commoditiesError": "無法讀取商品價格。",
+      "offersError": "無法讀取該商店的物品。",
+      "secCommodities": "商品",
+      "secItems": "物品",
+      "secVehicles": "飛船",
+      "colCommodity": "商品",
+      "colItem": "物品",
+      "colVehicle": "飛船",
+      "colBuy": "你買入",
+      "colSell": "你賣出",
+      "stockBuy": "庫存 {{n}} SCU",
+      "stockSell": "收購 {{n}} SCU",
+      "notSold": "不出售",
+      "notBought": "不收購",
+      "emptyTitle": "沒有價格",
+      "emptyBody": "UEX 未列出該商店買賣的任何東西。",
+      "source": "價格：UEX Corp 社群資料，經由我們的代理讀取。僅在 UEX 報告註明時顯示庫存。"
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "套用",
+      "chipStock": "庫存",
+      "stat": {
+        "tractorRange": "範圍"
+      }
+    },
+    "materials": {
+      "eyebrow": "材料",
+      "subtitle": "{{group}} · 來自精煉參考的數值",
+      "valueTitle": "價值",
+      "meaningRefined": "每 SCU 售價（精煉後）",
+      "meaningRaw": "每 SCU 售價（原料）",
+      "meaningProduct": "精煉後作為{{product}}出售：該產品每 SCU 的價格",
+      "bestSell": "最佳出售地點：{{terminal}}",
+      "priceError": "無法載入即時價格；以清單價格計算。",
+      "bestTitle": "最佳精煉廠",
+      "bonus": "產出加成",
+      "bestRule": "在全部 {{n}} 座精煉廠中，對該材料產出加成最高的太空站。",
+      "noBonus": "沒有精煉廠為該材料提供加成。",
+      "noRefine": "以原料出售，無需精煉。",
+      "bpTitle": "需要它的藍圖",
+      "bpLoading": "正在載入藍圖 …",
+      "bpError": "無法載入藍圖。",
+      "bpNone": "目前遊戲版本中沒有藍圖需要該材料。",
+      "bpShowAll": "顯示全部 {{n}} 個",
+      "noLocations": "發現地點暫不可用。",
+      "notFoundTitle": "找不到材料",
+      "notFoundBody": "該材料不在精煉參考中。",
+      "toReference": "前往精煉參考"
+    },
+    "tradeRoutes": {
+      "eyebrow": "法典 · 工具",
+      "title": "貿易路線",
+      "subtitle": "從你所在的位置出發，哪種貨物對你的飛船最划算？最佳的買入-賣出組合，每個價格都附帶時效。",
+      "toTable": "前往商品價格",
+      "inputsAria": "輸入",
+      "ship": "你機庫中的飛船",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "機庫中沒有帶貨艙的飛船：請手動輸入 SCU。",
+      "scu": "貨艙容量 (SCU)",
+      "scuPlaceholder": "例如 96",
+      "start": "出發地",
+      "startAny": "任意",
+      "budget": "預算 (aUEC)",
+      "budgetPlaceholder": "例如 400000",
+      "sortBy": "排序方式",
+      "sort": {
+        "profit": "每趟利潤",
+        "margin": "利潤率 %",
+        "perScu": "每 SCU 利潤"
+      },
+      "freshOnly": "僅新鮮價格（最近 {{h}} 小時）",
+      "sameSystem": "僅同一星系",
+      "returnCargo": "顯示回程貨物",
+      "startHint": "輸入貨艙容量和預算後，將按每趟利潤顯示最佳買入-賣出組合；每次變更都會立即重新計算。",
+      "count": "{{n}} 組中的 {{shown}} 組 · 排序：{{sort}}",
+      "buyAt": "買入地",
+      "sellAt": "賣出地",
+      "for": "價格",
+      "perScu": "aUEC/SCU",
+      "perRun": "aUEC/趟",
+      "load": "{{n}} SCU · 受限於{{cap}}",
+      "cap": {
+        "cargo": "貨艙容量",
+        "budget": "預算",
+        "stock": "終端庫存",
+        "demand": "終端需求"
+      },
+      "investment": "投入 {{n}}",
+      "margin": "利潤率 {{n}} %",
+      "buyAge": "買入價",
+      "sellAge": "賣出價",
+      "stale": "過時",
+      "check": "核對價格：",
+      "near": {
+        "here": "同一地點",
+        "body": "同一行星系",
+        "system": "同一星系",
+        "far": "其他星系（躍遷）",
+        "unknown": "距離未知"
+      },
+      "fromStart": "距出發地：{{near}}",
+      "nearHint": "距離僅根據地點圖粗略估計，不含飛行時間。",
+      "back": {
+        "title": "回程貨物",
+        "none": "未找到有利可圖的回程貨物。"
+      },
+      "more": "再顯示 {{n}} 組",
+      "empty": {
+        "title": "沒有有利可圖的組合",
+        "budget": "你的預算買不起任何組合的一個 SCU。請提高預算。",
+        "fresh": "僅用新鮮價格時沒有剩餘組合。",
+        "system": "同一星系內沒有有利可圖的組合。",
+        "start": "出發地所在星系沒有值得買入的商品。",
+        "none": "目前價格下沒有獲利的組合。"
+      },
+      "action": {
+        "budget": "修改預算",
+        "fresh": "顯示所有價格",
+        "system": "顯示所有星系",
+        "start": "任意出發地"
+      },
+      "partial": "這些價格未標明地點：出發地和距離不可用。",
+      "placeTip": "來自價格資料的出發地，按星系分組"
+    },
+    "extraStats": {
+      "channel": "傷害類型",
+      "armor": {
+        "title": "防護與攜帶容量",
+        "protection": "防護",
+        "threshold": "閾值",
+        "capacity": "攜帶容量"
+      },
+      "shield": {
+        "title": "護盾抗性",
+        "resistance": "抗性",
+        "absorption": "吸收"
+      },
+      "fireModes": {
+        "title": "射擊模式",
+        "charged": "蓄力"
+      },
+      "fireMode": {
+        "single": "單發",
+        "burst": "點射",
+        "rapid": "連射"
+      },
+      "mining": {
+        "laserTitle": "採礦雷射",
+        "moduleTitle": "採礦模組",
+        "beamPower": "雷射功率",
+        "optimalRangeM": "最佳射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "提取功率",
+        "extractionOptimalRangeM": "最佳提取距離",
+        "extractionMaxRangeM": "最大提取距離",
+        "throttleMinimum": "最低節流",
+        "throttleLerpSpeed": "節流速度",
+        "laserInstability": "雷射不穩定性",
+        "optimalChargeWindowSize": "最佳充能窗口大小",
+        "optimalChargeWindowRate": "最佳充能速率",
+        "catastrophicChargeWindowRate": "臨界充能速率",
+        "resistance": "岩石抗性",
+        "shatterDamage": "碎裂傷害",
+        "clusterFactor": "簇集係數",
+        "filter": "過濾（惰性物質）"
+      },
+      "module": {
+        "charges": "次數",
+        "lifetime": "持續時間"
+      }
     }
   },
   "blueprint": {
@@ -3280,6 +3506,21 @@
       "weaponType": "武器類型",
       "armorSlot": "護甲部位",
       "toggle": "篩選（{{count}}）"
+    },
+    "ranges": {
+      "dmg": "單發傷害",
+      "dps": "每秒傷害",
+      "rof": "射速",
+      "mass": "質量",
+      "dr": "傷害減免",
+      "tmin": "最低溫度",
+      "tmax": "最高溫度",
+      "carry": "攜帶容量",
+      "min": "最小",
+      "max": "最大",
+      "minAria": "{{label}} 至少",
+      "maxAria": "{{label}} 至多",
+      "clear": "清除 {{label}} 篩選"
     },
     "weaponType": {
       "sidearm": "手槍",
@@ -6635,16 +6876,6 @@
       "einsaetze": "此行動的任務",
       "archived": "已完成：此行動位於封存中，其任務仍會在這裡繼續執行。可在「規劃 › 封存」下重新啟用。"
     },
-    "ticker": {
-      "none": "尚無事件",
-      "ago": {
-        "now": "剛剛",
-        "minutes": "{{n}} 分鐘前",
-        "hours": "{{n}} 小時前",
-        "day": "1 天前",
-        "days": "{{n}} 天前"
-      }
-    },
     "bestand": {
       "title": "倉庫",
       "tabsAria": "倉庫區域",
@@ -6875,6 +7106,14 @@
           "scrap": "拆解",
           "actions": "操作"
         }
+      },
+      "craftable": {
+        "switch": "僅顯示可用我的庫存製作的",
+        "loading": "正在將你的庫存與藍圖的材料需求進行比對 …",
+        "emptyStock": "你的庫存為空，因此無法滿足任何藍圖。",
+        "none": "你的庫存無法滿足任何藍圖的材料。材料需求未知的藍圖永遠不算作可製作。",
+        "noneWish": "你願望清單上的藍圖都無法用你的庫存製作。",
+        "results": "可用你的庫存製作的藍圖"
       }
     },
     "nachschub": {
@@ -7103,62 +7342,19 @@
       "goto": "前往{{page}}"
     },
     "start": {
-      "kicker": "你的 HQ",
       "title": "總部",
       "loading": "載入中…",
       "retry": "重試",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}} 新增",
-        "eyebrowPlan": "{{plan}} · 本版本新增",
-        "eyebrowBuild": "{{build}} 新增",
-        "eyebrowPlain": "本版本新增",
-        "weaker": "{{name}} 弱化 {{pct}}%。",
-        "stronger": "{{name}} 強化 {{pct}}%。"
-      },
       "bestand": {
-        "empty": "還沒有艦船",
-        "emptyHint": "艦船、套裝與庫存。",
         "import": "取得 RSI 機庫",
-        "ships": "{{n}} 艘艦船",
-        "shipsOne": "1 艘艦船",
-        "sets": "{{n}} 個套裝",
-        "setsOne": "1 個套裝",
-        "blueprints": "{{n}} 張藍圖",
-        "blueprintsOne": "1 張藍圖",
         "stale": "庫存資料已是 {{n}} 天前",
         "open": "檢視倉庫"
-      },
-      "now": {
-        "live": "即時",
-        "noneHint": "遊戲中的即時狀態。",
-        "last": "最後出現：{{place}}，{{ago}}。",
-        "lastTime": "最後出現：{{ago}}。",
-        "nextTip": "你第一個已規劃任務的下一個步驟。",
-        "step": {
-          "buy": "購買 {{label}}",
-          "mission": "任務：{{label}}",
-          "mine": "採集 {{label}}",
-          "refine": "精煉 {{label}}",
-          "craft": "製作 {{label}}",
-          "transport": "運送 {{label}}",
-          "pickup": "取貨 {{label}}",
-          "event": "活動：{{label}}"
-        }
       },
       "planen": {
         "empty": "尚未規劃任何內容",
         "emptyHint": "行動會轉化為任務。",
-        "count": "{{n}} 項未完成",
-        "needs": "行動中有 {{n}} 項",
         "open": "開啟規劃"
-      },
-      "stats": {
-        "missions": "{{n}} 個任務",
-        "missionsOne": "1 個任務",
-        "week": "本週",
-        "open": "統計"
-      },
-      "tip": "{{action}} · 快捷鍵：{{key}}"
+      }
     },
     "hotkey": "快捷鍵：{{key}}",
     "step": {
@@ -7592,7 +7788,6 @@
     },
     "app": {
       "launch": "啟動應用程式",
-      "launchNow": "立即啟動",
       "starting": "正在啟動應用程式…",
       "started": "應用程式正在啟動。在那裡登入後，你的資料就會傳到這裡。",
       "downloading": "找不到應用程式：下載已開始（約 500 MB）。完成後請執行安裝程式。",
@@ -7648,8 +7843,6 @@
     },
     "events": {
       "teaser": "有可參加的活動",
-      "markerOne": "{{n}} 個進行中的活動",
-      "marker": "{{n}} 個進行中的活動",
       "dot": "活動進行中",
       "end": {
         "official": "至 {{date}}",
@@ -7743,24 +7936,6 @@
         "off": "應用程式已關閉",
         "ready": "應用程式就緒",
         "tracking": "追蹤中"
-      },
-      "waiting": "等待 Star Citizen",
-      "last": "上次偵測",
-      "close": "關閉",
-      "aussicht": {
-        "aria": "應用程式在此頁面的作用",
-        "title": "使用應用程式時",
-        "toggle": "應用程式在此頁面的作用",
-        "start": "有了這款應用程式，你可以在這裡即時看到自己所在位置、駕駛的艦船，以及接下來的行程。",
-        "inventar": "應用程式會從遊戲中讀取你的庫存與艦船，你不用手動輸入任何內容。",
-        "jetzt": "應用程式會回報你目前所在位置，並自動勾選完成的步驟：",
-        "planen": "當你的行動中有項目送達時，應用程式會自動偵測並將其完成。",
-        "statistik": "應用程式會在你遊玩時同步統計：遊玩時間、遊戲場次、任務與損失。沒有它，此頁面將保持空白。",
-        "jetztList": {
-          "e1": "你的位置與艦船，例如「Stanton › New Babbage」。",
-          "e2": "你已規劃任務中的下一步，例如購買或前往某處。",
-          "e3": "最近的事件，例如「任務完成」或「量子躍遷結束」。"
-        }
       }
     },
     "logbook": {
@@ -8568,7 +8743,11 @@
       "ops": "任務",
       "extension": "瀏覽器擴充功能",
       "download": "下載",
-      "social": "社群"
+      "social": "社群",
+      "refinery": "精煉廠與材料",
+      "commodities": "商品價格",
+      "crewOrders": "船員工單",
+      "tradeRoutes": "貿易路線"
     }
   },
   "adminHub": {
@@ -9639,6 +9818,86 @@
       "step3": "點選右上角的「新增」。",
       "addLabel": "新增",
       "done": "知道了"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "全部船員工單",
+      "loadError": "船員工單暫時無法存取。",
+      "empty": "還沒有船員工單。",
+      "emptyBody": "採礦或打撈之後：填寫船員、收穫與精煉廠，分成會自動算好。",
+      "aria": "進行中的船員工單",
+      "figure": {
+        "value": "價值 ≈ {{amount}} aUEC",
+        "owed": "仍欠船員 {{amount}} aUEC"
+      },
+      "more": "清單中還有 {{n}} 個",
+      "einsatz": {
+        "aria": "此任務的船員工單",
+        "sold": "售出 {{amount}} aUEC",
+        "estimate": "預估 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精煉進行中",
+        "loadError": "船員工單的精煉計時器暫時無法存取。"
+      },
+      "stats": {
+        "toList": "前往船員工單",
+        "loadError": "船員工單暫時無法存取。",
+        "none": "此期間沒有已支付的船員工單。",
+        "toCrew": "已支付給船員",
+        "own": "你的利潤份額",
+        "ownLoss": "承擔虧損 {{amount}} aUEC",
+        "count": "已支付工單"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "材料",
+        "methods": "方法",
+        "refineries": "太空站",
+        "sources": "資料來源"
+      },
+      "group": {
+        "all": "全部",
+        "ore": "礦石",
+        "gem": "寶石",
+        "salvage": "打撈"
+      },
+      "calc": {
+        "title": "產量計算器",
+        "raw": "原礦",
+        "bonus": "太空站加成",
+        "value": "精煉後售價"
+      }
+    },
+    "price": {
+      "loading": "正在載入即時價格 …"
+    },
+    "edit": {
+      "einsatzLoading": "正在載入任務 …",
+      "einsatzLinked": "已連結任務（未載入）",
+      "saveShort": "建立",
+      "saveEditShort": "儲存",
+      "refineStep": {
+        "label": "精煉步驟",
+        "off": "直接出售",
+        "on": "經由精煉廠",
+        "empty": "此訂單中沒有任何項目進入精煉廠。請新增結構打撈的原料，或切換為「直接出售」。"
+      },
+      "rawNeedsRefinery": "這種原料未經加工沒有人收購：沒有精煉步驟時按 0 aUEC 計算。",
+      "useOwnEstimate": "使用你最近 {{n}} 筆採用此方法的訂單的數值：{{value}} {{unit}}"
+    },
+    "payout": {
+      "paidIn": "已繳入",
+      "markPaidIn": "將 {{name}} 標記為已繳入"
+    },
+    "shared": {
+      "paidInYes": "已標記為已繳入",
+      "paidInNo": "尚未標記為已繳入"
+    },
+    "detail": {
+      "owedIn": "未結：船員中 {{n}} 人待繳入。"
     }
   }
 }

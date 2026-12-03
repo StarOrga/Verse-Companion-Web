@@ -50,7 +50,15 @@
     "title": "Alles hochgeladen",
     "openWeb": "In der Web-App öffnen",
     "newRun": "Neuen Lauf starten",
-    "countingDown": "Fährt in {{secs}} s herunter — Esc zum Abbrechen."
+    "countingDown": "Fährt in {{secs}} s herunter — Esc zum Abbrechen.",
+    "part": {
+      "silhouettes": "Silhouetten",
+      "models": "3D-Modelle",
+      "missing": "fehlt",
+      "noneWarn": "In diesem Lauf ist nichts davon angekommen.",
+      "done": "schon hochgeladen",
+      "skipped": "übersprungen"
+    }
   },
   "discover": {
     "pickOne": "Bitte zuerst eine Installation auswählen.",

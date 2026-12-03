@@ -12,7 +12,8 @@
 //   QuantumDrive  drive speed, jump range, spool-up time (lower is better), health
 
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
-import { alphaDamage, damagePerSecond } from './codex-equipped-stats';
+import { damagePerSecond } from './codex-equipped-stats';
+import { mountShotDamage } from './codex-weapon-ballistics';
 import type { RankProfile, RankResult, RankScope, RankShipInput } from './codex-rank';
 import { filterCohort, rankScopeAvailability, rankShip } from './codex-rank';
 import { RESOURCE_DEFAULT_STATE, RESOURCE_STATS_GROUP, resourceKey } from './codex.types';
@@ -106,7 +107,7 @@ export function readItemRankMetrics(kind: ItemRankKind, payload: unknown): ItemR
   };
   if (kind === 'weapon') {
     const wp = (payload as { weaponParams?: Record<string, unknown> } | null | undefined)?.weaponParams;
-    const alpha = alphaDamage(payload);
+    const alpha = mountShotDamage(payload, null); // every pellet of a shotgun shot
     const fireRate = positive(wp?.['fireRate']);
     put('alpha', alpha);
     put('fireRate', fireRate);

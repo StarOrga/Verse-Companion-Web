@@ -3115,6 +3115,7 @@ class CodexExtractor:
         weapon_stats = self._weapon_stats(comps)
         if weapon_stats:
             base["stats"] = weapon_stats
+        self._add_mining_module(comps, atype, base)
         return base
 
     def _weapon_params(self, wcp: Dict[str, Any],
@@ -3197,6 +3198,12 @@ class CodexExtractor:
         # regeneration, and the heat/overheat model. Both are nested structs
         # that `_scalars(wcp)` drops, so the codex could only show burst DPS.
         params.update(_weapon_cycle_params(wcp))
+        # Fire modes (Etappe D): one entry per selectable top-level fire
+        # action, so an FPS rifle's single / burst / rapid modes are all
+        # visible, not just the first one the fire-rate pick lands on.
+        modes = _fire_modes(wcp)
+        if modes:
+            params["fireModes"] = modes
         return params
 
     def _project_component(self, r, resolved, comps, attach, atype) -> Dict[str, Any]:
@@ -3253,6 +3260,9 @@ class CodexExtractor:
             stats = self._component_stats(comps, "Item")
             if stats:
                 base["stats"] = stats
+        if atype in _ARMOR_TYPES:
+            self._add_suit_armor_extras(comps, base)
+        self._add_mining_module(comps, atype, base)
         # Mining / salvage: a hull module (or a loose item) that installs a
         # laser or a head enables that Einsatz; the salvage buffer item states
         # its SCU; a salvage controller states the grinder / fracture figures.
@@ -3309,6 +3319,8 @@ class CodexExtractor:
                 _add_radar(c, flat)
             if t == "SCItemMissileParams":
                 _add_missile(c, flat)
+            if t == "SCItemShieldGeneratorParams":
+                _add_shield_damage_types(c, flat)
             if flat:  # only components that actually carry scalar values
                 stats[t] = flat
         return stats
@@ -3471,6 +3483,83 @@ class CodexExtractor:
                 continue
             for sk, sv in _scalars(nested).items():
                 flat[f"{outer}.{inner}.{sk}"] = sv
+
+    # ── personal armour: resistances + carry capacity (Etappe D) ─────────────
+    # `SCItemSuitArmorParams.damageResistance` and
+    # `SCItemInventoryContainerComponentParams.containerParams` are record
+    # REFERENCES (`{_RecordId_, _RecordName_}` stubs, see p4k-format.md "FPS
+    # equipment"): the generic depth-2 flatten only ever kept the macro's
+    # name. A dozen `DamageResistanceMacro` records back ~2300 armour pieces,
+    # so the hop is cached per GUID (`_record_value`).
+    #
+    # Emitted into the existing struct-keyed `stats` blocks (additive):
+    #   stats.SCItemSuitArmorParams["resistance.<channel>.multiplier"]
+    #   stats.SCItemSuitArmorParams["resistance.<channel>.threshold"]
+    #       <channel> = the `<X>Resistance` field minus "Resistance", first
+    #       letter lower-cased (physical, energy, distortion, thermal,
+    #       biochemical, stun, …). The multiplier is the share of damage that
+    #       GETS THROUGH (lower = better), never inverted here.
+    #   stats.SCItemInventoryContainerComponentParams["capacityScu"]
+    #   stats.SCItemInventoryContainerComponentParams["capacityMicroScu"]
+    #       the container record's own cargo-unit `capacity`; NOT derived
+    #       from its interior box (that would be an estimate).
+    def _record_value(self, ref: Any) -> Optional[Dict[str, Any]]:
+        """The `_RecordValue_` a record reference points at (cached per GUID),
+        or the struct itself when it is inline. None when unresolvable."""
+        if not isinstance(ref, dict):
+            return None
+        guid = ref.get("_RecordId_")
+        if not isinstance(guid, str) or not guid:
+            return None if "_RecordName_" in ref else ref
+        cache = getattr(self, "_record_value_cache", None)
+        if cache is None:
+            cache = self._record_value_cache = {}
+        if guid in cache:
+            return cache[guid]
+        value: Optional[Dict[str, Any]] = None
+        try:
+            rec = self.df.record_by_id(guid)
+            if rec is not None:
+                resolved = self.df.record_to_dict(rec, max_depth=6)
+                v = resolved.get("_RecordValue_", resolved) if isinstance(resolved, dict) else None
+                value = v if isinstance(v, dict) else None
+        except Exception as exc:  # noqa: BLE001 — best-effort, never abort an item
+            self.on_log("warn", f"record resolve failed for {guid}: {exc}")
+        cache[guid] = value
+        return value
+
+    def _add_suit_armor_extras(self, comps: List[Dict[str, Any]],
+                               base: Dict[str, Any]) -> None:
+        stats = base.get("stats") or {}
+        sap = _find_component(comps, "SCItemSuitArmorParams")
+        if sap is not None:
+            res = _suit_resistances(self._record_value(sap.get("damageResistance")))
+            if res:
+                stats.setdefault("SCItemSuitArmorParams", {}).update(res)
+        inv = _find_component(comps, "SCItemInventoryContainerComponentParams")
+        if inv is not None:
+            scu = _capacity_scu(self._record_value(inv.get("containerParams")))
+            if scu is not None:
+                stats.setdefault("SCItemInventoryContainerComponentParams", {}).update({
+                    "capacityScu": round(scu, 6),
+                    "capacityMicroScu": int(round(scu * 1_000_000)),
+                })
+        if stats:
+            base["stats"] = stats
+
+    # ── mining modules (Etappe D) ─────────────────────────────────────────────
+    # A mining module is `AttachDef.Type == "MiningModifier"`; its effect sits
+    # in `EntityComponentAttachableModifierParams` (see `_mining_module_params`).
+    def _add_mining_module(self, comps: List[Dict[str, Any]], atype: Any,
+                           base: Dict[str, Any]) -> None:
+        if atype != "MiningModifier":
+            return
+        amp = _find_component(comps, _MODULE_PARAMS_TYPE)
+        if amp is None:
+            return
+        flat = _mining_module_params(amp)
+        if flat:
+            base.setdefault("stats", {}).setdefault(_MODULE_PARAMS_TYPE, {}).update(flat)
 
     def _item_ports(self, comps) -> List[Dict[str, Any]]:
         ipc = _find_component(comps, "SItemPortContainerComponentParams")
@@ -4354,6 +4443,19 @@ def _mining_laser_params(comps: List[Dict[str, Any]], wcp: Dict[str, Any]) -> Di
             v = _to_float(node.get("value")) if isinstance(node, dict) else None
             if v is not None:
                 out["mining." + dst] = v
+        # Etappe D: every further FloatModifier* the struct carries (a modifier
+        # CIG adds later), by its own field name — the mapped ones above keep
+        # their established keys.
+        mapped = {src for src, _dst in _MINING_MODIFIER_KEYS}
+        for src, node in mods.items():
+            if not isinstance(src, str) or src in mapped or not isinstance(node, dict):
+                continue
+            t = node.get("_Type_")
+            if not (isinstance(t, str) and t.startswith("FloatModifier")):
+                continue
+            v = _to_float(node.get("value"))
+            if v is not None:
+                out.setdefault(_mining_modifier_key(src), v)
     fp = ml.get("filterParams")
     fm = fp.get("filterModifier") if isinstance(fp, dict) else None
     v = _to_float(fm.get("value")) if isinstance(fm, dict) else None
@@ -4388,6 +4490,20 @@ def _mining_laser_params(comps: List[Dict[str, Any]], wcp: Dict[str, Any]) -> Di
             out["mining.beamPower"] = energy
         for src, dst in (("fullDamageRange", "optimalRangeM"), ("zeroDamageRange", "maxRangeM")):
             v = _to_float(beam.get(src))
+            if v is not None:
+                out["mining." + dst] = v
+    # Etappe D: the second beam (mannequinTag "tractor") is the extraction
+    # beam that pulls the fractured ore in — its own power and ranges.
+    extraction = next((b for b in beams
+                       if (b.get("mannequinTag") or {}).get("tag") == "tractor"), None)
+    if extraction is not None:
+        dps = extraction.get("damagePerSecond")
+        energy = _to_float(dps.get("DamageEnergy")) if isinstance(dps, dict) else None
+        if energy is not None:
+            out["mining.extractionPower"] = energy
+        for src, dst in (("fullDamageRange", "extractionOptimalRangeM"),
+                         ("zeroDamageRange", "extractionMaxRangeM")):
+            v = _to_float(extraction.get(src))
             if v is not None:
                 out["mining." + dst] = v
     return out
@@ -4507,6 +4623,236 @@ def _turret_movement(comps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             if move.get("slavedOnly") is True:
                 entry["slavedOnly"] = True
             out.append(entry)
+    return out
+
+
+# ── personal armour resistances + carry capacity (Etappe D) ──────────────────
+# `DamageResistanceMacro.damageResistance` is a `DamageResistance` struct with
+# one `<X>Resistance` entry per damage type, each `{Multiplier, Threshold}`.
+# Matched by shape (a `...Resistance` key holding a Multiplier/Threshold
+# struct), not by a fixed channel list: a channel CIG adds is kept, one the
+# record leaves out stays absent.
+_RESISTANCE_SUFFIX = "Resistance"
+
+
+def _resistance_entries(node: Any) -> Dict[str, Dict[str, Any]]:
+    if not isinstance(node, dict):
+        return {}
+    out: Dict[str, Dict[str, Any]] = {}
+    for k, v in node.items():
+        if (isinstance(k, str) and k.endswith(_RESISTANCE_SUFFIX)
+                and len(k) > len(_RESISTANCE_SUFFIX) and isinstance(v, dict)
+                and any(f in v for f in ("Multiplier", "multiplier", "Threshold", "threshold"))):
+            out[k] = v
+    return out
+
+
+def _suit_resistances(macro: Optional[Dict[str, Any]]) -> Dict[str, float]:
+    """Flat `resistance.<channel>.multiplier|threshold` of a resolved
+    `DamageResistanceMacro` value (or an inline `DamageResistance`)."""
+    if not isinstance(macro, dict):
+        return {}
+    entries = _resistance_entries(macro)
+    if not entries:
+        entries = _resistance_entries(macro.get("damageResistance"))
+    out: Dict[str, float] = {}
+    for k, v in entries.items():
+        ch = k[: -len(_RESISTANCE_SUFFIX)]
+        ch = ch[:1].lower() + ch[1:]
+        for src, dst in (("Multiplier", "multiplier"), ("multiplier", "multiplier"),
+                         ("Threshold", "threshold"), ("threshold", "threshold")):
+            val = _to_float(v.get(src))
+            if val is not None and math.isfinite(val):
+                out.setdefault(f"resistance.{ch}.{dst}", val)
+    return out
+
+
+def _capacity_scu(container: Optional[Dict[str, Any]], _depth: int = 0) -> Optional[float]:
+    """SCU off the first cargo-unit `capacity` inside an `InventoryContainer`
+    value (`inventoryType.capacity` on LIVE 4.x; searched by key so a moved
+    struct still resolves). None when the record states no capacity."""
+    if not isinstance(container, dict) or _depth > 4:
+        return None
+    scu = _scu_of(container.get("capacity"))
+    if scu is not None:
+        return scu
+    for k, v in container.items():
+        if isinstance(k, str) and k.startswith("_"):
+            continue
+        if isinstance(v, dict):
+            scu = _capacity_scu(v, _depth + 1)
+            if scu is not None:
+                return scu
+    return None
+
+
+# ── ship shield resistances (Etappe D) ───────────────────────────────────────
+# `SCItemShieldGeneratorParams.ShieldResistance` / `.ShieldAbsorption` are
+# LISTS of `{Min, Max}` structs, one per damage type in the `DamageInfo`
+# order (Physical, Energy, Distortion, Thermal, Biochemical, Stun) — lists the
+# generic depth-2 flatten drops. Resistance = share of the damage the shield
+# ignores, absorption = share of the damage it takes on its HP (fractions
+# 0..1 as stored). A dict keyed by channel is read too.
+_DAMAGE_CHANNELS = ("physical", "energy", "distortion", "thermal", "biochemical", "stun")
+_SHIELD_DAMAGE_LISTS = (("ShieldResistance", "resistance"), ("ShieldAbsorption", "absorption"))
+
+
+def _min_max(entry: Any) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+    if not isinstance(entry, dict):
+        return out
+    for src, dst in (("Min", "min"), ("min", "min"), ("Max", "max"), ("max", "max")):
+        val = _to_float(entry.get(src))
+        if val is not None and math.isfinite(val) and dst not in out:
+            out[dst] = val
+    return out
+
+
+def _add_shield_damage_types(params: Dict[str, Any], flat: Dict[str, Any]) -> None:
+    for src, prefix in _SHIELD_DAMAGE_LISTS:
+        node = params.get(src)
+        if node is None:
+            node = params.get(src[:1].lower() + src[1:])
+        pairs: List[Tuple[str, Any]] = []
+        if isinstance(node, list):
+            pairs = list(zip(_DAMAGE_CHANNELS, node))
+        elif isinstance(node, dict):
+            for ch in _DAMAGE_CHANNELS:
+                for key in (ch, ch.capitalize(), "Damage" + ch.capitalize()):
+                    if key in node:
+                        pairs.append((ch, node[key]))
+                        break
+        for ch, entry in pairs:
+            for bound, val in _min_max(entry).items():
+                flat[f"{prefix}.{ch}.{bound}"] = val
+
+
+# ── weapon fire modes (Etappe D) ─────────────────────────────────────────────
+# Each top-level entry of `SCItemWeaponComponentParams.fireActions` is one mode
+# the player cycles through. The concrete leaf is a `SWeaponActionFire<Variant>
+# Params` carrying `fireRate` (Single / Burst / Rapid / …), possibly wrapped in
+# a `SWeaponActionFireChargedParams` or `SWeaponActionSequenceParams`. Beams,
+# tractor and salvage actions carry no `fireRate` and are not modes here.
+# Per mode: `mode` (variant, lower-cased), `name` (the action's own `name`),
+# `wrapper` (charged / sequence), and the leaf's figures when present —
+# never defaulted.
+_FIRE_MODE_LEAF_KEYS = ("fireRate", "shotCount", "cooldownTime", "heatPerShot",
+                        "spinUpTime", "spinDownTime")
+_FIRE_MODE_PLACEHOLDER_KEYS = ("@LOC_PLACEHOLDER", "@LOC_INVALID", "@LOC_EMPTY")
+
+
+def _fire_mode_variant(type_name: str) -> Optional[str]:
+    if not type_name.startswith(_FIRE_ACTION_TYPE_PREFIX) or not type_name.endswith("Params"):
+        return None
+    v = type_name[len(_FIRE_ACTION_TYPE_PREFIX):-len("Params")]
+    return v.lower() or None
+
+
+def _fire_modes(wcp: Dict[str, Any]) -> List[Dict[str, Any]]:
+    actions = wcp.get("fireActions")
+    if isinstance(actions, dict):
+        actions = [actions]
+    if not isinstance(actions, list):
+        return []
+    modes: List[Dict[str, Any]] = []
+    for entry in actions:
+        if not isinstance(entry, dict):
+            continue
+        leaves = _collect_fire_actions(entry)
+        if not leaves:
+            continue
+        leaf = next((a for a in leaves if (_to_float(a.get("fireRate")) or 0) > 0), leaves[0])
+        variant = _fire_mode_variant(str(leaf.get("_Type_") or ""))
+        if variant is None:
+            continue
+        mode: Dict[str, Any] = {"mode": variant}
+        name = entry.get("name") or leaf.get("name")
+        if isinstance(name, str) and name:
+            mode["name"] = name
+        key = entry.get("localisedName") or leaf.get("localisedName")
+        if isinstance(key, str) and key.startswith("@") and key not in _FIRE_MODE_PLACEHOLDER_KEYS:
+            mode["nameKey"] = key
+        etype = str(entry.get("_Type_") or "")
+        if entry is not leaf:
+            if etype == "SWeaponActionFireChargedParams":
+                mode["wrapper"] = "charged"
+                charge = _numeric_scalars(entry, "")
+                charge.pop("fireRate", None)
+                if charge:
+                    mode["charge"] = charge
+            elif etype == "SWeaponActionSequenceParams":
+                mode["wrapper"] = "sequence"
+            elif etype:
+                mode["wrapper"] = etype
+        for k in _FIRE_MODE_LEAF_KEYS:
+            v = _to_float(leaf.get(k))
+            if v is not None and math.isfinite(v):
+                mode[k] = v
+        launch = leaf.get("launchParams")
+        pellets = _to_float(launch.get("pelletCount")) if isinstance(launch, dict) else None
+        if pellets is not None:
+            mode["pelletCount"] = pellets
+        modes.append(mode)
+    return modes
+
+
+# ── mining modules (Etappe D) ────────────────────────────────────────────────
+# A mining module (`AttachDef.Type == "MiningModifier"`) carries its effect in
+# `EntityComponentAttachableModifierParams`: every modifier is a
+# `FloatModifierMultiplicative` (`value` in percent, signed — the same struct
+# a laser's `miningLaserModifiers` uses) under a named field, nested in the
+# module's modifier list; active modules add charges / duration scalars.
+# Emitted flat into `stats.EntityComponentAttachableModifierParams`:
+#   mining.<name>          every FloatModifier* by its field name, mapped
+#                          through `_MINING_MODIFIER_KEYS` so a module and a
+#                          laser share key names (resistanceModifier ->
+#                          mining.resistance); unmapped names lose a
+#                          trailing "Modifier"
+#   <parent>.<field>       every other numeric scalar, keyed by the struct
+#                          field that holds it (top level: just <field>)
+# First occurrence wins; nothing is defaulted.
+_MODULE_PARAMS_TYPE = "EntityComponentAttachableModifierParams"
+
+
+def _mining_modifier_key(field_name: str) -> str:
+    for src, dst in _MINING_MODIFIER_KEYS:
+        if src == field_name:
+            return "mining." + dst
+    name = field_name[:-len("Modifier")] if field_name.endswith("Modifier") and \
+        len(field_name) > len("Modifier") else field_name
+    return "mining." + name
+
+
+def _mining_module_params(amp: Dict[str, Any]) -> Dict[str, float]:
+    out: Dict[str, float] = {}
+
+    def walk(node: Any, field_name: Optional[str], depth: int) -> None:
+        if depth > 10:
+            return
+        if isinstance(node, list):
+            for item in node:
+                walk(item, field_name, depth + 1)
+            return
+        if not isinstance(node, dict):
+            return
+        t = node.get("_Type_")
+        if isinstance(t, str) and t.startswith("FloatModifier") and field_name:
+            v = _to_float(node.get("value"))
+            if v is not None and math.isfinite(v):
+                out.setdefault(_mining_modifier_key(field_name), v)
+            return
+        for k, v in node.items():
+            if not isinstance(k, str) or k.startswith("_"):
+                continue
+            if isinstance(v, (dict, list)):
+                walk(v, k, depth + 1)
+                continue
+            f = _to_float(v)
+            if f is not None and math.isfinite(f):
+                key = k if depth == 0 else f"{field_name}.{k}"
+                out.setdefault(key, f)
+
+    walk(amp, None, 0)
     return out
 
 

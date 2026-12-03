@@ -4,6 +4,28 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.311.0] - 2026-12-03
+
+### Added
+- HQ: Lagebild start page with week-based insights, rail navigation, spots as stock places and a move action with its own line in the Load log
+- HQ crew work orders for mining and salvage: refinery step, estimates from own orders, payout split; sourced refinery reference values in the Codex
+- Codex: commodity price table (one block per commodity on phones) with outlier marks on community prices, and a trade route finder at /codex/trade-routes that offers wish-list ships
+- Codex beta view and Holotisch item view link the best sell place and recipe materials
+- Codex shows armour and shield resistances, FPS fire modes and mining laser and module values (data arrives with the next Data Uploader release)
+- Admin: sticky section bar with linkable sections on /admin; two-pane feedback board in the beta view from desktop width
+- Data Uploader: done screen counts silhouettes and 3D models; extraction of resistances, fire modes and mining values
+- News: /v1/news is served from news_cache, filled by fetch-verse-news
+
+### Changed
+- One phone bottom lane for page bars, docked bars and toasts; shared labels raised to the 13px floor
+- Undefined --sc-fg replaced with StarUI text tokens; Data Uploader resource dock on the StarUI scale
+- Dates are written with the month name
+- Database policies hardened per the Supabase security advisor (anon EXECUTE revoked, policies rewritten)
+
+### Fixed
+- Shotgun DPS and alpha count every pellet on the ship page, in the weapon popup and in the rail graph
+- Codex browse filters reachable on phones; the sc-select filter box takes focus once the list has rendered; sort direction arrow drawn as a stroke
+
 ## [0.310.1] - 2026-12-03
 
 ### Changed

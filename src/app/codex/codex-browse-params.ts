@@ -5,6 +5,7 @@ import type { CodexKind } from './codex.service';
 import { FPS_ARMOR_ATTACH_TYPES, fpsArmorSlot } from './codex.service';
 import { WEAPON_SUPER_GROUPS } from './codex-weapon-taxonomy';
 import { FPS_ARMOR_SLOT_ID } from './fps-labels';
+import { FPS_RANGE_DEFS, rangeParamKeys } from './fps-value-ranges';
 
 /**
  * Personal armour is a CATEGORY of the item table (attach types
@@ -74,7 +75,8 @@ export function inferWeaponSuperGroup(subId: string): string | null {
  * Old /codex/fps links → the one browse page (concept 2026-10-29, b3):
  * `cat=weapon` → `kind=weapon&wg=fps`, `cat=armor` → `kind=armor`, the armour
  * facet `slot=Helmet` → `slot=helmet`; `q`, `mfr`, `size`, `grade`, `v`
- * and `wsg` keep their meaning. Pure, so the redirect has a test.
+ * and `wsg` keep their meaning, and so do the value ranges of the link's category
+ * (`dmgMin`, `massMax` …, r9-d-filters). Pure, so the redirect has a test.
  */
 export function fpsToBrowseParams(query: Record<string, unknown>): Record<string, string> {
   const str = (k: string): string => (typeof query[k] === 'string' ? (query[k] as string).trim() : '');
@@ -98,5 +100,12 @@ export function fpsToBrowseParams(query: Record<string, unknown>): Record<string
     if (v && !out[k]) out[k] = v;
   }
   if (str('v') === '1') out['v'] = '1';
+  for (const d of FPS_RANGE_DEFS[cat === 'armor' ? 'armor' : 'weapon']) {
+    const k = rangeParamKeys(d.key);
+    for (const p of [k.min, k.max]) {
+      const v = str(p);
+      if (v) out[p] = v;
+    }
+  }
   return out;
 }

@@ -21,7 +21,8 @@
 //   * weapon fireRate → therefore no aggregate DPS
 //   * ship flight characteristics (`payload.flight` is all-null on every ship)
 
-import { EquippedStat, alphaDamage, damagePerSecond } from './codex-equipped-stats';
+import { EquippedStat, damagePerSecond } from './codex-equipped-stats';
+import { mountShotDamage } from './codex-weapon-ballistics';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
 import { ShipModuleSection } from './ship-module-sections';
 
@@ -126,7 +127,7 @@ export function buildDamagePanel(occupants: readonly SummaryOccupant[]): ShipSum
     // ordnance hardpoints — the headline count must not silently shrink.
     if (o.section === 'missiles' || o.section === 'countermeasures') ordnanceCount += o.count;
     if (entityKindOf(o) !== 'weapon') continue;
-    const alpha = alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
+    const alpha = mountShotDamage(o.payload, o.ammoPayload);
     if (alpha === null) continue;
     gunCount += o.count;
     totalAlpha += alpha * o.count;

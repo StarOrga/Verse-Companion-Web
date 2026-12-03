@@ -193,7 +193,12 @@ target. Body 15px sits between md and lg; keep new UI text on 13 / 14 / 16 / 20 
 **The 13px floor.** Rule: UI text is ≥ 13px; smaller only for a non-text mark (badge count, keycap)
 with `ds-ok`. Mechanism for the dense legacy scale: `font-size: max(<design rem>, var(--sc-fs-floor))`.
 `--sc-fs-floor` is `0px` with a mouse (design size wins) and `12px` on `pointer: coarse`. **Reality:**
-219 declarations are still below 13px (appendix); new code must not add to them. Text fields use
+219 declarations are still below 13px (appendix); new code must not add to them. The shared labels
+(page-header eyebrow and breadcrumb, the hero eyebrow, the secondary `scAction`, `sc-segmented`) keep
+their rem size and take the floor as a second argument:
+`max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor))`, so they are 13px at the
+classic shell's 15px root and 13.12px in the beta shell. `--sc-fs-label-min` is set in one place only:
+`html[data-sc-ship-freeze]` switches the floor off while the ship detail page is frozen. Text fields use
 `max(1em, var(--sc-fs-input))` (16px on touch) so iOS Safari does not zoom.
 
 Do / Don't
@@ -584,8 +589,21 @@ the window closes; leaving the page commits it. Toasts are non-blocking and neve
     `--sc-float-bottom` (inset + safe area), `--sc-fab-clear-inline` (lane + gutter) and
     `--sc-fab-clear-block` (surface bottom edge above the disc). `--sc-fab-lane` is the strip from the
     right edge; never copy a magic number.
-  - A page's own bottom bar uses **`.sc-dock-phone`** (sticky at the bottom ≤ 720px, above the safe
-    area, ends before the launcher lane).
+  - **One phone bottom lane, owned by the shell** ([`shell/lane/phone-lane.ts`](../../src/app/shell/lane/phone-lane.ts),
+    tokens in `styles.scss` "PHONE BOTTOM LANE"). Rows from the bottom up: shell bar (the docked fusion bar,
+    the launcher's disc at its end) → page bar → transient bar → Tools dial → toasts. A surface **docks**
+    (`scLane="page"` / `scLane="transient"` on the element, or `dockInLane()` for a component host) and reads
+    its offset from the lane: `bottom: var(--sc-lane-page-bottom)` + `margin-inline-end: var(--sc-lane-page-end)`
+    for a page's own bottom bar (HQ pages, Translations sections, the Codex filter button),
+    `bottom: var(--sc-lane-transient-bottom)` for a selection bar, tray, composer or notice (it keeps
+    `--sc-fab-clear-inline` free at its end: the dial stands in its row). The shell measures what is docked
+    and publishes the row heights; the dial, the toasts (`--sc-toast-bottom`) and the footer's end
+    (`--sc-lane-reserve`) follow. A page never adds bar heights up itself. With nothing docked and no shell
+    bar every lane offset equals `--sc-float-bottom`, so a wide window is unchanged.
+  - A page's own transient bar uses **`.sc-dock-phone`** (sticky ≤ 720px in the lane's transient row, ends
+    before the launcher lane); add `scLane="transient"` so toasts ride above it.
+  - Outside the lane on purpose: the storage notice (it owns the bottom edge until answered, `--sc-consent-h`),
+    the ship detail page's own strips and sheets, and dialogs.
   - A wide table sits in **`.sc-table-scroll`** (scrolls inside its own box; the table keeps real table
     layout).
   - Viewport-tall sheets and dialogs size with **`dvh`** (a `vh` line before it only as the fallback), so

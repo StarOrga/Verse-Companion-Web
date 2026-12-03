@@ -49,7 +49,7 @@ import { dayKey, eventLabel } from './hq-live.util';
       time { flex: none; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
       .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .tag { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
-      .undo, .more { min-height: 44px; padding: 0 var(--sc-space-3, 12px); border-radius: var(--sc-radius, 10px); border: 1px solid var(--sc-border); background: transparent; color: var(--sc-fg); cursor: pointer; }
+      .undo, .more { min-height: 44px; padding: 0 var(--sc-space-3, 12px); border-radius: var(--sc-radius, 10px); border: 1px solid var(--sc-border); background: transparent; color: var(--sc-fg-0); cursor: pointer; }
       .undo:hover:not(:disabled), .more:hover:not(:disabled) { border-color: var(--sc-accent); color: var(--sc-accent); }
       .undo:disabled, .more:disabled { opacity: 0.5; cursor: default; }
       .more { display: block; margin: var(--sc-space-3, 12px) auto 0; }

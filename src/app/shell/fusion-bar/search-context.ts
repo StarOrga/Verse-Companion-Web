@@ -16,7 +16,7 @@ import type { PolyHitKind } from '../../codex/codex-poly-search';
 import { KIND_PRIORITY } from '../../codex/codex-poly-search';
 import type { CodexSearchGroup, SearchTarget } from '../../codex/search/codex-search-model';
 import { normalizeSearch } from '../../codex/codex-search';
-import type { HqPageId } from '../../hq/hq-routes';
+import { hqPageOfSegment, type HqPageId } from '../../hq/hq-routes';
 import type { SearchChip, SearchGroupId } from '../../codex/search/search-result-model';
 
 /** Where the reader stands, as far as search weighting cares. */
@@ -107,7 +107,12 @@ function routeContext(urlNoHash: string, hqPage: HqPageId | null): SearchContext
     if (seg[1] === 'gallery') return { ...ctx('gallery', [], true), chips: [routeChip('gallery', ['gallery'])] };
     return ctx('verse', ['ship', 'upcoming'], false);
   }
-  if (seg[0] === 'hq') return hqContext(seg.length === 1 ? hqPage : null, seg[1] ?? null, params.get('bestand'));
+  if (seg[0] === 'hq') {
+    // Beta: every page after Start is its own route (/hq/plan); the old landing reported its page in view.
+    const routed = seg.length === 2 ? hqPageOfSegment(seg[1]) : null;
+    if (routed) return hqContext(routed, null, params.get('bestand'));
+    return hqContext(seg.length === 1 ? hqPage : null, seg[1] ?? null, params.get('bestand'));
+  }
   if (seg[0] === 'codex') {
     if (seg.length === 1) return ctx('codex', ['ship'], false);
     if (seg[1] === 'index' || seg[1] === 'upcoming') {
@@ -335,6 +340,10 @@ export const SEARCH_PLACES: readonly SearchPlace[] = [
   { id: 'spind', labelKey: 'fusionBar.place.spind', link: ['/hq', 'locker'], queryParams: null, keywords: ['spind', 'locker', 'rüstung', 'armor', 'loadout'], boost: ['hq', 'fps'] },
   { id: 'hq', labelKey: 'fusionBar.place.hq', link: ['/hq'], queryParams: null, keywords: ['hq', 'zuhause', 'home', 'übersicht'], boost: ['hq'] },
   { id: 'keybinds', labelKey: 'fusionBar.place.keybinds', link: ['/codex', 'keybinds'], queryParams: null, keywords: ['keybind', 'tasten', 'steuerung', 'controls', 'shortcut'], boost: ['codex'] },
+  { id: 'refinery', labelKey: 'fusionBar.place.refinery', link: ['/codex', 'refinery'], queryParams: null, keywords: ['raffinerie', 'refinery', 'refining', 'erz', 'ore', 'bergbau', 'mining', 'ausbeute', 'yield', 'material'], boost: ['codex', 'hq'] },
+  { id: 'trade-routes', labelKey: 'fusionBar.place.tradeRoutes', link: ['/codex', 'trade-routes'], queryParams: null, keywords: ['handelsrouten', 'handelsroute', 'routen', 'trade', 'routes', 'fracht', 'cargo', 'gewinn', 'profit', 'handel'], boost: ['codex', 'hq'] },
+  { id: 'commodities', labelKey: 'fusionBar.place.commodities', link: ['/codex', 'commodities'], queryParams: null, keywords: ['waren', 'warenpreise', 'commodity', 'commodities', 'handel', 'trade', 'preise', 'prices', 'kaufen', 'verkaufen', 'sell', 'buy', 'fracht', 'cargo', 'uex'], boost: ['codex', 'hq'] },
+  { id: 'crewOrders', labelKey: 'fusionBar.place.crewOrders', link: ['/hq', 'mining'], queryParams: null, keywords: ['crew-aufträge', 'crew-auftrag', 'crew work orders', 'work order', 'auftrag', 'bergbau', 'mining', 'bergung', 'salvage', 'auszahlung', 'payout'], boost: ['hq'] },
   { id: 'upcoming', labelKey: 'fusionBar.place.upcoming', link: ['/codex', 'upcoming'], queryParams: null, keywords: ['upcoming', 'angekündigt', 'concept', 'reissbrett'], boost: ['codex', 'codexIndex'] },
   { id: 'ops', labelKey: 'fusionBar.place.ops', link: ['/hq', 'ops'], queryParams: null, keywords: ['einsätze', 'einsatz', 'ops', 'mission', 'missionen', 'planung'], boost: ['hq'] },
   { id: 'extension', labelKey: 'fusionBar.place.extension', link: ['/apps', 'extension'], queryParams: null, keywords: ['erweiterung', 'extension', 'browser', 'chrome', 'edge', 'import'], boost: [] },

@@ -1,5 +1,3 @@
-import type { HqPageId } from '../hq-routes';
-
 /**
  * The desktop app's four states on the HQ pages (concept 20261108-2135-hq-bestand, round 1, "Klare Reiter"):
  * - `missing`  — never reported anything for this account and this browser never saw it answer: download it.
@@ -36,30 +34,3 @@ export function hqAppAction(status: HqAppStatus): 'download' | 'launch' | null {
   return null;
 }
 
-/**
- * Show the status chip on every HQ page (Start included), also before the app was ever connected; only a device that
- * cannot install a desktop app at all (phone, tablet) never sees it, and nothing shows before the live data loaded
- * (a "missing" that turns into "tracking" a moment later would be a lie).
- */
-export function appStatusVisible(page: HqPageId | null, canInstall: boolean, liveSettled: boolean): boolean {
-  return page !== null && canInstall && liveSettled;
-}
-
-/** localStorage key: the pages on which the reader closed the expanded "Aussicht" while the app was missing. */
-export const AUSSICHT_SEEN_KEY = 'sc.hq.appAussicht.seen';
-
-/** Pages whose Aussicht was dismissed, read leniently (junk or blocked storage = none). */
-export function readAussichtSeen(raw: string | null): ReadonlySet<HqPageId> {
-  if (!raw) return new Set();
-  try {
-    const v: unknown = JSON.parse(raw);
-    return new Set(Array.isArray(v) ? (v.filter((p) => typeof p === 'string') as HqPageId[]) : []);
-  } catch {
-    return new Set();
-  }
-}
-
-/** The Aussicht opens by itself only while the app is missing, and only on a page where it was not dismissed yet. */
-export function aussichtAutoOpen(status: HqAppStatus, page: HqPageId | null, seen: ReadonlySet<HqPageId>): boolean {
-  return status === 'missing' && page !== null && !seen.has(page);
-}

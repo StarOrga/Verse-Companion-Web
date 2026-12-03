@@ -230,8 +230,13 @@ export type HqRemovalKind = 'take' | 'delete' | 'reduce' | 'handout';
 /** #354: additions in the same log - `add` = stored (Einlagern), `raise` = amount corrected upwards. */
 export type HqAdditionKind = 'add' | 'raise';
 export const HQ_REMOVAL_KINDS: readonly HqRemovalKind[] = ['take', 'delete', 'reduce', 'handout'];
+/** A stock move in the same log (migration 20261130100000): `location` = the target place, `from_location` = the source. */
+export type HqMoveKind = 'move';
 
-/** hq_inventory_removals - one MANUAL change of the Bestand: a removal, or (#354) an addition (owner-only, newest 200 kept, 90 days). */
+/**
+ * hq_inventory_removals - one MANUAL change of the Bestand: a removal, (#354) an addition or a move
+ * (owner-only, newest 200 kept, 90 days).
+ */
 export interface HqInventoryRemovalRow {
   user_id: string;
   id: string;
@@ -242,7 +247,9 @@ export interface HqInventoryRemovalRow {
   qty: number;
   unit: 'pcs' | 'scu';
   quality: number | null;
-  kind: HqRemovalKind | HqAdditionKind;
+  kind: HqRemovalKind | HqAdditionKind | HqMoveKind;
+  /** Only on a `move` row, and absent until the migration is applied: the place the amount left. */
+  from_location?: string | null;
 }
 
 /** One stop of a gather line (hq_supplies.gather): take `amount` of the line's item at `location`. */
@@ -361,4 +368,106 @@ export interface HqSupplyPackageRow {
   created_at: string;
   updated_at: string;
   synced_at: string;
+}
+
+/** hq_work_orders - a crew work order (migration 20261130110000). Sync table like hq_einsaetze; money = bigint whole aUEC (<= 9e15). */
+export interface HqWorkOrderRow {
+  user_id: string;
+  id: string;
+  /** hq_einsaetze.id of the same user, ON DELETE SET NULL. */
+  einsatz_id: string | null;
+  kind: 'ship' | 'roc' | 'fps' | 'salvage';
+  name: string;
+  status: 'refining' | 'ready' | 'collected' | 'sold' | 'paid';
+  refinery_id: string | null;
+  method_id: string | null;
+  refine_started_at: string | null;
+  refine_minutes: number;
+  refine_fee: number;
+  /** true = the owner typed the fee / the run time; false = the field followed the app's estimate. */
+  refine_fee_typed: boolean;
+  refine_minutes_typed: boolean;
+  share_mode: 'equal' | 'role' | 'custom';
+  shortfall_rule: 'reimburse' | 'split';
+  sale_estimate: number;
+  sold_for: number | null;
+  sold_at: string | null;
+  paid_at: string | null;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  synced_at: string;
+}
+
+/** hq_work_order_lines - PK (order_id, ord). */
+export interface HqWorkOrderLineRow {
+  order_id: string;
+  user_id: string;
+  ord: number;
+  material_id: string;
+  qty: number;
+}
+
+/** hq_work_order_crew - PK (order_id, id). member_user_id = a friend's account; neither owner nor member = a guest by name. */
+export interface HqWorkOrderCrewRow {
+  order_id: string;
+  user_id: string;
+  id: string;
+  ord: number;
+  is_owner: boolean;
+  member_user_id: string | null;
+  name: string | null;
+  role: 'pilot' | 'miner' | 'turret' | 'scout' | 'hauler' | 'refiner' | 'salvager';
+  shares: number;
+  payout: number;
+  paid: boolean;
+}
+
+/** hq_work_order_expenses - PK (order_id, ord). claimant_id = hq_work_order_crew.id (soft reference). */
+export interface HqWorkOrderExpenseRow {
+  order_id: string;
+  user_id: string;
+  ord: number;
+  label: string;
+  amount: number;
+  claimant_id: string | null;
+}
+
+/** Row of the RPC list_work_order_shares() (owner view of the RPC-only table hq_work_order_shares). */
+export interface HqWorkOrderShareRow {
+  order_id: string;
+  friend_id: string;
+  shared_at: string;
+  received_at: string | null;
+}
+
+/** Row of the RPC list_shared_work_orders(): an order shared with the caller and the caller's own share. */
+export interface HqSharedWorkOrderRow {
+  order_id: string;
+  kind: HqWorkOrderRow['kind'];
+  name: string;
+  status: HqWorkOrderRow['status'];
+  refinery_id: string | null;
+  method_id: string | null;
+  refine_started_at: string | null;
+  refine_minutes: number;
+  share_mode: HqWorkOrderRow['share_mode'];
+  shortfall_rule: HqWorkOrderRow['shortfall_rule'];
+  sale_estimate: number;
+  sold_for: number | null;
+  refine_fee: number;
+  expenses_total: number;
+  crew_count: number;
+  lines: { material_id: string; qty: number }[];
+  created_at: string;
+  updated_at: string;
+  owner_id: string;
+  owner_name: string | null;
+  owner_handle: string | null;
+  shared_at: string;
+  my_role: HqWorkOrderCrewRow['role'];
+  my_shares: number;
+  my_payout: number;
+  my_paid: boolean;
+  my_received_at: string | null;
 }

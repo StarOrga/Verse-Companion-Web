@@ -3205,6 +3205,232 @@
       "share": "复制“{{name}}”的链接",
       "shareCopied": "链接已复制——打开它的人会看到此方案。",
       "shareFailed": "无法复制链接。"
+    },
+    "commodities": {
+      "eyebrow": "资料库 · 工具",
+      "title": "商品价格",
+      "subtitle": "每种可交易商品的最便宜购买地点和最佳出售地点，每个价格都标注其时效。",
+      "filtersAria": "筛选和排序表格",
+      "search": "商品",
+      "searchPlaceholder": "按名称搜索",
+      "system": "星系",
+      "allSystems": "所有星系",
+      "sortBy": "排序方式",
+      "freshOnly": "仅新近价格（最近 {{h}} 小时）",
+      "sort": {
+        "name": "名称",
+        "buy": "最便宜买入",
+        "sell": "最佳卖出",
+        "age": "最新价格"
+      },
+      "col": {
+        "name": "商品",
+        "buy": "买入地点",
+        "sell": "卖出地点"
+      },
+      "count": "{{n}} 种商品",
+      "noBuy": "无处可买",
+      "noSell": "无处可卖",
+      "age": {
+        "min": "{{n}} 分钟前",
+        "h": "{{n}} 小时前",
+        "d": "{{n}} 天前",
+        "unknown": "无日期"
+      },
+      "loading": "正在读取价格 …",
+      "loadingN": "正在读取价格 … {{done}} / {{of}} 种商品",
+      "error": "无法读取价格。",
+      "emptyTitle": "没有匹配的商品",
+      "emptyBody": "没有符合这些筛选条件的价格。请选择其他星系，或同时显示较旧的价格。",
+      "reset": "重置筛选",
+      "partial": "此价格来源尚未提供星系：星系筛选已关闭，地点只显示终端名称。",
+      "source": "价格：UEX Corp 社区数据，每 10 分钟通过我们的代理读取。",
+      "missingSome": "有 {{n}} 种商品无法加载，表中缺少它们的价格。",
+      "noFreshBuy": "无最新买入价",
+      "noFreshSell": "无最新卖出价",
+      "toRoutes": "查找贸易路线"
+    },
+    "shops": {
+      "eyebrow": "法典 · 商店",
+      "unnamed": "商店",
+      "loading": "正在读取商店 …",
+      "error": "无法读取该商店。",
+      "notFoundTitle": "未找到商店",
+      "notFoundBody": "UEX 中没有此编号的商店或终端。",
+      "toTable": "前往商品价格",
+      "commoditiesError": "无法读取商品价格。",
+      "offersError": "无法读取该商店的物品。",
+      "secCommodities": "商品",
+      "secItems": "物品",
+      "secVehicles": "飞船",
+      "colCommodity": "商品",
+      "colItem": "物品",
+      "colVehicle": "飞船",
+      "colBuy": "你买入",
+      "colSell": "你卖出",
+      "stockBuy": "库存 {{n}} SCU",
+      "stockSell": "收购 {{n}} SCU",
+      "notSold": "不出售",
+      "notBought": "不收购",
+      "emptyTitle": "没有价格",
+      "emptyBody": "UEX 未列出该商店买卖的任何东西。",
+      "source": "价格：UEX Corp 社区数据，经由我们的代理读取。仅在 UEX 报告注明时显示库存。"
+    },
+    "craft": {
+      "chipLabel": "Q",
+      "min": "最小",
+      "max": "最大",
+      "apply": "应用",
+      "chipStock": "库存",
+      "stat": {
+        "tractorRange": "范围"
+      }
+    },
+    "materials": {
+      "eyebrow": "材料",
+      "subtitle": "{{group}} · 来自精炼参考的数值",
+      "valueTitle": "价值",
+      "meaningRefined": "每 SCU 售价（精炼后）",
+      "meaningRaw": "每 SCU 售价（原料）",
+      "meaningProduct": "精炼后作为{{product}}出售：该产品每 SCU 的价格",
+      "bestSell": "最佳出售地点：{{terminal}}",
+      "priceError": "无法加载实时价格；按列表价格计算。",
+      "bestTitle": "最佳精炼厂",
+      "bonus": "产出加成",
+      "bestRule": "在全部 {{n}} 座精炼厂中，对该材料产出加成最高的空间站。",
+      "noBonus": "没有精炼厂为该材料提供加成。",
+      "noRefine": "以原料出售，无需精炼。",
+      "bpTitle": "需要它的蓝图",
+      "bpLoading": "正在加载蓝图 …",
+      "bpError": "无法加载蓝图。",
+      "bpNone": "当前游戏版本中没有蓝图需要该材料。",
+      "bpShowAll": "显示全部 {{n}} 个",
+      "noLocations": "发现地点暂不可用。",
+      "notFoundTitle": "未找到材料",
+      "notFoundBody": "该材料不在精炼参考中。",
+      "toReference": "前往精炼参考"
+    },
+    "tradeRoutes": {
+      "eyebrow": "法典 · 工具",
+      "title": "贸易路线",
+      "subtitle": "从你所在的位置出发，哪种货物对你的飞船最划算？最佳的买入-卖出组合，每个价格都附带时效。",
+      "toTable": "前往商品价格",
+      "inputsAria": "输入",
+      "ship": "你机库中的飞船",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "机库中没有带货舱的飞船：请手动输入 SCU。",
+      "scu": "货舱容量 (SCU)",
+      "scuPlaceholder": "例如 96",
+      "start": "出发地",
+      "startAny": "任意",
+      "budget": "预算 (aUEC)",
+      "budgetPlaceholder": "例如 400000",
+      "sortBy": "排序方式",
+      "sort": {
+        "profit": "每趟利润",
+        "margin": "利润率 %",
+        "perScu": "每 SCU 利润"
+      },
+      "freshOnly": "仅新鲜价格（最近 {{h}} 小时）",
+      "sameSystem": "仅同一星系",
+      "returnCargo": "显示回程货物",
+      "startHint": "输入货舱容量和预算后，将按每趟利润显示最佳买入-卖出组合；每次更改都会立即重新计算。",
+      "count": "{{n}} 组中的 {{shown}} 组 · 排序：{{sort}}",
+      "buyAt": "买入地",
+      "sellAt": "卖出地",
+      "for": "价格",
+      "perScu": "aUEC/SCU",
+      "perRun": "aUEC/趟",
+      "load": "{{n}} SCU · 受限于{{cap}}",
+      "cap": {
+        "cargo": "货舱容量",
+        "budget": "预算",
+        "stock": "终端库存",
+        "demand": "终端需求"
+      },
+      "investment": "投入 {{n}}",
+      "margin": "利润率 {{n}} %",
+      "buyAge": "买入价",
+      "sellAge": "卖出价",
+      "stale": "过时",
+      "check": "核对价格：",
+      "near": {
+        "here": "同一地点",
+        "body": "同一行星系",
+        "system": "同一星系",
+        "far": "其他星系（跃迁）",
+        "unknown": "距离未知"
+      },
+      "fromStart": "距出发地：{{near}}",
+      "nearHint": "距离仅根据地点图粗略估计，不含飞行时间。",
+      "back": {
+        "title": "回程货物",
+        "none": "未找到有利可图的回程货物。"
+      },
+      "more": "再显示 {{n}} 组",
+      "empty": {
+        "title": "没有有利可图的组合",
+        "budget": "你的预算买不起任何组合的一个 SCU。请提高预算。",
+        "fresh": "仅用新鲜价格时没有剩余组合。",
+        "system": "同一星系内没有有利可图的组合。",
+        "start": "出发地所在星系没有值得买入的商品。",
+        "none": "当前价格下没有盈利的组合。"
+      },
+      "action": {
+        "budget": "修改预算",
+        "fresh": "显示所有价格",
+        "system": "显示所有星系",
+        "start": "任意出发地"
+      },
+      "partial": "这些价格未标明地点：出发地和距离不可用。",
+      "placeTip": "来自价格数据的出发地，按星系分组"
+    },
+    "extraStats": {
+      "channel": "伤害类型",
+      "armor": {
+        "title": "防护与携带容量",
+        "protection": "防护",
+        "threshold": "阈值",
+        "capacity": "携带容量"
+      },
+      "shield": {
+        "title": "护盾抗性",
+        "resistance": "抗性",
+        "absorption": "吸收"
+      },
+      "fireModes": {
+        "title": "射击模式",
+        "charged": "蓄力"
+      },
+      "fireMode": {
+        "single": "单发",
+        "burst": "点射",
+        "rapid": "连射"
+      },
+      "mining": {
+        "laserTitle": "采矿激光",
+        "moduleTitle": "采矿模块",
+        "beamPower": "激光功率",
+        "optimalRangeM": "最佳射程",
+        "maxRangeM": "最大射程",
+        "extractionPower": "提取功率",
+        "extractionOptimalRangeM": "最佳提取距离",
+        "extractionMaxRangeM": "最大提取距离",
+        "throttleMinimum": "最低节流",
+        "throttleLerpSpeed": "节流速度",
+        "laserInstability": "激光不稳定性",
+        "optimalChargeWindowSize": "最佳充能窗口大小",
+        "optimalChargeWindowRate": "最佳充能速率",
+        "catastrophicChargeWindowRate": "临界充能速率",
+        "resistance": "岩石抗性",
+        "shatterDamage": "碎裂伤害",
+        "clusterFactor": "簇集系数",
+        "filter": "过滤（惰性物质）"
+      },
+      "module": {
+        "charges": "次数",
+        "lifetime": "持续时间"
+      }
     }
   },
   "blueprint": {
@@ -3280,6 +3506,21 @@
       "weaponType": "武器类型",
       "armorSlot": "护甲部位",
       "toggle": "筛选（{{count}}）"
+    },
+    "ranges": {
+      "dmg": "单发伤害",
+      "dps": "每秒伤害",
+      "rof": "射速",
+      "mass": "质量",
+      "dr": "伤害减免",
+      "tmin": "最低温度",
+      "tmax": "最高温度",
+      "carry": "携带容量",
+      "min": "最小",
+      "max": "最大",
+      "minAria": "{{label}} 至少",
+      "maxAria": "{{label}} 至多",
+      "clear": "清除 {{label}} 筛选"
     },
     "weaponType": {
       "sidearm": "副武器",
@@ -6635,16 +6876,6 @@
       "einsaetze": "该行动的出动",
       "archived": "已完成：该行动位于存档中，其出动仍在此继续进行。可在“规划 › 存档”中重新激活。"
     },
-    "ticker": {
-      "none": "暂无事件",
-      "ago": {
-        "now": "刚刚",
-        "minutes": "{{n}} 分钟前",
-        "hours": "{{n}} 小时前",
-        "day": "1 天前",
-        "days": "{{n}} 天前"
-      }
-    },
     "bestand": {
       "title": "仓库",
       "tabsAria": "仓库区域",
@@ -6875,6 +7106,14 @@
           "scrap": "拆解",
           "actions": "操作"
         }
+      },
+      "craftable": {
+        "switch": "仅显示可用我的库存制作的",
+        "loading": "正在将你的库存与蓝图的材料需求进行比对 …",
+        "emptyStock": "你的库存为空，因此无法满足任何蓝图。",
+        "none": "你的库存无法满足任何蓝图的材料。材料需求未知的蓝图永远不算作可制作。",
+        "noneWish": "你愿望清单上的蓝图都无法用你的库存制作。",
+        "results": "可用你的库存制作的蓝图"
       }
     },
     "nachschub": {
@@ -7103,62 +7342,19 @@
       "goto": "前往{{page}}"
     },
     "start": {
-      "kicker": "你的 HQ",
       "title": "总部",
       "loading": "加载中……",
       "retry": "重试",
-      "patch": {
-        "eyebrow": "{{plan}} · {{build}} 新增",
-        "eyebrowPlan": "{{plan}} · 本次补丁新增",
-        "eyebrowBuild": "{{build}} 新增",
-        "eyebrowPlain": "本次补丁新增",
-        "weaker": "{{name}} 削弱 {{pct}}%。",
-        "stronger": "{{name}} 增强 {{pct}}%。"
-      },
       "bestand": {
-        "empty": "还没有舰船",
-        "emptyHint": "舰船、套装和库存。",
         "import": "获取 RSI 机库",
-        "ships": "{{n}} 艘舰船",
-        "shipsOne": "1 艘舰船",
-        "sets": "{{n}} 个套装",
-        "setsOne": "1 个套装",
-        "blueprints": "{{n}} 个蓝图",
-        "blueprintsOne": "1 个蓝图",
         "stale": "库存数据已过去 {{n}} 天",
         "open": "查看仓库"
-      },
-      "now": {
-        "live": "实时",
-        "noneHint": "来自游戏的实时状态。",
-        "last": "最后位置：{{place}}，{{ago}}。",
-        "lastTime": "最后在线：{{ago}}。",
-        "nextTip": "你首个已规划出动的下一步。",
-        "step": {
-          "buy": "购买 {{label}}",
-          "mission": "任务：{{label}}",
-          "mine": "开采 {{label}}",
-          "refine": "精炼 {{label}}",
-          "craft": "制作 {{label}}",
-          "transport": "运输 {{label}}",
-          "pickup": "取货 {{label}}",
-          "event": "活动：{{label}}"
-        }
       },
       "planen": {
         "empty": "尚未规划任何内容",
         "emptyHint": "行动将转化为出动。",
-        "count": "{{n}} 项待办",
-        "needs": "行动中有 {{n}} 项",
         "open": "打开规划"
-      },
-      "stats": {
-        "missions": "{{n}} 个任务",
-        "missionsOne": "1 个任务",
-        "week": "本周",
-        "open": "统计"
-      },
-      "tip": "{{action}} · 热键：{{key}}"
+      }
     },
     "hotkey": "热键：{{key}}",
     "step": {
@@ -7592,7 +7788,6 @@
     },
     "app": {
       "launch": "启动应用",
-      "launchNow": "立即启动",
       "starting": "正在启动应用…",
       "started": "应用正在启动。在那里登录后，你的数据就会同步到这里。",
       "downloading": "未找到应用：现在开始下载（约 500 MB）。下载完成后请运行安装程序。",
@@ -7648,8 +7843,6 @@
     },
     "events": {
       "teaser": "活动可参加",
-      "markerOne": "{{n}} 个进行中的活动",
-      "marker": "{{n}} 个进行中的活动",
       "dot": "活动进行中",
       "end": {
         "official": "截止 {{date}}",
@@ -7743,24 +7936,6 @@
         "off": "应用已关闭",
         "ready": "应用就绪",
         "tracking": "追踪中"
-      },
-      "waiting": "等待 Star Citizen 启动",
-      "last": "上次在线",
-      "close": "关闭",
-      "aussicht": {
-        "aria": "应用在此页面的作用",
-        "title": "使用应用",
-        "toggle": "应用在此页面的作用",
-        "start": "使用此应用，你可以在这里实时查看自己所在的位置、驾驶的舰船以及接下来要做什么。",
-        "inventar": "应用会从游戏中读取你的库存和舰船，无需手动输入。",
-        "jetzt": "应用会报告你当前所在的位置，并自动勾选已完成的步骤：",
-        "planen": "当你的行动中的某一项到达时，应用会自动识别并将其关闭。",
-        "statistik": "应用会在你游玩时同步统计：游戏时长、会话、任务和损失。没有它，此页面将保持为空。",
-        "jetztList": {
-          "e1": "你的位置和舰船，例如“Stanton › New Babbage”。",
-          "e2": "你计划的出动中的下一步，例如一次购买或一次出行。",
-          "e3": "最近的事件，例如“任务完成”或“量子跃迁结束”。"
-        }
       }
     },
     "logbook": {
@@ -8568,7 +8743,11 @@
       "ops": "出动",
       "extension": "浏览器扩展",
       "download": "下载",
-      "social": "社交"
+      "social": "社交",
+      "refinery": "精炼厂与材料",
+      "commodities": "商品价格",
+      "crewOrders": "船员工单",
+      "tradeRoutes": "贸易路线"
     }
   },
   "adminHub": {
@@ -9639,6 +9818,86 @@
       "step3": "点按右上角的“添加”。",
       "addLabel": "添加",
       "done": "知道了"
+    }
+  },
+  "mining": {
+    "hq": {
+      "all": "全部船员工单",
+      "loadError": "船员工单暂时无法访问。",
+      "empty": "还没有船员工单。",
+      "emptyBody": "采矿或打捞之后：填写船员、收获和精炼厂，分成会自动算好。",
+      "aria": "进行中的船员工单",
+      "figure": {
+        "value": "价值 ≈ {{amount}} aUEC",
+        "owed": "仍欠船员 {{amount}} aUEC"
+      },
+      "more": "列表中还有 {{n}} 个",
+      "einsatz": {
+        "aria": "此任务的船员工单",
+        "sold": "售出 {{amount}} aUEC",
+        "estimate": "预计 {{amount}} aUEC"
+      },
+      "now": {
+        "title": "精炼进行中",
+        "loadError": "船员工单的精炼计时器暂时无法访问。"
+      },
+      "stats": {
+        "toList": "前往船员工单",
+        "loadError": "船员工单暂时无法访问。",
+        "none": "此期间没有已支付的船员工单。",
+        "toCrew": "已支付给船员",
+        "own": "你的利润份额",
+        "ownLoss": "承担亏损 {{amount}} aUEC",
+        "count": "已支付工单"
+      }
+    },
+    "ref": {
+      "tab": {
+        "materials": "材料",
+        "methods": "方法",
+        "refineries": "空间站",
+        "sources": "数据来源"
+      },
+      "group": {
+        "all": "全部",
+        "ore": "矿石",
+        "gem": "宝石",
+        "salvage": "打捞"
+      },
+      "calc": {
+        "title": "产量计算器",
+        "raw": "原矿",
+        "bonus": "空间站加成",
+        "value": "精炼后售价"
+      }
+    },
+    "price": {
+      "loading": "正在加载实时价格 …"
+    },
+    "edit": {
+      "einsatzLoading": "正在加载任务 …",
+      "einsatzLinked": "已关联任务（未加载）",
+      "saveShort": "创建",
+      "saveEditShort": "保存",
+      "refineStep": {
+        "label": "精炼步骤",
+        "off": "直接出售",
+        "on": "经由精炼厂",
+        "empty": "此订单中没有任何条目进入精炼厂。请添加结构打捞的原料，或切换为“直接出售”。"
+      },
+      "rawNeedsRefinery": "这种原料未经加工没有人收购：没有精炼步骤时按 0 aUEC 计算。",
+      "useOwnEstimate": "使用你最近 {{n}} 个采用此方法的订单的数值：{{value}} {{unit}}"
+    },
+    "payout": {
+      "paidIn": "已缴入",
+      "markPaidIn": "将 {{name}} 标记为已缴入"
+    },
+    "shared": {
+      "paidInYes": "已标记为已缴入",
+      "paidInNo": "尚未标记为已缴入"
+    },
+    "detail": {
+      "owedIn": "未结：船员中 {{n}} 人待缴入。"
     }
   }
 }

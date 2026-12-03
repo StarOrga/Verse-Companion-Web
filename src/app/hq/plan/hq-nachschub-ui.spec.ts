@@ -17,6 +17,7 @@ import { HqNeedSourcesService } from './hq-need-sources.service';
 import { HqNachschubArchiveDialogComponent, HqNachschubRemoveDialogComponent } from './hq-nachschub-dialogs.component';
 import { HqNachschubBoardComponent } from './hq-nachschub-board.component';
 import { HqNachschubFlowComponent } from './hq-nachschub-flow.component';
+import { HqCraftableService } from '../stock/hq-craftable';
 import { HqNachschubPanelComponent, goodsOf, systemsOf } from './hq-nachschub-panel.component';
 
 const nach = (id: string, name: string, slot: number | null, status: 'active' | 'archived' = 'active'): Nachschub => ({
@@ -594,6 +595,15 @@ describe('HqNachschubFlowComponent', () => {
     expect(el.querySelector('.wishsec .dlg-msg')?.textContent).toContain('hq.flow.emptyWish');
     // Searching happens in place: the flow is never left for the shell's search.
     expect(startSearch).not.toHaveBeenCalled();
+  });
+
+  it('an empty wish list keeps the craftable switch reachable while it is on, because it filters the search', () => {
+    let r = setup([]);
+    expect(r.el.querySelector('.wishsec sc-hq-craftable-switch')).toBeNull();
+    r = setup([]);
+    TestBed.inject(HqCraftableService).onlyCraftable.set(true);
+    r.f.detectChanges();
+    expect(r.el.querySelector('.wishsec sc-hq-craftable-switch')).not.toBeNull();
   });
 
   it('a hit put on the wishlist from the flow search is ticked at once', () => {

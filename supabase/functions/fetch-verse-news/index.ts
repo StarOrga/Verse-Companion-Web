@@ -47,6 +47,7 @@ import { createFeedMemo } from './feed-memo.ts';
 import { pickScheduledDeployment, type ScheduledDeployment } from './scheduled-deployment.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { cleanXml } from './xml-text.ts';
+import { toNewsCacheRows } from './news-cache.ts';
 
 type Channel = 'comm-link' | 'spectrum' | 'status' | 'patch' | 'youtube';
 
@@ -1708,6 +1709,23 @@ async function enforceVideoRetention(items: VerseNewsItem[]): Promise<void> {
   }
 }
 
+// The one writer of public.news_cache (read by /v1/news and the verse digest).
+// Upsert on the primary key (source, external_id): a re-fetched item refreshes
+// its row instead of adding one; toNewsCacheRows already dropped in-batch
+// duplicates by key and url. Rows past the window are pruned by the nightly
+// cron job `news-cache-retention` (20261203110000_news_cache_writer.sql).
+async function writeNewsCache(items: VerseNewsItem[]): Promise<void> {
+  if (!SUPABASE_URL || !SERVICE_KEY) return; // misconfigured → skip silently
+  const rows = toNewsCacheRows(items);
+  if (!rows.length) return;
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const { error } = await admin
+    .from('news_cache')
+    .upsert(rows, { onConflict: 'source,external_id' });
+  if (error) console.error('writeNewsCache upsert failed:', error.message);
+  else console.log(`writeNewsCache: upserted ${rows.length} row(s)`);
+}
+
 // Run best-effort work AFTER the response is flushed. EdgeRuntime.waitUntil keeps
 // the isolate alive until the promise settles (Supabase Edge / Deno Deploy), so
 // the deferred decode/DB work runs to completion without the client waiting on it
@@ -1788,6 +1806,8 @@ Deno.serve(withPosthog('fetch-verse-news', async (req: Request) => {
   if (fresh) {
     const news = feed.news;
     scheduleDeferred(async () => {
+      // First and cheapest: a decode OOM in the image work below cannot cost the cache write.
+      try { await writeNewsCache(news); } catch (err) { console.error('writeNewsCache failed:', err); }
       try { await captureWallpapers(news); } catch (err) { console.error('captureWallpapers failed:', err); }
       try { await warmImageCache(news); } catch (err) { console.error('warmImageCache failed:', err); }
       try { await enforceVideoRetention(news); } catch (err) { console.error('enforceVideoRetention failed:', err); }

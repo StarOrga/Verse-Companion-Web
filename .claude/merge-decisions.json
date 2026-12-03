@@ -820,6 +820,18 @@
         ]
       }
     ],
+    ".claude/project-map.md›generated›counts": [
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "JerryT2T",
+        "value": "regenerated from the merged tree",
+        "decided": true,
+        "at": "2026-12-03T21:41:43.270Z",
+        "hunks": [
+          "4999562d19d9"
+        ]
+      }
+    ],
     ".claude/project-map.md›generated›file counts": [
       {
         "ship": "claude/focus-borders-starmap-4c0ef0",
@@ -3366,6 +3378,23 @@
         "at": "2026-11-19T19:30:44.926Z",
         "hunks": [
           "d760fe170bde"
+        ]
+      }
+    ],
+    "src/app/codex/codex-detail.component.ts›@Component›imports": [
+      {
+        "ship": "#1328",
+        "by": "Jerry",
+        "value": "adds CodexBuySourcesComponent"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "JerryT2T",
+        "value": "upstream list incl. CodexBuySourcesComponent + CodexExtraStatsComponent",
+        "decided": true,
+        "at": "2026-12-03T21:13:48.207Z",
+        "hunks": [
+          "ce17695ef068"
         ]
       }
     ],

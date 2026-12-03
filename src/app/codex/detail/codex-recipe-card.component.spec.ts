@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { BetaService } from '../../core/beta.service';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexRecipeCardComponent, RecipeView } from './codex-recipe-card.component';
@@ -49,5 +51,42 @@ describe('CodexRecipeCardComponent', () => {
     expect(el.querySelector('.compat-list')).toBeNull();
     expect(el.querySelector('.muted')?.textContent).toContain('codex.detail.noIngredients');
     expect(el.querySelector('h2 .ct')).toBeNull();
+  });
+});
+
+describe('CodexRecipeCardComponent — material links (r11-oq-material-links, beta shell only)', () => {
+  async function render(on: boolean): Promise<HTMLElement> {
+    TestBed.configureTestingModule({
+      imports: [CodexRecipeCardComponent],
+      providers: [provideRouter([]), provideTranslateService({}), { provide: BetaService, useValue: { isEnabled: () => signal(on) } }],
+    });
+    const fixture = TestBed.createComponent(CodexRecipeCardComponent);
+    fixture.componentRef.setInput('recipe', {
+      craftTime: null,
+      blueprintSlug: 'BP_Foo',
+      rows: [
+        { key: 1, name: 'Gold', role: null, qty: '1', minQuality: null },
+        { key: 2, name: 'Fancy Widget', role: null, qty: null, minQuality: null },
+        { key: 3, name: 'Druckeis', role: null, qty: null, minQuality: null, className: 'Pressurized_Ice' },
+      ],
+    } satisfies RecipeView);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('beta shell: a reference material links to its material page, anything else stays plain', async () => {
+    const el = await render(true);
+    const items = el.querySelectorAll('.compat-list li');
+    expect(items[0].querySelector('a[data-out="material-link"]')?.getAttribute('href')).toBe('/codex/materials/gold');
+    expect(items[1].querySelector('a[data-out="material-link"]')).toBeNull();
+    // The class name wins over a localized display name.
+    expect(items[2].querySelector('a[data-out="material-link"]')?.getAttribute('href')).toBe('/codex/materials/ice');
+  });
+
+  it('classic shell: no material link', async () => {
+    const el = await render(false);
+    expect(el.querySelector('a[data-out="material-link"]')).toBeNull();
   });
 });

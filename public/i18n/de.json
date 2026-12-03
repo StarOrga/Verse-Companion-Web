@@ -54,7 +54,9 @@
   },
   "common": {
     "select": {
-      "none": "Keine Auswahl"
+      "none": "Keine Auswahl",
+      "filter": "Tippen zum Filtern",
+      "noMatch": "Kein Treffer"
     },
     "dialog": {
       "confirm": "Bestätigen",
@@ -249,7 +251,110 @@
     "enterFailedDismiss": "Verwerfen"
   },
   "codex": {
-    "row": { "actions": "Zeilenaktionen" },
+    "row": {
+      "actions": "Zeilenaktionen"
+    },
+    "commodities": {
+      "eyebrow": "Codex · Werkzeug",
+      "title": "Warenpreise",
+      "subtitle": "Jede Handelsware mit dem günstigsten Kauf- und dem besten Verkaufsort, jeder Preis mit seinem Alter.",
+      "filtersAria": "Tabelle filtern und sortieren",
+      "search": "Ware",
+      "searchPlaceholder": "Nach Namen suchen",
+      "system": "Sternsystem",
+      "allSystems": "Alle Systeme",
+      "sortBy": "Sortieren nach",
+      "dirToAsc": "Aufsteigend sortieren",
+      "dirToDesc": "Absteigend sortieren",
+      "freshOnly": "Nur frische Preise (letzte {{h}} h)",
+      "sort": {
+        "name": "Name",
+        "buy": "Günstigster Einkauf",
+        "sell": "Bester Verkauf",
+        "age": "Neuester Preis"
+      },
+      "col": {
+        "name": "Ware",
+        "buy": "Kaufen bei",
+        "sell": "Verkaufen bei"
+      },
+      "count": "{{n}} Waren",
+      "noBuy": "Nirgends zu kaufen",
+      "noSell": "Nirgends zu verkaufen",
+      "noFreshBuy": "Kein frischer Kaufpreis",
+      "noFreshSell": "Kein frischer Verkaufspreis",
+      "missingSome": "{{n}} Waren konnten nicht geladen werden, ihre Preise fehlen in der Tabelle.",
+      "age": {
+        "min": "vor {{n}} Min.",
+        "h": "vor {{n}} Std.",
+        "d": "vor {{n}} Tagen",
+        "unknown": "ohne Datum"
+      },
+      "loading": "Preise werden gelesen …",
+      "loadingN": "Preise werden gelesen … {{done}} von {{of}} Waren",
+      "error": "Die Preise ließen sich nicht lesen.",
+      "emptyTitle": "Keine Ware passt",
+      "emptyBody": "Kein Preis passt zu diesen Filtern. Wähle ein anderes System oder zeig auch ältere Preise.",
+      "reset": "Filter zurücksetzen",
+      "partial": "Diese Preisquelle nennt noch keine Sternsysteme: Der Systemfilter ist aus, die Orte zeigen nur Terminalnamen.",
+      "source": "Preise: Community-Daten von UEX Corp, alle 10 Minuten über unseren Proxy gelesen.",
+      "toRoutes": "Handelsrouten finden",
+      "outlier": {
+        "tag": "Ausreißer?",
+        "tip": "Weicht stark vom Median der gemeldeten Preise ab"
+      }
+    },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · Werte aus dem Raffinerie-Nachschlagewerk",
+      "valueTitle": "Wert",
+      "meaningRefined": "Verkaufspreis je SCU, raffiniert",
+      "meaningRaw": "Verkaufspreis je SCU, roh",
+      "meaningProduct": "Wird nach der Raffinerie als {{product}} verkauft: Preis je SCU dieses Produkts",
+      "bestSell": "Bester Verkaufsort: {{terminal}}",
+      "bestSellAt": "Bester Verkaufsort:",
+      "priceError": "Live-Preise konnten nicht geladen werden, es gilt der Preis aus der Liste.",
+      "bestTitle": "Beste Raffinerie",
+      "bonus": "Ausbeute-Bonus",
+      "bestRule": "Die Station mit dem höchsten Ausbeute-Bonus für dieses Material unter allen {{n}} Raffinerien.",
+      "noBonus": "Keine Raffinerie gibt für dieses Material einen Bonus.",
+      "noRefine": "Wird roh verkauft, ohne Raffinerie.",
+      "bpTitle": "Blaupausen, die es brauchen",
+      "bpLoading": "Blaupausen werden geladen …",
+      "bpError": "Die Blaupausen konnten nicht geladen werden.",
+      "bpNone": "Keine Blaupause im aktuellen Spielstand braucht dieses Material.",
+      "bpShowAll": "Alle {{n}} zeigen",
+      "noLocations": "Fundorte sind noch nicht verfügbar.",
+      "notFoundTitle": "Material nicht gefunden",
+      "notFoundBody": "Dieses Material steht nicht im Raffinerie-Nachschlagewerk.",
+      "toReference": "Zum Raffinerie-Nachschlagewerk"
+    },
+    "shops": {
+      "eyebrow": "Codex · Shop",
+      "unnamed": "Shop",
+      "loading": "Shop wird gelesen …",
+      "error": "Der Shop konnte nicht gelesen werden.",
+      "notFoundTitle": "Shop nicht gefunden",
+      "notFoundBody": "Unter dieser Nummer kennt UEX keinen Shop und kein Terminal.",
+      "toTable": "Zu den Warenpreisen",
+      "commoditiesError": "Die Warenpreise konnten nicht gelesen werden.",
+      "offersError": "Die Items dieses Shops konnten nicht gelesen werden.",
+      "secCommodities": "Waren",
+      "secItems": "Items",
+      "secVehicles": "Schiffe",
+      "colCommodity": "Ware",
+      "colItem": "Item",
+      "colVehicle": "Schiff",
+      "colBuy": "Du kaufst",
+      "colSell": "Du verkaufst",
+      "stockBuy": "{{n}} SCU vorrätig",
+      "stockSell": "nimmt {{n}} SCU",
+      "notSold": "nicht im Verkauf",
+      "notBought": "kein Ankauf",
+      "emptyTitle": "Keine Preise",
+      "emptyBody": "UEX nennt nichts, was dieser Shop kauft oder verkauft.",
+      "source": "Preise: Community-Daten von UEX Corp, über unseren Proxy gelesen. Lagerbestand nur, wo eine UEX-Meldung ihn nennt."
+    },
     "detailShell": {
       "tabsAria": "Abschnitte",
       "panelAria": "Werte und Informationen",
@@ -1542,7 +1647,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}\u00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}00a0%"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",
@@ -2269,6 +2374,61 @@
       "capacity": "Kapazität & Reichweite",
       "handling": "Handhabung",
       "general": "Allgemein"
+    },
+    "extraStats": {
+      "channel": "Schadensart",
+      "armor": {
+        "title": "Schutz & Tragkraft",
+        "hint": "Schutz: der Anteil eines Treffers, den das Teil abhält. Schwelle: Schaden bis zu diesem Wert kommt gar nicht durch.",
+        "protection": "Schutz",
+        "threshold": "Schwelle",
+        "capacity": "Tragkraft"
+      },
+      "shield": {
+        "title": "Schild-Resistenzen",
+        "hint": "Resistenz: der Anteil des Schadens, den der Schild ignoriert (negativ: er nimmt mehr). Absorption: der Anteil, den der Schild auf seine HP nimmt statt der Hülle. Zwei Werte: Bereich je nach Schildzustand.",
+        "resistance": "Resistenz",
+        "absorption": "Absorption"
+      },
+      "fireModes": {
+        "title": "Feuermodi",
+        "charged": "aufgeladen",
+        "shots": "{{n}} Schuss pro Salve",
+        "pellets": "{{n}} Projektile pro Schuss",
+        "cooldown": "{{s}} s Abklingzeit",
+        "spinUp": "{{s}} s Anlaufzeit",
+        "heat": "{{n}} Hitze pro Schuss"
+      },
+      "fireMode": {
+        "single": "Einzelschuss",
+        "burst": "Salve",
+        "rapid": "Dauerfeuer"
+      },
+      "mining": {
+        "laserTitle": "Bergbaulaser",
+        "moduleTitle": "Bergbaumodul",
+        "hint": "Prozentwerte mit Vorzeichen verändern den jeweiligen Wert des Gesteins oder Lasers um diesen Anteil.",
+        "beamPower": "Laserleistung",
+        "optimalRangeM": "Optimale Reichweite",
+        "maxRangeM": "Maximale Reichweite",
+        "extractionPower": "Extraktionsleistung",
+        "extractionOptimalRangeM": "Extraktion optimal bis",
+        "extractionMaxRangeM": "Extraktion maximal bis",
+        "throttleMinimum": "Minimale Drosselung",
+        "throttleLerpSpeed": "Drosselungstempo",
+        "laserInstability": "Laserinstabilität",
+        "optimalChargeWindowSize": "Größe des optimalen Ladefensters",
+        "optimalChargeWindowRate": "Ladetempo im optimalen Fenster",
+        "catastrophicChargeWindowRate": "Ladetempo im kritischen Fenster",
+        "resistance": "Gesteinsresistenz",
+        "shatterDamage": "Zersplitterungsschaden",
+        "clusterFactor": "Cluster-Faktor",
+        "filter": "Filter (Fremdmaterial)"
+      },
+      "module": {
+        "charges": "Ladungen",
+        "lifetime": "Wirkdauer"
+      }
     },
     "damage": {
       "physical": "Physisch",
@@ -3449,6 +3609,85 @@
         "tractorVolume": "Max. Volumen",
         "other": "Weitere Eigenschaft"
       }
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Werkzeug",
+      "title": "Handelsrouten",
+      "subtitle": "Welche Fracht lohnt sich für dein Schiff ab deinem Standort? Die besten Kauf- und Verkaufspaare, jeder Preis mit seinem Alter.",
+      "toTable": "Zur Warenpreis-Tabelle",
+      "inputsAria": "Eingaben",
+      "ship": "Schiff aus deinem Hangar",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "Kein Schiff mit Frachtraum im Hangar oder auf der Wunschliste: trag die SCU von Hand ein.",
+      "scu": "Frachtraum (SCU)",
+      "scuPlaceholder": "z. B. 96",
+      "start": "Startort",
+      "startAny": "egal",
+      "budget": "Budget (aUEC)",
+      "budgetPlaceholder": "z. B. 400000",
+      "sortBy": "Sortieren nach",
+      "sort": {
+        "profit": "Gewinn je Flug",
+        "margin": "Marge in %",
+        "perScu": "Gewinn je SCU"
+      },
+      "freshOnly": "Nur frische Preise (letzte {{h}} h)",
+      "sameSystem": "Nur im selben System",
+      "returnCargo": "Rückfracht zeigen",
+      "startHint": "Trag Frachtraum und Budget ein. Dann erscheinen die besten Kauf- und Verkaufspaare, sortiert nach Gewinn je Flug; jede Änderung rechnet sofort neu.",
+      "count": "{{shown}} von {{n}} Paaren · sortiert nach {{sort}}",
+      "buyAt": "Kaufen in",
+      "sellAt": "verkaufen in",
+      "for": "für",
+      "perScu": "aUEC je SCU",
+      "perRun": "aUEC je Flug",
+      "load": "{{n}} SCU · begrenzt durch {{cap}}",
+      "cap": {
+        "cargo": "Frachtraum",
+        "budget": "Budget",
+        "stock": "Bestand am Terminal",
+        "demand": "Nachfrage am Terminal"
+      },
+      "investment": "Einsatz {{n}}",
+      "margin": "Marge {{n}} %",
+      "buyAge": "Kaufpreis",
+      "sellAge": "Verkaufspreis",
+      "stale": "alt",
+      "check": "Preis prüfen:",
+      "near": {
+        "here": "selber Ort",
+        "body": "selbes Planetensystem",
+        "system": "selbes Sternsystem",
+        "far": "anderes Sternsystem (Sprung)",
+        "unknown": "Nähe unbekannt"
+      },
+      "fromStart": "ab Startort: {{near}}",
+      "nearHint": "Nähe nur grob aus der Ortskarte, keine Flugzeit.",
+      "back": {
+        "title": "Rückfracht",
+        "none": "Keine lohnende Rückfracht gefunden."
+      },
+      "more": "Weitere {{n}} anzeigen",
+      "empty": {
+        "title": "Kein lohnendes Paar",
+        "budget": "Dein Budget reicht bei keinem Paar für eine einzige SCU. Erhöhe das Budget.",
+        "fresh": "Mit nur frischen Preisen bleibt kein Paar übrig.",
+        "system": "Im selben System lohnt sich kein Paar.",
+        "start": "Im Sternsystem des Startorts lohnt sich kein Einkauf.",
+        "none": "Die Preise ergeben gerade kein Paar mit Gewinn."
+      },
+      "action": {
+        "budget": "Budget ändern",
+        "fresh": "Alle Preise zeigen",
+        "system": "Alle Systeme zeigen",
+        "start": "Startort egal"
+      },
+      "partial": "Diese Preise nennen keine Orte: Startort und Nähe stehen nicht zur Verfügung.",
+      "placeTip": "Startorte aus den Preisdaten, nach Sternsystem",
+      "shipGroup": {
+        "hangar": "Hangar",
+        "wish": "Wunschliste"
+      }
     }
   },
   "blueprint": {
@@ -3525,6 +3764,21 @@
       "weaponType": "Waffentyp",
       "armorSlot": "Rüstungsslot",
       "toggle": "Filter ({{count}})"
+    },
+    "ranges": {
+      "dmg": "Schaden pro Schuss",
+      "dps": "Schaden pro Sekunde",
+      "rof": "Feuerrate",
+      "mass": "Masse",
+      "dr": "Schadensreduktion",
+      "tmin": "Kälteste Temperatur",
+      "tmax": "Heißeste Temperatur",
+      "carry": "Tragkraft",
+      "min": "mind.",
+      "max": "höchst.",
+      "minAria": "{{label}} mindestens",
+      "maxAria": "{{label}} höchstens",
+      "clear": "Filter {{label}} löschen"
     },
     "weaponType": {
       "sidearm": "Einhandwaffe",
@@ -4433,6 +4687,9 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "Abschnitte dieser Seite"
+    },
     "role": {
       "confirmTitle": "Rolle ändern?",
       "confirm": "{{email}} auf {{role}} setzen? Der Zugriff ändert sich sofort.",
@@ -6161,6 +6418,7 @@
       "viewer": "Nutzer"
     },
     "sheet": {
+      "pickTopic": "Wähle links ein Thema, um seinen Verlauf hier zu lesen und zu antworten.",
       "close": "Zurück zur Liste",
       "showOneMore": "1 weitere einblenden ({{count}} dazwischen)",
       "hideBetween": "Zwischennachrichten ausblenden",
@@ -6785,6 +7043,420 @@
         "gone": "Diese Karte ist schon erledigt. Der Stapel wurde neu geladen.",
         "applied": "Der Lernlauf hat diese Antwort schon übernommen, Rückgängig geht nicht mehr."
       }
+    },
+    "workOrder": {
+      "invalid": "Dieser Auftrag ist unvollständig. Prüfe Name, Crew und Beträge.",
+      "tooLarge": "Diese Beträge sind zu groß, um sie genau zu rechnen. Prüfe Verkauf und Kosten.",
+      "limit": "Die Grenze ist erreicht: 200 Aufträge, je Auftrag 30 Materialien, 20 Crew-Mitglieder und 30 Kosten.",
+      "stale": "Dieser Auftrag wurde inzwischen in einem anderen Tab oder auf einem anderen Gerät geändert. Du siehst jetzt den aktuellen Stand; deine Änderung wurde nicht gespeichert.",
+      "gone": "Dieser Auftrag wurde inzwischen gelöscht. Deine Änderung wurde nicht gespeichert.",
+      "notAFriend": "Teilen geht nur mit Freunden, die ein Konto haben.",
+      "notInCrew": "Teilen geht nur mit Freunden, die in der Crew dieses Auftrags stehen.",
+      "notSold": "Die Auszahlung lässt sich bestätigen, sobald der Auftrag verkauft ist."
+    }
+  },
+  "mining": {
+    "kind": {
+      "ship": "Schiff",
+      "roc": "ROC",
+      "fps": "Zu Fuß",
+      "salvage": "Bergung"
+    },
+    "status": {
+      "refining": "In Raffinerie",
+      "ready": "Abholbereit",
+      "collected": "Eingesammelt",
+      "sold": "Verkauft",
+      "paid": "Ausgezahlt"
+    },
+    "advance": {
+      "ready": "Abholen",
+      "sold": "Verkauf eintragen",
+      "paid": "Alle auszahlen"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Bergbau",
+      "turret": "Turm",
+      "scout": "Scout",
+      "hauler": "Transport",
+      "refiner": "Raffinerie",
+      "salvager": "Bergung"
+    },
+    "split": {
+      "equal": "Gleich",
+      "role": "Nach Rolle",
+      "custom": "Eigene Anteile",
+      "hint": {
+        "equal": "Jedes Crew-Mitglied bekommt denselben Anteil am Gewinn. Ausgaben werden vorher erstattet.",
+        "role": "Anteile nach Rolle: Pilot 1,25 · Bergbau, Bergung, Turm 1 · Scout, Transport 0,75 · Raffinerie 0,5. Ausgaben werden vorher erstattet.",
+        "custom": "Du legst die Anteile pro Person fest (z. B. 2 für den Schiffseigner). Ausgaben werden vorher erstattet."
+      }
+    },
+    "tier": {
+      "1": "Hoch",
+      "2": "Mittel",
+      "3": "Niedrig"
+    },
+    "tierCost": {
+      "1": "Günstig",
+      "2": "Mittel",
+      "3": "Teuer"
+    },
+    "tierSpeed": {
+      "1": "Schnell",
+      "2": "Mittel",
+      "3": "Langsam"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "Min."
+    },
+    "timer": {
+      "left": "noch {{h}} h {{m}} min",
+      "done": "Fertig – abholbereit"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Zerfällt nach dem Abbau – zügig zur Raffinerie",
+        "inert": "Kein Verkaufswert, belegt aber Laderaum",
+        "cmRaw": "Rohmaterial aus der Strukturbergung: wird in der Raffinerie zu Construction Materials und zu deren Preis verkauft"
+      }
+    },
+    "crew": {
+      "you": "Du",
+      "guest": "Gast",
+      "roleOf": "Rolle von {{name}}",
+      "shares": "Anteile",
+      "sharesLess": "Ein Anteil weniger",
+      "sharesMore": "Ein Anteil mehr",
+      "remove": "{{name}} aus der Crew nehmen",
+      "pickFriend": "Freund wählen …",
+      "addFriend": "Freund hinzufügen",
+      "guestPlaceholder": "Gast ohne Konto (Name)",
+      "addGuest": "Gast hinzufügen",
+      "noFriends": "Noch keine Freunde – füge Gäste hinzu",
+      "friend": "Freund",
+      "guestHint": "Ein Gast braucht nur einen Namen, bekommt Rolle und Anteil wie alle und sieht den Auftrag nie selbst."
+    },
+    "list": {
+      "title": "Crew-Aufträge",
+      "subtitle": "Bergbau und Bergung mit Crew: Ausbeute, Raffinerie-Timer, Ausgaben und wer wie viel bekommt.",
+      "reference": "Raffinerie & Material",
+      "new": "Neuer Auftrag",
+      "kpiAria": "Überblick",
+      "kpi": {
+        "open": "Offen",
+        "refining": "In Raffinerie",
+        "nextReady": "nächster fertig in {{h}} h {{m}} min",
+        "owed": "Noch auszuzahlen",
+        "owedHint": "an die Crew, aus verkauften Aufträgen"
+      },
+      "filterAria": "Aufträge filtern",
+      "filter": {
+        "open": "Offen",
+        "done": "Ausgezahlt",
+        "all": "Alle"
+      },
+      "empty": "Kein offener Auftrag",
+      "emptyBody": "Leg nach dem Abbau einen Auftrag an: Crew, Ausbeute und Raffinerie – die Aufteilung rechnet sich selbst.",
+      "crewCount": "{{n}} in der Crew",
+      "net": "Gewinn",
+      "netEstimate": "Gewinn (geschätzt)",
+      "emptyDone": "Noch nichts ausgezahlt",
+      "loading": "Aufträge werden geladen …",
+      "loadError": "Die Crew-Aufträge konnten nicht geladen werden."
+    },
+    "edit": {
+      "title": "Neuer Crew-Auftrag",
+      "subtitle": "Ein Auftrag = ein Raffinerie-Job oder ein Verkauf. Alles ist später noch änderbar.",
+      "sec": {
+        "kind": "Art",
+        "crew": "Crew",
+        "lines": "Ausbeute",
+        "refinery": "Raffinerie",
+        "split": "Kosten & Aufteilung"
+      },
+      "kindHint": {
+        "ship": "Schiffsbergbau: Erz geht in die Raffinerie, du trägst Station, Methode und Laufzeit ein.",
+        "roc": "ROC-Bergbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
+        "fps": "Handabbau: Edelsteine werden direkt verkauft, Menge in cSCU.",
+        "salvage": "Bergung: RMC und Construction Materials werden direkt verkauft. Rohmaterial aus der Strukturbergung kann wahlweise über eine Raffinerie laufen."
+      },
+      "name": "Name",
+      "namePlaceholder": "z. B. Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Menge",
+      "addLine": "Material hinzufügen",
+      "removeLine": "Zeile entfernen",
+      "refinery": "Station",
+      "method": "Methode",
+      "compareMethods": "Methoden vergleichen",
+      "timer": "Laufzeit",
+      "timerHint": "Trag Gebühr und Laufzeit vom Raffinerie-Terminal ab. Wer nichts ändert, rechnet mit der Schätzung. Der Timer startet beim Speichern.",
+      "expenses": "Ausgaben",
+      "expenseLabel": "Wofür (z. B. Treibstoff)",
+      "expenseAmount": "Betrag",
+      "claimant": "Bezahlt von",
+      "paidBy": "bezahlt von {{name}}",
+      "addExpense": "Ausgabe hinzufügen",
+      "removeExpense": "Ausgabe entfernen",
+      "splitMode": "Aufteilung",
+      "cancel": "Abbrechen",
+      "save": "Auftrag anlegen",
+      "titleEdit": "Crew-Auftrag bearbeiten",
+      "saveEdit": "Änderungen speichern",
+      "einsatz": "Einsatz",
+      "einsatzNone": "Kein Einsatz",
+      "einsatzLoading": "Einsätze werden geladen …",
+      "einsatzLinked": "Verknüpfter Einsatz (nicht geladen)",
+      "saveShort": "Anlegen",
+      "saveEditShort": "Speichern",
+      "pricesLoading": "Die Live-Preise werden noch geladen. Bis dahin rechnet die Schätzung mit den Preisen aus der Liste, auch wenn du jetzt speicherst.",
+      "einsatzHint": "Freiwillig: verknüpft den Auftrag mit einem deiner Einsätze.",
+      "fee": "Raffineriegebühr",
+      "useEstimate": "Schätzung übernehmen: {{value}} {{unit}}",
+      "followsEstimate": "Vorbelegt mit einer groben Schätzung (Richtwert); es gilt der Wert am Terminal. Sobald du tippst, bleibt dein Wert.",
+      "followsOwn": "Vorbelegt aus deinen letzten {{n}} Aufträgen mit dieser Methode (mittlerer Wert je SCU); es gilt der Wert am Terminal. Sobald du tippst, bleibt dein Wert.",
+      "useOwnEstimate": "Aus deinen letzten {{n}} Aufträgen mit dieser Methode übernehmen: {{value}} {{unit}}",
+      "rawNeedsRefinery": "Dieses Rohmaterial kauft niemand unverarbeitet: ohne Raffinerie-Schritt zählt es mit 0 aUEC.",
+      "refineStep": {
+        "label": "Raffinerie-Schritt",
+        "off": "Direkt verkaufen",
+        "on": "Über eine Raffinerie",
+        "empty": "Keine Zeile dieses Auftrags geht in eine Raffinerie. Trage Rohmaterial aus der Strukturbergung ein oder stelle auf „Direkt verkaufen“.",
+        "hint": {
+          "off": "Ohne Raffinerie: gesammelt, verkauft, ausgezahlt. Schalte um, wenn Rohmaterial aus der Strukturbergung erst verarbeitet wird.",
+          "on": "Rohmaterial aus der Strukturbergung geht in die Raffinerie: Station, Methode, Gebühr und Laufzeit wie beim Bergbau. RMC und Construction Materials werden weiter direkt verkauft."
+        }
+      }
+    },
+    "payout": {
+      "gross": "Verkaufserlös",
+      "grossEstimate": "Erlös (geschätzt)",
+      "fee": "Raffineriegebühr",
+      "expenses": "Ausgaben",
+      "net": "Gewinn zum Teilen",
+      "caption": "Auszahlung pro Crew-Mitglied",
+      "col": {
+        "member": "Crew",
+        "role": "Rolle",
+        "share": "Anteil",
+        "amount": "Gewinnanteil",
+        "reimburse": "Erstattung",
+        "total": "Auszahlung",
+        "paid": "Bezahlt"
+      },
+      "self": "du selbst",
+      "paidIn": "eingezahlt",
+      "markPaidIn": "{{name}} als eingezahlt markieren",
+      "markPaid": "{{name}} als bezahlt markieren",
+      "shortfall": "Fehlbetrag",
+      "paysIn": "zahlt {{amount}} aUEC ein",
+      "carries": "trägt {{amount}} aUEC selbst",
+      "lossPart": "Verlust {{amount}}"
+    },
+    "detail": {
+      "subtitle": "{{n}} in der Crew · angelegt am {{date}}",
+      "delete": "Auftrag löschen",
+      "deleteTitle": "„{{name}}“ löschen?",
+      "deleteBody": "Der Auftrag, seine Auszahlungsliste und jede Freigabe an Freunde werden gelöscht. Das lässt sich nicht rückgängig machen.",
+      "copy": "Auszahlung kopieren",
+      "copied": "Kopiert",
+      "stepsAria": "Status des Auftrags",
+      "started": "Gestartet",
+      "timerAria": "Raffinerie-Timer",
+      "ofTotal": "von {{min}} Min.",
+      "refineDone": "Raffinerie fertig – das Material ist abgeholt.",
+      "raw": "Roh",
+      "refined": "Raffiniert",
+      "value": "Wert (aUEC)",
+      "sum": "Summe",
+      "prices": "Preise und Boni im Raffinerie-Überblick",
+      "payout": "Auszahlung",
+      "owed": "Noch offen: {{n}} aus der Crew warten auf ihre Auszahlung.",
+      "owedIn": "Noch offen: Einzahlung von {{n}} aus der Crew.",
+      "soldTitle": "Verkauf eintragen",
+      "soldBody": "Was hat der Verkauf eingebracht? Vorausgefüllt ist die Schätzung.",
+      "soldInput": "Erlös in aUEC",
+      "missingTitle": "Auftrag nicht gefunden",
+      "missingBody": "Diesen Auftrag gibt es nicht (mehr), oder er ist nicht mit dir geteilt.",
+      "backToList": "Zu den Crew-Aufträgen",
+      "waitTimer": "Erst wenn der Raffinerie-Timer abgelaufen ist",
+      "edit": "Bearbeiten",
+      "einsatz": "Einsatz:"
+    },
+    "ref": {
+      "yield": "Ausbeute",
+      "cost": "Kosten",
+      "speed": "Tempo",
+      "eyebrow": "Codex · Bergbau & Bergung",
+      "title": "Raffinerie & Material",
+      "subtitle": "Was ein Erz raffiniert bringt, welche Methode sich lohnt und welche Station Boni gibt.",
+      "toOrders": "Zu den Crew-Aufträgen",
+      "newOrder": "Neuer Crew-Auftrag",
+      "priceError": "Live-Preise gerade nicht erreichbar: es gelten die Preise aus der Liste.",
+      "calc": {
+        "title": "Ausbeute-Rechner",
+        "raw": "Rohmenge",
+        "bonus": "Stationsbonus",
+        "value": "Verkaufswert raffiniert",
+        "formula": "Raffiniert = Roh × {{base}} % × (1 + Stationsbonus) × Methodenfaktor, gerundet. Gebühr und Laufzeit nennt das Terminal."
+      },
+      "tabsAria": "Bereich",
+      "tab": {
+        "materials": "Materialien",
+        "methods": "Methoden",
+        "refineries": "Stationen",
+        "sources": "Datenquellen"
+      },
+      "groupAria": "Materialgruppe",
+      "group": {
+        "all": "Alle",
+        "ore": "Erz",
+        "gem": "Edelstein",
+        "salvage": "Bergung"
+      },
+      "from": "Abbau mit",
+      "price": "Preis / SCU",
+      "best": "Bester Stationsbonus",
+      "noBonus": "keine Station mit Bonus",
+      "noRefine": "wird roh verkauft",
+      "midpoint": "Mitte der Spanne",
+      "factor": "Faktor",
+      "methodsHint": "Neun Methoden, drei Abwägungen: mehr Ausbeute kostet Zeit oder Geld. Faktor = Grundausbeute × Methodenstufe.",
+      "contested": "Quellen uneins",
+      "noFees": "Gebühr und Laufzeit stehen hier nur als Stufe: keine Quelle nennt Zahlen, die zu echten Raffinerie-Meldungen passen. Es gilt das Angebot am Terminal.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "Nichts hier stammt aus den Spieldateien. Preise kommen live mit ihrem Alter, alles andere aus einer gepflegten Liste mit Stand-Datum. Spieldaten ersetzen sie, sobald der Data Uploader sie liefert.",
+      "trust": {
+        "live": "live",
+        "names": "Spielnamen",
+        "sourced": "Community, datiert",
+        "formula": "Formel",
+        "unverified": "grober Richtwert",
+        "decision": "Vorgabe der App"
+      },
+      "topic": {
+        "livePrices": "Verkaufspreise",
+        "materialNames": "Materialnamen",
+        "materialPrices": "Ersatzpreise",
+        "methodNames": "Methodennamen",
+        "methodTiers": "Stufen der Methoden",
+        "yieldFormula": "Ausbeute-Formel",
+        "methodFees": "Gebühr und Laufzeit",
+        "stationBonuses": "Stationsboni",
+        "roleWeights": "Rollengewichte"
+      },
+      "fetchedAt": "abgerufen {{at}}",
+      "attr": {
+        "uex": "Daten: UEX Corp (Community-Meldungen, können vom Live-Server abweichen)",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "Alle Crew-Aufträge",
+      "loadError": "Crew-Aufträge gerade nicht erreichbar.",
+      "empty": "Noch kein Crew-Auftrag.",
+      "emptyBody": "Nach dem Abbau oder der Bergung: Crew, Ausbeute und Raffinerie eintragen, die Aufteilung rechnet sich selbst.",
+      "aria": "Offene Crew-Aufträge",
+      "figure": {
+        "value": "Wert ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC an die Crew offen"
+      },
+      "more": "+{{n}} weitere in der Liste",
+      "einsatz": {
+        "aria": "Crew-Aufträge dieses Einsatzes",
+        "sold": "Erlös {{amount}} aUEC",
+        "estimate": "geschätzt {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Raffinerie läuft",
+        "loadError": "Raffinerie-Timer der Crew-Aufträge gerade nicht erreichbar."
+      },
+      "stats": {
+        "toList": "Zu den Crew-Aufträgen",
+        "loadError": "Crew-Aufträge gerade nicht erreichbar.",
+        "none": "In diesem Zeitraum wurde kein Crew-Auftrag ausgezahlt.",
+        "toCrew": "An die Crew ausgezahlt",
+        "own": "Dein Gewinnanteil",
+        "ownLoss": "{{amount}} aUEC Verlust getragen",
+        "count": "Ausgezahlte Aufträge"
+      }
+    },
+    "refNote": "Liste vom {{date}}:",
+    "price": {
+      "reference": "Preis aus der Liste",
+      "loading": "Live-Preis wird geladen …",
+      "live": "Live-Preis",
+      "liveMin": "Live-Preis, vor {{n}} Min.",
+      "liveH": "Live-Preis, vor {{n}} Std.",
+      "liveD": "Live-Preis, vor {{n}} Tagen"
+    },
+    "shortfall": {
+      "title": "Wenn der Verkauf die Kosten nicht deckt",
+      "reimburse": "Anteilig erstatten, kein Gewinnanteil",
+      "split": "Den Verlust nach denselben Gewichten teilen",
+      "explain": {
+        "reimburse": "Deckt der Verkauf die Kosten nicht, bekommt jeder seine Auslagen anteilig zurück, so weit das Geld reicht. Einen Gewinnanteil gibt es dann nicht, niemand zahlt drauf.",
+        "split": "Deckt der Verkauf die Kosten nicht, bekommt jeder seine Auslagen voll zurück, und der Verlust wird nach denselben Gewichten wie der Gewinn geteilt. Wer dabei unter null fällt, zahlt seinen Teil an dich."
+      },
+      "applied": {
+        "reimburse": "Der Verkauf deckt die Kosten nicht, es fehlen {{amount}} aUEC. Die Auslagen werden anteilig erstattet, einen Gewinnanteil gibt es nicht.",
+        "split": "Der Verkauf deckt die Kosten nicht, es fehlen {{amount}} aUEC. Die Auslagen werden voll erstattet und der Verlust wird nach den Gewichten geteilt: Wer „zahlt … ein“ stehen hat, gibt diesen Betrag an dich."
+      },
+      "ruleIs": "Fehlbetrag: {{rule}}."
+    },
+    "share": {
+      "title": "Geteilt mit",
+      "hint": "Freunde aus der Crew sehen den Auftrag und nur ihren eigenen Anteil, ohne Bearbeiten. Ein Haken teilt, ein zweiter Klick nimmt es zurück.",
+      "noFriends": "In dieser Crew steht noch kein Freund mit Konto. Füge Freunde über „Bearbeiten“ hinzu, um den Auftrag zu teilen.",
+      "notShared": "sieht den Auftrag nicht",
+      "sees": "sieht den Auftrag",
+      "received": "hat den Empfang am {{date}} bestätigt",
+      "notReceived": "Empfang noch nicht bestätigt",
+      "guest": "Gast ohne Konto – sieht den Auftrag nie"
+    },
+    "shared": {
+      "title": "Mit mir geteilt",
+      "hint": "Aufträge, in deren Crew dich ein Freund eingetragen und mit dir geteilt hat. Nur lesen; du siehst deinen eigenen Anteil.",
+      "loadError": "Die mit dir geteilten Aufträge konnten nicht geladen werden.",
+      "from": "von {{name}}",
+      "subtitle": "Geteilt von {{name}} · {{n}} in der Crew",
+      "yourPayout": "Deine Auszahlung",
+      "youPayIn": "Du zahlst {{amount}} aUEC ein",
+      "payInHint": "Der Verkauf hat die Kosten nicht gedeckt; dein Teil des Verlusts geht an {{name}}.",
+      "myShare": "Dein Anteil",
+      "costs": "Kosten",
+      "units": "{{n}} Anteile",
+      "paidYes": "als ausgezahlt markiert",
+      "paidInYes": "als eingezahlt markiert",
+      "paidInNo": "noch nicht als eingezahlt markiert",
+      "paidNo": "noch nicht als ausgezahlt markiert",
+      "asOf": "Stand von {{name}}, gespeichert am {{date}}.",
+      "receivedConfirm": "Empfang bestätigen",
+      "receivedUndo": "Bestätigung zurücknehmen",
+      "receivedAt": "Du hast den Empfang am {{date}} bestätigt.",
+      "receivedLater": "Den Empfang bestätigst du hier, sobald der Auftrag verkauft ist."
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "Namen wie im Spiel (Star Citizen Wiki, Spieldaten 4.10.3), abgeglichen mit der Preisliste.",
+      "materialPrices": "Ersatzpreis = Durchschnitts-Verkaufspreis je SCU bei UEX Corp (Community-Meldungen, können vom Live-Server abweichen). Ein Live-Preis gilt immer zuerst.",
+      "methodNames": "Die neun Raffinerie-Methoden mit ihren Namen aus dem Spiel.",
+      "methodTiers": "Stufen laut Star Citizen Wiki (CC BY-SA 4.0) und UEX Corp; die Tooltips im Spiel stimmen laut Wiki nicht.",
+      "yieldFormula": "Formel der Community, gerundet; sie trifft drei echte Raffinerie-Meldungen bei UEX Corp. Keine Spieldaten.",
+      "methodFees": "Keine verlässliche Quelle: die Gebühr ist nur ein grober Richtwert. Es gilt die Gebühr am Terminal.",
+      "methodTimes": "Keine verlässliche Quelle: die Laufzeit ist nur ein grober Richtwert. Es gilt die Laufzeit am Terminal.",
+      "stationBonuses": "Monatswerte von UEX Corp (Community-Meldungen, 16.10. bis 19.11.2026). Stanton mit einer zweiten Quelle abgeglichen, Pyro und Nyx nur eine Quelle.",
+      "roleWeights": "Feste Gewichte dieser App, für alle gleich. Keine Spieldaten.",
+      "livePrices": "Bester Verkaufspreis an einem Terminal, über unseren Preis-Proxy von UEX Corp (Community-Meldungen), mit seinem Alter."
     }
   },
   "pageHeader": {
@@ -6916,6 +7588,7 @@
         "placeholder": "Gegenstand, Schiff oder Material suchen",
         "searching": "Suche läuft …",
         "none": "Nichts gefunden.",
+        "noneCraftable": "Kein Treffer ist eine Blaupause, die sich aus deinem Lager bauen lässt.",
         "results": "Suchergebnisse",
         "onList": "bei deinen Wünschen",
         "add": "Zu den Wünschen",
@@ -6971,16 +7644,6 @@
       "einsaetze": "Einsätze dieser Operation",
       "archived": "Abgeschlossen: Diese Operation liegt im Archiv, ihre Einsätze laufen hier weiter. Unter Planen › Archiv kannst du sie wieder aktivieren."
     },
-    "ticker": {
-      "none": "noch kein Ereignis",
-      "ago": {
-        "now": "gerade eben",
-        "minutes": "vor {{n}} Min.",
-        "hours": "vor {{n}} Std.",
-        "day": "vor 1 Tag",
-        "days": "vor {{n}} Tagen"
-      }
-    },
     "bestand": {
       "title": "Lager",
       "tabsAria": "Bereiche des Lagers",
@@ -7004,6 +7667,7 @@
       "catchUpAll": "Alles nachholen",
       "catchUpOne": "„{{name}}“ zu den Wünschen",
       "addItem": "Eintrag von Hand anlegen",
+      "addItemShort": "Eintragen",
       "addShip": "Schiff anlegen",
       "addShipLabel": "Name des Schiffs",
       "addBlueprint": "Blaupause anlegen",
@@ -7032,6 +7696,14 @@
         "owned": "schon in der Sammlung",
         "add": "Hinzufügen",
         "addAria": "„{{name}}“ zur Sammlung hinzufügen"
+      },
+      "craftable": {
+        "switch": "Nur aus meinem Lager baubar",
+        "loading": "Dein Lager wird mit dem Materialbedarf der Blaupausen abgeglichen …",
+        "emptyStock": "Dein Lager ist leer, darum deckt es keine Blaupause.",
+        "none": "Dein Lager deckt das Material keiner Blaupause. Blaupausen ohne bekannten Materialbedarf zählen nie als baubar.",
+        "noneWish": "Keine Blaupause auf deiner Wunschliste lässt sich aus deinem Lager bauen.",
+        "results": "Aus deinem Lager baubare Blaupausen"
       },
       "deck": {
         "modeAria": "Ansicht",
@@ -7069,6 +7741,7 @@
           "other": "Sonstige"
         },
         "placeAria": "Ort",
+        "spotsGroup": "Gespeicherte Spots",
         "allPlaces": "Alle Orte",
         "placeSearch": "Ort suchen …",
         "otherPlaces": "Andere Orte",
@@ -7160,6 +7833,7 @@
           "out": "Entnommen",
           "reserve": "Reserviert"
         },
+        "logMove": "Verschoben von {{from}} nach {{to}}",
         "logEmpty": "Noch keine Änderung.",
         "variants": "{{n}} Varianten",
         "inSpace": "Weltall",
@@ -7227,7 +7901,37 @@
         "tipApp": "Live aus der App: {{place}}",
         "tipManual": "Von dir gesetzt: {{place}}. Gilt, bis du ihn änderst."
       },
+      "move": {
+        "action": "Verschieben",
+        "one": "{{name}} verschieben",
+        "title": "An einen anderen Ort verschieben",
+        "from": "{{qty}} in {{place}}",
+        "to": "Neuer Ort",
+        "pick": "Ort wählen",
+        "spotLabel": "{{name}} (gespeicherter Spot)",
+        "amount": "Menge",
+        "of": "von {{qty}} · leer = alles",
+        "go": "Verschieben",
+        "merge": "In {{place}} liegen schon {{have}}: die Mengen werden zu {{sum}} zusammengelegt.",
+        "withReservations": "{{n}} Reservierungen ziehen mit um.",
+        "partKeepsReservations": "Reservierungen bleiben beim Rest; bis zu {{free}} sind frei zum Verschieben.",
+        "partStays": "{{qty}} bleiben in {{place}}.",
+        "multi": "{{n}} Einträge ziehen nach {{place}} um, jeder ganz und mit seinen Reservierungen.",
+        "alreadyThere": "{{n}} liegen schon in {{place}} und bleiben.",
+        "multiMerge": "{{n}} davon kommen zu einem Eintrag, der dort schon liegt.",
+        "block": {
+          "spotGone": "Diesen gespeicherten Spot gibt es nicht mehr. Wähle einen anderen Ort.",
+          "noTarget": "Wähle zuerst einen Ort.",
+          "samePlace": "Der Eintrag liegt schon an diesem Ort.",
+          "amount": "Gib eine Menge zwischen 0 und dem Bestand des Eintrags ein.",
+          "reserved": "Nur {{free}} sind frei. Verschiebe den ganzen Eintrag, dann ziehen die Reservierungen mit um.",
+          "unit": "Der Ort führt diesen Gegenstand in einer anderen Einheit (Stück und SCU mischen sich nicht).",
+          "tooManyReservations": "Zusammen hätten die beiden Einträge mehr als 50 Reservierungen.",
+          "tooManyQualities": "Zusammen hätten die beiden Einträge mehr als 20 Qualitätsstapel."
+        }
+      },
       "lager": {
+        "newEntry": "Neuer Gegenstand …",
         "aria": "Lager durchsuchen",
         "item": "Gegenstand oder Ort",
         "ort": "Ort",
@@ -7497,65 +8201,135 @@
     },
     "rail": {
       "label": "HQ-Seiten",
-      "goto": "Zu {{page}}"
+      "goto": "Zu {{page}}",
+      "live": "Live: das Spiel sendet Daten"
     },
     "start": {
-      "kicker": "Dein HQ",
       "title": "Hauptquartier",
       "loading": "Lädt …",
       "retry": "Erneut versuchen",
-      "patch": {
-        "eyebrow": "{{plan}} · Neu in {{build}}",
-        "eyebrowPlan": "{{plan}} · Neu im Patch",
-        "eyebrowBuild": "Neu in {{build}}",
-        "eyebrowPlain": "Neu im Patch",
-        "weaker": "{{name}} {{pct}} % schwächer.",
-        "stronger": "{{name}} {{pct}} % stärker."
-      },
       "bestand": {
-        "empty": "Noch keine Schiffe",
-        "emptyHint": "Schiffe, Sets und Inventar.",
         "import": "RSI-Hangar holen",
-        "ships": "{{n}} Schiffe",
-        "shipsOne": "1 Schiff",
-        "sets": "{{n}} Sets",
-        "setsOne": "1 Set",
-        "blueprints": "{{n}} Blueprints",
-        "blueprintsOne": "1 Blueprint",
         "stale": "Inventarstand {{n}} Tage alt",
         "open": "Lager ansehen"
-      },
-      "now": {
-        "live": "Live",
-        "noneHint": "Live-Stand aus dem Spiel.",
-        "last": "Zuletzt: {{place}}, {{ago}}.",
-        "lastTime": "Zuletzt: {{ago}}.",
-        "nextTip": "Nächster Schritt deines ersten geplanten Einsatzes.",
-        "step": {
-          "buy": "{{label}} kaufen",
-          "mission": "Mission: {{label}}",
-          "mine": "{{label}} abbauen",
-          "refine": "{{label}} raffinieren",
-          "craft": "{{label}} craften",
-          "transport": "{{label}} transportieren",
-          "pickup": "{{label}} abholen",
-          "event": "Event: {{label}}"
-        }
       },
       "planen": {
         "empty": "Noch nichts geplant",
         "emptyHint": "Aus einer Operation wird ein Einsatz.",
-        "count": "{{n}} offen",
-        "needs": "{{n}} in Operationen",
         "open": "Planen öffnen"
       },
-      "stats": {
-        "missions": "{{n}} Missionen",
-        "missionsOne": "1 Mission",
-        "week": "in dieser Woche",
-        "open": "Statistik"
+      "next": {
+        "kicker": "Nächster Schritt",
+        "why": {
+          "live": "Live · Stand {{time}}",
+          "livePlain": "Live",
+          "off": "App aus · zuletzt gesehen {{ago}}",
+          "offPlain": "App aus",
+          "missing": "App noch nicht verbunden",
+          "ready": "App bereit · wartet auf Star Citizen"
+        },
+        "now": {
+          "at": "Du bist hier: {{place}} · {{system}}",
+          "atPlace": "Du bist hier: {{place}}",
+          "running": "Star Citizen läuft",
+          "ship": "Schiff: {{ship}}",
+          "contract": "Mission: {{name}}",
+          "more": "+{{n}} weitere",
+          "go": "Jetzt öffnen"
+        },
+        "empty": {
+          "title": "Dein Lager ist noch leer",
+          "sub": "Hol zuerst deine Schiffe herein: Lager, Planung und Statistik bauen darauf auf."
+        },
+        "stale": {
+          "title": "Inventarstand ist",
+          "age": "{{n}} Tage alt",
+          "launch": "App starten und neu zählen",
+          "manual": "Von Hand nachzählen",
+          "sub": {
+            "launch": "Die App zählt dein Lager neu, sobald sie läuft.",
+            "download": "Die App zählt dein Lager für dich, während du spielst.",
+            "manual": "Die App auf deinem PC zählt dein Lager neu. Hier kannst du es von Hand korrigieren.",
+            "ready": "Die App zählt neu, sobald Star Citizen läuft. Bis dahin kannst du von Hand korrigieren."
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} Einträge haben keinen Ort",
+          "titleOne": "1 Eintrag hat keinen Ort",
+          "sub": "Sie stehen im Inventar zwischen allen anderen. Gib ihnen dort einen Ort, damit die Planung weiß, wo sie liegen.",
+          "go": "Inventar öffnen"
+        },
+        "plan": {
+          "title": "„{{name}}“ hat noch keine Einsätze"
+        },
+        "clear": {
+          "title": "Alles erledigt",
+          "sub": "Das Lager ist gezählt und die Planung ist auf dem Stand."
+        }
       },
-      "tip": "{{action}} · Hotkey: {{key}}"
+      "storage": {
+        "ship": "Schiff",
+        "ships": "Schiffe",
+        "set": "Set",
+        "sets": "Sets",
+        "item": "Item",
+        "items": "Items",
+        "topPlace": "Größter Ort"
+      },
+      "plan": {
+        "einsaetze": "{{done}} von {{total}} Einsätzen erledigt"
+      },
+      "insights": {
+        "period": "letzte {{days}} Tage",
+        "empty": "Noch keine Statistik für die letzten {{days}} Tage: Sie füllt sich, sobald die App beim Spielen mitliest.",
+        "label": {
+          "trend": "Trend",
+          "record": "Rekord",
+          "gap": "Pause",
+          "rate": "Abschlussquote",
+          "ship": "Schiff",
+          "place": "Ort",
+          "cost": "Kosten",
+          "balance": "Bilanz"
+        },
+        "gap": "Seit {{n}} Tagen keine Session",
+        "gapLast": "Die letzte: {{dur}} am {{date}}",
+        "missionsWeek": "{{n}} Missionen in der letzten Woche",
+        "missionsWeekOne": "1 Mission in der letzten Woche",
+        "missionsNone": "Keine Mission in der letzten Woche",
+        "moreThanBefore": "{{d}} mehr als in der Woche davor ({{p}})",
+        "fewerThanBefore": "{{d}} weniger als in der Woche davor ({{p}})",
+        "sameAsBefore": "So viele wie in der Woche davor",
+        "noneBefore": "Keine in der Woche davor",
+        "beforeCount": "{{p}} in der Woche davor",
+        "auecWeek": "{{net}} aUEC netto in der letzten Woche",
+        "auecBefore": "Die Woche davor: {{prev}} aUEC",
+        "playWeek": "{{dur}} gespielt in der letzten Woche",
+        "playBefore": "Die Woche davor: {{dur}}",
+        "playNoneBefore": "Nichts in der Woche davor",
+        "bestWeek": "Beste Woche: {{n}} Missionen in der Woche vom {{date}}",
+        "bestDay": "Bester Tag: {{n}} Missionen am {{date}}",
+        "bestShare": "{{pct}} % deiner {{total}} Missionen in {{days}} Tagen",
+        "longest": "Längste Session: {{dur}} am {{date}}",
+        "longestAvg": "Deine {{n}} Sessions dauern im Schnitt {{dur}}",
+        "rate": "{{pct}} % deiner Verträge abgeschlossen",
+        "rateOf": "{{done}} von {{all}} · {{failed}} gescheitert, {{abandoned}} abgebrochen",
+        "shop": "Die meisten Käufe und Verkäufe bei {{shop}}",
+        "shopOf": "{{n}} deiner {{total}} Handelsvorgänge in 30 Tagen",
+        "jumpShip": "Die meisten Quantensprünge mit {{ship}}",
+        "jumpShipOf": "{{n}} deiner {{total}} Quantensprünge in 30 Tagen",
+        "inventoryPlace": "Die meisten Aufenthalte mit geöffnetem Inventar in {{place}}",
+        "inventoryPlaceOf": "{{n}} deiner {{total}} solchen Aufenthalte in 30 Tagen",
+        "fines": "Strafen haben dich {{amount}} aUEC gekostet",
+        "finesShare": "{{pct}} % der {{earned}} aUEC, die du verdient hast",
+        "finesCount": "{{n}} Strafen in 30 Tagen",
+        "finesCountOne": "1 Strafe in 30 Tagen",
+        "balance": "{{net}} aUEC netto in 30 Tagen",
+        "balanceOf": "Verdient {{earned}}, ausgegeben {{spent}}",
+        "missionsMonth": "{{n}} Missionen in {{days}} Tagen",
+        "missionsMonthOne": "1 Mission in {{days}} Tagen",
+        "perWeek": "Etwa {{n}} pro Woche"
+      }
     },
     "hotkey": "Hotkey: {{key}}",
     "step": {
@@ -7969,6 +8743,8 @@
         "title": "Etwas ins Inventar legen",
         "item": "Gegenstand oder Rohstoff",
         "itemHint": "z. B. Quantanium",
+        "spot": "Gespeicherter Spot",
+        "spotNone": "Kein Spot",
         "locationHint": "z. B. Area 18",
         "qty": "Menge",
         "unit": "Einheit",
@@ -7989,7 +8765,6 @@
     },
     "app": {
       "launch": "App starten",
-      "launchNow": "Jetzt starten",
       "starting": "App wird gestartet …",
       "started": "App startet. Melde dich dort an, dann kommen deine Daten hierher.",
       "downloading": "App nicht gefunden: Der Download läuft jetzt (rund 500 MB). Führe danach das Setup aus.",
@@ -8045,8 +8820,6 @@
     },
     "events": {
       "teaser": "Event verfügbar",
-      "markerOne": "{{n}} offenes Event",
-      "marker": "{{n}} offene Events",
       "dot": "Events offen",
       "end": {
         "official": "bis {{date}}",
@@ -8140,24 +8913,6 @@
         "off": "App aus",
         "ready": "App bereit",
         "tracking": "Tracking"
-      },
-      "waiting": "wartet auf Star Citizen",
-      "last": "zuletzt",
-      "close": "Schließen",
-      "aussicht": {
-        "aria": "Was die App auf dieser Seite tut",
-        "title": "Mit der App",
-        "toggle": "Was die App auf dieser Seite tut",
-        "start": "Mit der App siehst du hier live, wo du bist, was du fliegst und was als Nächstes kommt.",
-        "inventar": "Die App liest dein Inventar und deine Schiffe aus dem Spiel. Du tippst nichts ab.",
-        "jetzt": "Die App meldet, wo du gerade bist, und hakt Schritte von selbst ab:",
-        "planen": "Die App erkennt, wann ein Posten deiner Operation ankommt, und schließt ihn.",
-        "statistik": "Die App zählt beim Spielen mit: Spielzeit, Sessions, Missionen und Verluste. Ohne sie bleibt diese Seite leer.",
-        "jetztList": {
-          "e1": "Dein Standort und dein Schiff, z. B. „Stanton › New Babbage“.",
-          "e2": "Dein nächster Schritt aus einem geplanten Einsatz, z. B. ein Kauf oder eine Fahrt.",
-          "e3": "Die letzten Ereignisse, z. B. „Mission abgeschlossen“ oder „Quantum-Sprung beendet“."
-        }
       }
     },
     "logbook": {
@@ -8199,6 +8954,23 @@
       "note": "Sitzungen der letzten {{days}} Tage aus der VC-App. Die aUEC-Bilanz ist Verkauf minus Einkauf.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "Was du besitzt: Gegenstände, Sets und Schiffe, nach Ort."
+      },
+      "planen": {
+        "subtitle": "Was dir fehlt: Wünsche, Nachschub und die Einsätze, die ihn holen."
+      },
+      "jetzt": {
+        "subtitle": "Was gerade läuft: dein aktiver Einsatz und die Live-Daten der App."
+      },
+      "statistik": {
+        "subtitle": "Was du geschafft hast: Zahlen und Logbuch deiner Sessions."
+      },
+      "spots": {
+        "subtitle": "Deine gespeicherten Orte aus der Desktop-App."
+      }
     }
   },
   "verse": {
@@ -8955,6 +9727,9 @@
     },
     "place": {
       "news": "News",
+      "refinery": "Raffinerie & Material",
+      "commodities": "Warenpreise",
+      "crewOrders": "Crew-Aufträge",
       "patches": "Patches",
       "gallery": "Galerie",
       "hangar": "Hangar",
@@ -8968,7 +9743,8 @@
       "ops": "Einsätze",
       "extension": "Browser-Erweiterung",
       "download": "Downloads",
-      "social": "Social"
+      "social": "Social",
+      "tradeRoutes": "Handelsrouten"
     }
   },
   "adminHub": {

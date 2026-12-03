@@ -92,7 +92,11 @@ export class NavOriginService {
    * "where I came from".
    */
   previous(): VisitedPage | null {
-    const current = this.pathOf(this.url() || this.router.url);
+    // A page that builds its crumbs while it is being activated (a field initializer) runs before NavigationEnd: the
+    // navigation in flight is then the current page, else the page it came from would count as itself.
+    const pending = this.router.currentNavigation();
+    const target = pending ? this.router.serializeUrl(pending.finalUrl ?? pending.extractedUrl) : null;
+    const current = this.pathOf(target ?? (this.url() || this.router.url));
     for (let i = this.history.length - 1; i >= 0; i--) {
       const url = this.history[i].url;
       if (this.pathOf(url) !== current) return this.parse(url);
@@ -185,7 +189,13 @@ export function originCrumb(origin: NavOriginService, fallback: PageCrumb | null
   }
   if (p === '/codex/fps') return { labelKey: 'pageHeader.crumb.fps', link: p, queryParams: q };
   if (p === '/codex/keybinds') return { labelKey: 'pageHeader.crumb.keybinds', link: p, queryParams: q };
+  // A shop page opened from the price table: back to the table with its filters.
+  if (p === '/codex/commodities') return { labelKey: 'codex.commodities.title', link: p, queryParams: q };
+  // A material page opened from the refinery reference: back to the reference.
+  if (p === '/codex/refinery') return { labelKey: 'mining.ref.title', link: p, queryParams: q };
   if (p === '/hq/hangar') return { labelKey: 'pageHeader.crumb.hangar', link: p, queryParams: q };
+  // HQ Planen (its crew work order cards lead to an order): back to Planen with the Nachschub / Einsatz it showed.
+  if (p === '/hq/plan') return { labelKey: 'hq.pages.planen', link: p, queryParams: q };
   const isDetail =
     /^\/codex\/(?!index$|fps$|keybinds$|upcoming$)[^/]+\/[^/]+$/.test(p) || /^\/hq\/hangar\/[^/]+$/.test(p);
   if (isDetail) {
@@ -193,6 +203,19 @@ export function originCrumb(origin: NavOriginService, fallback: PageCrumb | null
     if (title) return { label: title, link: p, queryParams: q };
   }
   return fallback;
+}
+
+/**
+ * A crumb row without a step that the next one repeats (same path): a fixed parent crumb followed by the origin
+ * crumb of the same page keeps only the origin, which carries the query the reader left that page with.
+ */
+export function withoutRepeats(crumbs: readonly PageCrumb[]): PageCrumb[] {
+  const pathOf = (c: PageCrumb) => (typeof c.link === 'string' ? c.link.replace(/[?#].*$/, '') : null);
+  return crumbs.filter((c, i) => {
+    const next = crumbs[i + 1];
+    const here = pathOf(c);
+    return !next || here === null || here !== pathOf(next);
+  });
 }
 
 /**

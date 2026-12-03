@@ -2,6 +2,7 @@ import type { BuyOption } from '../uex-shop.service';
 import type { MapPlace } from '../../hq/plan/map/hq-map.types';
 import { placeDistance } from '../../hq/plan/map/hq-places';
 import { slug } from '../../hq/plan/map/hq-route';
+import { shopRouteOf } from '../shops/data/shop.util';
 
 /** How many places the Kaufen tab shows before "all". */
 export const BUY_TOP = 3;
@@ -16,6 +17,8 @@ export interface ShopRow {
   readonly system: string;
   readonly planet: string | null;
   readonly map: MapPlace | null;
+  /** The shop page (`/codex/shops/<id>`) when UEX names the terminal, else null (the name stays plain text). */
+  readonly route?: string[] | null;
 }
 
 export interface ShopGroup {
@@ -44,7 +47,7 @@ export function toShopRows(options: readonly BuyOption[]): ShopRow[] {
       ? { id: [system, planet, place].filter((p): p is string => !!p).map(slug).join('/'), system, planet, location: place }
       : null;
     const where = place ? [place, planet].filter(Boolean).join(' · ') : o.location;
-    rows.push({ key, terminal: o.terminal, where, price: o.price, system, planet, map });
+    rows.push({ key, terminal: o.terminal, where, price: o.price, system, planet, map, route: shopRouteOf(o) });
   }
   return rows;
 }
