@@ -56,7 +56,7 @@ async function mount(o: Opts = {}): Promise<ComponentFixture<TradeRoutesComponen
       { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
       { provide: HangarService, useValue: { ships, loadAll: () => Promise.resolve() } },
       { provide: CodexService, useValue: { getShipsByClassNames: () => Promise.resolve(ROWS) } },
-      { provide: AnalyticsService, useValue: { track: () => undefined } },
+      { provide: AnalyticsService, useValue: { track: () => undefined, flags: signal({}) } },
     ],
   });
   const t = TestBed.inject(TranslateService);

@@ -493,7 +493,7 @@ describe('ScSelectComponent — filterable and groups', () => {
     expect(q('.filter')).toBeNull();
     q<HTMLButtonElement>('.trigger')!.click();
     fixture.detectChanges();
-    await Promise.resolve();
+    await fixture.whenStable();
     const f = q<HTMLInputElement>('.filter')!;
     expect(f).not.toBeNull();
     expect(document.activeElement).toBe(f);

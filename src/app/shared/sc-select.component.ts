@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -231,6 +233,7 @@ let uid = 0;
 export class ScSelectComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly i18n = inject(TranslateService);
+  private readonly injector = inject(Injector);
 
   /** Choices WITHOUT the empty one — that is prepended from `placeholderKey`. */
   readonly options = input.required<readonly ScSelectOption[]>();
@@ -421,7 +424,10 @@ export class ScSelectComponent {
     this.open.set(true);
     this.scrollActiveIntoView();
     if (this.filterable()) {
-      queueMicrotask(() => (this.host.nativeElement.querySelector('.filter') as HTMLInputElement | null)?.focus());
+      // The box exists only once the open list has rendered.
+      afterNextRender(() => (this.host.nativeElement.querySelector('.filter') as HTMLInputElement | null)?.focus(), {
+        injector: this.injector,
+      });
     }
   }
 
