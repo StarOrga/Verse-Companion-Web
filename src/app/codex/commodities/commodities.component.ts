@@ -73,9 +73,9 @@ import {
             <button type="button" scAction tier="tertiary" data-filter="dir" [attr.data-dir]="dir()" (click)="flipDir()"
                     [attr.aria-label]="dirKey | translate" [scTooltip]="dirKey | translate" scTooltipTier="label">
               @if (dir() === 'asc') {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
               } @else {
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
               }
             </button>
           </div>
