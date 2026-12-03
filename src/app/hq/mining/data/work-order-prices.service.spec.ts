@@ -51,8 +51,8 @@ describe('WorkOrderPricesService (sale prices through the existing price proxy)'
     await pending;
     expect(svc.state()).toBe('ready');
     expect(svc.fetchedAt()).not.toBeNull();
-    expect(svc.priceOf('quantanium')).toEqual({ materialId: 'quantanium', price: 22481, source: 'live', updatedAt: '2026-11-28T08:00:00.000Z', terminal: 'CRU-L1' });
-    expect(svc.priceOf('gold')).toEqual({ materialId: 'gold', price: 6300, source: 'live', updatedAt: null, terminal: 'TDD Orison' });
+    expect(svc.priceOf('quantanium')).toEqual({ materialId: 'quantanium', price: 22481, source: 'live', updatedAt: '2026-11-28T08:00:00.000Z', terminal: 'CRU-L1', terminalId: 1 });
+    expect(svc.priceOf('gold')).toEqual({ materialId: 'gold', price: 6300, source: 'live', updatedAt: null, terminal: 'TDD Orison', terminalId: 1 });
     expect([...svc.live().keys()].sort()).toEqual(['gold', 'quantanium']);
   });
 
@@ -157,8 +157,8 @@ describe('WorkOrderPricesService (sale prices through the existing price proxy)'
       http.expectNone((r) => r.url.includes('id_commodity='));
       expect(svc.state()).toBe('ready');
       expect(svc.fetchedAt()).not.toBeNull();
-      expect(svc.priceOf('quantanium')).toEqual({ materialId: 'quantanium', price: 22481, source: 'live', updatedAt: '2026-11-28T08:00:00.000Z', terminal: 'CRU-L1' });
-      expect(svc.priceOf('gold')).toEqual({ materialId: 'gold', price: 6300, source: 'live', updatedAt: null, terminal: 'TDD Orison' });
+      expect(svc.priceOf('quantanium')).toEqual({ materialId: 'quantanium', price: 22481, source: 'live', updatedAt: '2026-11-28T08:00:00.000Z', terminal: 'CRU-L1', terminalId: 1 });
+      expect(svc.priceOf('gold')).toEqual({ materialId: 'gold', price: 6300, source: 'live', updatedAt: null, terminal: 'TDD Orison', terminalId: 1 });
       expect(svc.priceOf('rmc').source).toBe('reference');
       expect([...svc.live().keys()].sort()).toEqual(['gold', 'quantanium']);
     });
@@ -182,7 +182,7 @@ describe('WorkOrderPricesService (sale prices through the existing price proxy)'
       for (const r of each) r.flush({ source: 'uex', prices: r.request.url.endsWith('=33') ? [price('TDD Orison', 6300, null)] : [] });
       await pending;
       expect([svc.state(), svc.error()]).toEqual(['ready', null]);
-      expect(svc.priceOf('gold')).toMatchObject({ price: 6300, source: 'live', terminal: 'TDD Orison' });
+      expect(svc.priceOf('gold')).toMatchObject({ price: 6300, source: 'live', terminal: 'TDD Orison', terminalId: 1 });
     });
 
     it('a 200 that is not the batch shape falls back the same way', async () => {

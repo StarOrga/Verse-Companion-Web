@@ -21,13 +21,15 @@ export interface MaterialPrice {
   readonly updatedAt: string | null;
   /** Live: the terminal that pays this price. */
   readonly terminal: string | null;
+  /** Live: the proxy's id of that terminal (its shop page is `/codex/shops/<id>`), null when unknown. */
+  readonly terminalId?: number | null;
 }
 
 interface CommodityListBody {
   commodities?: { id: number; name: string }[];
 }
 interface CommodityPricesBody {
-  prices?: { sell: number | null; updatedAt: string | null; terminal: string }[];
+  prices?: { sell: number | null; updatedAt: string | null; terminal: string; terminalId?: number }[];
 }
 type BatchPrice = NonNullable<CommodityPricesBody['prices']>[number] & { commodityId: number };
 /** The `?ids=` answer: `ids` (what was asked) marks the batch shape, each price names its commodity. */
@@ -204,16 +206,17 @@ export class WorkOrderPricesService {
 }
 
 function toLive(materialId: string, best: ReturnType<typeof bestSale>): MaterialPrice | null {
-  return best ? { materialId, price: Math.round(best.sell), source: 'live', updatedAt: best.updatedAt, terminal: best.terminal || null } : null;
+  return best ? { materialId, price: Math.round(best.sell), source: 'live', updatedAt: best.updatedAt, terminal: best.terminal || null, ...(best.terminalId != null ? { terminalId: best.terminalId } : {}) } : null;
 }
 
 /** The terminal that pays the most; ties go to the more recently updated price. */
-function bestSale(prices: NonNullable<CommodityPricesBody['prices']>): { sell: number; updatedAt: string | null; terminal: string } | null {
-  let best: { sell: number; updatedAt: string | null; terminal: string } | null = null;
+type BestSale = { sell: number; updatedAt: string | null; terminal: string; terminalId: number | null };
+function bestSale(prices: NonNullable<CommodityPricesBody['prices']>): BestSale | null {
+  let best: BestSale | null = null;
   for (const p of prices) {
     if (typeof p.sell !== 'number' || !(p.sell > 0)) continue;
     if (!best || p.sell > best.sell || (p.sell === best.sell && (p.updatedAt ?? '') > (best.updatedAt ?? ''))) {
-      best = { sell: p.sell, updatedAt: p.updatedAt ?? null, terminal: p.terminal ?? '' };
+      best = { sell: p.sell, updatedAt: p.updatedAt ?? null, terminal: p.terminal ?? '', terminalId: typeof p.terminalId === 'number' ? p.terminalId : null };
     }
   }
   return best;

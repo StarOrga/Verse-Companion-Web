@@ -310,6 +310,7 @@
       "meaningRaw": "Sale price per SCU, raw",
       "meaningProduct": "Sold as {{product}} after refining: price per SCU of that product",
       "bestSell": "Best place to sell: {{terminal}}",
+      "bestSellAt": "Best place to sell:",
       "priceError": "Live prices could not be loaded, the list price applies.",
       "bestTitle": "Best refinery",
       "bonus": "Yield bonus",

@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map } from 'rxjs';
+import { BetaService } from '../../core/beta.service';
 import { toErrorKey } from '../../core/describe-error';
 import { MaterialPrice, WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
 import { REFINERIES, bestRefineryFor, materialById, salePriceId } from '../../hq/mining/data/work-order-reference';
@@ -12,6 +13,7 @@ import { CODEX_ROOT_CRUMB, NavOriginService, PageCrumb, originCrumb, withoutRepe
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { ScSkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { humanizeBlueprintName } from '../codex-format';
+import { terminalRoute } from '../commodities/data/commodity-prices.util';
 import { MaterialBlueprintsService } from './material-blueprints.service';
 import { MaterialBlueprint, bonusLabel, materialOfParam, refinesAtAll, valueMeaningOf } from './material-page.util';
 
@@ -68,7 +70,12 @@ type BpState = 'loading' | 'ready' | 'error';
             {{ ps.key | translate: ps.params }}@if (p.source === 'reference' && m.priceMidpoint) { · {{ 'mining.ref.midpoint' | translate }} }
           </p>
           @if (p.source === 'live' && p.terminal) {
-            <p class="line" data-out="terminal">{{ 'codex.materials.bestSell' | translate: { terminal: p.terminal } }}</p>
+            @if (shell() && p.terminalId != null) {
+              <!-- Beta shell only (r11-oq-material-links): the best sell place links to that terminal's shop page. -->
+              <p class="line" data-out="terminal">{{ 'codex.materials.bestSellAt' | translate }} <a [routerLink]="shopRoute(p.terminalId)" data-out="shop-link">{{ p.terminal }}</a></p>
+            } @else {
+              <p class="line" data-out="terminal">{{ 'codex.materials.bestSell' | translate: { terminal: p.terminal } }}</p>
+            }
           }
           @if (prices.state() === 'error') {
             <div class="perr" role="alert" data-state="price-error">
@@ -150,6 +157,7 @@ type BpState = 'loading' | 'ready' | 'error';
     .big { color: var(--sc-fg-0); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .big small { color: var(--sc-fg-2); font-weight: 400; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     .line { color: var(--sc-fg-1); }
+    .line a { color: var(--sc-accent); }
     .s-title { color: var(--sc-fg-0); font-weight: 600; }
     .src { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
     /* ds-ok: the list's fallback price carries the same dashed "from the list" underline as on the refinery reference. */
@@ -177,6 +185,9 @@ type BpState = 'loading' | 'ready' | 'error';
 export class MaterialPageComponent {
   protected readonly prices = inject(WorkOrderPricesService);
   private readonly bpService = inject(MaterialBlueprintsService);
+  /** The beta shell: the shop link of the best sell place is a beta-view addition (r11-oq-material-links). */
+  protected readonly shell = inject(BetaService).isEnabled('shell');
+  protected readonly shopRoute = terminalRoute;
 
   /** Codex › where the reader came from (the refinery reference by default) › this material (the title). */
   protected readonly crumbs = withoutRepeats([CODEX_ROOT_CRUMB, originCrumb(inject(NavOriginService), REFINERY_CRUMB) ?? REFINERY_CRUMB]);

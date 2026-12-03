@@ -310,6 +310,7 @@
       "meaningRaw": "Verkaufspreis je SCU, roh",
       "meaningProduct": "Wird nach der Raffinerie als {{product}} verkauft: Preis je SCU dieses Produkts",
       "bestSell": "Bester Verkaufsort: {{terminal}}",
+      "bestSellAt": "Bester Verkaufsort:",
       "priceError": "Live-Preise konnten nicht geladen werden, es gilt der Preis aus der Liste.",
       "bestTitle": "Beste Raffinerie",
       "bonus": "Ausbeute-Bonus",

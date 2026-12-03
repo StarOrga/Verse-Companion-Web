@@ -4,6 +4,7 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { BetaService } from '../../core/beta.service';
 import de from '../../../../public/i18n/de.json';
 import { MaterialPrice, WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
 import { REFERENCE_GROUPS, bestRefineryFor, materialById } from '../../hq/mining/data/work-order-reference';
@@ -173,5 +174,35 @@ describe('Codex > material page (r9-d-mining)', () => {
     const fx = await mount('gold');
     const crumbs = [...el(fx).querySelectorAll<HTMLAnchorElement>('sc-page-header a')].map((a) => a.getAttribute('href'));
     expect(crumbs).toContain('/codex/refinery');
+  });
+});
+
+describe('Codex > material page: best sell place links its shop (r11-oq-material-links, beta shell only)', () => {
+  const live = { gold: { price: 30_000, terminal: 'Admin - Pyro Gateway (Nyx)', terminalId: 42 } };
+  const withShell = (on: boolean) =>
+    TestBed.overrideProvider(BetaService, { useValue: { isEnabled: () => signal(on) } as unknown as BetaService });
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('beta shell: the terminal is a real anchor to its shop page', async () => {
+    withShell(true);
+    const fx = await mount('gold', fakePrices('ready', live));
+    const a = q(fx, '[data-out="terminal"] a[data-out="shop-link"]') as HTMLAnchorElement | null;
+    expect(a?.getAttribute('href')).toBe('/codex/shops/42');
+    expect(a?.textContent?.trim()).toBe('Admin - Pyro Gateway (Nyx)');
+    expect(q(fx, '[data-out="terminal"]')?.textContent).toContain(de.codex.materials.bestSellAt);
+  });
+
+  it('beta shell without a terminal id: plain text, no dead link', async () => {
+    withShell(true);
+    const fx = await mount('gold', fakePrices('ready', { gold: { price: 30_000, terminal: 'Area18 TDD', terminalId: null } }));
+    expect(q(fx, '[data-out="terminal"] a')).toBeNull();
+    expect(q(fx, '[data-out="terminal"]')?.textContent).toContain('Area18 TDD');
+  });
+
+  it('classic shell: the best sell place stays plain text', async () => {
+    withShell(false);
+    const fx = await mount('gold', fakePrices('ready', live));
+    expect(q(fx, '[data-out="terminal"] a')).toBeNull();
+    expect(q(fx, '[data-out="terminal"]')?.textContent).toContain('Admin - Pyro Gateway (Nyx)');
   });
 });
