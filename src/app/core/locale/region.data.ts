@@ -12,12 +12,12 @@ import type { AppLanguage, DateOrder, RegionCode } from './locale.types';
  * falls through to the next step of the chain.
  */
 
-/** Month-first regions (`July / 31 / 2026`). */
+/** Month-first regions (`July 31, 2026`). */
 const MDY_REGIONS: ReadonlySet<RegionCode> = new Set([
   'US', 'CA', 'PH', 'FM', 'MH', 'PW', 'GU', 'AS', 'VI', 'MP', 'PR',
 ]);
 
-/** Year-first regions (`2026 / July / 31`). */
+/** Year-first regions (`2026 July 31`). */
 const YMD_REGIONS: ReadonlySet<RegionCode> = new Set([
   'CN', 'JP', 'KR', 'KP', 'TW', 'HU', 'LT', 'MN', 'BT',
 ]);
@@ -36,8 +36,8 @@ export const FALLBACK_LANGUAGE: AppLanguage = 'en';
 
 /**
  * `GB` rather than `US` on purpose: the product's stated default date style is
- * day / spelled-out month / year, so the "we know nothing" case must be
- * day-first. US users still get `July / 31 / 2026` — via their browser region,
+ * day, written-out month, year, so the "we know nothing" case must be
+ * day-first. US users still get `July 31, 2026` — via their browser region,
  * their time zone, or their explicit setting.
  */
 export const FALLBACK_REGION: RegionCode = 'GB';

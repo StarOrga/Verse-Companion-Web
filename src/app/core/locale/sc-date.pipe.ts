@@ -3,12 +3,12 @@ import { formatScDate, type ScDateInput, type ScDateStyle } from './date-format'
 import { LocaleService } from './locale.service';
 
 /**
- * Renders any calendar date in the app's format (feedback 38b3d25a) — the
- * replacement for Angular's `DatePipe` at every call site:
+ * Renders any calendar date in the app's format (month written out, see
+ * `date-format.ts`) — the replacement for Angular's `DatePipe` at every call site:
  *
  * ```html
- * {{ row.created_at | scDate }}            <!-- 31 / Juli / 2026 -->
- * {{ row.created_at | scDate: 'datetime' }}<!-- 31 / Juli / 2026 · 14:05 -->
+ * {{ row.created_at | scDate }}            <!-- 31. Juli 2026 -->
+ * {{ row.created_at | scDate: 'datetime' }}<!-- 31. Juli 2026, 14:05 -->
  * {{ row.created_at | scDate: 'time' }}    <!-- 14:05 -->
  * ```
  *

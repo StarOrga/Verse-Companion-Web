@@ -23,16 +23,16 @@ describe('ScDatePipe', () => {
   });
 
   it('formats with the resolved locale, date-only by default', () => {
-    expect(pipe.transform(date)).toBe('31 / July / 2026');
-    expect(pipe.transform(date, 'datetime')).toBe('31 / July / 2026 · 14:05');
+    expect(pipe.transform(date)).toBe('31 July 2026');
+    expect(pipe.transform(date, 'datetime')).toBe('31 July 2026, 14:05');
   });
 
   it('re-renders after the user switches language or region', () => {
-    expect(pipe.transform(date)).toBe('31 / July / 2026');
+    expect(pipe.transform(date)).toBe('31 July 2026');
     locale.setLanguage('de');
-    expect(pipe.transform(date)).toBe('31 / Juli / 2026');
+    expect(pipe.transform(date)).toBe('31. Juli 2026');
     locale.setRegion('US');
-    expect(pipe.transform(date)).toBe('Juli / 31 / 2026');
+    expect(pipe.transform(date)).toBe('Juli 31, 2026');
   });
 
   it('serves the memoized string for a repeated call', () => {

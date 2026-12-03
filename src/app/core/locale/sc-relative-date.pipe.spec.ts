@@ -85,15 +85,15 @@ describe('ScDateRelativePipe', () => {
 
   it('falls back to the absolute date when no bucket fits', () => {
     const future = new Date(2099, 0, 2, 12, 0, 0);
-    expect(pipe.transform(future)).toBe('02 / January / 2099');
+    expect(pipe.transform(future)).toBe('2 January 2099');
     expect(pipe.transform(null)).toBe('');
   });
 
   it('re-renders after the user switches language or region', () => {
     const future = new Date(2099, 0, 2, 12, 0, 0);
-    expect(pipe.transform(future)).toBe('02 / January / 2099');
+    expect(pipe.transform(future)).toBe('2 January 2099');
     locale.setRegion('US');
-    expect(pipe.transform(future)).toBe('January / 02 / 2099');
+    expect(pipe.transform(future)).toBe('January 2, 2099');
   });
 
   it('serves the memoized label for a repeated call', () => {

@@ -763,7 +763,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       text-transform: uppercase;
       color: var(--sc-fg-2);
     }
-    /* A date spelled out ("September / 30 / 2026") never breaks mid-date; the phone grid below lets it wrap again. */
+    /* A date spelled out ("September 30, 2026") never breaks mid-date; the phone grid below lets it wrap again. */
     @media (min-width: 641px) { .table td.c-stat { white-space: nowrap; } }
     .table thead th.sortable { white-space: nowrap; }
     /* The sort control is a real button filling the header cell; it takes the header's own look. */
