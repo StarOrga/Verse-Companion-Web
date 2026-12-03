@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.308.0",
+  "current": "0.308.1",
   "releases": [
+    {
+      "version": "0.308.1",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The repository's migration history matches the live database again (five migrations that were already applied are now recorded on main)"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.308.0",
       "date": "2026-12-03",
