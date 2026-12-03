@@ -141,7 +141,9 @@ let estimate: RunEstimate | null = null;
 const diskSel = new Map<string, DiskLimitKey>();
 let gpuSel: GpuMetric = 'load';
 
-// Dial geometry (viewBox 0 0 160 108).
+// Dial geometry: the ring and the knob only (the knob at its lowest reaches y ≈ 97).
+const VB_W = 160;
+const VB_H = 100;
 const START = -120;
 const SWEEP = 240;
 const CX = 80;
@@ -570,8 +572,8 @@ function dialValueAt(svg: SVGSVGElement, clientX: number, clientY: number, max: 
     y = p.y;
   } else {
     const box = svg.getBoundingClientRect();
-    x = ((clientX - box.left) / box.width) * 160;
-    y = ((clientY - box.top) / box.height) * 108;
+    x = ((clientX - box.left) / box.width) * VB_W;
+    y = ((clientY - box.top) / box.height) * VB_H;
   }
   let a = (Math.atan2(x - CX, -(y - CY)) * 180) / Math.PI;
   if (a > 120) a = 120;
@@ -597,31 +599,32 @@ function dialMarkup(id: string, key: LimitKey | null, label: string): string {
     const a1 = START + step * i + SEG_GAP / 2;
     return `<path class="dial-sg" d="${arc(a1, a1 + step - SEG_GAP)}"/>`;
   }).join('');
+  // Unit line and trio are HTML below the ring, not SVG text: SVG text scales
+  // with the gauge and fell to 6.5–8.5 px; HTML keeps them at the 13 px floor.
   const trio = ([
-    [40, 'run', 'res.trio.run'],
-    [80, 'oth', 'res.trio.others'],
-    [120, 'free', 'res.trio.free'],
+    ['run', 'res.trio.run'],
+    ['oth', 'res.trio.others'],
+    ['free', 'res.trio.free'],
   ] as const)
     .map(
-      ([x, cls, lbl]) =>
-        `<text class="dial-trio dial-trio--${cls}" x="${x}" y="96" text-anchor="middle"></text><text class="dial-trio-lbl" x="${x}" y="105" text-anchor="middle">${esc(t(lbl))}</text>`,
+      ([cls, lbl]) =>
+        `<span class="dial-trio-col"><span class="dial-trio dial-trio--${cls}"></span><span class="dial-trio-lbl">${esc(t(lbl))}</span></span>`,
     )
     .join('');
   const parts = `
     <g class="dial-ring">${segs}</g>
     <path class="dial-pointer" d=""/>
-    <text class="dial-value" x="${CX}" y="${CY + 4}" text-anchor="middle"></text>
-    <text class="dial-sub" x="${CX}" y="${CY + 15}" text-anchor="middle"></text>
-    <g class="dial-trios">${trio}</g>`;
+    <text class="dial-value" x="${CX}" y="${CY + 9}" text-anchor="middle"></text>`;
+  const below = `<p class="dial-sub" aria-hidden="true"></p><div class="dial-trios" aria-hidden="true">${trio}</div>`;
   if (!key) {
-    return `<svg class="res-dial" id="res-dial-${id}" viewBox="0 0 160 108" role="img" aria-label="${esc(label)}">${parts}</svg>`;
+    return `<div class="res-dialwrap" id="res-dialwrap-${id}"><svg class="res-dial" id="res-dial-${id}" viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-label="${esc(label)}">${parts}</svg>${below}</div>`;
   }
-  return `<svg class="res-dial res-dial--tempo" id="res-dial-${id}" viewBox="0 0 160 108" role="slider" tabindex="0" aria-label="${esc(label)}" data-key="${key}">${parts}
+  return `<div class="res-dialwrap" id="res-dialwrap-${id}"><svg class="res-dial res-dial--tempo" id="res-dial-${id}" viewBox="0 0 ${VB_W} ${VB_H}" role="slider" tabindex="0" aria-label="${esc(label)}" data-key="${key}">${parts}
     <g class="dial-tempo">
       <line class="dial-tempo-tick"/>
       <circle class="dial-tempo-halo" r="9"/>
       <circle class="dial-tempo-knob" r="5"/>
-    </g></svg>`;
+    </g></svg>${below}</div>`;
 }
 
 function boostHtml(subject: BoostSubject, off = false): string {
@@ -741,7 +744,9 @@ function etaTip(): string {
 function presetTip(id: PresetId | null): string {
   const desc = id ? t(`res.preset.${id}Desc`) : t('res.preset.customDesc');
   const tip = etaTip();
-  return tip ? `${desc}\n\n${tip}` : desc;
+  // The figure itself too: a narrow open dock hides it on the inactive pills.
+  const eta = etaText(id);
+  return tip ? `${desc}\n\n${eta ? `${eta} — ` : ''}${tip}` : desc;
 }
 
 /** The tab's figure: the active preset's, phrased as time left while a run goes. */
@@ -869,10 +874,11 @@ function paintDial(id: string, key: LimitKey | null, s: Shown, value: string, su
     if (pointer.getAttribute('d') !== d) pointer.setAttribute('d', d);
   }
   setText(svg, '.dial-value', value);
-  setText(svg, '.dial-sub', sub);
-  setText(svg, '.dial-trio--run', trio[0]);
-  setText(svg, '.dial-trio--oth', trio[1]);
-  setText(svg, '.dial-trio--free', trio[2]);
+  const wrap = document.getElementById(`res-dialwrap-${id}`) ?? svg;
+  setText(wrap, '.dial-sub', sub);
+  setText(wrap, '.dial-trio--run', trio[0]);
+  setText(wrap, '.dial-trio--oth', trio[1]);
+  setText(wrap, '.dial-trio--free', trio[2]);
   if (!key || !view) return;
   const aLim = angleFor(s.limit, s.max);
   const [t1x, t1y] = pt(aLim, R - 7);
