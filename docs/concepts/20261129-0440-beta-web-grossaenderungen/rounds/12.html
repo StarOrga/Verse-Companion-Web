@@ -1,0 +1,756 @@
+<section data-iteration="12" data-iteration-template="decision" data-analysis="full" data-stage="D">
+  <style>
+    .d12-one { max-width: 520px; margin: 8px 0 16px; }
+    .d12-one figure, .d12-two figure { margin: 0; }
+    .d12-one a, .d12-two a { display: block; cursor: zoom-in; }
+    .d12-one img, .d12-two img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: cover; object-position: top center; border-radius: 8px; border: 1px solid var(--border-color); }
+    .d12-one figcaption, .d12-two figcaption { font-size: 13px; line-height: 1.4; opacity: .85; margin-top: 4px; text-align: left; }
+    .d12-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 720px; margin: 8px 0 16px; }
+    @media (max-width: 640px) { .d12-two { grid-template-columns: 1fr; } }
+    .d12-hint { margin: 0 0 8px; font-size: 13px; opacity: .75; text-align: left; }
+    .d12-fixed, .d12-build, .d12-owner, .d12-more { order: 4; align-self: stretch; box-sizing: border-box; width: 100%; max-width: 640px; margin: 16px auto 0; padding: 12px 16px; border-radius: 8px; background: rgba(255,255,255,.04); text-align: left; font-size: 14px; line-height: 1.5; }
+    .d12-fixed p, .d12-build p, .d12-owner p { margin: 0 0 4px; }
+    .d12-fixed ul, .d12-owner ul, .d12-more ul { margin: 4px 0 8px; padding-left: 20px; }
+    .d12-fixed li, .d12-owner li, .d12-more li { margin: 4px 0; }
+    .d12-fixed .d12-info { margin: 8px 0 0; opacity: .85; }
+    .d12-build, .d12-owner { border-left: 4px solid var(--accent-color); }
+    .d12-owner ul { list-style: none; padding-left: 0; }
+    .d12-more > summary { cursor: pointer; font-weight: 600; }
+    .d12-more h4 { margin: 16px 0 4px; font-size: 14px; }
+    .d12-more p { margin: 4px 0 8px; }
+    .d12-over { order: 4; align-self: stretch; box-sizing: border-box; width: 100%; margin: 24px 0 0; text-align: left; }
+    .d12-viz { box-sizing: border-box; width: 100%; text-align: left; }
+    .d12-tbl { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; color: var(--text-color); }
+    .d12-tbl caption { caption-side: top; text-align: left; font-size: 14px; font-weight: 600; padding: 0 0 8px; }
+    .d12-tbl th, .d12-tbl td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; font-weight: 400; border-bottom: 1px solid var(--border-color); }
+    .d12-tbl thead th { font-weight: 600; color: var(--text-secondary); }
+    .d12-tbl tbody th { font-weight: 600; }
+    .d12-tbl tr > :last-child { padding-right: 0; }
+    .d12-tbl tbody tr:last-child > * { border-bottom: 0; }
+    .d12-tbl .d12-eff { white-space: nowrap; }
+    .d12-tbl .d12-grp th { padding-top: 16px; color: var(--text-secondary); font-size: 13px; text-transform: none; }
+    .d12-facts tbody th { width: 112px; color: var(--text-secondary); }
+    @media (max-width: 640px) {
+      .d12-wide thead { display: none; }
+      .d12-wide tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+      .d12-wide tbody tr:last-child { border-bottom: 0; }
+      .d12-wide th, .d12-wide td { display: block; padding: 2px 0; border-bottom: 0; }
+      .d12-wide td[data-l]::before { content: attr(data-l) ": "; color: var(--text-secondary); }
+      .d12-facts tbody th { width: 88px; }
+    }
+  </style>
+
+  <section id="r12-briefing" data-analysis-briefing data-nav-label="Briefing">
+    <p data-briefing-what>Etappe D sammelt, was das Audit vom 29.11. offen ließ: zwei Admin-Seiten, den Data Uploader mit seinen Datenlücken, zwei Punkte im Backend und vier Entscheidungen, die seitdem auf dich warten.</p>
+    <p data-briefing-why>Deine Antworten legen fest, was „Diese Etappe umsetzen“ baut. Es ist die letzte offene Etappe; nach ihrem Bericht folgt das eine Ausliefern des ganzen Concepts.</p>
+    <div data-briefing-potential data-viz="kpi"
+         data-viz-spec='{"value":"≈ 5–7","unit":"Sessions","label":"für den empfohlenen Umfang: Feedback-Board, Admin-Abschnitte, Uploader-Version mit vier Datenlücken, News-Schreiber, Token und Datumsformat"}'>≈ 5–7 Sessions</div>
+
+    <div class="d12-fixed">
+      <p><strong>Fest steht:</strong></p>
+      <ul>
+        <li>Ausgeliefert wird nichts vor deinem Review; das Ausliefern ist ein einziger Schritt ganz am Ende des Concepts, nach dieser Etappe.</li>
+        <li>Die Schiffs-Detailseite (klassisch, Beta, Holotisch) bleibt für das ganze Concept unberührt, außer du hebst die Sperre in Themenfeld 4 für einen Punkt auf.</li>
+        <li><strong>Die Regel für UEX-Ausreißer</strong> (du hattest „umsetzen“ ohne Regel gewählt, der Fund fragte nach einer): Ein Preis heißt „Ausreißer?“, wenn seine Ware mindestens 3 gemeldete Preise auf derselben Seite (Kauf oder Verkauf) hat und er mehr als das Dreifache ihres Medians beträgt oder unter einem Drittel davon liegt. Ausgeblendet wird nichts; eine markierte Route steht hinter allen unmarkierten. Eine Zeile Kommentar zu dieser Runde ändert die Regel vor dem Ausliefern.</li>
+        <li>Die drei Migrationen aus Etappe A und B (Orte, Lagerbewegungen, Arbeitsaufträge) und das Deploy der Funktion <code>commodity-prices</code> gehen mit dem Ausliefern raus, in dieser Reihenfolge und vor dem Web-Build.</li>
+      </ul>
+      <p class="d12-info">Ob und wann gebaut wird, fragt diese Runde nicht: Das entscheiden die Knöpfe der Seite (eine weitere Runde oder „Diese Etappe umsetzen“).</p>
+    </div>
+
+    <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle)
+         Nimm sie, wenn … Kandidaten in Worten nebeneinanderstehen müssen (Nutzen, Aufwand, Voraussetzung, Empfehlung).
+         Nicht, wenn … eine einzige Zahl die Aussage trägt, dann Rangbalken.
+         slots=lang · rules: nur Seiten-Tokens ✓ Werte am Element ✓ aria-label ✓ kein Skript ✓ stapelt unter 640 px ✓ -->
+    <div class="d12-over d12-viz" data-viz="table" role="group" aria-label="Alle Kandidaten der Etappe D mit Nutzen, Aufwand, Voraussetzung und unserer Empfehlung"
+         data-viz-spec='{"text":"Elf Kandidaten in vier Themenfeldern: acht empfehlen wir zu bauen, zwei als Issue für die Zeit nach der Sperre der Schiffsseite, die Handelsdaten aus den Spieldateien nicht. Der Passwort-Schutz ist dein eigener Schritt."}'>
+      <table class="d12-tbl d12-wide">
+        <caption>Die Kandidaten der Etappe D</caption>
+        <thead>
+          <tr><th scope="col">Kandidat</th><th scope="col">Was du oder ein Spieler bekommst</th><th scope="col">Aufwand</th><th scope="col">Braucht</th><th scope="col">Unsere Empfehlung</th></tr>
+        </thead>
+        <tbody>
+          <tr class="d12-grp"><th scope="rowgroup" colspan="5">1 · Admin</th></tr>
+          <tr><th scope="row">Feedback-Board zweispaltig</th><td data-l="Du bekommst">Liste links, offenes Thema mit Antwortfeld rechts; antworten ohne Scrollen</td><td data-l="Aufwand" class="d12-eff">M</td><td data-l="Braucht">nichts weiter</td><td data-l="Empfehlung">Bauen</td></tr>
+          <tr><th scope="row">/admin in Abschnitten</th><td data-l="Du bekommst">Eine mitlaufende Leiste mit den Abschnittsnamen, jeder Abschnitt verlinkbar</td><td data-l="Aufwand" class="d12-eff">S–M</td><td data-l="Braucht">nichts weiter</td><td data-l="Empfehlung">Abschnitte mit Ankern, keine Reiter</td></tr>
+          <tr class="d12-grp"><th scope="rowgroup" colspan="5">2 · Data Uploader und Spieldaten</th></tr>
+          <tr><th scope="row">Ressourcen-Leiste lesbar</th><td data-l="Du bekommst">CPU, RAM und Laufwerk ab 13 px statt 6,5 bis 11,5 px</td><td data-l="Aufwand" class="d12-eff">S–M</td><td data-l="Braucht">Uploader-Version</td><td data-l="Empfehlung">Bauen</td></tr>
+          <tr><th scope="row">Abschlussseite mit Bildern und Modellen</th><td data-l="Du bekommst">Nach dem Lauf auch die Zahl der Silhouetten und 3D-Modelle</td><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Braucht">dieselbe Uploader-Version</td><td data-l="Empfehlung">Bauen</td></tr>
+          <tr><th scope="row">Datenlücken im Codex</th><td data-l="Du bekommst">Resistenzen von Rüstung und Schilden, Tragkraft, Feuermodi, alle Bergbau-Werte</td><td data-l="Aufwand" class="d12-eff">L</td><td data-l="Braucht">dieselbe Uploader-Version, danach ein Upload</td><td data-l="Empfehlung">Vier von fünf Lücken; Handelswaren nicht</td></tr>
+          <tr class="d12-grp"><th scope="rowgroup" colspan="5">3 · Backend</th></tr>
+          <tr><th scope="row">Advisor-Härtung</th><td data-l="Du bekommst">Schnellere Abfragen mit Zeilenschutz, weniger Rechte für Anonyme, fehlende Indizes</td><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Braucht">Produktionsdatenbank, dein Go</td><td data-l="Empfehlung">Nach kritischer Prüfung mit ausliefern</td></tr>
+          <tr><th scope="row">News für /v1/news</th><td data-l="Du bekommst">Schnittstelle und Tagesüberblick zeigen News statt einer leeren Liste</td><td data-l="Aufwand" class="d12-eff">S–M</td><td data-l="Braucht">Funktions-Deploy, ein Cron-Eintrag in der Produktionsdatenbank</td><td data-l="Empfehlung">fetch-verse-news schreibt mit</td></tr>
+          <tr><th scope="row">Schutz vor geleakten Passwörtern</th><td data-l="Du bekommst">Passwörter aus bekannten Datenlecks werden abgelehnt</td><td data-l="Aufwand" class="d12-eff">–</td><td data-l="Braucht">ein Schalter im Supabase-Dashboard</td><td data-l="Empfehlung">Dein Schritt, keine Frage</td></tr>
+          <tr class="d12-grp"><th scope="rowgroup" colspan="5">4 · Offene Entscheidungen</th></tr>
+          <tr><th scope="row">Token --sc-fg</th><td data-l="Du bekommst">40 Textstellen mit fester statt geerbter Farbe</td><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Braucht">nichts weiter</td><td data-l="Empfehlung">Durch StarUI-Text-Tokens ersetzen</td></tr>
+          <tr><th scope="row">Datumsformat</th><td data-l="Du bekommst">„30. September 2026“ statt „September / 30 / 2026“</td><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Braucht">nichts weiter</td><td data-l="Empfehlung">Schreibweise von Sprache und Region</td></tr>
+          <tr><th scope="row">Schrotflinten-DPS</th><td data-l="Du bekommst">Richtiger Schaden auf Rangkarte und in den Loadout-Werten</td><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Braucht">Eingriff in die gesperrte Schiffsseite</td><td data-l="Empfehlung">Issue für nach der Sperre</td></tr>
+          <tr><th scope="row">Links im Holotisch</th><td data-l="Du bekommst">Shop- und Materiallinks in der Artikelansicht des Holotischs</td><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Braucht">Eingriff in die gesperrte Schiffsseite</td><td data-l="Empfehlung">Issue für nach der Sperre</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d12-build">
+      <p><strong>Was „Diese Etappe umsetzen“ baut:</strong> genau die Kandidaten, die du in den Fragen auf „bauen“ stellst, in der Form deiner Antworten. Mit allen Empfehlungen sind das das zweispaltige Feedback-Board, /admin in Abschnitten mit Ankern, eine Uploader-Version mit lesbarer Leiste, Bildern und Modellen auf der Abschlussseite und vier geschlossenen Datenlücken samt Anzeige im Codex, der News-Schreiber, die Ablösung von <code>--sc-fg</code> und das neue Datumsformat. Die Advisor-Migration wird auf ihrem Zweig kritisch geprüft und geht mit dem Ausliefern raus. Schrotflinten und Holotisch werden Issues.</p>
+    </div>
+
+    <div class="d12-owner">
+      <p><strong>Was ohnehin deine Hand braucht:</strong></p>
+      <ul>
+        <li>👉 Im Supabase-Dashboard den Schutz vor geleakten Passwörtern einschalten (Authentication › Passwörter): Er lehnt Passwörter ab, die aus bekannten Datenlecks stammen.</li>
+        <li>👉 Jede Migration in die Produktionsdatenbank läuft erst mit deinem Go beim Ausliefern; das Ausliefern fragt dich davor.</li>
+      </ul>
+    </div>
+
+    <details class="d12-more">
+      <summary>Mehr zum Stand: wo das Concept steht, woher die Kandidaten kommen, Aufwand</summary>
+
+      <h4>1 · Wo das Concept steht</h4>
+      <p>Etappe A (HQ-Redesign), B (Crew-Aufträge) und C (Starhead-Ideen) sind gebaut und mit ihren Berichten abgeschlossen. Im Bericht zu C hast du alle neun Funde auf „Jetzt umsetzen“ gestellt. Acht werden gerade auf dem Branch gebaut: der Schalter „baubar“ in der Wunschsuche und in der klassischen Ansicht, Materiallinks, die Startort-Suche, Filter am Handy, die Preistabelle am Handy, das Budget je Stil, der Hinweis auf UEX-Ausreißer und die Schiffe der Wunschliste im Routenfinder. Der neunte, die Links im Holotisch, ist nicht gebaut; er steht in Themenfeld 4. Ausgeliefert ist noch nichts.</p>
+
+      <h4>2 · Woher die Kandidaten kommen</h4>
+      <p>Aus dem Audit vom 29.11.: größere Umbauten, die der Polish-Run nicht gebaut hat, und Entscheidungen, die er dir offen gelassen hat. Anders als A bis C haben sie kein gemeinsames Thema; die Runde ordnet sie in vier Felder. Die Bilder zeigen den heutigen Stand, keine Entwürfe.</p>
+
+      <h4>3 · Was erst nach einer Uploader-Version sichtbar wird</h4>
+      <p>Leiste, Abschlussseite und Datenlücken kommen in einer Version des Data Uploaders. Die neuen Werte erscheinen im Codex erst, wenn jemand mit dieser Version einen Lauf hochgeladen hat; vorher zeigt der Codex an diesen Stellen nichts, keine Schätzung.</p>
+
+      <h4>4 · Aufwand</h4>
+      <p>Empfohlener Umfang ≈ 5–7 Sessions: Datenlücken mit Codex-Anzeige ≈ 2–3, Feedback-Board ≈ 1, Uploader-Leiste und Abschlussseite ≈ 1, Admin-Abschnitte, News-Schreiber, Token und Datumsformat zusammen ≈ 1–2, die Prüfung der Advisor-Migration ≈ ½.</p>
+    </details>
+
+    <a data-briefing-topic="r12-t-admin" data-share="25">Admin</a>
+    <a data-briefing-topic="r12-t-uploader" data-share="50">Uploader und Spieldaten</a>
+    <a data-briefing-topic="r12-t-backend" data-share="15">Backend</a>
+    <a data-briefing-topic="r12-t-open" data-share="10">Offene Entscheidungen</a>
+    <p data-briefing-duration>≈ 9 min</p>
+    <div data-alevel="1" data-title="Briefing">
+      <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"11","unit":"Fragen","label":"in vier Themenfeldern, dazu ein Schritt im Supabase-Dashboard"}'></div></div>
+      <div data-slot="long">
+        <div data-viz="bars" data-viz-spec='{"items":[{"label":"Uploader und Spieldaten","value":3.5},{"label":"Admin","value":1.5},{"label":"Backend","value":1},{"label":"Offene Entscheidungen","value":0.5}],"unit":"Sessions"}'></div>
+        <p>Etappe D fragt, welche der restlichen Kandidaten aus dem Audit gebaut werden und in welcher Form. Den größten Teil trägt eine neue Version des Data Uploaders mit vier Datenlücken. Zwei Punkte berühren die gesperrte Schiffsseite; für sie empfehlen wir Issues.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Themenfeld 1 · Admin ============ -->
+  <section id="r12-t-admin" data-topic data-nav-label="Admin">
+    <div data-alevel="2" data-title="Admin">
+      <div data-slot="short"><p>Auf beiden Admin-Seiten steht untereinander, was du nebeneinander brauchst.</p></div>
+      <div data-slot="long">
+        <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle), Profil am Briefing -->
+        <div class="d12-viz" data-viz="table" role="group" aria-label="Zwei Admin-Kandidaten mit heutigem Aufbau und Aufwand"
+             data-viz-spec='{"text":"Das Feedback-Board öffnet Themen in der Liste, /admin hat keinen Weg zu seinen Abschnitten."}'>
+          <table class="d12-tbl d12-wide">
+            <thead><tr><th scope="col">Seite</th><th scope="col">Heute</th><th scope="col">Aufwand</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">/admin/feedback</th><td data-l="Heute">eine lange Liste, ein Thema klappt unter seinem Eintrag auf</td><td data-l="Aufwand" class="d12-eff">M</td></tr>
+              <tr><th scope="row">/admin</th><td data-l="Heute">drei Karten untereinander, kein Link auf einen Abschnitt</td><td data-l="Aufwand" class="d12-eff">S–M</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Beide Seiten nutzt du fast täglich. Das Board kostet bei jeder Antwort Wege, /admin erst, wenn die Personentabelle wächst.</p>
+      </div>
+    </div>
+
+    <section id="r12-d-board" data-nav-label="Feedback-Board" data-decision="r12-d-board" data-decision-mode="single"
+             data-label="Feedback-Board zweispaltig" data-rec="build"
+             data-rec-why="Du beantwortest Feedback fast täglich; zweispaltig bleibt die Liste stehen, während du antwortest, und der nächste Eintrag ist einen Klick entfernt."
+             data-applies-to="/admin/feedback ab Desktop-Breite; am Handy unverändert" data-finding="f-r12-board">
+      <p data-applies>Gilt für: /admin/feedback ab Desktop-Breite; am Handy unverändert</p>
+      <p data-situation>Jede Antwort auf Feedback kostet Scrollen: Ein geöffnetes Thema klappt mitten in der langen Liste auf und schiebt die übrigen Einträge aus dem Blick.</p>
+      <h3 data-question>Bekommt das Feedback-Board eine Liste links und das offene Thema rechts?</h3>
+      <p data-stakes>Wie schnell du zwischen Themen wechselst und antwortest.</p>
+      <div data-options>
+        <label data-opt="build" data-recommended>
+          <input type="radio" name="dm-r12-d-board" value="build" checked>
+          <span data-opt-label>Zweispaltig bauen: Liste links, Thema mit Antwortfeld rechts</span>
+          <span data-opt-consequence>Aufwand M. Die Liste bleibt stehen, rechts wechselt das Thema mit Verlauf und Antwortfeld. Am Handy bleibt die eine Liste; ein Thema öffnet dort als eigene Ansicht.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r12-d-board" value="skip">
+          <span data-opt-label>Bei der einen Liste bleiben</span>
+          <span data-opt-consequence>Kein Aufwand. Themen klappen weiter in der Liste auf; zwischen Liste und Antwort scrollst du.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-board-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-board-none" value="">
+      <input type="hidden" name="dm-r12-d-board-hes" value="">
+      <input type="hidden" name="dm-r12-d-board-touched" value="">
+      <input type="hidden" name="dm-r12-d-board-issue" value="">
+      <input type="hidden" name="dm-r12-d-board-epic" value="">
+      <div data-alevel="3" data-title="Feedback-Board">
+        <div data-slot="short"><p>Liste und offenes Thema teilen sich eine Spalte.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d12-viz" data-viz="table" role="group" aria-label="Steckbrief Feedback-Board zweispaltig"
+               data-viz-spec='{"text":"Das zweispaltige Board hält die Liste neben dem offenen Thema. Aufwand M, keine weiteren Voraussetzungen."}'>
+            <table class="d12-tbl d12-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Liste links, das offene Thema mit Verlauf und Antwortfeld rechts; der nächste Eintrag ist einen Klick entfernt</td></tr>
+              <tr><th scope="row">Aufwand</th><td>M: neuer Seitenaufbau ab Desktop-Breite, Liste und Thema gibt es schon</td></tr>
+              <tr><th scope="row">Braucht</th><td>nichts weiter; kein Uploader, keine Datenbank</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Bei jeder Antwort scrollst du zwischen Thema und Liste</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <p class="d12-hint">So sieht das Board heute aus. Ein Klick öffnet das Bild in voller Größe.</p>
+          <div class="d12-one">
+            <figure><a href="{{slug}}/assets/12/adm-fb-top-desktop.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/12/adm-fb-top-desktop.png" alt="Feedback-Board heute, Desktop" loading="lazy"></a><figcaption>Desktop · /admin/feedback heute (englische Oberfläche): Suchfeld und die Filter „Everyone“, „My topics“, „User feedback“, darunter „Your move 9“ mit den Themen #404 bis #407, jedes „Sign-off pending“; unten das Eingabefeld für ein neues Thema mit den Bereichs-Chips.</figcaption></figure>
+          </div>
+          <pre>Eine Antwort heute                        zweispaltig
+  1  Thema in der Liste anklicken          Thema links anklicken
+  2  es klappt unter dem Eintrag auf       es erscheint rechts, die Liste bleibt
+  3  nach unten zum Antwortfeld scrollen   Antwortfeld steht rechts unten
+  4  zurück nach oben zum nächsten Thema   nächstes Thema links anklicken</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-adminnav" data-nav-label="/admin-Abschnitte" data-decision="r12-d-adminnav" data-decision-mode="single"
+             data-label="/admin in Abschnitten" data-rec="anchors"
+             data-rec-why="Mit Ankern bleibt alles auf einer Seite: Strg+F findet jeden Namen, und ein Link kann auf einen Abschnitt zeigen. Reiter verstecken Inhalte und brechen die Suche."
+             data-applies-to="/admin (User-Management)" data-finding="f-r12-adminnav">
+      <p data-applies>Gilt für: /admin (User-Management)</p>
+      <p data-situation>Kein Link führt direkt zu einem Abschnitt der Benutzerverwaltung, und wer die Personen sucht, scrollt erst an Anfragen und auffälligen Konten vorbei. Die Personentabelle wächst mit jedem Konto.</p>
+      <h3 data-question>Wie führt /admin zu seinen Abschnitten?</h3>
+      <p data-stakes>Ob ein Abschnitt verlinkbar ist und die Suche im Browser alles findet.</p>
+      <div data-options>
+        <label data-opt="anchors" data-recommended>
+          <input type="radio" name="dm-r12-d-adminnav" value="anchors" checked>
+          <span data-opt-label>Abschnitte mit Ankern und einer mitlaufenden Leiste</span>
+          <span data-opt-consequence>Aufwand S–M. Oben bleibt eine Leiste mit „Einladungsanfragen · Auffällige Konten · Personen“ stehen; jeder Abschnitt hat einen eigenen Link. Alles bleibt auf einer Seite.</span>
+        </label>
+        <label data-opt="tabs">
+          <input type="radio" name="dm-r12-d-adminnav" value="tabs">
+          <span data-opt-label>Reiter: immer nur ein Abschnitt sichtbar</span>
+          <span data-opt-consequence>Aufwand S–M. Die Seite wird kurz, aber Strg+F findet nur, was im offenen Reiter steht, und neue Anfragen fallen im geschlossenen Reiter nicht auf.</span>
+        </label>
+        <label data-opt="keep">
+          <input type="radio" name="dm-r12-d-adminnav" value="keep">
+          <span data-opt-label>Die Seite bleibt eine durchgehende Liste</span>
+          <span data-opt-consequence>Kein Aufwand. Mit wenigen Konten reicht das; mit jedem weiteren scrollst du länger zu den Personen.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-adminnav-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-adminnav-none" value="">
+      <input type="hidden" name="dm-r12-d-adminnav-hes" value="">
+      <input type="hidden" name="dm-r12-d-adminnav-touched" value="">
+      <input type="hidden" name="dm-r12-d-adminnav-issue" value="">
+      <input type="hidden" name="dm-r12-d-adminnav-epic" value="">
+      <div data-alevel="3" data-title="/admin-Abschnitte">
+        <div data-slot="short"><p>Drei Karten untereinander, kein Sprung zu einer davon.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d12-viz" data-viz="table" role="group" aria-label="Steckbrief /admin in Abschnitten"
+               data-viz-spec='{"text":"Abschnitte mit Ankern machen jeden Teil von /admin verlinkbar. Aufwand S bis M."}'>
+            <table class="d12-tbl d12-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Eine Leiste mit den Abschnittsnamen, die beim Scrollen stehen bleibt; jeder Abschnitt hat einen Link</td></tr>
+              <tr><th scope="row">Aufwand</th><td>S–M</td></tr>
+              <tr><th scope="row">Braucht</th><td>nichts weiter</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Zu den Personen scrollst du an den anderen Karten vorbei; einen Link auf einen Abschnitt gibt es nicht</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <p class="d12-hint">So sieht /admin heute aus. Namen und E-Mail-Adressen sind im Bild ausgeblendet.</p>
+          <div class="d12-one">
+            <figure><a href="{{slug}}/assets/12/adm-users-after-0-desktop.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/12/adm-users-after-0-desktop.png" alt="Benutzerverwaltung heute, Desktop" loading="lazy"></a><figcaption>Desktop · /admin heute (englische Oberfläche): oben die Karte „Access requests“ mit „Loading requests …“, darunter „People“ mit Suchfeld, Rollenfilter „All roles“, „5 of 5“ und der Tabelle mit Rolle, Meldungen, „Since“ und „Last seen“. Namen und E-Mail-Adressen sind ausgeblendet.</figcaption></figure>
+          </div>
+          <pre>/admin heute, von oben nach unten
+  Einladungsanfragen     immer da; Annehmen, Ablehnen, Einladen über „+“
+  Auffällige Konten      nur, wenn es gemeldete Konten gibt
+  Personen               alle Konten und offenen Einladungen, mit Suche und Rollenfilter
+  Link auf einen Teil    keiner</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ Themenfeld 2 · Data Uploader und Spieldaten ============ -->
+  <section id="r12-t-uploader" data-topic data-nav-label="Uploader und Spieldaten">
+    <div data-alevel="2" data-title="Uploader und Spieldaten">
+      <div data-slot="short"><p>Alle drei Kandidaten kommen in einer Uploader-Version; die Datenlücken sind der größte Brocken der Etappe.</p></div>
+      <div data-slot="long">
+        <div data-viz="flow" data-viz-spec='{"steps":[{"label":"Uploader-Version","value":"lesbare Leiste, Bilder und Modelle auf der Abschlussseite, neue Werte beim Auslesen"},{"label":"Ein Lauf wird hochgeladen","value":"erst dann liegen die neuen Werte in der Datenbank"},{"label":"Codex","value":"zeigt Resistenzen, Tragkraft, Feuermodi und Bergbau-Werte"}]}'></div>
+        <p>Die Leiste und die Abschlussseite betreffen nur Leute, die den Uploader nutzen. Die Datenlücken spürt jeder Spieler im Codex, aber erst nach dem ersten Lauf mit der neuen Version.</p>
+      </div>
+    </div>
+
+    <section id="r12-d-dock" data-nav-label="Ressourcen-Leiste" data-decision="r12-d-dock" data-decision-mode="single"
+             data-label="Uploader-Ressourcen-Leiste" data-rec="build"
+             data-rec-why="Die Leiste ist während des ganzen Laufs sichtbar, und ihre Schrift liegt weit unter der Untergrenze. Die Arbeit fällt in dieselbe Uploader-Version wie die Datenlücken."
+             data-applies-to="Data Uploader, Leiste unten (CPU, RAM, Laufwerk)" data-finding="f-r12-dock">
+      <p data-applies>Gilt für: Data Uploader, Leiste unten (CPU, RAM, Laufwerk)</p>
+      <p data-situation>Was CPU, RAM und Laufwerk während eines Laufs tun, ist kaum lesbar: Die Messuhren beschriften in 6,5 bis 8,5 px, die Leiste in 11,5 px, alles unter der Untergrenze von 13 px.</p>
+      <h3 data-question>Bringen wir die Ressourcen-Leiste des Uploaders auf die Schriftskala?</h3>
+      <p data-stakes>Ob man die Auslastung während eines Laufs ablesen kann.</p>
+      <div data-options>
+        <label data-opt="build" data-recommended>
+          <input type="radio" name="dm-r12-d-dock" value="build" checked>
+          <span data-opt-label>Die Leiste auf die StarUI-Skala bringen</span>
+          <span data-opt-consequence>Aufwand S–M. Jede Beschriftung ab 13 px, Messuhren mit Platz für ihre Zahl; Radien und Abstände nach der Skala. Kommt mit der nächsten Uploader-Version.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r12-d-dock" value="skip">
+          <span data-opt-label>Die Leiste bleibt, wie sie ist</span>
+          <span data-opt-consequence>Kein Aufwand. Die Auslastung bleibt eine Ahnung aus Balken; die Zahlen liest nur, wer nah an den Bildschirm geht.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-dock-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-dock-none" value="">
+      <input type="hidden" name="dm-r12-d-dock-hes" value="">
+      <input type="hidden" name="dm-r12-d-dock-touched" value="">
+      <input type="hidden" name="dm-r12-d-dock-issue" value="">
+      <input type="hidden" name="dm-r12-d-dock-epic" value="">
+      <div data-alevel="3" data-title="Ressourcen-Leiste">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"6,5 px","unit":"kleinste Schrift","label":"in der Leiste; die Untergrenze ist 13 px"}'></div></div>
+        <div data-slot="long">
+          <div data-viz="bars" data-viz-spec='{"items":[{"label":"Beschriftung der Messuhren","value":6.5},{"label":"Kleintext der Messuhren","value":7},{"label":"Zahlen der Messuhren","value":8.5},{"label":"Schrift der Leiste","value":11.5},{"label":"Untergrenze StarUI","value":13}],"unit":"px","hl":"Beschriftung der Messuhren"}'></div>
+        </div>
+        <div data-example>
+          <p class="d12-hint">So sieht die Leiste heute aus (zugeklappt). Ein Klick öffnet das Bild in voller Größe.</p>
+          <div class="d12-one">
+            <figure><a href="{{slug}}/assets/12/uploader-install-before.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/12/uploader-install-before.png" alt="Data Uploader mit der Ressourcen-Leiste unten" loading="lazy"></a><figcaption>Data Uploader v0.87.0, Schritt „Star Citizen found“ mit der Karte „v4.4.0“ und den Knöpfen zum Start. Unten die Leiste: „BALANCED“, dann CPU, RAM und „Game C:“, jeweils ein Segmentbalken und „– of –“ in kleiner Schrift.</figcaption></figure>
+          </div>
+          <pre>Schriftgrößen in der Leiste (Uploader-Stylesheet)
+  Messuhr, Beschriftung      6,5 px
+  Messuhr, Kleintext         7 px, Großbuchstaben
+  Messuhr, Zahlen            8,5 px
+  Leiste, Text               0,72 rem = 11,5 px
+  Untergrenze StarUI         13 px</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-done" data-nav-label="Abschlussseite" data-decision="r12-d-done" data-decision-mode="single"
+             data-label="Abschlussseite des Uploaders" data-rec="build"
+             data-rec-why="Silhouetten und 3D-Modelle sind die Teile eines Laufs, die am häufigsten fehlschlagen; die Zahl dazu kennt der Uploader schon während des Hochladens."
+             data-applies-to="Data Uploader, Schritt „Fertig“" data-finding="f-r12-done">
+      <p data-applies>Gilt für: Data Uploader, Schritt „Fertig“</p>
+      <p data-situation>Ob ein Lauf Silhouetten und 3D-Modelle erzeugt hat, sagt die Abschlussseite nicht. Sie zählt seit Uploader 0.87.1 die gelesenen Datensätze wie Schiffe, Waffen und Items, die erzeugten Bilder und Modelle nicht.</p>
+      <h3 data-question>Zählt die Abschlussseite auch Silhouetten und 3D-Modelle?</h3>
+      <p data-stakes>Ob du nach einem Lauf siehst, dass Bilder und Modelle angekommen sind.</p>
+      <div data-options>
+        <label data-opt="build" data-recommended>
+          <input type="radio" name="dm-r12-d-done" value="build" checked>
+          <span data-opt-label>Silhouetten und 3D-Modelle in die Zusammenfassung aufnehmen</span>
+          <span data-opt-consequence>Aufwand S, dieselbe Uploader-Version. Zwei Kacheln mehr neben den heutigen Zählern; fehlt ein Teil, steht dort die Warnung des Laufs statt einer Null.</span>
+        </label>
+        <label data-opt="skip">
+          <input type="radio" name="dm-r12-d-done" value="skip">
+          <span data-opt-label>Bei den heutigen Zählern bleiben</span>
+          <span data-opt-consequence>Kein Aufwand. Die Zahl der Silhouetten steht nur kurz während des Hochladens in der Schrittliste; 3D-Modelle zählt keine Ansicht.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-done-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-done-none" value="">
+      <input type="hidden" name="dm-r12-d-done-hes" value="">
+      <input type="hidden" name="dm-r12-d-done-touched" value="">
+      <input type="hidden" name="dm-r12-d-done-issue" value="">
+      <input type="hidden" name="dm-r12-d-done-epic" value="">
+      <div data-alevel="3" data-title="Abschlussseite">
+        <div data-slot="short"><p>Die Zähler sind da, Bilder und Modelle fehlen darin.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d12-viz" data-viz="table" role="group" aria-label="Steckbrief Abschlussseite des Uploaders"
+               data-viz-spec='{"text":"Die Abschlussseite zählt auch Silhouetten und 3D-Modelle. Aufwand S, in derselben Uploader-Version."}'>
+            <table class="d12-tbl d12-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Nach dem Lauf auch die Zahl der Silhouetten und 3D-Modelle, oder die Warnung, wenn sie fehlen</td></tr>
+              <tr><th scope="row">Aufwand</th><td>S: die Zahlen liefert das Hochladen schon</td></tr>
+              <tr><th scope="row">Braucht</th><td>dieselbe Uploader-Version wie Leiste und Datenlücken</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Ob Bilder und Modelle angekommen sind, siehst du erst im Codex</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <p class="d12-hint">Vorher und nachher aus dem Polish-Run. Ein Klick öffnet ein Bild in voller Größe.</p>
+          <div class="d12-two">
+            <figure><a href="{{slug}}/assets/12/uploader-done-before.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/12/uploader-done-before.png" alt="Abschlussseite des Uploaders vorher" loading="lazy"></a><figcaption>Vorher: Haken, „Everything uploaded“ und die Knöpfe „Open in the web app“ und „Start a new run“, keine Zusammenfassung.</figcaption></figure>
+            <figure><a href="{{slug}}/assets/12/uploader-done-after.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/12/uploader-done-after.png" alt="Abschlussseite des Uploaders nachher" loading="lazy"></a><figcaption>Nachher: „LIVE · v4.4.0 · Build 11005 · Completeness 97%“ und Kacheln für Strings, Ships, Components, Weapons, Items, Armor und Vehicles. Silhouetten und 3D-Modelle stehen nicht darin.</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-gaps" data-nav-label="Datenlücken" data-decision="r12-d-gaps" data-decision-mode="multi"
+             data-label="Datenlücken im Codex" data-rec="armour shields firemodes mining"
+             data-rec-why="Diese vier Werte fehlen beim Vergleichen am meisten und stehen nur in den Spieldateien. Handelspreise liefert UEX schon live; die Listenpreise der Spieldateien brächten wenig dazu."
+             data-applies-to="Data Uploader (Auslesen), Codex (Rüstung, Schilde, FPS-Waffen, Bergbau)" data-finding="f-r12-gaps">
+      <p data-applies>Gilt für: Data Uploader (Auslesen), Codex (Rüstung, Schilde, FPS-Waffen, Bergbau)</p>
+      <p data-situation>Wer Rüstungen oder Schilde vergleicht, sieht im Codex keine Resistenzen, und bei Waffen fehlt, ob sie einzeln oder in Salven feuern. Die Werte stehen in den Spieldateien; der Uploader liest sie nicht aus.</p>
+      <h3 data-question>Welche Datenlücken schließt der Uploader in dieser Etappe?</h3>
+      <p data-context>Jede Lücke einzeln an- oder abwählen; gebaut werden Auslesen und Anzeige im Codex.</p>
+      <p data-stakes>Wie groß die Uploader-Version wird und welche Vergleiche der Codex trägt.</p>
+      <div data-options>
+        <label data-opt="armour" data-recommended><input type="checkbox" name="dm-r12-d-gaps.armour" checked><span data-opt-label>Rüstung: Resistenzen je Schadensart und Tragkraft</span><span data-opt-consequence>Rüstungsteile lassen sich nach Schutz und Stauraum vergleichen, dem häufigsten FPS-Vergleich.</span></label>
+        <label data-opt="shields" data-recommended><input type="checkbox" name="dm-r12-d-gaps.shields" checked><span data-opt-label>Schiffsschilde: Resistenzen je Schadensart</span><span data-opt-consequence>Ein Schild zeigt, was er gegen physischen, Energie- und Verzerrungsschaden hält, nicht nur seine Stärke.</span></label>
+        <label data-opt="firemodes" data-recommended><input type="checkbox" name="dm-r12-d-gaps.firemodes" checked><span data-opt-label>FPS-Waffen: Feuermodi (Einzelschuss, Salve)</span><span data-opt-consequence>Die Waffenseite sagt, welche Modi eine Waffe hat; DPS je Modus wird möglich.</span></label>
+        <label data-opt="mining" data-recommended><input type="checkbox" name="dm-r12-d-gaps.mining" checked><span data-opt-label>Bergbau-Laser und -Module: alle Werte</span><span data-opt-consequence>Laserwerte liest der Uploader teils schon, der Codex zeigt davon nur die Strahlstärke; die Module fehlen. Zugleich die erste Hälfte des Bergbau-Explorers, den Etappe C mangels Daten zurückgestellt hat.</span></label>
+        <label data-opt="commodity"><input type="checkbox" name="dm-r12-d-gaps.commodity"><span data-opt-label>Handelswaren: Listenpreis und Instabilität aus den Spieldateien</span><span data-opt-consequence>Wenig Gewinn: Live-Preise kommen von UEX, der Listenpreis wäre nur ein Rückfall. Die Instabilität eines Gesteins nützt erst mit dem Bergbau-Explorer.</span></label>
+      </div>
+      <textarea data-comment="r12-d-gaps-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-gaps-none" value="">
+      <input type="hidden" name="dm-r12-d-gaps-hes" value="">
+      <input type="hidden" name="dm-r12-d-gaps-touched" value="">
+      <input type="hidden" name="dm-r12-d-gaps-issue" value="">
+      <input type="hidden" name="dm-r12-d-gaps-epic" value="">
+      <div data-alevel="3" data-title="Datenlücken">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"5","unit":"Lücken","label":"in den Codex-Daten, alle nur aus den Spieldateien zu schließen"}'></div></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle), Profil am Briefing -->
+          <div class="d12-viz" data-viz="table" role="group" aria-label="Fünf Datenlücken mit Quelle und heutigem Stand im Codex"
+               data-viz-spec='{"text":"Fünf Lücken: Resistenzen und Tragkraft, Schildresistenzen, Feuermodi, Bergbau-Werte und Handelsdaten. Quelle sind jeweils die Spieldateien."}'>
+            <table class="d12-tbl d12-wide">
+              <thead><tr><th scope="col">Lücke</th><th scope="col">Heute im Codex</th><th scope="col">Quelle</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Rüstung</th><td data-l="Heute">keine Resistenzen, keine Tragkraft</td><td data-l="Quelle">Spieldateien, noch nicht ausgelesen</td></tr>
+                <tr><th scope="row">Schilde</th><td data-l="Heute">Stärke, keine Resistenzen</td><td data-l="Quelle">Spieldateien, noch nicht ausgelesen</td></tr>
+                <tr><th scope="row">Feuermodi</th><td data-l="Heute">nicht genannt</td><td data-l="Quelle">Spieldateien, noch nicht ausgelesen</td></tr>
+                <tr><th scope="row">Bergbau</th><td data-l="Heute">Strahlstärke der Laser</td><td data-l="Quelle">Laser teils ausgelesen, Module nicht</td></tr>
+                <tr><th scope="row">Handelswaren</th><td data-l="Heute">Live-Preise von UEX</td><td data-l="Quelle">Spieldateien, noch nicht ausgelesen</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Was nach der neuen Uploader-Version im Codex stünde (Werte erst nach dem ersten Lauf)
+  Rüstungsteil      Resistenz je Schadensart · Tragkraft in SCU
+  Schiffsschild     Resistenz je Schadensart neben der Schildstärke
+  FPS-Waffe         Feuermodi, z. B. „Einzelschuss · Salve“
+  Bergbau-Laser     alle Laserwerte statt nur der Strahlstärke
+  Bergbau-Modul     seine Werte, heute keine
+Ohne Lauf mit der neuen Version zeigt der Codex an diesen Stellen nichts, keinen Schätzwert.</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ Themenfeld 3 · Backend ============ -->
+  <section id="r12-t-backend" data-topic data-nav-label="Backend">
+    <div data-alevel="2" data-title="Backend">
+      <div data-slot="short"><p>Zwei Punkte schreiben in die Produktionsdatenbank; beide laufen beim Ausliefern erst nach deinem Go.</p></div>
+      <div data-slot="long">
+        <div data-viz="flow" data-viz-spec='{"steps":[{"label":"Migrationen","value":"die drei aus A und B, dazu Advisor und News-Cron, falls gewählt; erst nach deinem Go"},{"label":"Funktionen","value":"commodity-prices, dazu fetch-verse-news, falls gewählt"},{"label":"Web-Build","value":"erst danach, damit die Seite die neuen Tabellen vorfindet"}]}'></div>
+        <p>Das Ausliefern hat schon eine feste Reihenfolge. Die beiden Fragen entscheiden, ob es um einen Schritt wächst; den Passwort-Schutz schaltest du selbst im Dashboard ein.</p>
+      </div>
+    </div>
+
+    <section id="r12-d-advisor" data-nav-label="Advisor-Migration" data-decision="r12-d-advisor" data-decision-mode="single"
+             data-label="Advisor-Härtung" data-rec="review"
+             data-rec-why="Die Migration ist fertig und behebt, was der Supabase-Advisor seit Wochen meldet. Eine kritische Prüfung auf dem Zweig fängt Fehler vor der Produktionsdatenbank ab, und das Ausliefern fragt dich vor dem Schreiben noch einmal."
+             data-applies-to="Produktionsdatenbank: Zeilenschutz-Regeln, Rechte, Indizes" data-finding="f-r12-advisor">
+      <p data-applies>Gilt für: Produktionsdatenbank: Zeilenschutz-Regeln, Rechte, Indizes</p>
+      <p data-situation>Jede Abfrage mit Zeilenschutz prüft die Anmeldung je Zeile neu, das kostet bei großen Tabellen Zeit. Eine fertige Migration behebt das in 56 Regeln, entzieht anonyme Rechte und ergänzt Indizes.</p>
+      <h3 data-question>Geht die Advisor-Migration mit dem Ausliefern dieses Concepts in die Datenbank?</h3>
+      <p data-stakes>Ob das Ausliefern auch die Sicherheitsregeln der Datenbank ändert.</p>
+      <div data-options>
+        <label data-opt="review" data-recommended>
+          <input type="radio" name="dm-r12-d-advisor" value="review" checked>
+          <span data-opt-label>Nach einer kritischen Prüfung auf dem Zweig mit ausliefern</span>
+          <span data-opt-consequence>Aufwand ≈ ½ Session. Die Prüfung läuft vor dem Bericht dieser Etappe und steht darin; vor <code>db:push</code> fragt dich das Ausliefern noch einmal.</span>
+        </label>
+        <label data-opt="later">
+          <input type="radio" name="dm-r12-d-advisor" value="later">
+          <span data-opt-label>Getrennt in einem eigenen PR, nicht mit diesem Concept</span>
+          <span data-opt-consequence>Das Ausliefern bleibt bei den drei bekannten Migrationen. Die Warnungen des Advisors und die langsamen Regeln bleiben bis zu diesem PR.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-advisor-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-advisor-none" value="">
+      <input type="hidden" name="dm-r12-d-advisor-hes" value="">
+      <input type="hidden" name="dm-r12-d-advisor-touched" value="">
+      <input type="hidden" name="dm-r12-d-advisor-issue" value="">
+      <input type="hidden" name="dm-r12-d-advisor-epic" value="">
+      <div data-alevel="3" data-title="Advisor-Migration">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"56","unit":"Regeln","label":"mit Zeilenschutz werden umgeschrieben"}'></div></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · Steckbrief eines Kandidaten (vier feste Zeilen), Profil am Briefing -->
+          <div class="d12-viz" data-viz="table" role="group" aria-label="Steckbrief Advisor-Härtung"
+               data-viz-spec='{"text":"Die Advisor-Migration härtet Regeln, Rechte und Indizes. Sie schreibt die Produktionsdatenbank."}'>
+            <table class="d12-tbl d12-facts"><tbody>
+              <tr><th scope="row">Du bekommst</th><td>Abfragen mit Zeilenschutz ohne Neuprüfung je Zeile, feste Suchpfade in Funktionen, weniger Rechte für Anonyme, Indizes auf Fremdschlüsseln</td></tr>
+              <tr><th scope="row">Aufwand</th><td>S: die Migration liegt fertig vor, dazu die Prüfung</td></tr>
+              <tr><th scope="row">Braucht</th><td>die Produktionsdatenbank und dein Go beim Ausliefern</td></tr>
+              <tr><th scope="row">Ohne das</th><td>Der Advisor meldet weiter dieselben Punkte; die Regeln bleiben langsamer als nötig</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div data-example>
+          <pre>Zweig review/advisor-hardening-migration, ein Commit, noch nicht angewendet
+  Datei              supabase/migrations/20261129120000_advisor_hardening.sql (179 Zeilen)
+  Suchpfad           in Funktionen fest gesetzt
+  Zeilenschutz       56 Regeln: auth.uid()  →  (select auth.uid())
+                     vorher je Zeile neu ausgewertet, nachher einmal je Abfrage
+  Rechte             anonyme Zugriffe entzogen, wo sie nicht gebraucht werden
+  Indizes            auf Fremdschlüsseln ohne Index</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-news" data-nav-label="News-Schreiber" data-decision="r12-d-news" data-decision-mode="single"
+             data-label="/v1/news ohne Schreiber" data-rec="writer"
+             data-rec-why="Die News holt die App ohnehin schon; wenn dieselbe Funktion sie auch ablegt, tragen Schnittstelle und Tagesüberblick News, ohne eine zweite Quelle."
+             data-applies-to="öffentliche Schnittstelle /v1/news, Tagesüberblick der Verse-Seite, Funktion fetch-verse-news" data-finding="f-r12-news">
+      <p data-applies>Gilt für: öffentliche Schnittstelle /v1/news, Tagesüberblick der Verse-Seite, Funktion fetch-verse-news</p>
+      <p data-situation>Wer die öffentliche Schnittstelle nach News fragt, bekommt eine leere Liste, und der Tagesüberblick findet in der Datenbank keine News. Die Tabelle, aus der beide lesen, füllt keine Funktion.</p>
+      <h3 data-question>Woher bekommt /v1/news seine News?</h3>
+      <p data-stakes>Ob ein Endpunkt der Schnittstelle liefert, was er verspricht.</p>
+      <div data-options>
+        <label data-opt="writer" data-recommended>
+          <input type="radio" name="dm-r12-d-news" value="writer" checked>
+          <span data-opt-label>fetch-verse-news schreibt die News auch in news_cache</span>
+          <span data-opt-consequence>Aufwand S–M: eine Schreibstelle in der Funktion, ein zeitgesteuerter Aufruf (Cron-Migration, mit dem Ausliefern) und eine Regel gegen Doppelte. Schnittstelle und Tagesüberblick zeigen dann News.</span>
+        </label>
+        <label data-opt="drop">
+          <input type="radio" name="dm-r12-d-news" value="drop">
+          <span data-opt-label>/v1/news aus der öffentlichen Schnittstelle nehmen</span>
+          <span data-opt-consequence>Aufwand S. Kein Endpunkt verspricht mehr, was er nicht liefert; der Tagesüberblick behilft sich weiter mit dem Live-Feed.</span>
+        </label>
+        <label data-opt="keep">
+          <input type="radio" name="dm-r12-d-news" value="keep">
+          <span data-opt-label>Den Endpunkt so lassen</span>
+          <span data-opt-consequence>Kein Aufwand. Wer einen Zugangsschlüssel hat, bekommt weiter eine leere Liste ohne Fehlermeldung.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-news-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-news-none" value="">
+      <input type="hidden" name="dm-r12-d-news-hes" value="">
+      <input type="hidden" name="dm-r12-d-news-touched" value="">
+      <input type="hidden" name="dm-r12-d-news-issue" value="">
+      <input type="hidden" name="dm-r12-d-news-epic" value="">
+      <div data-alevel="3" data-title="News-Schreiber">
+        <div data-slot="short"><p>Zwei Leser, kein Schreiber.</p></div>
+        <div data-slot="long">
+          <div data-viz="flow" data-viz-spec='{"steps":[{"label":"fetch-verse-news","value":"holt die News bei jedem Aufruf, legt sie nirgends ab"},{"label":"news_cache","value":"leer, keine Funktion schreibt hinein"},{"label":"/v1/news","value":"liefert eine leere Liste"},{"label":"Tagesüberblick","value":"liest die leere Tabelle, nimmt ersatzweise den Live-Feed"}]}'></div>
+        </div>
+        <div data-example>
+          <pre>Antwort von GET /v1/news heute
+  { "data": [], "meta": { "count": 0, … } }     Kopfzeile X-Cache: MISS
+
+Der Endpunkt selbst sagt im Code: „nothing writes public.news_cache yet“.
+Der Tagesüberblick der Verse-Seite nimmt deshalb die neueste News aus dem Live-Feed.</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ Themenfeld 4 · Offene Entscheidungen ============ -->
+  <section id="r12-t-open" data-topic data-nav-label="Offene Entscheidungen">
+    <div data-alevel="2" data-title="Offene Entscheidungen">
+      <div data-slot="short"><p>Vier Punkte warten seit dem Audit auf dich; zwei davon stoßen an die Sperre der Schiffsseite.</p></div>
+      <div data-slot="long">
+        <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle), Profil am Briefing -->
+        <div class="d12-viz" data-viz="table" role="group" aria-label="Vier offene Entscheidungen mit Aufwand und Berührung der Schiffsseite"
+             data-viz-spec='{"text":"Token und Datumsformat sind klein und frei; Schrotflinten-DPS und Holotisch-Links berühren die gesperrte Schiffsseite."}'>
+          <table class="d12-tbl d12-wide">
+            <thead><tr><th scope="col">Punkt</th><th scope="col">Aufwand</th><th scope="col">Schiffsseite</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Token --sc-fg</th><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Schiffsseite">eine der 40 Stellen</td></tr>
+              <tr><th scope="row">Datumsformat</th><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Schiffsseite">nein</td></tr>
+              <tr><th scope="row">Schrotflinten-DPS</th><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Schiffsseite">ja</td></tr>
+              <tr><th scope="row">Links im Holotisch</th><td data-l="Aufwand" class="d12-eff">S</td><td data-l="Schiffsseite">ja</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Alle vier sind klein. Bei zweien entscheidest du nicht über den Aufwand, sondern ob die Sperre der Schiffsseite für einen Punkt fällt.</p>
+      </div>
+    </div>
+
+    <section id="r12-d-fg" data-nav-label="Token --sc-fg" data-decision="r12-d-fg" data-decision-mode="single"
+             data-label="Undefiniertes Token --sc-fg" data-rec="replace"
+             data-rec-why="StarUI hat kein solches Token; ein Alias würde eine Farbe festschreiben, die es im Designsystem nicht gibt. Die passenden Text-Tokens sind da."
+             data-applies-to="40 Stellen in 21 Dateien, vor allem im HQ" data-finding="f-r12-fg">
+      <p data-applies>Gilt für: 40 Stellen in 21 Dateien, vor allem im HQ</p>
+      <p data-situation>Ändert sich die Farbe einer Umgebung, wechselt an 40 Stellen die Schrift unbemerkt mit. Sie hängt an einem Token, das nirgends definiert ist, und erbt deshalb die Farbe ihres Behälters.</p>
+      <h3 data-question>Was wird aus dem undefinierten Token --sc-fg?</h3>
+      <p data-stakes>Ob Textfarben im HQ aus dem Designsystem kommen oder zufällig erben.</p>
+      <div data-options>
+        <label data-opt="replace" data-recommended>
+          <input type="radio" name="dm-r12-d-fg" value="replace" checked>
+          <span data-opt-label>Jede Stelle auf das passende StarUI-Text-Token umstellen</span>
+          <span data-opt-consequence>Aufwand S. Je Stelle --sc-fg-0, -1 oder -2, nach dem, was dort heute sichtbar ist. Die eine Stelle im Energie-Dock der Schiffsseite bleibt bis zum Ende der Sperre.</span>
+        </label>
+        <label data-opt="alias">
+          <input type="radio" name="dm-r12-d-fg" value="alias">
+          <span data-opt-label>--sc-fg als Alias eines Text-Tokens definieren</span>
+          <span data-opt-consequence>Aufwand sehr klein. Alle 40 Stellen bekommen auf einmal eine feste Farbe, aber ein Token mehr, das StarUI nicht kennt; es braucht eine ds-ok-Begründung.</span>
+        </label>
+        <label data-opt="keep">
+          <input type="radio" name="dm-r12-d-fg" value="keep">
+          <span data-opt-label>So lassen</span>
+          <span data-opt-consequence>Kein Aufwand. Die 40 Stellen erben weiter; heute sieht man nichts davon, nach einem Umbau der Umgebung vielleicht schon.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-fg-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-fg-none" value="">
+      <input type="hidden" name="dm-r12-d-fg-hes" value="">
+      <input type="hidden" name="dm-r12-d-fg-touched" value="">
+      <input type="hidden" name="dm-r12-d-fg-issue" value="">
+      <input type="hidden" name="dm-r12-d-fg-epic" value="">
+      <div data-alevel="3" data-title="Token --sc-fg">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"40","unit":"Stellen","label":"in 21 Dateien nutzen ein Token, das nirgends definiert ist"}'></div></div>
+        <div data-slot="long">
+          <div data-viz="bars" data-viz-spec='{"items":[{"label":"HQ","value":34},{"label":"Gemeinsame Bausteine","value":4},{"label":"Admin","value":1},{"label":"Codex (Energie-Dock der Schiffsseite)","value":1}],"unit":"Stellen","hl":"HQ"}'></div>
+        </div>
+        <div data-example>
+          <pre>Textfarben-Tokens im Code (Aufrufe von var(…))
+  --sc-fg-0      624     StarUI, definiert
+  --sc-fg-1      535     StarUI, definiert
+  --sc-fg-2     1388     StarUI, definiert
+  --sc-fg         40     nirgends definiert → die Schrift erbt
+
+Beispiel aus dem Lager im HQ (hq-stock.component.ts, 6 Stellen)
+  vorher   color: var(--sc-fg);      erbt, was der Behälter vorgibt
+  nachher  color: var(--sc-fg-0);    oder -1 / -2, je nachdem, welche Farbe dort heute sichtbar ist</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-date" data-nav-label="Datumsformat" data-decision="r12-d-date" data-decision-mode="single"
+             data-label="Datumsformat der App" data-rec="written"
+             data-rec-why="Die Schreibweise der Sprache hält beide Regeln deiner Vorgabe, den ausgeschriebenen Monat und die Reihenfolge der Region; nur die Schrägstriche fallen weg. Für Fließtext nutzt die App diese Form schon."
+             data-applies-to="jedes Datum der App (ein gemeinsamer Formatierer)" data-finding="f-r12-date">
+      <p data-applies>Gilt für: jedes Datum der App (ein gemeinsamer Formatierer)</p>
+      <p data-situation>Jedes Datum der App liest sich wie ein Formularfeld, etwa „September / 30 / 2026“ in der Benutzerverwaltung. Die Schrägstriche stammen aus deiner Vorgabe zu einem Feedback: Monat ausgeschrieben, Reihenfolge nach Region.</p>
+      <h3 data-question>In welchem Format zeigt die App ein Datum?</h3>
+      <p data-stakes>Wie jedes Datum in Tabellen, Listen und Karten aussieht.</p>
+      <div data-options>
+        <label data-opt="written" data-recommended>
+          <input type="radio" name="dm-r12-d-date" value="written" checked>
+          <span data-opt-label>Schreibweise von Sprache und Region: „30. September 2026“ / „September 30, 2026“</span>
+          <span data-opt-consequence>Aufwand S, eine Funktion; die Aufrufstellen bleiben. Monat ausgeschrieben, Reihenfolge nach Region wie bisher. Mit Uhrzeit: „29. November 2026, 03:13“.</span>
+        </label>
+        <label data-opt="numeric">
+          <input type="radio" name="dm-r12-d-date" value="numeric">
+          <span data-opt-label>Nur Ziffern: „30.09.2026“ / „09/30/2026“</span>
+          <span data-opt-consequence>Aufwand S. Kürzer, aber gegen deine Vorgabe, den Monat auszuschreiben; zwischen Regionen sind Tag und Monat verwechselbar.</span>
+        </label>
+        <label data-opt="keep">
+          <input type="radio" name="dm-r12-d-date" value="keep">
+          <span data-opt-label>Bei „September / 30 / 2026“ bleiben</span>
+          <span data-opt-consequence>Kein Aufwand. Das Format bleibt, wie du es vorgegeben hast.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-date-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-date-none" value="">
+      <input type="hidden" name="dm-r12-d-date-hes" value="">
+      <input type="hidden" name="dm-r12-d-date-touched" value="">
+      <input type="hidden" name="dm-r12-d-date-issue" value="">
+      <input type="hidden" name="dm-r12-d-date-epic" value="">
+      <div data-alevel="3" data-title="Datumsformat">
+        <div data-slot="short"><p>Ein Formatierer für die ganze App setzt Schrägstriche zwischen Tag, Monat und Jahr.</p></div>
+        <div data-slot="long">
+          <!-- viz-profile: id=table · group=Vergleich (Katalog: Vergleichstabelle), Profil am Briefing -->
+          <div class="d12-viz" data-viz="table" role="group" aria-label="Ein Datum in drei Formaten, Deutsch und Englisch"
+               data-viz-spec='{"text":"Dasselbe Datum heute, in der Schreibweise der Sprache und nur in Ziffern."}'>
+            <table class="d12-tbl d12-wide">
+              <thead><tr><th scope="col">Format</th><th scope="col">Deutsch, Region DE</th><th scope="col">Englisch, Region US</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Heute</th><td data-l="DE">30 / September / 2026</td><td data-l="EN">September / 30 / 2026</td></tr>
+                <tr><th scope="row">Schreibweise der Sprache</th><td data-l="DE">30. September 2026</td><td data-l="EN">September 30, 2026</td></tr>
+                <tr><th scope="row">Nur Ziffern</th><td data-l="DE">30.09.2026</td><td data-l="EN">09/30/2026</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div data-example>
+          <p class="d12-hint">Das Format heute in der Benutzerverwaltung, Spalten „Since“ und „Last seen“.</p>
+          <div class="d12-one">
+            <figure><a href="{{slug}}/assets/12/adm-users-after-0-desktop.png" target="_blank" rel="noopener"><img src="{{slug}}/assets/12/adm-users-after-0-desktop.png" alt="Benutzerverwaltung mit Datumsspalten" loading="lazy"></a><figcaption>Desktop · /admin (englische Oberfläche): „Since“ zeigt „September / 30 / 2026“, „Last seen“ „November / 29 / 2026 · 03:13 AM“. Namen und E-Mail-Adressen sind ausgeblendet.</figcaption></figure>
+          </div>
+          <pre>Herkunft: Feedback 38b3d25a, deine Vorgabe
+  „Monat immer ausschreiben, Reihenfolge nach der Region, getrennt durch ' / '“
+  umgesetzt in core/locale/date-format.ts, genutzt über die Pipe scDate
+  Fließtext (Patch-Zeile im Holotisch) nutzt schon „13. Oktober 2026, 18:14“</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-shotgun" data-nav-label="Schrotflinten-DPS" data-decision="r12-d-shotgun" data-decision-mode="single"
+             data-label="Schrotflinten-DPS" data-rec="issue"
+             data-rec-why="Die Sperre der Schiffsseite gilt für das ganze Concept, und ein einzelner Eingriff macht sie löchrig. Der Fehler ist bekannt und als Issue gut aufgehoben; die Rechnung dafür gibt es schon."
+             data-applies-to="Rangkarte und Loadout-Werte der Schiffsseite" data-finding="f-r12-shotgun">
+      <p data-applies>Gilt für: Rangkarte und Loadout-Werte der Schiffsseite</p>
+      <p data-situation>Schrotflinten erscheinen auf der Rangkarte und in den Loadout-Werten der Schiffsseite mit einem Bruchteil ihres Schadens: Dort zählt ein Pellet je Schuss. Die Waffenseite rechnet richtig.</p>
+      <h3 data-question>Wie behandeln wir den Pellet-Fehler bei Schrotflinten?</h3>
+      <p data-stakes>Ob die Sperre der Schiffsseite für einen Fix aufgehoben wird.</p>
+      <div data-options>
+        <label data-opt="issue" data-recommended>
+          <input type="radio" name="dm-r12-d-shotgun" value="issue" checked>
+          <span data-opt-label>Als Issue anlegen, gebaut nach dem Ende der Sperre</span>
+          <span data-opt-consequence>Kein Aufwand jetzt, die Sperre bleibt ganz. Bis dahin zeigen Rangkarte und Loadout-Werte bei Schrotflinten zu wenig Schaden.</span>
+        </label>
+        <label data-opt="lift">
+          <input type="radio" name="dm-r12-d-shotgun" value="lift">
+          <span data-opt-label>Die Sperre nur für diesen Fix aufheben</span>
+          <span data-opt-consequence>Aufwand S, die Rechnung der Waffenseite wird wiederverwendet. Ein Eingriff in die gesperrte Seite, den das Ausliefern ausdrücklich nennt.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-shotgun-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-shotgun-none" value="">
+      <input type="hidden" name="dm-r12-d-shotgun-hes" value="">
+      <input type="hidden" name="dm-r12-d-shotgun-touched" value="">
+      <input type="hidden" name="dm-r12-d-shotgun-issue" value="">
+      <input type="hidden" name="dm-r12-d-shotgun-epic" value="">
+      <div data-alevel="3" data-title="Schrotflinten-DPS">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"⅛","unit":"des Schadens","label":"zeigt eine Rechnung mit einem Pellet bei 8 Pellets je Schuss"}'></div></div>
+        <div data-slot="long">
+          <div data-viz="bars" data-viz-spec='{"items":[{"label":"Waffenseite: Schaden je Schuss mit allen Pellets","value":88},{"label":"Rechnung mit einem Pellet","value":11}],"unit":"Schaden je Schuss","hl":"Rechnung mit einem Pellet"}'></div>
+        </div>
+        <div data-example>
+          <pre>Beispiel aus dem Code der Waffenseite (BR-2)
+  Schaden eines Pellets                 11 (physisch)
+  Pellets je Schuss                      8
+  Waffenseite, Schaden je Schuss        11 × 8 = 88
+  Rechnung ohne Pellets                 11, ein Achtel
+
+Die Waffenseite liest die Pellets je Schuss aus den Waffendaten;
+Rangkarte und Loadout-Werte der Schiffsseite tun das nicht.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="r12-d-holo" data-nav-label="Links im Holotisch" data-decision="r12-d-holo" data-decision-mode="single"
+             data-label="Links im Holotisch" data-rec="issue"
+             data-rec-why="Du hast die Schiffsseite samt Holotisch für das ganze Concept gesperrt; die Links sind klein und warten gut als Issue. Der Issue-Text liegt im Bericht von Etappe C bereit."
+             data-applies-to="Holotisch, Artikelansicht (Teil der Schiffsseite)" data-finding="f-r12-holo">
+      <p data-applies>Gilt für: Holotisch, Artikelansicht (Teil der Schiffsseite)</p>
+      <p data-situation>Die Artikelansicht im Holotisch führt nicht zum Shop. Du hast den Fund in Etappe C auf „umsetzen“ gestellt; er blieb ungebaut, weil der Holotisch zur gesperrten Schiffsseite gehört. Eine Ausnahme ergab sich von selbst: Die Rezeptkarte im Details-Fach ist dieselbe Karte wie auf der Artikelseite, ihre neuen Materiallinks erscheinen dort also schon (Beta). An den Holotisch-Dateien wurde nichts geändert.</p>
+      <h3 data-question>Was wird aus den Shop- und Materiallinks im Holotisch?</h3>
+      <p data-stakes>Ob die Sperre der Schiffsseite für diese Links aufgehoben wird.</p>
+      <div data-options>
+        <label data-opt="issue" data-recommended>
+          <input type="radio" name="dm-r12-d-holo" value="issue" checked>
+          <span data-opt-label>Sperre halten, Issue für die Zeit danach</span>
+          <span data-opt-consequence>Kein Aufwand jetzt. Im Codex führen die Artikel nach Etappe C zu Shop und Material, im Holotisch erst nach der Sperre.</span>
+        </label>
+        <label data-opt="lift">
+          <input type="radio" name="dm-r12-d-holo" value="lift">
+          <span data-opt-label>Die Sperre nur für diese Links aufheben</span>
+          <span data-opt-consequence>Aufwand S, die Link-Helfer aus Etappe C gibt es schon. Ein Eingriff in die gesperrte Seite, den das Ausliefern ausdrücklich nennt.</span>
+        </label>
+      </div>
+      <textarea data-comment="r12-d-holo-note" placeholder="Notiz (optional)"></textarea>
+      <input type="hidden" name="dm-r12-d-holo-none" value="">
+      <input type="hidden" name="dm-r12-d-holo-hes" value="">
+      <input type="hidden" name="dm-r12-d-holo-touched" value="">
+      <input type="hidden" name="dm-r12-d-holo-issue" value="">
+      <input type="hidden" name="dm-r12-d-holo-epic" value="">
+      <div data-alevel="3" data-title="Links im Holotisch">
+        <div data-slot="short"><p>Der einzige Fund aus Etappe C, der nicht gebaut wird.</p></div>
+        <div data-slot="long">
+          <div data-viz="donut" data-viz-spec='{"parts":[{"label":"Funde aus Etappe C im Bau","value":8},{"label":"wegen der Sperre offen: Links im Holotisch","value":1}]}'></div>
+        </div>
+        <div data-example>
+          <pre>Wege von einem Artikel zu Shop und Material
+  Codex-Artikel, Reiter „Kaufen“   nennt die Shops (über UEX)
+  Materiallinks                    in Etappe C gebaut, kommen mit dem Ausliefern
+  Holotisch, Artikelansicht        Shop: keiner (gesperrte Schiffsseite)
+                                   Material: über die gemeinsame Rezeptkarte
+
+Issue-Titel aus dem Bericht zu Etappe C:
+  [FEATURE] Add shop and material links to the Holotisch item view after the ship page freeze</pre>
+        </div>
+      </div>
+    </section>
+  </section>
+</section>

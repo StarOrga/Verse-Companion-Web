@@ -1,4 +1,5 @@
-<section data-iteration="11" data-iteration-template="free" data-final-report data-stage="C">
+<section data-iteration="11" data-iteration-template="free" data-final-report data-stage="C" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"text":"","attachments":[]}}</script>
   <p class="fr-sentence">Der Codex hat jetzt Warenpreise, Shop- und Materialseiten, Mindest- und Höchstwerte als Filter und einen Routenfinder; das Lager zeigt, was dein Bestand baut.</p>
 
   <div class="fr-main">
@@ -63,7 +64,7 @@
         </dl>
         <span class="oq-done">Fest steht fürs Ausliefern — erst die Preis-Funktion, dann die Webseite · <code>supabase/functions/commodity-prices/</code></span>
       </li>
-      <li data-oq-id="r11-oq-craftable-gaps"
+      <li data-oq-id="r11-oq-craftable-gaps" data-routed="now"
           data-issue-title="[FEATURE] Add the craftable-from-storage switch to the Nachschub wish search and the classic shell"
           data-issue-type="feature"
           data-issue-body="Ordered in round 9 of the concept 20261129-0440-beta-web-grossaenderungen (C-10 to C-12): a switch 'Nur aus meinem Lager baubar' that limits blueprints to those the own HQ stock can build, using the game's material needs. Built in the blueprint picker of HQ storage ('Blaupause anlegen') and in the Nachschub flow on Planen, where it filters the wish list (src/app/hq/stock/hq-craftable*.ts; names via src/app/codex/blueprint-name.ts; the ingredient read is paged). Not built: the typed wish search inside the Nachschub flow ('Gegenstand, Schiff oder Material suchen') ignores the switch, and the classic shell has no switch at all. Reuse the existing craftable check, add component tests for both places, add i18n keys de/en only if new text is needed."
@@ -77,8 +78,9 @@
           <dt>{{final.fund_where}}</dt><dd>Planen, Nachschub; klassische Ansicht</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — klein, die Prüfung dahinter steht schon.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — die Wunschsuche im Nachschub folgt jetzt dem Schalter und zeigt nur baubare Blaupausen. Die klassische Ansicht braucht keinen: Lager und Planen gibt es nur in der Beta, ohne Beta landet man auf der HQ-Übersicht, dort gibt es nichts zu filtern</span>
       </li>
-      <li data-oq-id="r11-oq-material-links"
+      <li data-oq-id="r11-oq-material-links" data-routed="now"
           data-issue-title="[FEATURE] Link the best sell place on a material page and the recipe card to the material page"
           data-issue-type="feature"
           data-issue-body="Ordered in round 9 of the concept 20261129-0440-beta-web-grossaenderungen (C-13 to C-15): one Codex page per refinery material (/codex/materials/<id>, src/app/codex/materials/), linked from the refinery reference and from blueprints. Two links are missing: (1) the material page shows its best sell place ('Bester Verkaufsort: Admin - Pyro Gateway (Nyx)' on Gold) as plain text instead of a link to that terminal's shop page /codex/shops/<id> (src/app/codex/shops/); (2) the recipe card on a blueprint page lists the material without a link to its material page. Both are real anchors (routerLink), beta view only; the classic item view is frozen by the owner. Add specs next to the existing material page specs."
@@ -92,6 +94,7 @@
           <dt>{{final.fund_where}}</dt><dd>Materialseite, Blaupausen-Seite</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — zwei Links nach bekanntem Muster.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — der beste Verkaufsort führt zur Shop-Seite, und die Rezeptkarte führt zu den Materialseiten (Beta). Die Rezeptkarte ist dieselbe wie im Details-Fach des Holotischs, dort erscheinen die Materiallinks also auch; an den Holotisch-Dateien wurde nichts geändert</span>
       </li>
       <li data-oq-id="r11-oq-holotisch-links"
           data-issue-title="[FEATURE] Add shop and material links to the Holotisch item view after the ship page freeze"
@@ -108,7 +111,7 @@
           <dt>{{final.fund_why}}</dt><dd>📌 Issue — erst nach dem Ende der Sperre der Schiffsseite.</dd>
         </dl>
       </li>
-      <li data-oq-id="r11-oq-start-search"
+      <li data-oq-id="r11-oq-start-search" data-routed="now"
           data-issue-title="[FEATURE] Add a typed search to the start place field of the trade route finder"
           data-issue-type="feature"
           data-issue-body="Found while testing the trade route finder (/codex/trade-routes, src/app/codex/trade-routes/), built from round 10 of the concept 20261129-0440-beta-web-grossaenderungen. The optional start place is an sc-select without a filter box; with places from commodity-prices ?list=prices it lists 100+ terminals, which is slow to scroll, worst on phones. Add a typed search in that field (type to filter, keyboard selectable), keep the value in the link as today. Testable only with places: after the function is deployed, or locally with the example price set used for the stage C browser checks."
@@ -122,8 +125,9 @@
           <dt>{{final.fund_where}}</dt><dd>Handelsrouten, Feld „Startort“</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — ein Suchfeld im Startort, klein bis mittel.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — die Auswahlliste hat jetzt ein Suchfeld (tippen filtert, auch ohne Akzente; Pfeiltasten und Enter wählen); der Startort steht weiter im Link</span>
       </li>
-      <li data-oq-id="r11-oq-phone-filters"
+      <li data-oq-id="r11-oq-phone-filters" data-routed="now"
           data-issue-title="[BUG] Phone: no filter entry on the beta /codex browse page, classic filter sheet drops a range change"
           data-issue-type="bug"
           data-issue-body="Found while testing the new value range fields (C-08, C-09 of the concept 20261129-0440-beta-web-grossaenderungen; src/app/codex/fps-range-fields.component.ts, fps-value-ranges.ts). Both bugs are older than stage C. (1) On a phone the beta Codex browse page has no way to open its filters, so the range fields cannot be reached there. (2) In the classic shell the phone filter sheet does not write a range change into the URL when the sheet closes, so the filter is lost on reload and on sharing. Fix both, dock the beta filter entry into the phone lane (scLane='page'), and add a test that a range set in the sheet survives its close."
@@ -137,8 +141,9 @@
           <dt>{{final.fund_where}}</dt><dd>Codex-Übersicht und FPS-Listen am Handy</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — zwei kleine Fehler, beide älter als diese Etappe.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — der Filter-Knopf der Codex-Übersicht steht jetzt auch in der Beta unten in der Handy-Leiste; ein im Filterblatt gesetzter Wertebereich bleibt nach dem Schließen im Link</span>
       </li>
-      <li data-oq-id="r11-oq-phone-table"
+      <li data-oq-id="r11-oq-phone-table" data-routed="now"
           data-issue-title="[DESIGN] Stack buy and sell per commodity in the price table on phones"
           data-issue-type="design"
           data-issue-body="Found in the stage C browser checks of the concept 20261129-0440-beta-web-grossaenderungen (screenshot assets/11/commodities-390.png). At 390 px the three-column price table of /codex/commodities (src/app/codex/commodities/) sits in a horizontal scroll container, so the 'Verkaufen bei' column starts off screen and the reader has to swipe sideways to see where to sell. Change: on phones render one stacked row per commodity (name, then buy price, place and age, then sell price, place and age under each other), as the trade route cards in src/app/codex/trade-routes/ already do; keep the table from tablet width up. Check 390 and 360 px for clipping, keep the place names as real anchors to /codex/shops/<id>, and keep sorting and filters reachable."
@@ -152,8 +157,9 @@
           <dt>{{final.fund_where}}</dt><dd>Warenpreise am Handy</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — klein: Kauf und Verkauf je Ware untereinander, wie bei den Routenkarten.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — unter 768 px steht je Ware ein Block: Name, darunter Kaufen bei und Verkaufen bei mit Preis, Ort und Alter; nichts scrollt mehr seitwärts, sortiert wird über „Sortieren nach“</span>
       </li>
-      <li data-oq-id="r11-oq-style-budget"
+      <li data-oq-id="r11-oq-style-budget" data-routed="now"
           data-issue-title="[CHORE] Trim fusion-bar.component.scss back under its 18 kB style budget"
           data-issue-type="chore"
           data-issue-body="The production build warns that src/app/shell/fusion-bar/fusion-bar.component.scss is 96 bytes over its 18 kB component style budget, after the filter slot of the Codex browse page added 8 lines in stage C of the concept 20261129-0440-beta-web-grossaenderungen. A warning, not an error. Trim duplicate or dead rules instead of raising the budget; npm run build must end without the budget warning for this file."
@@ -167,8 +173,9 @@
           <dt>{{final.fund_where}}</dt><dd>Obere Leiste, für Nutzer unsichtbar</dd>
           <dt>{{final.fund_why}}</dt><dd>⚡ Jetzt — kürzen statt das Limit anheben.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — tote Regeln einer nicht mehr genutzten Werkzeugzeile entfernt; der Build warnt für diese Datei nicht mehr, das Limit blieb gleich</span>
       </li>
-      <li data-oq-id="r11-oq-uex-outliers"
+      <li data-oq-id="r11-oq-uex-outliers" data-routed="now"
           data-issue-title="[FEATURE] Flag implausible UEX prices as possible outliers in the price table and route finder"
           data-issue-type="feature"
           data-issue-body="Found in the stage C browser checks of the concept 20261129-0440-beta-web-grossaenderungen. UEX community prices carry single values far off the rest, e.g. a commodity sold for 23,000,000 aUEC, or the route 'Osoian Hides: buy at The Golden Riviera for 283,500, sell at Devlin Scrap and Salvage for 870,000 aUEC per SCU' with a load of 1 SCU. They reach the top of /codex/commodities (src/app/codex/commodities/) and /codex/trade-routes (src/app/codex/trade-routes/) as they are. Do not hide community data silently: define a plausibility rule first (e.g. distance from the commodity's median across terminals, a minimum number of reports), then show a hint 'Ausreißer?' on the value and let the sort keep or demote it. Needs a decision on the rule and on whether flagged pairs still rank first."
@@ -182,8 +189,9 @@
           <dt>{{final.fund_where}}</dt><dd>Warenpreise, Handelsrouten</dd>
           <dt>{{final.fund_why}}</dt><dd>📌 Issue — ein Hinweis „Ausreißer?“ braucht erst eine eigene Regel; Daten still verstecken wollen wir nicht.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — Regel: ab 3 Meldungen derselben Seite gilt ein Preis über dem Dreifachen oder unter einem Drittel des Medians als „Ausreißer?“ (Hinweis mit Erklärung); markierte Routen stehen hinter allen anderen, versteckt wird nichts</span>
       </li>
-      <li data-oq-id="r11-oq-wish-ships"
+      <li data-oq-id="r11-oq-wish-ships" data-routed="now"
           data-issue-title="[FEATURE] Offer wish-list ships in the trade route finder"
           data-issue-type="feature"
           data-issue-body="The trade route finder (/codex/trade-routes, src/app/codex/trade-routes/, round 10 of the concept 20261129-0440-beta-web-grossaenderungen) takes the cargo size from a ship in the own hangar or from a typed SCU value. Ships on the wish list are not offered, so 'what would this ship earn' needs the SCU typed by hand. Add the wish-list ships as a second group in the ship field, with their cargo SCU from the ship data; keep the choice in the link."
@@ -197,6 +205,7 @@
           <dt>{{final.fund_where}}</dt><dd>Handelsrouten, Feld „Schiff“</dd>
           <dt>{{final.fund_why}}</dt><dd>📌 Issue — später; das Tippen der SCU reicht vorerst.</dd>
         </dl>
+        <span class="oq-done">umgesetzt — das Feld „Schiff“ zeigt unter dem Hangar eine zweite Gruppe „Wunschliste“ mit dem Frachtraum aus den Schiffsdaten; die Wahl steht im Link</span>
       </li>
     </ul>
     <p class="fr-funde-hint">{{final.funde_hint}}</p>
@@ -213,6 +222,7 @@
       <li>Runde 10: Codex-Werkzeug, verlinkt von Codex-Start, Preistabelle und Schnellsuche · Gewinn je Flug zuerst · alte Preise „alt“ markiert, Frisch-Filter aus · Nähe-Marke und „Nur im selben System“, keine Flugzeit · Rückfracht als Schalter „Rückfracht zeigen“, wie von dir gewünscht statt unserer Empfehlung</li>
       <li>Unabhängige Prüfung: keine Blocker; sechs Befunde behoben und im Browser nachgeprüft (Lager-Prüfung brach bei 1000 Zeilen ab, Blaupausen-Namen, stiller Rückfall, wiederholter 400, umgedrehter Bereich, „Nirgends zu kaufen“ unter dem Frisch-Filter). Schiffsdetailseite und klassische Artikelansicht: Diff leer</li>
       <li>Routenfinder im Browser bei 1440 und 390: echte Preise 8181 Paare, 2856 mit Frisch-Filter, kein Ergebnis bei Budget 1; Startort, Nähe und Rückfracht nur mit Beispielpreisen, weil der lokale Proxy bis zum Ausliefern keine Orte liefert</li>
+      <li>Nach deinem Abschluss gebaut (acht Funde, Commits <code>ac3613d3a</code> … <code>fc595ad33</code>): Suchfeld in der Auswahlliste (allgemein einschaltbar, im Startort an) · Wunschschiffe im Feld „Schiff“ · „Ausreißer?“-Regel in <code>src/app/codex/commodities/data/price-outliers.ts</code> · Preistabelle am Handy gestapelt, Sortierrichtung daneben umschaltbar · Materiallinks auf Material- und Rezeptkarte · Lager-Schalter in der Wunschsuche · Handy-Filter der Codex-Übersicht und Wertebereich im Link · Stilbudget der Leiste. Nicht gebaut: Links im Holotisch (Sperre der Schiffsseite, Frage in Etappe D) · Tests danach: 704 Dateien, 8671 grün, 1 übersprungen; ein Zeitablauf-Test der Popup-Animation fiel unter Volllast einmal und lief einzeln grün (16/16) · Build grün, die Leiste ohne Budget-Warnung · Lint 0 Fehler · im Browser noch nicht angesehen, das holt der Bericht zu Etappe D nach</li>
       <li>So gewollt: eine Detailseite, die aus dem Raffinerie-Nachschlagewerk oder der Preistabelle geöffnet wird, nennt diese Seite im Brotkrumen</li>
       <li>Bilder (Beta-Ansicht, Testkonto; Klick öffnet groß):
         <span style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.4rem">
