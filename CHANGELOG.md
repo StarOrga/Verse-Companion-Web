@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - The repository's migration history matches the live database again (five migrations that were already applied are now recorded on main)
 
+## [0.308.0] - 2026-12-03
+
+### Changed
+- Page headers are more compact: no eyebrow line above the title, the subtitle stays on one line (full text as tooltip when cut) and the space above the content shrinks; the admin user page gains about 60px
+
 ## [0.307.10] - 2026-12-03
 
 ### Fixed
