@@ -1,7 +1,27 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.312.0",
+  "current": "0.312.1",
   "releases": [
+    {
+      "version": "0.312.1",
+      "date": "2026-12-04",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Translation orchestrator: a fast tick sent with the public key is now throttled (one per 8 s), so the public key can no longer drive the orchestrator at any rate; the 10-second cron lane is unaffected."
+            },
+            {
+              "title": "",
+              "text": "Commodity prices: when UEX fails or answers with an empty list, the last good price list (up to 6 h old) is served, marked stale, instead of an error."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.312.0",
       "date": "2026-12-04",
