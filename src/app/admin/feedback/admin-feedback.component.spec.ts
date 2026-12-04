@@ -1391,6 +1391,16 @@ describe('AdminFeedbackComponent — change-only polling (plan D14)', () => {
     expect(cmp.busy()).toBe(false);
   });
 
+  it('a background poll never greys out the actions and keeps an action error on screen', async () => {
+    const { cmp, sb } = await mount(fixtureTables());
+    cmp.errorMsg.set('errors.generic');
+    const run = (cmp as unknown as { poll(): Promise<void> }).poll();
+    expect(cmp.busy(), 'the buttons stay live while the poll is on the wire').toBe(false);
+    await run;
+    expect(sb.rpcCalls.length).toBe(2);
+    expect(cmp.errorMsg(), 'the action error is still there').toBe('errors.generic');
+  });
+
   it('falls back to the legacy selects when the RPC is missing, and stops asking for it', async () => {
     const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined as never);
     const tables = fixtureTables();

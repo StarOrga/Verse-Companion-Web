@@ -51,6 +51,9 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
         </button>
         <a phActions scAction tier="secondary" [routerLink]="editLink(o)">{{ 'mining.detail.edit' | translate }}</a>
         <button phActions type="button" scAction tier="secondary" (click)="copy(o)">{{ (copied() ? 'mining.detail.copied' : 'mining.detail.copy') | translate }}</button>
+        @if (o.status === 'sold') {
+          <button phActions type="button" scAction tier="secondary" [disabled]="busy()" (click)="editSale(o)" data-action="edit-sale">{{ 'mining.detail.editSale' | translate }}</button>
+        }
         @if (next(o); as n) {
           <button phActions type="button" scAction tier="primary" [busy]="busy()" [disabled]="n === 'ready' && !timerDone(o)" data-action="advance"
             [scTooltip]="n === 'ready' && !timerDone(o) ? ('mining.detail.waitTimer' | translate) : ''" scTooltipTier="label" (click)="advance(o, n)">{{ 'mining.advance.' + n | translate }}</button>
@@ -65,7 +68,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
           <ng-container *ngTemplateOutlet="refinery; context: { $implicit: o }" />
           <ng-container *ngTemplateOutlet="haul; context: { $implicit: o }" />
           @if (einsatzTitle(o); as t) {
-            <p class="hint">{{ 'mining.detail.einsatz' | translate }} <a class="ref-link" [href]="einsatzHref(o)">{{ t }}</a></p>
+            <p class="hint">{{ 'mining.detail.einsatz' | translate }} <a class="ref-link" [routerLink]="einsatzLink()">{{ t }}</a></p>
           }
         </div>
 
@@ -423,7 +426,11 @@ export class MiningOrderComponent {
   protected einsatzTitle(o: WorkOrder): string | null {
     return o.einsatzId ? (this.einsaetze.items().find((e) => e.id === o.einsatzId)?.title ?? null) : null;
   }
-  protected einsatzHref(o: WorkOrder) { return o.einsatzId ? hqEinsatzHref(o.einsatzId) : ''; }
+  /** The Einsatz on Planen as an in-app link (a plain href would reload the whole app). */
+  protected readonly einsatzLink = computed(() => {
+    const id = this.own()?.einsatzId;
+    return id ? this.router.parseUrl(hqEinsatzHref(id)) : null;
+  });
   protected ownerOf(o: SharedWorkOrder): string {
     return o.ownerName || (o.ownerHandle ? `@${o.ownerHandle}` : '—');
   }
@@ -451,19 +458,34 @@ export class MiningOrderComponent {
     }
   }
 
+  /** Correct a typo in the recorded sale; the payouts follow the new total. */
+  protected async editSale(o: WorkOrder): Promise<void> {
+    const n = await this.askSale(String(o.soldFor ?? payoutTable(o).gross), 'common.dialog.confirm');
+    if (n !== null && n !== o.soldFor) await this.run(() => this.orders.update(o.id, { soldFor: n }));
+  }
+
+  /**
+   * Ask for the sale total in whole aUEC. Only digits and group separators count ("12.000.000", "12 000 000");
+   * anything else ("1.5m", "12k", letters) asks again with a hint instead of being read as a different number.
+   * 0 is a valid sale (an empty haul). Null = cancelled.
+   */
+  private async askSale(initialValue: string, confirmKey: string): Promise<number | null> {
+    let value = initialValue;
+    let messageKey = 'mining.detail.soldBody';
+    for (;;) {
+      const v = await this.confirm.prompt({ titleKey: 'mining.detail.soldTitle', messageKey, inputLabelKey: 'mining.detail.soldInput', initialValue: value, confirmKey });
+      if (v == null) return null;
+      const n = parseSaleAmount(v);
+      if (n !== null) return n;
+      value = v;
+      messageKey = 'mining.detail.soldInvalid';
+    }
+  }
+
   protected async advance(o: WorkOrder, to: WorkOrderStatus): Promise<void> {
     if (to === 'sold') {
-      const v = await this.confirm.prompt({
-        titleKey: 'mining.detail.soldTitle',
-        messageKey: 'mining.detail.soldBody',
-        inputLabelKey: 'mining.detail.soldInput',
-        initialValue: String(payoutTable(o).gross),
-        confirmKey: 'mining.advance.sold',
-      });
-      if (v == null) return;
-      const n = Number(v.replace(/[^\d]/g, ''));
-      if (!Number.isFinite(n) || n <= 0) return;
-      await this.run(() => this.orders.markSold(o.id, n));
+      const n = await this.askSale(String(payoutTable(o).gross), 'mining.advance.sold');
+      if (n !== null) await this.run(() => this.orders.markSold(o.id, n));
       return;
     }
     if (to === 'paid') {
@@ -524,4 +546,12 @@ export class MiningOrderComponent {
     this.busy.set(false);
     if (done) void this.router.navigateByUrl(hqMining);
   }
+}
+
+/** A whole aUEC amount typed by hand: digits with optional group separators (space, dot, comma, apostrophe). Null when it is anything else. */
+export function parseSaleAmount(raw: string): number | null {
+  const t = raw.trim();
+  if (!/^\d[\d\s.,'’]*$/.test(t)) return null;
+  const n = Number(t.replace(/\D/g, ''));
+  return Number.isSafeInteger(n) ? n : null;
 }

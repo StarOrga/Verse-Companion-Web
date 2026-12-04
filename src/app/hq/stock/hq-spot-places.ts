@@ -56,11 +56,22 @@ export function registerSpotPlaces(spots: readonly SpotPlaceSource[]): void {
   registry = new Map(spots.map((s) => [spotPlaceId(s.id), spotToPlace(s)]));
 }
 
-/** The place of a stock location string when it is a spot: the registered one, else a placeholder (a deleted spot). */
+/** The translated name of a deleted spot (`hq.spots.gonePlace`); HqSpotsService keeps it in the UI language. */
+let goneLabel = '';
+
+/** Sets the name a deleted spot's stock is shown under; empty falls back to the spot id. */
+export function setGoneSpotLabel(label: string): void {
+  goneLabel = label.trim();
+}
+
+/**
+ * The place of a stock location string when it is a spot: the registered one, else a placeholder for a deleted
+ * spot, named `Gelöschter Spot` instead of its raw id (stock outlives its spot: the delete is a tombstone).
+ */
 export function spotPlaceOf(location: string): SpotPlace | null {
   const id = spotIdOf(location);
   if (!id) return null;
-  return registry.get(spotPlaceId(id)) ?? { id: spotPlaceId(id), name: id, system: null, body: null };
+  return registry.get(spotPlaceId(id)) ?? { id: spotPlaceId(id), name: goneLabel || id, system: null, body: null };
 }
 
 /** True while the spot behind the location is a known (live) spot. */

@@ -192,7 +192,8 @@
       "weakPassword": "Das Passwort ist zu schwach. Nimm ein längeres oder weniger vorhersehbares.",
       "samePassword": "Das neue Passwort muss sich vom bisherigen unterscheiden.",
       "emailInvalid": "Diese E-Mail-Adresse ist ungültig.",
-      "linkExpired": "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an."
+      "linkExpired": "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
+      "missingFields": "Bitte gib E-Mail und Passwort ein."
     }
   },
   "nav": {
@@ -7279,6 +7280,8 @@
       "owedIn": "Noch offen: Einzahlung von {{n}} aus der Crew.",
       "soldTitle": "Verkauf eintragen",
       "soldBody": "Was hat der Verkauf eingebracht? Vorausgefüllt ist die Schätzung.",
+      "soldInvalid": "Bitte nur eine ganze Zahl in aUEC eingeben (z. B. 12.000.000).",
+      "editSale": "Erlös ändern",
       "soldInput": "Erlös in aUEC",
       "missingTitle": "Auftrag nicht gefunden",
       "missingBody": "Diesen Auftrag gibt es nicht (mehr), oder er ist nicht mit dir geteilt.",
@@ -8151,6 +8154,7 @@
       "delete": "Löschen",
       "created": "Angelegt am {{date}}",
       "deleteTitle": "Diesen Spot löschen?",
+      "gonePlace": "Gelöschter Spot",
       "deleteMessage": "„{{name}}“ wird von allen deinen Geräten entfernt."
     },
     "ops": {

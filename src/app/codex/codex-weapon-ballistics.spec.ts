@@ -1,4 +1,4 @@
-import { mountShotDamage, shotDamage, weaponBallisticRows } from './codex-weapon-ballistics';
+import { mountShotDamage, pelletsPerShot, shotDamage, weaponBallisticRows } from './codex-weapon-ballistics';
 import { computeKpiSheet } from './codex-loadout-stats';
 import type { SummaryOccupant } from './ship-summary-panels';
 
@@ -46,5 +46,20 @@ describe('ship page shot damage', () => {
     const sheet = computeKpiSheet([mount, { ...mount, count: 2 }], null);
     expect(sheet.alpha).toBe(3 * 88);
     expect(sheet.burstDps).toBe(3 * 132);
+  });
+});
+
+
+describe('pelletsPerShot', () => {
+  it('reads projectilesPerShot, else the older pelletCount, else one pellet', () => {
+    expect(pelletsPerShot({ projectilesPerShot: 8, pelletCount: 6 })).toBe(8);
+    expect(pelletsPerShot({ pelletCount: 6 })).toBe(6);
+    expect(pelletsPerShot({ pelletCount: '6' })).toBe(6);
+    expect(pelletsPerShot({ projectilesPerShot: 0 })).toBe(1);
+    expect(pelletsPerShot(null)).toBe(1);
+  });
+
+  it('a weapon that only names pelletCount counts every pellet on the ship side too', () => {
+    expect(shotDamage({ pelletCount: 8 }, BR2_AMMO)).toBe(88);
   });
 });

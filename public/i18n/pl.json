@@ -190,7 +190,8 @@
       "weakPassword": "To hasło jest zbyt słabe. Wybierz dłuższe lub mniej przewidywalne.",
       "samePassword": "Nowe hasło musi różnić się od dotychczasowego.",
       "emailInvalid": "Ten adres e-mail jest nieprawidłowy.",
-      "linkExpired": "Link wygasł lub został już użyty. Poproś o nowy."
+      "linkExpired": "Link wygasł lub został już użyty. Poproś o nowy.",
+      "missingFields": "Podaj adres e-mail i hasło."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "Usuń",
       "created": "Utworzono {{date}}",
       "deleteTitle": "Usunąć ten punkt?",
-      "deleteMessage": "„{{name}}” zostanie usunięty ze wszystkich twoich urządzeń."
+      "deleteMessage": "„{{name}}” zostanie usunięty ze wszystkich twoich urządzeń.",
+      "gonePlace": "Usunięte miejsce"
     },
     "ops": {
       "title": "Zadania",
@@ -9897,7 +9899,9 @@
       "paidInNo": "jeszcze nie oznaczono jako wpłacone"
     },
     "detail": {
-      "owedIn": "Do rozliczenia: wpłata od {{n}} z załogi."
+      "owedIn": "Do rozliczenia: wpłata od {{n}} z załogi.",
+      "editSale": "Edytuj sprzedaż",
+      "soldInvalid": "Podaj liczbę całkowitą aUEC (np. 12 000 000)."
     }
   }
 }

@@ -2463,7 +2463,7 @@ export class AdminFeedbackComponent implements OnInit {
       wideMq.addEventListener('change', onWideChange);
       inject(DestroyRef).onDestroy(() => wideMq.removeEventListener('change', onWideChange));
     }
-    useAutoRefresh(() => this.refresh(), { enabled: () => !this.busy() });
+    useAutoRefresh(() => void this.poll(), { enabled: () => !this.busy() && !this.polling() });
     inject(DestroyRef).onDestroy(() => this.stampLastSeen());
   }
 
@@ -2493,18 +2493,68 @@ export class AdminFeedbackComponent implements OnInit {
    */
   private deltaMissing = false;
 
+  /** A background poll is on the wire: never `busy`, so the admin's buttons stay live while it runs. */
+  private readonly polling = signal(false);
+  /** The error on screen came from a background poll (the next good poll clears it, an action's error it leaves). */
+  private pollError: string | null = null;
+  /** The board read in flight: a second read waits for it, so two never race on `deltaSince`. */
+  private reading: Promise<string | null> | null = null;
+
   /**
-   * One poll. `busy` brackets it exactly like before: useAutoRefresh does not
-   * await the callback, so only its `enabled: () => !busy()` gate stops two
-   * polls from overlapping.
+   * An explicit reload (first load, after an action). `busy` brackets it exactly
+   * like before and an earlier error is cleared.
    */
   async refresh() {
     this.busy.set(true);
     this.errorMsg.set(null);
+    this.pollError = null;
     try {
+      const err = await this.readBoard();
+      if (err) this.errorMsg.set(err);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /**
+   * The background poll (audit 2026-12-04): it used to set `busy`, which greyed
+   * out every action on the board each tick and wiped an action's error message.
+   * Now it touches neither; only an error of its own is shown and later cleared.
+   */
+  private async poll(): Promise<void> {
+    if (this.busy() || this.polling()) return;
+    this.polling.set(true);
+    try {
+      const err = await this.readBoard();
+      if (err) {
+        if (!this.errorMsg() || this.errorMsg() === this.pollError) {
+          this.errorMsg.set(err);
+          this.pollError = err;
+        }
+      } else if (this.pollError && this.errorMsg() === this.pollError) {
+        this.errorMsg.set(null);
+        this.pollError = null;
+      }
+    } finally {
+      this.polling.set(false);
+    }
+  }
+
+  private async readBoard(): Promise<string | null> {
+    while (this.reading) await this.reading.catch(() => null);
+    const run = this.readBoardOnce();
+    this.reading = run;
+    try {
+      return await run;
+    } finally {
+      if (this.reading === run) this.reading = null;
+    }
+  }
+
+  /** One read of the board; the i18n key of a failure, null on success. */
+  private async readBoardOnce(): Promise<string | null> {
       if (this.deltaMissing) {
-        await this.refreshLegacy();
-        return;
+        return this.refreshLegacy();
       }
       let full = !this.boardState || Date.now() - this.lastFullAt > FULL_RESYNC_MS;
       // At most one immediate full re-read when a delta no longer adds up.
@@ -2516,12 +2566,10 @@ export class AdminFeedbackComponent implements OnInit {
           if (isMissingRpc(error)) {
             this.deltaMissing = true;
             logWarn('admin-feedback', 'admin_feedback_board_delta missing — legacy full load', { code: error.code });
-            await this.refreshLegacy();
-          } else {
-            // An already loaded board stays on screen; only the error shows.
-            this.errorMsg.set(toErrorKey('admin-feedback', 'load board', error));
+            return this.refreshLegacy();
           }
-          return;
+          // An already loaded board stays on screen; only the error shows.
+          return toErrorKey('admin-feedback', 'load board', error);
         }
         const delta = data as BoardDelta;
         const { state, changed, consistent } = applyBoardDelta(this.boardState, delta);
@@ -2536,11 +2584,9 @@ export class AdminFeedbackComponent implements OnInit {
         this.authorThreadsFailed.set(false);
         // No change → no signal write: the board's computeds do not re-run.
         if (changed) this.applyBoard(state);
-        return;
+        return null;
       }
-    } finally {
-      this.busy.set(false);
-    }
+      return null;
   }
 
   private applyBoard(state: BoardState): void {
@@ -2561,23 +2607,21 @@ export class AdminFeedbackComponent implements OnInit {
    * admin_feedback_board_delta migration is not live; remove it (like the
    * codex_facet_values fallback) once it is.
    */
-  private async refreshLegacy(): Promise<void> {
+  private async refreshLegacy(): Promise<string | null> {
     const { data, error } = await this.sb.client
       .from('admin_feedback')
       // `author.role` colours the avatar; admins may read every profile
       // (policy profiles_admin_read_all), so no projection is needed.
       .select('id, seq, author_id, origin, body, status, ship_ref, processing_note, created_at, updated_at, shipped_at, processed_at, reviewed_at, review_reply_pending, source, triaged, decision_note, area, summary, complex, author:profiles(display_name, username, role)')
       .order('created_at', { ascending: true });
-    if (error) {
-      this.errorMsg.set(toErrorKey('admin-feedback', 'load board', error));
-    } else {
-      const rows = (data ?? []) as unknown as FeedbackRow[];
-      this.messages.set(rows);
-      await this.loadThreads(rows.map((r) => r.id));
-      await this.loadAuthorThreads(rows.filter(isUserSubmitted).map((r) => r.id));
-      this.detectShipped(rows);
-      this.detectArrivals(rows);
-    }
+    if (error) return toErrorKey('admin-feedback', 'load board', error);
+    const rows = (data ?? []) as unknown as FeedbackRow[];
+    this.messages.set(rows);
+    await this.loadThreads(rows.map((r) => r.id));
+    await this.loadAuthorThreads(rows.filter(isUserSubmitted).map((r) => r.id));
+    this.detectShipped(rows);
+    this.detectArrivals(rows);
+    return null;
   }
 
   private async loadThreads(feedbackIds: string[]): Promise<void> {

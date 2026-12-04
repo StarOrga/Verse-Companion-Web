@@ -126,6 +126,18 @@ describe('WorkOrdersService (crew work orders, owner side)', () => {
     expect(svc.orders().length).toBe(1);
   });
 
+  it('a refresh keeps the list on screen: no loading state once it is ready', async () => {
+    const { svc } = setup({ orders: () => ({ data: [ROW] }) });
+    await settle();
+    expect(svc.state()).toBe('ready');
+    const seen: string[] = [];
+    const run = svc.load();
+    seen.push(svc.state());
+    await run;
+    expect(seen).toEqual(['ready']);
+    expect(svc.orders().length).toBe(1);
+  });
+
   it('loads nothing while signed out and clears on sign-out', async () => {
     const { svc, fake, user } = setup();
     await settle();

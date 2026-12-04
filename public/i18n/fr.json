@@ -190,7 +190,8 @@
       "weakPassword": "Ce mot de passe est trop faible. Choisis-en un plus long ou moins prévisible.",
       "samePassword": "Le nouveau mot de passe doit être différent de l'actuel.",
       "emailInvalid": "Cette adresse e-mail n'est pas valide.",
-      "linkExpired": "Le lien a expiré ou a déjà été utilisé. Demande-en un nouveau."
+      "linkExpired": "Le lien a expiré ou a déjà été utilisé. Demande-en un nouveau.",
+      "missingFields": "Saisis ton e-mail et ton mot de passe."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "Supprimer",
       "created": "Créé le {{date}}",
       "deleteTitle": "Supprimer ce spot ?",
-      "deleteMessage": "« {{name}} » sera retiré de tous tes appareils."
+      "deleteMessage": "« {{name}} » sera retiré de tous tes appareils.",
+      "gonePlace": "Spot supprimé"
     },
     "ops": {
       "title": "Ops",
@@ -9897,7 +9899,9 @@
       "paidInNo": "pas encore marqué comme versé"
     },
     "detail": {
-      "owedIn": "En attente : versement de {{n}} membres de l’équipage."
+      "owedIn": "En attente : versement de {{n}} membres de l’équipage.",
+      "editSale": "Modifier la vente",
+      "soldInvalid": "Saisis un nombre entier d’aUEC (ex. 12 000 000)."
     }
   }
 }

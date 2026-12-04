@@ -2,7 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { registerSpotPlaces } from '../stock/hq-spot-places';
+import { TranslateService } from '@ngx-translate/core';
+import { registerSpotPlaces, setGoneSpotLabel } from '../stock/hq-spot-places';
 
 export const HQ_SPOT_NAME_MAX = 120;
 
@@ -29,6 +30,11 @@ const COLUMNS = 'id,name,system_code,parent_body,note,created_at,updated_at';
 export class HqSpotsService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
+
+  constructor() {
+    // Stock at a deleted spot keeps its place: name it in the UI language, never by its raw id.
+    inject(TranslateService, { optional: true })?.stream('hq.spots.gonePlace').subscribe((label: string) => setGoneSpotLabel(label === 'hq.spots.gonePlace' ? '' : label));
+  }
 
   readonly spots = signal<readonly HqSpot[]>([]);
   readonly loaded = signal(false);

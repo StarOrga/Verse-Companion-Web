@@ -54,7 +54,7 @@ export class SharedWorkOrdersService {
     const uid = this.uid;
     if (!uid) return;
     const seq = ++this.loadSeq;
-    this.state.set('loading');
+    if (this.state() !== 'ready') this.state.set('loading');
     this.error.set(null);
     const res = await this.sb.client.rpc('list_shared_work_orders');
     if (this.uid !== uid || seq !== this.loadSeq) return;
@@ -69,7 +69,10 @@ export class SharedWorkOrdersService {
 
   /** Confirm (or take back) "I received my payout". Only once the order is sold; touches the reader's own share only. */
   async setReceived(id: string, received: boolean): Promise<boolean> {
+    const uid = this.uid;
     const res = await this.sb.client.rpc('set_work_order_payout_received', { p_order: id, p_received: received });
+    // Signed out (or switched account) while the call ran: the answer belongs to the old list.
+    if (this.uid !== uid) return false;
     if (res.error) {
       this.actionError.set(workOrderErrorKey('receiveWorkOrderPayout', res.error));
       return false;

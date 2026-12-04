@@ -4,6 +4,23 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.312.0] - 2026-12-04
+
+### Added
+- Crew work orders: a sold order can correct its sale amount.
+
+### Fixed
+- Login: a cleaner header with an active underline. The sign-in button stays live and says what is missing. Every text is at least 13px, and the consent buttons no longer wrap on phones.
+- Crew work orders:
+  - An invalid sale amount asks again with a hint.
+  - The Einsatz link opens in-app.
+  - Lists no longer flicker on refresh.
+- HQ: an old `/hq/ops?einsatz=` link still opens that Einsatz.
+- HQ stock: stock at a deleted spot reads "Gelöschter Spot".
+- Admin feedback: the background poll no longer greys out the actions or clears their errors.
+- Codex: shotgun damage counts every pellet on the ship side too, whichever pellet field the weapon names.
+- Dates: a calendar date no longer shows as the day before for readers west of Greenwich.
+
 ## [0.311.0] - 2026-12-03
 
 ### Added

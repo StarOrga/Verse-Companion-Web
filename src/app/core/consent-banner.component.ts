@@ -66,19 +66,20 @@ import { ConsentService } from './consent.service';
     }
     .text strong {
       font-family: var(--sc-font-display);
-      font-size: 0.8rem;
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
       letter-spacing: 0.05em;
       color: var(--sc-fg-0);
     }
-    .text span { color: var(--sc-fg-2); font-size: max(0.78rem, var(--sc-fs-floor)); line-height: 1.45; }
+    .text span { color: var(--sc-fg-2); font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)); line-height: 1.45; }
     .actions { display: flex; gap: 8px; flex: 0 0 auto; }
     @media (max-width: 560px) {
       /* Compact on a phone: less air, the safe area under it, so the page above stays as tall as possible. */
       /* Full width: left: 50% shrank the box to half the screen, so the text wrapped into a tall column. */
       .consent { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(8px + var(--sc-safe-bottom, 0px)); gap: 8px; padding: 8px 12px; }
       .text { flex-basis: 100%; }
-      .actions { flex: 1 1 100%; }
-      .actions .sc-action { flex: 1; justify-content: center; }
+      /* One line per label (a wrapped label doubled the bar's height): the two share a row while both fit, a longer translation takes a row of its own. */
+      .actions { flex: 1 1 100%; flex-wrap: wrap; }
+      .actions .sc-action { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
     }
   `],
 })

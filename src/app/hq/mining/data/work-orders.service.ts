@@ -192,7 +192,8 @@ export class WorkOrdersService {
     if (!uid) return;
     const seq = ++this.loadSeq;
     const since = this.writeSeq;
-    this.state.set('loading');
+    // A refresh keeps the rows on screen: only a first load (or one after an error) shows the loading state.
+    if (this.state() !== 'ready') this.state.set('loading');
     this.error.set(null);
     try {
       const [orders, shares] = await Promise.all([

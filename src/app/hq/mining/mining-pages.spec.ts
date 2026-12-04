@@ -19,7 +19,7 @@ import { LoadState, SharedWorkOrder, WorkOrder, WorkOrderCrewMember, WorkOrderSh
 import { SharedWorkOrdersService } from './data/shared-work-orders.service';
 import { WORK_ORDER_ERRORS, WorkOrdersService } from './data/work-orders.service';
 import { MiningOrderEditComponent } from './mining-order-edit.component';
-import { MiningOrderComponent } from './mining-order.component';
+import { MiningOrderComponent, parseSaleAmount } from './mining-order.component';
 import { MiningOrdersComponent } from './mining-orders.component';
 import { MiningPayoutTableComponent } from './mining-payout-table.component';
 
@@ -586,6 +586,52 @@ describe('MiningOrderComponent (detail)', () => {
     await settle();
     expect((f.calls.find((c) => c.name === 'prompt')?.args[0] as { initialValue: string }).initialValue).toBe('300000');
     expect(f.calls.find((c) => c.name === 'markSold')?.args).toEqual(['o1', 412345]);
+  });
+
+  it('asks again with a hint when the sale is not a whole number, and records nothing on cancel', async () => {
+    const fx = await mount(MiningOrderComponent, { id: 'o1' });
+    f.own.orders.set([order({ status: 'ready' })]);
+    fx.detectChanges();
+    const answers = ['12k', null];
+    f.confirm.prompt = (o: unknown) => (f.calls.push({ name: 'prompt', args: [o] }), Promise.resolve(answers.shift() as string));
+    q<HTMLButtonElement>(fx, '[data-action="advance"]')!.click();
+    await settle();
+    const prompts = f.calls.filter((c) => c.name === 'prompt').map((c) => c.args[0] as { messageKey: string; initialValue: string });
+    expect(prompts.map((p) => p.messageKey)).toEqual(['mining.detail.soldBody', 'mining.detail.soldInvalid']);
+    expect(prompts[1].initialValue).toBe('12k');
+    expect(f.calls.some((c) => c.name === 'markSold')).toBe(false);
+  });
+
+  it('a sold order can correct its sale amount, prefilled with the recorded one', async () => {
+    const fx = await mount(MiningOrderComponent, { id: 'o1' });
+    f.own.orders.set([order({ status: 'sold', soldFor: 250_000, soldAt: '2026-11-30T12:00:00Z' })]);
+    fx.detectChanges();
+    q<HTMLButtonElement>(fx, '[data-action="edit-sale"]')!.click();
+    await settle();
+    expect((f.calls.find((c) => c.name === 'prompt')?.args[0] as { initialValue: string }).initialValue).toBe('250000');
+    expect(f.calls.find((c) => c.name === 'update')?.args).toEqual(['o1', { soldFor: 412345 }]);
+  });
+
+  it('links the Einsatz as a router link, not a page load', async () => {
+    const fx = await mount(MiningOrderComponent, { id: 'o1' });
+    f.own.orders.set([order({ einsatzId: 'e1' })]);
+    fx.detectChanges();
+    const a = q<HTMLAnchorElement>(fx, 'a.ref-link[href="/hq/plan?einsatz=e1"]');
+    expect(a?.textContent).toContain('Aberdeen Run');
+  });
+});
+
+describe('parseSaleAmount', () => {
+  it('reads grouped whole numbers in any common notation', () => {
+    expect(parseSaleAmount('12.000.000')).toBe(12_000_000);
+    expect(parseSaleAmount('12,000,000')).toBe(12_000_000);
+    expect(parseSaleAmount(" 1 250 000 ")).toBe(1_250_000);
+    expect(parseSaleAmount("1'000")).toBe(1_000);
+    expect(parseSaleAmount('0')).toBe(0);
+  });
+
+  it('refuses text, signs and empty input', () => {
+    for (const raw of ['', '   ', '12k', '-5', 'abc', 'k12']) expect(parseSaleAmount(raw)).toBeNull();
   });
 
   it('shows a shared order read-only with only the reader\'s own share and a received toggle once sold', async () => {

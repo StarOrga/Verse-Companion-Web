@@ -50,7 +50,10 @@ const DATE_TIME_SEPARATOR = ', ';
 /** Parses whatever a call site holds into a valid `Date`, or `null`. */
 export function toDateOrNull(value: ScDateInput): Date | null {
   if (value === null || value === undefined || value === '') return null;
-  const d = value instanceof Date ? value : new Date(value);
+  // A bare calendar date (`2026-12-04`, a patch or release day) is that day where the reader is:
+  // `new Date()` reads it as UTC midnight, which shows the day before west of Greenwich.
+  const day = typeof value === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null;
+  const d = day ? new Date(+day[1], +day[2] - 1, +day[3]) : value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 

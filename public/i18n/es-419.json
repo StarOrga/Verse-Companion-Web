@@ -190,7 +190,8 @@
       "weakPassword": "Esa contraseña es demasiado débil. Elige una más larga o menos predecible.",
       "samePassword": "La contraseña nueva debe ser distinta de la actual.",
       "emailInvalid": "Este correo electrónico no es válido.",
-      "linkExpired": "El enlace venció o ya se usó. Solicita uno nuevo."
+      "linkExpired": "El enlace venció o ya se usó. Solicita uno nuevo.",
+      "missingFields": "Ingresa tu correo y tu contraseña."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "Eliminar",
       "created": "Creado el {{date}}",
       "deleteTitle": "¿Eliminar este spot?",
-      "deleteMessage": "\"{{name}}\" se quitará de todos tus dispositivos."
+      "deleteMessage": "\"{{name}}\" se quitará de todos tus dispositivos.",
+      "gonePlace": "Punto eliminado"
     },
     "ops": {
       "title": "Ops",
@@ -9897,7 +9899,9 @@
       "paidInNo": "aún no marcado como ingresado"
     },
     "detail": {
-      "owedIn": "Pendiente: ingreso de {{n}} de la tripulación."
+      "owedIn": "Pendiente: ingreso de {{n}} de la tripulación.",
+      "editSale": "Editar venta",
+      "soldInvalid": "Ingresa un número entero de aUEC (p. ej., 12,000,000)."
     }
   }
 }

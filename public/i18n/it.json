@@ -190,7 +190,8 @@
       "weakPassword": "Questa password è troppo debole. Scegline una più lunga o meno prevedibile.",
       "samePassword": "La nuova password deve essere diversa da quella attuale.",
       "emailInvalid": "Questo indirizzo e-mail non è valido.",
-      "linkExpired": "Il link è scaduto o è già stato usato. Richiedine uno nuovo."
+      "linkExpired": "Il link è scaduto o è già stato usato. Richiedine uno nuovo.",
+      "missingFields": "Inserisci email e password."
     }
   },
   "nav": {
@@ -7289,7 +7290,8 @@
       "delete": "Elimina",
       "created": "Creato il {{date}}",
       "deleteTitle": "Eliminare questo spot?",
-      "deleteMessage": "\"{{name}}\" verrà rimosso da tutti i tuoi dispositivi."
+      "deleteMessage": "\"{{name}}\" verrà rimosso da tutti i tuoi dispositivi.",
+      "gonePlace": "Punto eliminato"
     },
     "ops": {
       "title": "Incarichi",
@@ -9897,7 +9899,9 @@
       "paidInNo": "non ancora segnato come versato"
     },
     "detail": {
-      "owedIn": "In sospeso: versamento di {{n}} dell’equipaggio."
+      "owedIn": "In sospeso: versamento di {{n}} dell’equipaggio.",
+      "editSale": "Modifica vendita",
+      "soldInvalid": "Inserisci un numero intero di aUEC (es. 12.000.000)."
     }
   }
 }
