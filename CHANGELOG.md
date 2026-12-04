@@ -4,6 +4,12 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.312.1] - 2026-12-04
+
+### Fixed
+- Translation orchestrator: a fast tick sent with the public key is now throttled (one per 8 s), so the public key can no longer drive the orchestrator at any rate; the 10-second cron lane is unaffected.
+- Commodity prices: when UEX fails or answers with an empty list, the last good price list (up to 6 h old) is served, marked stale, instead of an error.
+
 ## [0.312.0] - 2026-12-04
 
 ### Added

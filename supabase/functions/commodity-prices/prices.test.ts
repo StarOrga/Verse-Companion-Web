@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CACHE_SECONDS, MAX_BATCH_IDS, TtlCache, UpstreamError, createResolver, normalizeCommodities, normalizePrices, planFor, upstreamFor } from './prices.ts';
+import { CACHE_SECONDS, MAX_BATCH_IDS, STALE_CACHE_SECONDS, STALE_MAX_SECONDS,TtlCache, UpstreamError, createResolver, normalizeCommodities, normalizePrices, planFor, upstreamFor } from './prices.ts';
 
 const BASE = 'https://api.uexcorp.uk/2.0';
 const NOW = new Date('2026-11-07T12:00:00.000Z');
@@ -147,6 +147,41 @@ test('an empty or failing full price list is an error, never a cached "nothing i
   assert.equal(empty.calls.length, 2, 'not cached');
   const down = harness({ [ALL_URL]: new UpstreamError('upstream timeout', 504) });
   assert.deepEqual(await down.resolve('ids=5'), { status: 504, body: { error: 'upstream timeout' }, cacheSeconds: 0 });
+});
+
+test('when UEX fails after the TTL, the last good prices are served marked stale and cached briefly', async () => {
+  const data: Record<string, unknown> = { [ALL_URL]: ALL };
+  const h = harness(data);
+  assert.equal((await h.resolve('list=prices')).status, 200);
+  h.advance(CACHE_SECONDS * 1000 + 1);
+  data[ALL_URL] = new UpstreamError('upstream timeout', 504);
+  for (const q of ['list=prices', 'ids=5']) {
+    const a = await h.resolve(q);
+    assert.equal(a.status, 200, q);
+    assert.equal(a.cacheSeconds, STALE_CACHE_SECONDS, q);
+    const body = a.body as Batch & { stale?: boolean };
+    assert.equal(body.stale, true, q);
+    assert.equal(body.fetchedAt, NOW.toISOString(), 'the old fetch time, never a fresh one');
+  }
+  assert.equal(((await h.resolve('ids=5')).body as Batch).prices.length, 2);
+  // an empty upstream list falls back the same way
+  data[ALL_URL] = [];
+  assert.equal(((await h.resolve('ids=7')).body as { stale?: boolean }).stale, true);
+  // once UEX answers again the fresh list replaces it, without the mark
+  data[ALL_URL] = ALL.slice(0, 1);
+  const fresh = await h.resolve('list=prices');
+  assert.equal(fresh.cacheSeconds, CACHE_SECONDS);
+  assert.equal((fresh.body as { stale?: boolean }).stale, undefined);
+  assert.equal((fresh.body as Batch).prices.length, 1);
+});
+
+test('stale prices are served for STALE_MAX_SECONDS at most, then the failure shows', async () => {
+  const data: Record<string, unknown> = { [ALL_URL]: ALL };
+  const h = harness(data);
+  await h.resolve('ids=5');
+  data[ALL_URL] = new UpstreamError('upstream error', 502);
+  h.advance(STALE_MAX_SECONDS * 1000 + 1);
+  assert.deepEqual(await h.resolve('ids=5'), { status: 502, body: { error: 'upstream error' }, cacheSeconds: 0 });
 });
 
 test('the single-id form is unchanged: its own upstream URL, the old body without ids, cached', async () => {

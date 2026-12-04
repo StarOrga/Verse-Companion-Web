@@ -1,6 +1,13 @@
 // commodity-prices — pure helpers (tested in prices.test.ts). See index.ts.
 
 export const CACHE_SECONDS = 600;
+/**
+ * When UEX fails, the last good answer of this isolate is served for up to this long, marked `stale: true`. Each
+ * price keeps its own `updatedAt`, so the reader still sees how old it is; an outage no longer empties the page.
+ */
+export const STALE_MAX_SECONDS = 6 * 3600;
+/** A stale answer is cached briefly only, so the next request tries UEX again soon. */
+export const STALE_CACHE_SECONDS = 60;
 
 export interface UexCommodityPriceRow {
   id_commodity?: number;
@@ -190,6 +197,17 @@ export interface ResolverDeps {
 export function createResolver(deps: ResolverDeps): (params: URLSearchParams) => Promise<Answer> {
   const inFlight = new Map<string, Promise<unknown>>();
 
+  /** The cached answer, or on an upstream failure the last good one within STALE_MAX_SECONDS (`stale: true`). */
+  async function loadOrStale(plan: Exclude<Plan, { kind: 'invalid' }>): Promise<{ body: unknown; stale: boolean }> {
+    try {
+      return { body: await load(plan), stale: false };
+    } catch (e) {
+      const old = deps.cache.getStale(plan.upstream.toString(), deps.now().getTime(), STALE_MAX_SECONDS * 1000);
+      if (old === undefined) throw e;
+      return { body: { ...(old as object), stale: true }, stale: true };
+    }
+  }
+
   function load(plan: Exclude<Plan, { kind: 'invalid' }>): Promise<unknown> {
     const key = plan.upstream.toString();
     const hit = deps.cache.get(key, deps.now().getTime());
@@ -220,16 +238,17 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
     const plan = planFor(deps.base, params);
     if (plan.kind === 'invalid') return { status: 400, body: { error: plan.error }, cacheSeconds: 0 };
     try {
-      const body = await load(plan);
+      const { body, stale } = await loadOrStale(plan);
+      const cacheSeconds = stale ? STALE_CACHE_SECONDS : CACHE_SECONDS;
       if (plan.kind === 'all') {
         const all: CommodityPricesAllBody = { ...(body as CommodityPricesBody), scope: 'all' };
-        return { status: 200, body: all, cacheSeconds: CACHE_SECONDS };
+        return { status: 200, body: all, cacheSeconds };
       }
-      if (plan.kind !== 'batch') return { status: 200, body, cacheSeconds: CACHE_SECONDS };
+      if (plan.kind !== 'batch') return { status: 200, body, cacheSeconds };
       const all = body as CommodityPricesBody;
       const wanted = new Set(plan.ids);
       const batch: CommodityPricesBatchBody = { ...all, ids: plan.ids, prices: all.prices.filter((p) => wanted.has(p.commodityId)) };
-      return { status: 200, body: batch, cacheSeconds: CACHE_SECONDS };
+      return { status: 200, body: batch, cacheSeconds };
     } catch (e) {
       if (e instanceof UpstreamError) return { status: e.status, body: { error: e.message }, cacheSeconds: 0 };
       return { status: 502, body: { error: 'upstream fetch failed' }, cacheSeconds: 0 };
@@ -249,6 +268,12 @@ export class TtlCache<T> {
   get(key: string, nowMs: number): T | undefined {
     const hit = this.store.get(key);
     if (!hit || nowMs - hit.at > this.ttlMs) return undefined;
+    return hit.value;
+  }
+  /** The entry even past its TTL, as long as it is younger than `maxAgeMs`; the stale fallback reads it. */
+  getStale(key: string, nowMs: number, maxAgeMs: number): T | undefined {
+    const hit = this.store.get(key);
+    if (!hit || nowMs - hit.at > maxAgeMs) return undefined;
     return hit.value;
   }
   set(key: string, value: T, nowMs: number): void {

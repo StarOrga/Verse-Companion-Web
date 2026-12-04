@@ -42,7 +42,7 @@ import { draftOutreach, makeSourceDb, startImport, syncSources } from './_source
 import { writeAlerts } from './_alerts.ts';
 import { makeLearnDb } from './_learn_db.ts';
 import { withPosthog } from '../_shared/posthog.ts';
-import { classifyToken } from './_auth.ts';
+import { classifyToken, publicTickClaim } from './_auth.ts';
 import { claimRun } from '../_shared/claim-run.ts';
 
 function logWarn(msg: string, data?: Record<string, unknown>): void {
@@ -54,8 +54,6 @@ function logError(msg: string, data?: Record<string, unknown>): void {
 
 // sync_sources by a public-key caller (the daily cron): at most one run per 6 h, claimed atomically (claim_run).
 const SYNC_SOURCES_PUBLIC_MIN_MS = 6 * 3600_000;
-// A full tick by a public-key caller: the cron sends one every 10 minutes, nobody needs more.
-const TICK_PUBLIC_MIN_MS = 30_000;
 const SOURCE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // The heavy-work lock (lock_claim / lock_release). It is given back when the request has done its slices; the
 // time to live only frees it after a request that was killed, so it is as long as the platform lets a request live.
@@ -168,7 +166,8 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
     switch (op) {
       case 'tick': {
         const fast = body.fast === true;
-        if (publicKeyCaller && !fast && !(await claimRun(admin, 'translate-orchestrator:tick', TICK_PUBLIC_MIN_MS))) {
+        const claim = publicTickClaim(fast);
+        if (publicKeyCaller && !(await claimRun(admin, claim.name, claim.minMs))) {
           return json({ ok: true, throttled: true, jobs: [], passes: [], learned: [], swept: [], heavy: false });
         }
         const work = tickAll(deps, { fast });
