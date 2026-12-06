@@ -1880,6 +1880,17 @@
       "fuelCapacity": "Carburante a idrogeno",
       "hardpointExplainer": "Un hardpoint è un punto di montaggio sullo scafo: ogni arma, scudo, raffreddatore, propulsore o quantum drive si trova su uno e può essere sostituito con un altro oggetto dello stesso tipo e della stessa taglia. Qui sotto trovi ciò che la nave ha di serie.",
       "loadoutExplainerLabel": "Cos'è un hardpoint?",
+      "dismantle": {
+        "title": "Smontaggio",
+        "no": "Non smontabile: il fabbricatore non lo scompone.",
+        "unknown": "I dati di gioco di questa build non dicono se è smontabile.",
+        "yesUnknown": "Smontabile; i dati di gioco non chiariscono cosa restituisce.",
+        "nothing": "Smontabile, ma composto solo da materiali che non vengono mai restituiti.",
+        "value": "Valore stimato della resa",
+        "valuePartial": "Valore stimato (materiali senza prezzo non conteggiati)",
+        "sourceList": "Miglior prezzo di vendita per materiale, in parte dalla lista di riferimento; qualità non considerata.",
+        "sourceLive": "Miglior prezzo di vendita live per materiale; qualità non considerata."
+      },
       "craftedFrom": "Materiali di crafting",
       "craftedFromHint": "Quanto costa produrre questo oggetto, secondo i dati di crafting del gioco.",
       "noIngredients": "Questo progetto non elenca materiali in questa build.",

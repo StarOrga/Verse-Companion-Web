@@ -2145,6 +2145,17 @@
       "fuelCapacity": "Wasserstoff-Treibstoff",
       "hardpointExplainer": "Ein Hardpoint ist ein Montagepunkt an der Hülle: Jede Waffe, jeder Schild, Kühler, Triebwerk oder Quantenantrieb sitzt auf einem und lässt sich gegen ein anderes Item gleichen Typs und gleicher Größe tauschen. Unten steht, was das Schiff ab Werk mitbringt.",
       "loadoutExplainerLabel": "Was ist ein Hardpoint?",
+      "dismantle": {
+        "title": "Zerlegen",
+        "no": "Nicht zerlegbar — der Fabrikator nimmt es nicht auseinander.",
+        "unknown": "Ob es zerlegbar ist, steht nicht in den Spieldaten dieses Builds.",
+        "yesUnknown": "Zerlegbar; was es zurückgibt, klären die Spieldaten nicht.",
+        "nothing": "Zerlegbar, besteht aber nur aus Materialien, die nie zurückgegeben werden.",
+        "value": "Geschätzter Wert der Ausbeute",
+        "valuePartial": "Geschätzter Wert (Materialien ohne Preis nicht gezählt)",
+        "sourceList": "Bester Verkaufspreis je Material, teils aus der Referenzliste; Qualität nicht berücksichtigt.",
+        "sourceLive": "Bester Live-Verkaufspreis je Material; Qualität nicht berücksichtigt."
+      },
       "craftedFrom": "Herstellungsmaterialien",
       "craftedFromHint": "Was die Herstellung dieses Gegenstands kostet — aus den Crafting-Daten des Spiels.",
       "noIngredients": "Dieser Bauplan nennt in diesem Build keine Materialien.",
