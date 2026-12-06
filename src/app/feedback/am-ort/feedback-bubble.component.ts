@@ -64,8 +64,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bubble(); as b) {
-      @if (phone()) { <div class="scrim" aria-hidden="true"></div> }
-      <section #box class="bub" [class.sheet]="phone()" [class.above]="place()?.side === 'above'"
+      @if (phone()) { <div class="scrim" animate.enter="fade-in" animate.leave="fade-out" aria-hidden="true"></div> }
+      <section #box class="bub" animate.enter="bub-in" animate.leave="bub-out" [class.sheet]="phone()" [class.above]="place()?.side === 'above'"
                role="dialog" aria-modal="false" [attr.aria-label]="titleKey() | translate"
                scDialog [scDialogModal]="false" (scDialogEscape)="dock.collapse()"
                [style.top.px]="phone() ? null : place()?.top" [style.left.px]="phone() ? null : place()?.left"
@@ -167,6 +167,21 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1));
       border: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); border-radius: 8px;
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), var(--sc-glow); font-size: max(0.86rem, var(--sc-fs-floor)); line-height: 1.4; }
+    /* Pops out of its anchor: grows from the tail's side (below the element, or above it when flipped). */
+    .bub { transform-origin: var(--tail-x, 40px) 0; }
+    .bub.above { transform-origin: var(--tail-x, 40px) 100%; }
+    .bub-in { animation: bub-in 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .bub-out { animation: bub-out 140ms ease-in forwards; pointer-events: none; }
+    .bub.sheet.bub-in { animation-name: sheet-up; animation-duration: 300ms; }
+    .bub.sheet.bub-out { animation-name: sheet-down; animation-duration: 200ms; }
+    .fade-in { animation: fade 200ms ease; }
+    .fade-out { animation: fade 160ms ease reverse forwards; }
+    @keyframes bub-in { from { opacity: 0; transform: translateY(var(--bub-dy, -6px)) scale(0.94); } }
+    @keyframes bub-out { to { opacity: 0; transform: scale(0.96); } }
+    @keyframes sheet-up { from { transform: translateY(100%); } }
+    @keyframes sheet-down { to { transform: translateY(100%); } }
+    @keyframes fade { from { opacity: 0; } }
+    .bub.above { --bub-dy: 6px; }
     .bub:not(.sheet)::before { content: ''; position: absolute; top: -7px; left: calc(var(--tail-x, 40px) - 6px); width: 12px; height: 12px;
       background: var(--sc-bg-2); border-left: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border));
       border-top: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); transform: rotate(45deg); }
@@ -202,7 +217,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       border-width: 1px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
       max-height: 85vh; max-height: 85dvh; box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5); }
     .grab { align-self: center; width: 40px; height: 4px; border-radius: 999px; background: var(--sc-bg-3); }
-    @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .chev { transition: none; } .bub-in, .bub-out, .fade-in, .fade-out { animation: none; } }
   `],
 })
 export class FeedbackBubbleComponent {

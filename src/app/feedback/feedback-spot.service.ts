@@ -71,6 +71,14 @@ export class FeedbackSpotService {
   /** The admin click capture is armed (admin signed in) — the composer shows its hint. */
   readonly captureActive = signal(false);
 
+  /**
+   * "Feedback am Ort" takes the click capture over while its dock is active:
+   * an Alt/Ctrl+click then opens a bubble at the element instead of writing a
+   * reference line into the (hidden) old panel. The dock sets this, the
+   * capture (`sc-feedback-capture`) reads it; null = the old panels own it.
+   */
+  readonly captureSink = signal<((el: Element, target: Element) => void) | null>(null);
+
   /** Admin panel wins. */
   readonly owner = computed<FeedbackPanelOwner | null>(() => {
     const panels = this._panels();

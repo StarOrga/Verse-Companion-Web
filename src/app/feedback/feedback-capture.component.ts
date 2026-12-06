@@ -16,6 +16,10 @@ export const CAPTURE_FLASH_MS = 1100;
  * feedback draft, opening the panel if it is shut. Nothing is armed for
  * anybody who is not an admin.
  *
+ * With "Feedback am Ort" active (its dock sets `FeedbackSpotService.captureSink`)
+ * the same gesture opens a bubble at the element instead — for the admin and
+ * the collaborator the dock serves, since the old panel is hidden for both.
+ *
  * Mounted once in the shell. The listeners sit on the document in the capture
  * phase so they run before the page's own handlers and routerLinks; the
  * outline is a fixed overlay (not a style on the page's element), so no
@@ -28,7 +32,7 @@ export const CAPTURE_FLASH_MS = 1100;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (box(); as b) {
-      <div class="flash" [style.top.px]="b.top" [style.left.px]="b.left" [style.width.px]="b.width" [style.height.px]="b.height"></div>
+      <div class="flash" [class.dock]="b.dock" [style.top.px]="b.top" [style.left.px]="b.left" [style.width.px]="b.width" [style.height.px]="b.height"></div>
     }
   `,
   styles: [`
@@ -43,6 +47,12 @@ export const CAPTURE_FLASH_MS = 1100;
       background: color-mix(in srgb, var(--sc-accent-hot) 14%, transparent);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent-hot) 30%, transparent);
       animation: flash-out 1.1s ease-out forwards;
+    }
+    /* The dock serves collaborators too: their colour, not the admin red. */
+    .flash.dock {
+      border-color: var(--sc-accent);
+      background: color-mix(in srgb, var(--sc-accent) 12%, transparent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 28%, transparent);
     }
     @keyframes flash-out {
       0%, 55% { opacity: 1; }
@@ -61,12 +71,12 @@ export class FeedbackCaptureComponent {
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly box = signal<{ top: number; left: number; width: number; height: number } | null>(null);
+  readonly box = signal<{ top: number; left: number; width: number; height: number; dock: boolean } | null>(null);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     effect((onCleanup) => {
-      if (!this.roles.isAdmin() || typeof document === 'undefined') return;
+      if ((!this.roles.isAdmin() && !this.spots.captureSink()) || typeof document === 'undefined') return;
       this.spots.captureActive.set(true);
       const onClick = (ev: MouseEvent) => this.onClick(ev);
       // Alt+mousedown would start a text selection / focus change on the way.
@@ -96,6 +106,12 @@ export class FeedbackCaptureComponent {
     ev.preventDefault();
     ev.stopImmediatePropagation();
     const el = meaningfulElement(target);
+    const sink = this.spots.captureSink();
+    if (sink) {
+      sink(el, target);
+      this.flash(el, true);
+      return;
+    }
     const spot = spotFor(this.spots.spots(), target);
     const line = captureLine(
       regionsFor(target, spot),
@@ -106,13 +122,13 @@ export class FeedbackCaptureComponent {
       (key, params) => this.translate.instant(key, params),
     );
     this.spots.insert(line);
-    this.flash(el);
+    this.flash(el, false);
   }
 
-  private flash(el: Element): void {
+  private flash(el: Element, dock: boolean): void {
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
-    this.box.set({ top: r.top - 2, left: r.left - 2, width: r.width + 4, height: r.height + 4 });
+    this.box.set({ top: r.top - 2, left: r.left - 2, width: r.width + 4, height: r.height + 4, dock });
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.box.set(null), CAPTURE_FLASH_MS);
   }

@@ -6482,6 +6482,7 @@
   },
   "feedbackCapture": {
     "hint": "Admin tip: Alt+click (or Ctrl+click outside links) takes the clicked element as the reference – even with the panel closed.",
+    "hintDock": "Tip: Ctrl+click (or Alt+click, links included) on another spot opens a new topic right there.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",
@@ -10842,7 +10843,7 @@
     "label": "Feedback dock",
     "title": "Feedback",
     "report": "Report",
-    "reportKey": "Point at a spot and report · Alt+Shift+F",
+    "reportKey": "Point at a spot and report · Alt+Shift+F · or Ctrl+click the spot directly",
     "counts": "Drafts {{drafts}} · here {{here}}",
     "waiting": "{{count}} waiting for you",
     "yourTurn": "Your turn {{count}}",

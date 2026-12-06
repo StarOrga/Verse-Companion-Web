@@ -258,6 +258,27 @@ describe('FeedbackCaptureComponent', () => {
     root.remove();
   });
 
+  it('with the dock active the gesture opens its bubble — for a collaborator too — and seeds no old draft', () => {
+    const { cap, page, seeds, root } = setup(false);
+    const picked: Element[] = [];
+    TestBed.inject(FeedbackSpotService).captureSink.set((el) => picked.push(el));
+    cap.detectChanges();
+    TestBed.tick();
+
+    const ev = fire(root.querySelector('#btn')!, { ctrlKey: true });
+    expect(ev.defaultPrevented).toBe(true);
+    expect(page.componentInstance.fired()).toBe(0);
+    expect(picked.map((el) => el.id)).toEqual(['btn']);
+    expect(seeds.openRequests()).toBe(0);
+
+    // Ctrl+click on a link still opens the tab; Alt+click points at it.
+    fire(root.querySelector('#lnk')!, { ctrlKey: true });
+    expect(picked.length).toBe(1);
+    fire(root.querySelector('#lnk')!, { altKey: true });
+    expect(picked.map((el) => el.id)).toEqual(['btn', 'lnk']);
+    root.remove();
+  });
+
   it('finds the innermost marked section', () => {
     const { root } = setup(true);
     const spots = TestBed.inject(FeedbackSpotService).spots();

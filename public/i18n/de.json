@@ -6482,6 +6482,7 @@
   },
   "feedbackCapture": {
     "hint": "Admin-Tipp: Alt+Klick (oder Strg+Klick außerhalb von Links) übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
+    "hintDock": "Tipp: Strg+Klick (oder Alt+Klick, auch auf Links) auf eine andere Stelle öffnet dort direkt ein neues Thema.",
     "element": "{{role}} „{{name}}“",
     "role": {
       "link": "Link",
@@ -10842,7 +10843,7 @@
     "label": "Feedback-Dock",
     "title": "Feedback",
     "report": "Melden",
-    "reportKey": "Stelle zeigen und melden · Alt+Shift+F",
+    "reportKey": "Stelle zeigen und melden · Alt+Shift+F · oder direkt Strg+Klick auf die Stelle",
     "counts": "Entwürfe {{drafts}} · hier {{here}}",
     "waiting": "{{count}} wartet auf dich",
     "yourTurn": "Du bist dran {{count}}",
