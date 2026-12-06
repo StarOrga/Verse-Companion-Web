@@ -252,13 +252,14 @@ describe('installSupabaseGuard', () => {
     assert.equal(off.context.routes.length, 0);
   });
 
-  it('watches the REST API of this project only', async () => {
+  it('watches the REST API and the edge functions of this project only', async () => {
     const { context, installed } = await install();
     assert.equal(installed, true);
     const { predicate } = context.routes[0];
     assert.equal(predicate(new URL(shipList())), true);
     assert.equal(predicate(new URL(`${SUPABASE}/auth/v1/token`)), false);
-    assert.equal(predicate(new URL(`${SUPABASE}/functions/v1/news`)), false);
+    assert.equal(predicate(new URL(`${SUPABASE}/functions/v1/news`)), true);
+    assert.equal(predicate(new URL(`${SUPABASE}/functions/v1/news/extra`)), false);
     assert.equal(predicate(new URL(`${SUPABASE}/storage/v1/object/x`)), false);
     assert.equal(predicate(new URL('https://other.supabase.co/rest/v1/codex_ships')), false);
   });
@@ -301,16 +302,89 @@ describe('installSupabaseGuard', () => {
     assert.equal(third.fetched, 0);
   });
 
-  it('throttles every other request without caching it', async () => {
-    const { handle, cacheDir } = await install();
+  it('keeps a live read for a minute and drops it at the next write of that user', async () => {
+    const { handle } = await install();
     const url = `${SUPABASE}/rest/v1/hangar_ships?select=id`;
-    for (const method of ['GET', 'GET', 'POST', 'PATCH']) {
+    const alice = { authorization: token({ sub: 'alice' }) };
+    const bob = { authorization: token({ sub: 'bob' }) };
+    const read = async (headers, method = 'GET') => {
+      const route = fakeRoute({ method, url, headers, answer: ok });
+      await handle(route);
+      return route;
+    };
+    assert.equal((await read(alice)).fetched, 1);
+    assert.equal((await read(alice)).fetched, 0, 'the reload is answered from the live cache');
+    assert.equal((await read(bob)).fetched, 1, 'never shared between users');
+    // A read-only RPC of every page load is not a write.
+    await handle(fakeRoute({ method: 'POST', url: `${SUPABASE}/rest/v1/rpc/my_account_status`, headers: alice, answer: ok }));
+    assert.equal((await read(alice)).fetched, 0);
+    // A table write drops alice's live answers, not bob's.
+    assert.equal((await read(alice, 'PATCH')).fetched, 1);
+    assert.equal((await read(alice)).fetched, 1);
+    assert.equal((await read(bob)).fetched, 0);
+    // So does any other RPC.
+    await handle(fakeRoute({ method: 'POST', url: `${SUPABASE}/rest/v1/rpc/hq_reserve`, headers: alice, answer: ok }));
+    assert.equal((await read(alice)).fetched, 1);
+  });
+
+  it('expires a live read after LIVE_TTL_MS', () => {
+    const dir = scratch('live-ttl');
+    const plan = guard.cachePlan({ method: 'GET', url: `${SUPABASE}/rest/v1/profiles?select=id`, cacheDir: dir });
+    assert.equal(plan.kind, 'live');
+    assert.equal(plan.ttlMs, guard.LIVE_TTL_MS);
+    const t0 = 1_000_000;
+    assert.equal(guard.writeEntry(dir, plan.key, ok, t0), true);
+    assert.ok(guard.readEntry(dir, plan.key, t0 + guard.LIVE_TTL_MS - 1, plan.ttlMs));
+    assert.equal(guard.readEntry(dir, plan.key, t0 + guard.LIVE_TTL_MS + 1, plan.ttlMs), null);
+  });
+
+  it('keeps an edge-function GET for its own public max-age only', async () => {
+    const { handle } = await install();
+    const url = `${SUPABASE}/functions/v1/uex-proxy?resource=vehicles`;
+    const cached = { ...ok, headers: { ...ok.headers, 'cache-control': 'public, max-age=300' } };
+    const first = fakeRoute({ url, answer: cached });
+    await handle(first);
+    assert.equal(first.fetched, 1);
+    const second = fakeRoute({ url, answer: cached });
+    await handle(second);
+    assert.equal(second.fetched, 0);
+
+    const privateUrl = `${SUPABASE}/functions/v1/me`;
+    for (let i = 0; i < 2; i++) {
+      const route = fakeRoute({ url: privateUrl, answer: ok });
+      await handle(route);
+      assert.equal(route.fetched, 1, 'no Cache-Control: asked every time');
+    }
+    const post = fakeRoute({ method: 'POST', url, answer: cached });
+    post.continue = async () => {
+      post.continued = true;
+    };
+    await handle(post);
+    assert.equal(post.continued, true);
+    assert.equal(post.fetched, 0);
+  });
+
+  it('reads a function lifetime from Cache-Control', () => {
+    assert.equal(guard.functionTtlOf({ 'Cache-Control': 'public, max-age=300' }), 300_000);
+    assert.equal(guard.functionTtlOf({ 'cache-control': 'public, max-age=999999' }), 60 * 60 * 1000);
+    assert.equal(guard.functionTtlOf({ 'cache-control': 'private, max-age=300' }), 0);
+    assert.equal(guard.functionTtlOf({ 'cache-control': 'public, no-store' }), 0);
+    assert.equal(guard.functionTtlOf({}), 0);
+  });
+
+  it('never caches a write', async () => {
+    const { handle } = await install();
+    const url = `${SUPABASE}/rest/v1/hangar_ships?select=id`;
+    for (const method of ['POST', 'POST', 'PATCH', 'DELETE']) {
       const route = fakeRoute({ method, url, answer: ok });
       await handle(route);
       assert.equal(route.fetched, 1, method);
       assert.ok(route.fulfilled.response, method);
     }
-    assert.deepEqual(fs.readdirSync(cacheDir), []);
+    assert.equal(guard.isLiveWrite('POST', '/rest/v1/rpc/codex_facet_values'), false);
+    assert.equal(guard.isLiveWrite('POST', '/rest/v1/rpc/is_approved'), false);
+    assert.equal(guard.isLiveWrite('POST', '/rest/v1/rpc/claim_run'), true);
+    assert.equal(guard.isLiveWrite('GET', '/rest/v1/profiles'), false);
   });
 
   it('does not keep a failed answer', async () => {
@@ -338,7 +412,7 @@ describe('installSupabaseGuard', () => {
     assert.equal(route.fetched, 1);
     assert.equal(fs.existsSync(join(slotDir, 'slot-0.lock')), true);
     context.listeners.close();
-    assert.match(lines.at(-1), /1 requests, 0 from the catalog cache, 0 stored, 1 passed a full queue/);
+    assert.match(lines.at(-1), /1 requests, 0 from the cache \(0 live\), 1 stored, 1 passed a full queue/);
   });
 });
 
@@ -435,8 +509,8 @@ describe('installSupabaseGuardCdp (the mobile gate)', () => {
       'content-range': '0-0/1',
       'access-control-allow-origin': 'http://127.0.0.1:4311',
     });
-    assert.match(handle.summary(), /1 database requests, 0 from the catalog cache, 1 stored/);
-    assert.match(second.handle.summary(), /1 database requests, 1 from the catalog cache, 0 stored/);
+    assert.match(handle.summary(), /1 database requests, 0 from the cache, 1 stored/);
+    assert.match(second.handle.summary(), /1 database requests, 1 from the cache, 0 stored/);
   });
 
   it('keeps the count read without asking for a body', async () => {
@@ -453,7 +527,7 @@ describe('installSupabaseGuardCdp (the mobile gate)', () => {
     assert.equal(fs.readdirSync(cacheDir).length, 1);
   });
 
-  it('queues other requests, caches nothing and lets preflights straight through', async () => {
+  it('queues other requests, keeps a live read and lets preflights straight through', async () => {
     const cdp = fakeCdp();
     const { cacheDir, slotDir } = await install(cdp);
     const profiles = { method: 'GET', url: `${SUPABASE}/rest/v1/profiles?select=id`, headers: {} };
@@ -463,9 +537,15 @@ describe('installSupabaseGuardCdp (the mobile gate)', () => {
     assert.equal(fs.readdirSync(slotDir).length, 1);
     await cdp.pause({ requestId: 'p1', request: profiles, responseStatusCode: 200, responseHeaders: answerHeaders });
     assert.equal(fs.readdirSync(slotDir).length, 0);
-    assert.equal(cdp.commands('Fetch.getResponseBody').length, 0);
-    assert.deepEqual(fs.readdirSync(cacheDir), []);
+    assert.equal(cdp.commands('Fetch.getResponseBody').length, 1, 'a live read is kept');
+    assert.equal(fs.readdirSync(cacheDir).filter((n) => n.endsWith('.json')).length, 1);
     assert.equal(cdp.commands('Fetch.continueRequest').length, 3);
+    await cdp.pause({ requestId: 'p2', request: profiles });
+    assert.equal(cdp.commands('Fetch.fulfillRequest').length, 1, 'the reload comes from the live cache');
+    // A write of the same (anonymous) user starts a new generation.
+    await cdp.pause({ requestId: 'w1', request: { ...profiles, method: 'PATCH' } });
+    await cdp.pause({ requestId: 'p3', request: profiles });
+    assert.equal(cdp.commands('Fetch.fulfillRequest').length, 1);
   });
 
   it('does not key an RPC whose body Chrome did not hand over', async () => {

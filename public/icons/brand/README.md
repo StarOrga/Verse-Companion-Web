@@ -50,6 +50,7 @@ icon — fix the marker in `marks.mjs` and re-run.
 | Verse Companion (app + web) | `vc-mark*` | The master, untouched. |
 | Data Uploader | `uploader-mark*` | The master, untouched, with an **upward arrow** badge over the core — it pushes extracted data up into VC. |
 | Starscape | `starscape-mark*` | The master, untouched, with a **monitor** badge over the core — it paints the verse across the desktop. |
+| Installed web app (PWA) | `vc-web-*` | The master, untouched, with a small **globe** badge at the lower right. Not a separate product — it is VC installed from the browser — so the core stays visible and the badge sits on the edge. Used by the manifest icons, the iOS home-screen icon, the install prompt and the apps menu's install entry. The favicon and browser tab stay the plain master. No tray tier: the web app has no tray. |
 
 The base artwork is pixel-for-pixel the desktop app's in all three; the badge sits on top,
 centred on the core and inside the accretion disk's inner orbit, so the ring and wisps stay
@@ -78,10 +79,10 @@ data cannot. It carries **no text**: `resvg` resolves fonts from the host, so a 
 render differently on the Linux build machine and fail `--check` on nothing but a font.
 The legend therefore lives here:
 
-- **Columns**, left to right: Verse Companion · Starscape · Data Uploader.
+- **Columns**, left to right: Verse Companion · Starscape · Data Uploader · installed web app.
 - **Rows**, top to bottom: app tier at 128px · small tier at 48/32/24/16 · tray tier at 24/16.
 - **The two strips** at the bottom are the point of the exercise: small @24 then tray @16,
-  on the Windows dark taskbar (`#1c1c1c`) and the light one (`#f3f3f3`). This is where a
+  on the Windows dark taskbar (`#1c1c1c`) and the light one (`#f3f3f3`) (the web app has no tray icon). This is where a
   dark disc used to disappear and where the three products have to stay apart.
 
 `-mark-mono.svg` is the Safari pinned-tab mask: flat black shapes only, no gradients.

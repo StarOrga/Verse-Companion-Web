@@ -503,72 +503,77 @@ kbd.sc-kbd {
    flexible region, so the dock never covers content.
    Width budget at the 880 px minimum (860 px inside the padding): numbers and
    labels never shrink (flex: none), bars shrink first; unfolded the cells drop
-   their icon (the LED bars stay) to make room for the pills. */
+   their icon (the LED bars stay) to make room for the pills.
+   Type floor: every label and number here is ≥ 13 px (--res-fs); a narrow
+   cell drops words (then the uploader figure), never shrinks the type. */
 .resource-dock {
+  --res-fs: 13px;
+  --res-fs-num: 14px;
   flex: none;
   /* Above the fixed step chevrons and the scrim. */
   position: relative;
   z-index: 60;
-  padding: 4px 10px 6px;
+  padding: 4px 12px 8px;
   background: var(--sc-bg-1);
   border-top: 1px solid var(--sc-border-ui);
-  font-size: var(--fs-sm);
+  font-size: var(--res-fs);
   color: var(--sc-fg-1);
   font-variant-numeric: tabular-nums;
 }
-.res-ico { width: 14px; height: 14px; flex: none; color: var(--sc-accent); }
+.res-ico { width: 16px; height: 16px; flex: none; color: var(--sc-accent); }
 .res-strip {
-  display: flex; align-items: stretch; height: 30px; overflow: hidden;
+  display: flex; align-items: stretch; height: 32px; overflow: hidden;
   border: 1px solid var(--sc-border-ui); border-radius: 8px; background: var(--sc-bg-0);
 }
 .resource-dock.is-expanded .res-strip { border-radius: 8px 8px 0 0; }
 .res-tab {
-  display: flex; align-items: center; gap: 6px; flex: none; padding-right: 6px;
+  display: flex; align-items: center; gap: 8px; flex: none; padding-right: 8px;
   background: var(--sc-bg-2); border-right: 1px solid var(--sc-border-ui);
 }
+/* Label voice (Inter 600 caps), not the display face: Orbitron is for ≥ 1rem only. */
 .res-toggle {
-  display: inline-flex; align-items: center; gap: 6px; align-self: stretch;
-  padding: 0 10px; border: 0; background: transparent; color: var(--sc-fg-0); cursor: pointer;
-  font-family: var(--sc-font-display); font-weight: 600; font-size: 10px;
-  text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px; align-self: stretch;
+  padding: 0 12px; border: 0; background: transparent; color: var(--sc-fg-0); cursor: pointer;
+  font-family: var(--sc-font-label); font-weight: 600; font-size: var(--res-fs);
+  text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
 }
 .res-toggle:hover .res-preset-name, .res-toggle:focus-visible .res-preset-name { color: var(--sc-accent); }
 .res-toggle:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
-/* The mode name carries the former "Performance" label's look (display font,
-   caps, tracked) — the gauge icon already says "performance". */
+/* The mode name carries the former "Performance" label's look (caps,
+   tracked) — the gauge icon already says "performance". */
 .res-preset-name {
-  font-family: var(--sc-font-display); color: var(--sc-fg-0); text-transform: uppercase;
-  letter-spacing: 0.1em; font-weight: 600; font-size: 10px;
+  font-family: var(--sc-font-label); color: var(--sc-fg-0); text-transform: uppercase;
+  letter-spacing: 0.08em; font-weight: 600; font-size: var(--res-fs);
 }
 .res-eta {
   font-family: var(--sc-font-body); color: var(--sc-fg-1); text-transform: none;
-  letter-spacing: 0; font-weight: 500; font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
+  letter-spacing: 0; font-weight: 500; font-size: var(--res-fs); font-variant-numeric: tabular-nums;
 }
 .res-eta:empty { display: none; }
-.res-caret { color: var(--sc-accent); font-size: 10px; }
+.res-caret { color: var(--sc-accent); font-size: var(--res-fs); }
 .resource-dock.is-expanded .res-preset-name,
 .resource-dock.is-expanded .res-eta { display: none; }
 .resource-dock.is-expanded .res-toggle { padding: 0 8px; }
 .res-cells { display: flex; flex: 1 1 auto; min-width: 0; }
 .res-cell {
-  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+  flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 8px;
   border-right: 1px solid var(--sc-border); transition: background 0.3s ease, box-shadow 0.3s ease;
 }
 .res-cell:last-child { border-right: 0; }
 /* The cell's own width picks the tier; nothing may overflow it (880 px window, 4 cells, unfolded). */
 .res-cell { container-type: inline-size; }
 .res-cell:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: -2px; }
-.res-cell-label { flex: none; white-space: nowrap; font-size: var(--fs-xs); color: var(--sc-fg-1); }
+.res-cell-label { flex: none; white-space: nowrap; font-size: var(--res-fs); color: var(--sc-fg-1); }
 .res-l-short { display: none; }
 /* "41 % von 100 %": the uploader (blue) first, then the whole PC (white). */
 .res-cell-num {
   flex: none; display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap;
-  font-family: var(--sc-font-mono); font-size: var(--fs-md);
+  font-family: var(--sc-font-mono); font-size: var(--res-fs-num);
 }
 .res-n-run, .res-n-pc { font-weight: 400; }
 .res-n-run { color: var(--sc-accent); }
 .res-n-pc { color: var(--sc-fg-0); }
-.res-n-of { font-family: var(--sc-font-body); font-size: 10px; color: var(--sc-fg-2); }
+.res-n-of { font-family: var(--sc-font-body); font-size: var(--res-fs); color: var(--sc-fg-2); }
 .res-n-sl { display: none; color: var(--sc-fg-2); }
 .res-n-u[hidden] { display: none; }
 /* The LED row: uploader blue, other programs white, free = the dark well. */
@@ -582,9 +587,12 @@ kbd.sc-kbd {
 }
 /* Unfolded the LED bars stay; only the icons make room for the preset pills. */
 .resource-dock.is-expanded .res-cell .res-ico { display: none; }
-.resource-dock.is-expanded .res-cell { gap: 4px; padding: 0 5px; }
-.resource-dock.is-expanded .res-cell-num { font-size: var(--fs-sm); gap: 3px; }
-/* Narrow cells shrink in this order: LED gaps, "von" → "/", label font, numbers. Never the LED count: folded and unfolded show the same bar. */
+.resource-dock.is-expanded .res-cell { gap: 4px; padding: 0 4px; }
+.resource-dock.is-expanded .res-cell-num { font-size: var(--res-fs); gap: 4px; }
+/* Narrow cells give way in this order: LED gaps, "von" → "/", the long label,
+   then the uploader figure (the blue LEDs and the tooltip still carry it).
+   The type never drops below 13 px; never the LED count either: folded and
+   unfolded show the same bar. */
 @container (max-width: 190px) {
   .resource-dock .res-cell .res-leds { gap: 1px; }
 }
@@ -594,17 +602,13 @@ kbd.sc-kbd {
   .resource-dock .res-cell .res-cell-num { gap: 1px; }
 }
 @container (max-width: 150px) {
-  .resource-dock .res-cell .res-cell-label { font-size: 9.5px; }
-  .resource-dock .res-cell .res-cell-num { font-size: var(--fs-sm); }
-}
-@container (max-width: 128px) {
-  .resource-dock .res-cell .res-cell-num { font-size: var(--fs-xs); }
+  .resource-dock .res-cell .res-cell-num { font-size: var(--res-fs); }
   .resource-dock .res-cell .res-l-long { display: none; }
   .resource-dock .res-cell .res-l-short { display: inline; }
 }
-@container (max-width: 100px) {
-  .resource-dock .res-cell .res-cell-num { font-size: 9.5px; gap: 0; }
-  .resource-dock .res-cell .res-cell-label { font-size: 9px; }
+@container (max-width: 112px) {
+  .resource-dock .res-cell .res-n-run, .resource-dock .res-cell .res-n-sl { display: none; }
+  .resource-dock .res-cell { gap: 4px; }
   /* 10 LEDs of 1 px and their 9 gaps: the least that still shows every LED. */
   .resource-dock .res-cell .res-leds { min-width: 19px; }
 }
@@ -618,7 +622,12 @@ kbd.sc-kbd {
 .res-preset {
   padding: 2px 8px; border: 1px solid var(--sc-border-ui); border-radius: var(--sc-radius-pill);
   background: var(--sc-bg-1); color: var(--sc-fg-1); cursor: pointer; white-space: nowrap;
-  font-family: var(--sc-font-body); font-size: var(--fs-xs); line-height: 1.4;
+  font-family: var(--sc-font-body); font-size: var(--res-fs); line-height: 1.4;
+}
+/* Narrow window, dock open: only the active pill keeps its duration in view;
+   the others name it in their tooltip. */
+@media (max-width: 1100px) {
+  .resource-dock.is-expanded .res-preset:not(.active) .res-preset-eta { display: none; }
 }
 .res-preset:hover, .res-preset:focus-visible { border-color: var(--sc-accent); color: var(--sc-fg-0); }
 .res-preset:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; }
@@ -631,30 +640,32 @@ kbd.sc-kbd {
 .res-preset.active .res-preset-eta { color: inherit; opacity: 0.8; }
 .res-preset-eta:empty { display: none; }
 
-/* Unfolded body: dock = 10 px padding + 30 px strip + body ≤ 30vh in total. */
+/* Unfolded body: dock = 12 px padding + 32 px strip + body ≈ 34vh in total,
+   at least 232 px so a card fits its 13 px rows and a gauge with room for its number. */
 .res-body {
-  height: clamp(120px, calc(30vh - 42px), 420px); box-sizing: border-box; padding: 5px 6px;
-  border: 1px solid var(--sc-border-ui); border-top: 0; border-radius: 0 0 7px 7px; background: var(--sc-bg-0);
+  height: clamp(232px, calc(34vh - 44px), 460px); box-sizing: border-box; padding: 4px 8px;
+  border: 1px solid var(--sc-border-ui); border-top: 0; border-radius: 0 0 8px 8px; background: var(--sc-bg-0);
 }
-.res-boxes { display: grid; gap: 5px; height: 100%; }
+.res-boxes { display: grid; gap: 4px; height: 100%; }
 /* Every card is the same grid: header · gauge · control row · phase pips — rows line up across cards. */
 .res-box {
-  margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) 22px auto; gap: 3px;
-  padding: 3px 6px 4px; border: 1px solid var(--sc-border); border-radius: var(--sc-radius-sm);
+  margin: 0; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) 28px auto; gap: 4px;
+  padding: 4px 8px; border: 1px solid var(--sc-border); border-radius: var(--sc-radius-sm);
   background: var(--sc-bg-1); transform-origin: bottom center;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 .resource-dock.is-morph .res-box { animation: res-grow 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i) * 60ms); }
 @keyframes res-grow { from { transform: scaleY(0.18) translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
 .res-box figcaption {
-  display: flex; align-items: center; gap: 5px; min-width: 0;
-  font-family: var(--sc-font-display); font-weight: 600; font-size: 9px; letter-spacing: 0.1em;
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  font-family: var(--sc-font-label); font-weight: 600; font-size: var(--res-fs); letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--sc-fg-1); white-space: nowrap;
 }
-.res-box figcaption .res-ico { width: 12px; height: 12px; }
+.res-box figcaption .res-ico { width: 14px; height: 14px; }
+.res-box-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .res-box-aside {
   margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  font-family: var(--sc-font-body); font-weight: 500; font-size: 9.5px;
+  font-family: var(--sc-font-body); font-weight: 500; font-size: var(--res-fs);
   letter-spacing: 0; text-transform: none; color: var(--sc-fg-2);
 }
 .res-box.is-at { border-color: rgba(var(--accent-primary-rgb), 0.7); box-shadow: 0 0 12px rgba(var(--accent-primary-rgb), 0.3); }
@@ -664,7 +675,12 @@ kbd.sc-kbd {
 }
 .res-garea { position: relative; min-height: 0; display: flex; }
 .res-ctrl { min-width: 0; display: flex; align-items: center; }
-.res-dial { display: block; flex: 1 1 0; min-height: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+/* Ring above, then the unit line and the Uploader · andere · frei trio as HTML at the 13 px floor. */
+.res-dialwrap {
+  flex: 1 1 auto; min-width: 0; min-height: 0; display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto; justify-items: stretch;
+}
+.res-dial { display: block; min-height: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
 .res-dial--tempo:focus { outline: none; }
 .res-dial--tempo:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; border-radius: var(--sc-radius-sm); }
 /* Segment ring: blue = uploader, white = other programs, dark = free. */
@@ -672,13 +688,25 @@ kbd.sc-kbd {
 .dial-sg.oth { stroke: rgba(232, 235, 237, 0.85); }
 .dial-sg.run { stroke: var(--sc-accent); }
 .dial-pointer { fill: var(--sc-fg-0); }
-.dial-value { fill: var(--sc-fg-0); font-family: var(--sc-font-mono); font-size: 17px; }
-.dial-sub { fill: var(--sc-fg-2); font-family: var(--sc-font-body); font-size: 7px; letter-spacing: 0.04em; text-transform: uppercase; }
-.dial-trio { font-family: var(--sc-font-mono); font-size: 8.5px; }
-.dial-trio--run { fill: var(--sc-accent); }
-.dial-trio--oth { fill: var(--sc-fg-0); }
-.dial-trio--free { fill: var(--sc-fg-1); opacity: 0.8; }
-.dial-trio-lbl { fill: var(--sc-fg-2); font-family: var(--sc-font-body); font-size: 6.5px; }
+/* ds-ok: SVG user units, not px — 26 units inside the 75-unit ring opening; the
+   gauge is drawn at ≥ 0.63× in a 232 px body, so the number stays ≥ 16 px. */
+.dial-value { fill: var(--sc-fg-0); font-family: var(--sc-font-mono); font-size: 26px; }
+.dial-sub {
+  margin: 0; text-align: center; color: var(--sc-fg-2); font-family: var(--sc-font-body);
+  font-size: var(--res-fs); line-height: 1.3; letter-spacing: 0.04em; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dial-trios { display: flex; justify-content: space-between; gap: 4px; min-width: 0; }
+.dial-trio-col {
+  min-width: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.3;
+  font-size: var(--res-fs); white-space: nowrap;
+}
+.dial-trio, .dial-trio-lbl { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dial-trio { font-family: var(--sc-font-mono); }
+.dial-trio--run { color: var(--sc-accent); }
+.dial-trio--oth { color: var(--sc-fg-0); }
+.dial-trio--free { color: var(--sc-fg-1); opacity: 0.8; }
+.dial-trio-lbl { color: var(--sc-fg-2); font-family: var(--sc-font-body); }
 /* The Tempomat: a blue knob outside the ring, no rim. */
 .dial-tempo { cursor: grab; }
 .res-dial--tempo.is-dragging, .res-dial--tempo.is-dragging .dial-tempo { cursor: grabbing; }
@@ -697,15 +725,16 @@ kbd.sc-kbd {
   border: 1px solid var(--sc-border-ui); border-radius: var(--sc-radius-pill); background: var(--sc-well);
 }
 .res-seg-btn {
-  min-width: 0; padding: 1px 4px; border: 0; border-radius: var(--sc-radius-pill); background: transparent;
+  min-width: 0; padding: 0 4px; border: 0; border-radius: var(--sc-radius-pill); background: transparent;
   color: var(--sc-fg-1); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font-family: var(--sc-font-body); font-size: var(--fs-xs); line-height: 1.4; text-align: center;
+  font-family: var(--sc-font-body); font-size: var(--res-fs); line-height: 1.5; text-align: center;
   transition: background 0.2s ease, color 0.2s ease;
 }
 .res-seg-btn:hover { color: var(--sc-fg-0); }
 .res-box { container-type: inline-size; }
+/* Narrow card: less padding, same type — a cut label keeps its full text in the tooltip. */
 @container (max-width: 170px) {
-  .res-seg-btn { padding: 1px 1px; font-size: 9.5px; }
+  .res-seg-btn { padding: 0; }
 }
 .res-seg-btn[aria-checked='true'] {
   background: color-mix(in srgb, var(--sc-bg-3) 70%, var(--sc-accent) 30%); color: var(--sc-fg-0);
@@ -716,11 +745,11 @@ kbd.sc-kbd {
 
 /* "What it speeds up": phases wrap as whole units — never clipped. */
 .res-boost {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin: 0;
-  font-size: 9.5px; line-height: 1.3; color: var(--sc-fg-2);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0;
+  font-size: var(--res-fs); line-height: 1.3; color: var(--sc-fg-2);
 }
 .res-boost:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 1px; border-radius: var(--sc-radius-sm); }
-.res-ico--bolt { width: 11px; height: 11px; }
+.res-ico--bolt { width: 13px; height: 13px; }
 .res-boost-item { white-space: nowrap; }
 .res-pips { display: inline-flex; gap: 2px; vertical-align: middle; margin-left: 2px; }
 .res-pip { width: 5px; height: 5px; border-radius: 50%; box-sizing: border-box; border: 1px solid var(--sc-accent); }
@@ -732,15 +761,15 @@ kbd.sc-kbd {
 .res-box--gpu.is-off .dial-value, .res-box--gpu.is-off .dial-sub, .res-box--gpu.is-off .dial-trios { display: none; }
 .res-box--gpu.is-off .res-gpu-off {
   display: block; position: absolute; left: 14%; right: 14%; top: 28%; margin: 0; pointer-events: none;
-  text-align: center; font-size: 9.5px; line-height: 1.35; color: var(--sc-fg-1);
+  text-align: center; font-size: var(--res-fs); line-height: 1.35; color: var(--sc-fg-1);
 }
 /* No usable GPU: no gauge, no knob — a note in the gauge area. */
 .res-gpu-msg {
   flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: center;
-  padding: 0 10px; text-align: center; font-size: var(--fs-xs); color: var(--sc-fg-1);
+  padding: 0 8px; text-align: center; font-size: var(--res-fs); color: var(--sc-fg-1);
 }
-.res-gpu-msg p { margin: 2px 0; }
-.res-gpu-msg-hint { color: var(--sc-fg-2); font-size: 9.5px; }
+.res-gpu-msg p { margin: 4px 0; }
+.res-gpu-msg-hint { color: var(--sc-fg-2); font-size: var(--res-fs); }
 
 /* First unfold of a session: every knob pulses so the reader sees what moves. */
 .resource-dock.is-pulse .dial-tempo-halo { animation: res-pulse-halo 0.9s ease-out 0.5s 2 both; }
@@ -759,7 +788,7 @@ body.res-open #bottom-strip, body.res-open .chevron { filter: brightness(0.42) b
 @keyframes res-shine { from { background-position: 130% 0; } to { background-position: -40% 0; } }
 
 @media (max-width: 1000px) {
-  .res-cell { padding: 0 6px; gap: 5px; }
+  .res-cell { padding: 0 8px; gap: 4px; }
   .res-toggle { padding: 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1606,6 +1635,17 @@ td.error, span.error { background: none; border: none; padding: 0; margin: 0; }
 .done-summary { color: var(--sc-fg-1); font-size: var(--fs-md); margin: 12px 0 0; }
 /* Run summary chips: wrap instead of the bundle-details strip's horizontal scroll. */
 .done-counts { flex-wrap: wrap; overflow: visible; margin: 12px 0 0; padding: 0; }
+/* Silhouettes / 3D models: same tile, a part that did not land in the warning tone. */
+.done-part--muted { color: var(--sc-fg-2); }
+.done-part--warn { background: rgba(var(--accent-warning-rgb), 0.12); color: var(--sc-warning); }
+.done-part--warn strong { color: var(--sc-fg-0); }
+.done-part[tabindex]:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
+.done-part-mark { margin-left: 4px; font-weight: 700; }
+.done-part-warns {
+  list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; max-width: 70ch;
+  font-size: 13px; color: var(--sc-warning);
+}
+.done-part-warns strong { color: var(--sc-fg-1); font-weight: 600; }
 .done-countdown {
   display: flex;
   align-items: center;

@@ -97,7 +97,11 @@ class ExtractResult:
     # v8 = mining laser / salvage head figures (`weaponParams.mining.*` /
     # `salvage.*`), `providesMission` on ships / lasers / heads / modules, and the
     # hull's `salvageScu` / `salvageStatus` (salvage buffer).
-    schema_version: int = 8
+    # v9 (Etappe D) = armour resistances + carry capacity, ship shield
+    # resistance/absorption per damage type, `weaponParams.fireModes`, the
+    # mining laser's extraction beam and mining module values
+    # (data-uploader/docs/codex-stats-d.md). Additive only.
+    schema_version: int = 9
     quality_score: float = 0.0
     entity_counts: Dict[str, int] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)

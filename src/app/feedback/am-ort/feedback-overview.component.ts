@@ -67,8 +67,8 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
         <div class="sb">
           @if (showAdminTurn()) {
             <!-- Bundle R: Freigabe / Rückfrage / Abnahme for an admin (slot-admin.md §1). -->
-            <h3 class="band"><span>{{ 'feedbackDock.group.waiting' | translate }}</span></h3>
-            <sc-feedback-admin-turn />
+            <h3 class="band"><span>{{ 'feedbackDock.group.waiting' | translate }}</span><span class="bc is-q">{{ adminWaiting() }}</span></h3>
+            <sc-feedback-admin-turn [route]="dock.overviewScope() === 'page' ? dock.route() : null" />
           }
           @if (feedback.error(); as err) {
             <p class="err" role="alert">{{ errorKey(err) | translate }}
@@ -76,7 +76,7 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
             </p>
           } @else if (!feedback.loaded() && feedback.busy()) {
             <p class="empty" role="status">{{ 'userFeedback.loading' | translate }}</p>
-          } @else if (groups().length === 0) {
+          } @else if (groups().length === 0 && !(showAdminTurn() && adminWaiting() > 0)) {
             <p class="empty">{{ (dock.overviewScope() === 'page' ? 'feedbackDock.overview.emptyPage' : 'feedbackDock.overview.empty') | translate }}</p>
           }
           @for (g of groups(); track g.group) {
@@ -198,7 +198,21 @@ export class FeedbackOverviewComponent {
 
   /** Own pins only: admin rows are bundle R's section above the groups. */
   private readonly ownPins = computed(() => this.dock.pins().filter((p) => p.kind !== 'admin'));
-  readonly counts = computed(() => overviewCounts(this.ownPins(), this.dock.overviewScope(), this.dock.route()));
+  /**
+   * The admin pins the sheet lists (bundle R's section), empty outside an admin view. They come
+   * from the same AdminTurnService items as the dock's "Du bist dran N" and the section itself.
+   */
+  private readonly adminPins = computed(() => (this.admin() ? this.dock.pins().filter((p) => p.kind === 'admin') : []));
+  /**
+   * Every counter of the sheet (title, filter chips, band) counts what the sheet lists: own pins
+   * AND the admin section, in the same Diese Seite | Überall scope. Counting own pins only read
+   * "Alle 0" above a list of admin rows.
+   */
+  readonly counts = computed(() =>
+    overviewCounts([...this.ownPins(), ...this.adminPins()], this.dock.overviewScope(), this.dock.route()),
+  );
+  /** The admin section's own count, scoped like the list it heads. */
+  readonly adminWaiting = computed(() => overviewCounts(this.adminPins(), this.dock.overviewScope(), this.dock.route()).all);
   readonly groups = computed(() =>
     overviewGroups(this.ownPins(), this.dock.overviewScope(), this.dock.route(), this.dock.overviewFilter()),
   );

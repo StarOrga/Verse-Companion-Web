@@ -48,7 +48,7 @@ import { LiveContract } from './hq-live.util';
       .icon {
         display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 var(--sc-space-3, 12px);
         justify-content: center; border-radius: var(--sc-radius, 10px); border: 1px solid var(--sc-border); background: var(--sc-surface-2, transparent);
-        color: var(--sc-fg); cursor: pointer;
+        color: var(--sc-fg-0); cursor: pointer;
       }
       .icon:hover { border-color: var(--sc-accent); }
       .icon svg { width: 20px; height: 20px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linejoin: round; }

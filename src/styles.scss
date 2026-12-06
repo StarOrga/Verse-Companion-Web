@@ -95,6 +95,13 @@
   /* Readability floor, consumed as `font-size: max(<design size>, var(--sc-fs-floor))`.
      0 on a fine pointer = the design size wins and desktop renders unchanged. */
   --sc-fs-floor: 0px;
+  /* The design system's type floor (StarUI scale: UI text >= 13px, design-system.md rule 4). A label that used to
+     sit below it takes this instead of its own rem value: `font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor))`. */
+  --sc-fs-ui-min: 13px;
+  /* A shared label that keeps its own rem size where that is larger (0.82rem = 13.12px at the beta shell's 16px root)
+     takes the floor as a second argument: `font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor))`.
+     Used by the page-header eyebrow and breadcrumb, the secondary scAction and sc-segmented. --sc-fs-label-min is
+     never set here: it is the one handle the ship-freeze block below uses to switch the floor off. */
   /* Minimum hit area. 0 on a fine pointer, so mouse-precision layouts keep
      their compact controls. */
   --sc-tap-min: 0px;
@@ -305,6 +312,15 @@ html[data-sc-layout] body { font-size: 0.9375rem; }
    the page header's own crumbs would repeat it right below. */
 @media (max-width: 720px) {
   html[data-sc-bar] sc-page-header nav.crumbs { display: none; }
+  /* …and with no aside the empty crumb row would stay as space above the title — except where an HQ page keeps its
+     phone crumb (below). */
+  html[data-sc-bar] sc-page-header:not([data-phone-crumb]) .ph-top:not(:has(.ph-aside > *)) { display: none; }
+  /* ds-ok: HQ iteration 4 - the bar shows no area name on a phone, so an HQ page keeps a one-line "HQ ›" crumb above its h1
+     (the page header opts in with data-phone-crumb; desktop keeps the bar's crumb). */
+  html[data-sc-bar] sc-page-header[data-phone-crumb] nav.crumbs { display: block; margin-top: 12px; }
+  /* The trailing '›' after the LAST crumb only: the header draws its own separator between crumbs (li + li::before),
+     so a longer row (HQ › Planen ›, the crew work order pages) reads one separator each, never 'HQ › › Planen ›'. */
+  sc-page-header[data-phone-crumb] nav.crumbs li:last-child > a.crumb::after { content: '›'; margin-inline-start: 8px; opacity: 0.6; }
 }
 /* The subheader's light trace runs its conic edge around once (needs a typed angle). */
 @property --sc-sub-trace-ang {
@@ -654,7 +670,25 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
   --sc-tap-primary: 52px;
   --sc-tap-gap: 8px;
   --sc-fab-mini: 44px;
-  --sc-page-bar-top: 0px; /* top edge of a page's own bottom bar, measured from the viewport bottom (core/page-bar-lane.ts) */
+  /* PHONE BOTTOM LANE (shell/lane/phone-lane.ts): ONE stack of rows above the bottom edge, from the bottom up
+     shell bar (launcher's row) -> page bar -> transient bar -> dial -> toasts. A surface docks into the page or
+     the transient row; the shell measures the docked surfaces and publishes each row's height (with its gap,
+     0 for an empty row). Every offset is derived HERE, never added up in a page:
+       --sc-lane-page-bottom       where a page's own bottom bar stands
+       --sc-lane-page-end          its inline-end margin: the launcher's lane while it shares the launcher's row
+       --sc-lane-transient-bottom  where a selection bar, tray, composer or notice stands (it always keeps
+                                   --sc-fab-clear-inline free at its end: the dial is in its row)
+       --sc-lane-top               the top of the docked rows: toasts ride above it
+       --sc-lane-reserve           height of the fixed docked surfaces: the footer ends above them
+     With nothing docked and no shell bar every offset is --sc-float-bottom, so a wide window is unchanged. */
+  --sc-lane-shell-h: 0px;
+  --sc-lane-page-h: 0px;
+  --sc-lane-transient-h: 0px;
+  --sc-lane-reserve: 0px;
+  --sc-lane-page-end: var(--sc-fab-clear-inline);
+  --sc-lane-page-bottom: calc(var(--sc-float-bottom) + var(--sc-lane-shell-h));
+  --sc-lane-transient-bottom: calc(var(--sc-lane-page-bottom) + var(--sc-lane-page-h));
+  --sc-lane-top: calc(var(--sc-lane-transient-bottom) + var(--sc-lane-transient-h));
   --sc-lane-bottom: calc(var(--sc-bar-stack-h, 0px) + var(--sc-float-bottom) + var(--sc-sheet-peek-h, 0px));
   --sc-lane-right: max(var(--sc-fab-inset), env(safe-area-inset-right, 0px));
   --sc-dial-bottom: calc(var(--sc-fab-clear-block) + var(--sc-beta-fab-lane) - var(--sc-fab-mini));
@@ -673,8 +707,9 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
     /* First paint before the header measured itself: brand row + nav row. */
     --sc-header-h: calc(var(--sc-chrome-top) + 2 * var(--sc-head-item-h) + var(--sc-space-2));
     /* Never lower than the feedback launcher's lane: on a page with no bottom bar (--sc-bar-stack-h 0) the dial used to sit on the launcher. */
-    --sc-dial-bottom: max(calc(var(--sc-page-bar-top) + var(--sc-space-2)), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
-    --sc-toast-bottom: calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2));
+    --sc-dial-bottom: max(var(--sc-lane-transient-bottom), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
+    /* Above the dial and above every docked row (a tall selection bar reaches past the dial). */
+    --sc-toast-bottom: max(calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2)), var(--sc-lane-top));
   }
 }
 @include vp.sc-compact {
@@ -701,8 +736,8 @@ html[data-sc-bar-off][data-sc-phone]:not([data-sc-compact]) sc-fusion-bar:not([d
 
 /* A coarse tablet (iPad, Galaxy Tab) takes the dial too: 3 extra FABs over a sheet are 3 too many. Same lane maths as the phone. */
 html[data-sc-tablet] {
-  --sc-dial-bottom: max(calc(var(--sc-page-bar-top) + var(--sc-space-2)), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
-  --sc-toast-bottom: calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2));
+  --sc-dial-bottom: max(var(--sc-lane-transient-bottom), calc(var(--sc-lane-bottom) + var(--sc-fab-mini) / 4 + var(--sc-space-3)), calc(var(--sc-float-bottom) + var(--sc-launcher-lift, 0px) + var(--sc-fab-size) + var(--sc-space-2)));
+  --sc-toast-bottom: max(calc(var(--sc-dial-bottom) + var(--sc-fab-mini) + var(--sc-space-2)), var(--sc-lane-top));
 }
 /* On a phone, a phone on its side or a coarse tablet the β / view FABs live in the Tools dial, the QR hand-off is gone. */
 html[data-sc-phone] sc-beta-fab,
@@ -761,8 +796,8 @@ html.sc-immersive { overflow: hidden; overscroll-behavior: none; }
   min-inline-size: 0;
 }
 .sc-float-field > .sc-input {
-  padding-top: 20px;
-  padding-bottom: 6px;
+  padding-top: var(--sc-float-pad-top, 24px);
+  padding-bottom: var(--sc-float-pad-bottom, 4px);
   min-block-size: max(48px, var(--sc-tap-min, 0px));
 }
 .sc-float-field > .sc-float-label {
@@ -782,11 +817,15 @@ html.sc-immersive { overflow: hidden; overscroll-behavior: none; }
 .sc-float-field > .sc-input:focus + .sc-float-label,
 .sc-float-field > .sc-input:not(:placeholder-shown) + .sc-float-label,
 .sc-float-field.is-filled > .sc-float-label {
-  inset-block-start: 6px;
+  inset-block-start: var(--sc-float-label-top, 4px);
   transform: none;
-  font-size: 0.7rem;
-  letter-spacing: 0.04em;
+  /* The design system's 13px floor (was 0.7rem = 11.2px): the field's top padding grew by 4px to hold it. */
+  font-size: var(--sc-float-label-fs, var(--sc-fs-ui-min));
+  line-height: var(--sc-float-label-lh, 1.2);
+  letter-spacing: var(--sc-float-label-ls, 0.02em);
 }
+/* ds-ok: ship detail page frozen for this run - a popup opened from it keeps the old 11.2px in-field label. */
+html[data-sc-ship-freeze] { --sc-float-pad-top: 20px; --sc-float-pad-bottom: 6px; --sc-float-label-top: 6px; --sc-float-label-fs: 0.7rem; --sc-float-label-lh: normal; --sc-float-label-ls: 0.04em; }
 .sc-float-field > .sc-input:focus + .sc-float-label { color: var(--sc-accent); }
 @media (prefers-reduced-motion: reduce) {
   .sc-float-field > .sc-float-label { transition: none; }
@@ -826,14 +865,16 @@ html.sc-immersive { overflow: hidden; overscroll-behavior: none; }
 html body { padding-bottom: var(--sc-consent-h, 0px); }
 
 /* ---- A bar docked to the bottom on a phone ----
-   `.sc-dock-phone` pins a page's own bottom bar (a composer, a confirmation)
-   to the bottom edge below 720px: above the safe area, and ending before the
-   feedback launcher's lane so the bar's last control is never under the disc.
-   Above 720px the class does nothing. */
+   `.sc-dock-phone` pins a page's own transient bar (a composer, a confirmation)
+   into the phone bottom lane below 720px (PHONE BOTTOM LANE above): in the
+   transient row, so above the safe area, the shell bar and a page bar, and
+   ending before the feedback launcher's lane so the bar's last control is never
+   under the disc or the dial. Add `scLane="transient"` on the element so toasts
+   ride above it. Above 720px the class does nothing. */
 @media (max-width: 720px) {
   .sc-dock-phone {
     position: sticky;
-    bottom: calc(12px + var(--sc-safe-bottom));
+    bottom: var(--sc-lane-transient-bottom);
     z-index: 1;
     margin-inline-end: var(--sc-fab-clear-inline);
   }
@@ -2068,10 +2109,13 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
    and title type — only the words differ. Pages with their own hero markup use the
    same two tokens. */
 :root {
-  --sc-hero-eyebrow: 500 max(11px, 0.72rem) / 1.4 var(--sc-font-body);
+  /* The 13px floor (was max(11px, 0.72rem) = 11.52px); the ship-freeze block switches the floor off. */
+  --sc-hero-eyebrow: 500 max(11px, 0.72rem, var(--sc-fs-label-min, var(--sc-fs-ui-min))) / 1.4 var(--sc-font-body);
   --sc-hero-title-size: clamp(26px, 2.7vw, 50px);
 }
 .sc-stage-hero[data-stage-hero] sc-page-header .eyebrow {
+  /* The plain header hides its eyebrow (page-header.component.ts); a main page hero keeps it. */
+  display: block;
   margin: 0;
   font: var(--sc-hero-eyebrow);
   letter-spacing: 0.24em;
@@ -2279,11 +2323,21 @@ html.sc-unfocused {
   background: var(--sc-action-t);
   color: var(--sc-action-on);
   font-family: var(--sc-font-display);
-  /* Touch screens raise it to the 12px readable floor (mobile gate). */
-  font-size: max(0.78rem, var(--sc-fs-floor));
+  /* The design system's 13px floor (was 0.78rem = 12.48px); --sc-action-primary-fs is the one place that may pin it. */
+  font-size: max(var(--sc-action-primary-fs, var(--sc-fs-ui-min)), var(--sc-fs-floor));
   line-height: 1.2;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+/* ds-ok: ship detail page frozen for this run - the primary action keeps its old 12.48px label there
+   (and in every overlay opened from it); the shell sets the attribute (shell/lane/ship-freeze.ts). */
+html[data-sc-ship-freeze] { --sc-action-primary-fs: 0.78rem; }
+/* Phone: a primary label wider than its column wraps onto a second line (centred, inside the 52px touch height)
+   instead of running out of the column. The longest German labels did that already at 12.48px ("Vollständigen
+   Katalogeintrag öffnen": 387px in a 348px column); at 13px a second one would have joined them.
+   Not on the frozen ship detail page (ds-ok: ship detail page frozen for this run). */
+@media (max-width: 720px) {
+  html:not([data-sc-ship-freeze]) .sc-action.sc-action--primary { max-width: 100%; white-space: normal; text-align: center; text-wrap: balance; }
 }
 .sc-action.sc-action--secondary {
   min-height: 36px;
@@ -2292,9 +2346,14 @@ html.sc-unfocused {
   border-radius: 999px;
   background: color-mix(in srgb, var(--sc-action-t) 9%, transparent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--sc-action-t) 22%, transparent);
-  font-size: 0.82rem;
+  /* The design system's 13px floor: 0.82rem is 12.3px at the classic shell's 15px root (13.12px in the beta shell, kept). */
+  font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)));
   font-weight: 500;
 }
+/* ds-ok: ship detail page frozen for this run - the secondary action, the page-header eyebrow and breadcrumb and
+   sc-segmented keep their old sizes there (and in every overlay opened from it): the 13px floor is switched off,
+   and the page header keeps its old phone spacing (trail gap, the first crumb's leading pad). */
+html[data-sc-ship-freeze] { --sc-fs-label-min: 0px; --sc-ph-top-gap: 16px; --sc-crumb-lead-pad: 10px; --sc-crumb-lead-justify: center; }
 .sc-action.sc-action--tertiary {
   width: 32px;
   height: 32px;

@@ -3,6 +3,84 @@
 Branch `concept/hq-redesign` (from `claude/website-design-polishing-run-eefbe8`), 2026-11-29. Built behind the existing
 beta shell flag (`sc.beta.shell`); the classic view is unchanged. Evidence for the case: `hq-redesign-case-20261129.md`.
 
+## Iteration 4 (2026-11-29, owner round 2 of the big-changes concept) — what changed
+
+Decisions: `20261129-0440-beta-web-grossaenderungen-decisions-r2.json`. Screenshots: `assets/polish-run-20261129/hq-proto4-<n>-<desktop|phone>.png`
+(0 Storage, 1 Storage with "Saved spots" picked and no spots, 2 Plan with the phone crumb, 3 the spot list with two SAMPLE spots,
+4 the place select opened, 5 the "add to inventory" dialog with a spot picked). The test account has no spots, so 3-5 answer the
+`user_spots` read locally with two rows named "(Beispiel)"; nothing was written to the database.
+
+| Answer | What changed |
+|---|---|
+| **Umsetzung prüfen: ok** | Iteration 3 stays as built. |
+| **Jetzt: pill beside the row, always visible** | Unchanged (built in iteration 3). |
+| **Phone: an "HQ ›" crumb above the title** | `sc-hq-page-frame` marks its header `data-phone-crumb`; a phone-only rule in `styles.scss` shows the header's crumb again (the beta shell hides page crumbs on phones because the bar carries them, and the bar shows no area on a phone). The crumb is the existing real anchor to `/hq`. Desktop unchanged. |
+| **Spots: build the shared place model now** | See below. |
+| **Next: another prototype round** | This section; nothing ships. |
+
+### Shared place model (spot <-> stock place)
+
+A saved spot becomes a stock place **by its location string**: `spot:<user_spots.id>`. Stock is already keyed by a free
+`location` text (`hq_inventory_snapshots`, PK `user_id + location`; items, stacks, reservations and removals carry the same
+string), so no new table is needed and the desktop app keeps writing its catalogue strings.
+
+- **Client** (`src/app/hq/stock/hq-spot-places.ts`, pure, unit-tested): `spotPlaceId`, `spotIdOf`, `spotToPlace`, a registry
+  `HqSpotsService` refreshes whenever its list changes. `placeInfo`, `groupPlaces` and `formatLocationName` resolve a `spot:`
+  id to the spot's name, grouped under its system and body; a renamed spot relabels its stock, nothing is rewritten.
+- **Filter:** every saved spot is a known place of the Lager place select, also while empty.
+- **Assign:** the "add to inventory" dialog has a "Saved spot" select that sets the place to `spot:<id>`.
+- **Migration** `supabase/migrations/20261129120100_hq_spot_places.sql` — additive, **not applied to the cloud project
+  yet; validated on a throwaway copy** (PGlite, PG 17 and 19, 61 checks: clean apply on existing rows, write guard,
+  `hq_spot_stock()` under RLS, second run, rollback; the guard now also fires on a `user_id` update): a generated `spot_id` column + partial index on `hq_inventory_snapshots`; a BEFORE
+  INSERT/UPDATE trigger that rejects a `spot:` location that is not one of the caller's live spots; `hq_spot_stock()`
+  (security invoker) returning the caller's stock per spot. Existing owner-only RLS unchanged. The client runs against the
+  current schema without it (the migration adds the write guard and the SQL join, not a new access path).
+
+Tests: `hq-spot-places.spec.ts` (mapping, registry, deleted spot placeholder). The unhandled `NG04002 … 'hq/plan'` came from
+`item-path.component.spec.ts` (its test router matched `/hq` only; the Operation strip links to `/hq/plan?einsatz=`), fixed with
+a catch-all under `hq`; `fusion-search.testing.ts` got the same catch-all. Run after the fix: 157 files / 1746 tests green
+(hq, routes, item-path, codex search, shell, codex set, analytics, codex-browse), then item-path + hq stock again without the error.
+
+Not done: moving EXISTING stock to a spot (only new entries can be assigned); no test for the crumb rule or the dialog's
+spot select; the migration is unvalidated; the shell-wide phone lane and the entry motion between pages stay open.
+Design: `ds-ok` phone-only crumb rule (`styles.scss`); the spot select reuses the capture row styling.
+
+## Iteration 3 (2026-11-29, owner round 1 of the big-changes concept) — what changed
+
+Decisions: `20261129-0440-beta-web-grossaenderungen-decisions.json` (submission `sub-mx1mw54v-clcakdar`), checklist lines 1-4 and 6.
+Line 5 (shell-wide phone bottom lane, "own step") is not in this prototype. Screenshots: `assets/polish-run-20261129/hq-proto3-<n>-<desktop|phone>.png`
+(0 Start, 1 Storage, 2 Plan, 3 Now, 4 Stats, 5 Spots inside Storage).
+
+| Decision | What changed |
+|---|---|
+| **d-hq-go**: another prototype round | This section; nothing ships. |
+| **d-hq-routes**: English slugs | `/hq/storage`, `/hq/plan`, `/hq/now`, `/hq/stats` (`HQ_PAGE_SEGMENT`, `hq-routes.ts`). Internal page ids (`inventar`, `planen`, ...) and analytics `page` values are unchanged. The German slugs `/hq/lager|planen|jetzt|statistik` are redirect routes (`HQ_LEGACY_SEGMENT`, query + fragment kept), `/hq#planen` & co. go through the existing `/hq` guard, `/hq/ops` -> `/hq/plan`, `/hq/hangar` and `/hq/locker` -> `/hq/storage?...`. Every link, search target and spec that named a German slug now names the English one. `/hq/hangar/:id`, `/hq/locker/:id` unchanged. UI labels stay translated. |
+| **d-hq-tabs**: Lager - Planen - (Jetzt) - Statistik, Jetzt a side element | The row is Start · Storage · Plan · Stats. **Jetzt is a pill beside the row** (`a.now` in `sc-hq-nav`, outside the scrolling `nav.strip`, so a phone never pushes it away): quiet (grey dot) while idle, green with a pulsing dot while the game sends live data (same `isGameLive` as the Start tile), `aria-current` on `/hq/now`, sr-only live/idle text. Present on Start and every HQ page. Hotkeys: 1 Lager, 2 Planen, 3 Statistik, 4 Jetzt (`HQ_PAGES` order); the Start tiles read the digits from it. This is one proposal for "side element vs. tab" - the screenshots (3 = Now) show it. |
+| **d-hq-spots**: into Lager's place selection | Spots leaves the strip. The place select in Lager (Inventory) has a first group entry "Saved spots" with the count; picking it shows the saved spots list in place of the stock deck (`?spots=1`, `HQ_STOCK_SPOTS_PARAM`). `/hq/spots` redirects to `/hq/storage?bestand=inventar&spots=1`. **Gap: there is no shared place model.** Spots (`user_spots`: name, system, parent body, note) and stock locations (catalogue + free-text place ids) are two unrelated lists; a spot cannot yet filter stock or be assigned as an item's place. This is the smallest honest version (Spots as a place group); the shared model (spot <-> stock location) is still to be designed. |
+| **d-hq-eyebrow**: drop it | The "HQ" eyebrow is gone from the HQ page headers (`hq-page-frame.component.ts`). Desktop: the fusion bar still shows the crumb "HQ > Storage". **Phones do not show where you are by name**: the bar shows only the page title (STORAGE) and there is no crumb; the area is implied by the tab strip (Start · Storage · Plan · Now), which is the only HQ cue left. Cheap fix if wanted: a "HQ" crumb line above the h1 on phones. |
+
+Tests: `app.routes.spec` (slugs, redirects, spots), `hq-page-frame.component.spec` (strip = 3 tabs + pill, hotkeys, no eyebrow), `hq-start` hotkeys 1/2/4/3.
+Design: `ds-new` Jetzt live pill (`hq-nav.component.ts`); the place-select "Saved spots" entry reuses the existing option styling.
+Not done: shell-wide phone lane (line 5), shared place model, entry motion between pages.
+
+## Iteration 3 (2026-11-29, owner round 1 of the big-changes concept) — what changed
+
+Decisions: `20261129-0440-beta-web-grossaenderungen-decisions.json` (submission `sub-mx1mw54v-clcakdar`), checklist lines 1-4 and 6.
+Line 5 (shell-wide phone bottom lane, "own step") is not in this prototype. Screenshots: `assets/polish-run-20261129/hq-proto3-<n>-<desktop|phone>.png`
+(0 Start, 1 Storage, 2 Plan, 3 Now, 4 Stats, 5 Spots inside Storage).
+
+| Decision | What changed |
+|---|---|
+| **d-hq-go**: another prototype round | This section; nothing ships. |
+| **d-hq-routes**: English slugs | `/hq/storage`, `/hq/plan`, `/hq/now`, `/hq/stats` (`HQ_PAGE_SEGMENT`, `hq-routes.ts`). Internal page ids (`inventar`, `planen`, ...) and analytics `page` values are unchanged. The German slugs `/hq/lager|planen|jetzt|statistik` are redirect routes (`HQ_LEGACY_SEGMENT`, query + fragment kept), `/hq#planen` & co. go through the existing `/hq` guard, `/hq/ops` -> `/hq/plan`, `/hq/hangar` and `/hq/locker` -> `/hq/storage?...`. Every link, search target and spec that named a German slug now names the English one. `/hq/hangar/:id`, `/hq/locker/:id` unchanged. UI labels stay translated. |
+| **d-hq-tabs**: Lager - Planen - (Jetzt) - Statistik, Jetzt a side element | The row is Start · Storage · Plan · Stats. **Jetzt is a pill beside the row** (`a.now` in `sc-hq-nav`, outside the scrolling `nav.strip`, so a phone never pushes it away): quiet (grey dot) while idle, green with a pulsing dot while the game sends live data (same `isGameLive` as the Start tile), `aria-current` on `/hq/now`, sr-only live/idle text. Present on Start and every HQ page. Hotkeys: 1 Lager, 2 Planen, 3 Statistik, 4 Jetzt (`HQ_PAGES` order); the Start tiles read the digits from it. This is one proposal for "side element vs. tab" - the screenshots (3 = Now) show it. |
+| **d-hq-spots**: into Lager's place selection | Spots leaves the strip. The place select in Lager (Inventory) has a first group entry "Saved spots" with the count; picking it shows the saved spots list in place of the stock deck (`?spots=1`, `HQ_STOCK_SPOTS_PARAM`). `/hq/spots` redirects to `/hq/storage?bestand=inventar&spots=1`. **Gap: there is no shared place model.** Spots (`user_spots`: name, system, parent body, note) and stock locations (catalogue + free-text place ids) are two unrelated lists; a spot cannot yet filter stock or be assigned as an item's place. This is the smallest honest version (Spots as a place group); the shared model (spot <-> stock location) is still to be designed. |
+| **d-hq-eyebrow**: drop it | The "HQ" eyebrow is gone from the HQ page headers (`hq-page-frame.component.ts`). Desktop: the fusion bar still shows the crumb "HQ > Storage". **Phones do not show where you are by name**: the bar shows only the page title (STORAGE) and there is no crumb; the area is implied by the tab strip (Start · Storage · Plan · Now), which is the only HQ cue left. Cheap fix if wanted: a "HQ" crumb line above the h1 on phones. |
+
+Tests: `app.routes.spec` (slugs, redirects, spots), `hq-page-frame.component.spec` (strip = 3 tabs + pill, hotkeys, no eyebrow), `hq-start` hotkeys 1/2/4/3.
+Design: `ds-new` Jetzt live pill (`hq-nav.component.ts`); the place-select "Saved spots" entry reuses the existing option styling.
+Not done: shell-wide phone lane (line 5), shared place model, entry motion between pages.
+
 ## Iteration 2 (same night) — what changed
 
 Merged tonight's later polish (`--sc-page-bar-top` lane, admin, codex) without conflicts, then, taking D4 and D6 as decided:
@@ -143,3 +221,26 @@ a QA pass over deep links, Back/Forward, cart/pick flows, Planen `?einsatz=` foc
 - `ds-new`: `sc-hq-nav` underline tab strip with icon + count (no catalogued tab strip yet; tabs rework pending).
 - `ds-ok`: edge fade mask on the phone tab strip and on the phone filter chip rows (iteration 2).
 - Everything else uses existing tokens, `sc-page-header`, the 4px spacing steps and the 4/8/pill radii.
+
+## 8. Built: rounds 4 and 5 (2026-11-29, concept `20261129-0440-beta-web-grossaenderungen`)
+
+Sections 1 to 7 describe the prototype. What the implement order of round 5 changed on top of it:
+
+- **Navigation:** the tab strip `sc-hq-nav` and its "Now" pill are gone. `HqShellComponent` renders the left-edge rail
+  (`sc-hq-rail`, >= 1024px) and the phone bottom bar (`sc-hq-page-bar`, below it) on every HQ page of the beta shell;
+  a stop is the page's route, `aria-current="page"` follows the route, hotkeys 1 to 4 in the rail's order
+  (Storage, Now, Plan, Stats). The Now stop and the Now tab carry a green live dot while the game sends data.
+- **Start** (`src/app/hq/start/`): one column with the title row (h1 + the bar's search slot, `data-stage-inline`),
+  the Next-step card (`hq-next-step.ts`: Now, then Storage, then Plan, else "all set"; one primary action), Storage and
+  Plan as two columns, and the statistics banner (`hq-insights.ts`: ranked insights from `hq_stats` 30d and the
+  logbook events, top three shown, one quiet line when there are none). No news, no Now band.
+- **App pill:** `sc-hq-live-ticker` is deleted (with the patch hit of the old hero and the event names of the old Plan
+  tile); the app's state is the status line of the Next-step card, "Start app" lives in the card and on the Now page.
+- **Statistics:** `hq_stats('30d')` answers in WEEK buckets, so the trends compare the last full week with the week
+  before and the record is the best week.
+- **Hotkeys and the search:** the bar's page-change autofocus skips the HQ pages (`hqPageOfUrl`), otherwise the caret
+  in the search field would swallow the digits 1 to 4.
+- **Deep link:** `/hq/plan?propose=<operation id>` opens "Propose Einsätze" for that Operation (from Start).
+- **Design-system notes:** `ds-new` Next-step card, Start block frame, statistics banner and its quiet empty line,
+  live dot on a rail stop / bar tab; `ds-ok` the stage slot standing in the title row. The `ds-new` tab strip of
+  section 7 no longer exists.

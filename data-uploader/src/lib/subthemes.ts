@@ -139,11 +139,15 @@ export const SUBTHEMES: readonly Subtheme[] = [
   // resolve instead of showing the raw `@key`.
   // components 6 / weapons 6 / items 7: #402 — `renderImage`, the colour still
   // of the item's 3D model (model_render.py), plus its WebP in previews/.
-  { key: 'components', revision: 7, phases: ['codex_components'], sources: CATALOG_SHARED },
+  // components 8 / weapons 8 / items 9: extract schema 9 (stage D) — shield
+  // resistance/absorption per damage type, weaponParams.fireModes and the mining
+  // laser's extraction beam, suit armour resistances + carry capacity, mining
+  // module values.
+  { key: 'components', revision: 8, phases: ['codex_components'], sources: CATALOG_SHARED },
   // weapons 4: #343 — weaponParams gains regen.* / heat.* (sustained DPS).
-  { key: 'weapons', revision: 7, phases: ['codex_weapons', 'codex_ammunition'], sources: CATALOG_SHARED },
+  { key: 'weapons', revision: 8, phases: ['codex_weapons', 'codex_ammunition'], sources: CATALOG_SHARED },
   // items 5: missiles carry stats.SCItemMissileParams (feedback e7b6a2a1).
-  { key: 'items', revision: 8, phases: ['codex_items'], sources: CATALOG_SHARED },
+  { key: 'items', revision: 9, phases: ['codex_items'], sources: CATALOG_SHARED },
   {
     key: 'codex_extra',
     // 2: #643 — codex_item_ports.helper_name / position / rotation resolve on

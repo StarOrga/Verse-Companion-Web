@@ -43,9 +43,9 @@ export type RegionCode = string;
 
 /**
  * Calendar-field order used by a region.
- *  - `dmy` — 31 / July / 2026 (most of the world)
- *  - `mdy` — July / 31 / 2026 (US and its date-convention neighbours)
- *  - `ymd` — 2026 / July / 31 (CJK, Hungary, Lithuania, …)
+ *  - `dmy` — 31 July 2026 / 31. Juli 2026 (most of the world)
+ *  - `mdy` — July 31, 2026 (US and its date-convention neighbours)
+ *  - `ymd` — 2026 July 31 (CJK, Hungary, Lithuania, …)
  */
 export type DateOrder = 'dmy' | 'mdy' | 'ymd';
 

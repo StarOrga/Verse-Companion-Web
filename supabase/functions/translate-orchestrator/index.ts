@@ -32,7 +32,8 @@ import { deleteObject, getObject, listObjects, putObject, r2FromEnv } from '../i
 import { BUILD_ID_RE, LANG_RE } from '../ingest-catalog/_locale-shards.ts';
 import { makeLlm } from './_anthropic.ts';
 import { makeDb } from './_db.ts';
-import { approve, cancel, startFull, tickAll, TranslateError } from './_machine.ts';
+import { approve, cancel, startFull, tickAll } from './_machine.ts';
+import { errMessage, failureResponse } from './_transient.ts';
 import type { Deps } from './_machine.ts';
 import type { Store } from './_io.ts';
 import { requestLearning } from './_learn_pass.ts';
@@ -41,7 +42,7 @@ import { draftOutreach, makeSourceDb, startImport, syncSources } from './_source
 import { writeAlerts } from './_alerts.ts';
 import { makeLearnDb } from './_learn_db.ts';
 import { withPosthog } from '../_shared/posthog.ts';
-import { classifyToken } from './_auth.ts';
+import { classifyToken, publicTickClaim } from './_auth.ts';
 import { claimRun } from '../_shared/claim-run.ts';
 
 function logWarn(msg: string, data?: Record<string, unknown>): void {
@@ -53,8 +54,6 @@ function logError(msg: string, data?: Record<string, unknown>): void {
 
 // sync_sources by a public-key caller (the daily cron): at most one run per 6 h, claimed atomically (claim_run).
 const SYNC_SOURCES_PUBLIC_MIN_MS = 6 * 3600_000;
-// A full tick by a public-key caller: the cron sends one every 10 minutes, nobody needs more.
-const TICK_PUBLIC_MIN_MS = 30_000;
 const SOURCE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 // The heavy-work lock (lock_claim / lock_release). It is given back when the request has done its slices; the
 // time to live only frees it after a request that was killed, so it is as long as the platform lets a request live.
@@ -167,7 +166,8 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
     switch (op) {
       case 'tick': {
         const fast = body.fast === true;
-        if (publicKeyCaller && !fast && !(await claimRun(admin, 'translate-orchestrator:tick', TICK_PUBLIC_MIN_MS))) {
+        const claim = publicTickClaim(fast);
+        if (publicKeyCaller && !(await claimRun(admin, claim.name, claim.minMs))) {
           return json({ ok: true, throttled: true, jobs: [], passes: [], learned: [], swept: [], heavy: false });
         }
         const work = tickAll(deps, { fast });
@@ -213,11 +213,11 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
         return json({ error: 'unknown_op' }, 400);
     }
   } catch (e) {
-    if (e instanceof TranslateError) return json({ error: e.key }, 409);
-    // Upstream fetch problems of a community source (not our bug): keep the key, 502.
-    const em = String((e as Error)?.message ?? '');
-    if (em.startsWith('translate.source_')) return json({ error: em }, 502);
-    logError('translate-orchestrator failed', { op, error: String((e as Error)?.message ?? e) });
-    return json({ error: 'translate.internal' }, 500);
+    // 409 verdict, 502 community upstream, 503 transient DB/network fault (PostHog: server:translate_transient,
+    // not an $exception), 500 for the rest: _transient.ts.
+    const res = failureResponse(e, op, CORS);
+    if (res.status === 503) logWarn('transient failure', { op, error: errMessage(e) });
+    else if (res.status === 500) logError('translate-orchestrator failed', { op, error: errMessage(e) });
+    return res;
   }
 }, { cron: true }));

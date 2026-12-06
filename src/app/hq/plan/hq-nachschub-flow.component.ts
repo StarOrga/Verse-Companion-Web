@@ -71,7 +71,11 @@ import {
   pickedShare,
   setPicked,
   toggleGroup,
+  craftableGroups,
+  groupBlueprintClass,
 } from './hq-nachschub-flow.util';
+import { HqCraftableService } from '../stock/hq-craftable';
+import { HqCraftableSwitchComponent } from '../stock/hq-craftable-switch.component';
 
 type Step = 1 | 2;
 
@@ -89,7 +93,7 @@ type Step = 1 | 2;
 @Component({
   selector: 'sc-hq-nachschub-flow',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, FormsModule, RouterLink, ScActionDirective, ScPopupComponent, HqEventEndComponent, HqWishSearchComponent, ScSelectComponent, ScTooltipDirective, ScTristateComponent, HqNachschubSellFormComponent, ScQtyStepperComponent, ScSegmentedComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, FormsModule, RouterLink, ScActionDirective, ScPopupComponent, HqEventEndComponent, HqWishSearchComponent, ScSelectComponent, ScTooltipDirective, ScTristateComponent, HqNachschubSellFormComponent, ScQtyStepperComponent, ScSegmentedComponent, HqCraftableSwitchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- A click beside the sheet does not close it (the picks would be lost): the X, Abbrechen or Escape do. -->
@@ -174,7 +178,23 @@ type Step = 1 | 2;
               <sc-hq-wish-search (added)="onWishAdded($event)" />
               @if (groups().length === 0) {
                 <p class="dlg-msg">{{ 'hq.flow.emptyWish' | translate }} {{ 'hq.flow.emptyHintSearch' | translate }}</p>
-              } @else {
+              }
+              <!-- Also on an empty wish list while the switch is on: it filters the search above, so it stays reachable. -->
+              @if (groups().length || craft.onlyCraftable()) {
+                <sc-hq-craftable-switch surface="plan" />
+              }
+              @if (groups().length && craft.onlyCraftable() && !shownGroups().length) {
+                <p class="dlg-msg" role="status">
+                  @if (craft.needsError(); as k) {
+                    <span class="err">{{ k | translate }}</span>
+                    <button type="button" scAction tier="secondary" (click)="retryCraftable()">{{ 'errors.retry' | translate }}</button>
+                  } @else if (craft.needsPending()) {
+                    {{ 'hq.bestand.craftable.loading' | translate }}
+                  } @else {
+                    {{ 'hq.bestand.craftable.noneWish' | translate }}
+                  }
+                </p>
+              } @else if (shownGroups().length) {
                 <div class="pick-bar">
                   <button type="button" scAction tier="secondary" (click)="pickAll()">
                     {{ (allPicked() ? 'hq.flow.none' : 'hq.flow.all') | translate }}
@@ -182,7 +202,7 @@ type Step = 1 | 2;
                   <span class="tally" role="status">{{ 'hq.flow.picked' | translate: { n: picks().size, p: pieces() } }}</span>
                 </div>
                 <div class="groups">
-                  @for (g of groups(); track g.id) {
+                  @for (g of shownGroups(); track g.id) {
                     <section class="grp" [attr.aria-label]="groupTitle(g)">
                       <header>
                         <sc-tristate variant="checkbox" [label]="groupTitle(g)" [value]="share(g)" (toggled)="onGroup(g)" />
@@ -463,6 +483,7 @@ type Step = 1 | 2;
       .good { padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.78rem; }
       .have-card { opacity: 0.8; }
       .wishsec { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
+      .wishsec .err { color: var(--sc-warning); margin-inline-end: var(--sc-space-2, 8px); }
       .wishsec > h3 { margin: 0; font: 600 1rem var(--sc-font-display, inherit); }
       .craft { flex: 1 0 100%; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-left: 2px solid color-mix(in srgb, var(--sc-accent) 45%, var(--sc-border)); background: color-mix(in srgb, var(--sc-accent) 5%, transparent); border-radius: 0 8px 8px 0; }
       .crow { margin: 0; display: flex; align-items: baseline; gap: 6px; font-size: 0.8rem; color: var(--sc-fg-1); }
@@ -534,7 +555,12 @@ export class HqNachschubFlowComponent {
   private readonly wish = computed(() => this.svc.freeWishPositions());
   protected readonly groups = computed(() => groupWish(this.wish()));
   protected readonly pieces = computed(() => pickedPieces(this.picks()));
-  protected readonly allPicked = computed(() => this.groups().length > 0 && this.groups().every((g) => pickedShare(g.rows, this.picks()) === 1));
+  protected readonly craft = inject(HqCraftableService);
+  /** Step 1's groups as shown: with the switch "Nur aus meinem Lager baubar" only the blueprints the stock covers. */
+  protected readonly shownGroups = computed(() =>
+    this.craft.onlyCraftable() ? craftableGroups(this.groups(), (c) => this.craft.check(c).craftable) : this.groups(),
+  );
+  protected readonly allPicked = computed(() => this.shownGroups().length > 0 && this.shownGroups().every((g) => pickedShare(g.rows, this.picks()) === 1));
 
   protected readonly existing = computed(() => {
     const id = this.nachschubId();
@@ -665,7 +691,17 @@ export class HqNachschubFlowComponent {
   /** The steps each Einsatz name was asked for, so an unchanged Einsatz is not asked again. */
   private readonly nameSig = new Map<string, string>();
 
+  protected retryCraftable(): void {
+    void this.craft.ensureNeeds(this.groups().map(groupBlueprintClass).filter((c): c is string => !!c));
+  }
+
   constructor() {
+    // Switch on: the material need of every wished blueprint is looked up once.
+    effect(() => {
+      if (!this.craft.onlyCraftable()) return;
+      const bps = this.groups().map(groupBlueprintClass).filter((c): c is string => !!c);
+      untracked(() => void this.craft.ensureNeeds(bps));
+    });
     // The cart hands over its selection: pick it once, as far as the wishlist still holds those positions.
     effect(() => {
       const pre = this.preselect();
@@ -759,7 +795,7 @@ export class HqNachschubFlowComponent {
       return;
     }
     const next = new Map<string, number>();
-    for (const g of this.groups()) for (const r of g.rows) next.set(r.key, r.qty);
+    for (const g of this.shownGroups()) for (const r of g.rows) next.set(r.key, r.qty);
     this.picks.set(next);
   }
 

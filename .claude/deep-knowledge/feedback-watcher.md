@@ -49,6 +49,19 @@ needs it now; it is the operator's call whether it stays.
 - **Local builds do not scale here.** Three parallel builds took 10 to 30 minutes
   each, more with a game running. `web-ci` does the same in about 3 minutes, so
   workers wait for it with `scripts/routine-ci-wait.mjs`.
+- **A result's `subtype` can read `success` on an error.** The CLI's API-error path
+  writes `is_error: true`, `subtype: 'success'`, `terminal_reason: 'api_error'` and no
+  `api_error_status` — "Failed to authenticate: OAuth session expired and could not be
+  refreshed" came that way on 2026-11-30. `classifyExit` judges `is_error` and the
+  result text, never the subtype; an unmatched login or limit text is charged as a
+  crash and parks every queued item after 3 attempts (#404, #453, #454, #455 that
+  night, shown as "error (success)"). A new failure class gets the real result line
+  from `~/.claude/scc-routine/logs/run-*.jsonl` verbatim as a `classifyExit` test.
+- **The watcher runs its own code from the primary checkout.** A watcher fix is live only
+  once `syncPrimary` fast-forwarded `P:\Projects\Verse-Companion-Web`; a hook-regenerated
+  `.claude/project-map.md` blocked that from 2026-11-29 to 2026-12-01 (61 commits behind,
+  log line "primary checkout could not fast-forward"). Files a hook rewrites there go into
+  `PRIMARY_GENERATED`; after shipping a watcher fix, check the primary's `git log -1`.
 - **Attachments 404 by URL.** The bucket is private; a worker that gets the URL
   guesses at the screenshot. The orchestrator downloads them first.
 

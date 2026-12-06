@@ -6,6 +6,7 @@
  */
 
 import { t } from '../../lib/i18n.js';
+import { donePartTiles } from '../../lib/done-parts.js';
 import { $, escapeHtml } from '../dom.js';
 import { orderedCounts, state, resetForNewRun, SHUTDOWN_DELAY_SECS } from '../main.js';
 
@@ -23,6 +24,20 @@ export function renderDone(): string {
         .map(([k, v]) => `<li><strong>${escapeHtml(label(k))}</strong> ${v.toLocaleString()}</li>`)
         .join('')
     : '';
+  // Silhouettes and 3D models: counted in the upload step, never a bare zero —
+  // a part that did not land shows "missing" and the run's warning below.
+  const parts = result ? donePartTiles(state.doneParts, t) : [];
+  const partChips = parts
+    .map((p) => {
+      const mark = p.tone === 'warn' ? '<span class="done-part-mark" aria-hidden="true">!</span>' : '';
+      const tip = p.warn ? ` tabindex="0" data-tip="${escapeHtml(p.warn)}"` : '';
+      return `<li class="done-part done-part--${p.tone}"${tip}><strong>${escapeHtml(p.label)}</strong> ${escapeHtml(p.value)}${mark}</li>`;
+    })
+    .join('');
+  const partWarns = parts
+    .filter((p) => p.tone === 'warn' && p.warn)
+    .map((p) => `<li><strong>${escapeHtml(p.label)}:</strong> ${escapeHtml(p.warn)}</li>`)
+    .join('');
   // What was read from the game, at a glance: channel · patch · build · completeness.
   const meta = result
     ? [
@@ -42,7 +57,8 @@ export function renderDone(): string {
         <h1>${t('done.title')}</h1>
       </div>
       <p class="done-summary">${escapeHtml(meta)}</p>
-      ${chips ? `<ul class="entity-strip done-counts">${chips}</ul>` : ''}
+      ${chips || partChips ? `<ul class="entity-strip done-counts">${chips}${partChips}</ul>` : ''}
+      ${partWarns ? `<ul class="done-part-warns">${partWarns}</ul>` : ''}
       ${countdown}
       <div class="btn-row view-footer">
         <button type="button" id="done-open-web" class="btn">${t('done.openWeb')} ↗</button>

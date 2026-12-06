@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -23,6 +23,8 @@ import { SammlungService } from '../nachschub/sammlung.service';
 import { NachschubService } from '../nachschub/nachschub.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
+import { HqMoveDialog } from './hq-move-dialog';
+import { registerSpotPlaces } from './hq-spot-places';
 import { HqStockComponent } from './hq-stock.component';
 
 describe('HqStockComponent · Frachtdeck', () => {
@@ -44,6 +46,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       items: signal(items),
       shipStorage: signal([{ ship_ref: 'sh1', location: 'Area18' }]),
       kinds: signal<ReadonlyMap<string, BestandKind>>(new Map([['cds_helmet_pembroke', { area: 'armor', sub: 'helmet', role: null }]])),
+      removals: signal<unknown[]>([]),
       lastAdditions: () => [{ key: 'a:1', at: '2026-11-07T12:00:00Z', location: 'Lorville', name: 'Medpen', className: 'medpen', qty: 2, unit: 'pcs', kind: 'add' }],
       lastRemovals: () => [{ key: 'r1', at: '2026-11-08T12:00:00Z', location: 'Lorville', name: 'Medpen', className: 'medpen', qty: 4, unit: 'pcs', quality: null, kind: 'take' }],
       ensureKinds: vi.fn().mockName('ensureKinds').mockResolvedValue(undefined),
@@ -55,6 +58,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       lastKnownLocation: () => Promise.resolve(null),
     };
     const picker = { open: vi.fn().mockName('open').mockResolvedValue(null) };
+    const moveDialog = { open: vi.fn().mockName('moveOpen').mockResolvedValue(true) };
     const ships = [
       { id: 'sh1', shipClassName: 'AEGS_Gladius', customName: 'Pfeil', status: 'owned', pinnedRank: 1, qty: 1, origin: 'pledge' },
       { id: 'sh2', shipClassName: 'MISC_Freelancer', customName: null, status: 'owned', pinnedRank: null, qty: 1, origin: 'ingame' },
@@ -83,6 +87,7 @@ describe('HqStockComponent · Frachtdeck', () => {
         { provide: ScrapInfoService, useValue: { info: () => ({ state: 'unknown' }), load: () => Promise.resolve() } },
         { provide: FriendsService, useValue: { graph: signal({ friends: [] }) } },
         { provide: NachschubTargetPicker, useValue: picker },
+        { provide: HqMoveDialog, useValue: moveDialog },
       ],
     });
     const router = TestBed.inject(Router);
@@ -102,7 +107,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       (b as HTMLElement).click();
       fixture.detectChanges();
     };
-    return { fixture, inv, picker, qp, el, click, chrome: TestBed.inject(ShellChromeService) };
+    return { fixture, inv, picker, moveDialog, qp, el, click, chrome: TestBed.inject(ShellChromeService) };
   }
 
   const chip = (el: HTMLElement, key: string) => [...el.querySelectorAll<HTMLElement>('.bar .chip')].find((c) => c.textContent?.includes(key));
@@ -161,11 +166,70 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(crates[0].getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('input[type=checkbox]')).toBeNull();
     const bar = el.querySelector('.selbar')!;
-    expect([...bar.querySelectorAll('button')].map((b) => b.textContent?.trim()).slice(0, 4)).toEqual(['hq.bestand.deck.reserve', 'hq.bestand.deck.sell', 'hq.bestand.deck.pickup', 'hq.bestand.deck.delete']);
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent?.trim()).slice(0, 5)).toEqual(['hq.bestand.deck.reserve', 'hq.bestand.deck.sell', 'hq.bestand.deck.pickup', 'hq.bestand.move.action', 'hq.bestand.deck.delete']);
     click([...bar.querySelectorAll('button')].find((b) => b.textContent?.includes('pickup')));
     const req = picker.open.mock.lastCall![0];
     expect(req.intent).toBe('pickup');
     expect(req.lines[0].stops.map((s: { location: string }) => s.location)).toEqual(['Area18', 'Lorville']);
+  });
+
+  it('B9 row one: segment, location, place select, then view switch, add action and menu; no primary on the page', () => {
+    const { el, fixture } = mount();
+    fixture.componentRef.setInput('headless', true);
+    fixture.detectChanges();
+    const order = [...el.querySelector('.head')!.children].map((c) => c.tagName.toLowerCase() + (c.className ? '.' + c.className.split(' ')[0] : ''));
+    expect(order).toEqual(['nav.tabs', 'sc-hq-here-button', 'sc-hq-place-select.place', 'span.head-r']);
+    const right = [...el.querySelector('.head-r')!.children].map((c) => c.className.split(' ').find((n) => ['mode', 'add-btn', 'menu-wrap'].includes(n)));
+    expect(right).toEqual(['mode', 'add-btn', 'menu-wrap']);
+    expect(el.querySelector('.add-btn')!.getAttribute('tier')).toBe('secondary');
+    expect(el.querySelector('.head [tier=primary], .bar [tier=primary]')).toBeNull();
+    expect(el.querySelector('.bar sc-hq-place-select')).toBeNull();
+  });
+
+  it('B9 row two: the kind chips, with "Reserved" and "Dismantlable" at its end', () => {
+    const { el } = mount();
+    const line = el.querySelector('.bar .line')!;
+    expect([...line.children].map((c) => c.className.split(' ')[0])).toEqual(['grp', 'togs']);
+    expect([...line.querySelectorAll('.togs .tog')].map((t) => t.textContent?.trim())).toEqual(['hq.bestand.deck.reserved', 'hq.bestand.deck.scrapOnly']);
+    expect(el.querySelectorAll('.bar').length).toBe(1);
+  });
+
+  it('B9: the quick-entry line is folded behind the add action; its last action opens the full add dialog', () => {
+    const { el, click, fixture } = mount();
+    const add = el.querySelector<HTMLButtonElement>('.add-btn')!;
+    expect(el.querySelector('sc-hq-stock-search')).toBeNull();
+    expect(add.getAttribute('aria-expanded')).toBe('false');
+    click(add);
+    expect(add.getAttribute('aria-expanded')).toBe('true');
+    const quick = el.querySelector('#hq-stock-quick')!;
+    expect(quick.querySelector('sc-hq-stock-search')).not.toBeNull();
+    expect(quick.previousElementSibling?.classList.contains('head') || quick.previousElementSibling?.classList.contains('err')).toBe(true);
+    expect(fixture.componentInstance.popup()).toBeNull();
+    quick.querySelector<HTMLElement>('.quick-new')!.click();
+    expect(fixture.componentInstance.popup()).toEqual({ mode: 'add' });
+    fixture.componentInstance.popup.set(null);
+    click(add);
+    expect(el.querySelector('#hq-stock-quick')).toBeNull();
+  });
+
+  it('C1: "Move" in the selection bar opens the move dialog with the entries and every known place', async () => {
+    const { el, click, moveDialog, fixture } = mount();
+    click([...el.querySelectorAll<HTMLElement>('sc-hq-crate button')].find((b) => b.textContent?.includes('Pembroke')));
+    click(el.querySelector('.selbar .sel-move'));
+    expect(moveDialog.open).toHaveBeenCalledWith([{ location: 'Area18', name: 'Pembroke-Helm' }], expect.arrayContaining(['Area18', 'Lorville', 'Pfeil']));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('.selbar')).toBeNull();
+  });
+
+  it('C1: the table has a "Move" action per row', () => {
+    const { el, click, moveDialog } = mount();
+    click([...el.querySelectorAll('.mode button')][1]);
+    const row = el.querySelector('sc-hq-stock-table tbody tr')!;
+    click(row.querySelector('button.mv'));
+    expect(moveDialog.open).toHaveBeenCalledTimes(1);
+    expect(moveDialog.open.mock.lastCall![0]).toEqual([{ location: 'Area18', name: 'Eisen' }]);
+    expect(row.getAttribute('aria-selected')).toBe('false');
   });
 
   it('one material selected shows its quality view with bands (I6)', () => {
@@ -185,6 +249,42 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(lines[1].classList).toContain('res');
     expect(lines[2].classList).toContain('in');
     expect(lines[2].textContent).toContain('+2');
+  });
+
+  it('a stock move is its own log line with both places, a saved spot by its name, found under either place (oq-move-log-line)', () => {
+    registerSpotPlaces([{ id: 's1', name: 'Höhle 7', system_code: 'STANTON', parent_body: 'Daymar' }]);
+    try {
+      const move = { user_id: 'u1', id: 'v1', at: '2026-11-09T09:00:00Z', location: 'spot:s1', from_location: 'Lorville', name: 'Eisen', class_name: 'iron', qty: 5, unit: 'scu', quality: null, kind: 'move' };
+      const { el, fixture, inv, qp } = mount();
+      const lines = (): Element[] => [...el.querySelectorAll('.main > sc-hq-stock-log .lines li')];
+      const expand = (): void => {
+        el.querySelector<HTMLElement>('sc-hq-stock-log .more')?.click();
+        fixture.detectChanges();
+      };
+      const tr = TestBed.inject(TranslateService);
+      tr.setTranslation('en', { hq: { bestand: { deck: { logMove: 'Moved from {{from}} to {{to}}' } } } }, true);
+      tr.use('en');
+      inv.removals.set([move]);
+      fixture.detectChanges();
+      expand();
+      expect(lines().length).toBe(4);
+      // Newest first: the move (09 Nov) leads.
+      const line = lines()[0];
+      expect(line.classList).toContain('mv');
+      expect(line.querySelector('.d')?.textContent?.trim()).toBe('5 SCU');
+      expect(line.querySelector('.nm')?.textContent).toBe('Eisen');
+      expect(line.querySelector('.pl')?.textContent).toBe('Moved from Lorville to Höhle 7');
+      expect(line.querySelector('.again')).toBeNull();
+      // The place filter finds the line under the place it left and under the place it went to, not under a third.
+      for (const [ort, n] of [['Lorville', 1], ['spot:s1', 1], ['Area18', 0]] as const) {
+        qp.next(convertToParamMap({ ort }));
+        fixture.detectChanges();
+        expand();
+        expect(lines().filter((l) => l.classList.contains('mv')).length).toBe(n);
+      }
+    } finally {
+      registerSpotPlaces([]);
+    }
   });
 
   it('the subheader search is the page search, with alternatives at up to three hits (I14, I15)', () => {

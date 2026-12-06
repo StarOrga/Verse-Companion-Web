@@ -1,15 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RouterLink } from '@angular/router';
@@ -48,10 +37,12 @@ import {
 import { HQ_NOW_PATH, currentEinsatz } from './hq-now-path';
 import { EventHqService } from '../events/event-hq.service';
 import { HqMissionsPopoverComponent } from './hq-missions-popover.component';
+import { HqNowRefineryComponent } from './hq-now-refinery.component';
 
 export const TOAST_MS = 6000;
 const PREVIEW = 3;
-const PRESENCE_TICK_MS = 30_000;
+/** The page clock: presence, fuel / hangar hints and the refinery timers (the order page's 15 s cadence). */
+const PRESENCE_TICK_MS = 15_000;
 /** Steps shown after the next one. */
 const UPCOMING = 4;
 
@@ -75,11 +66,12 @@ const UPCOMING = 4;
     HqAppLaunchComponent,
     HqNowFriendsComponent,
     HqRouteGraphicComponent,
+    HqNowRefineryComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="phead">
-      <h2 class="page-title" id="hq-now-title">{{ 'hq.pages.jetzt' | translate }}</h2>
+      @if (!headless()) { <h2 class="page-title" id="hq-now-title">{{ 'hq.pages.jetzt' | translate }}</h2> }
       @if (nachschub(); as n) {
         <div class="run" role="group" [attr.aria-label]="'hq.run.aria' | translate">
           <span class="run-ic"><svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg></span>
@@ -128,7 +120,7 @@ const UPCOMING = 4;
         <button type="button" scAction tier="secondary" (click)="waveOff()">{{ 'hq.events.offer.notNow' | translate }}</button>
       </div>
     }
-    <div class="now">
+    <div class="now" [class.idle]="!graphSteps().length">
       <section class="panel mapcol" [attr.aria-label]="'hq.panel.route' | translate">
         @if (graphSteps().length) {
           <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
@@ -189,7 +181,7 @@ const UPCOMING = 4;
 
         @if (live.loaded() && !live.state() && !live.error()) {
           <section class="connect">
-            <!-- The same state words and action as the status chip (sc-hq-live-ticker); what the app does here lives in its Aussicht. -->
+            <!-- The same state words and action as the Next-step card on Start (HqAppConnectionService). -->
             <span class="connect-title">{{ connectTitle() | translate }}</span>
             <span class="muted">{{ (appStatus() === 'ready' ? 'hq.now.connect.syncOffHint' : 'hq.now.connect.hint') | translate }}</span>
             @if (appAction(); as a) {
@@ -233,8 +225,18 @@ const UPCOMING = 4;
             @if (lastSignal(); as at) {
               <p class="fresh">{{ (gameLive() ? 'hq.now.fresh.updated' : 'hq.now.fresh.ended') | translate: { at: (at | scDate: 'datetime') } }}</p>
             }
+            <!-- The floating app pill left the HQ pages (HQ redesign round 4): its state and its action live here. -->
+            @if (!gameLive() && appAction(); as a) {
+              <p class="app-off">
+                <span class="muted">{{ 'hq.appStatus.state.' + appStatus() | translate }}</span>
+                <sc-hq-app-launch look="pill" [mode]="a" [tipped]="true" />
+              </p>
+            }
           </section>
         }
+
+        <!-- Crew-Auftraege: the running refinery timers, next to the log where the game's refinery event shows. -->
+        <sc-hq-now-refinery [now]="clock()" />
 
         @if (live.loaded() && live.state()) {
           <div class="log" aria-labelledby="hq-now-log">
@@ -320,7 +322,7 @@ const UPCOMING = 4;
       .etab { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
       .etab b { color: var(--sc-accent); font-family: var(--sc-font-display, inherit); }
       .etab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
-      .etab[aria-pressed='true'] { color: var(--sc-fg); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
+      .etab[aria-pressed='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .etab.fin { text-decoration: line-through; }
       .etab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .anchor { margin-top: auto; padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, var(--sc-border)); border-left-width: 3px; border-radius: var(--sc-radius, 10px); background: var(--sc-surface-2, var(--sc-bg-0)); }
@@ -330,11 +332,14 @@ const UPCOMING = 4;
       .where.unknown { color: var(--sc-fg-2); font-size: 0.95rem; }
       .ship { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.85rem; }
       .zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.8rem; }
-      .zone { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-fg); font-size: max(0.75rem, var(--sc-fs-floor)); }
+      .zone { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
       .zone.warn { border-color: var(--sc-warning); color: var(--sc-warning); }
       .zone.unknown { border-color: var(--sc-border); color: var(--sc-fg-2); }
       .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
-      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
+      .app-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: var(--sc-space-2, 8px) 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); }
+      /* Phones cannot start the desktop app (the action hides itself): the state words alone say nothing new there. */
+      @media (max-width: 749px) { .app-off { display: none; } }
+      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg-0); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
       .connect-title { font-weight: 600; font-size: 1rem; color: var(--sc-accent); }
       @media (max-width: 749px) { .connect { display: none; } }
       .connect-go { margin-top: var(--sc-space-2, 8px); }
@@ -345,12 +350,14 @@ const UPCOMING = 4;
       li.undone .text { text-decoration: line-through; color: var(--sc-fg-2); }
       .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .toast {
-        position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: var(--sc-float-bottom, 16px);
+        position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); bottom: var(--sc-lane-transient-bottom, 16px); /* transient row of the phone bottom lane; --sc-float-bottom on a wide window */
         display: flex; align-items: center; gap: var(--sc-space-3, 12px); max-width: min(480px, calc(100vw - 2 * var(--sc-space-3, 12px)));
         padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px);
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       }
       @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 46svh) auto; } }
+      /* Nothing to draw yet (no Einsatz): the empty state is as tall as its three lines, not half a phone screen (concept hq-redesign, iteration 2). */
+      @media (max-width: 1023px) { .now.idle { grid-template-rows: auto auto; } .now.idle .empty { padding: var(--sc-space-5, 24px) var(--sc-space-4, 16px); } }
       @media (max-width: 760px) {
         .toast { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; }
       }
@@ -370,6 +377,8 @@ export class HqNowComponent {
   private readonly supplies = inject(HqSuppliesService);
 
   readonly tray = NACHSCHUB_ICON_PATHS;
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly planen = hqPage('planen');
   readonly menuOpen = signal(false);
   private readonly pickedEinsatz = signal<string | null>(null);
@@ -503,7 +512,7 @@ export class HqNowComponent {
   }
   readonly lastSignal = computed(() => presenceAt(this.live.state()) ?? this.live.stateUpdatedAt());
   /** Signed-in app without any live state yet: the app is there, only the opt-in sync or the game is missing. */
-  /** The desktop app's state, shared with the status chip and the Start tile. */
+  /** The desktop app's state, shared with the Next-step card on Start. */
   readonly appStatus = this.conn.status;
   readonly appAction = computed(() => hqAppAction(this.appStatus()));
   readonly connectTitle = computed(() => {

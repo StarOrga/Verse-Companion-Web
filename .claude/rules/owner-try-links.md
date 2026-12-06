@@ -1,0 +1,6 @@
+# Links handed to the owner to try something
+
+- **Never hand the owner a local URL to look at** (`localhost`, `127.0.0.1`, a dev port): not as a concept report's "Selbst ausprobieren" link, not in a completion card's test steps. Before a ship the report carries no try-it link, only the one-line note that trying is possible on the live site after the ship; screenshots show the result. After a ship the link is the live URL (`versecompanion-alpha.vercel.app/...`).
+- **A link that is handed over must answer when it is handed over, and again when a concept is resumed in a new session.** A dev server started by a session or one of its agents ends with that session.
+
+**Why:** the local sign-in is the test account for Claude's browsers; the owner has no account there (`.claude/deep-knowledge/test-account.md`, "Never hand the admin a local URL"). `npm start` binds `127.0.0.1` only, so `localhost:4200` fails in Edge on Windows (`.claude/deep-knowledge/local-dev.md`). On 2026-12-01 both stage reports of the concept `20261129-0440-beta-web-grossaenderungen` linked `http://localhost:4200/...`; the owner clicked it after a session restart and got a page that would not load, "as if it were offline".

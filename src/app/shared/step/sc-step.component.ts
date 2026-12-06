@@ -65,7 +65,7 @@ export const STEP_SHAPES: Readonly<Record<StepKind, string>> = {
         align-items: center;
         gap: var(--sc-space-3, 12px);
         padding: var(--sc-space-2, 8px) 0;
-        color: var(--sc-fg);
+        color: var(--sc-fg-0);
       }
       .shape { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linejoin: round; }
       :host([data-state='done']) .shape { fill: var(--sc-accent); }

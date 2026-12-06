@@ -54,7 +54,9 @@
   },
   "common": {
     "select": {
-      "none": "No selection"
+      "none": "No selection",
+      "filter": "Type to filter",
+      "noMatch": "No match"
     },
     "dialog": {
       "confirm": "Confirm",
@@ -190,7 +192,8 @@
       "weakPassword": "That password is too weak. Pick a longer or less predictable one.",
       "samePassword": "The new password has to differ from the current one.",
       "emailInvalid": "This email address is invalid.",
-      "linkExpired": "The link has expired or was already used. Request a new one."
+      "linkExpired": "The link has expired or was already used. Request a new one.",
+      "missingFields": "Enter your email and password."
     }
   },
   "nav": {
@@ -249,7 +252,110 @@
     "enterFailedDismiss": "Dismiss"
   },
   "codex": {
-    "row": { "actions": "Row actions" },
+    "row": {
+      "actions": "Row actions"
+    },
+    "commodities": {
+      "eyebrow": "Codex · Tool",
+      "title": "Commodity prices",
+      "subtitle": "Every tradeable commodity with the cheapest place to buy and the best place to sell, each price with its age.",
+      "filtersAria": "Filter and sort the table",
+      "search": "Commodity",
+      "searchPlaceholder": "Search by name",
+      "system": "Star system",
+      "allSystems": "All systems",
+      "sortBy": "Sort by",
+      "dirToAsc": "Sort ascending",
+      "dirToDesc": "Sort descending",
+      "freshOnly": "Only fresh prices (last {{h}} h)",
+      "sort": {
+        "name": "Name",
+        "buy": "Cheapest buy",
+        "sell": "Best sell",
+        "age": "Most recent price"
+      },
+      "col": {
+        "name": "Commodity",
+        "buy": "Buy at",
+        "sell": "Sell at"
+      },
+      "count": "{{n}} commodities",
+      "noBuy": "Nowhere to buy",
+      "noSell": "Nowhere to sell",
+      "noFreshBuy": "No fresh buy price",
+      "noFreshSell": "No fresh sell price",
+      "missingSome": "{{n}} commodities could not be loaded; their prices are missing from the table.",
+      "age": {
+        "min": "{{n}} min ago",
+        "h": "{{n}} h ago",
+        "d": "{{n}} days ago",
+        "unknown": "no date"
+      },
+      "loading": "Reading prices …",
+      "loadingN": "Reading prices … {{done}} of {{of}} commodities",
+      "error": "The prices could not be read.",
+      "emptyTitle": "No commodity matches",
+      "emptyBody": "No price fits these filters. Choose another system or show older prices too.",
+      "reset": "Reset filters",
+      "partial": "This price source does not name star systems yet: the system filter is off and the places show terminal names only.",
+      "source": "Prices: community data of UEX Corp, read through our proxy every 10 minutes.",
+      "toRoutes": "Find trade routes",
+      "outlier": {
+        "tag": "Outlier?",
+        "tip": "Far off the median of the reported prices"
+      }
+    },
+    "materials": {
+      "eyebrow": "Material",
+      "subtitle": "{{group}} · values from the refinery reference",
+      "valueTitle": "Value",
+      "meaningRefined": "Sale price per SCU, refined",
+      "meaningRaw": "Sale price per SCU, raw",
+      "meaningProduct": "Sold as {{product}} after refining: price per SCU of that product",
+      "bestSell": "Best place to sell: {{terminal}}",
+      "bestSellAt": "Best place to sell:",
+      "priceError": "Live prices could not be loaded, the list price applies.",
+      "bestTitle": "Best refinery",
+      "bonus": "Yield bonus",
+      "bestRule": "The station with the highest yield bonus for this material among all {{n}} refineries.",
+      "noBonus": "No refinery gives a bonus for this material.",
+      "noRefine": "Sold raw, no refinery.",
+      "bpTitle": "Blueprints that need it",
+      "bpLoading": "Loading blueprints …",
+      "bpError": "The blueprints could not be loaded.",
+      "bpNone": "No blueprint in the current game build needs this material.",
+      "bpShowAll": "Show all {{n}}",
+      "noLocations": "Find locations are not available yet.",
+      "notFoundTitle": "Material not found",
+      "notFoundBody": "This material is not in the refinery reference.",
+      "toReference": "To the refinery reference"
+    },
+    "shops": {
+      "eyebrow": "Codex · Shop",
+      "unnamed": "Shop",
+      "loading": "Reading the shop …",
+      "error": "The shop could not be read.",
+      "notFoundTitle": "Shop not found",
+      "notFoundBody": "UEX knows no shop or terminal under this number.",
+      "toTable": "To the commodity prices",
+      "commoditiesError": "The commodity prices could not be read.",
+      "offersError": "The items of this shop could not be read.",
+      "secCommodities": "Commodities",
+      "secItems": "Items",
+      "secVehicles": "Ships",
+      "colCommodity": "Commodity",
+      "colItem": "Item",
+      "colVehicle": "Ship",
+      "colBuy": "You buy",
+      "colSell": "You sell",
+      "stockBuy": "{{n}} SCU in stock",
+      "stockSell": "takes {{n}} SCU",
+      "notSold": "not sold",
+      "notBought": "not bought",
+      "emptyTitle": "No prices",
+      "emptyBody": "UEX lists nothing this shop buys or sells.",
+      "source": "Prices: community data of UEX Corp, read through our proxy. Stock only where a UEX report names it."
+    },
     "detailShell": {
       "tabsAria": "Sections",
       "panelAria": "Values and information",
@@ -2039,6 +2145,17 @@
       "fuelCapacity": "Hydrogen fuel",
       "hardpointExplainer": "A hardpoint is a mounting point on the hull: every weapon, shield, cooler, thruster or quantum drive sits on one, and can be swapped for another item of the same type and size. Below is what the ship carries as delivered.",
       "loadoutExplainerLabel": "What is a hardpoint?",
+      "dismantle": {
+        "title": "Dismantle",
+        "no": "Cannot be dismantled — the fabricator does not take it apart.",
+        "unknown": "Whether it can be dismantled is not in this build's game data.",
+        "yesUnknown": "Can be dismantled; the game data does not settle what it hands back.",
+        "nothing": "Can be dismantled, but it is made only of materials that are never handed back.",
+        "value": "Estimated value of the yield",
+        "valuePartial": "Estimated value (materials without a price not counted)",
+        "sourceList": "Best sale price per material, partly from the reference list; quality not counted.",
+        "sourceLive": "Best live sale price per material; quality not counted."
+      },
       "craftedFrom": "Crafting materials",
       "craftedFromHint": "What it costs to manufacture this item, from the game's crafting data.",
       "noIngredients": "This blueprint lists no materials in this build.",
@@ -2269,6 +2386,61 @@
       "capacity": "Capacity & Range",
       "handling": "Handling",
       "general": "General"
+    },
+    "extraStats": {
+      "channel": "Damage type",
+      "armor": {
+        "title": "Protection & carry capacity",
+        "hint": "Protection: the share of a hit the piece stops. Threshold: damage up to this value does not get through at all.",
+        "protection": "Protection",
+        "threshold": "Threshold",
+        "capacity": "Carry capacity"
+      },
+      "shield": {
+        "title": "Shield resistances",
+        "hint": "Resistance: the share of the damage the shield ignores (negative: it takes more). Absorption: the share the shield takes on its HP instead of the hull. Two values: the range across the shield's state.",
+        "resistance": "Resistance",
+        "absorption": "Absorption"
+      },
+      "fireModes": {
+        "title": "Fire modes",
+        "charged": "charged",
+        "shots": "{{n}} rounds per burst",
+        "pellets": "{{n}} pellets per shot",
+        "cooldown": "{{s}} s cooldown",
+        "spinUp": "{{s}} s spin-up",
+        "heat": "{{n}} heat per shot"
+      },
+      "fireMode": {
+        "single": "Single",
+        "burst": "Burst",
+        "rapid": "Rapid"
+      },
+      "mining": {
+        "laserTitle": "Mining laser",
+        "moduleTitle": "Mining module",
+        "hint": "Signed percentages change the rock's or the laser's value by that share.",
+        "beamPower": "Laser power",
+        "optimalRangeM": "Optimal range",
+        "maxRangeM": "Maximum range",
+        "extractionPower": "Extraction power",
+        "extractionOptimalRangeM": "Extraction optimal up to",
+        "extractionMaxRangeM": "Extraction maximum up to",
+        "throttleMinimum": "Minimum throttle",
+        "throttleLerpSpeed": "Throttle speed",
+        "laserInstability": "Laser instability",
+        "optimalChargeWindowSize": "Optimal charge window size",
+        "optimalChargeWindowRate": "Optimal charge rate",
+        "catastrophicChargeWindowRate": "Catastrophic charge rate",
+        "resistance": "Rock resistance",
+        "shatterDamage": "Shatter damage",
+        "clusterFactor": "Cluster factor",
+        "filter": "Filter (inert material)"
+      },
+      "module": {
+        "charges": "Charges",
+        "lifetime": "Duration"
+      }
     },
     "damage": {
       "physical": "Physical",
@@ -3449,6 +3621,85 @@
         "tractorVolume": "Max. volume",
         "other": "Other property"
       }
+    },
+    "tradeRoutes": {
+      "eyebrow": "Codex · Tool",
+      "title": "Trade routes",
+      "subtitle": "Which cargo pays for your ship from where you are? The best buy and sell pairs, every price with its age.",
+      "toTable": "To the commodity prices",
+      "inputsAria": "Inputs",
+      "ship": "Ship from your hangar",
+      "shipOption": "{{name}} · {{scu}} SCU",
+      "noShips": "No ship with cargo space in your hangar or on your wish list: type the SCU by hand.",
+      "scu": "Cargo space (SCU)",
+      "scuPlaceholder": "e.g. 96",
+      "start": "Start place",
+      "startAny": "anywhere",
+      "budget": "Budget (aUEC)",
+      "budgetPlaceholder": "e.g. 400000",
+      "sortBy": "Sort by",
+      "sort": {
+        "profit": "Profit per run",
+        "margin": "Margin in %",
+        "perScu": "Profit per SCU"
+      },
+      "freshOnly": "Fresh prices only (last {{h}} h)",
+      "sameSystem": "Same star system only",
+      "returnCargo": "Show return cargo",
+      "startHint": "Enter cargo space and budget. The best buy and sell pairs then appear, sorted by profit per run; every change recalculates at once.",
+      "count": "{{shown}} of {{n}} pairs · sorted by {{sort}}",
+      "buyAt": "Buy at",
+      "sellAt": "sell at",
+      "for": "for",
+      "perScu": "aUEC per SCU",
+      "perRun": "aUEC per run",
+      "load": "{{n}} SCU · limited by {{cap}}",
+      "cap": {
+        "cargo": "cargo space",
+        "budget": "budget",
+        "stock": "terminal stock",
+        "demand": "terminal demand"
+      },
+      "investment": "Investment {{n}}",
+      "margin": "Margin {{n}} %",
+      "buyAge": "Buy price",
+      "sellAge": "Sell price",
+      "stale": "old",
+      "check": "Check price:",
+      "near": {
+        "here": "same place",
+        "body": "same planet system",
+        "system": "same star system",
+        "far": "other star system (jump)",
+        "unknown": "nearness unknown"
+      },
+      "fromStart": "from start: {{near}}",
+      "nearHint": "Nearness is coarse, from the place map; no flight time.",
+      "back": {
+        "title": "Return cargo",
+        "none": "No paying return cargo found."
+      },
+      "more": "Show {{n}} more",
+      "empty": {
+        "title": "No paying pair",
+        "budget": "Your budget buys not one SCU of any pair. Raise the budget.",
+        "fresh": "With fresh prices only, no pair is left.",
+        "system": "No pair pays within one star system.",
+        "start": "Nothing in the start place's star system is worth buying.",
+        "none": "The prices give no pair with a profit right now."
+      },
+      "action": {
+        "budget": "Change budget",
+        "fresh": "Show all prices",
+        "system": "Show all systems",
+        "start": "Any start place"
+      },
+      "partial": "These prices name no places: start place and nearness are not available.",
+      "placeTip": "Start places from the price data, by star system",
+      "shipGroup": {
+        "hangar": "Hangar",
+        "wish": "Wish list"
+      }
     }
   },
   "blueprint": {
@@ -3525,6 +3776,21 @@
       "weaponType": "Weapon type",
       "armorSlot": "Armor slot",
       "toggle": "Filters ({{count}})"
+    },
+    "ranges": {
+      "dmg": "Damage per shot",
+      "dps": "Damage per second",
+      "rof": "Fire rate",
+      "mass": "Mass",
+      "dr": "Damage reduction",
+      "tmin": "Lowest temperature",
+      "tmax": "Highest temperature",
+      "carry": "Carrying capacity",
+      "min": "min",
+      "max": "max",
+      "minAria": "{{label}} at least",
+      "maxAria": "{{label}} at most",
+      "clear": "Clear the {{label}} filter"
     },
     "weaponType": {
       "sidearm": "Sidearm",
@@ -4433,6 +4699,9 @@
     }
   },
   "admin": {
+    "sections": {
+      "label": "Sections on this page"
+    },
     "role": {
       "confirmTitle": "Change role?",
       "confirm": "Set {{email}} to {{role}}? Their access changes immediately.",
@@ -4442,7 +4711,7 @@
     },
     "retry": "Try again",
     "title": "User Management",
-    "subtitle": "Only admins can change roles. The last admin cannot be demoted — promote another admin first.",
+    "subtitle": "Manage accounts, roles and invitations.",
     "lastAdmin": "Last admin",
     "lastAdminTip": "Promote another admin first before changing this role — otherwise the system would be left without any admin.",
     "protected": "Protected",
@@ -4818,6 +5087,7 @@
         "results_missing": "The results are missing.",
         "r2_not_configured": "Storage (R2) is not configured.",
         "internal": "Internal error in the translation pipeline.",
+        "transient": "The database could not be reached for a moment. Please try again in a minute.",
         "worker_limit": "The job exceeded the worker's CPU or memory limit several times in a row and was stopped.",
         "no_live_build": "There is no current LIVE build.",
         "source_not_permitted": "The licence of this source is not settled.",
@@ -5504,7 +5774,7 @@
   },
   "hangar": {
     "title": "My Hangar",
-    "subtitle": "Your personal fleet: ship configurations, component loadouts and role sets — built on the live game data in the Codex.",
+    "subtitle": "Your fleet: ships, loadouts and role sets built on the live game data.",
     "counts": {
       "owned": "Owned",
       "wishlist": "Wishes"
@@ -5828,6 +6098,9 @@
       "afterAlt": "The spot after the change",
       "imageLoading": "Loading image …",
       "noImage": "No image captured",
+      "imageFailed": "Image could not be loaded",
+      "noImages": "No before/after images were captured for this review.",
+      "noImagesNoSpot": "No before/after images: the topic was filed without a spot.",
       "reopenPlaceholder": "What should be different? The routine reads this.",
       "reopenSend": "Back to the routine",
       "accept": "✓ Looks good",
@@ -6157,6 +6430,7 @@
       "viewer": "User"
     },
     "sheet": {
+      "pickTopic": "Pick a topic on the left to read its history and answer here.",
       "close": "Back to the list",
       "showOneMore": "Show 1 more ({{count}} in between)",
       "hideBetween": "Hide the messages in between",
@@ -6273,6 +6547,7 @@
     },
     "install": {
       "title": "Hangar import — browser extension",
+      "lead": "Reads your RSI hangar page and hands the ship list over.",
       "subtitle": "Verse Companion cannot read robertsspaceindustries.com by itself: browsers forbid one site from reading another. A small browser extension can read the hangar page you are already looking at — and hand the ship list to your hangar here.",
       "detected": {
         "title": "Extension detected",
@@ -6334,7 +6609,7 @@
     },
     "importPage": {
       "title": "Import ships from your RSI hangar",
-      "subtitle": "The browser extension read the ship list on your hangar page. Check it below — nothing is written to your hangar before you confirm.",
+      "subtitle": "Check the ship list it read – nothing is saved before you confirm.",
       "waiting": "Waiting for the browser extension…",
       "review": "Review and confirm",
       "cancel": "Cancel and discard the list",
@@ -6781,6 +7056,422 @@
         "gone": "This card is already settled. The deck was reloaded.",
         "applied": "The learning pass already applied this answer; it can no longer be undone."
       }
+    },
+    "workOrder": {
+      "invalid": "This order is incomplete. Check the name, the crew and the amounts.",
+      "tooLarge": "These amounts are too large to calculate exactly. Check the sale and the costs.",
+      "limit": "The limit is reached: 200 orders, and 30 materials, 20 crew members and 30 costs per order.",
+      "stale": "This order was changed in another tab or on another device in the meantime. You now see the current version; your change was not saved.",
+      "gone": "This order was deleted in the meantime. Your change was not saved.",
+      "notAFriend": "You can only share with friends who have an account.",
+      "notInCrew": "You can only share with friends who are in the crew of this order.",
+      "notSold": "You can confirm the payout once the order is sold."
+    }
+  },
+  "mining": {
+    "kind": {
+      "ship": "Ship",
+      "roc": "ROC",
+      "fps": "On foot",
+      "salvage": "Salvage"
+    },
+    "status": {
+      "refining": "Refining",
+      "ready": "Ready",
+      "collected": "Collected",
+      "sold": "Sold",
+      "paid": "Paid out"
+    },
+    "advance": {
+      "ready": "Collect",
+      "sold": "Record sale",
+      "paid": "Pay out everyone"
+    },
+    "role": {
+      "pilot": "Pilot",
+      "miner": "Miner",
+      "turret": "Turret",
+      "scout": "Scout",
+      "hauler": "Hauler",
+      "refiner": "Refiner",
+      "salvager": "Salvager"
+    },
+    "split": {
+      "equal": "Equal",
+      "role": "By role",
+      "custom": "Custom shares",
+      "hint": {
+        "equal": "Every crew member gets the same share of the profit. Expenses are reimbursed first.",
+        "role": "Shares by role: pilot 1.25 · miner, salvager, turret 1 · scout, hauler 0.75 · refiner 0.5. Expenses are reimbursed first.",
+        "custom": "You set the shares per person (e.g. 2 for the ship owner). Expenses are reimbursed first."
+      }
+    },
+    "tier": {
+      "1": "High",
+      "2": "Medium",
+      "3": "Low"
+    },
+    "tierCost": {
+      "1": "Cheap",
+      "2": "Medium",
+      "3": "Expensive"
+    },
+    "tierSpeed": {
+      "1": "Fast",
+      "2": "Medium",
+      "3": "Slow"
+    },
+    "unit": {
+      "scu": "SCU",
+      "cscu": "cSCU",
+      "min": "min"
+    },
+    "timer": {
+      "left": "{{h}} h {{m}} min left",
+      "done": "Done – ready to collect"
+    },
+    "material": {
+      "note": {
+        "quantanium": "Decays after mining – get it to a refinery fast",
+        "inert": "No sale value, but takes cargo space",
+        "cmRaw": "Raw structural salvage: a refinery turns it into Construction Materials, and it sells at their price"
+      }
+    },
+    "crew": {
+      "you": "You",
+      "guest": "Guest",
+      "roleOf": "Role of {{name}}",
+      "shares": "Shares",
+      "sharesLess": "One share less",
+      "sharesMore": "One share more",
+      "remove": "Remove {{name}} from the crew",
+      "pickFriend": "Pick a friend …",
+      "addFriend": "Add friend",
+      "guestPlaceholder": "Guest without an account (name)",
+      "addGuest": "Add guest",
+      "noFriends": "No friends yet – add guests",
+      "friend": "Friend",
+      "guestHint": "A guest needs only a name, gets a role and share like everyone and never sees the order."
+    },
+    "list": {
+      "title": "Crew orders",
+      "subtitle": "Mining and salvage with a crew: haul, refinery timer, expenses and who gets how much.",
+      "reference": "Refinery & materials",
+      "new": "New order",
+      "kpiAria": "Overview",
+      "kpi": {
+        "open": "Open",
+        "refining": "Refining",
+        "nextReady": "next ready in {{h}} h {{m}} min",
+        "owed": "Still to pay out",
+        "owedHint": "to the crew, from sold orders"
+      },
+      "filterAria": "Filter orders",
+      "filter": {
+        "open": "Open",
+        "done": "Paid out",
+        "all": "All"
+      },
+      "empty": "No open order",
+      "emptyBody": "Create an order after the run: crew, haul and refinery – the split works itself out.",
+      "crewCount": "{{n}} in the crew",
+      "net": "Profit",
+      "netEstimate": "Profit (estimate)",
+      "emptyDone": "Nothing paid out yet",
+      "loading": "Loading orders …",
+      "loadError": "The crew orders could not be loaded."
+    },
+    "edit": {
+      "title": "New crew order",
+      "subtitle": "One order = one refinery job or one sale. Everything can be changed later.",
+      "sec": {
+        "kind": "Kind",
+        "crew": "Crew",
+        "lines": "Haul",
+        "refinery": "Refinery",
+        "split": "Costs & split"
+      },
+      "kindHint": {
+        "ship": "Ship mining: ore goes to a refinery; you enter station, method and run time.",
+        "roc": "ROC mining: gems sell directly, quantity in cSCU.",
+        "fps": "Hand mining: gems sell directly, quantity in cSCU.",
+        "salvage": "Salvage: RMC and Construction Materials sell directly. Raw structural salvage can go through a refinery if you want."
+      },
+      "name": "Name",
+      "namePlaceholder": "e.g. Quantanium · Aberdeen",
+      "material": "Material",
+      "qty": "Quantity",
+      "addLine": "Add material",
+      "removeLine": "Remove line",
+      "refinery": "Station",
+      "method": "Method",
+      "compareMethods": "Compare methods",
+      "timer": "Run time",
+      "timerHint": "Copy fee and run time from the refinery terminal. Leave them alone and the estimate counts. The timer starts on save.",
+      "expenses": "Expenses",
+      "expenseLabel": "What for (e.g. fuel)",
+      "expenseAmount": "Amount",
+      "claimant": "Paid by",
+      "paidBy": "paid by {{name}}",
+      "addExpense": "Add expense",
+      "removeExpense": "Remove expense",
+      "splitMode": "Split",
+      "cancel": "Cancel",
+      "save": "Create order",
+      "titleEdit": "Edit crew order",
+      "saveEdit": "Save changes",
+      "einsatz": "Einsatz",
+      "einsatzNone": "No Einsatz",
+      "einsatzLoading": "Loading Einsätze …",
+      "einsatzLinked": "Linked Einsatz (not loaded)",
+      "saveShort": "Create",
+      "saveEditShort": "Save",
+      "pricesLoading": "The live prices are still loading. Until then the estimate uses the prices from the list, also if you save now.",
+      "einsatzHint": "Optional: links the order to one of your Einsätze.",
+      "fee": "Refinery fee",
+      "useEstimate": "Use the estimate: {{value}} {{unit}}",
+      "followsEstimate": "Prefilled with a rough estimate (a guide only); the terminal's value counts. Once you type, your value stays.",
+      "followsOwn": "Prefilled from your last {{n}} orders with this method (middle value per SCU); the terminal's value counts. Once you type, your value stays.",
+      "useOwnEstimate": "Use the value from your last {{n}} orders with this method: {{value}} {{unit}}",
+      "rawNeedsRefinery": "Nobody buys this raw material unprocessed: without a refinery step it counts as 0 aUEC.",
+      "refineStep": {
+        "label": "Refinery step",
+        "off": "Sell directly",
+        "on": "Through a refinery",
+        "empty": "No line of this order goes to a refinery. Add raw structural salvage or switch to “Sell directly”.",
+        "hint": {
+          "off": "Without a refinery: collected, sold, paid out. Switch over when raw structural salvage is processed first.",
+          "on": "Raw structural salvage goes to the refinery: station, method, fee and run time as in mining. RMC and Construction Materials still sell directly."
+        }
+      }
+    },
+    "payout": {
+      "gross": "Sale",
+      "grossEstimate": "Sale (estimate)",
+      "fee": "Refinery fee",
+      "expenses": "Expenses",
+      "net": "Profit to split",
+      "caption": "Payout per crew member",
+      "col": {
+        "member": "Crew",
+        "role": "Role",
+        "share": "Share",
+        "amount": "Profit share",
+        "reimburse": "Reimbursed",
+        "total": "Payout",
+        "paid": "Paid"
+      },
+      "self": "yourself",
+      "paidIn": "paid in",
+      "markPaidIn": "Mark {{name}} as paid in",
+      "markPaid": "Mark {{name}} as paid",
+      "shortfall": "Shortfall",
+      "paysIn": "pays in {{amount}} aUEC",
+      "carries": "carries {{amount}} aUEC",
+      "lossPart": "loss {{amount}}"
+    },
+    "detail": {
+      "subtitle": "{{n}} in the crew · created {{date}}",
+      "delete": "Delete order",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteBody": "The order, its payout list and every share with friends are deleted. This cannot be undone.",
+      "copy": "Copy payout",
+      "copied": "Copied",
+      "stepsAria": "Order status",
+      "started": "Started",
+      "timerAria": "Refinery timer",
+      "ofTotal": "of {{min}} min",
+      "refineDone": "Refinery done – the material is collected.",
+      "raw": "Raw",
+      "refined": "Refined",
+      "value": "Value (aUEC)",
+      "sum": "Total",
+      "prices": "Prices and bonuses in the refinery reference",
+      "payout": "Payout",
+      "owed": "Still open: {{n}} of the crew are waiting for their payout.",
+      "owedIn": "Still open: pay-in from {{n}} of the crew.",
+      "soldTitle": "Record the sale",
+      "soldBody": "What did the sale bring in? The estimate is prefilled.",
+      "soldInvalid": "Enter a whole number of aUEC (e.g. 12,000,000).",
+      "editSale": "Edit sale",
+      "soldInput": "Sale in aUEC",
+      "missingTitle": "Order not found",
+      "missingBody": "This order does not exist (any more), or it is not shared with you.",
+      "backToList": "To the crew orders",
+      "waitTimer": "Only once the refinery timer has run out",
+      "edit": "Edit",
+      "einsatz": "Einsatz:"
+    },
+    "ref": {
+      "yield": "Yield",
+      "cost": "Cost",
+      "speed": "Speed",
+      "eyebrow": "Codex · Mining & salvage",
+      "title": "Refinery & materials",
+      "subtitle": "What an ore yields refined, which method pays off and which station gives a bonus.",
+      "toOrders": "To crew orders",
+      "newOrder": "New crew order",
+      "priceError": "Live prices are unavailable right now: the list's prices apply.",
+      "calc": {
+        "title": "Yield calculator",
+        "raw": "Raw amount",
+        "bonus": "Station bonus",
+        "value": "Refined sale value",
+        "formula": "Refined = raw × {{base}} % × (1 + station bonus) × method factor, rounded. The terminal quotes fee and run time."
+      },
+      "tabsAria": "Section",
+      "tab": {
+        "materials": "Materials",
+        "methods": "Methods",
+        "refineries": "Stations",
+        "sources": "Data sources"
+      },
+      "groupAria": "Material group",
+      "group": {
+        "all": "All",
+        "ore": "Ore",
+        "gem": "Gem",
+        "salvage": "Salvage"
+      },
+      "from": "Mined by",
+      "price": "Price / SCU",
+      "best": "Best station bonus",
+      "noBonus": "no station bonus",
+      "noRefine": "sold raw",
+      "midpoint": "midpoint of the range",
+      "factor": "Factor",
+      "methodsHint": "Nine methods, three trade-offs: more yield costs time or money. Factor = base recovery × method tier.",
+      "contested": "sources disagree",
+      "noFees": "Fee and run time show as a tier only: no source gives numbers that match real refinery reports. The terminal's quote counts.",
+      "system": {
+        "stanton": "Stanton",
+        "pyro": "Pyro",
+        "nyx": "Nyx"
+      },
+      "sourcesHint": "Nothing here comes from the game files. Prices come live with their age, everything else from a maintained list with its date. Game data replaces it once the Data Uploader delivers it.",
+      "trust": {
+        "live": "live",
+        "names": "game names",
+        "sourced": "community, dated",
+        "formula": "formula",
+        "unverified": "rough guide",
+        "decision": "app default"
+      },
+      "topic": {
+        "livePrices": "Sale prices",
+        "materialNames": "Material names",
+        "materialPrices": "Fallback prices",
+        "methodNames": "Method names",
+        "methodTiers": "Method tiers",
+        "yieldFormula": "Yield formula",
+        "methodFees": "Fee and run time",
+        "stationBonuses": "Station bonuses",
+        "roleWeights": "Role weights"
+      },
+      "fetchedAt": "fetched {{at}}",
+      "attr": {
+        "uex": "Data: UEX Corp (community reports, may not reflect live servers)",
+        "wiki": "Star Citizen Wiki (CC BY-SA 4.0)"
+      }
+    },
+    "hq": {
+      "all": "All crew orders",
+      "loadError": "Crew orders are unavailable right now.",
+      "empty": "No crew order yet.",
+      "emptyBody": "After a mining or salvage run: enter crew, haul and refinery, the split works itself out.",
+      "aria": "Open crew orders",
+      "figure": {
+        "value": "Worth ≈ {{amount}} aUEC",
+        "owed": "{{amount}} aUEC still owed to the crew"
+      },
+      "more": "+{{n}} more in the list",
+      "einsatz": {
+        "aria": "Crew orders of this Einsatz",
+        "sold": "Sold for {{amount}} aUEC",
+        "estimate": "est. {{amount}} aUEC"
+      },
+      "now": {
+        "title": "Refinery running",
+        "loadError": "Refinery timers of crew orders are unavailable right now."
+      },
+      "stats": {
+        "toList": "To crew orders",
+        "loadError": "Crew orders are unavailable right now.",
+        "none": "No crew order was paid out in this period.",
+        "toCrew": "Paid out to the crew",
+        "own": "Your profit share",
+        "ownLoss": "{{amount}} aUEC loss carried",
+        "count": "Orders paid out"
+      }
+    },
+    "refNote": "List of {{date}}:",
+    "price": {
+      "reference": "Price from the list",
+      "loading": "Loading live price …",
+      "live": "Live price",
+      "liveMin": "Live price, {{n}} min ago",
+      "liveH": "Live price, {{n}} h ago",
+      "liveD": "Live price, {{n}} days ago"
+    },
+    "shortfall": {
+      "title": "When the sale does not cover the costs",
+      "reimburse": "Reimburse pro rata, no profit share",
+      "split": "Share the loss by the same weights",
+      "explain": {
+        "reimburse": "If the sale does not cover the costs, everyone gets their expenses back pro rata as far as the money goes. There is no profit share then, and nobody pays in.",
+        "split": "If the sale does not cover the costs, everyone gets their expenses back in full and the loss is shared by the same weights as the profit. Whoever ends below zero pays their part to you."
+      },
+      "applied": {
+        "reimburse": "The sale does not cover the costs: {{amount}} aUEC are missing. Expenses are reimbursed pro rata; there is no profit share.",
+        "split": "The sale does not cover the costs: {{amount}} aUEC are missing. Expenses are reimbursed in full and the loss is shared by the weights: whoever shows “pays in” gives that amount to you."
+      },
+      "ruleIs": "Shortfall: {{rule}}."
+    },
+    "share": {
+      "title": "Shared with",
+      "hint": "Friends in the crew see the order and only their own share, without editing. A tick shares, a second click takes it back.",
+      "noFriends": "No friend with an account is in this crew yet. Add friends through “Edit” to share the order.",
+      "notShared": "does not see the order",
+      "sees": "sees the order",
+      "received": "confirmed receipt on {{date}}",
+      "notReceived": "receipt not confirmed yet",
+      "guest": "Guest without an account – never sees the order"
+    },
+    "shared": {
+      "title": "Shared with me",
+      "hint": "Orders a friend put you in the crew of and shared with you. Read only; you see your own share.",
+      "loadError": "The orders shared with you could not be loaded.",
+      "from": "from {{name}}",
+      "subtitle": "Shared by {{name}} · {{n}} in the crew",
+      "yourPayout": "Your payout",
+      "youPayIn": "You pay in {{amount}} aUEC",
+      "payInHint": "The sale did not cover the costs; your part of the loss goes to {{name}}.",
+      "myShare": "Your share",
+      "costs": "Costs",
+      "units": "{{n}} shares",
+      "paidYes": "marked as paid out",
+      "paidInYes": "marked as paid in",
+      "paidInNo": "not marked as paid in yet",
+      "paidNo": "not marked as paid out yet",
+      "asOf": "As saved by {{name}} on {{date}}.",
+      "receivedConfirm": "Confirm receipt",
+      "receivedUndo": "Take back the confirmation",
+      "receivedAt": "You confirmed receipt on {{date}}.",
+      "receivedLater": "You confirm receipt here once the order is sold."
+    }
+  },
+  "miningData": {
+    "source": {
+      "materialNames": "Names as the game shows them (Star Citizen Wiki, game data 4.10.3), compared with the price list.",
+      "materialPrices": "Fallback = average sell price per SCU at UEX Corp (community reports, may not reflect live servers). A live price always comes first.",
+      "methodNames": "The nine refining methods by their in-game names.",
+      "methodTiers": "Tiers per the Star Citizen Wiki (CC BY-SA 4.0) and UEX Corp; per the wiki, the in-game tooltips are wrong.",
+      "yieldFormula": "Community formula, rounded; it matches three real refinery reports at UEX Corp. Not game data.",
+      "methodFees": "No reliable source: the fee is a rough guide only. The fee at the terminal counts.",
+      "methodTimes": "No reliable source: the run time is a rough guide only. The run time at the terminal counts.",
+      "stationBonuses": "Monthly values from UEX Corp (community reports, 16 Oct to 19 Nov 2026). Stanton checked against a second source, Pyro and Nyx one source only.",
+      "roleWeights": "Fixed weights of this app, the same for everyone. Not game data.",
+      "livePrices": "Best sell price at a terminal, through our price proxy from UEX Corp (community reports), with its age."
     }
   },
   "pageHeader": {
@@ -6912,6 +7603,7 @@
         "placeholder": "Search an item, ship or material",
         "searching": "Searching …",
         "none": "Nothing found.",
+        "noneCraftable": "No hit is a blueprint your stock can build.",
         "results": "Search results",
         "onList": "among your wishes",
         "add": "Add to wishes",
@@ -6967,16 +7659,6 @@
       "einsaetze": "Einsätze of this Operation",
       "archived": "Finished: this Operation sits in the archive, its Einsätze keep running here. Reactivate it under Planen › Archive."
     },
-    "ticker": {
-      "none": "no event yet",
-      "ago": {
-        "now": "just now",
-        "minutes": "{{n}} min ago",
-        "hours": "{{n}} h ago",
-        "day": "1 day ago",
-        "days": "{{n}} days ago"
-      }
-    },
     "bestand": {
       "title": "Storage",
       "tabsAria": "Areas of your storage",
@@ -7000,6 +7682,7 @@
       "catchUpAll": "Catch up on all",
       "catchUpOne": "\"{{name}}\" to your wishes",
       "addItem": "Add an entry by hand",
+      "addItemShort": "Add",
       "addShip": "Add a ship",
       "addShipLabel": "Name of the ship",
       "addBlueprint": "Add a blueprint",
@@ -7028,6 +7711,14 @@
         "owned": "already in the collection",
         "add": "Add",
         "addAria": "Add “{{name}}” to the collection"
+      },
+      "craftable": {
+        "switch": "Only craftable from my stock",
+        "loading": "Checking your stock against the blueprints' material needs …",
+        "emptyStock": "Your stock is empty, so it covers no blueprint.",
+        "none": "Your stock covers the materials of no blueprint. Blueprints without a known material need never count as craftable.",
+        "noneWish": "No blueprint on your wishlist can be crafted from your stock.",
+        "results": "Blueprints craftable from your stock"
       },
       "deck": {
         "modeAria": "View",
@@ -7065,6 +7756,7 @@
           "other": "Other"
         },
         "placeAria": "Place",
+        "spotsGroup": "Saved spots",
         "allPlaces": "All places",
         "placeSearch": "Find a place …",
         "otherPlaces": "Other places",
@@ -7156,6 +7848,7 @@
           "out": "Taken out",
           "reserve": "Reserved"
         },
+        "logMove": "Moved from {{from}} to {{to}}",
         "logEmpty": "No change yet.",
         "variants": "{{n}} variants",
         "inSpace": "In space",
@@ -7223,7 +7916,37 @@
         "tipApp": "Live from the app: {{place}}",
         "tipManual": "Set by you: {{place}}. Holds until you change it."
       },
+      "move": {
+        "action": "Move",
+        "one": "Move {{name}}",
+        "title": "Move to another place",
+        "from": "{{qty}} at {{place}}",
+        "to": "New place",
+        "pick": "Choose a place",
+        "spotLabel": "{{name}} (saved spot)",
+        "amount": "Amount",
+        "of": "of {{qty}} · empty = all of it",
+        "go": "Move",
+        "merge": "{{place}} already holds {{have}}: the amounts are added to {{sum}}.",
+        "withReservations": "{{n}} reservations move along.",
+        "partKeepsReservations": "Reservations stay with the rest; up to {{free}} are free to move.",
+        "partStays": "{{qty}} stay at {{place}}.",
+        "multi": "{{n}} entries move to {{place}}, each as a whole with its reservations.",
+        "alreadyThere": "{{n}} already lie at {{place}} and stay.",
+        "multiMerge": "{{n}} of them are added to an entry that is already there.",
+        "block": {
+          "spotGone": "This saved spot no longer exists. Choose another place.",
+          "noTarget": "Choose a place first.",
+          "samePlace": "It already lies at this place.",
+          "amount": "Enter an amount between 0 and what the entry holds.",
+          "reserved": "Only {{free}} are free. Move the whole entry to take its reservations along.",
+          "unit": "The place holds this item in another unit (pieces and SCU do not mix).",
+          "tooManyReservations": "Together the two entries would hold more than 50 reservations.",
+          "tooManyQualities": "Together the two entries would hold more than 20 quality stacks."
+        }
+      },
       "lager": {
+        "newEntry": "New item …",
         "aria": "Search storage",
         "item": "Item or place",
         "ort": "Place",
@@ -7432,7 +8155,7 @@
     },
     "spots": {
       "title": "Spots",
-      "subtitle": "Your saved places from the desktop app. Rename or delete them here; the app picks the change up on its next sync.",
+      "subtitle": "Rename or delete the places saved in the desktop app.",
       "loading": "Loading your spots …",
       "empty": "No spots yet. Spots are created in the desktop app (Verse Navigation); once synced, they show up here.",
       "retry": "Try again",
@@ -7443,6 +8166,7 @@
       "delete": "Delete",
       "created": "Created {{date}}",
       "deleteTitle": "Delete this spot?",
+      "gonePlace": "Deleted spot",
       "deleteMessage": "\"{{name}}\" will be removed from all your devices."
     },
     "ops": {
@@ -7493,65 +8217,135 @@
     },
     "rail": {
       "label": "HQ pages",
-      "goto": "Go to {{page}}"
+      "goto": "Go to {{page}}",
+      "live": "Live: the game is sending data"
     },
     "start": {
-      "kicker": "Your HQ",
       "title": "Headquarters",
       "loading": "Loading …",
       "retry": "Try again",
-      "patch": {
-        "eyebrow": "{{plan}} · New in {{build}}",
-        "eyebrowPlan": "{{plan}} · New in this patch",
-        "eyebrowBuild": "New in {{build}}",
-        "eyebrowPlain": "New in this patch",
-        "weaker": "{{name}} {{pct}} % weaker.",
-        "stronger": "{{name}} {{pct}} % stronger."
-      },
       "bestand": {
-        "empty": "No ships yet",
-        "emptyHint": "Ships, sets and inventory.",
         "import": "Get RSI hangar",
-        "ships": "{{n}} ships",
-        "shipsOne": "1 ship",
-        "sets": "{{n}} sets",
-        "setsOne": "1 set",
-        "blueprints": "{{n}} blueprints",
-        "blueprintsOne": "1 blueprint",
         "stale": "Inventory count {{n}} days old",
         "open": "View storage"
-      },
-      "now": {
-        "live": "Live",
-        "noneHint": "Live status from the game.",
-        "last": "Last seen: {{place}}, {{ago}}.",
-        "lastTime": "Last seen: {{ago}}.",
-        "nextTip": "Next step of your first planned deployment.",
-        "step": {
-          "buy": "Buy {{label}}",
-          "mission": "Mission: {{label}}",
-          "mine": "Mine {{label}}",
-          "refine": "Refine {{label}}",
-          "craft": "Craft {{label}}",
-          "transport": "Transport {{label}}",
-          "pickup": "Pick up {{label}}",
-          "event": "Event: {{label}}"
-        }
       },
       "planen": {
         "empty": "Nothing planned yet",
         "emptyHint": "An Operation turns into an Einsatz.",
-        "count": "{{n}} open",
-        "needs": "{{n}} in Operations",
         "open": "Open planning"
       },
-      "stats": {
-        "missions": "{{n}} missions",
-        "missionsOne": "1 mission",
-        "week": "this week",
-        "open": "Stats"
+      "next": {
+        "kicker": "Next step",
+        "why": {
+          "live": "Live · as of {{time}}",
+          "livePlain": "Live",
+          "off": "App off · last seen {{ago}}",
+          "offPlain": "App off",
+          "missing": "App not connected yet",
+          "ready": "App ready · waiting for Star Citizen"
+        },
+        "now": {
+          "at": "You are here: {{place}} · {{system}}",
+          "atPlace": "You are here: {{place}}",
+          "running": "Star Citizen is running",
+          "ship": "Ship: {{ship}}",
+          "contract": "Contract: {{name}}",
+          "more": "+{{n}} more",
+          "go": "Open Now"
+        },
+        "empty": {
+          "title": "Your storage is still empty",
+          "sub": "Bring in your ships first: Storage, planning and statistics build on them."
+        },
+        "stale": {
+          "title": "Inventory count is",
+          "age": "{{n}} days old",
+          "launch": "Start app and recount",
+          "manual": "Recount by hand",
+          "sub": {
+            "launch": "The app recounts your storage as soon as it runs.",
+            "download": "The app counts your storage for you while you play.",
+            "manual": "The app on your PC recounts your storage. Here you can correct it by hand.",
+            "ready": "The app recounts as soon as Star Citizen runs. Until then you can correct it by hand."
+          }
+        },
+        "unplaced": {
+          "title": "{{n}} entries have no place",
+          "titleOne": "1 entry has no place",
+          "sub": "They are in your inventory with all the others. Give each of them a place there, so planning knows where it is.",
+          "go": "Open inventory"
+        },
+        "plan": {
+          "title": "“{{name}}” has no Einsätze yet"
+        },
+        "clear": {
+          "title": "All set",
+          "sub": "Storage is counted and planning is up to date."
+        }
       },
-      "tip": "{{action}} · Hotkey: {{key}}"
+      "storage": {
+        "ship": "ship",
+        "ships": "ships",
+        "set": "set",
+        "sets": "sets",
+        "item": "item",
+        "items": "items",
+        "topPlace": "Top place"
+      },
+      "plan": {
+        "einsaetze": "{{done}} of {{total}} Einsätze done"
+      },
+      "insights": {
+        "period": "last {{days}} days",
+        "empty": "No statistics for the last {{days}} days yet: they fill up as soon as the app reads along while you play.",
+        "label": {
+          "trend": "Trend",
+          "record": "Record",
+          "gap": "Break",
+          "rate": "Success rate",
+          "ship": "Ship",
+          "place": "Place",
+          "cost": "Costs",
+          "balance": "Balance"
+        },
+        "gap": "No session for {{n}} days",
+        "gapLast": "The last one: {{dur}} on {{date}}",
+        "missionsWeek": "{{n}} missions last week",
+        "missionsWeekOne": "1 mission last week",
+        "missionsNone": "No mission last week",
+        "moreThanBefore": "{{d}} more than in the week before ({{p}})",
+        "fewerThanBefore": "{{d}} fewer than in the week before ({{p}})",
+        "sameAsBefore": "As many as in the week before",
+        "noneBefore": "None in the week before",
+        "beforeCount": "{{p}} in the week before",
+        "auecWeek": "{{net}} aUEC net last week",
+        "auecBefore": "The week before: {{prev}} aUEC",
+        "playWeek": "{{dur}} played last week",
+        "playBefore": "The week before: {{dur}}",
+        "playNoneBefore": "Nothing in the week before",
+        "bestWeek": "Best week: {{n}} missions in the week of {{date}}",
+        "bestDay": "Best day: {{n}} missions on {{date}}",
+        "bestShare": "{{pct}} % of your {{total}} missions in {{days}} days",
+        "longest": "Longest session: {{dur}} on {{date}}",
+        "longestAvg": "Your {{n}} sessions average {{dur}}",
+        "rate": "{{pct}} % of your contracts completed",
+        "rateOf": "{{done}} of {{all}} · {{failed}} failed, {{abandoned}} abandoned",
+        "shop": "Most trades at {{shop}}",
+        "shopOf": "{{n}} of your {{total}} trades in 30 days",
+        "jumpShip": "Most quantum jumps in {{ship}}",
+        "jumpShipOf": "{{n}} of your {{total}} quantum jumps in 30 days",
+        "inventoryPlace": "Most stays with the inventory opened at {{place}}",
+        "inventoryPlaceOf": "{{n}} of your {{total}} such stays in 30 days",
+        "fines": "Fines cost you {{amount}} aUEC",
+        "finesShare": "{{pct}} % of the {{earned}} aUEC you earned",
+        "finesCount": "{{n}} fines in 30 days",
+        "finesCountOne": "1 fine in 30 days",
+        "balance": "{{net}} aUEC net in 30 days",
+        "balanceOf": "Earned {{earned}}, spent {{spent}}",
+        "missionsMonth": "{{n}} missions in {{days}} days",
+        "missionsMonthOne": "1 mission in {{days}} days",
+        "perWeek": "About {{n}} per week"
+      }
     },
     "hotkey": "Hotkey: {{key}}",
     "step": {
@@ -7965,6 +8759,8 @@
         "title": "Add something to your inventory",
         "item": "Item or raw material",
         "itemHint": "e.g. Quantanium",
+        "spot": "Saved spot",
+        "spotNone": "No spot",
         "locationHint": "e.g. Area 18",
         "qty": "Quantity",
         "unit": "Unit",
@@ -7985,7 +8781,6 @@
     },
     "app": {
       "launch": "Start app",
-      "launchNow": "Start now",
       "starting": "Starting the app …",
       "started": "The app is starting. Sign in there and your data will come through here.",
       "downloading": "App not found: the download is running now (about 500 MB). Run the setup afterwards.",
@@ -8041,8 +8836,6 @@
     },
     "events": {
       "teaser": "Event available",
-      "markerOne": "{{n}} open event",
-      "marker": "{{n}} open events",
       "dot": "Events open",
       "end": {
         "official": "until {{date}}",
@@ -8136,24 +8929,6 @@
         "off": "App off",
         "ready": "App ready",
         "tracking": "Tracking"
-      },
-      "waiting": "waiting for Star Citizen",
-      "last": "last seen",
-      "close": "Close",
-      "aussicht": {
-        "aria": "What the app does on this page",
-        "title": "With the app",
-        "toggle": "What the app does on this page",
-        "start": "With the app you see here, live, where you are, what you fly and what comes next.",
-        "inventar": "The app reads your inventory and your ships from the game. You type nothing in.",
-        "jetzt": "The app reports where you are right now and ticks off steps by itself:",
-        "planen": "The app notices when a line of your Operation arrives and closes it.",
-        "statistik": "The app counts along while you play: playtime, sessions, missions and losses. Without it this page stays empty.",
-        "jetztList": {
-          "e1": "Your location and ship, e.g. \"Stanton › New Babbage\".",
-          "e2": "Your next step from a planned run, e.g. a purchase or a trip.",
-          "e3": "The latest events, e.g. \"Mission completed\" or \"Quantum jump finished\"."
-        }
       }
     },
     "logbook": {
@@ -8195,6 +8970,23 @@
       "note": "Sessions of the last {{days}} days from the VC App. The aUEC balance is sells minus buys.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "frame": {
+      "inventar": {
+        "subtitle": "What you own: items, sets and ships, by place."
+      },
+      "planen": {
+        "subtitle": "What you still need: wishes, supplies and the operations that fetch them."
+      },
+      "jetzt": {
+        "subtitle": "What is running: your active operation and the app's live data."
+      },
+      "statistik": {
+        "subtitle": "What you got done: numbers and the logbook of your sessions."
+      },
+      "spots": {
+        "subtitle": "Your saved places from the desktop app."
+      }
     }
   },
   "verse": {
@@ -8700,7 +9492,8 @@
         "wrong": "No star this time – the answer stays in the star map.",
         "unavailable": "No ship to recognise is set for this star map right now. It is picked automatically once the codex has the patch's game data – then you can guess here."
       },
-      "undoToast": "Guess placed: {{name}}"
+      "undoToast": "Guess placed: {{name}}",
+      "openNext": "Recognise the {{patch}} constellation"
     },
     "series": {
       "kind": "Series",
@@ -8950,6 +9743,9 @@
     },
     "place": {
       "news": "News",
+      "refinery": "Refinery & materials",
+      "commodities": "Commodity prices",
+      "crewOrders": "Crew orders",
       "patches": "Patches",
       "gallery": "Gallery",
       "hangar": "Hangar",
@@ -8963,7 +9759,8 @@
       "ops": "Ops",
       "extension": "Browser extension",
       "download": "Downloads",
-      "social": "Social"
+      "social": "Social",
+      "tradeRoutes": "Trade routes"
     }
   },
   "adminHub": {
@@ -9040,7 +9837,7 @@
     "hub": {
       "eyebrow": "Apps",
       "title": "Apps",
-      "subtitle": "Everything that runs next to the website: the Verse Data Uploader, Starscape and the browser extension.",
+      "subtitle": "What runs next to the website: Data Uploader, Starscape, browser extension.",
       "breadcrumbAria": "Apps",
       "uploader": {
         "name": "Verse Data Uploader",
@@ -9945,7 +10742,7 @@
   "adminEvents": {
     "eyebrow": "Admin",
     "title": "Event data sheets",
-    "subtitle": "Fields below 80 % confidence stay unknown until you approve them or set them by hand.",
+    "subtitle": "Fields below 80 % confidence stay open until you approve them.",
     "retry": "Try again",
     "listAria": "Events",
     "pending": "{{n}} waiting",

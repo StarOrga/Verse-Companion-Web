@@ -41,10 +41,17 @@ import { NotFoundComponent } from '../../shared/not-found/not-found.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { HqFriendShareComponent } from '../../hq/social/hq-friend-share.component';
-import { hqLocker, hqSet } from '../../hq/hq-routes';
+import { HQ_ROOT, HQ_STOCK_CAT_PARAM, HQ_STOCK_TAB_PARAM, hqLocker, hqSet, hqStockLink } from '../../hq/hq-routes';
+import { BetaService } from '../../core/beta.service';
 
 /** The set page's crumb row: the HQ locker. */
 export const HQ_LOCKER_CRUMB: PageCrumb = { labelKey: 'hq.tabs.locker', link: hqLocker };
+
+/** Beta shell (concept hq-redesign, iteration 2): sets live in Lager ▸ Inventar ▸ Sets, so the crumbs are HQ › Lager. */
+export const HQ_SETS_CRUMBS: readonly PageCrumb[] = [
+  { labelKey: 'hq.title', link: HQ_ROOT },
+  { labelKey: 'hq.pages.inventar', link: hqStockLink().commands[0], queryParams: { [HQ_STOCK_TAB_PARAM]: 'inventar', [HQ_STOCK_CAT_PARAM]: 'sets' } },
+];
 
 /**
  * The set page (concept 2026-09-20, round 2 decision T1 / round 17 N5) —
@@ -214,7 +221,8 @@ export const HQ_LOCKER_CRUMB: PageCrumb = { labelKey: 'hq.tabs.locker', link: hq
 })
 export class CodexSetComponent implements OnInit {
   /** A set is personal: its page sits in the HQ locker, whatever page opened it. */
-  readonly crumbs = computed<PageCrumb[]>(() => [HQ_LOCKER_CRUMB]);
+  private readonly shellBeta = inject(BetaService).isEnabled('shell');
+  readonly crumbs = computed<PageCrumb[]>(() => (this.shellBeta() ? [...HQ_SETS_CRUMBS] : [HQ_LOCKER_CRUMB]));
   protected readonly lockerCrumb = HQ_LOCKER_CRUMB;
   readonly lockerLink = hqLocker;
   readonly auth = inject(AuthService);
@@ -431,7 +439,9 @@ export class CodexSetComponent implements OnInit {
   }
 
   onHangarOpen(): void {
-    void this.router.navigateByUrl(hqLocker);
+    const sets = HQ_SETS_CRUMBS[1];
+    if (this.shellBeta()) void this.router.navigate([sets.link], { queryParams: sets.queryParams });
+    else void this.router.navigateByUrl(hqLocker);
   }
 
   /** The Einsatz strip's choice — kept per set in localStorage. */

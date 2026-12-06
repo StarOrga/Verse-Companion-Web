@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, output, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CodexService, toLang } from '../../codex/codex.service';
 import { hitTitle } from '../../codex/search/codex-search-model';
 import { SearchWishlistService } from '../../codex/search/search-wishlist.service';
 import { toErrorKey } from '../../core/describe-error';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { HqCraftableService } from '../stock/hq-craftable';
 
 /** A thing the reader put on the wishlist from inside the flow. */
 export interface WishAdded {
@@ -44,11 +45,20 @@ const LABELLED = ['ship', 'vehicle', 'upcoming', 'weapon', 'component', 'item', 
           {{ 'hq.flow.search.searching' | translate }}
         } @else if (answered() && !hits().length) {
           {{ 'hq.flow.search.none' | translate }}
+        } @else if (answered() && !shownHits().length) {
+          <!-- Switch "Nur aus meinem Lager baubar" on: hits exist, none passes the craft check (yet). -->
+          @if (craft.needsError(); as k) {
+            <span class="err">{{ k | translate }}</span>
+          } @else if (craft.needsPending()) {
+            {{ 'hq.bestand.craftable.loading' | translate }}
+          } @else {
+            {{ 'hq.flow.search.noneCraftable' | translate }}
+          }
         }
       </p>
-      @if (hits().length) {
+      @if (shownHits().length) {
         <ul class="list" [attr.aria-label]="'hq.flow.search.results' | translate">
-          @for (h of hits(); track h.kind + ':' + h.className) {
+          @for (h of shownHits(); track h.kind + ':' + h.className) {
             <li>
               <span class="nm">{{ h.name }} <small>{{ ('cart.kind.' + h.kindKey) | translate }}</small></span>
               @if (wish.has(h.kind, h.className, h.name)) {
@@ -89,6 +99,8 @@ export class HqWishSearchComponent {
   private readonly codex = inject(CodexService);
   private readonly translate = inject(TranslateService);
   protected readonly wish = inject(SearchWishlistService);
+  /** The switch "Nur aus meinem Lager baubar" (shared with step 1 and the Lager picker) filters the hits too. */
+  protected readonly craft = inject(HqCraftableService);
 
   readonly added = output<WishAdded>();
 
@@ -98,11 +110,24 @@ export class HqWishSearchComponent {
   protected readonly answered = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly adding = signal<string | null>(null);
+  /**
+   * The hits as listed: with the switch on only blueprints the stock covers (same check as step 1's groups,
+   * `HqCraftableService.check`); ships, items and loose material have no recipe, so they go.
+   */
+  protected readonly shownHits = computed(() =>
+    this.craft.onlyCraftable() ? this.hits().filter((h) => h.kind === 'blueprint' && this.craft.check(h.className).craftable) : this.hits(),
+  );
   private timer: ReturnType<typeof setTimeout> | null = null;
   private seq = 0;
 
   constructor() {
     this.wish.ensureLoaded();
+    // Switch on: the material need of every blueprint hit is looked up once (the check is unknown before).
+    effect(() => {
+      if (!this.craft.onlyCraftable()) return;
+      const bps = this.hits().filter((h) => h.kind === 'blueprint').map((h) => h.className);
+      if (bps.length) untracked(() => void this.craft.ensureNeeds(bps));
+    });
     inject(DestroyRef).onDestroy(() => {
       if (this.timer) clearTimeout(this.timer);
     });

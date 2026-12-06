@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScPopoverDismissDirective } from '../../shared/popover/sc-popover-dismiss.directive';
 import { type PlaceGroup, groupPlaces, placeInfo, placeSub } from './hq-stock-places';
+
+/** Option id of the "Saved spots" place group (never a real place id). */
+const SPOTS_OPT = '@spots';
 
 /**
  * The Bestand place filter (I10, `q-places=grouped`, brief f7 §3): one app-styled select at the end of the filter bar.
@@ -17,7 +20,7 @@ import { type PlaceGroup, groupPlaces, placeInfo, placeSub } from './hq-stock-pl
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span class="wrap" [scPopoverDismiss]="open()" (dismissed)="close(false)">
-      <button #trigger type="button" class="trig" [class.on]="!!value()" aria-haspopup="listbox" [attr.aria-expanded]="open()"
+      <button #trigger type="button" class="trig" [class.on]="!!value() || spotsOn()" aria-haspopup="listbox" [attr.aria-expanded]="open()"
               [attr.aria-label]="'hq.bestand.deck.placeAria' | translate" (click)="toggle()" (keydown.arrowDown)="openAt($event)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></svg>
         <span class="tv">{{ triggerText() || ('hq.bestand.deck.allPlaces' | translate) }}</span>
@@ -32,6 +35,11 @@ import { type PlaceGroup, groupPlaces, placeInfo, placeSub } from './hq-stock-pl
             <li role="option" class="opt" [id]="listId + '-0'" [class.act]="active() === 0" [attr.aria-selected]="!value()" (click)="pick(null)">
               {{ 'hq.bestand.deck.allPlaces' | translate }}
             </li>
+            @if (spots() !== null) {
+              <li role="option" class="opt spots" [id]="listId + '-1'" [class.act]="active() === 1" [attr.aria-selected]="spotsOn()" (click)="pick('@spots')">
+                <span>{{ 'hq.bestand.deck.spotsGroup' | translate }}</span><b>{{ spots() }}</b>
+              </li>
+            }
             @for (g of groups(); track g.system) {
               <li role="presentation" class="sys">{{ g.system ?? ('hq.bestand.deck.otherPlaces' | translate) }}</li>
               @for (b of g.bodies; track b.body) {
@@ -53,7 +61,7 @@ import { type PlaceGroup, groupPlaces, placeInfo, placeSub } from './hq-stock-pl
     `
       :host { display: inline-block; min-width: 11rem; max-width: 18rem; }
       .wrap { position: relative; display: block; }
-      .trig { display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; font-size: 0.8rem; cursor: pointer; }
+      .trig { display: inline-flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .trig.on { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .trig:focus-visible, .srch:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .trig svg { width: 14px; height: 14px; flex: none; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; }
@@ -61,13 +69,13 @@ import { type PlaceGroup, groupPlaces, placeInfo, placeSub } from './hq-stock-pl
       .trig i { color: var(--sc-fg-2); font-style: normal; }
       .panel { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; }
       .panel .srch { margin-bottom: 6px; }
-      .srch { min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg); font: inherit; font-size: 0.8rem; }
+      .srch { min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: inherit; font-size: 0.8125rem; }
       .srch { inline-size: 100%; box-sizing: border-box; }
       .list { margin: 0; padding: 0; list-style: none; }
-      .sys { padding: 8px 8px 2px; color: var(--sc-fg-2); font: 600 max(0.62rem, var(--sc-fs-floor)) / 1 var(--sc-font-display, inherit); letter-spacing: .14em; text-transform: uppercase; }
-      .body { padding: 4px 8px 2px 14px; color: var(--sc-fg-2); font-size: max(0.7rem, var(--sc-fs-floor)); }
-      .opt { display: flex; justify-content: space-between; gap: 10px; min-height: 32px; align-items: center; padding: 0 8px 0 20px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
-      .opt:first-child { padding-left: 8px; }
+      .sys { padding: 8px 8px 2px; color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .08em; text-transform: uppercase; }
+      .body { padding: 4px 8px 2px 14px; color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .opt { display: flex; justify-content: space-between; gap: 10px; min-height: 32px; align-items: center; padding: 0 8px 0 20px; border-radius: 4px; cursor: pointer; font-size: 0.8125rem; }
+      .opt:first-child, .opt.spots { padding-left: 8px; }
       .opt b { color: var(--sc-fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
       .opt.zero { opacity: .45; }
       .opt.act, .opt:hover { background: color-mix(in srgb, var(--sc-accent) 14%, transparent); opacity: 1; }
@@ -86,6 +94,10 @@ export class HqPlaceSelectComponent {
   readonly amounts = input<ReadonlyMap<string, number>>(new Map());
   readonly value = input<string | null>(null);
   readonly valueChange = output<string | null>();
+  /** Number of saved spots (the "Spots" place group); null hides the group (not loaded / signed out). */
+  readonly spots = input<number | null>(null);
+  readonly spotsOn = input(false);
+  readonly spotsPick = output<void>();
 
   protected readonly open = signal(false);
   protected readonly term = signal('');
@@ -96,14 +108,20 @@ export class HqPlaceSelectComponent {
 
   protected readonly groups = computed<PlaceGroup[]>(() => groupPlaces(this.known(), this.amounts(), this.term()));
   /** Flat option ids in panel order; index 0 = "Alle Orte". */
-  private readonly flat = computed(() => [null, ...this.groups().flatMap((g) => g.bodies.flatMap((b) => b.places.map((p) => p.id)))]);
+  private readonly flat = computed<(string | null)[]>(() => [null, ...(this.spots() === null ? [] : [SPOTS_OPT]), ...this.groups().flatMap((g) => g.bodies.flatMap((b) => b.places.map((p) => p.id)))]);
   protected readonly triggerText = computed(() => {
+    if (this.spotsOn()) return this.spotsLabel();
     const v = this.value();
     if (!v) return '';
     const p = placeInfo(v);
     const sub = placeSub(p);
     return sub ? `${p.name} · ${sub}` : p.name;
   });
+
+  private readonly i18n = inject(TranslateService);
+  protected spotsLabel(): string {
+    return this.i18n.instant('hq.bestand.deck.spotsGroup');
+  }
 
   protected indexOf(id: string): number {
     return this.flat().indexOf(id);
@@ -133,6 +151,11 @@ export class HqPlaceSelectComponent {
   }
 
   protected pick(id: string | null): void {
+    if (id === SPOTS_OPT) {
+      this.spotsPick.emit();
+      this.close(true);
+      return;
+    }
     this.valueChange.emit(id);
     this.close(true);
   }

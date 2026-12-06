@@ -139,7 +139,7 @@ export interface ScSegmentOption {
       min-height: 48px; padding: 0 1rem;
       /* Grow into a wide slot, but never shrink a label into an ellipsis. */
       flex: 1 0 auto;
-      font: inherit; font-size: max(0.82rem, var(--sc-fs-floor));
+      font: inherit; font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor));
       white-space: nowrap; text-decoration: none; cursor: pointer;
       background: transparent; color: var(--sc-fg-2);
       border: 0; border-right: 1px solid var(--sc-border);
@@ -152,7 +152,7 @@ export interface ScSegmentOption {
     .seg-btn.disabled, .seg-btn.disabled:hover { color: color-mix(in srgb, var(--sc-fg-2) 45%, transparent); background: transparent; cursor: not-allowed; }
     /* Compact: for a control that sits inside a dense panel (the Einordnung
        head). Touch keeps the 48px row — compact is a pointer-only density. */
-    :host(.compact) .seg-btn { min-height: 30px; padding: 0 0.75rem; font-size: max(0.74rem, var(--sc-fs-floor)); }
+    :host(.compact) .seg-btn { min-height: 30px; padding: 0 0.75rem; font-size: max(0.74rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor)); }
     @media (pointer: coarse) { :host(.compact) .seg-btn { min-height: 48px; } }
 
     @media (max-width: 560px) { .seg-btn { padding: 0 0.75rem; } }
@@ -168,7 +168,7 @@ export interface ScSegmentOption {
     :host(.chips) .seg-btn.active, :host(.chips) .seg-btn.active:hover {
       border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-fg-0); font-weight: 600; }
     :host(.chips) .seg-btn.disabled, :host(.chips) .seg-btn.disabled:hover { border-color: var(--sc-border); background: var(--sc-bg-0); }
-    :host(.chips.compact) .seg-btn { min-height: 28px; padding: 0 10px; font-size: max(0.78rem, var(--sc-fs-floor)); }
+    :host(.chips.compact) .seg-btn { min-height: 28px; padding: 0 10px; font-size: max(0.78rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor)); }
     @media (pointer: coarse) { :host(.chips) .seg-btn, :host(.chips.compact) .seg-btn { min-height: 48px; } }
   `],
 })

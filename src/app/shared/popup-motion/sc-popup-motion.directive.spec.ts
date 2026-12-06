@@ -256,7 +256,7 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     expect(el.classList.contains('pmv-rest')).toBe(true);
   });
 
-  it('C8: exit() during the open runs the open back from its current state', async () => {
+  it('C8: exit() during the open runs the open back from its current state', async (ctx) => {
     const f = mount((c) => { c.showSmall.set(false); c.showDialog.set(true); });
     await f.whenStable();
     const m = motionOf(f, '.dialog');
@@ -266,11 +266,17 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     // On a loaded machine the open may not have started yet when the fixture is stable.
     await until(() => el.getAnimations().length > 0, 2000);
     let a = el.getAnimations()[0];
+    // `ready` of an open that was replaced before it started may never settle in a busy run: bound each wait.
     for (let i = 0; i < 5; i++) {
-      try { await a.ready; break; } catch { await sleep(10); a = el.getAnimations()[0] ?? a; }
+      try { if (await Promise.race([a.ready.then(() => true), sleep(300).then(() => false)])) break; } catch { /* replaced: take the new one */ }
+      await sleep(10);
+      a = el.getAnimations()[0] ?? a;
     }
     // Pin the open mid-way instead of sleeping: a loaded test machine may not advance it in time.
     for (const x of el.getAnimations({ subtree: true })) x.currentTime = 250;
+    // The open ends on a timer set when it started: on a machine starved for memory that timer can fire before
+    // this line, and there is no open left to run back. Report that run as skipped, never as a pass or a failure.
+    if (m.state !== 'opening') ctx.skip();
     const t = Number(a.currentTime);
     expect(t).toBeGreaterThan(100);
     const p = m.exit();

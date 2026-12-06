@@ -70,7 +70,9 @@ export const EVENTS = {
 
   // --- codex -------------------------------------------------------------
   'codex:entry_view': ev<{ kind: string; class_name: string }>('codex', 'Eine Codex-Detailseite wurde geöffnet (Schiff, Bauteil, Waffe, Mission, Bauplan; Art + Klassenname).'),
-  'codex:section_view': ev<{ section: 'fps' | 'keybinds' | 'upcoming' | 'upcoming_entry' }>('codex', 'Ein Codex-Abschnitt abseits der Detailseiten wurde geöffnet.'),
+  'codex:section_view': ev<{ section: 'fps' | 'keybinds' | 'upcoming' | 'upcoming_entry' | 'commodities' | 'trade-routes' }>('codex', 'Ein Codex-Abschnitt abseits der Detailseiten wurde geöffnet.'),
+  'codex:trade_route_search': ev<{ sort: 'profit' | 'margin' | 'perScu'; fresh_only: boolean; same_system: boolean; return_cargo: boolean; has_start: boolean; has_ship: boolean; results: number }>('codex', 'Der Handelsrouten-Finder hat nach geänderten Eingaben eine Ergebnisliste berechnet (Sortierung, Filter, ob Startort und Hangar-Schiff gewählt, Zahl der Paare; keine Orte, keine Beträge).'),
+  'codex:trade_route_return_toggle': ev<{ on: boolean }>('codex', 'Im Handelsrouten-Finder wurde die Rückfracht ein- oder ausgeblendet.'),
   'codex:compare_start': ev<{ kind: string; count: number }>('codex', 'Der Vergleich wurde möglich: das zweite Objekt liegt im Vergleichsfach.'),
   'codex:holotable_open': ev<{ kind: string }>('codex', 'Der Holotisch einer Detailseite wurde bewusst eingeschaltet.'),
   'codex:part_select': ev<{ source: 'model' | 'list' | 'keyboard' }>('codex', 'Ein Bauteil wurde auf dem Holotisch gewählt (Quelle: Klick aufs 3D-Modell, Liste im Seitenpanel oder Tastatur).'),
@@ -107,14 +109,20 @@ export const EVENTS = {
 
   // --- hq ----------------------------------------------------------------
   'hq:page_view': ev<{ page: string }>('hq', 'Eine Seite des Hangar-Headquarters wurde geöffnet (Start, Inventar, Jetzt, Planen, Statistik).'),
+  'hq:next_step_select': ev<{ step: 'now' | 'empty' | 'stale' | 'unplaced' | 'plan'; action: 'open' | 'launch' | 'download' | 'manual' | 'propose' }>('hq', 'Auf HQ Start wurde die Aktion der Karte "Nächster Schritt" gewählt (welcher Schritt, welche Aktion).'),
   'hq:plan_create': ev<{ steps: number }>('hq', 'Ein Einsatz wurde geplant (Anzahl Schritte).'),
   'hq:plan_update': ev<{ change: 'status' | 'step' | 'remove' }>('hq', 'Ein Einsatz wurde geändert (Status, Schritt oder entfernt).'),
+  'hq:work_order_create': ev<{ kind: 'ship' | 'roc' | 'fps' | 'salvage'; crew: number; guests: number; split: 'equal' | 'role' | 'custom'; linked: boolean }>('hq', 'Ein Crew-Auftrag wurde angelegt (Art, Crew-Größe, davon Gäste ohne Konto, Aufteilung; linked = mit einem Einsatz verknüpft).'),
+  'hq:work_order_update': ev<{ change: 'edit' | 'sold' | 'paid' | 'remove' | 'received' }>('hq', 'Ein Crew-Auftrag wurde geändert (edit = bearbeitet, sold = Verkauf eingetragen, paid = alle ausgezahlt, remove = gelöscht, received = ein Freund hat seine Auszahlung bestätigt).'),
+  'hq:work_order_share': ev<{ friends: number }>('hq', 'Ein Crew-Auftrag wurde mit Freunden aus der Crew geteilt (Anzahl; 0 = Teilen beendet).'),
   'hq:inventory_add': ev<{ unit: 'pcs' | 'scu' }>('hq', 'Ein Bestand wurde ins Inventar gebucht.'),
+  'hq:inventory_update': ev<{ change: 'move'; whole: boolean; spot: boolean }>('hq', 'Ein Bestandseintrag wurde geändert (move = an einen anderen Ort verschoben; whole = der ganze Eintrag; spot = das Ziel ist ein gespeicherter Spot).'),
   'hq:supply_add': ev<{ qty: number }>('hq', 'Ein Posten einer Operation wurde angelegt.'),
   'hq:wish_add': ev<{ kind: string }>('hq', 'Ein Eintrag wurde zu den Wünschen gelegt.'),
   'hq:wishlist_open': ev<{ surface: 'popout' | 'cart' }>('hq', 'Die Wünsche wurden geöffnet (Popout in der Kopfzeile oder großes Fenster).'),
   'hq:wish_search_open': ev<{ surface: 'popout' | 'cart' }>('hq', 'Aus den leeren Wünschen heraus wurde die Suche geöffnet.'),
   'hq:events_view': ev('hq', 'Der Ereignis-Abschnitt des HQ wurde angezeigt.'),
+  'hq:craftable_filter_toggle': ev<{ surface: 'stock' | 'plan'; on: boolean }>('hq', 'Der Schalter "Nur aus meinem Lager baubar" wurde umgelegt (stock = Blaupausen-Auswahl im Lager, plan = Nachschub auf Planen).'),
   'hq:spot_update': ev('hq', 'Ein gespeicherter Spot wurde auf der Spots-Seite umbenannt.'),
   'hq:spot_remove': ev('hq', 'Ein gespeicherter Spot wurde auf der Spots-Seite gelöscht.'),
   'hq:path_group_assign': ev<{ surface: 'codex' | 'hq' | 'wishlist'; created: boolean }>('hq', 'Stücke eines Wunschs wurden einer Operation zugeordnet (Ort; created = dafür eine neue Operation angelegt).'),

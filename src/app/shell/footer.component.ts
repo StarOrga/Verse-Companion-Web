@@ -218,7 +218,8 @@ import { BRAND_NAME } from '../core/brand';
        its dialog still carries the disclaimer. */
     @media (max-width: 720px) {
       .sf { flex-direction: column; align-items: flex-start; gap: var(--sc-space-1);
-        padding-bottom: max(var(--sc-fab-clear-block), calc(var(--sc-bar-stack-h, 0px) + var(--sc-float-bottom) + var(--sc-space-3))); }
+        /* --sc-lane-reserve: the fixed surfaces docked in the phone bottom lane (a tray, a filter button) stand over the page's end. */
+        padding-bottom: max(var(--sc-fab-clear-block), calc(var(--sc-bar-stack-h, 0px) + var(--sc-float-bottom) + var(--sc-space-3) + var(--sc-lane-reserve, 0px))); }
       .sf-word { display: none; }
       .sf-badge-btn { padding: 0 var(--sc-space-2); }
     }
@@ -234,7 +235,7 @@ import { BRAND_NAME } from '../core/brand';
        last thing on every page, i.e. exactly where the fixed feedback launcher
        sits once the page is scrolled to its end. The footer ends above it. */
     @media (max-width: 800px) {
-      .site-footer { padding-bottom: var(--sc-fab-clear-block); }
+      .site-footer { padding-bottom: max(var(--sc-fab-clear-block), calc(var(--sc-float-bottom) + var(--sc-space-3) + var(--sc-lane-reserve, 0px))); }
     }
     /* The community badge and the disclaimer column need real air between them
        (feedback #79, item 6): at 18px the wrapped "… Community" and the

@@ -108,6 +108,35 @@ describe('AdminComponent', () => {
     world = emptyWorld();
   });
 
+  describe('section bar', () => {
+    const links = (f: ComponentFixture<AdminComponent>) =>
+      Array.from(el(f).querySelectorAll<HTMLAnchorElement>('nav[data-section-bar] a'));
+
+    it('links each section as a real /admin#id anchor, only the ones on the page', async () => {
+      world.users = [user(ME, 'user@example.com', 'admin')];
+      const f = await mount();
+      expect(links(f).map((a) => a.getAttribute('href'))).toEqual(['/admin#requests', '/admin#people']);
+      expect(links(f).map((a) => a.textContent!.trim())).toEqual(['admin.requests.title', 'admin.people.title']);
+      for (const id of ['requests', 'people']) {
+        expect(el(f).querySelector(`#${id}`), `#${id} is a jump target`).not.toBeNull();
+      }
+      expect(el(f).querySelector('#reports')).toBeNull();
+    });
+
+    it('adds Conspicuous accounts between the two while an account has open reports', async () => {
+      world.users = [user(ME, 'user@example.com', 'admin'), user('u2', 'flagged@example.com', 'viewer', { report_count: 2 })];
+      const f = await mount();
+      expect(links(f).map((a) => a.getAttribute('href'))).toEqual(['/admin#requests', '/admin#reports', '/admin#people']);
+      expect(el(f).querySelector('#reports')).not.toBeNull();
+    });
+
+    it('sticks under the shell header', async () => {
+      const f = await mount();
+      const bar = el(f).querySelector<HTMLElement>('nav[data-section-bar]')!;
+      expect(getComputedStyle(bar).position).toBe('sticky');
+    });
+  });
+
   afterEach(() => TestBed.resetTestingModule());
 
   describe('page header', () => {

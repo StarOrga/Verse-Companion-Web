@@ -138,7 +138,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 }
 
                 <div class="actions st" style="--i: 3">
-                  <button type="submit" scAction tier="primary" class="lg-submit" [disabled]="busy() || form.invalid">
+                  <button type="submit" scAction tier="primary" class="lg-submit" [disabled]="busy()">
                     {{ 'auth.signIn' | translate }}
                   </button>
                   <!-- An action (it sends a mail), not a navigation — stays a
@@ -300,31 +300,48 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .lg-scene { z-index: -1; }
 
     /* ---- Header: the signed-in shell's brand plate, on the canopy ---- */
+    /* The header lies over the top of the main row (same grid row), so the console runs from
+       the top edge down instead of starting under a header strip; its links sit at the
+       console's head. The shade only darkens the canopy part, never the console. */
     .lg-head {
+      grid-row: 1;
+      grid-column: 1;
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--sc-space-4, 16px);
       padding: var(--sc-space-4, 16px) var(--sc-page-gutter, 24px);
-      background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 60%, transparent), transparent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 60%, transparent), transparent) no-repeat;
+      background-size: calc(100% - var(--ls-console)) 100%;
     }
     .lg-brand { display: inline-flex; align-items: center; gap: 12px; min-width: 0; --sc-brand-channel-fs: max(12px, var(--sc-fs-floor)); }
     .lg-nav { display: flex; gap: var(--sc-space-1, 4px); }
     .lg-nav a {
+      position: relative;
       display: inline-flex;
       align-items: center;
-      min-height: var(--sc-tap-min, 44px);
+      min-height: 44px;
       padding: 0 12px;
       border-radius: 8px;
-      font: 500 max(0.72rem, var(--sc-fs-floor, 11px)) / 1 var(--sc-font-display);
-      letter-spacing: 0.14em;
+      font: 500 max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)) / 1 var(--sc-font-display);
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--sc-fg-2);
       text-decoration: none;
       transition: color 0.16s ease;
     }
     .lg-nav a:hover, .lg-nav a[aria-current='page'] { color: var(--sc-fg-0); }
-    .lg-nav a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--sc-accent); border-radius: 0; }
+    /* The current page: a 2px accent bar under the word only (the padding stays outside it). */
+    .lg-nav a[aria-current='page']::after {
+      content: '';
+      position: absolute;
+      inset: auto 12px 8px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--sc-accent);
+    }
     .lg-nav a:focus-visible, .lg-foot a:focus-visible {
       outline: 1px solid transparent;
       box-shadow: var(--sc-focus-ring);
@@ -333,6 +350,8 @@ type Panel = 'signIn' | 'apply' | 'reset';
 
     /* ---- Main: hero on the canopy (left), console docked right ---- */
     .lg-main {
+      grid-row: 1 / 3;
+      grid-column: 1;
       display: grid;
       grid-template-columns: minmax(0, 1fr) var(--lg-console);
       min-height: 0;
@@ -387,7 +406,8 @@ type Panel = 'signIn' | 'apply' | 'reset';
       flex-direction: column;
       justify-content: center;
       min-width: 0;
-      padding: clamp(20px, 4vh, 40px) clamp(24px, 3vw, 44px);
+      /* The top padding clears the header links that sit at the console's head. */
+      padding: max(88px, 9vh) clamp(24px, 3vw, 44px) clamp(20px, 4vh, 40px);
       border-left: 1px solid var(--sc-border);
       background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-1, #0a1d2b) 88%, transparent), color-mix(in srgb, var(--sc-bg-0) 94%, transparent));
       backdrop-filter: blur(10px);
@@ -415,7 +435,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .apply-hint {
       margin: 0 0 16px;
       color: var(--sc-fg-2);
-      font-size: max(0.82rem, var(--sc-fs-floor));
+      font-size: max(var(--sc-fs-ui-min, 13px), 0.82rem, var(--sc-fs-floor));
       line-height: 1.45;
     }
     .notice { margin-bottom: 18px; padding: 10px 14px; border-radius: 4px; font-size: 0.85rem; line-height: 1.45; }
@@ -432,7 +452,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       margin: 18px 0 0;
       text-align: center;
       color: var(--sc-fg-2);
-      font-size: max(0.78rem, var(--sc-fs-floor));
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
       line-height: 1.45;
     }
     /* An in-place panel switch is an action, not a navigation — button, styled
@@ -455,8 +475,8 @@ type Panel = 'signIn' | 'apply' | 'reset';
       display: block;
       margin-bottom: 14px;
       color: var(--sc-fg-1);
-      font-size: max(0.72rem, var(--sc-fs-floor));
-      letter-spacing: 0.12em;
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
+      letter-spacing: 0.08em;
       text-transform: uppercase;
     }
     label .sc-input { margin-top: 6px; }
@@ -468,7 +488,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .actions .linkish {
       flex: 0 0 auto;
       align-self: center;
-      font-size: max(0.8rem, var(--sc-fs-floor));
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
       min-height: 44px;
     }
     .actions .linkish.forgot { margin-inline-start: auto; }
@@ -487,7 +507,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       gap: 12px;
       margin: 22px 0;
       color: var(--sc-fg-2);
-      font-size: max(0.75rem, var(--sc-fs-floor));
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
       letter-spacing: 0.1em;
     }
     .sep::before, .sep::after { content: ''; flex: 1; height: 1px; background: var(--sc-border); }
@@ -512,7 +532,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       gap: 12px;
       margin: 0;
       max-width: 110ch;
-      font-size: max(0.72rem, var(--sc-fs-floor));
+      font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
       line-height: 1.45;
       color: var(--sc-fg-2);
     }
@@ -520,7 +540,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .fan-badge { flex: none; }
     .fan-notice a { color: var(--sc-fg-1); text-decoration: underline; text-underline-offset: 2px; }
     .fan-notice a:hover { color: var(--sc-accent); }
-    .lg-foot-links { display: flex; flex: none; gap: 8px; font-size: max(0.75rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .lg-foot-links { display: flex; flex: none; gap: 8px; font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .lg-foot-links a { color: var(--sc-fg-2); text-decoration: none; transition: color 0.16s ease; }
     .lg-foot-links a:hover { color: var(--sc-accent); }
 
@@ -564,10 +584,10 @@ type Panel = 'signIn' | 'apply' | 'reset';
       .lg-main { grid-row: 2 / 4; grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(98px, calc(30dvh - 72px), 188px) auto; }
       .lg-hero { align-self: end; max-width: none; padding: 0 var(--sc-page-gutter, 16px) 14px; }
       .join { margin: 0; font-size: clamp(1.25rem, 5.6vw, 1.6rem); }
-      .tag { margin-top: 4px; font-size: 0.85rem; }
+      .tag { margin-top: 4px; font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)); }
       .lg-hero { display: flex; flex-direction: column-reverse; }
       .pitch, .perks, .hero-cta-slot { display: none; }
-      .lg-panel { border-left: 0; border-top: 1px solid var(--sc-border); box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35); justify-content: flex-start; }
+      .lg-panel { padding-top: clamp(20px, 4vh, 40px); border-left: 0; border-top: 1px solid var(--sc-border); box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.35); justify-content: flex-start; }
       .lg-panel::before { display: none; }
       .lg-foot { flex-direction: column; align-items: stretch; }
       .lg-foot-links { justify-content: center; }
@@ -760,7 +780,14 @@ export class LoginComponent {
   }
 
   async onSubmit() {
-    if (this.form.invalid) return;
+    // The button stays enabled while the form is empty: a disabled button never says why, and
+    // a browser autofill only hands its values to the page on the first user gesture — the
+    // click on a disabled button never came. An incomplete form says what is missing instead.
+    if (this.form.invalid) {
+      const email = this.form.controls.email;
+      this.errorMsg.set(email.value.trim() && email.invalid ? 'auth.errors.emailInvalid' : 'auth.errors.missingFields');
+      return;
+    }
     if (this.previewLocked()) {
       // Defect B: signInWithPassword would succeed against the real client,
       // but navigateByUrl would still be bounced by authGuard back to /login

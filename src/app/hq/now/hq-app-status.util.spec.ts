@@ -1,4 +1,4 @@
-import { aussichtAutoOpen, appStatusVisible, hqAppAction, hqAppStatus, readAussichtSeen } from './hq-app-status.util';
+import { hqAppAction, hqAppStatus } from './hq-app-status.util';
 
 const sig = (o: Partial<{ everConnected: boolean; remembered: boolean; connected: boolean; gameLive: boolean }> = {}) => ({
   everConnected: false,
@@ -37,32 +37,3 @@ describe('hqAppAction', () => {
   });
 });
 
-describe('appStatusVisible', () => {
-  it('shows on every HQ page including Start, also before the app was ever connected', () => {
-    for (const p of ['start', 'inventar', 'jetzt', 'planen', 'statistik'] as const) expect(appStatusVisible(p, true, true)).toBe(true);
-  });
-
-  it('hides where nothing can be installed, outside the HQ pages and before the live data settled', () => {
-    expect(appStatusVisible('start', false, true)).toBe(false);
-    expect(appStatusVisible(null, true, true)).toBe(false);
-    expect(appStatusVisible('jetzt', true, false)).toBe(false);
-  });
-});
-
-describe('Aussicht memory', () => {
-  it('reads the dismissed pages leniently', () => {
-    expect([...readAussichtSeen('["start","jetzt"]')]).toEqual(['start', 'jetzt']);
-    expect(readAussichtSeen(null).size).toBe(0);
-    expect(readAussichtSeen('{junk').size).toBe(0);
-    expect(readAussichtSeen('{"a":1}').size).toBe(0);
-    expect([...readAussichtSeen('["planen",3]')]).toEqual(['planen']);
-  });
-
-  it('opens by itself only while the app is missing, once per page', () => {
-    const seen = new Set(['start'] as const);
-    expect(aussichtAutoOpen('missing', 'jetzt', seen)).toBe(true);
-    expect(aussichtAutoOpen('missing', 'start', seen)).toBe(false);
-    expect(aussichtAutoOpen('off', 'jetzt', seen)).toBe(false);
-    expect(aussichtAutoOpen('missing', null, seen)).toBe(false);
-  });
-});

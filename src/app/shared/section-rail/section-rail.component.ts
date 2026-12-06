@@ -23,6 +23,8 @@ export interface SectionRailItem {
   readonly shortcut?: string | null;
   /** A small dot on the icon (open events); the text is its accessible name. */
   readonly dot?: string | null;
+  /** A live mark on the icon (the game sends data right now): green, pulsing; the text is its accessible name. */
+  readonly live?: string | null;
 }
 
 /** What the rail reports on a click: the page decides whether the plain left click stays in the page. */
@@ -61,6 +63,7 @@ export interface SectionRailGo {
            [attr.aria-label]="it.ariaLabel ?? it.label">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="it.icon" /></svg>
           @if (it.dot; as dot) { <i class="evdot" role="img" [attr.aria-label]="dot"></i> }
+          @if (it.live; as live) { <i class="livedot" role="img" [attr.aria-label]="live"></i> }
           <span class="label" aria-hidden="true"><span class="full">{{ it.label }}</span><span class="short">{{ it.short ?? it.label }}</span></span>
         </a>
       }
@@ -73,6 +76,11 @@ export interface SectionRailGo {
       @keyframes pm-glide { 0% { opacity: 0; transform: translateX(-26px); } 100% { opacity: 1; transform: none; } }
       @media (prefers-reduced-motion: reduce) { :host-context(.pm-on) .pm-glide { animation: none; } }
       .evdot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 0 0 2px var(--sc-bg-1); }
+      /* ds-new: live mark on a rail stop (HQ "Now" while the game sends data): the event dot's place, the ticker's tracking colour. */
+      .livedot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--sc-success); box-shadow: 0 0 0 2px var(--sc-bg-0); }
+      .livedot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 var(--sc-success); animation: rail-live 2s ease-out infinite; }
+      @keyframes rail-live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sc-success) 60%, transparent); } 100% { box-shadow: 0 0 0 6px transparent; } }
+      @media (prefers-reduced-motion: reduce) { .livedot::after { animation: none; } }
       .stop { position: relative; }
       .stop svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .label .short { display: none; }
@@ -110,7 +118,7 @@ export interface SectionRailGo {
         color: var(--sc-fg-1);
         text-decoration: none;
         white-space: nowrap;
-        font-size: max(0.8rem, var(--sc-fs-floor));
+        font-size: max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor));
         letter-spacing: 0.04em;
         transition: color 0.16s ease, background 0.16s ease;
       }
@@ -159,7 +167,10 @@ export interface SectionRailGo {
         :host:not(.inline) .stop svg { width: 20px; height: 20px; }
         :host:not(.inline) .label .full { display: inline; }
         :host:not(.inline) .label .short { display: none; }
-        :host:not(.inline) .stop:hover, :host:not(.inline) .stop:focus-visible { width: 148px; color: var(--sc-fg); }
+        /* 148px, or as wide as a longer name needs ("Sprache & Bedienung" ran 35px past the stop and its focus ring);
+           interpolate-size lets the width still glide where the browser can animate to a keyword, elsewhere it switches. */
+        :host:not(.inline) .stop { interpolate-size: allow-keywords; }
+        :host:not(.inline) .stop:hover, :host:not(.inline) .stop:focus-visible { width: max-content; min-width: 148px; color: var(--sc-fg-0); }
         :host:not(.inline) .stop[aria-current] { background: none; color: var(--sc-accent); font-weight: 400; }
         :host:not(.inline) .stop[aria-current]::before {
           content: '';
@@ -183,11 +194,11 @@ export interface SectionRailGo {
       :host(.inline) .stop {
         display: flex; align-items: center; gap: var(--sc-space-2, 8px); width: 36px; height: 36px; padding: 0 7px; box-sizing: border-box;
         border: 1px solid transparent; border-radius: 999px; color: var(--sc-fg-2); text-decoration: none; white-space: nowrap;
-        transition: width 0.2s ease, color 0.2s;
+        transition: width 0.2s ease, color 0.2s; interpolate-size: allow-keywords;
       }
       :host(.inline) .stop svg { flex: none; width: 20px; height: 20px; }
       :host(.inline) .label { opacity: 0; transition: opacity 0.15s; }
-      :host(.inline) .stop:hover, :host(.inline) .stop:focus-visible { width: 148px; color: var(--sc-fg); background: var(--sc-bg-1); }
+      :host(.inline) .stop:hover, :host(.inline) .stop:focus-visible { width: max-content; min-width: 148px; color: var(--sc-fg-0); background: var(--sc-bg-1); }
       :host(.inline) .stop:hover .label, :host(.inline) .stop:focus-visible .label { opacity: 1; }
       :host(.inline) .stop[aria-current] { color: var(--sc-accent); }
       :host(.inline) .stop[aria-current]::before {
@@ -201,7 +212,7 @@ export interface SectionRailGo {
         :host(.inline) .rail { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; }
         :host(.inline) .rail::-webkit-scrollbar { display: none; }
         :host(.inline) .stop, :host(.inline) .stop:hover, :host(.inline) .stop:focus-visible {
-          flex: 0 0 auto; width: auto; height: auto; min-height: 40px; padding: 0 12px 0 10px; background: color-mix(in srgb, var(--sc-fg-2) 12%, transparent); color: var(--sc-fg-1);
+          flex: 0 0 auto; width: auto; min-width: 0; height: auto; min-height: 40px; padding: 0 12px 0 10px; background: color-mix(in srgb, var(--sc-fg-2) 12%, transparent); color: var(--sc-fg-1);
         }
         :host(.inline) .label { opacity: 1; }
         :host(.inline) .label .full { display: none; }

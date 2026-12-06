@@ -144,8 +144,8 @@ export const LOGIN_PLANET_ATTACH_MS = 1800;
       margin: 0;
       display: flex;
       gap: 12px;
-      font: 500 max(0.66rem, var(--sc-fs-floor, 11px)) / 1 var(--sc-font-display);
-      letter-spacing: 0.22em;
+      font: 500 max(var(--sc-fs-ui-min, 13px), var(--sc-fs-floor)) / 1 var(--sc-font-display);
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--sc-fg-2);
     }

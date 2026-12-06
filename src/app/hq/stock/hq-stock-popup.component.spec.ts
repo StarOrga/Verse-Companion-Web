@@ -13,14 +13,21 @@ import { NachschubService } from '../nachschub/nachschub.service';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { fakeItemPath } from '../../shared/item-path/item-path.testing';
 import { HqLiveService } from '../now/hq-live.service';
+import { HqSpotsService } from '../spots/hq-spots.service';
+import { type SpotPlaceSource, registerSpotPlaces } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 
 describe('HqStockPopupComponent: capture and links', () => {
-  afterEach(() => TestBed.inject(UndoToastService).flush());
+  afterEach(() => {
+    TestBed.inject(UndoToastService).flush();
+    registerSpotPlaces([]);
+  });
   interface Hit { kind: string; classNameSlug: string; nameLocalized: string }
   interface Row { location: string; name: string; class_name: string | null; qty: number; unit: 'pcs' | 'scu' }
 
-  function mount(start: StockStart, opts: { hits?: Hit[]; items?: Row[] } = {}) {
+  function mount(start: StockStart, opts: { hits?: Hit[]; items?: Row[]; spots?: SpotPlaceSource[] } = {}) {
+    // The real HqSpotsService registers its spots as places whenever its list changes; the stand-in does it once.
+    registerSpotPlaces(opts.spots ?? []);
     const items = opts.items ?? [];
     const path = fakeItemPath();
     const wish = {
@@ -53,6 +60,7 @@ describe('HqStockPopupComponent: capture and links', () => {
         { provide: HqSuppliesService, useValue: { items: signal([]) } },
         { provide: NachschubService, useValue: { packages: signal([]) } },
         { provide: HqLiveService, useValue: { state: signal({ location: 'Area18' }), events: signal([]) } },
+        { provide: HqSpotsService, useValue: { spots: signal(opts.spots ?? []), loaded: signal(true), load: () => Promise.resolve() } },
         { provide: CodexService, useValue: { searchAll: () => Promise.resolve({ hits: opts.hits ?? [], totals: {} }) } },
       ],
     });
@@ -86,6 +94,68 @@ describe('HqStockPopupComponent: capture and links', () => {
     c.manualSub.set('armor.helmet');
     await c.add();
     expect(inv.addManual).toHaveBeenCalledWith('Area18', 'q34tqaergv', 1, 'pcs', 'manual:armor.helmet');
+  });
+
+  describe('saved spot as the place (shared place model, HQ redesign C3)', () => {
+    const spots: SpotPlaceSource[] = [
+      { id: 's1', name: 'Höhle 7', system_code: 'STANTON', parent_body: 'Daymar' },
+      { id: 's2', name: 'Wrack Nord', system_code: 'PYRO', parent_body: null },
+    ];
+    const spotSelect = (el: HTMLElement) => el.querySelector<HTMLElement>('.spot-pick sc-select');
+    const placeInput = (el: HTMLElement) => el.querySelector<HTMLInputElement>('input[name=location]')!;
+
+    it('has no spot select without saved spots', async () => {
+      const { fixture } = mount({ mode: 'add' });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(spotSelect(fixture.nativeElement)).toBeNull();
+    });
+
+    it('lists every saved spot by name; picking one sets the place to spot:<id>, shows the name read-only and saves under it', async () => {
+      const { fixture, inv } = mount({ mode: 'add' }, { spots });
+      const el: HTMLElement = fixture.nativeElement;
+      await type(fixture, 'q34tqaergv');
+      const select = spotSelect(el)!;
+      expect(select).not.toBeNull();
+      select.querySelector<HTMLElement>('.trigger')!.click();
+      fixture.detectChanges();
+      const options = [...select.querySelectorAll<HTMLElement>('[role=option]')];
+      expect(options.map((o) => o.textContent?.trim())).toEqual(['hq.stock.capture.spotNone', 'Höhle 7', 'Wrack Nord']);
+      options[1].click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.location).toBe('spot:s1');
+      expect(select.querySelector('[role=listbox]')).toBeNull();
+      expect(placeInput(el).readOnly).toBe(true);
+      expect(placeInput(el).value).toBe('Höhle 7');
+      expect(select.querySelector('.trigger .value')?.textContent?.trim()).toBe('Höhle 7');
+      await fixture.componentInstance.add();
+      expect(inv.addManual).toHaveBeenCalledWith('spot:s1', 'q34tqaergv', 1, 'pcs', null);
+    });
+
+    it('clearing the spot hands the place back to the free text field', async () => {
+      const { fixture } = mount({ mode: 'add' }, { spots });
+      const el: HTMLElement = fixture.nativeElement;
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const choose = async (i: number) => {
+        const select = spotSelect(el)!;
+        select.querySelector<HTMLElement>('.trigger')!.click();
+        fixture.detectChanges();
+        const options = select.querySelectorAll<HTMLElement>('[role=option]');
+        expect(options.length).toBe(3);
+        options[i].click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      await choose(2);
+      expect(fixture.componentInstance.location).toBe('spot:s2');
+      await choose(0);
+      expect(fixture.componentInstance.location).toBe('');
+      expect(placeInput(el).readOnly).toBe(false);
+    });
   });
 
   it('saves a picked suggestion with its kind and class name', async () => {

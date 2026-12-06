@@ -45,7 +45,8 @@ qualities were read. Items without readable quality get no stack rows.
 
 - `hq_inventory_reservations` (web-written; the app does not write it): reservations reference `(location, name)` and have
   an optional `quality` (null = any stack).
-- `hq_inventory_removals` (web-written, owner-only): manual removals for "zuletzt aufgebraucht".
+- `hq_inventory_removals` (web-written, owner-only): manual removals for "zuletzt aufgebraucht", plus the Load log's
+  other kinds: additions (`add` / `raise`) and stock moves (`move`, with `from_location`; `location` is the target).
 - Sales: a sale the app observes may be reported to a Verkauf Nachschub with
   `rpc hq_nachschub_report_sale(p_package_id uuid, p_auec numeric, p_ref text)` -> new progress (numeric).
   `p_ref` (use the sale's `hq_live_events.id`) makes a re-sent report a no-op; the call is `SECURITY INVOKER`, so it only

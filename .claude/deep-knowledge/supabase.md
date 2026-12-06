@@ -63,6 +63,7 @@ Cloud project: **`hcnqhvzlavdycidqyaai`** (region `eu-central-1`, free tier, org
 | `20261003214512_ship_blueprints.sql` | Ship blueprint drawings (`data-uploader/docs/blueprint.md`) — additive: `ship_skins.blueprint_path` / `blueprint_icon_path` (`_blueprints/<sha256>.svg` under `ship-skins/` in R2, shape-checked), set on the hull rows only by `ingest-skins` `blueprint_commit`; `ship_skins_index` gains both columns (appended), which the web reads once per session to know which ships have a drawing. A hull commit (upsert of listed columns) leaves them alone |
 | `20261007100000_profile_ui_prefs.sql` | Account-wide view preferences: `profiles.ui_prefs jsonb` (object, ≤ 16 kB), written via `set_ui_pref(pref_key, pref_value)` — SECURITY DEFINER, merges ONE key into the caller's map (null removes it), key `^[a-z][a-zA-Z0-9._-]{0,63}$`, value ≤ 1 kB. Keys are owned by the client; first key `codex.rankScope` (Holodeck comparison group). Client: `src/app/core/account-prefs.service.ts` — localStorage stays the instant/signed-out copy, the account map wins once loaded; a missing column only logs a warning |
 | `20261121170000_translation_cards_v2.sql` | Karteikarten rebuilt (concept `docs/concepts/20261121-1151-karteikarten-neu`, RPC contract `contract.md` there). `translation_cards` drops `question`/`skipped_at`/status `skipped`; gains `params` (the UI renders the question from i18n), kind `convention` (lang null, `langs`, `exceptions`), the KI path (status `ai` + `ai_*`, `vetoed`, `parked`, `folded`), `applied_at`, `undo`, `bonus`. New `translation_admin_langs` (per-admin judgeable languages, default de). RPCs `translation_deck`, `answer_translation_card(uuid,text,text,jsonb)`, `not_mine_/undo_translation_card`, `translation_veto_list`, `veto_/accept_translation_decision`, `accept_translation_decisions`, `translation_my_langs`/`set_…`, `translation_card_board`; service-role `translation_cards_to_apply`, `translation_judged_langs`. The clean-up of old open cards is NOT in the migration: the first learn pass runs `cleanupOpenCards` once (marker `translation-work/cards/cleanup-v2.json`) |
+| `20261203110000_news_cache_writer.sql` | `news_cache` gets its writer: `fetch-verse-news` upserts every fresh build (deferred, after the response, first in the chain; a failed write is logged and the feed is served unchanged) through the service-role client, `on conflict (source, external_id)` — the table's existing PK is the duplicate rule, `news-cache.ts` drops in-batch duplicates by key and canonical url and maps `patch-notes` → `patch`, skips `status`. No unique index on url on purpose (one collision would fail the whole batch). pg_cron `news-cache-refresh` POSTs the function at :11/:41 with the publishable key (public function, memoized 2 min); `news-cache-retention` deletes rows older than 90 days nightly 04:23 UTC. Push the migration, then deploy the function |
 
 ### RLS summary
 
@@ -538,3 +539,15 @@ dropped.
   (only after the caller's own vote), `verse_community_stars()`,
   `verse_kartograph_rank()`.
 - pgTAP: `supabase/tests/database/verse_hub_rls.test.sql`.
+
+## Egress quota (free plan, incident 2026-11-30)
+
+The org ran to 11.26 GB of 5.5 GB egress in one cycle (mail of 2026-11-30, Fair Use restriction
+announced for 2026-12-03). Measured from the logs (`/v1/projects/<ref>/analytics/endpoints/logs`,
+ClickHouse SQL on the unified `logs` table, `source = 'edge_logs'` / `'function_edge_logs'`):
+storage is negligible (big assets live on R2), human traffic is small, and **Claude's own headless
+browsers** (`HeadlessChrome/158.0.8127.18`) made up to 80 % of all API requests (51 718 of 63 719 on
+2026-11-29): each fresh profile reloads ~25 tables plus the cacheable edge functions on every page.
+`scripts/lib/agent-supabase-guard.cjs` therefore keeps every table read 60 s per user (dropped at that
+user's next write) and every edge-function GET for its own `public, max-age`. Logs on the free plan
+reach back about 7 days; the per-day egress chart is only in the dashboard (Org → Usage).

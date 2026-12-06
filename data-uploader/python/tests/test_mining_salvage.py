@@ -76,7 +76,13 @@ class TestMiningLaser:
         for name, exp in FX["expected"]["items"].items():
             if exp["type"] != "WeaponMining":
                 continue
-            assert _mining_laser_params(CLASSES[name], _weapon(name)) == exp["mining"], name
+            out = _mining_laser_params(CLASSES[name], _weapon(name))
+            # The fixture pins the 2026-11-26 live run; Etappe D only ADDS the
+            # extraction-beam keys on top of it.
+            assert {k: out[k] for k in exp["mining"] if k in out} == exp["mining"], name
+            extra = set(out) - set(exp["mining"])
+            assert extra <= {"mining.extractionPower", "mining.extractionOptimalRangeM",
+                             "mining.extractionMaxRangeM"}, (name, extra)
 
     def test_non_laser_yields_nothing(self) -> None:
         assert _mining_laser_params(CLASSES["Salvage_Head_standard"], _weapon("Salvage_Head_standard")) == {}

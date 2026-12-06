@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -1178,7 +1178,8 @@ describe('AdminFeedbackComponent — a card states the age, not the calendar', (
     expect(chip.textContent).not.toContain('2026');
 
     // …and the full stamp, region-ordered with the clock, one hover away.
-    expect(tooltipOf(fixture, chip)).toMatch(/^\d{2} \/ .+ \/ \d{4} · \d{2}:\d{2}$/);
+    expect(tooltipOf(fixture, chip)).toMatch(/\p{L}{3,}.*\d{4}.*\d{1,2}:\d{2}/u); // month written out, year, clock
+    expect(tooltipOf(fixture, chip)).not.toContain(' / ');
   });
 
   it('uses the prepositional label where the row reads "waiting since"', async () => {
@@ -1193,7 +1194,8 @@ describe('AdminFeedbackComponent — a card states the age, not the calendar', (
 
     const chip = el.querySelector<HTMLElement>('.scroll.stream .ch-time')!;
     expect(chip.textContent!.trim()).toBe('date.relativeSince.yesterday');
-    expect(tooltipOf(fixture, chip)).toMatch(/^\d{2} \/ .+ \/ \d{4} · \d{2}:\d{2}$/);
+    expect(tooltipOf(fixture, chip)).toMatch(/\p{L}{3,}.*\d{4}.*\d{1,2}:\d{2}/u); // month written out, year, clock
+    expect(tooltipOf(fixture, chip)).not.toContain(' / ');
   });
 });
 
@@ -1389,6 +1391,16 @@ describe('AdminFeedbackComponent — change-only polling (plan D14)', () => {
     expect(cmp.busy()).toBe(false);
   });
 
+  it('a background poll never greys out the actions and keeps an action error on screen', async () => {
+    const { cmp, sb } = await mount(fixtureTables());
+    cmp.errorMsg.set('errors.generic');
+    const run = (cmp as unknown as { poll(): Promise<void> }).poll();
+    expect(cmp.busy(), 'the buttons stay live while the poll is on the wire').toBe(false);
+    await run;
+    expect(sb.rpcCalls.length).toBe(2);
+    expect(cmp.errorMsg(), 'the action error is still there').toBe('errors.generic');
+  });
+
   it('falls back to the legacy selects when the RPC is missing, and stops asking for it', async () => {
     const warn = vi.spyOn(console, 'warn').mockReturnValue(undefined as never);
     const tables = fixtureTables();
@@ -1534,5 +1546,100 @@ describe('AdminFeedbackComponent — a request from outside replaces the open to
     expect(cmp.openRow()?.id).toBe('q1');
     expect(cmp.composerOpen()).toBe(false);
     expect(seeds.pendingTopic()).toBeNull();
+  });
+});
+
+describe('AdminFeedbackComponent — two panes on the β board (stage D)', () => {
+  afterEach(() => localStorage.removeItem('sc.beta'));
+
+  /** The routed page (not the FAB panel) at the test window's 1280px, with the shell β on or off. */
+  async function mountPage(shell: boolean) {
+    localStorage.setItem('sc.beta', JSON.stringify({ shell }));
+    const m = await mount(fixtureTables());
+    // No whenStable() from here on: the liveness directive polls while the page header is mounted.
+    m.fixture.componentRef.setInput('embedded', false);
+    m.fixture.detectChanges();
+    return m;
+  }
+
+  it('classic (β off): one list, a topic opens as a modal sheet over it', async () => {
+    const { fixture, cmp, el } = await mountPage(false);
+    expect(cmp.twoPane()).toBe(false);
+    expect(el.querySelector('.page.two-pane')).toBeNull();
+    expect(el.querySelector('[data-pane="empty"]')).toBeNull();
+
+    cmp.openTopic('r1');
+    fixture.detectChanges();
+    const sheet = el.querySelector<HTMLElement>('.sheet.topic')!;
+    expect(sheet.getAttribute('role')).toBe('dialog');
+    expect(sheet.getAttribute('aria-modal')).toBe('true');
+    expect(sheet.classList).not.toContain('in-pane');
+    expect(cmp.overlayOpen(), 'the stream hides behind the sheet').toBe(true);
+  });
+
+  it('β on at 1280px: the list stays left, the opened topic docks right', async () => {
+    const { fixture, cmp, el } = await mountPage(true);
+    expect(cmp.twoPane()).toBe(true);
+    const page = el.querySelector<HTMLElement>('.page.two-pane')!;
+    expect(page).not.toBeNull();
+    expect(el.querySelector('[data-pane="empty"]'), 'a hint stands in the right pane until a topic is picked').not.toBeNull();
+
+    el.querySelector<HTMLButtonElement>(`#${cmp.cardDomId('r1')} .card-head`)!.click();
+    fixture.detectChanges();
+
+    const list = page.querySelector<HTMLElement>(':scope > .fb-list')!;
+    const pane = page.querySelector<HTMLElement>(':scope > .sheet.topic.in-pane')!;
+    expect(pane, 'the topic renders as the right pane').not.toBeNull();
+    expect(pane.getAttribute('role')).toBe('region');
+    expect(pane.hasAttribute('aria-modal')).toBe(false);
+    expect(el.querySelector('[data-pane="empty"]')).toBeNull();
+    expect(cmp.overlayOpen(), 'the list is not hidden').toBe(false);
+
+    const l = list.getBoundingClientRect();
+    const p = pane.getBoundingClientRect();
+    expect(l.width).toBeGreaterThan(0);
+    expect(p.left, 'the pane stands right of the list').toBeGreaterThanOrEqual(l.right);
+    expect(list.querySelector('.card.selected')?.id).toBe(cmp.cardDomId('r1'));
+    expect(list.querySelector('.card.selected .card-head')!.getAttribute('aria-current')).toBe('true');
+
+    // The thread keeps its composer, re-hosted in the pane.
+    expect(pane.querySelector('.sh-body')).not.toBeNull();
+  });
+
+  it('β on: the open topic is ?topic=<id> in the URL, closing it clears the parameter', async () => {
+    const { fixture, cmp } = await mountPage(true);
+    const router = TestBed.inject(Router);
+    cmp.openTopic('q1');
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(router.url).toContain('topic=q1');
+
+    cmp.closeTopic();
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(router.url).not.toContain('topic=');
+  });
+
+  it('β on: the new-topic composer folds to a bar under the list instead of covering it', async () => {
+    const { fixture, cmp, el } = await mountPage(true);
+    const list = el.querySelector<HTMLElement>('.page.two-pane > .fb-list')!;
+    expect(list.querySelector('.main-composer'), 'no always-open composer in the narrow column').toBeNull();
+    list.querySelector<HTMLButtonElement>('.new-topic-bar')!.click();
+    fixture.detectChanges();
+    expect(cmp.composerOpen()).toBe(true);
+    expect(list.querySelector('.compose-sheet sc-feedback-composer')).not.toBeNull();
+  });
+
+  it('classic (β off) keeps the always-open composer', async () => {
+    const { el } = await mountPage(false);
+    expect(el.querySelector('.main-composer')).not.toBeNull();
+    expect(el.querySelector('.new-topic-bar')).toBeNull();
+  });
+
+  it('never splits the FAB panel, even with the β on', async () => {
+    localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
+    const { cmp, el } = await mount(fixtureTables());
+    expect(cmp.twoPane()).toBe(false);
+    expect(el.querySelector('.page.two-pane')).toBeNull();
   });
 });

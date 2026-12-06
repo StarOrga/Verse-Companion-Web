@@ -562,11 +562,22 @@ function keepAwake(pid) {
   const ps = `Add-Type -Name P -Namespace W -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [void][W.P]::SetThreadExecutionState(2147483649); Wait-Process -Id ${pid} -ErrorAction SilentlyContinue`;
   try { spawn('powershell.exe', ['-NoProfile', '-Command', ps], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch { /* the run still works, a sleeping PC just pauses it */ }
 }
+/** Files a hook rewrites in the primary checkout; their local copy is never work. */
+const PRIMARY_GENERATED = ['.claude/project-map.md'];
 function syncPrimary() {
   shOk('git', ['fetch', 'origin', 'main', '--quiet']);
   const branch = shOk('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
   if (branch !== 'main') { log(`primary checkout is on ${branch}, not fast-forwarding`); return; }
-  if (shOk('git', ['merge', '--ff-only', 'origin/main', '--quiet']) === null) log('primary checkout could not fast-forward');
+  // The watcher itself runs from this checkout, so a stuck fast-forward keeps every later watcher fix
+  // off the PC. A session's hook regenerates .claude/project-map.md here; that local copy blocked the
+  // merge from 2026-11-29 on (61 commits behind). Generated files are dropped, anything else stays.
+  for (const file of PRIMARY_GENERATED) {
+    if (shOk('git', ['diff', '--quiet', '--', file]) === null) shOk('git', ['checkout', '--', file]);
+  }
+  if (shOk('git', ['merge', '--ff-only', 'origin/main', '--quiet']) === null) {
+    const dirty = (shOk('git', ['status', '--porcelain', '--untracked-files=no']) ?? '').split('\n').map((l) => l.slice(3).trim()).filter(Boolean);
+    log(`primary checkout could not fast-forward${dirty.length ? ` (local changes: ${dirty.slice(0, 5).join(', ')})` : ''}`);
+  }
 }
 /** A detached checkout of origin/main, rebuilt when a sweep took it. It holds no work: every item has its own scfb-* worktree. */
 function ensureRunner() {

@@ -1,7 +1,9 @@
 import { ScPopupMotionDirective } from '../shared/popup-motion/sc-popup-motion.directive';
+import { ScLaneDirective } from '../shell/lane/phone-lane';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -43,11 +45,11 @@ interface PinnedRef {
 @Component({
   selector: 'sc-codex-compare-tray',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ScTooltipDirective, ScPopupComponent, ScActionDirective, ScPopupMotionDirective, CompareIconComponent],
+  imports: [RouterLink, TranslatePipe, ScTooltipDirective, ScPopupComponent, ScActionDirective, ScPopupMotionDirective, CompareIconComponent, ScLaneDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (refs().length > 0) {
-      <aside class="tray" [class.expanded]="open()" aria-live="polite">
+      <aside class="tray" [class.expanded]="open()" aria-live="polite" scLane="transient" [scLaneOff]="inDetailPage()">
         <!-- The popup family's rail (sc-popup): the compare mark, the same one the pin buttons carry. -->
         <span class="rail" aria-hidden="true"><sc-compare-icon [on]="true" /></span>
         <div class="main">
@@ -159,8 +161,10 @@ interface PinnedRef {
       position: fixed; left: 50%; transform: translateX(-50%);
       /* Clear of the feedback launcher (--sc-fab-* in styles.scss): centred, the
          tray keeps the launcher's lane free on both sides so it never slides
-         under the disc on a mid-width window, and it stands above the safe area. */
-      bottom: var(--sc-float-bottom); z-index: 40;
+         under the disc on a mid-width window, and it stands above the safe area.
+         Its offset is the transient row of the phone bottom lane (styles.scss "PHONE BOTTOM LANE"):
+         --sc-float-bottom on a wide window, above the docked fusion bar on a phone. */
+      bottom: var(--sc-lane-transient-bottom); z-index: 40;
       max-width: min(var(--sc-ov-area), calc(100vw - 2 * var(--sc-fab-clear-inline)));
       /* The popup family's frame (sc-popup.scss .scp-frame): same radius, rule, fill and depth as the
          toasts at the right, so the floating surfaces read as one set. */
@@ -169,6 +173,8 @@ interface PinnedRef {
       background: var(--sc-sub-fill, var(--sc-bg-1));
       box-shadow: 0 30px 80px color-mix(in srgb, var(--sc-depth, #000) 55%, transparent);
     }
+    /* ds-ok: ship detail page frozen for this run - on the Codex detail page the tray keeps its old offset (and is not docked, scLaneOff). */
+    :host-context(sc-codex-detail) .tray { bottom: var(--sc-float-bottom); }
     /* The narrow rail of a notice (36 px, kind colour, the mark centred on the bar); its own corners, so the tray needs no overflow clip. */
     .rail {
       flex: none; inline-size: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
@@ -251,6 +257,11 @@ interface PinnedRef {
   `],
 })
 export class CodexCompareTrayComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** On the Codex detail page the tray keeps its old offset and stays out of the phone bottom lane (page frozen for this run). */
+  protected inDetailPage(): boolean {
+    return this.host.closest('sc-codex-detail') !== null;
+  }
   private readonly svc = inject(CodexService);
   private readonly t = inject(TranslateService);
 

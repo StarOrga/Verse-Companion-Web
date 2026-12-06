@@ -1,15 +1,12 @@
 // GET /v1/news — read from news_cache.
 // Concept §5: pre-aggregated cache read.
 //
-// STATUS (2026-11-29): nothing writes public.news_cache yet, so this returns an
-// empty list (X-Cache: MISS) until a refresher exists. Deliberately not built
-// here: the only news fetcher is the `fetch-verse-news` edge function, which
-// aggregates in memory per request, rewrites image URLs and warms an image
-// cache. Turning it into a 10-minute pg_cron writer needs a function deploy,
-// a cron migration and decisions on dedupe keys (source, external_id) and
-// retention, none of which can be verified without deploying. The verse
-// digest SQL already treats the table as "read only when populated", so an
-// empty cache is a safe state.
+// Writer: the `fetch-verse-news` edge function upserts every fresh build into
+// news_cache (primary key (source, external_id), see its news-cache.ts); the
+// pg_cron job `news-cache-refresh` calls it every 30 min and
+// `news-cache-retention` prunes rows past 90 days
+// (20261203110000_news_cache_writer.sql). An empty table (X-Cache: MISS) is
+// still a safe state: the verse digest reads it "only when populated".
 //
 // Query:
 //   ?source=comm-link|spectrum|youtube|patch   (optional filter)

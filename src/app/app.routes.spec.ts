@@ -184,8 +184,10 @@ describe('HQ routes', () => {
   it('registers overview, hangar, import, ship, locker, set, ops and spots under /hq', () => {
     expect(hq?.loadComponent).toBeDefined();
     const paths = (hq?.children ?? []).map((c) => c.path);
-    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots']);
-    // ops: with the shell beta on its canMatch redirects to /hq#planen, else today's page
+    // spots: beta redirects into Lager's place selection (canMatch), else the classic page; then the German legacy slugs (redirects) and the routed HQ pages (beta only)
+    expect(paths).toEqual(['', 'hangar', 'hangar/import', 'hangar/:id', 'locker', 'locker/:id', 'ops', 'spots', 'mining', 'mining/new', 'mining/:id/edit', 'mining/:id', 'lager', 'planen', 'jetzt', 'statistik', 'storage', 'plan', 'now', 'stats']);
+    // the crew work order pages (Crew-Auftraege, concept round 7): 'new' and ':id/edit' before ':id'
+    // ops: with the shell beta on its canMatch redirects to /hq/plan, else today's page
     // import before :id, so "import" is never read as a ship id
     expect(paths.indexOf('hangar/import')).toBeLessThan(paths.indexOf('hangar/:id'));
   });
@@ -199,9 +201,21 @@ describe('HQ routes', () => {
         providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => on } }],
       });
       const out = TestBed.runInInjectionContext(() => guard());
-      if (on) expect(TestBed.inject(Router).serializeUrl(out as UrlTree)).toBe('/hq?bestand=hangar#inventar');
+      if (on) expect(TestBed.inject(Router).serializeUrl(out as UrlTree)).toBe('/hq/storage?bestand=hangar');
       else expect(out).toBe(true);
     }
+  });
+
+  it('sends an old /hq/ops?einsatz=<id> link to Planen with the query, so it still opens that Einsatz', () => {
+    const guard = hq?.children?.find((c) => c.path === 'ops')?.canMatch?.[0] as () => unknown;
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => true } }],
+    });
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'currentNavigation').mockReturnValue({ extractedUrl: router.parseUrl('/hq/ops?einsatz=e1#crew') } as never);
+    const out = TestBed.runInInjectionContext(() => guard());
+    expect(router.serializeUrl(out as UrlTree)).toBe('/hq/plan?einsatz=e1#crew');
   });
 
   it('matches the redirecting /hq/hangar only in full, so /hq/hangar/:id (own ship, exemplar links) is never redirected', () => {
@@ -214,10 +228,82 @@ describe('HQ routes', () => {
     expect(data('locker')).toEqual({ layout: 'tool', section: 'locker' });
   });
 
+  it('iteration 3: the German prototype slugs redirect to the English routes (query + fragment kept), /hq/spots to Lager place selection', () => {
+    for (const [seg, to] of [['lager', '/hq/storage'], ['planen', '/hq/plan'], ['jetzt', '/hq/now'], ['statistik', '/hq/stats']]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => true } }] });
+      const r = hq?.children?.find((c) => c.path === seg);
+      const redirect = r?.redirectTo as (a: unknown) => UrlTree;
+      const out = TestBed.runInInjectionContext(() => redirect({ queryParams: { cart: '1' }, fragment: null }));
+      expect(TestBed.inject(Router).serializeUrl(out)).toBe(`${to}?cart=1`);
+    }
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => true } }] });
+    const spots = hq?.children?.find((c) => c.path === 'spots')?.canMatch?.[0] as () => unknown;
+    const out = TestBed.runInInjectionContext(() => spots());
+    expect(TestBed.inject(Router).serializeUrl(out as UrlTree)).toBe('/hq/storage?bestand=inventar&spots=1');
+  });
+
+  it('beta: /hq/locker leads to Lager > Inventar > Sets, an old /hq#planen link to /hq/plan with its query', () => {
+    const locker = hq?.children?.find((c) => c.path === 'locker')?.canMatch?.[0] as () => unknown;
+    const start = hq?.children?.find((c) => c.path === '')?.canActivate?.[0] as (r: unknown) => unknown;
+    for (const on of [true, false]) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), { provide: BetaService, useValue: { isEnabled: () => () => on } }],
+      });
+      const router = TestBed.inject(Router);
+      const out = TestBed.runInInjectionContext(() => locker());
+      const old = TestBed.runInInjectionContext(() => start({ fragment: 'planen', queryParams: { cart: '1' } }));
+      const plain = TestBed.runInInjectionContext(() => start({ fragment: null, queryParams: {} }));
+      if (on) {
+        expect(router.serializeUrl(out as UrlTree)).toBe('/hq/storage?bestand=inventar&cat=sets');
+        expect(router.serializeUrl(old as UrlTree)).toBe('/hq/plan?cart=1');
+      } else {
+        expect(out).toBe(true);
+        expect(old).toBe(true);
+      }
+      expect(plain).toBe(true);
+    }
+  });
+
   it('keeps the public shared-loadout pages off the gated shell', () => {
     const pub = routes.find((r) => r.path === '' && r.children?.some((c) => c.path === 'about'));
     const paths = (pub?.children ?? []).map((c) => c.path);
     expect(paths).toContain('hangar/shared/:token');
     expect(paths).toContain('shared/loadout/:token');
+  });
+});
+
+describe('codex/refinery (Crew-Auftraege reference, concept round 7)', () => {
+  const children = () => shellOf()?.children ?? [];
+  const indexOf = (path: string) => children().findIndex((c) => c.path === path);
+
+  it('is a static Codex tool page placed before the codex/:kind/:className wildcard', () => {
+    const at = indexOf('codex/refinery');
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(indexOf('codex/:kind/:className'));
+    expect(children()[at].data?.['layout']).toBe('tool');
+  });
+
+  it('leaves the ship detail and every other kind detail to the wildcard: only the one-segment path matches', () => {
+    // A static two-segment-free path never consumes /codex/ship/<id> or /codex/<kind>/<id>.
+    expect(children()[indexOf('codex/refinery')].path!.split('/')).toEqual(['codex', 'refinery']);
+    expect(allPaths().filter((p) => p.startsWith('codex/refinery'))).toEqual(['codex/refinery']);
+    expect(children()[indexOf('codex/:kind/:className')].loadComponent).toBeDefined();
+  });
+
+  it('resolves /codex/ship/AEGS_Gladius to the detail route and /codex/refinery to the reference', () => {
+    const router = TestBed.configureTestingModule({ providers: [provideRouter([])] }).inject(Router);
+    const match = (url: string) => {
+      const segs = router.parseUrl(url).root.children['primary'].segments.map((s) => s.path);
+      return children().find((c) => {
+        const parts = (c.path ?? '').split('/');
+        return parts.length === segs.length && parts.every((p, i) => p.startsWith(':') || p === segs[i]) && !c.canMatch;
+      })?.path;
+    };
+    expect(match('/codex/refinery')).toBe('codex/refinery');
+    expect(match('/codex/ship/AEGS_Gladius')).toBe('codex/:kind/:className');
+    expect(match('/codex/weapon/VNCL_LaserCannon_S1')).toBe('codex/:kind/:className');
   });
 });

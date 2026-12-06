@@ -18,7 +18,8 @@ import {
   untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { BetaService } from '../../core/beta.service';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -37,6 +38,7 @@ import { RoutineStatusDirective } from './routine-status.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { ScLaneDirective } from '../../shell/lane/phone-lane';
 import {
   AdminAsk,
   AnswerOptions,
@@ -213,6 +215,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
   selector: 'sc-admin-feedback',
   standalone: true,
   imports: [
+    ScLaneDirective,
     ScDatePipe,
     ScDateRelativePipe,
     NgTemplateOutlet,
@@ -238,6 +241,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       [class.sc-dense]="embedded()"
       [class.large]="isLarge()"
       [class.overlay-open]="overlayOpen()"
+      [class.two-pane]="twoPane()"
       [class.composing]="composerOpen()">
       @if (!embedded()) {
         <!-- The admin pages' one header (admin feedback #422). The title doubles as
@@ -298,6 +302,11 @@ type AvatarTone = 'adm' | 'col' | 'usr';
              chips are a state decision (isLarge) first and a width decision
              second: a large board that is nonetheless narrow (the page on a
              phone) hides them again via the container query on the topbar. -->
+        <!-- THE LIST. A box only in the β two-pane board (left column, stays
+             put while a topic is read on the right); everywhere else it is
+             display: contents, so the classic board and the panel lay out
+             exactly as before. -->
+        <div class="fb-list">
         <div class="topbar">
           <div class="search-box" [class.active]="searchQuery().length > 0">
             <!-- A drawn magnifier, not a font glyph: the old ⎋ character came out
@@ -500,9 +509,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
         <!-- The composer bar, pinned to the bottom (settled core 7). On the full
              board it is the whole composer; in the docked panel — and on a
              phone, where the full composer pinned at the bottom covered half
-             the board — it folds to a slim "＋ Neues Thema" bar so the stream
-             owns the screen. -->
-        @if (!embedded() && !phone()) {
+             the board, and in the β two-pane list column, where it covered
+             half the list — it folds to a slim "＋ Neues Thema" bar so the
+             stream owns the screen. -->
+        @if (!embedded() && !phone() && !twoPane()) {
           <sc-feedback-composer
             class="main-composer"
             [draftScope]="draftScope"
@@ -514,7 +524,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
             sendLabel="adminFeedback.compose.send"
             [onSubmit]="createTopicBound" />
         } @else if (composerOpen()) {
-          <div class="compose-sheet" [class.sc-dock-phone]="!embedded()">
+          <div class="compose-sheet" [class.sc-dock-phone]="!embedded()" scLane="transient" [scLaneOff]="embedded()">
             <div class="cs-head">
               <span class="cs-title">{{ 'adminFeedback.compose.newTopic' | translate }}</span>
               <button
@@ -537,10 +547,17 @@ type AvatarTone = 'adm' | 'col' | 'usr';
               [onSubmit]="createComposerBound" />
           </div>
         } @else {
-          <button type="button" class="new-topic-bar" [class.sc-dock-phone]="!embedded()" (click)="openComposer()">
+          <button type="button" class="new-topic-bar" [class.sc-dock-phone]="!embedded()" scLane="transient" [scLaneOff]="embedded()" (click)="openComposer()">
             <span class="nt-plus" aria-hidden="true">＋</span>
             {{ 'adminFeedback.compose.newTopic' | translate }}
           </button>
+        }
+        </div>
+        <!-- The right pane before a topic is picked (β two-pane board only). -->
+        @if (twoPane() && !openRow()) {
+          <div class="fb-pane-empty" data-pane="empty">
+            <p>{{ 'adminFeedback.sheet.pickTopic' | translate }}</p>
+          </div>
         }
       }
 
@@ -564,12 +581,14 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           [class.is-new]="isNew(m)"
           [class.arrived]="arrived(m.id)"
           [class.settled]="settled(m.id)"
+          [class.selected]="twoPane() && openId() === m.id"
           [style.--i]="i ?? 0"
           [id]="feed ? cardDomId(m.id) + '-feed' : cardDomId(m.id)">
           <button
             type="button"
             class="card-head"
             (click)="openTopic(m.id)"
+            [attr.aria-current]="twoPane() && openId() === m.id ? 'true' : null"
             [scTooltip]="'adminFeedback.stream.openTopic' | translate">
             <ng-container [ngTemplateOutlet]="avatar" [ngTemplateOutletContext]="{ $implicit: m.author, self: m.author_id === selfId(), machine: isMachine(m.origin, m.author_id, m.source), sender: sender(m.origin, m.author_id, m.source) }"></ng-container>
             <span class="ch-body">
@@ -789,7 +808,16 @@ type AvatarTone = 'adm' | 'col' | 'usr';
            the fold. What was NOT elsewhere in this sheet was the ship/issue
            link, so that one moved into the ⋯ menu rather than disappearing. -->
       @if (openRow(); as m) {
-        <div class="sheet topic" role="dialog" aria-modal="true" [attr.aria-label]="cardTitle(m, 96)" [attr.inert]="declineTopicRow() ? '' : null">
+        <!-- β two-pane board: the same sheet, docked as the right pane — a
+             region beside the list, not a modal over it. -->
+        <div
+          class="sheet topic"
+          [class.in-pane]="twoPane()"
+          [attr.data-pane]="twoPane() ? 'thread' : null"
+          [attr.role]="twoPane() ? 'region' : 'dialog'"
+          [attr.aria-modal]="twoPane() ? null : 'true'"
+          [attr.aria-label]="cardTitle(m, 96)"
+          [attr.inert]="declineTopicRow() ? '' : null">
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="closeTopic()" [attr.aria-label]="'adminFeedback.sheet.close' | translate" [scTooltip]="'adminFeedback.sheet.close' | translate">←</button>
             @if (topicNo(m); as no) { <span class="topic-no">#{{ no }}</span> }
@@ -1109,32 +1137,41 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        overview. Nothing in a row is meant to be reached sideways. */
     .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-height: 0; display: flex; flex-direction: column; gap: var(--sc-gap-2); scrollbar-width: thin; }
     .page:not(.embedded) .scroll { overflow: visible; }
-    .view-in { animation: fb-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-    .page.overlay-open .scroll, .page.overlay-open .topbar, .page.overlay-open .new-topic-bar, .page.overlay-open .compose-sheet, .page.overlay-open .main-composer { visibility: hidden; }
+    /* A sheet rises the same way as a view, from further down (--rise, set on .sheet below). */
+    .view-in, .sheet { animation: fb-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+    .page.overlay-open :is(.scroll, .topbar, .new-topic-bar, .compose-sheet, .main-composer) { visibility: hidden; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
     .err { padding: 10px 14px; background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-danger); border-radius: 4px; }
     .empty { text-align: center; color: var(--sc-fg-2); padding: 32px var(--sc-pad-1); }
 
     /* ---- Controls at rest ---- */
-    .topbar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; container-type: inline-size; container-name: topbar; }
+    .topbar { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; container: topbar / inline-size; }
     /* A hint, not the failure of an action: normal accent, never the danger red (AUD-022). */
     .threads-stale { flex: 0 0 auto; margin: 6px 0 0; padding: 6px 10px; border-left: 2px solid var(--sc-accent); color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
     .tb-title { font-weight: 600; font-size: 0.9rem; }
     .search-box { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: 8px; }
     .search-box:focus-within, .search-box.active { border-color: var(--sc-accent); }
-    .search-icon { display: block; width: 18px; height: 18px; color: var(--sc-fg-2); flex: 0 0 auto; }
+    /* Stroke glyphs, not emoji (.tb-icon: admin feedback a33ba528): they take
+       the button's colour, so hover and the active accent reach them too. */
+    .search-icon, .tb-icon { display: block; flex: none; width: 18px; height: 18px; }
+    .search-icon { color: var(--sc-fg-2); }
     .search-box input { flex: 1 1 auto; min-width: 0; background: transparent; border: 0; color: var(--sc-fg-0); font: inherit; font-size: max(0.86rem, var(--sc-fs-input)); outline: none; }
-    .search-clear { flex: 0 0 auto; min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min)); background: transparent; border: 0; color: var(--sc-fg-2); font-size: 1.1rem; cursor: pointer; }
-    .tb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: max(0.82rem, var(--sc-fs-floor)); cursor: pointer; }
-    .tb-btn:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
+    .search-clear, .cs-close { background: transparent; border: 0; color: var(--sc-fg-2); cursor: pointer; }
+    .search-clear { flex: 0 0 auto; min-width: max(32px, var(--sc-tap-min)); min-height: max(32px, var(--sc-tap-min)); font-size: 1.1rem; }
+    /* The board's bordered controls share one base: the toolbar buttons, the
+       filter chips, "load more" and the folded new-topic bar. Each rule below
+       keeps only what sets it apart (the chip's 48px pill, the dashed edge).
+       Hover: a tappable micro button lifts a pixel — enough to say "this
+       reacts", never enough to move the layout. */
+    .load-more, .new-topic-bar, .tb-btn, .f-chip { align-items: center; min-height: 44px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; cursor: pointer; transition: 0.16s ease; transition-property: transform, border-color, background-color, color, box-shadow; }
+    .tb-btn { display: inline-flex; justify-content: center; gap: 6px; min-width: 44px; padding: 0 12px; background: var(--sc-bg-1); font-size: max(0.82rem, var(--sc-fs-floor)); }
+    .tb-btn:hover, .f-chip:hover, .load-more:hover, .new-topic-bar:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
     .tb-btn.active { border-color: var(--sc-accent); color: var(--sc-accent); }
     .tb-btn.progress { font-size: max(0.86rem, var(--sc-fs-floor)); }
-    /* Stroke glyph, not an emoji: it takes the button's colour, so hover and
-       the active accent reach it too (admin feedback a33ba528). */
-    .tb-icon { display: block; flex: none; width: 18px; height: 18px; }
     .tb-icon.head { color: var(--sc-accent); }
     .tb-icon svg, .fp i svg { display: block; width: 100%; height: 100%; }
-    .tb-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--sc-accent); color: var(--sc-bg-0); font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 700; text-align: center; }
+    .tb-count, .bh-count { border-radius: 999px; font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 700; text-align: center; }
+    .tb-count { min-width: 18px; padding: 0 5px; background: var(--sc-accent); color: var(--sc-bg-0); }
     @media (max-width: 420px) { .tb-btn.filter .tb-label, .tb-btn.progress .tb-label { display: none; } }
     /* Large board (page / maximized panel): the search field stops at the
        docked window's content width instead of spanning the row, the quick
@@ -1156,11 +1193,13 @@ type AvatarTone = 'adm' | 'col' | 'usr';
 
     /* ---- Bands ---- */
     .band { display: flex; flex-direction: column; gap: var(--sc-gap-3); }
-    .band-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 2px; background: transparent; border: 0; border-bottom: 1px solid var(--sc-border); color: var(--sc-fg-1); font: inherit; text-align: left; cursor: pointer; }
+    /* The frameless buttons (band and card heads, "mehr", sheet and menu buttons) share one reset. */
+    .band-head, .card-head, .read-more, .sh-btn, .menu-item { background: transparent; border: 0; font: inherit; cursor: pointer; }
+    .band-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 2px; border-bottom: 1px solid var(--sc-border); color: var(--sc-fg-1); text-align: left; }
     .band-head.static { cursor: default; }
-    .bh-title { font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .bh-title, .fq { font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
     .band.yours .bh-title { color: var(--sc-fg-0); }
-    .bh-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--sc-bg-3); color: var(--sc-fg-1); font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 700; text-align: center; }
+    .bh-count { min-width: 20px; padding: 1px 6px; background: var(--sc-bg-3); color: var(--sc-fg-1); }
     .bh-count.hot { background: var(--sc-accent); color: var(--sc-bg-0); }
     .bh-new { padding: 1px 8px; border-radius: 999px; border: 1px solid var(--sc-accent); color: var(--sc-accent); font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 600; }
     /* The chevron is a fixed square box. Rotated 90° an inline glyph box turns
@@ -1172,7 +1211,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .band-empty { margin: 0; padding: 8px 4px; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
     .day-head { display: flex; align-items: center; gap: 8px; margin: 4px 2px 0; font-size: max(0.7rem, var(--sc-fs-floor)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--sc-fg-2); }
     .dh-count { font-weight: 400; }
-    .load-more { min-height: 44px; background: transparent; border: 1px dashed var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: max(0.8rem, var(--sc-fs-floor)); cursor: pointer; }
+    .load-more { background: transparent; border-style: dashed; font-size: max(0.8rem, var(--sc-fs-floor)); }
 
     /* ---- Card ----
        A row sits ON the panel surface: outline only, no fill and no glow.
@@ -1180,7 +1219,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        halos of a band's rows overlapped into one continuous light haze —
        an odd shared background wrapped around every group of issues (admin
        feedback 96259f21). The 1 px border still tells one row from the next. */
-    .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: var(--sc-pad-3); background: transparent; box-shadow: none; }
+    .card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: var(--sc-pad-3); background: transparent; box-shadow: none; animation: fb-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
     .card.done { opacity: 0.88; }
 
     /* ---- Motion (admin feedback cf74472a) ----
@@ -1199,10 +1238,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           the sc-snap idiom from styles.scss — because it does not move.
        The global reduced-motion rule clamps every duration here to 0.01 ms,
        and the service skips its own waits, so a reduced viewer gets the end
-       state at once. */
-    .card { animation: fb-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(min(var(--i, 0), 8) * 28ms); }
+       state at once. (The rise itself sits on .card above.) */
     @keyframes fb-rise {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(var(--rise, 6px)); }
       to   { opacity: 1; transform: none; }
     }
     .card::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0; }
@@ -1234,20 +1272,18 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       35%  { transform: scale(1.22); }
       100% { transform: scale(1); }
     }
-    /* Hover: the title takes the accent and a tappable micro button lifts a
-       pixel — enough to say "this reacts", never enough to move the layout. */
+    /* Hover: the title takes the accent (the micro buttons: see .tb-btn). */
     .topic-title, .card-head { transition: color 0.16s ease; }
-    .load-more, .new-topic-bar, .tb-btn, .f-chip { transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease; }
-    .card-head { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 0; background: transparent; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 6px; }
+    .card-head { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 0; color: inherit; text-align: left; border-radius: 6px; }
     .card-head:focus-visible, .band-head:focus-visible, .tb-btn:focus-visible, .sh-btn:focus-visible, .read-more:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.32); }
     .f-row:focus-visible, .menu-item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--sc-accent); }
     .ch-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .ch-title-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
     .topic-no { flex: 0 0 auto; color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .topic-title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: 0.88rem; color: var(--sc-fg-0); }
+    .topic-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.88rem; color: var(--sc-fg-0); }
     .card-head:hover .topic-title { color: var(--sc-accent); }
     .ch-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-    .ch-time { margin-left: auto; white-space: nowrap; }
+    .ch-time, .msg-ts { margin-left: auto; white-space: nowrap; }
     .baton { font-weight: 600; color: var(--sc-fg-1); }
     .baton.t-admin { color: var(--sc-fg-0); }
     /* The routine's question to the admin, in the admin red (feedback
@@ -1293,13 +1329,13 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .fp.b-declined i:nth-child(n+3), .fp.b-rejected i:nth-child(n+3) { opacity: 0.3; }
 
     /* ---- Messages ---- */
-    .msg { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--sc-bg-2); border: 1px solid var(--sc-border); border-radius: 8px; }
+    .msg, .thread, .sh-composer, .compose-sheet { display: flex; flex-direction: column; gap: 6px; }
+    .msg { padding: 8px 10px; background: var(--sc-bg-2); border: 1px solid var(--sc-border); border-radius: 8px; }
     .msg.system { border-left: 3px solid var(--sc-accent); }
     .msg.self { border-left: 3px solid var(--sc-accent-hot); }
     .msg.first { background: transparent; border: 0; padding: 0; }
     .msg-head { display: flex; align-items: center; gap: 8px; font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .msg-head .who { font-weight: 600; color: var(--sc-fg-1); }
-    .msg-ts { margin-left: auto; white-space: nowrap; }
     .ai { font-weight: 700; letter-spacing: 0.08em; color: var(--sc-accent); }
     /* overflow-x: the scrollport for a marked-up runaway token (.sc-longword,
        styles.scss) — it overflows this box instead of reflowing the card. */
@@ -1307,9 +1343,8 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .msg-body :is(p, ul, ol) { margin: 0 0 0.5em; }
     .msg-body :is(p, ul, ol):last-child { margin-bottom: 0; }
     .msg.clamped .msg-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .read-more { align-self: flex-start; min-height: 32px; padding: 0 6px; background: transparent; border: 0; color: var(--sc-accent); font: inherit; font-size: max(0.76rem, var(--sc-fs-floor)); cursor: pointer; }
+    .read-more { align-self: flex-start; min-height: 32px; padding: 0 6px; color: var(--sc-accent); font-size: max(0.76rem, var(--sc-fs-floor)); }
     .sent { --att-size: 40px; }
-    .thread { display: flex; flex-direction: column; gap: 6px; }
     /* A message that enters the thread — one more revealed behind "…", or the
        reply just sent — rises in the same way a row does. */
     .thread .msg, .band-empty { animation: fb-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -1324,42 +1359,88 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .ac-ask input { width: 20px; height: 20px; }
 
     /* ---- Sheets (topic, filters, decline) — the whole panel ---- */
-    .sheet { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--sc-bg-1); border-radius: inherit; animation: fb-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-    /* A sheet slides up out of the stream it covers; closing is instant, so
-       the eye is already on the stream when a row folds away behind it. */
-    @keyframes fb-sheet-in {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: none; }
-    }
-    .page.embedded .sheet { inset: 0; }
+    /* A sheet slides up out of the stream it covers (fb-rise from 14px, the
+       animation is set with .view-in); closing is instant, so the eye is
+       already on the stream when a row folds away behind it. Its children
+       drop --rise again, so a row or message inside still rises 6px (the
+       ⋯ menu sets its own: it drops 4px from above). */
+    .sheet { --rise: 14px; position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--sc-bg-1); border-radius: inherit; }
+    .sheet > :not(.more-menu) { --rise: initial; }
     .page:not(.embedded) .sheet { position: fixed; z-index: 30; max-width: var(--sc-ov-m); margin: 0 auto; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.5); }
+
+    /* ---- β two-pane board (concept beta-web-grossaenderungen, stage D) ----
+       The routed page with the shell β on, from 1024px: the list on the left
+       stays where it is, the opened topic (the same .sheet.topic, history and
+       composer) docks on the right instead of covering the page. Elsewhere
+       .fb-list is display: contents and nothing changes.
+       ds-new: list/detail two-pane layout with a sticky detail pane and a dashed empty-pane hint, StarUI candidate "master-detail". */
+    .fb-list { display: contents; }
+    .page.two-pane {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-auto-flow: row dense;
+      gap: var(--sc-gap-2) var(--sc-space-5);
+      align-items: start;
+    }
+    .page.two-pane > * { grid-column: 1 / -1; }
+    .page.two-pane > .fb-list { grid-column: 1; display: flex; flex-direction: column; gap: var(--sc-gap-2); min-width: 0; }
+    .page.two-pane > :is(.sheet.in-pane, .fb-pane-empty) {
+      grid-column: 2;
+      position: sticky;
+      top: calc(var(--sc-header-h, 0px) + var(--sc-space-2));
+    }
+    .page.two-pane > .sheet.in-pane {
+      inset: auto;
+      z-index: 1;
+      max-width: none;
+      margin: 0;
+      /* vh first as the fallback; dvh keeps a mobile URL bar from cutting the composer off. */
+      height: calc(100vh - var(--sc-header-h, 0px) - var(--sc-space-6));
+      height: calc(100dvh - var(--sc-header-h, 0px) - var(--sc-space-6));
+      border: 1px solid var(--sc-border);
+      border-radius: var(--sc-radius-md);
+      box-shadow: none;
+    }
+    .fb-pane-empty {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 240px;
+      padding: var(--sc-space-6);
+      border: 1px dashed var(--sc-border);
+      border-radius: var(--sc-radius-md);
+      color: var(--sc-fg-2);
+      text-align: center;
+    }
+    .fb-pane-empty p { margin: 0; max-width: var(--sc-measure, 60ch); }
+    /* The row whose topic is open on the right. */
+    .page.two-pane .card.selected { border-color: var(--sc-accent); box-shadow: inset 3px 0 0 var(--sc-accent); }
+    /* The folded new-topic bar and the sheet it opens stay pinned under the
+       list (the sticky rule is shared with .main-composer below). */
+    .page.two-pane > .fb-list > .compose-sheet { padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-2); }
     .sh-head { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-height: 52px; padding: 6px var(--sc-pad-2); border-bottom: 1px solid var(--sc-border); }
-    .sh-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; background: transparent; border: 0; border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: 1.1rem; cursor: pointer; }
+    .sh-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 8px; color: var(--sc-fg-1); font-size: 1.1rem; }
     .sh-btn:hover { background: var(--sc-bg-2); color: var(--sc-fg-0); }
     .sh-btn.text { font-size: max(0.78rem, var(--sc-fs-floor)); padding: 0 10px; color: var(--sc-accent); }
-    .sh-title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; font-size: 0.9rem; }
+    .sh-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.9rem; }
     .sh-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sc-gap-2); padding: var(--sc-pad-2); scrollbar-width: thin; }
     /* The sticky reply bar. Its top border is the ONLY frame down here (admin
        feedback 187574ed) — the composer inside runs frameless — and the
        distance to the panel edge is one small padding instead of two nested
        ones. The bottom keeps the safe-area inset: on a phone the home bar
        would otherwise sit on the send button. */
-    .sh-composer { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 8px var(--sc-pad-3); border-top: 1px solid var(--sc-border); background: var(--sc-bg-1); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .sh-composer { flex: 0 0 auto; padding: 8px var(--sc-pad-3); border-top: 1px solid var(--sc-border); background: var(--sc-bg-1); padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
     /* The sign-off, projected into the composer's send row (admin feedback
        187574ed). It is the SECOND decision on that line, so it stays a quiet
        outline next to the red send button — never a second CTA — and it never
        shrinks below the touch floor the rest of the row keeps. */
     .sh-composer .sign-off { flex: 0 0 auto; white-space: nowrap; }
-    .more-menu { display: flex; flex-direction: column; flex: 0 0 auto; border-bottom: 1px solid var(--sc-border); background: var(--sc-bg-2); animation: fb-drop 160ms ease-out both; }
-    @keyframes fb-drop {
-      from { opacity: 0; transform: translateY(-4px); }
-      to   { opacity: 1; transform: none; }
-    }
-    .menu-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 var(--sc-pad-1); background: transparent; border: 0; color: var(--sc-fg-0); font: inherit; font-size: max(0.84rem, var(--sc-fs-floor)); text-align: left; text-decoration: none; cursor: pointer; }
+    .more-menu { display: flex; flex-direction: column; flex: 0 0 auto; border-bottom: 1px solid var(--sc-border); background: var(--sc-bg-2); --rise: -4px; animation: fb-rise 160ms ease-out both; }
+    .menu-item { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 var(--sc-pad-1); color: var(--sc-fg-0); font-size: max(0.84rem, var(--sc-fs-floor)); text-align: left; text-decoration: none; }
     .menu-item:hover { background: var(--sc-bg-3); }
     .menu-item.danger { color: var(--sc-danger); }
     .done-btn { justify-content: center; }
-    .fq { margin-top: 4px; font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-fg-2); }
+    .fq { margin-top: 4px; color: var(--sc-fg-2); }
     .f-rows { display: flex; flex-direction: column; border: 1px solid var(--sc-border); border-radius: 8px; overflow: hidden; }
     .f-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; background: var(--sc-bg-2); border: 0; border-bottom: 1px solid var(--sc-border); color: var(--sc-fg-1); font: inherit; font-size: max(0.86rem, var(--sc-fs-floor)); text-align: left; cursor: pointer; }
     .f-row:last-child { border-bottom: 0; }
@@ -1367,8 +1448,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     /* Filter answers: chips that wrap instead of stacking, so a three-question
        sheet stays one screen tall at 490 px and every option stays visible. */
     .answer-options, .f-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .f-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 48px; padding: 0 14px; background: var(--sc-bg-2); border: 1px solid var(--sc-border); border-radius: 999px; color: var(--sc-fg-1); font: inherit; font-size: max(0.86rem, var(--sc-fs-floor)); text-align: left; cursor: pointer; }
-    .f-chip:hover, .load-more:hover, .new-topic-bar:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
+    .f-chip { display: inline-flex; gap: 6px; max-width: 100%; min-height: 48px; padding: 0 14px; background: var(--sc-bg-2); border-radius: 999px; font-size: max(0.86rem, var(--sc-fs-floor)); text-align: left; }
     .f-chip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .f-chip.sub { border-style: dashed; }
     /* Selected is a filled pill with a tick — the state has to read without
@@ -1376,7 +1456,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .f-chip.on { background: var(--sc-accent); border-color: var(--sc-accent); color: var(--sc-bg-0); font-weight: 600; }
     .f-chip.on::before { content: '✓'; flex: 0 0 auto; font-size: 0.9em; line-height: 1; }
     .f-chip.on .dot.hot { background: var(--sc-bg-0); }
-    .f-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .topic-title, .sh-title, .f-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
     .f-count { flex: 0 0 auto; padding: 1px 6px; border-radius: 999px; background: var(--sc-bg-1); color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); font-weight: 600; }
     .f-chip.on .f-count { background: rgba(0, 0, 0, 0.24); color: var(--sc-bg-0); }
     .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
@@ -1386,18 +1466,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     .decline-input { width: 100%; box-sizing: border-box; padding: 8px 10px 22px; resize: vertical; background: var(--sc-bg-2); border: 1px solid var(--sc-danger); border-radius: 6px; color: var(--sc-fg-0); font: inherit; font-size: max(0.84rem, var(--sc-fs-input)); }
 
     /* ---- Composer bar ---- */
-    .main-composer { position: sticky; bottom: calc(12px + var(--sc-safe-bottom)); z-index: 1; }
-    /* Phone, full board: the folded "＋ Neues Thema" bar and the sheet it
-       opens stay pinned to the bottom like the desktop composer (.sc-dock-phone
-       in styles.scss); the sheet draws its own frame there. */
-    @media (max-width: 720px) {
-      .page:not(.embedded) > .compose-sheet {
-        padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px;
-        background: var(--sc-bg-2); max-height: calc(100dvh - 140px); overflow-y: auto;
-      }
-    }
+    .main-composer, .page.two-pane > .fb-list > :is(.new-topic-bar, .compose-sheet) { position: sticky; bottom: calc(12px + var(--sc-safe-bottom)); z-index: 1; }
     .page.embedded .main-composer { position: static; }
-    .new-topic-bar { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; background: var(--sc-bg-2); border: 1px dashed var(--sc-border); border-radius: 8px; color: var(--sc-fg-1); font: inherit; font-size: max(0.82rem, var(--sc-fs-floor)); cursor: pointer; }
+    .new-topic-bar { flex: 0 0 auto; display: flex; justify-content: center; gap: 8px; background: var(--sc-bg-2); border-style: dashed; font-size: max(0.82rem, var(--sc-fs-floor)); }
     .nt-plus { font-size: 1.1rem; color: var(--sc-accent); }
     /* No box of its own (admin feedback ae072e63: "4 Randverschachtelungen im
        Feedback Panel mit der Außenwand, ich finde 3 maximal, wenn nicht sogar
@@ -1406,10 +1477,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        the sheet keeps a single top rule to part it from the stream, the way the
        opened topic's reply bar (.sh-composer) already does, and hands its side
        padding back to the page. Panel wall → field: two. */
-    .compose-sheet { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0; border-top: 1px solid var(--sc-border); }
+    .compose-sheet { flex: 0 0 auto; padding: 8px 0 0; border-top: 1px solid var(--sc-border); }
     .cs-head { display: flex; align-items: center; justify-content: space-between; }
     .cs-title { font-weight: 600; font-size: max(0.82rem, var(--sc-fs-floor)); }
-    .cs-close { min-width: 40px; min-height: 40px; background: transparent; border: 0; color: var(--sc-fg-2); font-size: 1rem; cursor: pointer; }
+    .cs-close { min-width: 40px; min-height: 40px; font-size: 1rem; }
 
     @media (max-width: 720px) {
       /* PHONE SHEET (Jerry, 2026-11-23: "das Feedback-Panel in mobile sieht
@@ -1419,9 +1490,14 @@ type AvatarTone = 'adm' | 'col' | 'usr';
          put the card borders against the glass, and every layer below had its
          own idea of the edge (14 / 8 / 6px). */
       .page.embedded { padding: var(--sc-pad-1); }
-      .page.embedded .sh-head,
-      .page.embedded .sh-body { padding-inline: var(--sc-pad-1); }
-      .page.embedded .sh-composer { padding-inline: var(--sc-pad-1); }
+      .page.embedded :is(.sh-head, .sh-body, .sh-composer) { padding-inline: var(--sc-pad-1); }
+      /* Phone, full board: the folded "＋ Neues Thema" bar and the sheet it
+         opens stay pinned to the bottom like the desktop composer (.sc-dock-phone
+         in styles.scss); the sheet draws its own frame there. */
+      .page:not(.embedded) > .fb-list > .compose-sheet {
+        padding: 8px; border: 1px solid var(--sc-border); border-radius: 8px;
+        background: var(--sc-bg-2); max-height: calc(100dvh - 140px); overflow-y: auto;
+      }
       /* Eight px off each side of the sign-off pill is what keeps "＋ · 📷 ·
          🎤 · ✓ Abgenommen · ⏎" on ONE line down to a 360px phone instead of
          dropping the send key onto a line of its own. */
@@ -1442,10 +1518,9 @@ type AvatarTone = 'adm' | 'col' | 'usr';
          one squeezed card above a composer that had to scroll inside itself;
          the sheet's own ✕ brings the stream back. The stream is collapsed,
          not removed, so its scroll position survives the round trip. */
-      .page.embedded.composing > .topbar,
-      .page.embedded.composing > .threads-stale { display: none; }
-      .page.embedded.composing > .scroll { flex: 0 0 0; visibility: hidden; margin-top: calc(-1 * var(--sc-gap-2)); }
-      .page.embedded.composing > .compose-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 0; border-top: 0; }
+      .page.embedded.composing > .fb-list > :is(.topbar, .threads-stale) { display: none; }
+      .page.embedded.composing > .fb-list > .scroll { flex: 0 0 0; visibility: hidden; margin-top: calc(-1 * var(--sc-gap-2)); }
+      .page.embedded.composing > .fb-list > .compose-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 0; border-top: 0; }
     }
   `],
 })
@@ -1472,6 +1547,17 @@ export class AdminFeedbackComponent implements OnInit {
    *  page is always large; the docked window never is (admin feedback a4f30011). */
   readonly large = input(false);
   readonly isLarge = computed(() => !this.embedded() || this.large());
+
+  /** The app-wide shell β: the new board (two panes) lives behind it; off = the classic board. */
+  private readonly betaShell = inject(BetaService).isEnabled('shell');
+  /** Desktop width (≥ 1024px): room for the list and a topic side by side. */
+  readonly wide = signal(false);
+  /**
+   * β two-pane board: the routed page (never the FAB panel) with the shell β on,
+   * at desktop width, on the stream view. The list stays left, the opened topic
+   * docks right. A phone keeps the single list and opens a topic as its own view.
+   */
+  readonly twoPane = computed(() => !this.embedded() && this.betaShell() && this.wide() && this.view() !== 'progress');
 
   readonly messages = signal<FeedbackRow[]>([]);
   readonly busy = signal(false);
@@ -1952,14 +2038,33 @@ export class AdminFeedbackComponent implements OnInit {
 
   // ---- The opened topic (full-panel sheet) ----------------------------------
 
-  private readonly openId = signal<string | null>(null);
+  readonly openId = signal<string | null>(null);
   readonly openRow = computed(() => {
     const id = this.openId();
     return id ? (this.messages().find((m) => m.id === id) ?? null) : null;
   });
 
-  /** Any sheet over the stream — the stream hides behind it. */
-  readonly overlayOpen = computed(() => this.openRow() !== null || this.filtersOpen() || this.declineTopicRow() !== null);
+  /** Any sheet over the stream — the stream hides behind it. In the two-pane board the topic sits beside it. */
+  readonly overlayOpen = computed(
+    () => (this.openRow() !== null && !this.twoPane()) || this.filtersOpen() || this.declineTopicRow() !== null,
+  );
+
+  private readonly router = inject(Router, { optional: true });
+  /**
+   * Two-pane board: the open topic is `?topic=<id>` (the same parameter a link
+   * into the board already used), so a copied URL opens the same thread.
+   * Replaces the history entry — switching topics is reading, not navigating.
+   */
+  private syncTopicParam(id: string | null): void {
+    if (!this.twoPane() || !this.router || !this.route) return;
+    if ((this.route.snapshot.queryParamMap.get('topic') ?? null) === id) return;
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { topic: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   /**
    * A topic someone outside the board asked to see (the telemetry page's
@@ -2004,7 +2109,11 @@ export class AdminFeedbackComponent implements OnInit {
   }
 
   openTopic(id: string): void {
+    // Two-pane board: picking another row swaps the pane; the keyboard's way
+    // back is still the row that opened the first one.
+    if (this.twoPane() && this.openId() !== null && this.openId() !== id) this._returnFocus.length = 0;
     this.openId.set(id);
+    this.syncTopicParam(id);
     this.focusSheet();
     // Reading a delivered topic counts as having looked at the feed.
     const row = this.messages().find((m) => m.id === id);
@@ -2026,6 +2135,7 @@ export class AdminFeedbackComponent implements OnInit {
   closeTopic(): void {
     if (this.openId() === null) return;
     this.openId.set(null);
+    this.syncTopicParam(null);
     this._moreOpen.set(new Set());
     this.returnFocus();
   }
@@ -2347,8 +2457,13 @@ export class AdminFeedbackComponent implements OnInit {
       const onPhoneChange = (e: MediaQueryListEvent): void => this.phone.set(e.matches);
       mq.addEventListener('change', onPhoneChange);
       inject(DestroyRef).onDestroy(() => mq.removeEventListener('change', onPhoneChange));
+      const wideMq = matchMedia('(min-width: 1024px)');
+      this.wide.set(wideMq.matches);
+      const onWideChange = (e: MediaQueryListEvent): void => this.wide.set(e.matches);
+      wideMq.addEventListener('change', onWideChange);
+      inject(DestroyRef).onDestroy(() => wideMq.removeEventListener('change', onWideChange));
     }
-    useAutoRefresh(() => this.refresh(), { enabled: () => !this.busy() });
+    useAutoRefresh(() => void this.poll(), { enabled: () => !this.busy() && !this.polling() });
     inject(DestroyRef).onDestroy(() => this.stampLastSeen());
   }
 
@@ -2378,18 +2493,68 @@ export class AdminFeedbackComponent implements OnInit {
    */
   private deltaMissing = false;
 
+  /** A background poll is on the wire: never `busy`, so the admin's buttons stay live while it runs. */
+  private readonly polling = signal(false);
+  /** The error on screen came from a background poll (the next good poll clears it, an action's error it leaves). */
+  private pollError: string | null = null;
+  /** The board read in flight: a second read waits for it, so two never race on `deltaSince`. */
+  private reading: Promise<string | null> | null = null;
+
   /**
-   * One poll. `busy` brackets it exactly like before: useAutoRefresh does not
-   * await the callback, so only its `enabled: () => !busy()` gate stops two
-   * polls from overlapping.
+   * An explicit reload (first load, after an action). `busy` brackets it exactly
+   * like before and an earlier error is cleared.
    */
   async refresh() {
     this.busy.set(true);
     this.errorMsg.set(null);
+    this.pollError = null;
     try {
+      const err = await this.readBoard();
+      if (err) this.errorMsg.set(err);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /**
+   * The background poll (audit 2026-12-04): it used to set `busy`, which greyed
+   * out every action on the board each tick and wiped an action's error message.
+   * Now it touches neither; only an error of its own is shown and later cleared.
+   */
+  private async poll(): Promise<void> {
+    if (this.busy() || this.polling()) return;
+    this.polling.set(true);
+    try {
+      const err = await this.readBoard();
+      if (err) {
+        if (!this.errorMsg() || this.errorMsg() === this.pollError) {
+          this.errorMsg.set(err);
+          this.pollError = err;
+        }
+      } else if (this.pollError && this.errorMsg() === this.pollError) {
+        this.errorMsg.set(null);
+        this.pollError = null;
+      }
+    } finally {
+      this.polling.set(false);
+    }
+  }
+
+  private async readBoard(): Promise<string | null> {
+    while (this.reading) await this.reading.catch(() => null);
+    const run = this.readBoardOnce();
+    this.reading = run;
+    try {
+      return await run;
+    } finally {
+      if (this.reading === run) this.reading = null;
+    }
+  }
+
+  /** One read of the board; the i18n key of a failure, null on success. */
+  private async readBoardOnce(): Promise<string | null> {
       if (this.deltaMissing) {
-        await this.refreshLegacy();
-        return;
+        return this.refreshLegacy();
       }
       let full = !this.boardState || Date.now() - this.lastFullAt > FULL_RESYNC_MS;
       // At most one immediate full re-read when a delta no longer adds up.
@@ -2401,12 +2566,10 @@ export class AdminFeedbackComponent implements OnInit {
           if (isMissingRpc(error)) {
             this.deltaMissing = true;
             logWarn('admin-feedback', 'admin_feedback_board_delta missing — legacy full load', { code: error.code });
-            await this.refreshLegacy();
-          } else {
-            // An already loaded board stays on screen; only the error shows.
-            this.errorMsg.set(toErrorKey('admin-feedback', 'load board', error));
+            return this.refreshLegacy();
           }
-          return;
+          // An already loaded board stays on screen; only the error shows.
+          return toErrorKey('admin-feedback', 'load board', error);
         }
         const delta = data as BoardDelta;
         const { state, changed, consistent } = applyBoardDelta(this.boardState, delta);
@@ -2421,11 +2584,9 @@ export class AdminFeedbackComponent implements OnInit {
         this.authorThreadsFailed.set(false);
         // No change → no signal write: the board's computeds do not re-run.
         if (changed) this.applyBoard(state);
-        return;
+        return null;
       }
-    } finally {
-      this.busy.set(false);
-    }
+      return null;
   }
 
   private applyBoard(state: BoardState): void {
@@ -2446,23 +2607,21 @@ export class AdminFeedbackComponent implements OnInit {
    * admin_feedback_board_delta migration is not live; remove it (like the
    * codex_facet_values fallback) once it is.
    */
-  private async refreshLegacy(): Promise<void> {
+  private async refreshLegacy(): Promise<string | null> {
     const { data, error } = await this.sb.client
       .from('admin_feedback')
       // `author.role` colours the avatar; admins may read every profile
       // (policy profiles_admin_read_all), so no projection is needed.
       .select('id, seq, author_id, origin, body, status, ship_ref, processing_note, created_at, updated_at, shipped_at, processed_at, reviewed_at, review_reply_pending, source, triaged, decision_note, area, summary, complex, author:profiles(display_name, username, role)')
       .order('created_at', { ascending: true });
-    if (error) {
-      this.errorMsg.set(toErrorKey('admin-feedback', 'load board', error));
-    } else {
-      const rows = (data ?? []) as unknown as FeedbackRow[];
-      this.messages.set(rows);
-      await this.loadThreads(rows.map((r) => r.id));
-      await this.loadAuthorThreads(rows.filter(isUserSubmitted).map((r) => r.id));
-      this.detectShipped(rows);
-      this.detectArrivals(rows);
-    }
+    if (error) return toErrorKey('admin-feedback', 'load board', error);
+    const rows = (data ?? []) as unknown as FeedbackRow[];
+    this.messages.set(rows);
+    await this.loadThreads(rows.map((r) => r.id));
+    await this.loadAuthorThreads(rows.filter(isUserSubmitted).map((r) => r.id));
+    this.detectShipped(rows);
+    this.detectArrivals(rows);
+    return null;
   }
 
   private async loadThreads(feedbackIds: string[]): Promise<void> {

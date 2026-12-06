@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterNextRender, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -18,8 +18,10 @@ import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { PATH_ICONS } from '../../shared/item-path/path-icons';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
+import { ScLaneDirective } from '../../shell/lane/phone-lane';
 import { ScSelectComponent, type ScSelectOption } from '../../shared/sc-select.component';
 import { HqReserveDialog } from './hq-reserve-dialog';
+import { HqMoveDialog } from './hq-move-dialog';
 import { reservationFriends } from './hq-reserve';
 import { FriendsService } from '../../social/friends.service';
 import { SHIP_ROLES, type ShipRole } from '../../codex/codex-ship-filters';
@@ -34,6 +36,7 @@ import {
   HQ_STOCK_CAT_PARAM,
   HQ_STOCK_FOCUS_PARAM,
   HQ_STOCK_PLACE_PARAM,
+  HQ_STOCK_SPOTS_PARAM,
   HQ_STOCK_SUB_PARAM,
   HQ_STOCK_TABS,
   HQ_STOCK_TAB_PARAM,
@@ -61,6 +64,8 @@ import { HqCrateComponent } from './hq-crate.component';
 import { HqHereButtonComponent } from './hq-here-button.component';
 import { HqStockSearchComponent } from './hq-stock-search.component';
 import { HqPlaceSelectComponent } from './hq-place-select.component';
+import { HqSpotsComponent } from '../spots/hq-spots.component';
+import { HqSpotsService } from '../spots/hq-spots.service';
 import {
   type DeckCrate,
   type DeckFilter,
@@ -84,7 +89,9 @@ import {
   tieredSearch,
 } from './hq-stock-deck';
 import { type LogLine, HqStockLogComponent } from './hq-stock-log.component';
+import { moveLines } from './hq-stock-move-log';
 import { placeInfo, placeSub } from './hq-stock-places';
+import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 import { parseStockRef } from './hq-stock-ref';
 import { HqStockSharedComponent } from './hq-stock-shared.component';
@@ -124,17 +131,20 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   standalone: true,
   imports: [
     TranslatePipe, ScDatePipe, NgTemplateOutlet, RouterLink, ScActionDirective, ScTooltipDirective, HqStockPopupComponent, HqStockSharedComponent,
-    HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
-    HqHereButtonComponent, HqStockSearchComponent,
+    HqBlueprintPickerComponent, HqCrateComponent, HqPlaceSelectComponent, HqSpotsComponent, ScSelectComponent, HqStockLogComponent, HqStockTableComponent,
+    HqHereButtonComponent, HqStockSearchComponent, ScLaneDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.framed]': 'headless()' },
   template: `
     <header class="head">
+      @if (!headless()) {
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24">@for (d of tabIcon(tab()); track $index) { <path [attr.d]="d" /> }</svg></span>
       <div class="ttl">
         <small>{{ 'hq.bestand.title' | translate }}</small>
         <h2 class="page-title" id="hq-stock-title">{{ 'hq.bestand.tab.' + tab() | translate }}</h2>
       </div>
+      }
       <nav class="tabs" [attr.aria-label]="'hq.bestand.tabsAria' | translate">
         @for (t of tabs; track t) {
           <a class="tab" [routerLink]="tabLink(t).commands" [queryParams]="tabLink(t).queryParams" [fragment]="tabLink(t).fragment" [attr.aria-current]="tab() === t ? 'page' : null">
@@ -144,13 +154,22 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       </nav>
       <!-- #354 Lager search: the Standort button right of the tab bar (concept d83b72d8 round 4 a). -->
       <sc-hq-here-button [known]="knownPlaces()" />
+      <!-- HQ redesign B9 (mock r4-d2-s2): the place select sits in row one beside the segment, not in the filter row. -->
+      @if (isDeckTab()) {
+        <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)"
+                         [spots]="spotsSvc.loaded() ? spotsSvc.spots().length : null" [spotsOn]="spotsOn()" (spotsPick)="setSpots(!spotsOn())" />
+      }
       <span class="head-r">
         @if (isDeckTab()) {
           <span class="mode" role="group" [attr.aria-label]="'hq.bestand.deck.modeAria' | translate">
             <button type="button" [attr.aria-pressed]="mode() === 'deck'" (click)="mode.set('deck')">{{ 'hq.bestand.deck.mode.deck' | translate }}</button>
             <button type="button" [attr.aria-pressed]="mode() === 'table'" (click)="mode.set('table')">{{ 'hq.bestand.deck.mode.table' | translate }}</button>
           </span>
-          <button type="button" scAction tier="secondary" (click)="add()">{{ 'hq.bestand.addItem' | translate }}</button>
+          <!-- B9: the add action unfolds the quick-entry line under this row (mock pin a3). -->
+          <button type="button" scAction tier="secondary" class="add-btn" (click)="quickOpen.set(!quickOpen())" [attr.aria-label]="'hq.bestand.addItem' | translate"
+                  [attr.aria-expanded]="quickOpen()" aria-controls="hq-stock-quick">
+            <span class="lbl-long">{{ 'hq.bestand.addItem' | translate }}</span><span class="lbl-short" aria-hidden="true">{{ 'hq.bestand.addItemShort' | translate }}</span>
+          </button>
         }
         <span class="menu-wrap">
           <button type="button" scAction tier="tertiary" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="'hq.bestand.menu' | translate"
@@ -175,9 +194,18 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
     } @else {
       @if (errorKey(); as e) { <p class="err" role="alert">{{ e | translate }}</p> }
 
+      @if (isDeckTab() && quickOpen()) {
+        <!-- #354 Lager search (Gegenstand, Ort, Menge), folded behind the add action (B9); the full dialog follows at its end. -->
+        <div class="quick" id="hq-stock-quick">
+          <sc-hq-stock-search class="quick-line" [known]="knownPlaces()" (move)="moveEntries([$event])" />
+          <button type="button" scAction tier="secondary" class="quick-new" (click)="add()">{{ 'hq.bestand.lager.newEntry' | translate }}</button>
+        </div>
+      }
+
       <!-- One filter bar (brief f7): kinds, the chosen kind's sub-kinds inline, place select, toggles, reset. -->
       <div class="bar" [attr.aria-label]="'hq.bestand.filter' | translate" role="group">
         @if (isDeckTab()) {
+          <div class="line">
           <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.kindAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!kind()" [tabindex]="!kind() ? 0 : -1" (click)="setKind(null)">{{ 'hq.bestand.all' | translate }}</button>
             @for (k of deckKinds(); track k) {
@@ -196,17 +224,21 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
               }
             }
           </div>
-          <sc-hq-place-select class="place" [known]="knownPlaces()" [amounts]="placeAmounts()" [value]="place()" (valueChange)="setPlace($event)" />
-          <button type="button" class="tog" [attr.aria-pressed]="reserved()" (click)="setToggle(P_RES, !reserved())">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ 'hq.bestand.deck.reserved' | translate }}
-          </button>
+          <!-- B9: "Reserved" and "Dismantlable" close the filter row. -->
+          <span class="togs">
+            <button type="button" class="tog" [attr.aria-pressed]="reserved()" (click)="setToggle(P_RES, !reserved())">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" /></svg>{{ 'hq.bestand.deck.reserved' | translate }}
+            </button>
+            <button type="button" class="tog" [attr.aria-pressed]="scrapOnly()" (click)="setToggle(P_SCRAP, !scrapOnly())">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></svg>{{ 'hq.bestand.deck.scrapOnly' | translate }}
+            </button>
+          </span>
+          </div>
+          <!-- Outside the scrolling line: an open list would be clipped by it on phones. -->
           @if (reserved() && friendOptions().length) {
-            <sc-select class="place" [options]="friendOptions()" [value]="friend()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.allFriends"
+            <sc-select class="friend-sel" [options]="friendOptions()" [value]="friend()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.allFriends"
                        [ariaLabel]="'hq.bestand.deck.rsv.byFriend' | translate" (valueChange)="setParam(P_FRIEND, $event)" />
           }
-          <button type="button" class="tog" [attr.aria-pressed]="scrapOnly()" (click)="setToggle(P_SCRAP, !scrapOnly())">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" /></svg>{{ 'hq.bestand.deck.scrapOnly' | translate }}
-          </button>
         } @else if (tab() === 'hangar') {
           <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.originAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!origin()" [tabindex]="!origin() ? 0 : -1" (click)="setParam(P_ORIGIN, null)">{{ 'hq.bestand.all' | translate }}</button>
@@ -217,7 +249,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
             }
           </div>
           <span class="sep" aria-hidden="true"></span>
-          <div class="grp" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.roleAria' | translate" (keydown)="rove($event)">
+          <!-- Narrow HQ frame (phones): the role chips give way to one select, so the filter is one row (concept hq-redesign D6). -->
+          <sc-select class="role-sel" [options]="roleOptions()" [value]="role()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.allRoles"
+                     [ariaLabel]="'hq.bestand.deck.roleAria' | translate" (valueChange)="setParam(P_ROLE, $event)" />
+          <div class="grp roles" role="radiogroup" [attr.aria-label]="'hq.bestand.deck.roleAria' | translate" (keydown)="rove($event)">
             <button type="button" role="radio" class="chip" [attr.aria-checked]="!role()" [tabindex]="!role() ? 0 : -1" (click)="setParam(P_ROLE, null)">{{ 'hq.bestand.deck.allRoles' | translate }}</button>
             @for (r of roles; track r) {
               <button type="button" role="radio" class="chip" [class.zero]="!roleCounts().get(r)" [attr.aria-checked]="role() === r" [tabindex]="role() === r ? 0 : -1" (click)="setParam(P_ROLE, role() === r ? null : r)">
@@ -247,11 +282,12 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         <span class="sc-sr-only" aria-live="polite">{{ 'hq.bestand.deck.hits' | translate: { n: liveHits() } }}</span>
       </div>
 
-      @if (isDeckTab()) {
+      @if (spotsOn() && tab() === 'inventar') {
+        <!-- Saved spots are a place group of Lager's place selection (iteration 3); no shared place model yet, so they list here. -->
+        <sc-hq-spots [headless]="true" />
+      } @else if (isDeckTab()) {
         <div class="main">
           <div class="left">
-            <!-- #354 Lager search: own search with Gegenstand, Ort, Menge (concept d83b72d8). -->
-            <sc-hq-stock-search [known]="knownPlaces()" />
             @if (bays().length) {
               <div class="bays" role="group" [attr.aria-label]="'hq.bestand.deck.baysAria' | translate">
                 @for (b of bays(); track b.location) {
@@ -353,7 +389,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
 
             @if (mode() === 'table') {
               <sc-hq-stock-table [rows]="pageCrates()" [isSelected]="isSelected" [placeLabel]="crateLabel" [scrap]="scrapOf" (rowToggle)="toggleSel($event)"
-                                 (amountChange)="setAmount($event.crate, $event.qty)" (remove)="deleteOne($event)" (reservations)="openReserve([$event])" />
+                                 (amountChange)="setAmount($event.crate, $event.qty)" (remove)="deleteOne($event)" (reservations)="openReserve([$event])" (move)="moveEntries([$event])" />
             } @else {
               <div #deck class="deck">
                 @for (l of lanes(); track l.kind) {
@@ -485,11 +521,12 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       </ng-template>
 
       @if (selectedCrates().length) {
-        <div class="selbar sc-dock-phone" role="toolbar" [attr.aria-label]="'hq.bestand.deck.selAria' | translate">
+        <div class="selbar sc-dock-phone" scLane="transient" role="toolbar" [attr.aria-label]="'hq.bestand.deck.selAria' | translate">
           <b>{{ 'hq.bestand.deck.selected' | translate: { n: selectedCrates().length } }}</b>
           <button type="button" scAction tier="secondary" (click)="reserveSel()">{{ 'hq.bestand.deck.reserve' | translate }}</button>
           <button type="button" scAction tier="secondary" (click)="hand('sell', selectedCrates())">{{ 'hq.bestand.deck.sell' | translate }}</button>
           <button type="button" scAction tier="secondary" (click)="hand('pickup', selectedCrates())">{{ 'hq.bestand.deck.pickup' | translate }}</button>
+          <button type="button" scAction tier="secondary" class="sel-move" (click)="moveEntries(selectedCrates())">{{ 'hq.bestand.move.action' | translate }}</button>
           <button type="button" scAction tier="secondary" tone="danger" (click)="deleteSel()">{{ 'hq.bestand.deck.delete' | translate }}</button>
           <button type="button" scAction tier="tertiary" [attr.aria-label]="'hq.bestand.deck.clearSel' | translate" [scTooltip]="'hq.bestand.deck.clearSel' | translate" scTooltipTier="label" (click)="selection.set(emptySel)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -524,6 +561,45 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   styles: [
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-height: 0; padding-bottom: var(--sc-fab-clear-block, 0px); container-type: inline-size; }
+      /* In the HQ page frame (beta) on a narrow column: the Lager segments scroll in one row, the place button and the
+         actions share the next row, so the first item is no longer below the fold (case hq-redesign §5). */
+      @container (max-width: 640px) {
+        :host(.framed) .head { gap: var(--sc-space-2, 8px); }
+        :host(.framed) .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; box-sizing: border-box; }
+        :host(.framed) .tab { flex: none; padding: 0 12px; }
+        :host(.framed) .head-r { margin-left: auto; flex: 0 1 auto; flex-wrap: nowrap; }
+        :host(.framed) .head-r [scAction][tier='secondary'] { white-space: nowrap; }
+        /* D6 (iteration 2): one scrolling chip row per filter group; roles behind a select; the view switch (a table on a
+           phone is a desktop tool) leaves; the add action says its short word; the load log follows the items. */
+        :host(.framed) .head .tabs { flex: 1 1 100%; }
+        :host(.framed) .mode { display: none; }
+        :host(.framed) .bar { gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px); }
+        :host(.framed) .grp { display: flex; flex: 1 1 100%; gap: var(--sc-space-2, 8px); overflow-x: auto; scrollbar-width: none; min-width: 0;
+          mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-inline-end: var(--sc-space-5, 24px); } /* ds-ok: edge fade */
+        :host(.framed) .grp .chip, :host(.framed) .subs { flex: none; }
+        :host(.framed) .subs { display: inline-flex; gap: var(--sc-space-2, 8px); }
+        :host(.framed) .grp.roles, :host(.framed) .sep { display: none; }
+        :host(.framed) .role-sel { display: block; flex: 1 1 10rem; }
+        /* B9 phone (mock r4-d2-s4): segment line, then location + actions, then the place select full width; the chips
+           with the two toggles are one scrolling line. */
+        :host(.framed) .head sc-hq-here-button { order: 1; }
+        :host(.framed) .head .head-r { order: 1; }
+        :host(.framed) .head .place { order: 2; flex: 1 1 100%; max-width: none; }
+        :host(.framed) .line { display: flex; flex: 1 1 100%; min-width: 0; align-items: center; gap: var(--sc-space-2, 8px); overflow-x: auto; scrollbar-width: none;
+          mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent); padding-inline-end: var(--sc-space-5, 24px); } /* ds-ok: edge fade */
+        :host(.framed) .line .grp { display: contents; }
+        :host(.framed) .line .chip, :host(.framed) .line .tog { flex: none; }
+        :host(.framed) .line .togs { margin-left: 0; flex: none; }
+        :host(.framed) .friend-sel { flex: 1 1 100%; }
+        :host(.framed) .quick-new { flex: 1 1 100%; }
+        :host(.framed) .lbl-long { display: none; }
+        :host(.framed) .lbl-short { display: inline; }
+        :host(.framed) .main { grid-template-areas: 'left' 'log'; }
+      }
+      .role-sel { display: none; }
+      .lbl-short { display: none; }
+      /* Type floor (design system): the smallest text here is 13px; a bare <small> would render "smaller" than its parent. */
+      small { font-size: 0.8125rem; }
       svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); min-height: var(--hq-head-h, 48px); }
       .ti { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--sc-border); border-radius: 8px; color: var(--sc-accent); }
@@ -536,14 +612,14 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .tabs { display: inline-flex; flex-wrap: wrap; padding: 3px; border: 1px solid var(--sc-border); border-radius: 999px; background: var(--sc-bg-0); }
       .tab { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 14px; border-radius: 999px; color: var(--sc-fg-2); text-decoration: none; }
       .tab svg { width: 16px; height: 16px; }
-      .tab:hover { color: var(--sc-fg); }
-      .tab[aria-current='page'] { color: var(--sc-fg); background: color-mix(in srgb, var(--sc-accent) 20%, transparent); box-shadow: 0 0 0 1px var(--sc-accent); }
+      .tab:hover { color: var(--sc-fg-0); }
+      .tab[aria-current='page'] { color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 20%, transparent); box-shadow: 0 0 0 1px var(--sc-accent); }
       .tab[aria-current='page'] svg { color: var(--sc-accent); }
       .tab:focus-visible, .chip:focus-visible, .tog:focus-visible, .bay:focus-visible, .mode button:focus-visible, .tile:focus-visible, .set:focus-visible, .pad:focus-visible, .lock:focus-visible, .band:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .head-r { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; align-items: center; gap: var(--sc-space-2, 8px); }
       .mode { display: inline-flex; padding: 3px; border: 1px solid var(--sc-border); border-radius: 8px; }
-      .mode button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
-      .mode button[aria-pressed='true'] { color: var(--sc-fg); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
+      .mode button { min-height: 28px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+      .mode button[aria-pressed='true'] { color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .menu-wrap { position: relative; }
       .menu-wrap svg { width: 18px; height: 18px; fill: currentColor; }
       .menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 240px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
@@ -557,18 +633,22 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 4px; }
       .grp, .subs { display: contents; }
       .subs > .chip:first-child { margin-left: 4px; box-shadow: -8px 0 0 -6px color-mix(in srgb, var(--sc-accent) 35%, transparent); }
-      .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.78rem; cursor: pointer; }
-      .chip.sub { height: 26px; font-size: 0.72rem; border-style: dashed; }
+      .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+      .chip.sub { height: 26px; border-style: dashed; }
       .chip b { color: var(--sc-fg-2); font-weight: 500; font-variant-numeric: tabular-nums; }
       .chip.zero { opacity: .45; }
       .chip:hover { border-color: var(--sc-accent); opacity: 1; }
-      .chip[aria-checked='true'] { color: var(--sc-fg); border-color: var(--sc-accent); border-style: solid; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); opacity: 1; }
+      .chip[aria-checked='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); border-style: solid; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); opacity: 1; }
       .sep { width: 1px; height: 20px; background: var(--sc-border); }
-      .place { margin-left: auto; }
-      .tog { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.78rem; cursor: pointer; }
+      /* B9: chips and toggles are one line; on wide frames its children lay out in the bar itself. */
+      .line { display: contents; }
+      .togs { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); margin-left: auto; }
+      .quick { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 4px; }
+      .quick-line { flex: 1 1 20rem; min-width: 0; }
+      .tog { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .tog svg { width: 14px; height: 14px; }
       .tog[aria-pressed='true'] { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
-      .wishes { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--sc-accent); font-size: 0.78rem; text-decoration: none; }
+      .wishes { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; color: var(--sc-accent); font-size: 0.8125rem; text-decoration: none; }
       .wishes svg { width: 14px; height: 14px; }
       .reset svg { width: 16px; height: 16px; }
       .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-areas: 'left log'; gap: 14px; align-items: start; }
@@ -578,18 +658,19 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .bays { display: flex; gap: 6px; min-height: 48px; }
       .bay { flex: 1 1 0; min-width: calc(3ch + 22px); display: flex; flex-direction: column; justify-content: center; padding: 4px 10px; border: 1px solid var(--sc-border); border-radius: 4px; color: var(--sc-fg-0); font: inherit; text-align: start; cursor: pointer;
         background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--sc-accent) 4%, transparent) 0 10px, transparent 10px 20px), var(--sc-bg-0); }
-      .bay b { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .bay small { color: var(--sc-fg-2); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bay b { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .bay small { color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .bay[aria-pressed='true'] { border-color: var(--sc-accent); box-shadow: inset 0 0 0 1px var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .deck { display: flex; flex-direction: column; gap: 8px; }
       .lane { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 40%, transparent), color-mix(in srgb, var(--sc-bg-0) 80%, transparent)); }
-      .lbl { flex: none; width: 90px; display: flex; flex-direction: column; gap: 6px; color: var(--sc-fg-2); font: 600 0.62rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .12em; text-transform: uppercase; }
+      /* 116px: the longest lane name ("Sammlungen" / "Collections", 114px at the 13px floor) stays on one line. */
+      .lbl { flex: none; width: 116px; display: flex; flex-direction: column; gap: 6px; color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .04em; text-transform: uppercase; overflow-wrap: anywhere; }
       .lbl svg { width: 18px; height: 18px; color: var(--sc-accent); }
       .row { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
       /* #337: every container is one size (CRATE_W × CRATE_H − GAP), long content clamps inside it instead of growing it. */
       sc-hq-crate { flex: 0 0 auto; width: 150px; height: 104px; }
-      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); font: inherit; font-size: 0.75rem; text-align: start; text-decoration: none; }
-      .set small, .pad small, .lock small { color: var(--sc-fg-2); font-size: 0.75rem; }
+      .set, .pad, .lock { display: flex; flex-direction: column; gap: 2px; width: 150px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg-0); font: inherit; font-size: 0.8125rem; text-align: start; text-decoration: none; }
+      .set small, .pad small, .lock small { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .set:hover, .pad:hover, .lock:hover { border-color: var(--sc-accent); }
       .set.add { justify-content: center; border-style: dashed; color: var(--sc-accent); cursor: pointer; }
       .pad { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--sc-warning) 5%, transparent) 0 8px, transparent 8px 16px), var(--sc-bg-1); }
@@ -599,28 +680,29 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .res header small { color: var(--sc-fg-2); }
       .spec { display: flex; align-items: flex-end; gap: 14px; height: 180px; padding: 0 4px; border-bottom: 1px solid var(--sc-border); overflow-x: auto; }
       .band { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 52px; }
-      .band b { font-size: 0.75rem; }
+      .band b { font-size: 0.8125rem; }
       .band .bar { position: relative; width: 46px; height: calc(var(--h) * 0.7); min-height: 4px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--sc-accent) 55%, var(--sc-bg-1)); overflow: hidden; }
       .band .bar.hit { background: var(--sc-accent); }
       .band .rh { position: absolute; inset: auto 0 0; height: var(--r); background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(0 0 0 / .45) 5px 8px); border-top: 1.5px dashed var(--sc-bg-0); }
       .band.unk .bar { background: var(--sc-border); }
-      .band small { color: var(--sc-fg-2); font-size: 0.75rem; white-space: nowrap; }
+      .band small { color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; }
       .stacks { display: flex; flex-wrap: wrap; gap: 8px; }
       .ghost, .tiers { display: grid; gap: 6px; padding: 10px; border: 1px dashed var(--sc-border); border-radius: 8px; }
       .ghost h3, .tiers h3 { margin: 0; font-size: 0.85rem; }
-      .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg); text-decoration: none; font-size: 0.8rem; }
-      .alt small { display: block; color: var(--sc-fg-2); font-size: 0.7rem; }
+      .alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--sc-bg-1); color: var(--sc-fg-0); text-decoration: none; font-size: 0.8125rem; }
+      .alt small { display: block; color: var(--sc-fg-2); }
       a.alt:hover { outline: 1px solid var(--sc-accent); }
       .codex-hits ul { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
       .codex-hits li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
       .codex-hits small, .codex-hits .wished { color: var(--sc-fg-2); }
-      .tiers ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; }
+      .tiers ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8125rem; }
       .tiers a, .codex-tier, .second { color: var(--sc-accent); }
       .tiers small { color: var(--sc-fg-2); }
-      .codex-tier { font-size: 0.8rem; }
+      .codex-tier { font-size: 0.8125rem; }
       .empty-area { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); padding: var(--sc-space-4, 16px); border: 1px dashed var(--sc-border); border-radius: 8px; }
       .empty-area p { margin: 0; flex-basis: 100%; }
-      .selbar { position: sticky; bottom: var(--sc-float-bottom, 12px); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: var(--sc-fab-clear-inline, 0px); padding: 8px 12px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
+      /* Docked in the phone bottom lane's transient row (shell/lane/phone-lane.ts): above the HQ page bar, toasts ride above it. */
+      .selbar { position: sticky; bottom: var(--sc-lane-transient-bottom); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-end: var(--sc-fab-clear-inline, 0px); padding: 8px 12px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 10px 28px rgb(0 0 0 / .45); }
       .selbar svg { width: 16px; height: 16px; }
       .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); grid-auto-rows: 112px; gap: 10px; align-content: start; }
       .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; min-height: 0; overflow: hidden; padding: 10px 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 5%, var(--sc-bg-1)), var(--sc-bg-1)); color: var(--sc-fg-0); text-decoration: none; font: inherit; text-align: start; transition: border-color var(--sc-t-fast) var(--sc-e-out), transform var(--sc-t-fast) var(--sc-e-out); }
@@ -647,7 +729,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .grid.lockers .tile.add::before { display: none; }
       .plus { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--sc-accent) 60%, transparent); color: var(--sc-accent); }
       .plus svg { width: 22px; height: 22px; stroke-width: 2; }
-      .add-t { font-size: 0.8rem; color: var(--sc-fg-1); text-align: center; }
+      .add-t { font-size: 0.8125rem; color: var(--sc-fg-1); text-align: center; }
       .tile .nm { flex: none; font-size: 0.9rem; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; padding-right: 3.2ch; }
       .tile .nm.tile-link { color: inherit; text-decoration: none; }
       .tile-link::after { content: ''; position: absolute; inset: 0; border-radius: 8px; }
@@ -655,8 +737,8 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .tile-link:focus-visible::after { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
       .tile:has(.tile-link):hover { border-color: var(--sc-accent); transform: translateY(-1px); }
       .tile .qty { position: absolute; top: 8px; right: 12px; font: 700 1rem var(--sc-font-display, inherit); color: var(--sc-accent); pointer-events: none; }
-      .tile .where { color: var(--sc-fg-2); font-size: 0.74rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-      .hint { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 34px; color: var(--sc-fg-2); font-size: 0.74rem; }
+      .tile .where { color: var(--sc-fg-2); font-size: 0.8125rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+      .hint { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 34px; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .nach svg { width: 18px; height: 18px; }
       .tile.focus { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent), 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); animation: tile-focus 4s ease-in forwards; }
       @keyframes tile-focus { 70% { box-shadow: 0 0 0 1px var(--sc-accent), 0 0 20px color-mix(in srgb, var(--sc-accent) 40%, transparent); } 100% { box-shadow: none; border-color: var(--sc-border); } }
@@ -702,6 +784,7 @@ export class HqStockComponent implements OnInit {
   private readonly confirm = inject(ScConfirmService);
   private readonly picker = inject(NachschubTargetPicker);
   private readonly reserveDialog = inject(HqReserveDialog);
+  private readonly moveDialog = inject(HqMoveDialog);
   private readonly scrapSvc = inject(ScrapInfoService);
   private readonly bpLink = inject(BlueprintLinkService);
   private readonly friends = inject(FriendsService);
@@ -717,11 +800,17 @@ export class HqStockComponent implements OnInit {
   protected readonly cartIcon = WISH_CART_ICON;
   protected readonly origins = ORIGINS;
   protected readonly roles = SHIP_ROLES;
+  /** The roles as select options (narrow HQ frame). */
+  protected readonly roleOptions = computed<ScSelectOption[]>(() =>
+    this.roles.map((r) => ({ value: r, labelKey: 'hq.bestand.deck.role.' + r })),
+  );
   protected readonly sammlungKinds = SAMMLUNG_KINDS;
   protected readonly importLink = '/hq/hangar/import';
   protected readonly wishLink = hqListLink('wish');
   protected readonly nowLink = hqPage('jetzt');
   protected readonly emptySel: ReadonlySet<string> = new Set();
+  protected readonly spotsSvc = inject(HqSpotsService);
+  protected readonly spotsOn = signal(false);
   protected readonly P_RES = P_RES;
   protected readonly P_FRIEND = P_FRIEND;
   protected readonly P_SCRAP = P_SCRAP;
@@ -729,6 +818,8 @@ export class HqStockComponent implements OnInit {
   protected readonly P_ROLE = P_ROLE;
   protected readonly P_ART = P_ART;
 
+  /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
+  readonly headless = input(false);
   readonly tab = signal<HqStockTab>('inventar');
   /** The subheader path names the Lager tab in view (HQ › Lager › Inventar, batch note #5). */
   private readonly stockTabPublish = (() => {
@@ -754,6 +845,8 @@ export class HqStockComponent implements OnInit {
   readonly selection = signal<ReadonlySet<string>>(new Set());
   readonly popup = signal<StockStart | null>(null);
   readonly menuOpen = signal(false);
+  /** B9: the quick-entry line is folded behind "Add an entry by hand". */
+  readonly quickOpen = signal(false);
   readonly focusKey = signal<string | null>(null);
   readonly errorKey = signal<string | null>(null);
   protected readonly bpPicking = signal(false);
@@ -799,7 +892,8 @@ export class HqStockComponent implements OnInit {
     return [...m.entries()].map(([id, n]) => ({ id, n }));
   });
   protected readonly placeAmounts = computed(() => placeCounts(this.crates(), this.filter(), this.scrapYes));
-  protected readonly knownPlaces = computed(() => [...new Set(this.crates().map((c) => c.location))]);
+  /** Every place the stock names, plus every saved spot (a spot is a place you can filter by even while empty). */
+  protected readonly knownPlaces = computed(() => [...new Set([...this.crates().map((c) => c.location), ...this.spotsSvc.spots().map((s) => spotPlaceId(s.id))])]);
 
   protected readonly sets = computed(() => this.hangar.roleLoadouts());
   protected readonly showSets = computed(() => this.isDeckTab() && this.mode() === 'deck' && (this.kind() === 'sets' || (!this.kind() && this.sets().length > 0 && !this.query().text && !this.place())));
@@ -877,8 +971,9 @@ export class HqStockComponent implements OnInit {
 
   protected readonly logLines = computed<LogLine[]>(() => {
     const f = this.filter();
-    const keep = (location: string, name: string, className: string | null, unit: 'pcs' | 'scu'): boolean => {
-      if (f.place && location !== f.place) return false;
+    // `from`: a move line belongs to both of its places, so the place filter finds it under either.
+    const keep = (location: string, name: string, className: string | null, unit: 'pcs' | 'scu', from?: string): boolean => {
+      if (f.place && location !== f.place && from !== f.place) return false;
       if (!textMatches(name, className, f.text)) return false;
       if (f.kind && f.kind !== 'sets') {
         const k = deckKindOf({ class_name: className, unit }, this.inv.kinds());
@@ -895,13 +990,17 @@ export class HqStockComponent implements OnInit {
       .lastAdditions()
       .filter((r) => keep(r.location, r.name, r.className, r.unit))
       .map((r) => ({ key: r.key, at: r.at, kind: 'in' as const, name: r.name, className: r.className, qty: r.qty, unit: r.unit, place: this.crateLabel(r.location), why: r.kind }));
+    // A move is its own line ("moved from A to B", both places named as everywhere on the page: a saved spot by its name).
+    const moves: LogLine[] = moveLines(this.inv.removals())
+      .filter((m) => keep(m.to, m.name, m.className, m.unit, m.from))
+      .map((m) => ({ key: m.key, at: m.at, kind: 'move' as const, name: m.name, className: m.className, qty: m.qty, unit: m.unit, place: this.crateLabel(m.to), from: this.crateLabel(m.from) }));
     const res: LogLine[] = [];
     for (const c of this.crates()) {
       if (!keep(c.location, c.name, c.className, c.unit)) continue;
       const all = [...c.anyReservations, ...c.stacks.flatMap((s) => s.reservations)];
       all.forEach((r, i) => res.push({ key: `r:${c.key}:${r.id ?? i}`, at: r.at, kind: 'reserve', name: c.name, className: c.className, qty: r.amount, unit: c.unit, place: this.crateLabel(c.location) }));
     }
-    return [...ins, ...outs, ...res].filter((l) => !!l.at).sort((a, b) => b.at.localeCompare(a.at));
+    return [...ins, ...outs, ...moves, ...res].filter((l) => !!l.at).sort((a, b) => b.at.localeCompare(a.at));
   });
   protected readonly filterSummary = computed(() => {
     const parts: string[] = [];
@@ -968,6 +1067,7 @@ export class HqStockComponent implements OnInit {
   }
 
   constructor() {
+    if (!this.spotsSvc.loaded()) void this.spotsSvc.load();
     effect(() => this.searchCodex(this.query().text));
     inject(DestroyRef).onDestroy(() => {
       if (this.codexTimer) clearTimeout(this.codexTimer);
@@ -1059,6 +1159,7 @@ export class HqStockComponent implements OnInit {
     const sub = q.get(HQ_STOCK_SUB_PARAM);
     this.sub.set(k && sub && (SUBS_OF[k as InvKind] ?? []).includes(sub) ? sub : null);
     this.place.set(q.get(HQ_STOCK_PLACE_PARAM) || null);
+    this.spotsOn.set(q.get(HQ_STOCK_SPOTS_PARAM) === '1');
     this.reserved.set(q.get(P_RES) === '1');
     this.friend.set(q.get(P_RES) === '1' ? q.get(P_FRIEND) || null : null);
     this.scrapOnly.set(q.get(P_SCRAP) === '1');
@@ -1096,7 +1197,11 @@ export class HqStockComponent implements OnInit {
   }
 
   protected setPlace(p: string | null): void {
-    this.nav({ [HQ_STOCK_PLACE_PARAM]: p });
+    this.nav({ [HQ_STOCK_PLACE_PARAM]: p, [HQ_STOCK_SPOTS_PARAM]: null });
+  }
+
+  protected setSpots(on: boolean): void {
+    this.nav({ [HQ_STOCK_SPOTS_PARAM]: on ? '1' : null, [HQ_STOCK_PLACE_PARAM]: null });
   }
 
   protected resetFilters(): void {
@@ -1279,6 +1384,12 @@ export class HqStockComponent implements OnInit {
   /** Reservieren (I8, D2): the dialog asks for the friend or a text, amount, quality stack and expiry. */
   protected async openReserve(list: readonly DeckCrate[]): Promise<void> {
     const done = await this.reserveDialog.open(list);
+    if (done) this.selection.set(new Set());
+  }
+
+  /** Verschieben (HQ redesign C1): the dialog asks for the target place (saved spots included) and confirms the move. */
+  protected async moveEntries(list: readonly { location: string; name: string }[]): Promise<void> {
+    const done = await this.moveDialog.open(list.map((c) => ({ location: c.location, name: c.name })), this.knownPlaces());
     if (done) this.selection.set(new Set());
   }
 

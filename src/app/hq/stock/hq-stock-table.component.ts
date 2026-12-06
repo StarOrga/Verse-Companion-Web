@@ -51,6 +51,10 @@ import type { DeckCrate } from './hq-stock-deck';
               </td>
               <td><span class="scr" [attr.data-scrap]="scrap()(c)">{{ 'hq.bestand.deck.scrap.' + scrap()(c) | translate }}</span></td>
               <td class="act">
+                <button type="button" scAction tier="tertiary" class="mv" [attr.aria-label]="'hq.bestand.move.one' | translate: { name: c.name }"
+                        [scTooltip]="'hq.bestand.move.one' | translate: { name: c.name }" scTooltipTier="label" (click)="$event.stopPropagation(); move.emit(c)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" /></svg>
+                </button>
                 <button type="button" scAction tier="tertiary" tone="danger" [attr.aria-label]="'hq.bestand.deck.deleteOne' | translate: { name: c.name }"
                         [scTooltip]="'hq.bestand.deck.deleteOne' | translate: { name: c.name }" scTooltipTier="label" (click)="$event.stopPropagation(); remove.emit(c)">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13" /></svg>
@@ -65,11 +69,12 @@ import type { DeckCrate } from './hq-stock-deck';
   styles: [
     `
       :host { display: block; min-width: 0; }
-      table { min-width: 720px; border-collapse: collapse; font-size: 0.8rem; }
+      table { min-width: 720px; border-collapse: collapse; font-size: 0.8125rem; }
+      small { font-size: 0.8125rem; }
       th, td { padding: 6px 10px; border-bottom: 1px solid var(--sc-border); text-align: start; vertical-align: middle; }
-      thead th { color: var(--sc-fg-2); font: 600 0.62rem / 1 var(--sc-font-display, inherit); letter-spacing: .14em; text-transform: uppercase; }
+      thead th { color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .08em; text-transform: uppercase; }
       tbody th { font-weight: 400; }
-      tbody th small { display: block; color: var(--sc-fg-2); font-size: 0.75rem; }
+      tbody th small { display: block; color: var(--sc-fg-2); }
       .num { text-align: end; white-space: nowrap; }
       tbody tr { cursor: pointer; }
       tbody tr:hover { background: color-mix(in srgb, var(--sc-accent) 6%, transparent); }
@@ -82,7 +87,7 @@ import type { DeckCrate } from './hq-stock-deck';
       .rsv { min-height: 30px; padding: 0 10px; border: 1px dashed color-mix(in srgb, var(--sc-accent) 60%, transparent); border-radius: 999px; background: transparent; color: var(--sc-accent); font: inherit; cursor: pointer; }
       .rsv:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .rsv:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      .act { width: 1%; }
+      .act { width: 1%; white-space: nowrap; }
       .act svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       @media (pointer: coarse) { .amt, .rsv { min-height: 48px; } }
     `,
@@ -97,6 +102,8 @@ export class HqStockTableComponent {
   readonly rowToggle = output<DeckCrate>();
   readonly amountChange = output<{ crate: DeckCrate; qty: number }>();
   readonly remove = output<DeckCrate>();
+  /** Opens the move dialog for this row (HQ redesign C1). */
+  readonly move = output<DeckCrate>();
   /** Opens the reservation dialog of this row (edit, release, hand out). */
   readonly reservations = output<DeckCrate>();
 

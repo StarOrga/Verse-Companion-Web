@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { vi } from 'vitest';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -42,6 +43,7 @@ describe('CodexHoloBuyTabComponent', () => {
       imports: [CodexHoloBuyTabComponent],
       providers: [
         provideTranslateService({}),
+        provideRouter([]),
         { provide: WishlistStore, useValue: wishlist },
         { provide: ItemPathService, useValue: { currentPlaceDefault: () => place } },
         { provide: HqInventoryService, useValue: { load: vi.fn().mockResolvedValue(undefined), lastKnownLocation: vi.fn().mockImplementation(async () => last), items: signal([{ class_name: 'irradiated_pearl', qty: 2 }]) } },
@@ -106,6 +108,20 @@ describe('CodexHoloBuyTabComponent', () => {
     const wk = q('.row.wk')!;
     expect(wk.textContent).toContain('3 × Irradiated Pearl');
     expect(wk.querySelector('.need li')!.textContent).toContain('codex.holo.akte.buy.wikeloHave');
+  });
+
+  it('links a shop UEX names to its shop page and a known material to its page; the rest stays plain text', () => {
+    setup({
+      options: [{ ...OPTIONS[0], terminalId: 42 }, OPTIONS[1]],
+      wikelo: true,
+      wikeloNeeds: [{ className: 'Agricium', name: 'Agricium', qty: 2 }, { className: 'Irradiated_Pearl', name: 'Irradiated Pearl', qty: 3 }],
+    });
+    const shop = all('.row .who b a.lnk');
+    expect(shop.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['New Deal', '/codex/shops/42']]);
+    expect(all('.row .who b').map((e) => e.textContent)).toContain('Astro Armada');
+    const mats = all('.need li a.lnk');
+    expect(mats.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Agricium', '/codex/materials/agricium']]);
+    expect(q('.need li:last-child a')).toBeNull();
   });
 
   it('shows an error state with retry, never the empty state', () => {

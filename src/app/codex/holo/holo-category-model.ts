@@ -20,7 +20,8 @@
 //  * "Schild weg in" = shield HP / class-median sustained DPS; regeneration is
 //    left out (it would exceed the median DPS on most ships).
 
-import { alphaDamage, countermeasureStats, damagePerSecond } from '../codex-equipped-stats';
+import { countermeasureStats, damagePerSecond } from '../codex-equipped-stats';
+import { mountShotDamage } from '../codex-weapon-ballistics';
 import { countermeasureKind, decoysToOutshine, isCountermeasureLauncher } from '../codex-countermeasure';
 import {
   DefensivePanel,
@@ -250,7 +251,7 @@ export function holoWeapons(occupants: readonly SummaryOccupant[]): HoloWeapon[]
   for (const o of occupants) {
     const payload = o.payload as { entityKind?: string; className?: string } | null | undefined;
     if (!GUN_SECTIONS.has(o.section) || (payload?.entityKind ?? o.kind ?? '') !== 'weapon') continue;
-    const alpha = alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
+    const alpha = mountShotDamage(o.payload, o.ammoPayload);
     if (alpha === null) continue;
     const params = weaponParamsOf(o.payload);
     const fireRate = toFiniteNumber(params?.['fireRate'] ?? null);

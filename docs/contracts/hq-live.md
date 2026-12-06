@@ -65,6 +65,8 @@ No chat. Strings <= 200 chars.
 | `fuel.low` | `fuel` hydrogen/quantum (Jetzt names the kind; any other value reads as plain fuel) |
 | `hangar.queue` | `position`, `estimatedWaitSec` (Jetzt counts it down from the event), `key` (matched by `hangar.ready`) |
 | `injury`, `medbed.healed`, `insurance.claim_requested` | event existence (logbook costs line) |
+| `qt.arrived` | `ship` = class name of the vehicle that jumped (HQ Start insight "most quantum jumps in …"; a missing ship counts the jump, names none). `target` is an engine id and is not read as a place |
+| `inventory.opened` | `location` = place id (HQ Start insight "inventory opened most often at …"; consecutive opens at one place within a session are one stay) |
 
 **Used by the web / not used** (every allowed type; keep this list in step with the code):
 
@@ -74,8 +76,9 @@ No chat. Strings <= 200 chars.
 | `shop.purchase` | Statistik aUEC, logbook aUEC balance, Jetzt ticker | |
 | `contract.completed` | Statistik missions, logbook, Jetzt ticker | |
 | `contract.failed`, `contract.abandoned` | Statistik completion rate | |
-| `contract.accepted`, `qt.target`, `restricted.*`, `armistice.*`, `monitored.*`, `jurisdiction.changed`, `hangar.ready`, `mobiglas.app`, `inventory.opened` | Jetzt live strip / ticker | |
-| `qt.arrived` | logbook jumps, Jetzt ticker | |
+| `contract.accepted`, `qt.target`, `restricted.*`, `armistice.*`, `monitored.*`, `jurisdiction.changed`, `hangar.ready`, `mobiglas.app` | Jetzt live strip / ticker | |
+| `inventory.opened` | Jetzt live strip / ticker, HQ Start insight (place) | |
+| `qt.arrived` | logbook jumps, Jetzt ticker, HQ Start insight (ship) | |
 | `incapacitated`, `vehicle.destroyed`, `insurance.claim_complete` | Statistik deaths/claims, logbook losses | |
 | `crime.crimestat_increased` | Statistik crimestat | |
 | `crime.fined` | Statistik fines, logbook costs | |

@@ -29,6 +29,8 @@ export interface BuyOption {
   place?: string | null;
   /** When UEX last saw this price change (ISO-8601), from its `date_modified`; null/absent when UEX gave none. */
   updatedAt?: string | null;
+  /** The UEX terminal id: where a buy view links the shop to its shop page (`shopRouteOf`, codex/shops). */
+  terminalId?: number | null;
 }
 
 export interface WhereToBuyQuery {
@@ -282,6 +284,7 @@ export class UexShopService {
         priceAvg: p.price_buy_avg ?? null,
         updatedAt: typeof p.date_modified === 'number' && p.date_modified > 0 ? new Date(p.date_modified * 1000).toISOString() : null,
         terminal: terminal?.fullname || terminal?.nickname || terminal?.name || '—',
+        terminalId: terminal ? p.id_terminal : null,
         location: this.resolveLocationName(terminal ?? null, systems, planets, cities, stations),
       };
     });

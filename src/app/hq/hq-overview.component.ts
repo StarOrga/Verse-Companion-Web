@@ -135,7 +135,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
         text-transform: uppercase;
         color: var(--sc-fg-2);
       }
-      .tile-main { display: flex; flex-direction: column; gap: 4px; color: var(--sc-fg); text-decoration: none; }
+      .tile-main { display: flex; flex-direction: column; gap: 4px; color: var(--sc-fg-0); text-decoration: none; }
       .tile-main:hover .tile-title { color: var(--sc-accent); }
       .tile-title { font-size: 1.15rem; }
       .tile-sub { color: var(--sc-fg-2); }

@@ -17,31 +17,37 @@ const D = new Date(2026, 6, 31, 14, 5, 0); // 31 July 2026, 14:05 local
 const JAN = new Date(2026, 0, 5, 9, 0, 0); // 05 January 2026, 09:00 local
 
 describe('formatScDate', () => {
-  it('renders day / spelled-out month / year for day-first regions', () => {
-    expect(formatScDate(D, { language: 'de', region: 'DE' })).toBe('31 / Juli / 2026');
-    expect(formatScDate(D, { language: 'en', region: 'GB' })).toBe('31 / July / 2026');
+  it('writes the month out in the language’s day-first form', () => {
+    expect(formatScDate(new Date(2026, 8, 30), { language: 'de', region: 'DE' })).toBe('30. September 2026');
+    expect(formatScDate(D, { language: 'en', region: 'GB' })).toBe('31 July 2026');
   });
 
   it('renders month first for month-first regions', () => {
-    expect(formatScDate(D, { language: 'en', region: 'US' })).toBe('July / 31 / 2026');
+    expect(formatScDate(new Date(2026, 8, 30), { language: 'en', region: 'US' })).toBe('September 30, 2026');
   });
 
   it('renders year first for year-first regions', () => {
-    expect(formatScDate(D, { language: 'en', region: 'JP' })).toBe('2026 / July / 31');
+    expect(formatScDate(D, { language: 'en', region: 'JP' })).toBe('2026 July 31');
   });
 
   it('takes the month NAME from the language and the ORDER from the region', () => {
     // German UI, US region — both axes visible in one string.
-    expect(formatScDate(D, { language: 'de', region: 'US' })).toBe('Juli / 31 / 2026');
+    expect(formatScDate(D, { language: 'de', region: 'US' })).toBe('Juli 31, 2026');
   });
 
-  it('pads the day to two digits', () => {
-    expect(formatScDate(JAN, { language: 'de', region: 'DE' })).toBe('05 / Januar / 2026');
+  it('never writes the old slash separator', () => {
+    expect(formatScDate(D, { language: 'de', region: 'DE', style: 'datetime' })).not.toContain(' / ');
   });
 
-  it('appends the clock for the datetime style', () => {
-    expect(formatScDate(D, { language: 'de', region: 'DE', style: 'datetime' })).toBe(
-      '31 / Juli / 2026 · 14:05',
+  it('leaves the day unpadded', () => {
+    expect(formatScDate(JAN, { language: 'de', region: 'DE' })).toBe('5. Januar 2026');
+  });
+
+  it('appends the clock behind a comma for the datetime style', () => {
+    const night = new Date(2026, 10, 29, 3, 13);
+    expect(formatScDate(night, { language: 'de', region: 'DE', style: 'datetime' })).toBe('29. November 2026, 03:13');
+    expect(formatScDate(night, { language: 'en', region: 'US', style: 'datetime' })).toMatch(
+      /^November 29, 2026, 3:13\sAM$/,
     );
   });
 
@@ -51,8 +57,8 @@ describe('formatScDate', () => {
 
   it('accepts ISO strings, epoch millis and Date objects alike', () => {
     const iso = new Date(2026, 6, 31, 14, 5, 0).toISOString();
-    expect(formatScDate(iso, { language: 'en', region: 'GB' })).toBe('31 / July / 2026');
-    expect(formatScDate(D.getTime(), { language: 'en', region: 'GB' })).toBe('31 / July / 2026');
+    expect(formatScDate(iso, { language: 'en', region: 'GB' })).toBe('31 July 2026');
+    expect(formatScDate(D.getTime(), { language: 'en', region: 'GB' })).toBe('31 July 2026');
   });
 
   it('returns an empty string for missing or unparseable input', () => {
@@ -66,7 +72,7 @@ describe('formatScDate', () => {
   });
 
   it('defaults unknown regions to day-first', () => {
-    expect(formatScDate(D, { language: 'en', region: 'ZZ' })).toBe('31 / July / 2026');
+    expect(formatScDate(D, { language: 'en', region: 'ZZ' })).toBe('31 July 2026');
   });
 });
 
@@ -77,7 +83,7 @@ describe('formatScTime', () => {
   });
 
   it('uses a 12-hour clock in 12-hour regions — driven by region, not language', () => {
-    expect(formatScTime(D, 'en', 'US')).toMatch(/^0?2:05\s?PM$/i);
+    expect(formatScTime(D, 'en', 'US')).toMatch(/^2:05\sPM$/i);
     expect(formatScTime(D, 'de', 'US')).toMatch(/2:05/);
   });
 });
@@ -101,5 +107,11 @@ describe('toDateOrNull', () => {
     expect(toDateOrNull('nope')).toBeNull();
     expect(toDateOrNull(new Date('nope'))).toBeNull();
     expect(toDateOrNull(D)).toBe(D);
+  });
+
+  it('reads a bare calendar date as that day where the reader is, never the day before', () => {
+    const d = toDateOrNull('2026-12-04')!;
+    expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 11, 4]);
+    expect(formatScDate('2026-12-04', { language: 'de', region: 'DE', style: 'date' })).toContain('4');
   });
 });

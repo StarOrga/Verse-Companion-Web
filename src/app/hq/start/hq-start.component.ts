@@ -1,83 +1,61 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { StageHeroDirective } from '../../shell/fusion-bar/stage-hero.directive';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { StageSearchDirective } from '../../shell/fusion-bar/stage-search.directive';
-import { HqPatchHit } from './hq-start-feed.service';
-import { HqStartTilesComponent } from './hq-start-tiles.component';
+import { HqStartBandComponent } from './hq-start-band.component';
+import { HqStartColumnsComponent } from './hq-start-columns.component';
+import { HqStartNextComponent } from './hq-start-next.component';
+import { HqStartState } from './hq-start-state';
 
 /**
- * The Start page of the HQ landing: the main page hero (eyebrow, title, the bar's own search field
- * standing in the scene through `[scStageSearch]`) and below it the tiles to the three pages.
- * The most important patch hit replaces eyebrow and title, as the Codex hero does with its news.
- * The zoomed hub planet behind it is the shell scene, and the page cue is the landing's
- * (`HqPagesComponent`). This page paints no background of its own.
+ * The Start page of the HQ under the beta shell (HQ redesign rounds 4 and 5, design "Lagebild", variant "News-Band"
+ * with the banner as statistics): one page column with
+ *
+ *  1. the title row: the page's only h1 and, beside it, the slot the bar's own search field stands on
+ *  2. the Next-step card (one primary action, Now first)
+ *  3. Storage and Plan as two equal columns
+ *  4. the statistics banner across the width
+ *
+ * No eyebrow, no tab row, no Now band, no news, no floating app pill: the way between the HQ pages is the left-edge
+ * rail and the phone bottom bar of the HQ frame. The scene behind it is the shell's; this page paints no background.
  */
 @Component({
   selector: 'sc-hq-start',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, StageHeroDirective, StageSearchDirective, HqStartTilesComponent],
+  imports: [TranslatePipe, StageSearchDirective, HqStartNextComponent, HqStartColumnsComponent, HqStartBandComponent],
+  providers: [HqStartState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="sc-stage-hero hero" scStageHero>
-      @if (patch(); as p) {
-        <p class="kicker">{{ eyebrowKey() | translate: { plan: p.plan, build: p.build } }}</p>
-        <h1 class="title">
-          @if (p.link) {
-            <a class="hit" [routerLink]="p.link" [queryParams]="p.linkQuery ?? null">{{ effectKey() | translate: { name: p.name, pct: pct() } }}</a>
-          } @else {
-            {{ effectKey() | translate: { name: p.name, pct: pct() } }}
-          }
-        </h1>
-      } @else {
-        <p class="kicker">{{ 'hq.start.kicker' | translate }}</p>
+    <div class="wrap">
+      <header class="head">
         <h1 class="title">{{ 'hq.start.title' | translate }}</h1>
-      }
-      <div scStageSearch></div>
+        <div class="slot" scStageSearch data-stage-inline></div>
+      </header>
+      <sc-hq-start-next />
+      <sc-hq-start-columns />
+      <sc-hq-start-band />
     </div>
-    <sc-hq-start-tiles class="area" />
   `,
   styles: [
     `
-      :host {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        box-sizing: border-box;
-        /* The page stage starts under the shell header: fill the rest of the viewport (D5). */
-        min-height: calc(100svh - var(--hq-start-top, 0px));
-        padding-bottom: calc(var(--sc-space-8, 64px) + var(--sc-space-3, 12px));
+      :host { display: flex; justify-content: center; }
+      .wrap { width: min(100%, 1120px); display: flex; flex-direction: column; gap: var(--sc-space-4, 16px); padding-top: var(--sc-space-5, 24px); text-align: left; }
+      /* The title row: the h1 left, the search slot right, both on one line. */
+      .head { display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-5, 24px); min-height: var(--sc-sub-h, 60px); }
+      .title { margin: 0; font: 700 2rem / 1.1 var(--sc-font-display); letter-spacing: 0.04em; color: var(--sc-fg-0); }
+      /* ds-ok: the stage slot stands in the title row here instead of centred under a hero (approved mock r5-d2-s1):
+         its size is this row's, not the global [data-stage-slot] one. */
+      .slot[data-stage-slot] { flex: 0 1 560px; width: auto; min-width: 0; height: var(--sc-sub-h, 60px); margin: 0; align-self: center; }
+      @media (max-width: 899px) {
+        /* No room beside the title: the slot takes its own row under it, the full column wide. */
+        .head { flex-direction: column; align-items: stretch; gap: var(--sc-space-1, 4px); }
+        .title { display: flex; align-items: center; min-height: 40px; }
+        .slot[data-stage-slot] { flex: none; width: 100%; margin: var(--sc-space-1, 4px) 0; }
       }
-      .hero { padding-top: var(--sc-space-8, 64px); }
-      .kicker { margin: 0; font: var(--sc-hero-eyebrow); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sc-accent); }
-      .title { margin: max(6px, 0.6vw) 0 0; font: 500 var(--sc-hero-title-size) / 1.1 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
-      .hit { color: inherit; text-decoration: none; }
-      .hit:hover { color: var(--sc-accent); }
-      .hit:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
-      .area { width: min(100%, 1120px); margin-top: var(--sc-space-7, 48px); }
-      /* Phones: the bottom bar is the way on, there is no cue to clear. */
-      @media (max-width: 1023px) {
-        :host { padding-bottom: var(--sc-space-6, 32px); }
-        .area { margin-top: var(--sc-space-5, 24px); }
+      @media (max-width: 720px) {
+        .wrap { gap: var(--sc-space-3, 12px); padding-top: var(--sc-space-4, 16px); }
+        .title { font-size: 1.75rem; }
       }
     `,
   ],
 })
-export class HqStartComponent {
-  private readonly i18n = inject(TranslateService);
-
-  /** The patch hit that takes the hero; null shows the plain title. */
-  readonly patch = input<HqPatchHit | null>(null);
-
-  protected readonly eyebrowKey = computed(() => {
-    const p = this.patch();
-    if (p?.plan && p.build) return 'hq.start.patch.eyebrow';
-    if (p?.plan) return 'hq.start.patch.eyebrowPlan';
-    return p?.build ? 'hq.start.patch.eyebrowBuild' : 'hq.start.patch.eyebrowPlain';
-  });
-  protected readonly effectKey = computed(() => (this.patch()?.weaker ? 'hq.start.patch.weaker' : 'hq.start.patch.stronger'));
-  protected readonly pct = computed(() =>
-    new Intl.NumberFormat(this.i18n.getCurrentLang() || undefined, { maximumFractionDigits: 1 }).format(this.patch()?.pct ?? 0),
-  );
-}
+export class HqStartComponent {}

@@ -820,6 +820,18 @@
         ]
       }
     ],
+    ".claude/project-map.md›generated›counts": [
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "JerryT2T",
+        "value": "regenerated from the merged tree",
+        "decided": true,
+        "at": "2026-12-03T21:41:43.270Z",
+        "hunks": [
+          "4999562d19d9"
+        ]
+      }
+    ],
     ".claude/project-map.md›generated›file counts": [
       {
         "ship": "claude/focus-borders-starmap-4c0ef0",
@@ -1180,6 +1192,16 @@
         "hunks": [
           "7f7d6e6ae32c"
         ]
+      },
+      {
+        "ship": "claude/project-thread-9kthxf",
+        "by": "JerryT2T",
+        "value": "3926 tracked files (regenerated, includes the 7 new vc-web icons)",
+        "decided": true,
+        "at": "2026-12-03T21:42:39.415Z",
+        "hunks": [
+          "74c8af4538be"
+        ]
       }
     ],
     ".claude/project-map.md›header›tracked-files": [
@@ -1271,6 +1293,21 @@
         "at": "2026-11-29T13:21:30.614Z",
         "hunks": [
           "3731ac34177d"
+        ]
+      },
+      {
+        "ship": "#1345",
+        "by": "Jerry",
+        "value": "3926 tracked files."
+      },
+      {
+        "ship": "claude/prod-migrations-sync",
+        "by": "JerryT2T",
+        "value": "regenerated after merge",
+        "decided": true,
+        "at": "2026-12-03T22:36:03.713Z",
+        "hunks": [
+          "9e8ea944d9ee"
         ]
       }
     ],
@@ -1430,6 +1467,18 @@
         "at": "2026-11-16T21:00:36.879Z",
         "hunks": [
           "2b2be5841d5e"
+        ]
+      }
+    ],
+    ".claude/project-map.md›public›file-count": [
+      {
+        "ship": "claude/project-thread-9kthxf",
+        "by": "JerryT2T",
+        "value": "public/ (111) (regenerated, includes the 7 new vc-web icons)",
+        "decided": true,
+        "at": "2026-12-03T21:42:39.415Z",
+        "hunks": [
+          "c3c81668d198"
         ]
       }
     ],
@@ -2802,6 +2851,16 @@
         "hunks": [
           "492d5366a29d"
         ]
+      },
+      {
+        "ship": "claude/project-thread-yvuf26",
+        "by": "Claude",
+        "value": "generated from CHANGELOG (newer version wins)",
+        "decided": true,
+        "at": "2026-12-03T20:55:19.640Z",
+        "hunks": [
+          "deb0e654bf32"
+        ]
       }
     ],
     "public/release-notes.json›current›version": [
@@ -3074,6 +3133,36 @@
         "hunks": [
           "1701891a0c24"
         ]
+      },
+      {
+        "ship": "#1343",
+        "by": "Jerry",
+        "value": "\"current\": \"0.308.0\""
+      },
+      {
+        "ship": "claude/prod-migrations-sync",
+        "by": "JerryT2T",
+        "value": "\"current\": \"0.308.1\"",
+        "decided": true,
+        "at": "2026-12-03T22:14:32.276Z",
+        "hunks": [
+          "5aec63345dda"
+        ]
+      },
+      {
+        "ship": "#1345",
+        "by": "Jerry",
+        "value": "\"current\": \"0.310.0\""
+      },
+      {
+        "ship": "claude/prod-migrations-sync",
+        "by": "JerryT2T",
+        "value": "\"current\": \"0.310.1\"",
+        "decided": true,
+        "at": "2026-12-03T22:36:03.713Z",
+        "hunks": [
+          "a3d3b24e4dea"
+        ]
       }
     ],
     "public/release-notes.json›root›current": [
@@ -3140,6 +3229,16 @@
         "at": "2026-11-29T13:07:44.678Z",
         "hunks": [
           "d7ad1699307a"
+        ]
+      },
+      {
+        "ship": "claude/project-thread-9zgn6s",
+        "by": "Claude",
+        "value": "current: generated from CHANGELOG (0.307.0, stale 0.306.1 replaced)",
+        "decided": true,
+        "at": "2026-12-01T15:38:35.339Z",
+        "hunks": [
+          "8c865f914fb8"
         ]
       }
     ],
@@ -3279,6 +3378,23 @@
         "at": "2026-11-19T19:30:44.926Z",
         "hunks": [
           "d760fe170bde"
+        ]
+      }
+    ],
+    "src/app/codex/codex-detail.component.ts›@Component›imports": [
+      {
+        "ship": "#1328",
+        "by": "Jerry",
+        "value": "adds CodexBuySourcesComponent"
+      },
+      {
+        "ship": "claude/website-design-polishing-run-eefbe8",
+        "by": "JerryT2T",
+        "value": "upstream list incl. CodexBuySourcesComponent + CodexExtraStatsComponent",
+        "decided": true,
+        "at": "2026-12-03T21:13:48.207Z",
+        "hunks": [
+          "ce17695ef068"
         ]
       }
     ],

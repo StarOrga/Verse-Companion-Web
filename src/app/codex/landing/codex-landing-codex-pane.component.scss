@@ -142,6 +142,8 @@
 }
 .keys:hover, .keys:focus-visible { color: var(--sc-fg-0); }
 .keys:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+/* The tool links (Raffinerie & Material, Warenpreise, then keybindings last) share one rule line: only the first draws it. */
+.keys + .keys { margin-top: 0; border-top: 0; padding-top: 2px; }
 
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }

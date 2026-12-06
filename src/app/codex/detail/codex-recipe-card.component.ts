@@ -1,6 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { BetaService } from '../../core/beta.service';
+import { WorkOrderPricesService } from '../../hq/mining/data/work-order-prices.service';
+import { MiningNumberPipe } from '../../hq/mining/mining.ui';
+import { materialIdForIngredient, materialRoute } from '../materials/material-page.util';
+import { DismantleView, dismantleValue } from './codex-dismantle';
 
 /** One material of a crafting recipe, already labelled by codex-detail. */
 export interface RecipeViewRow {
@@ -12,6 +17,8 @@ export interface RecipeViewRow {
   qty: string | null;
   /** Formatted quality floor, or null when the floor rules nothing out. */
   minQuality: string | null;
+  /** The ingredient's class name when the caller has it; the material link reads it before the name. */
+  className?: string | null;
 }
 
 /** The recipe that produces the open entity (#187), ready to render. */
@@ -20,6 +27,8 @@ export interface RecipeView {
   craftTime: string | null;
   blueprintSlug: string;
   rows: RecipeViewRow[];
+  /** What dismantling the item hands back (#1223), or null when the blueprint says nothing about it. */
+  dismantle?: DismantleView | null;
 }
 
 /**
@@ -31,7 +40,7 @@ export interface RecipeView {
 @Component({
   selector: 'sc-codex-recipe-card',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, MiningNumberPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="sc-card block">
@@ -44,7 +53,12 @@ export interface RecipeView {
         <ul class="compat-list">
           @for (i of recipe().rows; track i.key) {
             <li>
-              <span class="compat-link plain">{{ i.name }}</span>
+              @if (shell() && materialPage(i); as to) {
+                <!-- Beta shell only (r11-oq-material-links): a refinery-reference material links to its page. -->
+                <a class="compat-link" [routerLink]="to" data-out="material-link">{{ i.name }}</a>
+              } @else {
+                <span class="compat-link plain">{{ i.name }}</span>
+              }
               <span class="compat-meta">
                 @if (i.role; as role) { <span class="chip subtle">{{ role }}</span> }
                 @if (i.qty != null) { <span class="chip">{{ i.qty }} SCU</span> }
@@ -55,6 +69,49 @@ export interface RecipeView {
         </ul>
       } @else {
         <p class="muted">{{ 'codex.detail.noIngredients' | translate }}</p>
+      }
+      @if (recipe().dismantle; as d) {
+        <!-- #1223: dismantle yield + its estimated value, from the same blueprint row. -->
+        <div class="dis" data-block="dismantle">
+          <h3>
+            {{ 'codex.detail.dismantle.title' | translate }}
+            @if (d.time != null) { <span class="ct">{{ d.time }}</span> }
+          </h3>
+          @switch (d.state) {
+            @case ('no') { <p class="muted" data-out="dismantle-state">{{ 'codex.detail.dismantle.no' | translate }}</p> }
+            @case ('unknown') { <p class="muted" data-out="dismantle-state">{{ 'codex.detail.dismantle.unknown' | translate }}</p> }
+            @default {
+              @if (value(); as v) {
+                @if (v.lines.length > 0) {
+                  <ul class="compat-list">
+                    @for (l of v.lines; track l.line.material) {
+                      <li>
+                        @if (shell() && l.line.materialId; as id) {
+                          <a class="compat-link" [routerLink]="matRoute(id)" data-out="material-link">{{ l.line.name }}</a>
+                        } @else {
+                          <span class="compat-link plain">{{ l.line.name }}</span>
+                        }
+                        <span class="compat-meta">
+                          <span class="chip">{{ l.line.amount | mpNum: 3 }} SCU</span>
+                          @if (l.value != null) { <span class="chip subtle">≈ {{ l.value | mpNum }} aUEC</span> }
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                  @if (v.total != null) {
+                    <p class="total" data-out="dismantle-value">
+                      {{ (v.partial ? 'codex.detail.dismantle.valuePartial' : 'codex.detail.dismantle.value') | translate }}
+                      <strong>≈ {{ v.total | mpNum }} aUEC</strong>
+                    </p>
+                    <p class="hint src">{{ (v.usesReference ? 'codex.detail.dismantle.sourceList' : 'codex.detail.dismantle.sourceLive') | translate }}</p>
+                  }
+                } @else {
+                  <p class="muted" data-out="dismantle-state">{{ (d.empty ? 'codex.detail.dismantle.nothing' : 'codex.detail.dismantle.yesUnknown') | translate }}</p>
+                }
+              }
+            }
+          }
+        </div>
       }
       <a class="compat-link" [routerLink]="['/codex', 'blueprint', recipe().blueprintSlug]">
         {{ 'codex.detail.openBlueprint' | translate }}
@@ -82,8 +139,41 @@ export interface RecipeView {
     .compat-link.plain { color: var(--sc-fg-0); }
     .compat-link.plain:hover { text-decoration: none; }
     .compat-meta { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .dis { margin: 16px 0 12px; padding-top: 12px; border-top: 1px solid var(--sc-border); }
+    .dis h3 { margin: 0 0 8px; font-size: max(10.5px, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600; color: var(--sc-fg-1);
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dis h3 .ct { font-size: max(0.7rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .total { margin: 8px 0 0; font-size: 0.82rem; color: var(--sc-fg-1); }
+    .total strong { color: var(--sc-fg-0); font-weight: 600; }
+    .hint.src { margin: 4px 0 0; }
   `],
 })
 export class CodexRecipeCardComponent {
   readonly recipe = input.required<RecipeView>();
+  /** The beta shell: the material link is a beta-view addition, the classic view keeps plain names. */
+  protected readonly shell = inject(BetaService).isEnabled('shell');
+  private readonly prices = inject(WorkOrderPricesService);
+
+  /** The yield priced at the materials' sale prices; reads the price signal, so it updates when live prices land. */
+  protected readonly value = computed(() => {
+    const d = this.recipe().dismantle;
+    return d ? dismantleValue(d.lines, (id) => this.prices.priceOf(id)) : null;
+  });
+
+  constructor() {
+    // Live prices only when there is a yield to price; the service dedupes and caches for ten minutes.
+    effect(() => {
+      if ((this.recipe().dismantle?.lines.length ?? 0) > 0) void this.prices.load();
+    });
+  }
+
+  protected matRoute(id: string): string[] {
+    return materialRoute(id);
+  }
+
+  /** The material page of a row (`/codex/materials/<id>`), or null when the row names no reference material. */
+  protected materialPage(row: RecipeViewRow): string[] | null {
+    const id = materialIdForIngredient(row.className) ?? materialIdForIngredient(row.name);
+    return id ? materialRoute(id) : null;
+  }
 }

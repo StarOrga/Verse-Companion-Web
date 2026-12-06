@@ -72,7 +72,7 @@ const RING_C = 2 * Math.PI * RING_R;
       :host([data-variant='checkbox']) .tri { border-radius: 6px; }
       .tri:disabled { cursor: default; opacity: 0.5; }
       .tri:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      .tri:hover:not(:disabled) { color: var(--sc-fg); }
+      .tri:hover:not(:disabled) { color: var(--sc-fg-0); }
       svg { width: 100%; height: 100%; overflow: visible; }
       .track, .box { fill: none; stroke: currentColor; stroke-width: 1.6; opacity: 0.55; }
       .arc { fill: none; stroke: var(--sc-accent); stroke-width: 2.6; stroke-linecap: round; }

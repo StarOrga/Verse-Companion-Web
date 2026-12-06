@@ -84,7 +84,7 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
       .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sc-space-2, 8px); }
       .card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px); background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius); }
       .what { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-      .meta { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .meta { color: var(--sc-fg-2); font-size: 0.8125rem; }
       a { color: var(--sc-accent); }
       a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .err { margin: 0; color: var(--sc-warning); }

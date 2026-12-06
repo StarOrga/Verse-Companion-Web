@@ -13,8 +13,29 @@ function positive(v: unknown): number | null {
 export function shotDamage(weaponParams: unknown, ammoPayload: unknown): number | null {
   const alpha = alphaDamage(ammoPayload);
   if (alpha === null) return null;
-  const pellets = positive((weaponParams as { projectilesPerShot?: unknown } | null | undefined)?.projectilesPerShot);
-  return alpha * (pellets ?? 1);
+  return alpha * pelletsPerShot(weaponParams);
+}
+
+/**
+ * Pellets one trigger pull fires: `projectilesPerShot`, else the older `pelletCount`, else 1.
+ * The one reading for the weapon page and every ship-side figure, so the two never disagree.
+ */
+export function pelletsPerShot(weaponParams: unknown): number {
+  const wp = weaponParams as { projectilesPerShot?: unknown; pelletCount?: unknown } | null | undefined;
+  const num = (v: unknown) => positive(typeof v === 'string' && v.trim() !== '' ? Number(v) : v);
+  return num(wp?.projectilesPerShot) ?? num(wp?.pelletCount) ?? 1;
+}
+
+/**
+ * The same damage per trigger pull for a gun mounted on a ship: the round it
+ * fires first, the gun's own payload as the fallback, both times the gun's
+ * pellets per shot. The ship page's KPI band, rank card, loadout analysis and
+ * Holotisch weapon column all read this, so a scattergun counts every pellet
+ * there just as on the weapon page.
+ */
+export function mountShotDamage(payload: unknown, ammoPayload: unknown): number | null {
+  const weaponParams = (payload as { weaponParams?: unknown } | null | undefined)?.weaponParams;
+  return shotDamage(weaponParams, ammoPayload) ?? shotDamage(weaponParams, payload);
 }
 
 /**

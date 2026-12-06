@@ -58,11 +58,12 @@ import type { DeckCrate } from './hq-stock-deck';
           <section class="form" aria-labelledby="rsv-for">
             <small id="rsv-for">{{ 'hq.bestand.deck.rsv.for' | translate }}</small>
             <div class="row">
-              <label class="fld">
+              <!-- A div, not a label: a label hands the click on a list option on to the trigger, which opened the list again. -->
+              <div class="fld">
                 <span>{{ 'hq.bestand.deck.rsv.friend' | translate }}</span>
-                <sc-select [options]="friendOptions()" [value]="friendId()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.noFriend"
+                <sc-select class="friend" [options]="friendOptions()" [value]="friendId()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.noFriend"
                            [ariaLabel]="'hq.bestand.deck.rsv.friend' | translate" (valueChange)="friendId.set($event)" />
-              </label>
+              </div>
               <label class="fld sc-float-field">
                 <input type="text" class="sc-input" maxlength="120" autocomplete="off" placeholder=" " [ngModel]="note()" (ngModelChange)="note.set($event)" />
                 <span class="sc-float-label">{{ 'hq.bestand.deck.rsv.note' | translate }}</span>
@@ -79,11 +80,11 @@ import type { DeckCrate } from './hq-stock-deck';
                   <i>{{ 'hq.bestand.deck.rsv.of' | translate: { free: fmt(free()) } }}</i>
                 </div>
                 @if (qualityOptions().length) {
-                  <label class="fld">
+                  <div class="fld">
                     <span>{{ 'hq.bestand.deck.rsv.quality' | translate }}</span>
-                    <sc-select [options]="qualityOptions()" [value]="quality() === null ? null : '' + quality()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.anyQuality"
+                    <sc-select class="quality" [options]="qualityOptions()" [value]="quality() === null ? null : '' + quality()" [allowEmpty]="true" placeholderKey="hq.bestand.deck.rsv.anyQuality"
                                [ariaLabel]="'hq.bestand.deck.rsv.quality' | translate" (valueChange)="onQuality($event)" />
-                  </label>
+                  </div>
                 }
               } @else {
                 <p class="hint">{{ 'hq.bestand.deck.rsv.multi' | translate: { n: crates().length } }}</p>
@@ -111,19 +112,19 @@ import type { DeckCrate } from './hq-stock-deck';
     HQ_POPUP_CONTENT_STYLES,
     `
       .have, .form { padding: var(--sc-space-3, 12px); border: 1px dashed var(--sc-border); border-radius: 8px; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
-      .have > small, .form > small { color: var(--sc-fg-2); }
+      .have > small, .form > small { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .have ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); }
       .have li { display: flex; align-items: center; gap: var(--sc-space-2, 8px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
       .have li.on { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .who { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
-      .who em { font-style: normal; color: var(--sc-fg-2); font-size: 0.8rem; }
+      .who em { font-style: normal; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .acts { display: inline-flex; flex: none; }
       .acts svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .row { display: flex; flex-wrap: wrap; gap: var(--sc-space-3, 12px); }
       .fld { flex: 1 1 11rem; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
       .fld > span:first-child:not(.sc-float-label) { color: var(--sc-fg-2); font-size: 0.82rem; }
       .amt { display: flex; align-items: center; gap: var(--sc-space-2, 8px); }
-      .amt i { font-style: normal; color: var(--sc-fg-2); font-size: 0.8rem; white-space: nowrap; }
+      .amt i { font-style: normal; color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; }
       .num { width: 9rem; }
       .sc-input[aria-invalid='true'] { border-color: var(--sc-warning); }
       .hint { margin: 0; color: var(--sc-fg-2); font-size: 0.82rem; }

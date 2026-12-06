@@ -22,6 +22,8 @@ import { HqInventoryService, snapshotAge } from '../data/hq-inventory.service';
 import { formatLocationName, lastDestroyedAt, placeLabel, readLocation } from '../now/hq-live.util';
 import { HqLiveService } from '../now/hq-live.service';
 import { placeOfName } from '../plan/map/hq-places';
+import { HqSpotsService } from '../spots/hq-spots.service';
+import { spotIdOf, spotPlaceId } from './hq-spot-places';
 import { StockGroup, StockSort, StockUnit, findStock, stockNames } from './hq-stock-find';
 import { StockSuggestion, StockTarget, parseStockRef, stockSuggestions, stockTarget } from './hq-stock-ref';
 import { availableOf, parseAmount, reservationsOf, reservedOf, roundQty } from './hq-stock-counter';
@@ -402,8 +404,18 @@ export interface StockStart {
             <div class="row-f">
               <label class="wide">
                 <span>{{ 'hq.stock.capture.location' | translate }}</span>
-                <input name="location" [(ngModel)]="location" maxlength="200" autocomplete="off" [placeholder]="'hq.stock.capture.locationHint' | translate" />
+                <input name="location" [ngModel]="isSpotLocation() ? placeName(location) : location" (ngModelChange)="location = $event" [readonly]="isSpotLocation()"
+                       maxlength="200" autocomplete="off" [placeholder]="'hq.stock.capture.locationHint' | translate" />
               </label>
+              @if (spotOptions().length) {
+                <!-- Iteration 4 (shared place model): a saved spot is a storage place; picking one fills the place with spot:<id>. -->
+                <!-- A div, not a label: a label hands the click on a list option on to the trigger, which opened the list again. -->
+                <div class="spot-pick">
+                  <span>{{ 'hq.stock.capture.spot' | translate }}</span>
+                  <sc-select [options]="spotOptions()" [value]="isSpotLocation() ? location : null" [allowEmpty]="true" placeholderKey="hq.stock.capture.spotNone"
+                             [ariaLabel]="'hq.stock.capture.spot' | translate" (valueChange)="pickSpot($event)" />
+                </div>
+              }
               <button type="submit" scAction tier="primary" [disabled]="!valid()">{{ 'hq.stock.capture.save' | translate }}</button>
             </div>
             @if (justAdded()) {
@@ -422,22 +434,23 @@ export interface StockStart {
       :host { display: contents; }
       .pop { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); height: min(70vh, 44rem); height: min(70dvh, 44rem); min-height: 0; }
       h3 { margin: 0; font: 600 1.05rem / 1.2 var(--sc-font-display); }
+      small { font-size: 0.8125rem; }
       .muted { color: var(--sc-fg-2); margin: 0; }
       .ok { margin: 0; color: var(--sc-accent); }
       .warn { margin: 0; color: var(--sc-warning); }
       .picker { position: relative; flex: 1 1 10rem; display: grid; gap: var(--sc-space-1, 4px); }
-      .picker > label { font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
-      .msg { margin: 0; min-height: 1.2em; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+      .picker > label { font-size: 0.8125rem; color: var(--sc-fg-2); }
+      .msg { margin: 0; min-height: 1.2em; font-size: 0.8125rem; color: var(--sc-fg-2); }
       .suggest { position: absolute; z-index: 5; inset-inline: 0; top: calc(100% - 1.2em); margin: 0; padding: var(--sc-space-1, 4px); list-style: none; max-height: min(18rem, 40dvh); overflow-y: auto; background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius); }
       .suggest li { display: flex; justify-content: space-between; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px); min-height: 2.75rem; align-items: center; cursor: pointer; }
       .suggest li:hover, .suggest li.active { background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .opt-name { min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-0); }
-      .opt-kind { flex: none; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .opt-kind { flex: none; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .entry { min-width: 0; overflow-wrap: anywhere; }
       .state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sc-space-2, 8px); }
       .state p { margin: 0; }
       input {
-        font: inherit; color: var(--sc-fg); background: var(--sc-bg-0, var(--sc-bg-1)); border: 1px solid var(--sc-border);
+        font: inherit; color: var(--sc-fg-0); background: var(--sc-bg-0, var(--sc-bg-1)); border: 1px solid var(--sc-border);
         border-radius: var(--sc-radius); padding: var(--sc-space-2, 8px); min-height: 2.75rem; box-sizing: border-box; width: 100%;
       }
       input:focus-visible, .chip:focus-visible, .list:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -452,18 +465,18 @@ export interface StockStart {
       @media (pointer: coarse) { .chip { min-height: 44px; } }
       .place-pick { flex: 0 1 14rem; min-width: 10rem; }
       .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sc-space-2, 8px); }
-      .count { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .count { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .list { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 1px solid var(--sc-border); overscroll-behavior: contain; }
       .list ul { list-style: none; margin: 0; padding: 0; }
       .head { display: flex; align-items: baseline; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) 0; position: sticky; top: 0; background: var(--sc-bg-1); border-bottom: 1px solid var(--sc-border); }
       .head strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-0); }
       .head .n { color: var(--sc-fg-2); font-variant-numeric: tabular-nums; }
-      .age { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .age { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .age.stale { color: var(--sc-warning); }
       .row { display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-2, 8px); min-height: 40px; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 50%, transparent); }
       .nm { display: grid; min-width: 0; }
       .nm .t { color: var(--sc-fg-0); overflow-wrap: anywhere; }
-      .nm .place { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); overflow-wrap: anywhere; }
+      .nm .place { color: var(--sc-fg-2); font-size: 0.8125rem; overflow-wrap: anywhere; }
       .nm .place.t { color: var(--sc-fg-0); font-size: inherit; }
       .row-acts { display: inline-flex; align-items: center; gap: var(--sc-space-2, 8px); margin-inline-start: auto; flex: none; }
       .row-acts .again { min-height: max(32px, var(--sc-tap-min, 0px)); padding: 2px 10px; font-size: 0.8125rem; }
@@ -471,7 +484,7 @@ export interface StockStart {
       .qty { font-variant-numeric: tabular-nums; color: var(--sc-fg-2); text-align: end; white-space: nowrap; }
       .counter { display: inline-flex; align-items: center; gap: var(--sc-space-1, 4px); flex: none; }
       .counter .qty { display: grid; min-width: 4.5rem; color: var(--sc-fg-0); }
-      .avail { color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
+      .avail { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .step {
         inline-size: 32px; block-size: 32px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--sc-border);
         border-radius: 8px; background: transparent; color: var(--sc-fg-1); font: 600 1rem / 1 var(--sc-font-display, inherit); cursor: pointer;
@@ -492,19 +505,20 @@ export interface StockStart {
       .res li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); padding: var(--sc-space-1, 4px) 0; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 50%, transparent); }
       .res-amt { font-variant-numeric: tabular-nums; color: var(--sc-fg-0); }
       .res-note { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-1); }
-      .res-at { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .res-at { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .ships { margin-top: var(--sc-space-3, 12px); }
       .ships h3 { padding: var(--sc-space-2, 8px) 0; }
       a { color: var(--sc-accent); }
       a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .more { padding: var(--sc-space-3, 12px) 0; text-align: center; }
       .find, .capture { display: grid; gap: var(--sc-space-3, 12px); align-content: start; overflow: auto; min-height: 0; }
+      .spot-pick { flex: 0 1 14rem; min-width: 10rem; display: grid; gap: 4px; }
       .row-f { display: flex; flex-wrap: wrap; gap: var(--sc-space-3, 12px); align-items: end; }
-      label { display: grid; gap: var(--sc-space-1, 4px); flex: 1 1 10rem; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+      label { display: grid; gap: var(--sc-space-1, 4px); flex: 1 1 10rem; font-size: 0.8125rem; color: var(--sc-fg-2); }
       label.qty-f { flex: 0 1 7rem; }
       label.wide { flex: 2 1 14rem; }
       .field { display: grid; gap: var(--sc-space-1, 4px); }
-      .field-label { font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+      .field-label { font-size: 0.8125rem; color: var(--sc-fg-2); }
       .where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); }
       .here-pick { flex: 0 1 18rem; min-width: 12rem; }
       .found { display: grid; gap: var(--sc-space-3, 12px); }
@@ -516,8 +530,8 @@ export interface StockStart {
       .hit { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; }
       .hit.take { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
       .hit-place { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-0); }
-      .tier { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
-      .take-tag { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-accent); font-size: max(0.8rem, var(--sc-fs-floor)); }
+      .tier { color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .take-tag { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-accent); font-size: 0.8125rem; }
     `,
   ],
 })
@@ -751,6 +765,7 @@ export class HqStockPopupComponent implements OnInit {
     this.mode.set(s.mode);
     this.filter.set({ ...NO_FILTER, ...s.filter });
     if (!this.inv.loaded()) void this.inv.load();
+    if (!this.spotsSvc.loaded()) void this.spotsSvc.load();
     // I16: a manual entry starts at the last known location (hq_live_state), still editable; never over typed text.
     void this.inv.lastKnownLocation().then((loc) => {
       if (!loc?.name || this.location.trim()) return;
@@ -860,6 +875,17 @@ export class HqStockPopupComponent implements OnInit {
   ]);
   protected qty: number | null = 1;
   location = '';
+  private readonly spotsSvc = inject(HqSpotsService);
+  protected readonly spotOptions = computed<ScSelectOption[]>(() =>
+    this.spotsSvc.spots().map((s) => ({ value: spotPlaceId(s.id), labelKey: '', label: s.name })),
+  );
+  protected isSpotLocation(): boolean {
+    return spotIdOf(this.location) !== null;
+  }
+  /** A spot picked as the place of the new entry; empty clears it back to a free text. */
+  protected pickSpot(v: string | null): void {
+    this.location = v ?? '';
+  }
   private readonly cdr = inject(ChangeDetectorRef);
   protected readonly unit = signal<'pcs' | 'scu'>('pcs');
   protected readonly justAdded = signal(false);

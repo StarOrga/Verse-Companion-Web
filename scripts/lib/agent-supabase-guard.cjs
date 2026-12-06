@@ -17,13 +17,17 @@
  *      place (a translated name, a view after a migration) is bounded by the
  *      12-hour lifetime of an entry and by the schema stamp below. The cache
  *      holds public catalog rows only - never a session, never a token.
+ *   1b. Live cache (2026-11-30, Supabase egress quota). Every other table read
+ *      is kept for LIVE_TTL_MS per user; a write of that user starts a new
+ *      generation, so no live answer from before the write is read again.
+ *      Edge-function GETs are kept for their own `public, max-age`.
  *   2. Queue. Every other request to /rest/v1/ waits for one of two slots that
  *      all of Claude's browsers on this machine share, so five sessions loading
  *      a page at once reach the database two requests at a time. A request
  *      never waits longer than SLOT_WAIT_MS: a full queue lets it through, so a
  *      test cannot hang on it - the limit is soft by design.
  *
- * Auth, storage, functions and realtime are not touched.
+ * Auth, storage and realtime are not touched; functions only by 1b.
  *
  * When the cache is in the way (you changed catalog data or a catalog view and
  * want to see it now):
@@ -61,6 +65,34 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CATALOG_PATH = /^\/rest\/v1\/codex_(?!builds$)[a-z0-9_]+$/;
 /** Read-only RPCs that are a pure function of (build id, fixed arguments). */
 const CACHED_RPCS = new Set(['/rest/v1/rpc/codex_facet_values']);
+/**
+ * Live reads (egress cut, 2026-11-30). Every other GET/HEAD of a table or view is
+ * kept this long per user. One page load of an agent browser reads ~25 tables
+ * (profiles, hq_*, hangar_*, translation_jobs, ...) and a test campaign reloads the
+ * same pages hundreds of times a day: on 2026-11-29 these browsers made 51 718 of
+ * the project's 63 719 API requests, and the free plan's egress quota ran out.
+ * A write of the same user (see isLiveWrite) drops all of that user's live answers
+ * at once, so a test that changes something and reloads sees its change.
+ */
+const LIVE_TTL_MS = 60_000;
+/** A table or view of the public schema. */
+const LIVE_PATH = /^\/rest\/v1\/[a-z0-9_]+$/;
+/**
+ * RPCs whose name says they only read. They are not cached, but unlike every
+ * other RPC they do not count as a write: the app calls several of them on every
+ * page load (my_account_status, is_approved, codex_entity_strings_for, ...), and
+ * treating them as writes would empty the live cache all the time.
+ */
+const READ_RPC = /^\/rest\/v1\/rpc\/(get_|is_|my_|current_|list_|codex_|verse_|can_|has_)[a-z0-9_]*$/;
+/**
+ * Edge functions answer GET with `Cache-Control: public, max-age=N` where the
+ * answer is the same for everyone (uex-proxy, rsi-upcoming-ships, fetch-verse-news,
+ * rsi-roadmap). A fresh agent profile has no HTTP cache, so each browser asked
+ * again: uex-proxy alone sent ~47 MB a day to these browsers. Kept for the
+ * function's own max-age, at most an hour; an answer without one is not kept.
+ */
+const FUNCTION_PATH = /^\/functions\/v1\/[a-z0-9_-]+$/;
+const FUNCTION_TTL_CAP_MS = 60 * 60 * 1000;
 /** Request headers that change what PostgREST answers. */
 const VARY_HEADERS = ['range', 'range-unit', 'prefer', 'accept', 'accept-profile'];
 /** Response headers that describe the transfer, not the content. */
@@ -70,6 +102,15 @@ function isSupabaseRest(url, supabaseUrl) {
   try {
     const u = typeof url === 'string' ? new URL(url) : url;
     return u.origin === new URL(supabaseUrl).origin && u.pathname.startsWith('/rest/v1/');
+  } catch {
+    return false;
+  }
+}
+
+function isSupabaseFunction(url, supabaseUrl) {
+  try {
+    const u = typeof url === 'string' ? new URL(url) : url;
+    return u.origin === new URL(supabaseUrl).origin && FUNCTION_PATH.test(u.pathname);
   } catch {
     return false;
   }
@@ -145,6 +186,82 @@ function cacheKey(req) {
     .digest('hex');
 }
 
+function hashOf(parts) {
+  return createHash('sha256').update(parts.join('\n')).digest('hex');
+}
+
+function generationPath(dir, identity) {
+  return join(dir, `gen-${hashOf([identity]).slice(0, 16)}.txt`);
+}
+
+/** The live-cache generation of one user: a write starts a new one, so older live answers are never read again. */
+function generationOf(dir, identity) {
+  try {
+    return fs.readFileSync(generationPath(dir, identity), 'utf8').trim();
+  } catch {
+    return '0';
+  }
+}
+
+function bumpGeneration(dir, identity, now = Date.now()) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(generationPath(dir, identity), `${now}-${randomBytes(3).toString('hex')}`);
+  } catch {
+    /* no cache dir: live answers then simply expire after LIVE_TTL_MS */
+  }
+}
+
+/** A request that may change rows: anything but a read, a preflight or a read-only RPC. */
+function isLiveWrite(method, pathname) {
+  const m = String(method).toUpperCase();
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return false;
+  if (CACHED_RPCS.has(pathname) || READ_RPC.test(pathname)) return false;
+  return pathname.startsWith('/rest/v1/');
+}
+
+/** `public, max-age=N` → N in ms (capped), else 0: a private or uncached answer is not kept. */
+function functionTtlOf(headers) {
+  const cc = String(Object.entries(headers ?? {}).find(([n]) => n.toLowerCase() === 'cache-control')?.[1] ?? '').toLowerCase();
+  if (!/\bpublic\b/.test(cc) || /\b(no-store|no-cache|private)\b/.test(cc)) return 0;
+  const age = Number(/\bmax-age=(\d+)/.exec(cc)?.[1] ?? 0);
+  return Math.min(age * 1000, FUNCTION_TTL_CAP_MS);
+}
+
+/**
+ * What the guard does with one request: `{ key, ttlMs, kind }` when its answer
+ * may come from (and go into) the cache, else null. `kind` is 'catalog' (one
+ * build's rows, 12 h), 'live' (any other table read, LIVE_TTL_MS, per user and
+ * generation) or 'function' (an edge-function GET; its lifetime comes from the
+ * answer's Cache-Control, so ttlMs is the cap).
+ * @param {{ method: string, url: string, headers?: Record<string, string>, body?: string | null, namespace?: string, cacheDir?: string }} req
+ */
+function cachePlan(req) {
+  const catalog = cacheKey(req);
+  if (catalog) return { key: catalog, ttlMs: CACHE_TTL_MS, kind: 'catalog' };
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch {
+    return null;
+  }
+  const method = req.method.toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD') return null;
+  const headers = req.headers ?? {};
+  const identity = identityOf(headers.authorization);
+  const vary = VARY_HEADERS.map((h) => `${h}=${headers[h] ?? ''}`).join('\n');
+  if (FUNCTION_PATH.test(url.pathname)) {
+    return { key: hashOf(['fn', identity, method, url.pathname + url.search, vary]), ttlMs: FUNCTION_TTL_CAP_MS, kind: 'function' };
+  }
+  if (!LIVE_PATH.test(url.pathname)) return null;
+  const generation = req.cacheDir ? generationOf(req.cacheDir, identity) : '0';
+  return {
+    key: hashOf(['live', req.namespace ?? '', identity, generation, method, url.pathname + url.search, vary]),
+    ttlMs: LIVE_TTL_MS,
+    kind: 'live',
+  };
+}
+
 function entryPath(dir, key) {
   return join(dir, `${key}.json`);
 }
@@ -154,7 +271,8 @@ function readEntry(dir, key, now = Date.now(), ttlMs = CACHE_TTL_MS) {
   const file = entryPath(dir, key);
   try {
     const entry = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (now - entry.storedAt > ttlMs) {
+    // An entry may carry a shorter lifetime of its own (an edge function's max-age).
+    if (now - entry.storedAt > Math.min(ttlMs, entry.ttlMs ?? Infinity)) {
       fs.rmSync(file, { force: true });
       return null;
     }
@@ -165,8 +283,9 @@ function readEntry(dir, key, now = Date.now(), ttlMs = CACHE_TTL_MS) {
 }
 
 /** Stores an answer; false when it is not worth or not possible to keep. */
-function writeEntry(dir, key, { status, headers, body }, now = Date.now()) {
+function writeEntry(dir, key, { status, headers, body }, now = Date.now(), ttlMs = undefined) {
   if ((status !== 200 && status !== 206) || body.length > MAX_ENTRY_BYTES) return false;
+  if (ttlMs !== undefined && !(ttlMs > 0)) return false;
   const kept = {};
   for (const [name, value] of Object.entries(headers ?? {})) {
     if (!DROP_HEADERS.has(name.toLowerCase())) kept[name] = value;
@@ -175,7 +294,7 @@ function writeEntry(dir, key, { status, headers, body }, now = Date.now()) {
   const tmp = `${file}.${randomBytes(4).toString('hex')}.tmp`;
   try {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(tmp, JSON.stringify({ storedAt: now, status, headers: kept, body: body.toString('base64') }));
+    fs.writeFileSync(tmp, JSON.stringify({ storedAt: now, ttlMs, status, headers: kept, body: body.toString('base64') }));
     fs.renameSync(tmp, file);
     return true;
   } catch {
@@ -274,43 +393,47 @@ async function installSupabaseGuard(
   if (!supabaseUrl || String(env.SC_AGENT_SUPABASE_GUARD ?? '').toLowerCase() === 'off') return false;
   pruneCache(cacheDir);
   const namespace = schemaStamp(cwd);
-  const stats = { requests: 0, cached: 0, stored: 0, waitedOut: 0 };
+  const stats = { requests: 0, cached: 0, live: 0, stored: 0, waitedOut: 0 };
   const summary = () =>
-    `guard: ${stats.requests} requests, ${stats.cached} from the catalog cache, ${stats.stored} stored, ${stats.waitedOut} passed a full queue`;
+    `guard: ${stats.requests} requests, ${stats.cached} from the cache (${stats.live} live), ${stats.stored} stored, ${stats.waitedOut} passed a full queue`;
 
   await context.route(
-    (url) => isSupabaseRest(url, supabaseUrl),
+    (url) => isSupabaseRest(url, supabaseUrl) || isSupabaseFunction(url, supabaseUrl),
     async (route) => {
       const request = route.request();
-      const key = cacheKey({
-        method: request.method(),
-        url: request.url(),
-        headers: request.headers(),
-        body: request.postData(),
-        namespace,
-      });
+      const method = request.method();
+      const headers = request.headers();
+      const url = new URL(request.url());
+      const isFunction = url.pathname.startsWith('/functions/');
+      // A preflight or a function POST is nothing to cache and never reaches Postgres.
+      if (isFunction && method.toUpperCase() !== 'GET') return route.continue().catch(() => {});
+      if (isLiveWrite(method, url.pathname)) bumpGeneration(cacheDir, identityOf(headers.authorization));
+      const plan = cachePlan({ method, url: request.url(), headers, body: request.postData(), namespace, cacheDir });
       stats.requests++;
       if (stats.requests % STATS_EVERY === 0) logLine(summary());
-      if (key) {
-        const hit = readEntry(cacheDir, key);
+      if (plan) {
+        const hit = readEntry(cacheDir, plan.key, Date.now(), plan.ttlMs);
         if (hit) {
           stats.cached++;
+          if (plan.kind === 'live') stats.live++;
           // The stored answer was given to some page of ours, maybe on another origin (a dev server,
           // the gate's static server): PostgREST echoes the asking origin, so this page needs its own
           // allowed or the browser blocks the cached answer (seen on live, 2026-11-20).
-          const headers = { ...hit.headers, 'access-control-allow-origin': request.headers().origin ?? '*' };
+          const answer = { ...hit.headers, 'access-control-allow-origin': headers.origin ?? '*' };
           // The page may be gone by now; a rejection here would be unhandled in the MCP server's process.
-          return route.fulfill({ status: hit.status, headers, body: hit.body }).catch(() => {});
+          return route.fulfill({ status: hit.status, headers: answer, body: hit.body }).catch(() => {});
         }
       }
-      const slot = await acquireSlot({ dir: slotDir, ...slotOptions });
+      // Functions are not Postgres: no slot to wait for.
+      const slot = isFunction ? { release() {}, waitedOut: false } : await acquireSlot({ dir: slotDir, ...slotOptions });
       if (slot.waitedOut) stats.waitedOut++;
       try {
         // fetch + fulfill, not continue: the slot is held until the answer is there.
         const response = await route.fetch();
-        if (key) {
+        if (plan) {
           const answer = { status: response.status(), headers: response.headers(), body: await response.body() };
-          if (writeEntry(cacheDir, key, answer)) stats.stored++;
+          const ttl = plan.kind === 'function' ? functionTtlOf(answer.headers) : undefined;
+          if (writeEntry(cacheDir, plan.key, answer, Date.now(), ttl)) stats.stored++;
         }
         await route.fulfill({ response });
       } catch {
@@ -322,7 +445,7 @@ async function installSupabaseGuard(
     },
   );
   if (typeof context.on === 'function') context.on('close', () => logLine(`${summary()} (context closed)`));
-  logLine(`guard: catalog cache + ${slotOptions.slots ?? SLOTS} request slots for ${new URL(supabaseUrl).host}`);
+  logLine(`guard: catalog + live + function cache, ${slotOptions.slots ?? SLOTS} request slots for ${new URL(supabaseUrl).host}`);
   return true;
 }
 
@@ -395,10 +518,13 @@ async function installSupabaseGuardCdp(
     const headers = Object.fromEntries(Object.entries(request.headers ?? {}).map(([n, v]) => [n.toLowerCase(), v]));
     // A body Chrome did not hand over (hasPostData without postData) cannot be keyed.
     const body = request.postData ?? null;
-    const key = request.hasPostData && body === null ? null : cacheKey({ method, url: request.url, headers, body, namespace });
+    const pathname = new URL(request.url).pathname;
+    if (isLiveWrite(method, pathname)) bumpGeneration(cacheDir, identityOf(headers.authorization));
+    const plan = request.hasPostData && body === null ? null : cachePlan({ method, url: request.url, headers, body, namespace, cacheDir });
+    const key = plan?.key ?? null;
     stats.requests++;
     if (key) {
-      const hit = readEntry(cacheDir, key);
+      const hit = readEntry(cacheDir, key, Date.now(), plan.ttlMs);
       if (hit) {
         stats.cached++;
         // The stored answer was given to some page of ours; this page needs its own origin allowed.
@@ -439,7 +565,7 @@ async function installSupabaseGuardCdp(
   );
   return {
     summary: () =>
-      `${stats.requests} database requests, ${stats.cached} from the catalog cache, ${stats.stored} stored, ${stats.waitedOut} passed a full queue`,
+      `${stats.requests} database requests, ${stats.cached} from the cache, ${stats.stored} stored, ${stats.waitedOut} passed a full queue`,
     /** Frees whatever is still held; call before the tab goes. */
     dispose() {
       for (const requestId of [...onNetwork.keys()]) settle(requestId);
@@ -450,6 +576,13 @@ async function installSupabaseGuardCdp(
 module.exports = {
   CACHE_DIR,
   CACHE_TTL_MS,
+  LIVE_TTL_MS,
+  bumpGeneration,
+  cachePlan,
+  functionTtlOf,
+  generationOf,
+  isLiveWrite,
+  isSupabaseFunction,
   SLOT_DIR,
   SLOTS,
   acquireSlot,

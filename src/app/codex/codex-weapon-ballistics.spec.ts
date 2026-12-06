@@ -1,4 +1,6 @@
-import { shotDamage, weaponBallisticRows } from './codex-weapon-ballistics';
+import { mountShotDamage, pelletsPerShot, shotDamage, weaponBallisticRows } from './codex-weapon-ballistics';
+import { computeKpiSheet } from './codex-loadout-stats';
+import type { SummaryOccupant } from './ship-summary-panels';
 
 // BR-2 shotgun (build 4.10.3): the ammo holds ONE 11-damage pellet, the weapon fires 8 per shot at 90 rpm.
 const BR2_PARAMS = { fireRate: 90, projectilesPerShot: 8 };
@@ -22,5 +24,42 @@ describe('weaponBallisticRows', () => {
   it('yields nothing without a round, and no DPS without a fire rate', () => {
     expect(weaponBallisticRows(BR2_PARAMS, undefined)).toEqual([]);
     expect(weaponBallisticRows({}, BR2_AMMO).some((r) => r.key === 'Burst DPS')).toBe(false);
+  });
+});
+
+describe('ship page shot damage', () => {
+  const mount: SummaryOccupant = {
+    section: 'weapons',
+    kind: 'weapon',
+    payload: { entityKind: 'weapon', className: 'BR2_SCATTER', weaponParams: BR2_PARAMS },
+    ammoPayload: BR2_AMMO,
+    count: 1,
+  };
+
+  it('counts all 8 pellets of 11 damage per shot, ammo first, own payload as fallback', () => {
+    expect(mountShotDamage(mount.payload, mount.ammoPayload)).toBe(88);
+    expect(mountShotDamage({ weaponParams: BR2_PARAMS, impactDamage: { physical: 11 } }, undefined)).toBe(88);
+    expect(mountShotDamage({ weaponParams: { fireRate: 90 } }, BR2_AMMO)).toBe(11);
+  });
+
+  it('feeds the KPI band and rank card the pellet-aware alpha and DPS', () => {
+    const sheet = computeKpiSheet([mount, { ...mount, count: 2 }], null);
+    expect(sheet.alpha).toBe(3 * 88);
+    expect(sheet.burstDps).toBe(3 * 132);
+  });
+});
+
+
+describe('pelletsPerShot', () => {
+  it('reads projectilesPerShot, else the older pelletCount, else one pellet', () => {
+    expect(pelletsPerShot({ projectilesPerShot: 8, pelletCount: 6 })).toBe(8);
+    expect(pelletsPerShot({ pelletCount: 6 })).toBe(6);
+    expect(pelletsPerShot({ pelletCount: '6' })).toBe(6);
+    expect(pelletsPerShot({ projectilesPerShot: 0 })).toBe(1);
+    expect(pelletsPerShot(null)).toBe(1);
+  });
+
+  it('a weapon that only names pelletCount counts every pellet on the ship side too', () => {
+    expect(shotDamage({ pelletCount: 8 }, BR2_AMMO)).toBe(88);
   });
 });

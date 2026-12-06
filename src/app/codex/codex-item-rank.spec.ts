@@ -27,6 +27,12 @@ describe('codex-item-rank (Holotisch rail graphs for weapons and components)', (
     expect(w.metrics).toEqual({ alpha: 100, fireRate: 600, dps: 1000, projectileSpeed: 1500 });
   });
 
+  it('counts every pellet of a shotgun shot in alpha and DPS', () => {
+    const m = readItemRankMetrics('weapon', { weaponParams: { impactDamage: { physical: 11 }, fireRate: 90, projectilesPerShot: 8 } });
+    expect(m.alpha).toBe(88);
+    expect(m.dps).toBeCloseTo(132, 6);
+  });
+
   it('ranks one weapon against its same-size peers on all four values', () => {
     const peers = [weapon('A', 1, 100, 600, 1500), weapon('B', 1, 50, 300, 1000), weapon('C', 1, 70, 900, 2000), weapon('D', 3, 500, 100, 500)];
     expect(defaultItemScope(peers[0], peers)).toBe('sizeClass');

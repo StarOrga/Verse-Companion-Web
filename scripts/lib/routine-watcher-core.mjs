@@ -83,13 +83,26 @@ export function classifyExit({ tail = '', exit = null, killedFor = null, now = D
   if (rejectedUntil || status === 429 || /usage limit|limit reached|hit your .{0,30}limit|out of (?:extra )?usage/i.test(text)) {
     return { kind: 'usage-limit', until: rejectedUntil && rejectedUntil > now ? rejectedUntil : now + 30 * MIN, reason: 'usage limit' };
   }
-  if (status === 401 || status === 403 || /please run \/login|not logged in|invalid api key|authentication[_ ]error|oauth token/i.test(text)) {
+  // "Failed to authenticate: OAuth session expired and could not be refreshed" comes as
+  // is_error:true with subtype 'success' and no api_error_status — only the text says it.
+  if (status === 401 || status === 403 || /please run \/login|not logged in|invalid api key|authentication[_ ]error|oauth (?:token|session)|failed to authenticate|could not be refreshed/i.test(text)) {
     return { kind: 'auth', until: now + 60 * MIN, reason: 'login expired' };
   }
   if ((status && status >= 500) || /overloaded|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|network error|fetch failed|connection error/i.test(text)) {
     return { kind: 'transient', until: now + 10 * MIN, reason: 'API or network unavailable' };
   }
-  return { kind: 'crash', reason: result ? `headless run ended with an error (${result.subtype ?? 'unknown'})` : `headless process exited without a result (exit ${exit})` };
+  return { kind: 'crash', reason: result ? `headless run ended with an error: ${errorDetail(result)}` : `headless process exited without a result (exit ${exit})` };
+}
+
+/**
+ * What a failed result record says went wrong. Its `subtype` can read 'success' on an
+ * error (the CLI's API-error path), so the message text comes first, the subtype last.
+ */
+function errorDetail(result) {
+  const msg = typeof result.result === 'string' ? result.result.trim().split(/\r?\n/)[0].slice(0, 160) : '';
+  if (msg) return msg;
+  if (result.terminal_reason) return result.terminal_reason;
+  return result.subtype && result.subtype !== 'success' ? result.subtype : 'unknown';
 }
 
 /**

@@ -4,6 +4,122 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.313.0] - 2026-12-06
+
+### Added
+- Codex: item pages show what dismantling the item yields and what that yield is worth.
+
+## [0.312.1] - 2026-12-04
+
+### Fixed
+- Translation orchestrator: a fast tick sent with the public key is now throttled (one per 8 s), so the public key can no longer drive the orchestrator at any rate; the 10-second cron lane is unaffected.
+- Commodity prices: when UEX fails or answers with an empty list, the last good price list (up to 6 h old) is served, marked stale, instead of an error.
+
+## [0.312.0] - 2026-12-04
+
+### Added
+- Crew work orders: a sold order can correct its sale amount.
+
+### Fixed
+- Login: a cleaner header with an active underline. The sign-in button stays live and says what is missing. Every text is at least 13px, and the consent buttons no longer wrap on phones.
+- Crew work orders:
+  - An invalid sale amount asks again with a hint.
+  - The Einsatz link opens in-app.
+  - Lists no longer flicker on refresh.
+- HQ: an old `/hq/ops?einsatz=` link still opens that Einsatz.
+- HQ stock: stock at a deleted spot reads "Gelöschter Spot".
+- Admin feedback: the background poll no longer greys out the actions or clears their errors.
+- Codex: shotgun damage counts every pellet on the ship side too, whichever pellet field the weapon names.
+- Dates: a calendar date no longer shows as the day before for readers west of Greenwich.
+
+## [0.311.0] - 2026-12-03
+
+### Added
+- HQ: Lagebild start page with week-based insights, rail navigation, spots as stock places and a move action with its own line in the Load log
+- HQ crew work orders for mining and salvage: refinery step, estimates from own orders, payout split; sourced refinery reference values in the Codex
+- Codex: commodity price table (one block per commodity on phones) with outlier marks on community prices, and a trade route finder at /codex/trade-routes that offers wish-list ships
+- Codex beta view and Holotisch item view link the best sell place and recipe materials
+- Codex shows armour and shield resistances, FPS fire modes and mining laser and module values (data arrives with the next Data Uploader release)
+- Admin: sticky section bar with linkable sections on /admin; two-pane feedback board in the beta view from desktop width
+- Data Uploader: done screen counts silhouettes and 3D models; extraction of resistances, fire modes and mining values
+- News: /v1/news is served from news_cache, filled by fetch-verse-news
+
+### Changed
+- One phone bottom lane for page bars, docked bars and toasts; shared labels raised to the 13px floor
+- Undefined --sc-fg replaced with StarUI text tokens; Data Uploader resource dock on the StarUI scale
+- Dates are written with the month name
+- Database policies hardened per the Supabase security advisor (anon EXECUTE revoked, policies rewritten)
+
+### Fixed
+- Shotgun DPS and alpha count every pellet on the ship page, in the weapon popup and in the rail graph
+- Codex browse filters reachable on phones; the sc-select filter box takes focus once the list has rendered; sort direction arrow drawn as a stroke
+
+## [0.310.1] - 2026-12-03
+
+### Changed
+- The repository's migration history matches the live database again (five migrations that were already applied are now recorded on main)
+
+## [0.310.0] - 2026-12-03
+
+### Added
+- Installed web app (PWA) gets its own icon: the Verse Companion mark with a small globe badge, so it is distinguishable from the native desktop app on the desktop and taskbar. The apps menu's "install as web app" entry shows the same icon instead of a bare globe. Favicon and browser tab stay unchanged.
+
+## [0.308.0] - 2026-12-03
+
+### Changed
+- Page headers are more compact: no eyebrow line above the title, the subtitle stays on one line (full text as tooltip when cut) and the space above the content shrinks; the admin user page gains about 60px
+
+## [0.307.10] - 2026-12-03
+
+### Fixed
+- Feedback „Alle Themen“: counters now include the admin „Wartet auf dich“ rows and follow „Diese Seite | Überall“, so they match „Du bist dran“.
+- Abnahme card: a review without captured images says once why instead of two empty „Kein Bild aufgenommen“ frames; a failed image load no longer reads „Bild wird geladen“ forever.
+
+## [0.307.9] - 2026-12-03
+
+### Changed
+- The fast translation lane only runs while translation work is waiting, and old cron run records are cleaned up after three days, which cuts the database's log volume (Supabase log quota)
+
+## [0.307.8] - 2026-12-02
+
+### Fixed
+- Translation back-translation spend is booked again (the ledger accepted no `back` rows), and a brief database connection drop in the translation cron now answers 503 with retry-after instead of reporting an internal error
+
+## [0.307.7] - 2026-12-02
+
+### Changed
+- Claude's test browsers keep every database read for a minute and edge-function answers for their own cache time, so automated test runs no longer reload the same data hundreds of times a day (Supabase egress quota)
+
+## [0.307.6] - 2026-12-01
+
+### Fixed
+- Sternkarte: the Erkennen section is always shown; a map without an open riddle explains why or shows the answer, and offers a button to the newest map whose ship can still be guessed (#1337)
+
+## [0.307.5] - 2026-12-01
+
+### Fixed
+- Sternkarte: each patch appears once in the switcher, and Live opens the patch that is actually live with its constellation, instead of a renamed tip line shown as a second 5.0 (#1335)
+
+## [0.307.4] - 2026-12-01
+
+### Fixed
+- HQ start on phones: the title no longer breaks mid-word, the search field shows one text at a time, and the Lager/Planen tiles are no longer cut off or hidden under the bottom dock (#1336)
+
+## [0.307.3] - 2026-12-01
+
+### Fixed
+- Feedback routine: topics without a stored route (old panel) now also get the Vorher/Nachher review images; the run passes the page the change lives on (#1334)
+
+## [0.307.2] - 2026-12-01
+
+### Fixed
+- Feedback watcher: its own checkout updates again; a regenerated project map no longer blocks the fast-forward, so watcher fixes reach the PC.
+
+## [0.307.1] - 2026-12-01
+
+### Fixed
+- Feedback watcher: an expired Claude login ("OAuth session expired") now pauses the queue instead of failing every topic three times; a failed run names its real error instead of "error (success)".
+
 ## [0.307.0] - 2026-11-29
 
 ### Changed

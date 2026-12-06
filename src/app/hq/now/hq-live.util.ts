@@ -1,4 +1,5 @@
 import { HqLiveEventRow } from '../data/hq-db.types';
+import { spotPlaceOf } from '../stock/hq-spot-places';
 
 export interface LiveLocation {
   name: string;
@@ -184,6 +185,8 @@ export function lastDestroyedAt(
  * (the system is shown on its own), underscores and camelCase become spaces. Plain names stay as they are.
  */
 export function formatLocationName(name: string): string {
+  const spot = spotPlaceOf(name);
+  if (spot) return spot.name;
   const body = name.trim().replace(/^(?:stanton|pyro|nyx|terra)\d*[a-z]?_/i, '');
   return body.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\s+/g, ' ').trim() || name.trim();
 }
