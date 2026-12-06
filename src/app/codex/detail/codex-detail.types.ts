@@ -88,4 +88,9 @@ export interface GearRecipe {
   classNameSlug: string;
   craftTimeSec: number | null;
   ingredients: CodexBlueprintIngredient[];
+  /** Dismantle time of the same blueprint (#1223), null when the row states none. */
+  dismantleTimeSec?: number | null;
+  /** Raw `dismantle_yield` / `dismantlable` of the blueprint row, read through scrapInfo. */
+  dismantleYield?: unknown;
+  dismantlable?: boolean | null;
 }

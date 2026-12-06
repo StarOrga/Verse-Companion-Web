@@ -2145,6 +2145,17 @@
       "fuelCapacity": "Hydrogen fuel",
       "hardpointExplainer": "A hardpoint is a mounting point on the hull: every weapon, shield, cooler, thruster or quantum drive sits on one, and can be swapped for another item of the same type and size. Below is what the ship carries as delivered.",
       "loadoutExplainerLabel": "What is a hardpoint?",
+      "dismantle": {
+        "title": "Dismantle",
+        "no": "Cannot be dismantled — the fabricator does not take it apart.",
+        "unknown": "Whether it can be dismantled is not in this build's game data.",
+        "yesUnknown": "Can be dismantled; the game data does not settle what it hands back.",
+        "nothing": "Can be dismantled, but it is made only of materials that are never handed back.",
+        "value": "Estimated value of the yield",
+        "valuePartial": "Estimated value (materials without a price not counted)",
+        "sourceList": "Best sale price per material, partly from the reference list; quality not counted.",
+        "sourceLive": "Best live sale price per material; quality not counted."
+      },
       "craftedFrom": "Crafting materials",
       "craftedFromHint": "What it costs to manufacture this item, from the game's crafting data.",
       "noIngredients": "This blueprint lists no materials in this build.",

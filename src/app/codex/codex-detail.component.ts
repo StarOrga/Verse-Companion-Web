@@ -225,6 +225,8 @@ import { CodexMissionBarComponent } from './codex-mission-bar.component';
 import { buildKpiStrip, buildKpiStripForKeys, KpiStripCell } from './codex-kpi-sets';
 import { applyPowerToOccupants, poweredPayloadQueues } from './codex-power-effects';
 import { CodexCraftDialogComponent, CraftDialogEntry } from './codex-craft-dialog.component';
+import { dismantleView } from './detail/codex-dismantle';
+import { scrapInfo } from '../hq/data/scrap-info';
 import { CraftRecipe, applyCraftMultipliers, craftMultipliers, parseCraftRecipe } from './codex-crafting';
 import { CraftQualityStore } from './detail/codex-craft-quality.store';
 import { computePowerSheet, withReserveShields } from './codex-power';
@@ -3261,6 +3263,13 @@ export class CodexDetailComponent implements OnInit {
         qty: i.quantity != null ? this.fmtQty(i.quantity) : null,
         minQuality: this.needsQuality(i.minQuality) ? this.fmtQuality(i.minQuality) : null,
       })),
+      // #1223: what the item hands back in the fabricator, from the same blueprint row.
+      dismantle: dismantleView(
+        scrapInfo({ dismantle_yield: r.dismantleYield, dismantlable: r.dismantlable }),
+        r.dismantleYield,
+        r.dismantleTimeSec != null ? this.fmtCraft(r.dismantleTimeSec) || null : null,
+        (cls) => humanizeClassName(cls),
+      ),
     };
   });
 
@@ -3912,6 +3921,9 @@ export class CodexDetailComponent implements OnInit {
         classNameSlug: bp.classNameSlug,
         craftTimeSec: (bp.row['craft_time_seconds'] as number | null) ?? null,
         ingredients: bp.ingredients,
+        dismantleTimeSec: (bp.row['dismantle_time_seconds'] as number | null) ?? null,
+        dismantleYield: bp.row['dismantle_yield'],
+        dismantlable: (bp.row['dismantlable'] as boolean | null) ?? null,
       } : null);
     } catch (error) {
       logWarn('codex', 'recipe lookup failed', error);
