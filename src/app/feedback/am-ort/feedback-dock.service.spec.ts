@@ -113,7 +113,7 @@ describe('FeedbackDockService (dock state)', () => {
     expect(svc.overviewOpen()).toBe(false);
     expect(svc.bubble()?.fresh).toBe(true);
     expect(svc.bubble()?.scope).not.toBe(PIN);
-    expect(track).toHaveBeenCalledWith('feedback:spot_pick', { via: 'modifier_click' });
+    expect(track).toHaveBeenCalledWith('feedback:spot_select', { via: 'modifier_click' });
   });
 
   it('folds the bubble into its pin on click away, and tracks pin_open', () => {

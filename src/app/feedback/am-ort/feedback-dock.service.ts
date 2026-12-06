@@ -152,7 +152,7 @@ export class FeedbackDockService {
     this.collapse();
     this.overviewOpen.set(false);
     if (!this.expanded()) void this.expand();
-    this.analytics.track('feedback:spot_pick', { via });
+    this.analytics.track('feedback:spot_select', { via });
     const scope = draftScopes.userPin(crypto.randomUUID());
     const route = this.route();
     const spot = spotOf(el, label, window);
