@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.313.0",
+  "current": "0.314.0",
   "releases": [
+    {
+      "version": "0.314.0",
+      "date": "2026-12-06",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: the dock unfolds from its launcher, and Ctrl+click opens a feedback bubble on the spot."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.313.0",
       "date": "2026-12-06",
