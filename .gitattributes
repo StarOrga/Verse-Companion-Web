@@ -12,3 +12,6 @@
 *.otf binary
 *.zip binary
 *.p4k binary
+
+# Files the build rewrites itself: in a merge the base wins, the ship regenerates them (devops plugin).
+public/release-notes.json devops-generated
