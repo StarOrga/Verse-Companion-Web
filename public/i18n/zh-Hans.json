@@ -1880,6 +1880,17 @@
       "fuelCapacity": "氢燃料",
       "hardpointExplainer": "挂点是船体上的安装点：每件武器、护盾、冷却器、推进器或量子驱动器都装在一个挂点上，可以换成同类型、同尺寸的其他物品。下方是舰船出厂时的配置。",
       "loadoutExplainerLabel": "什么是挂点？",
+      "dismantle": {
+        "title": "拆解",
+        "no": "无法拆解——制造机不会将其拆开。",
+        "unknown": "此版本的游戏数据未说明能否拆解。",
+        "yesUnknown": "可以拆解;游戏数据无法确定返还内容。",
+        "nothing": "可以拆解,但仅由永不返还的材料制成。",
+        "value": "产出的估计价值",
+        "valuePartial": "估计价值(未计入无价格的材料)",
+        "sourceList": "每种材料的最佳售价,部分来自参考列表;未考虑品质。",
+        "sourceLive": "每种材料的最佳实时售价;未考虑品质。"
+      },
       "craftedFrom": "制造材料",
       "craftedFromHint": "根据游戏的制作数据，制造此物品所需的成本。",
       "noIngredients": "此构建中该蓝图未列出材料。",

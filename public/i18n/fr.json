@@ -1880,6 +1880,17 @@
       "fuelCapacity": "Carburant hydrogène",
       "hardpointExplainer": "Un hardpoint est un point de fixation sur la coque : chaque arme, bouclier, refroidisseur, propulseur ou quantum drive y est monté et peut être remplacé par un autre objet du même type et de la même taille. Ci-dessous, ce que le vaisseau embarque d'origine.",
       "loadoutExplainerLabel": "Qu'est-ce qu'un hardpoint ?",
+      "dismantle": {
+        "title": "Démonter",
+        "no": "Non démontable : le fabricateur ne le désassemble pas.",
+        "unknown": "Les données de jeu de ce build n'indiquent pas s'il est démontable.",
+        "yesUnknown": "Démontable ; les données de jeu ne précisent pas ce qu'il rend.",
+        "nothing": "Démontable, mais composé uniquement de matériaux jamais rendus.",
+        "value": "Valeur estimée du rendement",
+        "valuePartial": "Valeur estimée (matériaux sans prix non comptés)",
+        "sourceList": "Meilleur prix de vente par matériau, en partie issu de la liste de référence ; qualité non prise en compte.",
+        "sourceLive": "Meilleur prix de vente en direct par matériau ; qualité non prise en compte."
+      },
       "craftedFrom": "Matériaux de fabrication",
       "craftedFromHint": "Ce que coûte la fabrication de cet objet, d'après les données de crafting du jeu.",
       "noIngredients": "Ce plan ne liste aucun matériau dans ce build.",

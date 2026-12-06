@@ -1880,6 +1880,17 @@
       "fuelCapacity": "氫燃料",
       "hardpointExplainer": "掛點是機身上的安裝點：每把武器、護盾、冷卻器、推進器或量子驅動器都安裝在其上，並可更換為相同類型與尺寸的其他物品。以下為艦船出廠時的配備。",
       "loadoutExplainerLabel": "什麼是掛點？",
+      "dismantle": {
+        "title": "拆解",
+        "no": "無法拆解——製造機不會將其拆開。",
+        "unknown": "此版本的遊戲資料未說明能否拆解。",
+        "yesUnknown": "可以拆解;遊戲資料無法確定返還內容。",
+        "nothing": "可以拆解,但僅由永不返還的材料製成。",
+        "value": "產出的估計價值",
+        "valuePartial": "估計價值(未計入無價格的材料)",
+        "sourceList": "每種材料的最佳售價,部分來自參考清單;未考慮品質。",
+        "sourceLive": "每種材料的最佳即時售價;未考慮品質。"
+      },
       "craftedFrom": "製作材料",
       "craftedFromHint": "根據遊戲的製作資料，製造此物品所需的成本。",
       "noIngredients": "此藍圖在此版本中未列出任何材料。",

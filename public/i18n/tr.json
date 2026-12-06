@@ -1880,6 +1880,17 @@
       "fuelCapacity": "Hidrojen yakıtı",
       "hardpointExplainer": "Hardpoint, gövdedeki bir montaj noktasıdır: her silah, kalkan, soğutucu, itici veya kuantum sürücüsü bir tanesine oturur ve aynı tür ve boyuttaki başka bir öğeyle değiştirilebilir. Aşağıda geminin fabrika çıkışında taşıdıkları var.",
       "loadoutExplainerLabel": "Hardpoint nedir?",
+      "dismantle": {
+        "title": "Söküm",
+        "no": "Sökülemez — üretici onu parçalarına ayırmaz.",
+        "unknown": "Bu sürümün oyun verileri sökülüp sökülemeyeceğini belirtmiyor.",
+        "yesUnknown": "Sökülebilir; oyun verileri neyi geri verdiğini belirtmiyor.",
+        "nothing": "Sökülebilir, ancak yalnızca hiç geri verilmeyen malzemelerden oluşur.",
+        "value": "Getirinin tahmini değeri",
+        "valuePartial": "Tahmini değer (fiyatı olmayan malzemeler sayılmadı)",
+        "sourceList": "Malzeme başına en iyi satış fiyatı, kısmen referans listesinden; kalite hesaba katılmadı.",
+        "sourceLive": "Malzeme başına en iyi canlı satış fiyatı; kalite hesaba katılmadı."
+      },
       "craftedFrom": "Üretim malzemeleri",
       "craftedFromHint": "Bu öğeyi üretmenin maliyeti — oyunun üretim verilerinden.",
       "noIngredients": "Bu şema bu sürümde hiç malzeme listelemiyor.",

@@ -1880,6 +1880,17 @@
       "fuelCapacity": "Paliwo wodorowe",
       "hardpointExplainer": "Hardpoint to punkt montażowy na kadłubie: każda broń, tarcza, chłodnica, silnik czy napęd kwantowy jest na nim zamontowana i można ją wymienić na inny przedmiot tego samego typu i rozmiaru. Poniżej widać, co statek ma fabrycznie.",
       "loadoutExplainerLabel": "Czym jest hardpoint?",
+      "dismantle": {
+        "title": "Demontaż",
+        "no": "Nie można zdemontować — fabrykator go nie rozkłada.",
+        "unknown": "Dane gry tej wersji nie mówią, czy można to zdemontować.",
+        "yesUnknown": "Można zdemontować; dane gry nie określają, co zwraca.",
+        "nothing": "Można zdemontować, ale składa się tylko z materiałów, które nigdy nie są zwracane.",
+        "value": "Szacowana wartość odzysku",
+        "valuePartial": "Szacowana wartość (bez materiałów bez ceny)",
+        "sourceList": "Najlepsza cena sprzedaży za materiał, częściowo z listy referencyjnej; jakość nieuwzględniona.",
+        "sourceLive": "Najlepsza bieżąca cena sprzedaży za materiał; jakość nieuwzględniona."
+      },
       "craftedFrom": "Materiały do wytworzenia",
       "craftedFromHint": "Ile kosztuje wytworzenie tego przedmiotu — na podstawie danych wytwarzania z gry.",
       "noIngredients": "Ten schemat nie podaje w tym buildzie żadnych materiałów.",

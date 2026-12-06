@@ -1880,6 +1880,17 @@
       "fuelCapacity": "Combustible de hidrógeno",
       "hardpointExplainer": "Un hardpoint es un punto de montaje en el casco: cada arma, escudo, refrigerador, propulsor o motor cuántico va en uno y se puede cambiar por otro objeto del mismo tipo y tamaño. Abajo figura lo que la nave lleva de serie.",
       "loadoutExplainerLabel": "¿Qué es un hardpoint?",
+      "dismantle": {
+        "title": "Desmontar",
+        "no": "No se puede desmontar: el fabricador no lo desarma.",
+        "unknown": "Si se puede desmontar no figura en los datos del juego de esta versión.",
+        "yesUnknown": "Se puede desmontar; los datos del juego no aclaran qué devuelve.",
+        "nothing": "Se puede desmontar, pero solo está hecho de materiales que nunca se devuelven.",
+        "value": "Valor estimado del rendimiento",
+        "valuePartial": "Valor estimado (sin contar materiales sin precio)",
+        "sourceList": "Mejor precio de venta por material, en parte de la lista de referencia; calidad no considerada.",
+        "sourceLive": "Mejor precio de venta en vivo por material; calidad no considerada."
+      },
       "craftedFrom": "Materiales de fabricación",
       "craftedFromHint": "Lo que cuesta fabricar este objeto, según los datos de fabricación del juego.",
       "noIngredients": "Este plano no indica materiales en esta build.",
