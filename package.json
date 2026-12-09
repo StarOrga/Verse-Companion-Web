@@ -87,7 +87,7 @@
     "@starorga/star-ui": "github:StarOrga/StarUI#v0.2.0",
     "@supabase/supabase-js": "^2.120.0",
     "modern-screenshot": "^4.7.0",
-    "posthog-js": "^1.457.0",
+    "posthog-js": "^1.457.11",
     "qrcode-generator": "^2.0.4",
     "rxjs": "~7.8.0",
     "three": "^0.183.2",
