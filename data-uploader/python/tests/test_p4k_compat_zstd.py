@@ -49,7 +49,8 @@ def _noise(n: int) -> bytes:
     return bytes(out[:n])
 
 
-@pytest.mark.parametrize("payload", [b"", b"x", b"x" * 5_000_000, _noise(_ZSTD_SLICE * 5)])
+@pytest.mark.parametrize("payload", [b"", b"x", b"x" * 5_000_000, _noise(_ZSTD_SLICE * 5)],
+                         ids=["empty", "one-byte", "compressible", "many-slices"])
 def test_whole_frame_in_one_call(payload):
     frame = _frame(payload)
     upstream, sliced = _both(frame)

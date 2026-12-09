@@ -8,7 +8,7 @@
  * Output layout (Windows, x64):
  *   resources/python/
  *     python.exe
- *     python310.dll
+ *     python311.dll
  *     Lib/site-packages/<scdatatools, Pillow, imageio, …>
  *     sc_extract/                ← copied from data-uploader/python/sc_extract
  *
@@ -32,23 +32,17 @@ import { pipeline } from 'node:stream/promises';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-// Pinned to 3.10 because scdatatools 1.0.4 (the version requirements.txt pins)
-// STILL declares `numpy~=1.21.5` (range `>=1.21.5, <1.22`) in its metadata —
-// this did NOT change from 1.0.0. Every numpy 1.21.x wheel declares
-// `Requires-Python: >=3.7, <3.11` — STRICT upper bound, so a clean
-// `pip install -r requirements.txt` on 3.11+ fails (tried 3.13 → fail; then
-// 3.11.10 → fail, same error). 3.10 is the latest Python that resolves the full
-// requirements cleanly.
-// CAUTION: scdatatools 1.0.4 *imports* fine on 3.12 IF numpy 2.x is force-
-// installed OVER the metadata conflict (e.g. a dev box that upgraded numpy
-// later) — but that is NOT a clean `pip install -r requirements.txt`, so do not
-// bump the embedded Python on that basis. To lift this, bump scdatatools to a
-// 2.x that allows modern numpy (or add an explicit numpy pin) BEFORE bumping
-// Python. Full rationale: `.claude/deep-knowledge/data-uploader-python.md`.
-const PYTHON_VERSION = '3.10.15';
+// 3.11 is the only line that works today: Pillow 13 (critical advisories in 12.x)
+// needs >= 3.11, and scdatatools 1.0.4 imports `distutils`, which 3.12 removed.
+// numpy no longer decides it (scdatatools goes in with --no-deps, see
+// requirements-nodeps.txt). Any Python bump must open the real Data.p4k first:
+// CPython security patches changed zipfile internals under us once already
+// (p4k_compat.p4k_end_rec_data). Full rationale:
+// `.claude/deep-knowledge/data-uploader-python.md`.
+const PYTHON_VERSION = '3.11.18';
 // Bump this whenever python-build-standalone publishes a new release for
 // the chosen Python version. See https://github.com/astral-sh/python-build-standalone/releases.
-const PBS_RELEASE = '20241016';
+const PBS_RELEASE = '20261208';
 const ASSET = `cpython-${PYTHON_VERSION}+${PBS_RELEASE}-x86_64-pc-windows-msvc-install_only.tar.gz`;
 const URL = `https://github.com/astral-sh/python-build-standalone/releases/download/${PBS_RELEASE}/${ASSET}`;
 
