@@ -6,38 +6,30 @@ The Data Uploader ships an embedded Python interpreter
 [astral-sh/python-build-standalone](https://github.com/astral-sh/python-build-standalone).
 The sidecar source is in `data-uploader/python/sc_extract/`.
 
-## Python version is constrained by scdatatools, not by us
+## The embedded Python is 3.11, pinned from both sides
 
-**`scdatatools 1.0.4` (the version `requirements.txt` pins) declares
-`numpy~=1.21.5`.** This metadata pin did NOT change from 1.0.0 — verified
-against the installed 1.0.4 distribution. PEP 440 compatible-release specifier
-`~=1.21.5` resolves to `>=1.21.5, <1.22`. Every numpy 1.21.x wheel declares
-`Requires-Python: >=3.7, <3.11`. So a clean `pip install -r requirements.txt`
-requires **Python 3.10.x** — not 3.11, not 3.12, not 3.13.
+- **Floor 3.11:** Pillow 13 requires it, and every Pillow 12.x carries critical
+  advisories (2026-12-09; the sidecar ran 3.10 until then, EOL since 2026-10).
+- **Ceiling 3.11:** scdatatools 1.0.4, the newest release, imports
+  `distutils.util`, which Python 3.12 removed. "It imports on my 3.12" only holds
+  when setuptools' distutils shim happens to be installed.
 
-**Runtime ≠ install — do not be misled.** scdatatools 1.0.4 *imports and runs*
-under Python 3.12 IF numpy 2.x was force-installed over the metadata conflict
-(which is exactly how a dev box that upgraded numpy later still works — e.g.
-`import scdatatools` succeeds under system 3.12 + numpy 2.2.0). That is NOT a
-clean install: a vanilla `pip install -r requirements.txt` on 3.12 fails
-(numpy 1.21.x has no cp31x wheel). **Keep the embedded build on 3.10.** "It
-imports on my 3.12" is not grounds to bump `PYTHON_VERSION`.
-
-History: tried 3.13 first (build failed, no numpy 1.21.x wheel for 3.13),
-then 3.11 (also failed — numpy's `<3.11` is strict, not `<=3.11`), finally
-3.10.x worked. The python-build-standalone `20241016` release has a
-3.10.x Windows-msvc-install_only build that pip-installs the requirements
-cleanly.
+numpy no longer decides this: scdatatools' `numpy~=1.21.5` is bypassed by
+`--no-deps` (next section) and numpy 1.26.4 has cp39 to cp312 wheels.
 
 ### Bumping rules
 
-- **Never** bump embedded Python without checking scdatatools's transitive
-  pins. The chain that matters is `scdatatools → numpy → Requires-Python`.
-- **Don't** trust the "latest stable Python" heuristic — pip's error
-  message ("Could not find a version that satisfies the requirement
-  numpy~=1.21.5") is the signal that you crossed a transitive boundary.
-- To lift the embedded Python in the future, EITHER bump scdatatools to a
-  2.x version that allows modern numpy, OR keep 1.0.4 and stay on 3.10.
+- **Open the real `Data.p4k` before shipping any Python bump, patch level
+  included.** The test suite reads only small archives, and CPython's
+  CVE-2025-8291 fix (3.10.19 / 3.11.14 / 3.12.12) changed what
+  `zipfile._EndRecData` returns for ZIP64, so every real archive failed with "Bad
+  magic number for central directory" while the synthetic ones passed.
+  `p4k_compat.p4k_end_rec_data` restores one meaning; `tests/test_p4k_end_record.py`
+  covers both.
+- Compare bytes old against new: open the archive with both interpreters, read
+  the same sample (DataCore and encrypted entries included), compare one hash.
+- xxhash and zstandard have to leave scdatatools' ranges: their old pins have no
+  wheel past cp310 and zstandard 0.12 does not compile on 3.12.
 
 ## scdatatools installs with `--no-deps` (since 2026-10-02)
 
@@ -49,7 +41,7 @@ carry security advisories (`pycryptodome~=3.12.0`, `sentry-sdk==1.5.8`,
 three patched ones deliberately outside its ranges, the rest at what the old
 full resolve picked. Consequences:
 
-- `pip check` in the embedded Python reports exactly those three "has
+- `pip check` in the embedded Python reports only "has
   requirement … but you have …" lines. That is expected; any OTHER line (a
   "requires X, which is not installed") means a dep went missing from
   `requirements.txt`.
@@ -57,23 +49,21 @@ full resolve picked. Consequences:
   mirrored into `requirements.txt` — `--no-deps` pulls in nothing on its own.
 - Verified on 2026-10-02 with the live `Data.p4k`: 1.37M entries listed,
   encrypted entries decrypted (pycryptodome 3.23 AES), all sidecar tests green.
-- numpy 1.26.4 still has cp310 wheels, so the Python 3.10 pin above stands; it
-  is now set by our own `requirements.txt`, not by scdatatools.
 
 ## Local-dev fallback
 
 The bridge (`src/main/python-bridge.ts`) looks for the interpreter in
 this order: `$SC_EXTRACT_PYTHON` env override → `process.resourcesPath/python/python.exe`
 (packaged) → system `python` (dev). For local dev without running
-`npm run python:fetch`, the system Python must also be 3.10 with the
+`npm run python:fetch`, the system Python must also be 3.11 with the
 `requirements.txt` deps (scdatatools 1.0.4) installed, OR run with
 `SC_EXTRACT_PYTHON=...` pointing to a working venv.
 
-> ⚠️ A system `python` that is 3.12 (or anything ≠ 3.10) will still *spawn* and,
+> ⚠️ A system `python` that is 3.12 (or anything ≠ 3.11) will still *spawn* and,
 > if scdatatools is force-installed, run — but a bare `python` on a default
 > Windows box can also resolve to the 0-byte Microsoft Store alias stub, and a
 > 3.12 without scdatatools silently drops into **stub mode** (fabricated data,
-> exit 0). Prefer `SC_EXTRACT_PYTHON` pointing at a real 3.10 venv for dev.
+> exit 0). Prefer `SC_EXTRACT_PYTHON` pointing at a real 3.11 venv for dev.
 
 ## Stdout encoding — the cp1252 trap (fixed)
 
@@ -93,10 +83,10 @@ errors="replace")` at import for ALL entrypoints, the bridges pass `-X utf8`
 
 `.github/workflows/data-uploader-build.yml` has two jobs:
 
-- `python-sidecar-test` (ubuntu, Python 3.10) — runs pytest against the
+- `python-sidecar-test` (ubuntu, Python 3.11) — runs pytest against the
   synthetic fixture, no scdatatools install (pip only installs pytest).
 - `build-windows` (windows, triggered by `data-uploader-v*` tag) — runs
-  `fetch-embedded-python.js` against PBS Windows 3.10.x + full
+  `fetch-embedded-python.js` against PBS Windows 3.11.x + full
   requirements.txt including scdatatools.
 
 Both must succeed before the binary publishes.

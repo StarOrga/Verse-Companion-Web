@@ -38,7 +38,7 @@ try:  # numpy ships with the uploader's Python; only P4KIndex needs it
 except ImportError:  # pragma: no cover
     np = None  # type: ignore[assignment]
 
-from .p4k_compat import apply_p4k_compat
+from .p4k_compat import apply_p4k_compat, p4k_end_rec_data
 
 _CD = struct.Struct(zipfile.structCentralDir)
 _CD_SIZE = zipfile.sizeCentralDir
@@ -155,7 +155,7 @@ class P4KIndex:
     def _load(self) -> None:
         fp = self.fp
         try:
-            endrec = zipfile._EndRecData(fp)
+            endrec = p4k_end_rec_data(fp)
         except OSError:
             raise zipfile.BadZipFile("File is not a valid p4k file")
         if not endrec:

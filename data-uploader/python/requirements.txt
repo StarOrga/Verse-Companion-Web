@@ -15,16 +15,16 @@
 #
 # scdatatools imports the deps below at module load even on the leaf p4k/forge
 # path, so they must be installed for `from scdatatools.p4k import P4KFile` to
-# succeed. The three marked PATCHED deliberately leave scdatatools's ranges
+# succeed. The ones marked PATCHED deliberately leave scdatatools's ranges
 # (only possible because of --no-deps - a plain resolve would be unsolvable, as
-# #200 learned); the rest stay inside them. Every pin needs a cp310 win wheel:
-# embedded Python is 3.10.x. See .claude/deep-knowledge/data-uploader-python.md.
+# #200 learned); the rest stay inside them. Every compiled pin needs a cp311 win
+# wheel: embedded Python is 3.11.x. See .claude/deep-knowledge/data-uploader-python.md.
 python-nubia==0.2b5    # scdatatools: python_nubia~=0.2b2
 pyquaternion==0.9.9    # scdatatools: pyquaternion~=0.9.9
 pycryptodome==3.23.0   # PATCHED (scdatatools wants ~=3.12.0) — only Crypto.Cipher.AES is used
-xxhash==2.0.2          # scdatatools: xxhash~=2.0.2
+xxhash==4.1.0          # PATCHED (scdatatools wants ~=2.0.2, no cp311 wheel) — only xxh32 for its inventory, which we never call
 sentry-sdk==1.45.1     # PATCHED (scdatatools wants ==1.5.8) — only set_tag / set_context, stable in 1.x
-zstandard==0.12.0      # scdatatools: zstandard~=0.12.0 — P4K zstd entries
+zstandard==0.26.0      # PATCHED (scdatatools wants ~=0.12.0, no cp311 wheel) — P4K zstd entries via decompressobj
 # The rest of scdatatools 1.0.4's requires.txt — with --no-deps nothing pulls
 # them in any more, so each is pinned here to what the old full resolve chose
 # (the newest release inside scdatatools's range).
@@ -34,17 +34,17 @@ humanize==3.13.1       # scdatatools: humanize~=3.13.1
 packaging==21.3        # scdatatools: packaging~=21.3
 pyrsi==0.1.19          # scdatatools: pyrsi~=0.1.19
 rich==12.4.4           # scdatatools: rich~=12.4.4
-tqdm==4.62.3           # scdatatools: tqdm~=4.62.3
-numpy==1.26.4          # PATCHED (scdatatools wants ~=1.21.5) — last 1.x, cp310 wheel; also sc_extract/silhouette.py
+tqdm==4.68.0           # PATCHED (scdatatools wants ~=4.62.3) — progress bars only
+numpy==1.26.4          # PATCHED (scdatatools wants ~=1.21.5) — last 1.x, cp311 wheel; also sc_extract/silhouette.py
 
 # Our own direct deps — NOT required by scdatatools, so free to pin/update:
 rsa==4.9.1
 cryptography==51.0.0   # AES-backed P4K decryption — pinned; supply-chain sensitive (cp39-abi3 wheel → embedded py3.10 OK)
 lz4==4.4.5
-Pillow==12.3.0         # DDS → PNG icon conversion (icons currently deferred); cp310 win wheel → embedded py3.10 OK
+Pillow==13.0.0         # DDS → PNG icon conversion (icons currently deferred); requires Python >= 3.11
 # Optional GPU path (SC_USE_GPU=1): headless OpenGL 3.3 for the silhouette mask
 # raster and the 3D hole gate's depth maps (sc_extract/silhouette_gpu.py,
-# probe: python -m sc_extract.gpu_probe). Both have cp310 win_amd64 wheels; the
+# probe: python -m sc_extract.gpu_probe). Both have cp311 win_amd64 wheels; the
 # native .pyd files land in the embedded runtime's site-packages like every
 # other wheel here (electron-builder ships resources/python whole), and
 # glcontext loads the system opengl32.dll — nothing extra to bundle. Without a

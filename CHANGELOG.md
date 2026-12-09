@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.314.1] - 2026-12-09
+
+### Security
+- Data Uploader 0.87.2: image library and packaging tools updated, which closes all critical security advisories.
+
 ## [0.314.0] - 2026-12-06
 
 ### Added

@@ -35,5 +35,5 @@ export function pythonSpawnEnoentMessage(interpreter: string, isPackaged: boolea
     ? PACKAGED_PYTHON_MISSING
     : `No Python interpreter found — spawn '${interpreter}' failed (ENOENT). This is a ` +
         'development build without Python on PATH; run the packaged app, or install ' +
-        'Python 3.10 and set SC_EXTRACT_PYTHON to its executable.';
+        'Python 3.11 and set SC_EXTRACT_PYTHON to its executable.';
 }

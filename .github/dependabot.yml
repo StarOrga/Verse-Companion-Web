@@ -142,14 +142,9 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
       - dependency-name: "tqdm"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # numpy is additionally capped by the runtime: embedded Python is 3.10.x
-      # and 1.21.6 is the last 1.21.x with a cp310 wheel.
+      # numpy 2.x is untested with scdatatools and the silhouette code.
       - dependency-name: "numpy"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # Pillow 13 requires Python >=3.11 and ships no cp310 wheel; the embedded
-      # Python is 3.10.x. Lift with the embedded-Python upgrade.
-      - dependency-name: "pillow"
-        update-types: ["version-update:semver-major"]
       # sentry-sdk is pinned EXACTLY by scdatatools (`sentry-sdk==1.5.8`), so
       # even a patch bump is uninstallable.
       - dependency-name: "sentry-sdk"
