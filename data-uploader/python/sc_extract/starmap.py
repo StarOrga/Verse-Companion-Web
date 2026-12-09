@@ -338,9 +338,20 @@ def build_rows(records: Iterable[Dict[str, Any]],
     system_node = {system_of(r): r["className"] for r in recs.values()
                    if visible(r) and _lower(r.get("type")) == "solarsystem"}
 
+    def in_system(r: Dict[str, Any]) -> bool:
+        return system_of(r) in system_node or any(
+            _SYSTEM_FILE_RE.search(fn) or _SOLARSYSTEM_FILE_RE.search(fn)
+            for fn in ((x.get("filename") or "").replace("\\", "/") for x in (r, *ancestors(r))))
+
     rows: List[Dict[str, Any]] = []
     for r in recs.values():
         if not visible(r):
+            continue
+        # Mission beacons, turret / facility templates and the demo level are
+        # StarMapObjects too, but no places: most hang under no star system
+        # (LIVE 4.10: 34 of 874 rows).
+        cls = r["className"].lower()
+        if not in_system(r) or cls.endswith("_template") or cls.startswith("mission_qt_"):
             continue
         dc_parent = recs.get(r.get("parent") or "")
         ctype = classify(r.get("type"), r["className"], r["name"])
