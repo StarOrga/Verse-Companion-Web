@@ -39,7 +39,7 @@ numpy==1.26.4          # PATCHED (scdatatools wants ~=1.21.5) — last 1.x, cp31
 
 # Our own direct deps — NOT required by scdatatools, so free to pin/update:
 rsa==4.9.1
-cryptography==51.0.0   # AES-backed P4K decryption — pinned; supply-chain sensitive (cp39-abi3 wheel → embedded py3.11 OK)
+cryptography==51.0.0   # AES-backed P4K decryption — pinned; supply-chain sensitive (cp39-abi3 wheel → embedded py3.10 OK)
 lz4==4.4.5
 Pillow==13.0.0         # DDS → PNG icon conversion (icons currently deferred); requires Python >= 3.11
 # Optional GPU path (SC_USE_GPU=1): headless OpenGL 3.3 for the silhouette mask
