@@ -466,3 +466,47 @@ Wiring (index.ts): `deps.learn = makeLearnDb(admin)`, `deps.sources` (the commun
 table to respect, and sources, attribution and game folder on every overlay), `deps.passes` /
 `deps.passSteps`, `deps.lock` and `deps.alerts` (B4 override alerts during delta estimating). Without
 `deps.learn` learning, arbiter and cards are no-ops.
+
+## Revision run (`scripts/translation-revision`)
+
+A one-off pass over a language's whole translation, run from a workstation, not by the pipeline: every
+string the overlay delivers is read again against the house style (ARCHITECTURE.md § Ground rules) and
+rewritten where it is wrong, stiff, too long for its box or - German labels - shows an umlaut a natural
+word avoids. First run: German, 2026-12 (`rv: "2026-12"`), after players reported boxes instead of
+umlauts and cut-off labels.
+
+The scripts need Node 24, nothing else (no `npm install`). They read the tables through the public
+assets Worker, the TM through the Cloudflare API with wrangler's own sign-in (`wrangler login`), SQL
+through the Supabase Management API (`SUPABASE_ACCESS_TOKEN`) and Claude with the devops credit key
+(`DEVOPS_ANTHROPIC_API_KEY` or `~/.claude/devops-api.env`, never `ANTHROPIC_API_KEY`). Work files hold
+the whole string table and stay outside the repo (`REVISION_WORK`, default
+`P:/Projects_scratch/vc-de-revision/work`). Spend is booked per call in `work/spend.json` and stops at
+`REVISION_CAP_USD` (170); it does not go through `translation_ledger`.
+
+| Step | Does |
+|---|---|
+| `1-fetch.mjs` | English and CIG table of the LIVE build, the whole TM, the glossary; first TM backup |
+| `2-stats.mjs` | one **unit** per distinct English text (`units.mjs`: label or running text, TM / gap / CIG-only), the umlaut vocabulary of the labels |
+| `3-terms.mjs` | the **term base**: one decision per umlaut word of the labels (a replacement or "keep"), so 300 requests agree; `terms-overrides.<lang>.mjs` holds the hand corrections and speaks last |
+| `4-plan.mjs` | cuts the units into requests (labels and running text apart, key order) and submits Message Batches: `--pilot` (a sample, measures cost per request), `--go`, `--retry` |
+| `wait.mjs` | waits for the batches |
+| `5-collect.mjs` | reads the results and checks every text: placeholders, line breaks, URL, names (`dnt` rows), label length, transliterations, umlauts gone from running text; a refused text keeps the current German and goes into the retry round with a note. Writes `sample.txt` to read |
+| `5b-second.mjs` | the second look: every label that still shows an umlaut or is too long goes into the retry round with the text it has now and a note, plus what a read of round 1 found to be systematic (`LOOKS`) |
+| `5c-judge.mjs` | the second reader: every changed label is shown to a fresh call next to what it was before; a change that costs meaning or natural German goes back to the old label (or takes the text the reader gives). `5-collect.mjs` applies the verdicts |
+| `6-apply.mjs` | dry run by default; `--go` backs the TM up (local and `translation-backup/<lang>/`), writes through the orchestrator's own `saveTm`, updates glossary rows that are whole strings of the table, removes derived `dnt` rows that are no names (`work/dnt-wrong.json`) and orders an overlay pass |
+| `7-rollback.mjs` | puts a backup back and orders the overlay; entries written after the backup are lost with it |
+
+Single strings a read of the results found wrong are corrected by hand in `work/fixes.json`
+(`{ "<English>": "<German>" }`); `5-collect.mjs` applies it last.
+
+What an entry becomes: a revised community line stays `community` (`src`, `lic`) and gets `m`, `rv`,
+`rb`; a revised AI line stays `ai`; a string without an entry becomes `ai`. CIG's own wording is only
+touched where it is a label that breaks the rule and CIG uses that one wording on every key of the
+English text: then the revised label is written as an **admin** entry, which shadows CIG on those keys
+(override alerts apply as for any admin entry). An entry whose text changed since `1-fetch.mjs` is
+skipped.
+
+Before the write: the `rb` protection must be deployed (`_seed.ts`), or the daily `sync_sources`
+(04:17 UTC) refreshes the revised community lines back to the pack text. No job and no pass should be
+open for the language while `6-apply.mjs --go` runs (`saveTm` is a read-modify-write per shard).
+

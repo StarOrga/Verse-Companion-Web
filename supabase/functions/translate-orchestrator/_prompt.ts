@@ -21,7 +21,10 @@ export const STYLE: Record<string, string> = {
   de: `- Address the player informally ("du"), consistently.
 - Keep proper names in English: manufacturers, ships, vehicles, weapon brand names, star systems, planets, moons, stations, corporations, factions, people.
 - German number formatting: decimal comma, space as thousands separator, a space before % and units ("40 %", "26 800 REM").
-- Sci-fi, terse, natural German; mission briefings keep the in-world voice of the sender (corporate, criminal, military).`,
+- Sci-fi, terse, natural German; mission briefings keep the in-world voice of the sender (corporate, criminal, military).
+- Short UI texts (labels, buttons, menu entries, item and component names, HUD and MFD readouts; about 40 characters or less; never spoken lines or subtitles, however short): several in-game fonts have no glyph for ä, ö, ü, ß and the boxes are narrow. Prefer a natural German word without those letters ("Entfernen" not "Löschen", "Panzerung" not "Rüstung", "Auswahl" not "Auswählen") or the English game term players use anyway ("Cooler"). Never transliterate ("Kuehler", "Groesse" are wrong). Where no natural alternative exists, keep the correct German word with its umlaut.
+- Short UI texts must fit: aim for the length of the English and never exceed 1.4 times it; use the abbreviations German players know ("Max.", "Min.", "Geschw.", "Gr.") or the English term when German does not fit.
+- Running text (descriptions, mission and lore text, dialogue, messages) is normal German with umlauts and ß: never avoid them there.`,
   fr: `- Address the player informally ("tu") as CIG's French localization does (TO BE VERIFIED against CIG's table).
 - Keep proper names in English: manufacturers, ships, vehicles, weapon brand names, star systems, planets, moons, stations, corporations, factions, people.
 - French number formatting: decimal comma, narrow space as thousands separator, a space before % and units.
@@ -279,7 +282,7 @@ export function judgeParams(
 ): BatchParams {
   const name = LANG_NAMES[lang] ?? lang;
   const system =
-    `You are an expert ${name} game-localization reviewer (native speaker, Star Citizen player). For each item: translate the ${name} text back to English ("back"), compare it with the English source, and score the translation 1-10 for accuracy, natural fluency and Star Citizen house style (informal address, English proper names, local number formatting). If the translation uses a wrong term for a short English game term (at most 4 words: an item class, a UI label, a game mechanic), list it in "terms" as {"source":"<English term as in the source>","target":"<correct ${name} term>"}; proper names stay in English; [] when every term is right. Return {"r":[{"score":<1-10>,"back":"<back-translation>","terms":[...]}]}, one entry per item in input order.`;
+    `You are an expert ${name} game-localization reviewer (native speaker, Star Citizen player). For each item: translate the ${name} text back to English ("back"), compare it with the English source, and score the translation 1-10 for accuracy, natural fluency and Star Citizen house style (informal address, English proper names, local number formatting).${lang === 'de' ? ' A short label (about 40 characters or less) that is much longer than the English, or that uses ä/ö/ü/ß although a natural word without them exists, loses points; a transliteration ("ae", "oe", "ue" for an umlaut) is an error.' : ''} If the translation uses a wrong term for a short English game term (at most 4 words: an item class, a UI label, a game mechanic), list it in "terms" as {"source":"<English term as in the source>","target":"<correct ${name} term>"}; proper names stay in English; [] when every term is right. Return {"r":[{"score":<1-10>,"back":"<back-translation>","terms":[...]}]}, one entry per item in input order.`;
   const user = JSON.stringify(samples.map((s) => ({ key: s.key, en: s.en, t: s.t })));
   return {
     model: judgeModel,

@@ -9,6 +9,7 @@ import { isCigValid, sha256Hex } from './_diff.ts';
 import type { TmEntry } from './_diff.ts';
 import { sameMultiset, tokensOf } from './_mask.ts';
 import { normalizeKey } from './_pack.ts';
+import { sha256HexSync } from './_sha256.ts';
 
 export interface SeedConflict {
   key: string;
@@ -86,6 +87,11 @@ export function isPackNoise(en: string, v: string): boolean {
 /** Placeholder multiset of the pack value must equal the English one (QA gate, `_mask.ts`). */
 export function placeholdersMatch(en: string, v: string): boolean {
   return sameMultiset(tokensOf(en), tokensOf(v)) && !/[\r\n]/.test(v);
+}
+
+/** `TmEntry.rb`: short hash of the pack line a revised entry was made from. */
+export function revisionBase(packText: string): string {
+  return sha256HexSync(packText).slice(0, 16);
 }
 
 /** One translation of an English text: how many keys carry it and the smallest of them. */
@@ -186,7 +192,15 @@ export function decideSeed(
     } else if (inc.o === 'admin') counts.admin_kept++;
     else if (inc.o === 'cig') counts.cig_kept++;
     else if (inc.t === t) counts.unchanged++;
-    else if (inc.o === 'community' && inc.src === src.sourceId) {
+    else if (inc.rb) {
+      // A revision run rewrote this line. The pack line it was made from is no news; a pack line that
+      // changed since is a dispute for the arbiter, never a refresh over the revision.
+      if (inc.rb === revisionBase(t)) counts.unchanged++;
+      else {
+        conflicts.push({ key: c.key, h: c.h, en: c.en, incumbent: inc, challenger });
+        counts.conflicts++;
+      }
+    } else if (inc.o === 'community' && inc.src === src.sourceId) {
       // The same source changed its own text: a refresh, not a dispute.
       updates[c.h] = challenger;
       counts.imported++;
