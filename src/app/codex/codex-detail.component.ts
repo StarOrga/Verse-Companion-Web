@@ -1468,6 +1468,10 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     :host { display: block; }
     /* The full page frame (styles.scss, "PAGE FRAME") — no width of its own. */
     .detail-page { display: flex; flex-direction: column; gap: 16px; padding-bottom: 90px; }
+    /* Where the KPI band sticks: 8px under the bar's visible edge. The beta bar's --sc-topbar-h already holds
+       4px of transparent host padding below its capsule. */
+    .detail-page { --_kpi-gap: 8px; --_kpi-top: max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + var(--_kpi-gap))); }
+    :host-context([data-layout]) .detail-page { --_kpi-gap: 4px; }
     /* The Holotable's strip is sticky IN the flow — no dock to leave room for. */
     .detail-page:has(sc-codex-holo-stage) { padding-bottom: 16px; }
     /* Card chrome, concept part-02:140 (.m-card): a 4px corner and a flat
@@ -1559,7 +1563,7 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
        its end is reachable and it never scrolls away into an empty column.
        --_h / --_kpi-h are published by [scHeightVar]. */
     .m-cols:not(.single) > .col-stick {
-      --_stick-top: calc(max(var(--sc-chrome-top, 24px), calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) - 5px)) + var(--_kpi-h, 0px) + 12px); /* same line as the KPI band's top (#1312) */
+      --_stick-top: calc(var(--_kpi-top) + var(--_kpi-h, 0px) + 12px); /* hangs on the KPI band's own stick line */
       position: sticky;
       top: min(var(--_stick-top), calc(100dvh - var(--_h, 0px) - 16px));
       /* Carries the stick line, resolved to px, to scAnalysisScrollSync (#409). */
