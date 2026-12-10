@@ -15,7 +15,7 @@ import type { LearnBatch } from './_learn_batch.ts';
 import type { BatchResult, Deps } from './_job.ts';
 import { priceOf } from './_cost.ts';
 import { sameMultiset, tokensOf } from './_mask.ts';
-import { glossaryBlock, LANG_NAMES } from './_prompt.ts';
+import { glossaryBlock, LANG_NAMES, STYLE } from './_prompt.ts';
 import type { GlossaryRow } from './_prompt.ts';
 import { containsTerm, glossaryFailures } from './_qa.ts';
 import { reviseStateFor, shouldReplace } from './_revise.ts';
@@ -162,7 +162,7 @@ export function pairSystem(lang: string, glossary: GlossaryRow[], style: unknown
   const learned = styleBlock(style as Parameters<typeof styleBlock>[0]);
   return `You compare two ${name} translations (A and B) of the same Star Citizen game string. Hard criterion first: consistency with the glossary and the house style below (a candidate that breaks a glossary term or the house style loses). Then accuracy, then natural fluency. Placeholders like ~mission(…), <EM1>, %s, \\n must stay unchanged. Judge the text only — the order A/B means nothing. If both are equally good, answer "tie".
 For each item return {"w":"A"|"B"|"tie","c":<confidence 0..1>,"why":"<at most 12 words>"}; output {"r":[...]}, one entry per item, input order.
-${learned ? `\n${learned}\n` : ''}
+${STYLE[lang] ? `\nHouse style:\n${STYLE[lang]}\n` : ''}${learned ? `\n${learned}\n` : ''}
 GLOSSARY (English => ${name}):
 ${glossaryBlock(glossary, 12_000)}`;
 }

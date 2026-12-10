@@ -12,6 +12,13 @@ export interface TmEntry {
   src?: string;
   /** Licence of the source text (SPDX-ish), community entries only. */
   lic?: string;
+  /** Id of the revision run that rewrote this entry (`scripts/translation-revision`). */
+  rv?: string;
+  /**
+   * Revised community entries: short hash (`revisionBase`, _seed.ts) of the pack line the revision was
+   * made from. An import that still finds that line leaves the revision alone.
+   */
+  rb?: string;
 }
 
 export interface UniqueText {

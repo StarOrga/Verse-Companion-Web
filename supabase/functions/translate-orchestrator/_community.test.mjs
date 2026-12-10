@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { decodeIni, iniDecoder, lineCutter, normalizeKey, parseIni, parsePack, parseRawGithub, parseResolver, resolveSource } from './_pack.ts';
-import { isPackNoise, placeholdersMatch, seedEntries } from './_seed.ts';
+import { isPackNoise, placeholdersMatch, revisionBase, seedEntries } from './_seed.ts';
 import { detectOverrideAlerts, writeAlerts } from './_alerts.ts';
 import { buildOutreachDraft, messageLang, outreachKind } from './_outreach.ts';
 import { attributionLine, buildOverlayMeta, makeOverlay } from './_io.ts';
 import { diffStrings, sha256Hex } from './_diff.ts';
 import { requestLearning } from './_learn_pass.ts';
-import { arbitrate } from './_arbiter.ts';
+import { arbitrate, pairSystem } from './_arbiter.ts';
+import { STYLE } from './_prompt.ts';
 import { chunkedBody } from './_testkit.mjs';
 
 const enc = (s) => new TextEncoder().encode(s);
@@ -204,6 +205,34 @@ describe('_seed', () => {
     const second = await seedEntries({ ...base, en, cig: {}, pack, tm: first.updates });
     assert.deepEqual(second.updates, {});
     assert.equal(second.counts.unchanged, 2);
+  });
+
+  it('leaves a revised line alone while the pack line it was made from stands', async () => {
+    const en = { a: 'Cooler', b: 'Delete' };
+    const tm = {
+      [await sha('Cooler')]: { t: 'Cooler', o: 'community', src: 'rjcncpt', lic: 'CC-BY-NC-SA-4.0', m: 'x', rv: '2026-12', rb: revisionBase('Kühler') },
+      [await sha('Delete')]: { t: 'Entfernen', o: 'community', src: 'rjcncpt', lic: 'CC-BY-NC-SA-4.0', m: 'x', rv: '2026-12', rb: revisionBase('Löschen') },
+    };
+    // The pack still says what the revision started from: no refresh, no dispute.
+    const same = await seedEntries({ ...base, en, cig: {}, pack: new Map([['a', 'Kühler'], ['b', 'Löschen']]), tm });
+    assert.deepEqual(same.updates, {});
+    assert.deepEqual(same.conflicts, []);
+    assert.equal(same.counts.unchanged, 2);
+    // The pack changed its line since: that is a dispute for the arbiter, never a silent refresh.
+    const moved = await seedEntries({ ...base, en, cig: {}, pack: new Map([['a', 'Kühler'], ['b', 'Tilgen']]), tm });
+    assert.deepEqual(moved.updates, {});
+    assert.equal(moved.conflicts.length, 1);
+    assert.equal(moved.conflicts[0].key, 'b');
+    assert.equal(moved.conflicts[0].incumbent.t, 'Entfernen');
+    assert.equal(moved.conflicts[0].challenger.t, 'Tilgen');
+  });
+
+  it('the German house style carries the short-text rule, into the arbiter too', () => {
+    assert.match(STYLE.de, /no glyph for ä, ö, ü, ß/);
+    assert.match(STYLE.de, /Never transliterate/);
+    assert.match(STYLE.de, /never exceed 1\.4 times/);
+    assert.match(pairSystem('de', [], null), /Short UI texts/);
+    assert.doesNotMatch(pairSystem('xx', [], null), /House style/);
   });
 
   it('helpers', () => {

@@ -57,6 +57,16 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
 - **Style (verified on CIG German):** informal "du"; proper names (manufacturers,
   ships, places, corporations, people) stay English; local number formatting
   (`40 %`, `26 800 REM`, decimal comma for de).
+- **Short UI texts, German (decided 2026-12-10):** several in-game fonts have no glyph for ä, ö, ü, ß
+  (a box, or the letter is gone) and the label boxes are narrow. A **label** — a button, menu entry,
+  item or component name, HUD/MFD readout; English of at most 40 characters, one line, not a spoken
+  line (`dlg_`, `ph_`, … keys) and not a sentence — takes a natural German word without those letters
+  ("Entfernen" for "Löschen"), the English game term players use anyway ("Cooler", "Turret") or a known
+  abbreviation ("Gr."), and stays within 1.4× the English. **Never a transliteration** ("Kuehler"), and
+  where no natural alternative exists the umlaut stays. Running text (descriptions, mission and lore
+  text, subtitles) is normal German with umlauts. The rule is part of the house style every prompt
+  carries (`STYLE.de` in `_prompt.ts`: translate, post-edit, judge, arbiter). CIG's own German stays
+  as it is, except where a label of theirs breaks the rule: then an admin entry shadows it.
 - **QA gates before publish:** placeholder tokens masked as `⟦n⟧` and restored, exact
   multiset match required (`~word(...)`, `<EMn>`, `<…>`, `%s/%ls/%d/%i/%f/%S`, literal
   `\n`, `[...]`); no real CR/LF in a value; glossary adherence; length ratio flag per
@@ -84,7 +94,9 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
    admin text; the admin keeps, adopts CIG or edits.
 
 `_diff.ts` implements 1–2 for the overlay (`diffStrings`); `TmEntry.o` is `ai | cig | admin | community`,
-community entries also carry `src` (source id) and `lic` (licence).
+community entries also carry `src` (source id) and `lic` (licence). An entry a revision run rewrote
+carries `rv` (the run) and, when it was a community line, `rb`: the short hash of the pack line the
+revision was made from (`revisionBase`, `_seed.ts`).
 
 ## Community seed (sources, import, sync)
 
@@ -102,7 +114,9 @@ community entries also carry `src` (source id) and `lic` (licence).
   writes TM entries keyed by the sha256 of the CURRENT English (one per English text; most frequent
   translation wins), stores coverage on the source, calls the arbiter for conflicts, then asks for the
   overlay rebuild (`translation-overlay/<lang>/latest.json`) and the learning step. Idempotent. For a source
-  with `use_cig_table = false` (ru) no key is skipped as CIG-valid. The op only starts a background pass
+  with `use_cig_table = false` (ru) no key is skipped as CIG-valid. A line a revision run rewrote
+  (`rb`) is left alone as long as the pack still holds the line the revision started from; a pack line
+  that changed since goes to the arbiter as a conflict, never over the revision as a refresh. The op only starts a background pass
   (`translation_passes`, kind `seed`); the work runs in slices on later ticks, because the whole table, the
   whole pack and the whole TM do not fit one edge request (OPERATIONS.md § Background passes).
 - **CIG's own translation of a language** is the table published under the language code
@@ -185,7 +199,8 @@ service role for the edge functions. Nothing public.
 
 | Key | Content |
 |---|---|
-| `translation-tm/<lang>/index.json` + shards | translation memory: `{ "<sha256(en)>": { "t": "…", "o": "ai\|cig\|admin\|community", "m": "<model>", "at": "<iso>", "src": "<source id>", "lic": "<licence>" } }` (`src`/`lic` only for community entries), sharded by the first two hex chars of the hash; the index carries the entry count per shard and a revision (`rev`, +1 per write). `translation-tm/<lang>/admin.json` holds the admin entries alone (the override alerts need only them) |
+| `translation-tm/<lang>/index.json` + shards | translation memory: `{ "<sha256(en)>": { "t": "…", "o": "ai\|cig\|admin\|community", "m": "<model>", "at": "<iso>", "src": "<source id>", "lic": "<licence>" } }` (`src`/`lic` only for community entries), sharded by the first two hex chars of the hash; the index carries the entry count per shard and a revision (`rev`, +1 per write). `translation-tm/<lang>/admin.json` holds the admin entries alone (the override alerts need only them). Revised entries also carry `rv` / `rb` (§ Precedence) |
+| `translation-backup/<lang>/tm-pre-apply-<stamp>.json` | the whole TM (`index`, `admin`, `tm`) as it was right before a revision run wrote (OPERATIONS.md § Revision run); the source of `7-rollback.mjs` |
 | `translation-work/<job id>/` | what a job leaves between its slices: `plan.json` + `plan-<n>.json` (the requests, 15 per part), `e/` (estimate), `r/` (results per batch group), `p/` (publish); deleted when the job has ended |
 | `translation-work/learn-<lang>/p-<pass id>/`, `…/seed-<pass id>/`, `…/ovl-<pass id>/` | work files of a background pass; deleted when it ends |
 | `translation-overlay/<lang>/<build_id>.json` | delivery overlay for one build: `{ "v": 1, "lang", "build_id", "generated_at", "count", "entries": { "<key>": { "h": "<sha256(en)>", "t": "…" } }, "sources": [{ "id", "name", "url", "license", "attribution" }], "attribution": "<one line>", "game_folder": "<Data/Localization folder or null>", "use_cig_table": true }` — community + AI + admin entries only, CIG keys excluded. The last four fields are the additive v1 extension (older clients ignore them); `ru` ships in `korean_(south_korea)` with `use_cig_table: false`. |
