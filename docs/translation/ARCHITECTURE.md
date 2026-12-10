@@ -62,7 +62,9 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
   item or component name, HUD/MFD readout; English of at most 40 characters, one line, not a spoken
   line (`dlg_`, `ph_`, … keys) and not a sentence — takes a natural German word without those letters
   ("Entfernen" for "Löschen"), the English game term players use anyway ("Cooler", "Turret") or a known
-  abbreviation ("Gr."), and stays within 1.4× the English. **Never a transliteration** ("Kuehler"), and
+  abbreviation ("Gr."), and stays within 1.4× the English (a one-word label may take up to 12
+  characters: "Save" stays "Speichern", measured the tight way the first run turned it into "Merken").
+  **Never a transliteration** ("Kuehler"), and
   where no natural alternative exists the umlaut stays. Running text (descriptions, mission and lore
   text, subtitles) is normal German with umlauts. The rule is part of the house style every prompt
   carries (`STYLE.de` in `_prompt.ts`: translate, post-edit, judge, arbiter). CIG's own German stays
@@ -70,7 +72,7 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
 - **QA gates before publish:** placeholder tokens masked as `⟦n⟧` and restored, exact
   multiset match required (`~word(...)`, `<EMn>`, `<…>`, `%s/%ls/%d/%i/%f/%S`, literal
   `\n`, `[...]`); no real CR/LF in a value; glossary adherence; length ratio flag per
-  prefix (short strings > 1.4× → post-edit with a "shorter" hint); no URL/markup the
+  prefix (short strings > 1.4× and longer than 12 characters → post-edit with a "shorter" hint); no URL/markup the
   source lacks; a 5 % sample through an LLM judge (Opus 5.5) with back-translation.
   CIG's own value wins only when it is a real translation of the **current** English
   (skip `! … TRANSLATION NOT FOUND` markers and values identical to English).

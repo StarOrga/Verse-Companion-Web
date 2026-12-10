@@ -3,13 +3,15 @@
 // The rule says "avoid the umlaut where a natural alternative exists": this is the check on "natural".
 //   node 5c-judge.mjs            -> work/judged.json { h: { b, t } }  (t null = the label goes back)
 //   node 5-collect.mjs           applies it (only where the judged text is still the result)
+//   node 5c-judge.mjs --forget-floor   drops the verdicts on labels whose limit the floor of
+//                                units.mjs raised (run 5-collect.mjs, then judge them again)
 // Answers are kept per request under work/judge/, so a stopped run goes on where it was.
 
 import fs from 'node:fs';
 import { sameMultiset, tokensOf } from '../../supabase/functions/translate-orchestrator/_mask.ts';
 import { call, params } from './llm.mjs';
 import { pool, readJson, spent, wpath, writeJson } from './lib.mjs';
-import { limitOf, UML } from './units.mjs';
+import { limitOf, ratioLimit, UML } from './units.mjs';
 
 const PER = Number(process.env.JUDGE_ITEMS || 80);
 const SYSTEM = `You check a revision of German interface labels of the space game Star Citizen before it goes live in the game. Each item has the English label, A (the German label before the revision), B (the revised label), sometimes C (an earlier step of the revision) and L (the most characters the box shows).
@@ -21,6 +23,9 @@ Read B as a German player reads it in the game's interface, then decide:
 - "a": B is worse than A in a way a player notices. It shifts or narrows the meaning ("Überreste" to "Leichen", "Piraterie" to "Kaperei", "Höhle" to "Grotte", "verfügbar" to "vorhanden" where "can be used" is meant), it is a rare, stilted, official or regional word ("Rückzug" to "Abziehen", "Überdosis" to "Intoxikiert"), it is slang the interface would not use, it puts an English word where German players would say the German one, or it changed a label that had none of those letters, fit L and was right.
 - "c": C is right and B is not.
 - "x": neither A, B nor C is right and you know a better label; give it in "t". It is correct and natural, has no ä/ö/ü/ß if that reads natural (never a transliteration like ae/oe/ue/ss), is at most L characters, keeps every placeholder and tag of the English (~mission(...), %ls, %s, %i, [..], <..>) exactly, and is one line. Use it also for a slip in B that is quickly mended (wrong gender or ending, a typo, wrong case style compared with the English).
+- A stood in the game until now. Where A has none of those letters and fits L, B stays only if it mends a real fault of A: a wrong meaning or word, casing or numerals unlike the English, stray blanks, English left untranslated for no reason. A shorter or different word alone is no reason ("Speichern" to "Merken", "Ablehnen" to "Nein", "Abbrechen" to "Abbruch", "Belohnung" to "Lohn": all "a").
+- An abbreviation with a period ("Verk.", "Bearb.", "Handsch.") is right only where the full word does not fit L.
+- A cockpit or display abbreviation that A kept as in the English (MISL, FLT, RFL, PWR, GSAF) stays as A; never invent a German abbreviation for one.
 - A label longer than L is cut off in the game: choose one only when nothing else is right.
 - Taste is no reason. Of two equally good words B stays.
 
@@ -47,8 +52,21 @@ const units = readJson(wpath('units.json'));
 const results = readJson(wpath('results.json'), {});
 const judged = readJson(wpath('judged.json'), {});
 
+if (process.argv.includes('--forget-floor')) {
+  let dropped = 0;
+  for (const u of units) {
+    if (u.label && ratioLimit(u.en) < limitOf(u.en) && judged[u.h]) {
+      delete judged[u.h];
+      dropped++;
+    }
+  }
+  writeJson(wpath('judged.json'), judged);
+  console.log(JSON.stringify({ dropped }));
+  process.exit(0);
+}
+
 // What is judged: a changed label that had German before and has no verdict on this very text yet.
-const todo = units.filter((u) => u.label && u.cur && results[u.h] && results[u.h].id !== 'hand' && judged[u.h]?.b !== results[u.h].t && !judged[u.h]?.kept);
+const todo = units.filter((u) => u.label && u.cur && results[u.h] && results[u.h].id !== 'hand' && results[u.h].id !== 'judge' && judged[u.h]?.b !== results[u.h].t && !judged[u.h]?.kept);
 const chunks = [];
 for (let i = 0; i < todo.length; i += PER) chunks.push(todo.slice(i, i + PER));
 console.log(JSON.stringify({ labels: todo.length, requests: chunks.length, spent: spent() }));
