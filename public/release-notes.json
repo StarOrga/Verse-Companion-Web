@@ -1,7 +1,39 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.314.1",
+  "current": "0.314.3",
   "releases": [
+    {
+      "version": "0.314.3",
+      "date": "2026-12-10",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: in the classic ship view the key-figure band keeps 8 px distance from the bar above it while scrolling."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.314.2",
+      "date": "2026-12-10",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.87.3: mission markers and templates no longer count as places."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.314.1",
       "date": "2026-12-09",
