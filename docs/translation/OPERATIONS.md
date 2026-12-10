@@ -492,6 +492,7 @@ the whole string table and stay outside the repo (`REVISION_WORK`, default
 | `wait.mjs` | waits for the batches |
 | `5-collect.mjs` | reads the results and checks every text: placeholders, line breaks, URL, names (`dnt` rows), label length, transliterations, umlauts gone from running text; a refused text keeps the current German and goes into the retry round with a note. Writes `sample.txt` to read |
 | `5b-second.mjs` | the second look: every label that still shows an umlaut or is too long goes into the retry round with the text it has now and a note, plus what a read of round 1 found to be systematic (`LOOKS`) |
+| `5c-judge.mjs` | the second reader: every changed label is shown to a fresh call next to what it was before; a change that costs meaning or natural German goes back to the old label (or takes the text the reader gives). `5-collect.mjs` applies the verdicts |
 | `6-apply.mjs` | dry run by default; `--go` backs the TM up (local and `translation-backup/<lang>/`), writes through the orchestrator's own `saveTm`, updates glossary rows that are whole strings of the table, removes derived `dnt` rows that are no names (`work/dnt-wrong.json`) and orders an overlay pass |
 | `7-rollback.mjs` | puts a backup back and orders the overlay; entries written after the backup are lost with it |
 

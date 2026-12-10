@@ -137,11 +137,27 @@ for (const name of names) {
         refused.set(m.h, c.note);
         continue;
       }
-      results[m.h] = { t: c.text, id };
+      // `p`: what an earlier round had made of it (the judge of step 5c may prefer that).
+      const before = results[m.h]?.t;
+      results[m.h] = { t: c.text, id, ...(before && before !== c.text ? { p: before } : {}) };
       if (c.again) again.set(m.h, c.again);
     }
     // A string without German that the answer left out is still open.
     for (const m of meta) if (byH.get(m.h).cur == null && !results[m.h] && !refused.has(m.h)) refused.set(m.h, 'this string has no German yet: translate it');
+  }
+}
+
+// The second reader (5c-judge.mjs): a label it sent back returns to what it was, or takes the text it gave.
+const judged = readJson(wpath('judged.json'), {});
+const judge = { back: 0, other: 0 };
+for (const [h, j] of Object.entries(judged)) {
+  if (j.kept || results[h]?.t !== j.b) continue;
+  if (j.t == null) {
+    delete results[h];
+    judge.back++;
+  } else {
+    results[h] = { t: j.t, id: 'judge' };
+    judge.other++;
   }
 }
 
@@ -173,7 +189,7 @@ for (const s of ['L', 'T']) {
 writeJson(wpath('rates.json'), rates);
 
 // ── what changed ──
-const sum = { reviewed: reviewed.size, changed: Object.keys(results).length, fixed, refused: refused.size, again: again.size, unreviewed: unreviewed.size };
+const sum = { reviewed: reviewed.size, changed: Object.keys(results).length, judge, fixed, refused: refused.size, again: again.size, unreviewed: unreviewed.size };
 const lab = { n: 0, uml_before: 0, uml_after: 0, long_before: 0, long_after: 0 };
 for (const h of reviewed) {
   const u = byH.get(h);
