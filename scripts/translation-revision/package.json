@@ -1,0 +1,6 @@
+{
+  "name": "translation-revision",
+  "private": true,
+  "type": "module",
+  "description": "One-off revision run over a language's game-string translation (docs/translation/OPERATIONS.md, Revision run). No dependencies: Node 24."
+}
