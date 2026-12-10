@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.314.3",
+  "current": "0.314.4",
   "releases": [
+    {
+      "version": "0.314.4",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "German game strings: short labels now avoid ä, ö, ü and ß where a natural alternative exists and stay within the space the game gives them; descriptions and dialogue keep normal German. Revised lines are no longer overwritten by the daily community sync."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.314.3",
       "date": "2026-12-10",
