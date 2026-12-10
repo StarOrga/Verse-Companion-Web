@@ -138,7 +138,7 @@ export function reasonHint(code: string): string {
   switch (code) {
     case 'tokens': return 'copy every ⟦n⟧ placeholder exactly once, unchanged';
     case 'newline': return 'the value must be a single line without line breaks';
-    case 'too_long': return 'make it shorter: this is a short UI label';
+    case 'too_long': return 'make it shorter: this is a short UI label (an abbreviation or the English game term is fine)';
     case 'url': return 'do not add URLs or markup the source does not contain';
     case 'empty': return 'the previous attempt was empty';
     case 'length_mismatch': return 'return exactly one entry per input string, in input order';
