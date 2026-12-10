@@ -363,6 +363,16 @@ against a LIVE archive** as of the ship — the first real run is a hand-off.
   Uploader's embedded Python (`resources/python/python.exe -I`, `sys.path` = the
   worktree's `data-uploader/python`), ~75 s including the 36 s archive open.
 
+## Dismantle yield without a blueprint (#1225, probed 2026-12-10 on LIVE 4.10)
+
+**The game files hold none.** Dismantling is one generic blueprint (`GlobalGenericDismantle`, efficiency 0.5,
+15 s); the yield comes from the item's own fabrication blueprint and from nothing else. The other records that
+name resources were checked over all 30,083 entities: `ResourceContainer` (cargo, fuel, undersuit EVA fuel),
+`ItemResource*` (power network), `SCItemSalvageControllerParams` (hull scraping). `CraftingGlobalParams` only
+blacklists six resources and two harvestables and names a default quality (500), no default yield. Items with
+neither a blueprint nor a base variant that has one stay without a value: e.g. 167 of 514 personal weapons,
+441 of 483 weapon attachments, 209 of 491 torso pieces.
+
 ## References
 
 - CryEngine PAK overview: <https://wiki.starcitizenbase.com/wiki/Data.p4k>

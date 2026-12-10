@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.314.0",
+  "current": "0.314.1",
   "releases": [
+    {
+      "version": "0.314.1",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "category": "Security",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.87.2: image library and packaging tools updated, which closes all critical security advisories."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.314.0",
       "date": "2026-12-06",

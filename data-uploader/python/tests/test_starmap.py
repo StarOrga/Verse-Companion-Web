@@ -351,9 +351,19 @@ class TestRows:
 
     def test_the_host_never_loops_on_a_parent_cycle(self):
         a, b = _id(90), _id(91)
-        recs = [{"id": a, "className": "A", "name": "A", "type": "Outpost", "parent": b, "hidden": False, "filename": ""},
-                {"id": b, "className": "B", "name": "B", "type": "Outpost", "parent": a, "hidden": False, "filename": ""}]
+        recs = [{"id": a, "className": "A", "name": "A", "type": "Outpost", "parent": b, "hidden": False, "filename": PATH},
+                {"id": b, "className": "B", "name": "B", "type": "Outpost", "parent": a, "hidden": False, "filename": PATH}]
         assert [r["frame"] for r in build_rows(recs, {})] == [None, None]
+
+    def test_a_record_outside_every_star_system_and_a_template_are_no_places(self):
+        def rec(i, name, path):
+            return {"id": _id(i), "className": name, "name": "X", "type": "Outpost", "parent": None,
+                    "hidden": False, "filename": path}
+        rows = build_rows([rec(92, "Mission_QT_Bounty_Beacon", "libs/foundry/records/starmap/pu/missions/b.xml"),
+                           rec(93, "MiningFacility_Stanton1b_Template", PATH + "t.xml"),
+                           rec(95, "MISSION_QT_Quantum_Beacon", PATH + "q.xml"),
+                           rec(94, "Stanton1_Outpost", PATH + "o.xml")], {})
+        assert [r["id"] for r in rows] == ["Stanton1_Outpost"]
 
 
 class TestMicroTechMoons:
