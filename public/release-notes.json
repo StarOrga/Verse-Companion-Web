@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.314.4",
+  "current": "0.314.5",
   "releases": [
+    {
+      "version": "0.314.5",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "category": "Security",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.87.4: packaging and 3D conversion tools updated, which closes the remaining security advisories."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.314.4",
       "date": "2026-12-11",
