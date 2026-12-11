@@ -10,7 +10,11 @@ export const UML = /[äöüÄÖÜß]/;
 /** A short text: what the QA gate calls short (`_qa.ts`), one line. */
 export const isShort = (en) => en.length <= SHORT_MAX && !en.includes('\\n');
 /** Longest target the QA gate lets a short text have. */
-export const limitOf = (en) => Math.max(Math.floor(en.length * 1.4), en.length + 2);
+/** A one-word English label ("Save", "Buy") is no measure of its box: German gets this much anyway. */
+export const SHORT_FLOOR = 12;
+/** The limit without that floor (what the first rounds of the 2026-12 run measured against). */
+export const ratioLimit = (en) => Math.max(Math.floor(en.length * 1.4), en.length + 2);
+export const limitOf = (en) => Math.max(ratioLimit(en), SHORT_FLOOR);
 /** Key families that are spoken lines (subtitles), however short. */
 const SPOKEN = /^(dlg|ph|dxsh|sc|contractor|human)_/i;
 const sentenceLike = (en) => /[.!?…]['"”“)]?\s*$/.test(en) || (/[,;]/.test(en) && en.trim().split(/\s+/).length > 3);

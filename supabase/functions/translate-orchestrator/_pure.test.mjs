@@ -135,6 +135,9 @@ describe('_qa', () => {
     assert.ok(qaCheck(src, 'Öffne jetzt', toks).reasons.includes('tokens'));
     assert.ok(qaCheck(src, 'Öffne ⟦1⟧\njetzt', toks).reasons.includes('newline'));
     assert.ok(qaCheck('Ok', 'Okeydokey hier', []).reasons.includes('too_long'));
+    // A one-word label is no measure of its box: up to 12 characters pass ("Save" -> "Speichern").
+    assert.ok(!qaCheck('Save', 'Speichern', []).reasons.includes('too_long'));
+    assert.ok(qaCheck('Save', 'Zwischenspeichern', []).reasons.includes('too_long'));
     assert.ok(qaCheck('Visit', 'Besuche http://evil.test', []).reasons.includes('url'));
     const g = [{ source_term: 'Item Type:', target_term: 'Gegenstand:', category: 'label', origin: 'cig' }];
     assert.ok(qaCheck('Item Type:', 'Gegenstandstyp:', [], g).reasons.includes('glossary:Item Type:'));

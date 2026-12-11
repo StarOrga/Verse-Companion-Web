@@ -21,6 +21,8 @@ export interface QaResult {
 const URL_RE = /https?:\/\/\S+|www\.\S+/gi;
 const SHORT_MAX = 40;
 const RATIO_MAX = 1.4;
+/** A one-word English label ("Save", "Buy") is no measure of its box: a translation may take this much anyway. */
+const SHORT_FLOOR = 12;
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -119,7 +121,7 @@ export function qaCheck(en: string, outMasked: string, toks: string[], glossary:
   if (!outMasked.trim()) reasons.push('empty');
   if (/[\r\n]/.test(outMasked)) reasons.push('newline');
   if (!maskedOutputOk(outMasked.replace(/[\r\n]/g, ''), toks)) reasons.push('tokens');
-  if (en.length <= SHORT_MAX && text.length > en.length * RATIO_MAX && text.length - en.length >= 3) reasons.push('too_long');
+  if (en.length <= SHORT_MAX && text.length > Math.max(en.length * RATIO_MAX, SHORT_FLOOR) && text.length - en.length >= 3) reasons.push('too_long');
   const srcUrls = new Set((en.match(URL_RE) ?? []).map((u) => u.toLowerCase()));
   for (const u of text.match(URL_RE) ?? []) {
     if (!srcUrls.has(u.toLowerCase())) {
