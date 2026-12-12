@@ -1,7 +1,7 @@
 // Tests for rsi-hub.ts — `node --test rsi-hub.test.ts` (Node 24 type stripping).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { commLinkIdOf, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
+import { articleDescription, commLinkIdOf, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
 import type { HubItem } from '../sc-events-sync/rsi-pages.ts';
 
 const hub = (id: number, title: string, extra: Partial<HubItem> = {}): HubItem => ({
@@ -36,4 +36,14 @@ test('an item without excerpt or thumbnail carries neither', () => {
   assert.equal(it.summary, undefined);
   assert.equal(it.thumbnail, undefined);
   assert.equal(it.images, undefined);
+});
+
+test('articleDescription reads the article teaser and skips RSI\'s site-wide fallback', () => {
+  const page = (d: string) => `<head><meta name="description" content="x">\n<meta property="og:description" content="${d}" /></head>`;
+  assert.equal(
+    articleDescription(page('Celebrate Luminalia 2956 by unwrapping a new gift every day from December 10 through 22, counting down to the night when the whole &#8216;verse lights up.')),
+    'Celebrate Luminalia 2956 by unwrapping a new gift every day from December 10 through 22, counting down to the night when the whole ‘verse lights up.',
+  );
+  assert.equal(articleDescription(page('Roberts Space Industries is the official go-to website for all news  about Star Citizen and Squadron 42.')), '');
+  assert.equal(articleDescription('<html></html>'), '');
 });

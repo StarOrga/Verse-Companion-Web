@@ -15,7 +15,7 @@
 //
 // Pure: index.ts fetches, this file merges. Runs under `node --test`.
 
-import type { HubItem } from '../sc-events-sync/rsi-pages.ts';
+import { bodyText, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
 /** The subset of the feed item this module fills. */
 export interface HubNewsItem {
@@ -72,4 +72,19 @@ export function knownCommLinkIds(items: ReadonlyArray<{ url: string }>): Set<num
     if (fromUrl !== null) ids.add(fromUrl);
   }
   return ids;
+}
+
+/** RSI's site-wide fallback description, set on articles without a teaser of their own. */
+const GENERIC_DESCRIPTION = /official go-to website for all news/i;
+
+/**
+ * The article's own teaser from its page head (og:description, else description) —
+ * "Celebrate Luminalia 2956 by unwrapping a new gift every day …" — or '' when the
+ * page carries only RSI's site-wide fallback text (feedback #462).
+ */
+export function articleDescription(pageHtml: string): string {
+  const m = /<meta[^>]+property=["']og:description["'][^>]+content="([^"]*)"/i.exec(pageHtml)
+    ?? /<meta[^>]+name=["']description["'][^>]+content="([^"]*)"/i.exec(pageHtml);
+  const text = m ? bodyText(m[1]) : '';
+  return GENERIC_DESCRIPTION.test(text) ? '' : text;
 }

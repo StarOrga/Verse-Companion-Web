@@ -10,8 +10,10 @@ import { eventStem, type VerseEvent } from './news-events';
  * The feed carries the server's verdict (`VerseNewsItem.reward`, classified on
  * the whole article body by supabase/functions/fetch-verse-news/reward-signal.ts).
  * The classifier below is a MIRROR of that file — keep the two in sync — used
- * for a cached feed from before the field existed and for the event timeline,
- * whose rows only carry a name and a summary.
+ * for a cached feed from before the field existed, for the event timeline,
+ * whose rows only carry a name and a summary, and joined with the server's
+ * verdict so a client release that learns a reward ships without waiting for
+ * the edge function (feedback #462).
  *
  * Pure: no Angular, no I/O.
  */
@@ -32,12 +34,22 @@ const ACCOUNT_PATTERNS: readonly RegExp[] = [
   // Contest prizes are pledge items that land on the winner's account.
   /\b(?:grand )?prizes?\b.{0,80}\b(?:ships?|pledges?|paints?|game packages?|store credit)\b/i,
   /\bwinners? (?:will )?(?:receive|get|win)\b/i,
+  // The website gift calendar (feedback #462): "unwrapping a new gift every day", "a daily
+  // Luminalia-themed surprise", "Click on the Calendar for a … gift" — it lands in the web hangar.
+  /\badvent calendar\b/i,
+  /\b(?:a|one) (?:new |small |daily |free )?(?:gift|surprise|present)\b.{0,20}\b(?:every|each) day\b/i,
+  /\bdaily (?:[\w'’-]+[- ]themed )?surprises?\b/i,
+  /\bclick (?:on |below )?(?:the )?(?:calendar|below|here|link)\b.{0,60}\b(?:gifts?|surprises?|presents?)\b/i,
+  /\bweb ?hangar\b/i,
+  /\b(?:available|free) to (?:redeem|claim)\b/i,
 ];
 
 /** Things collected inside the game. */
 const INGAME_PATTERNS: readonly RegExp[] = [
   /\bin-?game (?:rewards?|gifts?|items?|loot)\b/i,
-  /\b(?:gift|reward)s? (?:calendar|boxe?s?|crates?|packages?)\b/i,
+  /\b(?:gift|reward)s?[- ](?:calendar|boxe?s?|crates?|packages?)\b/i,
+  // "In-game you'll find festive presents scattered around Stanton's landing zones" (Luminalia 2953).
+  /\bin-?game,? you(?:'|’)ll (?:find|collect|receive|get|earn)\b/i,
   /\bdaily (?:gifts?|rewards?)\b/i,
   /\bred envelopes?\b/i,
   /\b(?:event|mission|contract|participation|login) rewards?\b/i,
@@ -46,7 +58,7 @@ const INGAME_PATTERNS: readonly RegExp[] = [
 ];
 
 /** A post about buying is not a reward, whatever it hands out on the side. */
-const SALE_ONLY = /\b(?:store bundle|ship sale|warbond|concept sale|on sale|pledge store|limited sale|subscriber store)\b/i;
+const SALE_ONLY = /\b(?:store bundle|ship sale|warbond|concept sale|on sale|pledge store|limited sale|subscriber store|subscriber promotions?)\b/i;
 
 /** Titles that name rewards in passing but are lists of everything (they would flag every week). */
 const NOT_A_REWARD_POST = /\b(?:monthly report|roadmap roundup|patch notes?|this week in star citizen|inside star citizen|star citizen live)\b/i;
@@ -66,37 +78,53 @@ export function rewardOf(title: string, body = ''): RewardKind | null {
   return account && ingame ? 'both' : account ? 'account' : 'ingame';
 }
 
-/** Recurring titles that always hand out free items, for posts whose text says too little (a hub excerpt). */
+/**
+ * Recurring titles that always hand out free items, whatever the text says — a hub
+ * excerpt ("Let the ceremonial lamps burn bright.") says nothing, and a body that
+ * names only the in-game gifts would hide the other half. First match wins.
+ */
 const REWARD_TITLES: readonly (readonly [RegExp, RewardKind])[] = [
-  // First: an event's contest ("Luminalia 2956 Spirit of … Contest") pays out pledge prizes, not the event's gifts.
+  // An event's contest ("Luminalia 2956 Spirit of … Contest") pays out pledge prizes, not the event's gifts.
   [/\b(?:contest|sweepstakes?|giveaway)\b/i, 'account'],
-  [/\bluminalia\b/i, 'ingame'],
-  [/\bred festival\b/i, 'ingame'],
+  // Before the event names: "Twitch Drops: Luminalia 2956" is the drops, not the whole event.
   [/\btwitch drops?\b/i, 'account'],
+  [/\breferral (?:bonus|program|contest)\b/i, 'account'],
+  // Every Luminalia since 2951: gift boxes in the landing zones in game plus the daily gift
+  // calendar on the RSI website, whose items land in the web hangar (feedback #462).
+  [/\bluminalia\b/i, 'both'],
+  [/\bred festival\b/i, 'ingame'],
 ];
 
 /** Titles that name a reward event but only report on it afterwards. */
 const AFTERMATH = /\b(?:winners?|results|recap|wrap[- ]?up)\b/i;
 
-/** {@link rewardOf}, falling back to the known reward titles when the text is silent. */
-export function rewardOfPost(title: string, body = ''): RewardKind | null {
-  const direct = rewardOf(title, body);
-  if (direct) return direct;
+/** Merge two kinds: account + ingame = both. */
+export function joinKinds(a: RewardKind | null, b: RewardKind | null): RewardKind | null {
+  if (!a || !b) return a ?? b;
+  return a === b ? a : 'both';
+}
+
+/** The kind a known reward title always carries, or null. */
+function titleReward(title: string): RewardKind | null {
   if (!title || NOT_A_REWARD_POST.test(title) || AFTERMATH.test(title)) return null;
   return REWARD_TITLES.find(([p]) => p.test(title))?.[1] ?? null;
 }
 
-/** The reward a feed item names: the server's verdict, else the mirror on title + teaser. */
-export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward'>): RewardKind | null {
-  if (item.channel === 'patch' || item.channel === 'status') return null;
-  // The server read the whole body; the mirror on title + teaser can only agree, so it fills a cached old feed.
-  return item.reward ?? rewardOfPost(item.title, item.summary ?? '');
+/** A Twitch Drops post: its "in-game item" is claimed to the RSI account, nothing is collected in game. */
+const DROPS_TITLE = /\btwitch drops?\b/i;
+
+/** {@link rewardOf} joined with what a known reward title always hands out. */
+export function rewardOfPost(title: string, body = ''): RewardKind | null {
+  if (title && DROPS_TITLE.test(title) && !NOT_A_REWARD_POST.test(title) && !AFTERMATH.test(title)) return 'account';
+  return joinKinds(rewardOf(title, body), titleReward(title));
 }
 
-/** Merge two kinds: account + ingame = both. */
-function joinKinds(a: RewardKind | null, b: RewardKind | null): RewardKind | null {
-  if (!a || !b) return a ?? b;
-  return a === b ? a : 'both';
+/** The reward a feed item names: the server's verdict joined with the mirror on title + teaser. */
+export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward'>): RewardKind | null {
+  if (item.channel === 'patch' || item.channel === 'status') return null;
+  // The server read the whole body; the mirror on title + teaser only ever adds a half the server's
+  // older rules missed (Luminalia was 'ingame' before #462) and fills a cached feed without the field.
+  return joinKinds(item.reward ?? null, rewardOfPost(item.title, item.summary ?? ''));
 }
 
 /**

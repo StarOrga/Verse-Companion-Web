@@ -11,15 +11,21 @@ describe('news rewards (feedback #461)', () => {
   it('trusts the server verdict and fills an old feed from title + teaser', () => {
     expect(itemReward(item('Anything', { reward: 'account' }))).toBe('account');
     expect(itemReward(item('Twitch Drops: Luminalia 2956'))).toBe('account');
-    expect(itemReward(item('Luminalia 2956 - Glow & Behold', { summary: 'Let the ceremonial lamps burn bright.' }))).toBe('ingame');
+    // Luminalia always has the in-game gifts and the website gift calendar (feedback #462).
+    expect(itemReward(item('Luminalia 2956 - Glow & Behold', { summary: 'Let the ceremonial lamps burn bright.' }))).toBe('both');
+    // An older server verdict that knew only half is joined with the mirror.
+    expect(itemReward(item('Luminalia 2956 - Glow & Behold', { reward: 'ingame' }))).toBe('both');
+    expect(itemReward(item('December 2026 Subscriber Promotions', { summary: 'In-game rewards (flair) for subscribers.' }))).toBeNull();
     expect(itemReward(item('Monthly Store Bundle 2026'))).toBeNull();
     expect(itemReward(item('Twitch Drops', { channel: 'patch' }))).toBeNull();
   });
 
   it('marks an event from its summary and joins the posts that name it', () => {
     const lum = { name: 'Luminalia 2956', summary: { en: 'Winter festival with a daily gift calendar.', de: '' } };
-    expect(eventReward(lum)).toBe('ingame');
-    expect(eventReward(lum, [item('Twitch Drops: Luminalia 2956')])).toBe('both');
+    expect(eventReward(lum)).toBe('both');
+    const fest = { name: 'Red Festival 2957', summary: { en: 'Hunt for red envelopes.', de: '' } };
+    expect(eventReward(fest)).toBe('ingame');
+    expect(eventReward(fest, [item('Twitch Drops: Red Festival 2957')])).toBe('both');
     expect(eventReward({ name: 'Day of the Vara 2956', summary: { en: 'Halloween-style festival with contests and themed paints.', de: '' } })).toBeNull();
   });
 
