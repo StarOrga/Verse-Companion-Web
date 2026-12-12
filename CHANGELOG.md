@@ -4,6 +4,14 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.317.0] - 2026-12-12
+
+### Added
+- Verse News: posts and events that hand out free items carry a reward marker (in-game, account, or both) and are preferred for the top slot.
+
+### Fixed
+- Verse News: comm-links are also read straight from RSI's comm-link list, so articles the wiki mirror has not caught up with (Luminalia 2956 and everything since November 2) appear again.
+
 ## [0.316.3] - 2026-12-12
 
 ### Fixed
