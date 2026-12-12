@@ -132,7 +132,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
       .kpi-cell { padding: 6px 9px; min-height: 0; }
     }
     .kpi-cell.accent { background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 18%, var(--sc-bg-2)), var(--sc-bg-1)); border-bottom: 2px solid var(--sc-accent); }
-    .kpi-label { display: inline-flex; align-items: baseline; flex: 0 1 auto; min-width: 0; overflow: hidden; font-size: max(9.5px, var(--sc-fs-floor)); color: var(--sc-fg-2); letter-spacing: 0.13em; text-transform: uppercase; }
+    .kpi-label { display: inline-flex; align-items: baseline; flex: 0 1 auto; min-width: 0; font-size: max(9.5px, var(--sc-fs-floor)); color: var(--sc-fg-2); letter-spacing: 0.13em; text-transform: uppercase; }
     .kpi-label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .kpi-value { flex: none; margin-left: auto; text-align: right; font-family: var(--sc-font-display); font-variant-numeric: tabular-nums; font-size: 17px; color: var(--sc-fg-0); }
     .kpi-value[tabindex] { cursor: help; }
