@@ -4,6 +4,14 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.318.0] - 2026-12-12
+
+### Changed
+- Feedback: "Melden" opens the text box right away with the cursor in it; pointing at a spot moves to a crosshair button next to it.
+
+### Fixed
+- Feedback routine: the Vorher/Jetzt-live review images wait for the rendered page instead of the loading screen, fall back to an installed Chrome/Edge, and "Jetzt live" can be taken from a local dev server.
+
 ## [0.317.1] - 2026-12-12
 
 ### Fixed
