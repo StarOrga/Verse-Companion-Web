@@ -2,10 +2,11 @@
 // Flags a news post that hands the player something for free, so the client can
 // mark it as "don't miss this":
 //
-//   ingame  — collected inside the game: event gifts (Luminalia's gift calendar),
-//             red envelopes, mission / event rewards, loot handed out in the verse;
+//   ingame  — collected inside the game: event gifts and gift boxes in the
+//             landing zones, red envelopes, mission / event rewards, loot;
 //   account — lands on the RSI account / hangar outside the game: Twitch Drops,
-//             redeemable codes, referral bonuses, contest prizes, free pledge items;
+//             redeemable codes, referral bonuses, contest prizes, free pledge items
+//             (Luminalia's daily gift calendar on the RSI website, #462);
 //   both    — the post names both kinds.
 //
 // Keyword heuristic over title + body, deliberately conservative: a sale is not a
@@ -32,12 +33,22 @@ const ACCOUNT_PATTERNS: readonly RegExp[] = [
   // Contest prizes are pledge items that land on the winner's account.
   /\b(?:grand )?prizes?\b.{0,80}\b(?:ships?|pledges?|paints?|game packages?|store credit)\b/i,
   /\bwinners? (?:will )?(?:receive|get|win)\b/i,
+  // The website gift calendar (feedback #462): "unwrapping a new gift every day", "a daily
+  // Luminalia-themed surprise", "Click on the Calendar for a … gift" — it lands in the web hangar.
+  /\badvent calendar\b/i,
+  /\b(?:a|one) (?:new |small |daily |free )?(?:gift|surprise|present) (?:every|each) day\b/i,
+  /\bdaily (?:[\w'’-]+[- ]themed )?surprises?\b/i,
+  /\bclick (?:on |below )?(?:the )?(?:calendar|below|here|link)\b.{0,60}\b(?:gifts?|surprises?|presents?)\b/i,
+  /\bweb ?hangar\b/i,
+  /\b(?:available|free) to (?:redeem|claim)\b/i,
 ];
 
 /** Things collected inside the game. */
 const INGAME_PATTERNS: readonly RegExp[] = [
   /\bin-?game (?:rewards?|gifts?|items?|loot)\b/i,
-  /\b(?:gift|reward)s? (?:calendar|boxe?s?|crates?|packages?)\b/i,
+  /\b(?:gift|reward)s?[- ](?:calendar|boxe?s?|crates?|packages?)\b/i,
+  // "In-game you'll find festive presents scattered around Stanton's landing zones" (Luminalia 2953).
+  /\bin-?game,? you(?:'|’)ll (?:find|collect|receive|get|earn)\b/i,
   /\bdaily (?:gifts?|rewards?)\b/i,
   /\bred envelopes?\b/i,
   /\b(?:event|mission|contract|participation|login) rewards?\b/i,
@@ -66,22 +77,39 @@ export function rewardOf(title: string, body = ''): RewardKind | null {
   return account && ingame ? 'both' : account ? 'account' : 'ingame';
 }
 
-/** Recurring titles that always hand out free items, for posts whose text says too little (a hub excerpt). */
+/**
+ * Recurring titles that always hand out free items, whatever the text says — a hub
+ * excerpt ("Let the ceremonial lamps burn bright.") says nothing, and a body that
+ * names only the in-game gifts would hide the other half. First match wins.
+ */
 const REWARD_TITLES: readonly (readonly [RegExp, RewardKind])[] = [
-  // First: an event's contest ("Luminalia 2956 Spirit of … Contest") pays out pledge prizes, not the event's gifts.
+  // An event's contest ("Luminalia 2956 Spirit of … Contest") pays out pledge prizes, not the event's gifts.
   [/\b(?:contest|sweepstakes?|giveaway)\b/i, 'account'],
-  [/\bluminalia\b/i, 'ingame'],
-  [/\bred festival\b/i, 'ingame'],
+  // Before the event names: "Twitch Drops: Luminalia 2956" is the drops, not the whole event.
   [/\btwitch drops?\b/i, 'account'],
+  [/\breferral (?:bonus|program|contest)\b/i, 'account'],
+  // Every Luminalia since 2951: gift boxes in the landing zones in game plus the daily gift
+  // calendar on the RSI website, whose items land in the web hangar (feedback #462).
+  [/\bluminalia\b/i, 'both'],
+  [/\bred festival\b/i, 'ingame'],
 ];
 
 /** Titles that name a reward event but only report on it afterwards. */
 const AFTERMATH = /\b(?:winners?|results|recap|wrap[- ]?up)\b/i;
 
-/** {@link rewardOf}, falling back to the known reward titles when the text is silent. */
-export function rewardOfPost(title: string, body = ''): RewardKind | null {
-  const direct = rewardOf(title, body);
-  if (direct) return direct;
+/** Merge two kinds: account + ingame = both. */
+export function joinKinds(a: RewardKind | null, b: RewardKind | null): RewardKind | null {
+  if (!a || !b) return a ?? b;
+  return a === b ? a : 'both';
+}
+
+/** The kind a known reward title always carries, or null. */
+function titleReward(title: string): RewardKind | null {
   if (!title || NOT_A_REWARD_POST.test(title) || AFTERMATH.test(title)) return null;
   return REWARD_TITLES.find(([p]) => p.test(title))?.[1] ?? null;
+}
+
+/** {@link rewardOf} joined with what a known reward title always hands out. */
+export function rewardOfPost(title: string, body = ''): RewardKind | null {
+  return joinKinds(rewardOf(title, body), titleReward(title));
 }
