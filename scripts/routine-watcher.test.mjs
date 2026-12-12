@@ -194,6 +194,27 @@ test('W1: the gate caps its SQL fetch below the watcher kill, so a dead socket e
   assert.match(src, /AbortSignal\.timeout\(30_000\)/);
   assert.ok(GATE_FETCH_TIMEOUT_MS < 120_000);
 });
+// ---- 2026-12-12: panel red for 30 min on a loaded PC (gate killed twice, stderr empty)
+test('H1: the Credential Manager read is capped below the watcher kill and says so on timeout', async () => {
+  const { TOKEN_READ_TIMEOUT_MS } = await import('./routine-gate.mjs');
+  assert.ok(TOKEN_READ_TIMEOUT_MS < 120_000);
+  const src = readFileSync(new URL('./routine-gate.mjs', import.meta.url), 'utf8');
+  assert.match(src, /spawnSync\('powershell\.exe'[^\n]*timeout: TOKEN_READ_TIMEOUT_MS/);
+  assert.match(src, /token read from Credential Manager timed out/);
+});
+test('H1: check stamps proof of life with its first query, before the reaper and the counts', () => {
+  const src = readFileSync(new URL('./routine-gate.mjs', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('async function check()'));
+  const touch = body.indexOf('touchHeartbeat(next)');
+  assert.ok(touch > 0, 'check calls touchHeartbeat');
+  assert.ok(touch < body.indexOf('reap(now'), 'stamp before the reaper');
+  assert.ok(touch < body.indexOf('counts()'), 'stamp before the counts');
+});
+test('H1: the watcher hands its token to the gate child only, never to the claude run', () => {
+  const src = readFileSync(new URL('./routine-watcher.mjs', import.meta.url), 'utf8');
+  assert.match(src, /spawnSync\(process\.execPath, \[GATE, \.\.\.args\][^\n]*env: gateEnvironment\(\)/);
+  assert.equal((src.match(/gateEnvironment\(\)/g) ?? []).length, 1 + 1, 'defined once, used once (gateOnce)');
+});
 test('W2: the run file is claimed exclusively; an existing file counts as a run', () => {
   assert.equal(runClaimVerdict(false), 'free');
   assert.equal(runClaimVerdict(true), 'taken');
