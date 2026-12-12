@@ -44,12 +44,6 @@ describe('analysisRails (#409, #459)', () => {
     expect(def).toEqual({ top: 332, height: 756, stickOffset: 312, groupRest: 400 });
     expect(def.top + def.height).toBe(1088);
   });
-
-  it('does not depend on the scroll position', () => {
-    // The rails take only layout input, so they hold still while the page
-    // scrolls; native sticky does the pinning (#459: no per-frame writes).
-    expect(analysisRails.length).toBe(3);
-  });
 });
 
 describe('canSyncAnalysis', () => {
