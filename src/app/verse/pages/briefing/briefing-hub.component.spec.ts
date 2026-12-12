@@ -91,6 +91,28 @@ describe('BriefingHubComponent — news accordion', () => {
   });
 });
 
+describe('BriefingHubComponent — news markers (feedback #462)', () => {
+  it('marks reward posts and pledge-store offers in the accordion, the open entry included', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({})] });
+    const fixture = TestBed.createComponent(BriefingHubComponent);
+    const at = new Date(NOW).toISOString();
+    const news = [
+      { id: '21461', title: 'Luminalia 2956 - Glow & Behold', summary: 'Let the ceremonial lamps burn bright.', channel: 'comm-link', reward: 'both', thumbnail: null, publishedAt: at },
+      { id: 'spec-1', title: 'Luminalia 2956: Celebrate the Glow Festival With Us!', channel: 'spectrum', thumbnail: null, publishedAt: at },
+      { id: '20943', title: 'Monthly Store Bundle 2026', channel: 'comm-link', thumbnail: null, publishedAt: at },
+      { id: '1', title: 'RSI Constellation Mk V', channel: 'comm-link', thumbnail: null, publishedAt: at },
+    ];
+    fixture.componentRef.setInput('news', news as unknown as VerseNewsItem[]);
+    fixture.detectChanges();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.acc-i')];
+    const kinds = rows.map((r) => r.querySelector('sc-reward-badge')?.getAttribute('data-kind') ?? null);
+    expect(kinds).toEqual(['both', 'both', 'store', null]);
+    expect(rows[0].classList.contains('open')).toBe(true);
+    // Inside the row's link: nothing focusable may nest in the anchor.
+    expect(rows[0].querySelector('sc-reward-badge [tabindex]')).toBeNull();
+  });
+});
+
 describe('BriefingHubComponent — channel rows', () => {
   function render(channels: ReturnType<typeof hubChannels>): HTMLElement {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({})] });

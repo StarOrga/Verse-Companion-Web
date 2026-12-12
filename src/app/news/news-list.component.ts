@@ -41,7 +41,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { AnalyticsService } from '../core/analytics.service';
 import { EventsTeaserComponent } from './events-teaser.component';
 import { isEventNews } from './news-events';
-import { itemReward, type RewardKind } from './news-rewards';
+import { newsMarker, type NewsMarker } from './news-rewards';
 import { RewardBadgeComponent } from './reward-badge.component';
 import { VerseEventsService } from './verse-events.service';
 
@@ -1365,9 +1365,9 @@ export class NewsListComponent implements OnInit, OnDestroy {
     }, SHARE_HINT_MS);
   }
 
-  /** Free items the post hands out, for the reward marker (feedback #461). */
-  rewardOf(item: VerseNewsItem): RewardKind | null {
-    return itemReward(item);
+  /** The post's marker (free items, feedback #461; a pledge-store offer, #462) — the same on every news surface. */
+  rewardOf(item: VerseNewsItem): NewsMarker | null {
+    return newsMarker(item);
   }
 
   isVideo(item: VerseNewsItem): boolean {

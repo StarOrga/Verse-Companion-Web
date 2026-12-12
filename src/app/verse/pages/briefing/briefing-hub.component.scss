@@ -131,6 +131,8 @@
 }
 .acc-t small { display: block; font-size: max(11px, calc(0.6 * var(--u))); font-weight: 400; color: var(--sc-fg-2, var(--sc-fg-1)); margin-top: 2px; }
 .acc-a:hover .acc-t { color: #fff; }
+// The marker leads the title (feedback #462); on the open entry it sits on the image's dark gradient.
+.acc-mk { margin-right: 6px; vertical-align: 0.1em; }
 
 // ── Patches: feature + stability chips, one row geometry for every channel ──
 .pcol { display: flex; flex-direction: column; }

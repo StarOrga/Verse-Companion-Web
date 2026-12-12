@@ -1,4 +1,4 @@
-import { eventReward, itemReward } from './news-rewards';
+import { eventReward, itemReward, newsMarker } from './news-rewards';
 import type { VerseNewsItem } from './news.service';
 import { stageScore, REWARD_STAGE_BOOST } from './news-stage';
 
@@ -18,6 +18,18 @@ describe('news rewards (feedback #461)', () => {
     expect(itemReward(item('December 2026 Subscriber Promotions', { summary: 'In-game rewards (flair) for subscribers.' }))).toBeNull();
     expect(itemReward(item('Monthly Store Bundle 2026'))).toBeNull();
     expect(itemReward(item('Twitch Drops', { channel: 'patch' }))).toBeNull();
+  });
+
+  it('gives every news surface one marker: the reward, else a pledge-store offer (feedback #462)', () => {
+    expect(newsMarker(item('Luminalia 2956 - Glow & Behold', { reward: 'both' }))).toBe('both');
+    expect(newsMarker(item('Star Citizen | Luminalia 2956', { channel: 'youtube' }))).toBe('both');
+    expect(newsMarker(item('Monthly Store Bundle 2026'))).toBe('store');
+    expect(newsMarker(item('Star Citizen | IAE 2956 Store Bundle & Deals', { channel: 'youtube' }))).toBe('store');
+    expect(newsMarker(item('Aegis Idris Limited Ship Sale'))).toBe('store');
+    // A reward wins over the sale: the free part is what nobody should miss.
+    expect(newsMarker(item('Monthly Store Bundle 2026', { reward: 'account' }))).toBe('account');
+    expect(newsMarker(item('RSI Constellation Mk V Centaurus'))).toBeNull();
+    expect(newsMarker(item('Star Citizen Alpha 4.10 Store Bundle', { channel: 'patch' }))).toBeNull();
   });
 
   it('marks an event from its summary and joins the posts that name it', () => {
