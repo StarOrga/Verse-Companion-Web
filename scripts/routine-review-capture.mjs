@@ -42,11 +42,13 @@
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serviceKey } from './routine-gate.mjs';
+import { findPlaywrightChromium } from './lib/playwright-chromium.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT_REF = 'hcnqhvzlavdycidqyaai';
@@ -354,11 +356,55 @@ async function shootOnce(browser, { url, spot, route }) {
   }
 }
 
+/** Cached headless shells, newest first (a revision older than Playwright's own still drives fine). */
+function cachedHeadlessShells() {
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, process.env.LOCALAPPDATA && resolve(process.env.LOCALAPPDATA, 'ms-playwright'), resolve(homedir(), '.cache', 'ms-playwright')].filter(Boolean);
+  const out = [];
+  for (const root of roots) {
+    let entries = [];
+    try {
+      entries = readdirSync(root);
+    } catch {
+      continue;
+    }
+    for (const name of entries.filter((n) => /^chromium_headless_shell-\d+$/.test(n)).sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]))) {
+      for (const exe of ['chrome-headless-shell-win64/chrome-headless-shell.exe', 'chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux/headless_shell']) {
+        const p = resolve(root, name, exe);
+        if (existsSync(p)) out.push(p);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Playwright's own browser first; when that revision is not downloaded on this machine (it was not on
+ * the routine PC, 2026-12-12: every capture failed at launch) a system Chrome or Edge, then any cached one.
+ */
+async function launchBrowser(chromium) {
+  const tries = [
+    {},
+    ...(process.env.CHROME_BIN ? [{ executablePath: process.env.CHROME_BIN }] : []),
+    { channel: 'chrome' },
+    { channel: 'msedge' },
+    ...[findPlaywrightChromium(), ...cachedHeadlessShells()].filter(Boolean).map((executablePath) => ({ executablePath })),
+  ];
+  let first;
+  for (const opt of tries) {
+    try {
+      return await chromium.launch({ headless: true, ...opt });
+    } catch (err) {
+      first ??= err;
+    }
+  }
+  throw first;
+}
+
 /** Every origin of the chain, each with one retry, until one renders. */
 async function screenshot({ urls, spot, route }) {
   const { chromium } = await import('playwright');
   process.chdir(REPO); // the init page resolves the Supabase config from the cwd
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchBrowser(chromium);
   const tried = [];
   try {
     for (const url of urls) {
