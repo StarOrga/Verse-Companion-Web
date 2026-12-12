@@ -140,14 +140,27 @@ export class FeedbackDockService {
 
   /**
    * The crosshair hit an element: mint a pin, fix its place on the account,
-   * take the page screenshot (A3, attached automatically, removable in the
-   * composer) and open the bubble at the element.
+   * open the bubble at the element with its text box focused, and take the
+   * page screenshot meanwhile (A3, attached automatically once it is ready,
+   * removable in the composer).
    *
-   * `via`: the crosshair, „Ganze Seite“, or an Alt/Ctrl+click straight on the
-   * page (the capture gesture, no crosshair step). A bubble already open folds
-   * into its pin first, and the dock unfolds so the new pin has its home.
+   * The bubble opens FIRST: waiting for the screenshot left nothing to type
+   * into for seconds after „Melden“ (#463). The bubble is a child of the dock
+   * host, whose `data-sc-capture-hide` keeps it out of the picture, and the
+   * composer takes the screenshot seed whenever it arrives.
+   *
+   * `via`: the crosshair, „Ganze Seite“ / „Melden“ (the page as a whole), or an
+   * Alt/Ctrl+click straight on the page (the capture gesture, no crosshair
+   * step). `anchor`: where the bubble points; defaults to the element, „Melden“
+   * passes its own button so the bubble rises out of the dock. A bubble already
+   * open folds into its pin first, and the dock unfolds so the new pin has its home.
    */
-  async pick(el: Element, label: string, via: 'aim' | 'modifier_click' | 'page' = 'aim'): Promise<void> {
+  async pick(
+    el: Element,
+    label: string,
+    via: 'aim' | 'modifier_click' | 'page' = 'aim',
+    anchor: Element | null = el,
+  ): Promise<void> {
     this.mode.set('idle');
     this.collapse();
     this.overviewOpen.set(false);
@@ -157,17 +170,27 @@ export class FeedbackDockService {
     const route = this.route();
     const spot = spotOf(el, label, window);
     this.drafts.placePin(scope, route, spot);
+    this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, fresh: true });
     this.capturing.set(true);
     try {
       const shot = await this.screenshots.capture();
       this.seeds.plant(scope, { body: '', files: [shot] });
     } catch (err) {
-      // The bubble opens without the picture; the composer's camera tile can still take it.
+      // The bubble stays without the picture; the composer's camera tile can still take it.
       logWarn('feedback-dock', 'page screenshot failed', err);
     } finally {
       this.capturing.set(false);
     }
-    this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor: el, fresh: true });
+  }
+
+  /**
+   * „Melden“ (#463): the text box for the page as a whole, open and focused at
+   * once. Pointing at a spot stays one step away: the crosshair button beside
+   * it, or Alt/Ctrl+click on the spot.
+   */
+  report(label: string, anchor: Element | null): Promise<void> {
+    const main = document.querySelector('main, [role="main"]') ?? document.body;
+    return this.pick(main, label, 'page', anchor);
   }
 
   /** Open a pin's bubble (A7 drafts, R4/R5 topics). Admin pins are routed by the dock to the admin slot. */

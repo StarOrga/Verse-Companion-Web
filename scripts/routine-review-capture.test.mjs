@@ -8,11 +8,15 @@ import {
   REFUSED_FIRST_SEGMENTS,
   betaSeedFor,
   clipAround,
+  flagValues,
+  judgeRender,
+  originChain,
   isRefusedRoute,
   isSafeSelector,
   publicObjectUrl,
   reviewImagePath,
   targetUrl,
+  undoMsysPath,
 } from './routine-review-capture.mjs';
 
 const ID = '0b5c2f7e-1d2a-4c3b-9e8f-123456789abc';
@@ -102,4 +106,39 @@ test('beta seed carries the feedback area and the nav item of the route', () => 
   assert.deepEqual(betaSeedFor('/verse/starmap'), { feedback: true, verse: true });
   assert.deepEqual(betaSeedFor('/hangar'), { feedback: true });
   assert.deepEqual(betaSeedFor(null), { feedback: true });
+});
+
+test('origin chain: production alone by default, served first, given origins in order, no silent production', () => {
+  assert.deepEqual(originChain([]), ['https://versecompanion-alpha.vercel.app']);
+  assert.deepEqual(originChain([], 'http://127.0.0.1:4301'), ['http://127.0.0.1:4301']);
+  assert.deepEqual(
+    originChain(['https://a.vercel.app/x, http://127.0.0.1:4200', 'https://a.vercel.app'], 'http://127.0.0.1:4301'),
+    ['http://127.0.0.1:4301', 'https://a.vercel.app', 'http://127.0.0.1:4200'],
+  );
+  assert.deepEqual(originChain(['javascript:alert(1)', 'nonsense']), ['https://versecompanion-alpha.vercel.app']);
+});
+
+test('repeatable flags collect every value and skip a flag without one', () => {
+  assert.deepEqual(flagValues(['after', '--origin', 'a', '--route', '/x', '--origin', 'b'], 'origin'), ['a', 'b']);
+  assert.deepEqual(flagValues(['after', '--origin', '--serve'], 'origin'), []);
+});
+
+test('a splash, an empty page or a bounce to sign-in is never stored', () => {
+  const ok = { splash: false, content: true, finalPath: '/news', requestedPath: '/news' };
+  assert.deepEqual(judgeRender(ok), { ready: true, reason: null });
+  assert.equal(judgeRender({ ...ok, splash: true }).reason, 'splash');
+  assert.equal(judgeRender({ ...ok, content: false }).reason, 'empty-page');
+  assert.equal(judgeRender({ ...ok, finalPath: '/login' }).reason, 'signed-out');
+  assert.equal(judgeRender({ ...ok, finalPath: '/login', requestedPath: '/login' }).ready, true);
+});
+
+test('a route Git Bash rewrote into its install path is turned back into the app path', () => {
+  assert.equal(undoMsysPath('C:/Program Files/Git/news'), '/news');
+  assert.equal(undoMsysPath('C:\\Program Files\\Git\\codex\\ships'), '/codex/ships');
+  assert.equal(undoMsysPath('C:/Program Files/Git/codex/ships?q=c8'), '/codex/ships?q=c8');
+  assert.equal(undoMsysPath('C:/Program Files/Git/'), '/');
+  assert.equal(undoMsysPath('D:/tools/git/usr/hangar'), '/hangar');
+  assert.equal(undoMsysPath('/news'), '/news');
+  assert.equal(undoMsysPath(null), null);
+  assert.equal(undoMsysPath('C:/Users/x/github/a'), 'C:/Users/x/github/a');
 });

@@ -30,12 +30,13 @@ export function elementUnder(doc: Document, x: number, y: number, overlay: Eleme
 }
 
 /**
- * „Melden“ crosshair mode (A1).
+ * Crosshair mode (A1): the dock's crosshair button beside „Melden“ (which opens
+ * the text box for the whole page straight away, #463).
  *
  * A full-screen transparent layer catches the next click, so nothing on the page
  * reacts to it (no link follows, no button fires); the element under the
  * pointer is read through the layer with `elementsFromPoint`. The dock stays
- * above the layer, so pressing „Melden“ again or Esc cancels. Keyboard and
+ * above the layer, so pressing the crosshair again or Esc cancels. Keyboard and
  * touch: the hint bar offers „Ganze Seite“, which pins the topic to the page
  * itself.
  */

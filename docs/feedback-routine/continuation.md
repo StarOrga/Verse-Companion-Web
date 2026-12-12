@@ -186,27 +186,50 @@ a ship and never writes anything else.
 
 | Image | Column | Taken | Why then |
 |---|---|---|---|
-| Vorher | `admin_feedback.review_before_url` | STEP 4 item 1b, **before** the squash-merge | Production still serves the old build: after the deploy the old state is gone. A change that can only be judged on its preview takes `--origin <preview URL>`. |
-| Nachher | `admin_feedback.review_after_url` | after `verify:ship-live` printed ✅ (live), **before** the review reply is posted | The deployment is verified reachable, so the shot shows the change. On ⏳ no Nachher is taken (the site would show the old state); the card says "Kein Bild aufgenommen". |
+| Vorher | `admin_feedback.review_before_url` | STEP 4 item 1b, **before** the squash-merge | Production still serves the old build: after the deploy the old state is gone. |
+| Jetzt live (Nachher) | `admin_feedback.review_after_url` | 1. by the **worker** from its own dev server (`after --serve`) once its PR is green; 2. again by the routine after `verify:ship-live` printed ✅, before the review reply | The admin asked (#463, 2026-12-12) for "Jetzt live" to come from the test server during development: the card has its image the moment the PR exists, whatever the deploy does. The live shot replaces it; on ⏳ the dev-server image stays. |
 
-How: the script reads `route` + `spot` of the topic with the service key (Management
-API, in memory only), opens `https://versecompanion-alpha.vercel.app<route>` in headless
-Chromium as the **test account** (`scripts/playwright/test-session.cjs`,
-`.claude/deep-knowledge/test-account.md`: a script reads the credential, the model never
-sees a password or token), crops to `spot.selector` when it still resolves (padded 48 px,
-otherwise the whole viewport at the viewport the author had), uploads the PNG to
-`feedback-images/routine/<topic>-<kind>-<ms>.png` and stores the bucket's public object URL
-(the stable reference the app signs at render time, like every attachment) in the column.
-Output is one JSON line, `{ok:true,…}` or `{ok:false,reason}`, exit 0 either way (2 only for a
-malformed call). A topic without `route` (old panel, desktop app) still gets both images
-when its change lives on a page: the run passes `--route <the route it gives verify:ship-live,
-with a leading slash>` to `before` **and** `after` (a dynamic segment takes one concrete example,
-e.g. a real ship slug for `/codex/ships/<slug>`; a refused route stays refused). Only a change
-without any page (data-uploader, workflows, functions, migrations, desktop) is skipped; the
-script then answers `reason: "no-route"` and the reply goes out without images. Without the
-override, #404 (2026-11-30, route NULL) shipped twice with "Kein Bild aufgenommen". The script needs `playwright` from `node_modules` of the checkout it runs
-in; without it the call fails soft and the card shows no images. The columns are routine/admin
-written only; the author's insert policy pins both to NULL and `my_feedback` never projects them.
+How: the script reads `route` + `spot` of the topic with the service key (in memory only)
+and opens the route in headless Chromium as the **test account**
+(`scripts/playwright/test-session.cjs`, `.claude/deep-knowledge/test-account.md`: a script reads
+the credential, the model never sees a password or token).
+
+**Where (origin chain).** `--serve` starts `ng serve` from the checkout the script runs in, on a
+free port 4300–4399 (needs that checkout's `node_modules`), and tries it first; then every
+`--origin` in the order given (repeatable or comma-separated: a PR preview, a server already
+running, production). Without either, production alone. Production is never appended silently
+behind `--serve`/`--origin`: for `after` before the merge it would show the old build.
+
+**When the page counts as rendered.** Until 2026-12-12 the shot was taken 800 ms after
+`domcontentloaded`: without a spot selector that was the boot splash (#404, #461) or the empty
+backdrop (#447). Now the script waits for the splash (`.scb`) to be gone, the routed page in
+`#sc-main` to hold content, the network to be quiet (live subscriptions excluded, capped), fonts
+and visible images, no `aria-busy`, then a settle delay; the dock and every
+`data-sc-capture-hide` element are hidden and animations stopped. A page that never gets there
+(splash, empty, bounced to `/login`) is retried once in a fresh context, then the next origin;
+it is **never stored**, an image stored earlier stays. When `spot.selector` still resolves the
+shot is a crop around it (padded 48 px), otherwise the viewport the author had.
+
+**Launch.** Playwright's own Chromium first; when that revision is not downloaded (the routine PC,
+2026-12-12: every launch failed) a system Chrome or Edge, then any cached Chromium.
+
+**Git Bash.** Git Bash rewrites `--route /news` to `C:/Program Files/Git/news` before node sees
+it; the script turns that back (it used to answer `no-route`).
+
+The image goes to `feedback-images/routine/<topic>-<kind>-<ms>-<rand>.png`; the bucket's public
+object URL (the stable reference the app signs at render time, like every attachment) is written
+to the column. Output is one JSON line, `{ok:true, origin, …}` or `{ok:false, reason, tried}`,
+exit 0 either way (2 only for a malformed call). `--out <file>` captures to a local file and
+writes nothing; `--dry-run` prints the URLs it would open. A topic without `route` (old panel,
+desktop app) still gets both images when its change lives on a page: pass `--route <the route
+given to verify:ship-live, with a leading slash>` to `before` **and** `after` (a dynamic segment
+takes one concrete example, e.g. a real ship slug for `/codex/ships/<slug>`; a refused route stays
+refused). Only a change without any page (data-uploader, workflows, functions, migrations,
+desktop) is skipped; the script then answers `reason: "no-route"`. Without the override, #404
+(2026-11-30, route NULL) shipped twice with "Kein Bild aufgenommen". The script needs
+`playwright` from `node_modules` of the checkout it runs in; without it the call fails soft. The
+columns are routine/admin written only; the author's insert policy pins both to NULL and
+`my_feedback` never projects them.
 
 ### Review reply as a checkpoint — query (f)
 
