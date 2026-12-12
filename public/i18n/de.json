@@ -2190,6 +2190,7 @@
       "moduleOrderHint": "Zuerst kommen die konfigurierbaren Module — Waffen samt Aufhängung, Türme, Raketen, Pods, Schilde, Generator, Quantenantrieb, Radar, Kühler, Lebenserhaltung. Alles Feste steht darunter. Ein Klick auf ein Modul öffnet seine vollständige Werte-Tabelle.",
       "loadoutEmptyWeaponMount": "Waffenaufhängung – keine Standardwaffe in diesem Extract",
       "chipCrew": "{{n}} Crew",
+      "chipSize": "Größe S{{size}}",
       "chipNoCargo": "Kein Laderaum",
       "actionCompare": "Vergleichen",
       "actionCopyLink": "Link kopieren",

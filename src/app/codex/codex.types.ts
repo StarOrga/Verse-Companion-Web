@@ -365,6 +365,8 @@ export interface ShipPayload extends BaseEntityPayload {
   hull?: { hp: number | null; mass: number | null } | null;
   /** Armour HP (`SHealthComponentParams.Health`) of the armour item the stock loadout fits. */
   armorHp?: number | null;
+  /** Vehicle size class S1-S6 (`AttachDef.Size`); absent on builds before 2026-11-06. */
+  sizeClass?: number | null;
   /** Cargo grid capacity in SCU (interiorDimensions ÷ 1.25³). */
   cargoScu?: number | null;
   /** Σ stock fuel tanks in SCU; `quantum` is the quantum range's numerator. */

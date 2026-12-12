@@ -183,13 +183,17 @@ export function buildHeroChips(
     const label = cleanLocaleValue(input.localeMap.get(career) ?? career);
     if (label) out.push({ key: 'career', text: label });
   }
-  // Role. No size-class field exists on ShipPayload/row today, so that chip is
-  // skipped entirely rather than guessed (MASTER gap rule).
   const row = d.row;
   const roleRaw = row?.['role'];
   if (typeof roleRaw === 'string' && roleRaw) {
     const label = cleanLocaleValue(input.localeMap.get(roleRaw) ?? roleRaw);
     if (label) out.push({ key: 'role', text: label });
+  }
+  // #407: the vehicle's size class (S1-S6, the AttachDef size the extractor
+  // files as `sizeClass`). A build without it skips the chip, never guesses.
+  const size = p.sizeClass ?? null;
+  if (typeof size === 'number' && size >= 1 && size <= 6) {
+    out.push({ key: 'size', text: t('codex.detail.chipSize', { size }) });
   }
   const crew = row?.['crew_size'];
   if (crew != null && crew !== '' && crew !== 0) {
