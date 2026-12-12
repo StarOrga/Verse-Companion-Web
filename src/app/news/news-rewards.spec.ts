@@ -27,7 +27,7 @@ describe('news rewards (feedback #461)', () => {
     expect(newsMarker(item('Star Citizen | IAE 2956 Store Bundle & Deals', { channel: 'youtube' }))).toBe('store');
     expect(newsMarker(item('Aegis Idris Limited Ship Sale'))).toBe('store');
     // A reward wins over the sale: the free part is what nobody should miss.
-    expect(newsMarker(item('Store Bundle with a free gift', { reward: 'account' }))).toBe('account');
+    expect(newsMarker(item('Monthly Store Bundle 2026', { reward: 'account' }))).toBe('account');
     expect(newsMarker(item('RSI Constellation Mk V Centaurus'))).toBeNull();
     expect(newsMarker(item('Star Citizen Alpha 4.10 Store Bundle', { channel: 'patch' }))).toBeNull();
   });
