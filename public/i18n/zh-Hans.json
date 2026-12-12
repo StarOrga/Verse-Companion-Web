@@ -4082,6 +4082,18 @@
       "sinceDays": "已持续 {{days}} 天",
       "toBoard": "补丁中心",
       "toNotes": "阅读补丁说明"
+    },
+    "reward": {
+      "label": {
+        "ingame": "游戏内奖励",
+        "account": "账户奖励",
+        "both": "游戏内 + 账户奖励"
+      },
+      "hint": {
+        "ingame": "活动期间可在游戏中领取的免费物品——请在结束前登录。",
+        "account": "发放到你 RSI 账户的免费物品（承诺物品、Twitch Drops、兑换码或比赛奖品）——查看领取方式。",
+        "both": "游戏内和 RSI 账户都可获得的免费物品——登录并查看领取方式。"
+      }
     }
   },
   "stability": {

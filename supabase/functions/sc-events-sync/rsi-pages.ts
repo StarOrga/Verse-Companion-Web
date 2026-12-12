@@ -33,6 +33,8 @@ export interface HubItem {
   thumb: string;
   /** Approximate publish time, derived from the hub's relative age. */
   publishedAt: string;
+  /** The hover teaser text of the list card ('' when none) — fetch-verse-news uses it as the summary. */
+  excerpt: string;
 }
 
 export interface ArticleImage {
@@ -53,7 +55,9 @@ export interface EventImage {
 
 const decode = (s: string) => s
   .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&')
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;|&#160;/g, ' ');
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;|&#160;/g, ' ')
+  // Any other numeric entity (the hub teasers use &#8217; / &#8216; for quotes).
+  .replace(/&#(\d{2,6});/g, (m, n) => { const c = Number(n); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : m; });
 
 /** Only RSI-hosted urls survive: every page we read is untrusted input. */
 export function rsiAbsolute(raw: string): string | null {
@@ -90,7 +94,8 @@ export function parseHubItems(html: string, now: number): HubItem[] {
     if (!url || !Number.isInteger(id) || id <= 0 || !title || !/\/comm-link\//.test(url)) continue;
     const thumb = rsiAbsolute(/background-image:url\('([^']+)'\)/.exec(block)?.[1] ?? '') ?? '';
     const age = /time_ago">[^<]*<span class="value">([^<]*)</.exec(block)?.[1] ?? '';
-    out.push({ id, url, title, thumb, publishedAt: ageToIso(age, now) });
+    const excerpt = decode((/<div class="body">([\s\S]*?)<\/div>/.exec(block)?.[1] ?? '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+    out.push({ id, url, title, thumb, publishedAt: ageToIso(age, now), excerpt });
   }
   return out;
 }

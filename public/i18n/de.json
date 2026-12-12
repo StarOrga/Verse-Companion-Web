@@ -4342,6 +4342,18 @@
       "sinceDays": "Seit {{days}} Tagen",
       "toBoard": "Patch-Zentrale",
       "toNotes": "Patch-Notes lesen"
+    },
+    "reward": {
+      "label": {
+        "ingame": "Ingame-Belohnung",
+        "account": "Account-Belohnung",
+        "both": "Ingame- + Account-Belohnung"
+      },
+      "hint": {
+        "ingame": "Gratis-Items, die du dabei im Spiel einsammelst – rechtzeitig einloggen.",
+        "account": "Gratis-Items für deinen RSI-Account (Pledge-Items, Twitch Drops, Codes oder Wettbewerbspreise) – nachlesen, wie du sie bekommst.",
+        "both": "Gratis-Items im Spiel und für deinen RSI-Account – einloggen und nachlesen, wie du sie bekommst."
+      }
     }
   },
   "stability": {

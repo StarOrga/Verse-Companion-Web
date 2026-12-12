@@ -1,4 +1,5 @@
 import type { VerseNewsItem } from './news.service';
+import { itemReward } from './news-rewards';
 import type { PatchLineGroup } from './patch-notes';
 import {
   computeNextPatch,
@@ -61,9 +62,17 @@ function recency(item: VerseNewsItem, now: number): number {
   return Math.max(0, 1 - ageDays / STAGE_WINDOW_DAYS);
 }
 
-/** Score = channel weight × recency. Ties are broken by publication date. */
+/**
+ * A post that hands out free items is the one a reader must not miss (feedback
+ * #461: the Luminalia gift calendar sat below the fold). A lift, not a pin: a
+ * reward post a week older than today's article still loses to it.
+ */
+export const REWARD_STAGE_BOOST = 1.25;
+
+/** Score = channel weight × recency (× the reward lift). Ties are broken by publication date. */
 export function stageScore(item: VerseNewsItem, now: number): number {
-  return (CHANNEL_WEIGHT[item.channel] ?? 0) * recency(item, now);
+  const lift = itemReward(item) ? REWARD_STAGE_BOOST : 1;
+  return (CHANNEL_WEIGHT[item.channel] ?? 0) * recency(item, now) * lift;
 }
 
 /**

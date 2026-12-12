@@ -24,6 +24,8 @@ export interface VerseNewsItem {
   images?: string[];
   category?: string;
   source: 'comm-link' | 'patch-notes' | 'spectrum' | 'youtube' | 'status';
+  /** Free items the post hands out (fetch-verse-news reward-signal.ts, feedback #461); absent = none named. */
+  reward?: 'ingame' | 'account' | 'both';
 }
 
 export interface VerseStatusComponent {

@@ -82,3 +82,11 @@ test('edition helpers', () => {
   assert.ok(articlePriority('Intergalactic Aerospace Expo 2956 Free Fly and Manufacturer Schedule') < articlePriority('IAE 2956 Anvil Aerospace'));
   assert.ok(articlePriority('Countdown To IAE 2956') < articlePriority('IAE 2956 RSI'));
 });
+
+test('hub list: the card teaser becomes the excerpt (feedback #461)', () => {
+  const html = hubBlock('/comm-link/transmission/21461-Luminalia-2956', 'Luminalia 2956 - Glow &amp; Behold', '2 days ago')
+    .replace('</a>\n', '<div class="over"><div class="scroller"><div class="body">\n<p>Let the ceremonial lamps burn bright.</p>\n</div></div></div></a>\n');
+  const [it] = parseHubItems(html, NOW);
+  assert.equal(it.title, 'Luminalia 2956 - Glow & Behold');
+  assert.equal(it.excerpt, 'Let the ceremonial lamps burn bright.');
+});

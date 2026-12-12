@@ -103,7 +103,7 @@
   </section>
 
   <!-- In-game events (feedback #389): now + next under all three columns, so the columns still end on one line. -->
-  <sc-events-teaser class="hub-events" variant="hub" />
+  <sc-events-teaser class="hub-events" variant="hub" [news]="news()" />
 </div>
 
 <ng-template #tile let-g let-cls="cls">

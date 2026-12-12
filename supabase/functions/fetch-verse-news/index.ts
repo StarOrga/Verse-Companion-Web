@@ -48,6 +48,9 @@ import { pickScheduledDeployment, type ScheduledDeployment } from './scheduled-d
 import { withPosthog } from '../_shared/posthog.ts';
 import { cleanXml } from './xml-text.ts';
 import { toNewsCacheRows } from './news-cache.ts';
+import { rewardOfPost, type RewardKind } from './reward-signal.ts';
+import { hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
+import { parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
 type Channel = 'comm-link' | 'spectrum' | 'status' | 'patch' | 'youtube';
 
@@ -64,6 +67,8 @@ interface VerseNewsItem {
   images?: string[];
   category?: string;
   source: 'comm-link' | 'patch-notes' | 'spectrum' | 'youtube' | 'status';
+  /** The post hands out free items (feedback #461, reward-signal.ts); absent = no reward named. */
+  reward?: RewardKind;
 }
 
 type StatusLevel = 'operational' | 'degraded' | 'partial_outage' | 'major_outage' | 'maintenance' | 'unknown';
@@ -124,6 +129,40 @@ function normalizeRsiUrl(raw: string | undefined, fallbackPath = ''): string {
 //   images: [{ rsi_url: string }] (only when ?include=images),
 //   translations: { en_EN?: string, de_DE?: string, ... } — newline-joined body text.
 async function fetchCommLinks(): Promise<VerseNewsItem[]> {
+  const [wiki, hub] = await Promise.all([fetchWikiCommLinks(), fetchRsiHub()]);
+  // RSI's own list fills what the wiki mirror has not caught up with yet (rsi-hub.ts).
+  const extra = hubSupplement(hub, knownCommLinkIds(wiki)).map((h) => ({ ...h, reward: rewardOfPost(h.title, h.summary) ?? undefined }));
+  const articles = [...wiki, ...extra];
+  await resolveHeroImages(articles);
+  return articles;
+}
+
+const RSI_HUB_API = `${RSI_BASE}/api/hub/getCommlinkItems`;
+/** Two hub pages ≈ the last 3–4 weeks of comm-links — the wiki's usual lag. */
+const RSI_HUB_PAGES = 2;
+
+/** The newest comm-links from RSI's own hub list; [] on any failure (the wiki list still stands). */
+async function fetchRsiHub(): Promise<HubItem[]> {
+  try {
+    const pages = await Promise.all(Array.from({ length: RSI_HUB_PAGES }, async (_, i) => {
+      const res = await fetch(RSI_HUB_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'VerseCompanion/0.3 (+news-hub)' },
+        body: JSON.stringify({ channel: '', series: '', type: '', text: '', sort: 'publish_new', page: i + 1 }),
+        signal: AbortSignal.timeout(UPSTREAM_FETCH_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`rsi hub HTTP ${res.status}`);
+      const body = await res.json() as { data?: unknown };
+      return typeof body.data === 'string' ? parseHubItems(body.data, Date.now()) : [];
+    }));
+    return pages.flat();
+  } catch (err) {
+    console.error('fetchRsiHub failed:', err);
+    return [];
+  }
+}
+
+async function fetchWikiCommLinks(): Promise<VerseNewsItem[]> {
   try {
     const res = await fetch(COMM_LINK_API, { headers: { 'Accept': 'application/json' }, signal: AbortSignal.timeout(UPSTREAM_FETCH_TIMEOUT_MS) });
     if (!res.ok) throw new Error(`comm-link HTTP ${res.status}`);
@@ -146,6 +185,8 @@ async function fetchCommLinks(): Promise<VerseNewsItem[]> {
         images: allImageUrls(entry['images']),
         category: series && series !== 'None' ? series : undefined,
         source: channel === 'patch' ? 'patch-notes' : 'comm-link',
+        // Classified on the whole article body, not the 280-char summary (feedback #461).
+        reward: channel === 'patch' ? undefined : rewardOfPost(String(entry['title'] ?? ''), bodyOf(entry['translations'])) ?? undefined,
       } satisfies VerseNewsItem;
     });
     // Keep only entries whose "open on RSI" link is a real article permalink. The wiki
@@ -153,9 +194,7 @@ async function fetchCommLinks(): Promise<VerseNewsItem[]> {
     // → /promotions/<code>, which 404s) and, when an entry has no rsi_url, our own bare
     // /comm-link index fallback — both hand the user a card whose external link lands on
     // a dead or redirecting RSI error page instead of an article (the reported link bug).
-    const articles = items.filter((it) => isCommLinkArticleUrl(it.url));
-    await resolveHeroImages(articles);
-    return articles;
+    return items.filter((it) => isCommLinkArticleUrl(it.url));
   } catch (err) {
     console.error('fetchCommLinks failed:', err);
     return [];
@@ -351,6 +390,13 @@ function allImageUrls(images: unknown): string[] | undefined {
 // Translations are newline-joined body text (the API has no dedicated summary field).
 // Prefer EN, then DE, then any locale. Drop the leading line that just echoes the series
 // header so the summary doesn't start by repeating the card's category.
+/** The English article body of a wiki entry ('' when none) — what the reward signal reads. */
+function bodyOf(translations: unknown): string {
+  if (!translations || typeof translations !== 'object') return '';
+  const en = (translations as Record<string, unknown>)['en_EN'];
+  return typeof en === 'string' ? en : '';
+}
+
 function summarizeTranslations(translations: unknown, series: string): string | undefined {
   if (!translations || typeof translations !== 'object') return undefined;
   const t = translations as Record<string, unknown>;
@@ -1759,6 +1805,9 @@ async function buildFeed(): Promise<BuiltFeed> {
     fetchStatus(),
     fetchScheduledDeployment(),
   ]);
+
+  // Spectrum posts and videos only bring a title and a teaser; the reward signal reads what there is.
+  for (const it of [...youtube, ...spectrum]) it.reward ??= rewardOfPost(it.title, it.summary) ?? undefined;
 
   const news = [...commLinks, ...youtube, ...spectrum, ...patchNotes]
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));

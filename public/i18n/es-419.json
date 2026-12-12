@@ -4082,6 +4082,18 @@
       "sinceDays": "Desde hace {{days}} días",
       "toBoard": "Centro de parches",
       "toNotes": "Leer las notas del parche"
+    },
+    "reward": {
+      "label": {
+        "ingame": "Recompensa en el juego",
+        "account": "Recompensa de cuenta",
+        "both": "Recompensa en el juego + de cuenta"
+      },
+      "hint": {
+        "ingame": "Objetos gratis que recolectas en el juego durante esto: conéctate antes de que termine.",
+        "account": "Objetos gratis para tu cuenta de RSI (objetos de pledge, Twitch Drops, códigos o premios de concursos): revisa cómo reclamarlos.",
+        "both": "Objetos gratis en el juego y para tu cuenta de RSI: conéctate y revisa cómo reclamarlos."
+      }
     }
   },
   "stability": {

@@ -4082,6 +4082,18 @@
       "sinceDays": "Depuis {{days}} jours",
       "toBoard": "Patch Central",
       "toNotes": "Lire les patch notes"
+    },
+    "reward": {
+      "label": {
+        "ingame": "Récompense en jeu",
+        "account": "Récompense de compte",
+        "both": "Récompense en jeu + de compte"
+      },
+      "hint": {
+        "ingame": "Objets gratuits à récupérer en jeu pendant cet événement : connecte-toi avant la fin.",
+        "account": "Objets gratuits pour ton compte RSI (objets de pledge, Twitch Drops, codes ou prix de concours) : vérifie comment les obtenir.",
+        "both": "Objets gratuits en jeu et pour ton compte RSI : connecte-toi et vérifie comment les obtenir."
+      }
     }
   },
   "stability": {
