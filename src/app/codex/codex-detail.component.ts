@@ -796,18 +796,19 @@ let shipHardpointsSeq = 0;
             <!-- #409: on desktop each card also follows its own loadout
                  blocks (scAnalysisScrollSync): Offensive stays until the
                  missiles end, Verteidigung starts at the shield generators,
-                 Schiff at Antrieb & Systeme. The slots are what it moves; an
-                 energy dock rides in the slot of the card it stands before
-                 (or, at the end, after). -->
+                 Schiff at Antrieb & Systeme. Each slot is the rail of its
+                 card's range and its .an-stick sticks natively inside it
+                 (#459); an energy dock rides in the slot of the card it
+                 stands before (or, at the end, after). -->
             <div class="analysis-col col-analyse col-stick" scHeightVar="--_h" scAnalysisScrollSync [scFeedbackSpot]="'codex.detail.columnAnalysis'">
               <h2 class="col-head">
                 <span class="label">{{ 'codex.detail.columnAnalysis' | translate }}</span>
                 <span class="n">3</span>
                 <span class="rule" aria-hidden="true"></span>
               </h2>
-              <div class="an-slot" data-an-anchor="offense"><ng-container [ngTemplateOutlet]="anOffense" /></div>
-              <div class="an-slot" data-an-anchor="defense"><ng-container [ngTemplateOutlet]="anDefense" /></div>
-              <div class="an-slot" data-an-anchor="ship"><ng-container [ngTemplateOutlet]="anShip" /></div>
+              <div class="an-slot" data-an-anchor="offense"><div class="an-stick"><ng-container [ngTemplateOutlet]="anOffense" /></div></div>
+              <div class="an-slot" data-an-anchor="defense"><div class="an-stick"><ng-container [ngTemplateOutlet]="anDefense" /></div></div>
+              <div class="an-slot" data-an-anchor="ship"><div class="an-stick"><ng-container [ngTemplateOutlet]="anShip" /></div></div>
             </div>
           }
         </div>
@@ -1599,7 +1600,7 @@ let shipHardpointsSeq = 0;
     .col-analyse { display: flex; flex-direction: column; gap: 0; }
     .col-analyse > * + * { margin-top: 12px; }
     .col-analyse > .col-head + * { margin-top: 0; }
-    .an-slot { display: flex; flex-direction: column; gap: 12px; position: relative; }
+    .an-stick { display: flex; flex-direction: column; gap: 12px; }
     /* The two headings must be one height too: the Loadout one holds the 18px
        ⓘ dot and the reset slot (24px on touch), the Analyse one only text, so
        both rows are held at the taller of the two. */
@@ -1615,12 +1616,13 @@ let shipHardpointsSeq = 0;
       --_stick-top: calc(var(--_kpi-top) + var(--_kpi-h, 0px) + 12px); /* hangs on the KPI band's own stick line */
       position: sticky;
       top: min(var(--_stick-top), calc(100dvh - var(--_h, 0px) - 16px));
-      /* Carries the stick line, resolved to px, to scAnalysisScrollSync (#409). */
-      scroll-margin-top: var(--_stick-top);
     }
-    /* #409: while scAnalysisScrollSync drives the cards, the column spans the
-       whole row and each slot is offset (relative top) on its own. */
+    /* #409 / #459: while scAnalysisScrollSync lays out the rails, the column
+       spans the whole row, each slot is the rail of its card's range (margin
+       and height set by the directive, never on scroll) and the card sticks
+       inside it natively, so a pinned card holds still on the compositor. */
     .m-cols:not(.single) > .col-analyse.an-synced { position: relative; top: auto; align-self: stretch; }
+    .m-cols:not(.single) > .col-analyse.an-synced > .an-slot > .an-stick { position: sticky; }
 
     @media (max-width: 1100px) {
       .m-top.ship-mode, .m-top.missile-mode { grid-template-columns: 1fr; }
