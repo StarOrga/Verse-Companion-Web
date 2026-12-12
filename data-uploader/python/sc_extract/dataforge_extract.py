@@ -1906,6 +1906,7 @@ class CodexExtractor:
         self._skins_total += len(skins)
         dims = self._dimensions(comps)
         loadout = self._ship_default_loadout(comps)
+        cargo_scu, cargo_status = self._ship_cargo(base["className"], loadout)
         item_ports = self._item_ports(comps) + self._vehicle_xml_weapon_ports(
             vcp, comps, loadout)
         # WHERE each port sits on the hull, from the mesh's helper nodes. Filled
@@ -1953,12 +1954,12 @@ class CodexExtractor:
             # source is absent - never a guess, never a 0.
             "hull": self._hull_stats(vcp, base["className"]),
             "armorHp": self._armor_hp(base["className"], loadout),
-            "cargoScu": self._cargo_scu(loadout),
-            # WHY the SCU figure is missing, so the UI can tell "this hull has
-            # no hold" (a fighter) from "it has one, the files don't size it"
-            # (the Nomad's open bed). Both are cargoScu: null, and printing
-            # "no cargo hold" on a Nomad would be a false statement.
-            "cargoStatus": self._cargo_status(loadout),
+            # WHY the SCU figure is missing (`cargoStatus`), so the UI can tell
+            # "this hull has no hold" (a fighter) from "it has one, the files
+            # don't size it". Both are cargoScu: null, and printing "no cargo
+            # hold" on a hull that hauls would be a false statement.
+            "cargoScu": cargo_scu,
+            "cargoStatus": cargo_status,
             # Mining / salvage: which Einsatz the stock fit enables (a laser or
             # a salvage head in the loadout) and the salvage buffer (the
             # `SalvageInternalStorage` item, SCU). `salvageStatus` mirrors
@@ -2689,6 +2690,60 @@ class CodexExtractor:
         """Total stock cargo capacity in SCU, or ``None`` when the ship has no
         sized hold at all (a fighter must read as "no cargo hold", not 0 SCU)."""
         return self._cargo_measure(loadout)[0]
+
+    def _ship_cargo(self, class_name: str,
+                    loadout: List[Dict[str, Any]]) -> Tuple[Optional[float], str]:
+        """``(cargoScu, cargoStatus)`` of one hull: the stock loadout's sized
+        containers first, else the hull's own named cargo grids (#407)."""
+        scu = self._cargo_scu(loadout)
+        status = self._cargo_status(loadout)
+        if scu is None:
+            named = self._hull_grid_scu(class_name)
+            if named is not None:
+                return named, "measured"
+        return scu, status
+
+    # #407, VERIFIED LIVE 4.10.3 (probe 2026-12-12): some hulls carry their
+    # cargo grid neither in the stock loadout nor in an interior socpak — the
+    # Nomad's bed is a door (`Door_Ship_Exterior_CNOU_Nomad_Cargo_Bed`), yet
+    # the DataCore holds `EntityClassDefinition.CNOU_Nomad_CargoGrid_Main`
+    # with a 24 SCU inventory container, the hold the game and the wiki list.
+    # The fallback only takes grids named EXACTLY `<hull class>_CargoGrid…`,
+    # so a variant never inherits a sibling's hold, skips templates, and only
+    # trusts a SINGLE such grid: where several match they are module
+    # alternatives, not one hold (the Retaliator's five front/rear grids sum
+    # to 102 SCU against its 74; the MOTH's four to 320), so those keep the
+    # disclosed gap. On LIVE 4.10.3 this sizes the Nomad (24), the Salvation
+    # (6), the 135c (4) and the MTC (0.06).
+    def _hull_grid_scu(self, class_name: str) -> Optional[float]:
+        """SCU of the one sized cargo-grid entity class named after this hull,
+        or ``None`` when there is none or more than one."""
+        if not class_name:
+            return None
+        index = getattr(self, "_grid_class_names", None)
+        if index is None:
+            try:
+                names = [rec.name.split(".", 1)[1]
+                         for rec in self.df.records_by_type_name("EntityClassDefinition")
+                         if "." in rec.name and "cargogrid" in rec.name.lower()]
+            except Exception as exc:  # noqa: BLE001 — best-effort, never abort a ship
+                self.on_log("warn", f"cargo grid index failed: {exc}")
+                names = []
+            index = self._grid_class_names = sorted(names)
+        prefix = class_name.lower() + "_cargogrid"
+        sized: List[float] = []
+        for name in index:
+            low = name.lower()
+            if not low.startswith(prefix) or "template" in low:
+                continue
+            scu = self._hold_scu(self._entity_class_comps(name))
+            if scu is not None and scu > 0:
+                sized.append(scu)
+        if len(sized) > 1:
+            self.on_log("info", f"cargo grids of {class_name}: {len(sized)} hull-named grids "
+                                "outside the stock fit, not summed (module alternatives)")
+            return None
+        return round(sized[0], 2) if sized else None
 
     # Names that mark a cargo-carrying entry. A cheap gate, so a ship's whole
     # loadout is never resolved: only these entries are looked up.

@@ -374,3 +374,58 @@ def test_fuel_capacity_sums_the_stock_tanks() -> None:
                {"itemPortName": "hardpoint_quantum_fuel_1", "entityClassName": "QTNK_MISC_Starlancer"}]
     assert ex._fuel_capacity(loadout) == {"hydrogen": 32.1, "quantum": 8.6}
     assert ex._fuel_capacity([]) == {"hydrogen": None, "quantum": None}
+
+
+class _Rec:
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+
+class _FakeDf:
+    def __init__(self, names: list) -> None:
+        self._recs = [_Rec("EntityClassDefinition." + n) for n in names]
+
+    def records_by_type_name(self, type_name: str) -> list:
+        return self._recs if type_name == "EntityClassDefinition" else []
+
+
+_NOMAD_BED = [{"itemPortName": "hardpoint_cargo_bed",
+               "entityClassName": "Door_Ship_Exterior_CNOU_Nomad_Cargo_Bed"}]
+
+
+def test_ship_cargo_sizes_the_nomad_from_its_hull_named_grid() -> None:
+    """#407, VERIFIED LIVE 4.10.3: the Nomad's bed is a door, but the DataCore
+    holds `CNOU_Nomad_CargoGrid_Main` (24 SCU) — that grid sizes the hull."""
+    ex = _extractor()
+    ex.df = _FakeDf(["CNOU_Nomad", "CNOU_Nomad_CargoGrid_Main", "DRAK_Cutlass_CargoGrid_Main"])
+    grids = {"CNOU_Nomad_CargoGrid_Main": _grid_comps(3.75, 5.0, 2.5),   # 24 SCU
+             "DRAK_Cutlass_CargoGrid_Main": _grid_comps(5.0, 5.0, 2.5)}
+    ex._entity_class_comps = lambda c: grids.get(c, [])
+    assert ex._ship_cargo("CNOU_Nomad", _NOMAD_BED) == (24.0, "measured")
+
+
+def test_ship_cargo_prefers_the_stock_loadout() -> None:
+    ex = _extractor()
+    ex.df = _FakeDf(["DRAK_Cutlass_Black_CargoGrid_Extra"])
+    grids = {"DRAK_Cutlass_CargoGrid_Main": _grid_comps(5.0, 5.0, 2.5),   # 32 SCU
+             "DRAK_Cutlass_Black_CargoGrid_Extra": _grid_comps(1.25, 1.25, 1.25)}
+    ex._entity_class_comps = lambda c: grids.get(c, [])
+    loadout = [{"itemPortName": "hardpoint_cargogrid_main",
+                "entityClassName": "DRAK_Cutlass_CargoGrid_Main"}]
+    assert ex._ship_cargo("DRAK_Cutlass_Black", loadout) == (32.0, "measured")
+
+
+def test_ship_cargo_never_borrows_a_siblings_grid_or_sums_alternatives() -> None:
+    ex = _extractor()
+    ex.df = _FakeDf(["CNOU_Nomad_CargoGrid_Main", "CNOU_Nomad_CargoGrid_Template",
+                     "AEGS_Retaliator_CargoGrid_Front", "AEGS_Retaliator_CargoGrid_Rear_main"])
+    grids = {n: _grid_comps(2.5, 2.5, 2.5) for n in (
+        "CNOU_Nomad_CargoGrid_Main", "CNOU_Nomad_CargoGrid_Template",
+        "AEGS_Retaliator_CargoGrid_Front", "AEGS_Retaliator_CargoGrid_Rear_main")}
+    ex._entity_class_comps = lambda c: grids.get(c, [])
+    # a variant does not inherit the base hull's grid
+    assert ex._ship_cargo("CNOU_Nomad_Teach", []) == (None, "none")
+    # several hull-named grids are module alternatives: the gap stays
+    assert ex._ship_cargo("AEGS_Retaliator", []) == (None, "none")
+    # a fighter without any grid stays "none"
+    assert ex._ship_cargo("AEGS_Gladius", []) == (None, "none")
