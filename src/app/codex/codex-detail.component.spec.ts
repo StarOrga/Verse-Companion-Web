@@ -418,8 +418,8 @@ describe('CodexDetailComponent — ship deck list (#796)', () => {
 describe('CodexDetailComponent — ship classic Hardpoints card (#447)', () => {
   const port = (i: number): CodexItemPort => ({
     parentClassName: 'CNOU_Nomad', parentKind: 'ship', portName: `hardpoint_weapon_${i}`, minSize: 1, maxSize: 2,
-    types: ['WeaponGun'], flags: [], portIndex: i, helperName: null, position: null,
-  } as CodexItemPort);
+    types: ['WeaponGun'], flags: [], portIndex: i, helperName: null, position: null, rotation: null,
+  });
   const classicWithPorts = async () => {
     const fixture = await setup('ship');
     const cmp = fixture.componentInstance;
