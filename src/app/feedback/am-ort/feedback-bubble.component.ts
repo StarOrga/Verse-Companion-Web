@@ -5,8 +5,10 @@ import {
   ElementRef,
   afterRenderEffect,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -26,7 +28,18 @@ import { pinTone } from './dock-pins';
 import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
-import { BubblePlacement, DOCK_UI, placeBubble, rectOf } from './pin-placement';
+import { BubblePlacement, DOCK_UI, dockBubbleX, placeBubble, rectOf } from './pin-placement';
+
+/** Space between the dock's top edge and a bubble standing on it (the tail's 7px fit in). */
+const DOCK_GAP = 14;
+
+/** Where a docked bubble stands: its left edge, tail x, distance from the viewport bottom, height cap. */
+interface DockedPlacement {
+  left: number;
+  tailX: number;
+  bottom: number;
+  maxHeight: number;
+}
 
 /** Overlays that belong to the bubble's own work (confirm dialog, lightbox, annotate, tooltips). */
 const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm-dialog, sc-tooltip`;
@@ -45,7 +58,11 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
  * The bubble at the spot (A1–A3, A5, A7, A11; R4/R5 for an own topic).
  *
  * Desktop: anchored at the element, below it or flipped above, clamped into the
- * viewport with its height capped, so it is never clipped (pin-placement.ts).
+ * viewport with its height capped, so it is never clipped (pin-placement.ts);
+ * an element that fills the view gets the bubble laid over its top edge. Above
+ * the dock's top edge only, so the dock never covers it. A topic about the page
+ * as a whole („Melden“, „Ganze Seite“) is `docked`: the bubble stands on the
+ * dock and grows upward out of the report button (#463).
  * Phone: a bottom sheet. It is non-modal: a click beside it folds a draft into
  * its pin instead of losing it (A7) — nothing typed goes away, so the "input
  * dialogs never close on a click beside them" rule's reason does not apply.
@@ -65,12 +82,16 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
   template: `
     @if (bubble(); as b) {
       @if (phone()) { <div class="scrim" animate.enter="fade-in" animate.leave="fade-out" aria-hidden="true"></div> }
-      <section #box class="bub" animate.enter="bub-in" animate.leave="bub-out" [class.sheet]="phone()" [class.above]="place()?.side === 'above'"
+      <section #box class="bub" animate.enter="bub-in" animate.leave="bub-out" [class.sheet]="phone()"
+               [class.docked]="docked()" [class.above]="!docked() && place()?.side === 'above'"
+               [class.over]="!docked() && place()?.side === 'over'" [class.unplaced]="!phone() && !docked() && !place()"
                role="dialog" aria-modal="false" [attr.aria-label]="titleKey() | translate"
                scDialog [scDialogModal]="false" (scDialogEscape)="dock.collapse()"
-               [style.top.px]="phone() ? null : place()?.top" [style.left.px]="phone() ? null : place()?.left"
-               [style.max-height.px]="phone() ? null : place()?.maxHeight"
-               [style.--tail-x]="(place()?.tailX ?? 40) + 'px'">
+               [style.top.px]="phone() || docked() ? null : place()?.top"
+               [style.left.px]="phone() ? null : docked() ? dockPlace()?.left : place()?.left"
+               [style.bottom.px]="docked() ? dockPlace()?.bottom : null"
+               [style.max-height.px]="phone() ? null : docked() ? dockPlace()?.maxHeight : place()?.maxHeight"
+               [style.--tail-x]="((docked() ? dockPlace()?.tailX : place()?.tailX) ?? 40) + 'px'">
         @if (phone()) { <span class="grab" aria-hidden="true"></span> }
         <header class="bh">
           @if (topic(); as t) {
@@ -186,6 +207,19 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       background: var(--sc-bg-2); border-left: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border));
       border-top: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); transform: rotate(45deg); }
     .bub.above:not(.sheet)::before { top: auto; bottom: -7px; transform: rotate(225deg); background: var(--sc-bg-1); }
+    .bub.unplaced { visibility: hidden; }
+    /* The anchor fills the view: the bubble lies over its top edge, no tail to point with. */
+    .bub.over { transform-origin: var(--tail-x, 40px) 0; }
+    .bub.over:not(.sheet)::before { display: none; }
+    /* #463: „Melden“ — standing on the dock, growing upward out of the report button; never over the dock.
+       The calc lines are the first frame's fallback until the dock is measured. */
+    .bub.docked { top: auto; right: var(--sc-fab-inset); bottom: calc(var(--sc-fab-inset) + var(--sc-fab-size) + 14px);
+      max-height: calc(100vh - var(--sc-fab-inset) - var(--sc-fab-size) - 14px - var(--sc-chrome-top, 24px));
+      max-height: calc(100dvh - var(--sc-fab-inset) - var(--sc-fab-size) - 14px - var(--sc-chrome-top, 24px));
+      transform-origin: var(--tail-x, 40px) calc(100% + 14px); }
+    .bub.docked:not(.sheet)::before { top: auto; bottom: -7px; transform: rotate(225deg); background: var(--sc-bg-1); }
+    .bub.docked.bub-in { animation: dock-in 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+    @keyframes dock-in { from { opacity: 0; transform: translateY(10px) scale(0.2); } 40% { opacity: 1; } }
     .bub:focus-visible { outline: none; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), var(--sc-focus-ring); }
     .bh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .bt { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-family: var(--sc-font-display);
@@ -217,7 +251,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       border-width: 1px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
       max-height: 85vh; max-height: 85dvh; box-shadow: 0 -18px 40px rgba(0, 0, 0, 0.5); }
     .grab { align-self: center; width: 40px; height: 4px; border-radius: 999px; background: var(--sc-bg-3); }
-    @media (prefers-reduced-motion: reduce) { .chev { transition: none; } .bub-in, .bub-out, .fade-in, .fade-out { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .chev { transition: none; } .bub-in, .bub-out, .bub.docked.bub-in, .fade-in, .fade-out { animation: none; } }
   `],
 })
 export class FeedbackBubbleComponent {
@@ -234,10 +268,13 @@ export class FeedbackBubbleComponent {
   readonly ctxOpen = signal(false);
   readonly answering = signal<string | null>(null);
   readonly place = signal<BubblePlacement | null>(null);
+  readonly dockPlace = signal<DockedPlacement | null>(null);
   readonly phone = signal(typeof matchMedia === 'function' ? matchMedia(PHONE_QUERY).matches : false);
   private readonly tick = signal(0);
   private readonly replyScopes = new Map<string, string>();
 
+  /** A topic about the whole page stands on the dock (desktop; phones keep the bottom sheet). */
+  readonly docked = computed(() => !!this.bubble()?.docked && !this.phone());
   readonly topic = computed(() => {
     const id = this.bubble()?.topicId;
     return id ? (this.feedback.topics().find((t) => t.id === id) ?? null) : null;
@@ -303,21 +340,49 @@ export class FeedbackBubbleComponent {
       document.removeEventListener('pointerdown', onDown, true);
     });
 
+    // A new bubble never borrows the last one's place for its first frame.
+    effect(() => {
+      this.bubble();
+      untracked(() => {
+        this.place.set(null);
+        this.dockPlace.set(null);
+      });
+    });
+
     afterRenderEffect(() => {
       this.tick();
       const b = this.bubble();
       const el = this.box()?.nativeElement;
       if (!b || !el || this.phone()) return;
-      this.place.set(this.measure(b, el));
+      if (this.docked()) this.dockPlace.set(this.measureDocked(b, el));
+      else this.place.set(this.measure(b, el));
     });
   }
 
+  /** The dock's top edge: bubbles stay above it, the dock is never covered. */
+  private dockTop(): number {
+    const wrap = document.querySelector('sc-feedback-dock .wrap');
+    const top = wrap ? wrap.getBoundingClientRect().top : window.innerHeight;
+    return top > 0 ? Math.min(top, window.innerHeight) : window.innerHeight;
+  }
+
   private measure(b: OpenBubble, el: HTMLElement): BubblePlacement {
-    const vp = { w: window.innerWidth, h: window.innerHeight };
+    const vp = { w: window.innerWidth, h: this.dockTop() };
     const anchor = b.anchor && b.anchor.isConnected
       ? rectOf(b.anchor)
       : { x: vp.w / 2 - 1, y: 72, w: 2, h: 2 };
     return placeBubble(anchor, { w: el.offsetWidth, h: el.scrollHeight }, vp);
+  }
+
+  private measureDocked(b: OpenBubble, el: HTMLElement): DockedPlacement | null {
+    const btn = b.anchor?.isConnected && b.anchor.closest('sc-feedback-dock')
+      ? b.anchor
+      : document.querySelector('sc-feedback-dock .report');
+    if (!btn) return null;
+    const vpH = window.innerHeight;
+    const bottom = Math.round(vpH - this.dockTop() + DOCK_GAP);
+    const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sc-chrome-top')) || 24;
+    return { ...dockBubbleX(rectOf(btn), el.offsetWidth, window.innerWidth), bottom, maxHeight: Math.max(160, vpH - bottom - top) };
   }
 
   replyScope(id: string): string {

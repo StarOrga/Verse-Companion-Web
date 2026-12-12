@@ -79,13 +79,15 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
             <!-- #463: „Melden“ opens the text box for this page at once; pointing at a spot is the crosshair beside it. -->
             <button #reportBtn type="button" scAction tier="secondary" class="report" (click)="report()"
                     aria-keyshortcuts="Alt+Shift+F" [scTooltip]="'feedbackDock.reportNow' | translate">
-              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+              <!-- Pencil on a speech bubble: write a report. Same 24-grid, round caps and stroke as every scAction icon. -->
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5a2 2 0 0 0-2 2v14l4-4h11a2 2 0 0 0 2-2v-3"/><path d="M17.5 3.5a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4z"/></svg>
               <span class="lbl">{{ 'feedbackDock.report' | translate }}</span>
             </button>
             <button type="button" scAction tier="tertiary" class="aim" [class.is-on]="aiming()"
                     [attr.aria-pressed]="aiming()" (click)="toggleAim()"
                     [attr.aria-label]="'feedbackDock.aimSpot' | translate" [scTooltip]="'feedbackDock.aimSpot' | translate">
-              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+              <!-- Crosshair: ring, centre dot, four ticks that stop at the ring (the aim hint bar draws the same). -->
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle class="dot" cx="12" cy="12" r="1.25"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
             </button>
             <span class="sep" aria-hidden="true"></span>
             <span class="dc">{{ 'feedbackDock.counts' | translate: { drafts: dock.counts().drafts, here: dock.counts().here } }}</span>
@@ -136,11 +138,17 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
     .dock::before { content: ''; position: absolute; inset: 0; border: 1px solid var(--sc-border); border-radius: inherit;
       pointer-events: none; transition: border-color 0.2s ease; }
     .sheet .dock::before { border-color: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-border)); }
-    .tray { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; padding: 0 4px 0 20px;
+    /* Full dock height: the tray clips for the fold, and at content height it cut the pill's glow and the focus rings. */
+    .tray { align-self: stretch; display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; padding: 0 4px 0 20px;
       opacity: 0; transform: translateX(24px); transition: opacity 140ms ease, transform var(--dock-t) var(--dock-ease); }
     .open .tray { opacity: 1; transform: none; transition: opacity 220ms ease 90ms, transform var(--dock-t) var(--dock-ease); }
     .dt { display: inline-flex; align-items: center; gap: 8px; font-family: var(--sc-font-display); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--sc-fg-0); }
-    .aim.is-on { border-color: var(--sc-accent); color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
+    /* ds-ok: in the dock the crosshair stands as a 36px circle, level with the „Melden“ pill beside it; both icons 18px. */
+    .aim .sc-action-icon { width: 18px; height: 18px; }
+    .aim .dot { fill: currentColor; stroke: none; }
+    @media (pointer: fine) { .aim.sc-action--tertiary { width: 36px; height: 36px; border-radius: 999px; } }
+    .aim.is-on { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+      box-shadow: inset 0 0 0 1px var(--sc-accent); }
     .sep { flex: none; width: 1px; height: 20px; background: var(--sc-border); }
     .dc { padding: 4px; border: 0; border-radius: 4px; background: none; font: inherit; color: var(--sc-fg-1); }
     button.dc { cursor: pointer; font-weight: 600; }
