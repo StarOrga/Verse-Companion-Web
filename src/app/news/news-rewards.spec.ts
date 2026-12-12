@@ -1,0 +1,35 @@
+import { eventReward, itemReward } from './news-rewards';
+import type { VerseNewsItem } from './news.service';
+import { stageScore, REWARD_STAGE_BOOST } from './news-stage';
+
+const item = (title: string, extra: Partial<VerseNewsItem> = {}): VerseNewsItem => ({
+  id: title, title, url: 'https://robertsspaceindustries.com/comm-link/transmission/1-x',
+  publishedAt: '2026-12-10T12:00:00Z', channel: 'comm-link', source: 'comm-link', ...extra,
+});
+
+describe('news rewards (feedback #461)', () => {
+  it('trusts the server verdict and fills an old feed from title + teaser', () => {
+    expect(itemReward(item('Anything', { reward: 'account' }))).toBe('account');
+    expect(itemReward(item('Twitch Drops: Luminalia 2956'))).toBe('account');
+    expect(itemReward(item('Luminalia 2956 - Glow & Behold', { summary: 'Let the ceremonial lamps burn bright.' }))).toBe('ingame');
+    expect(itemReward(item('Monthly Store Bundle 2026'))).toBeNull();
+    expect(itemReward(item('Twitch Drops', { channel: 'patch' }))).toBeNull();
+  });
+
+  it('marks an event from its summary and joins the posts that name it', () => {
+    const lum = { name: 'Luminalia 2956', summary: { en: 'Winter festival with a daily gift calendar.', de: '' } };
+    expect(eventReward(lum)).toBe('ingame');
+    expect(eventReward(lum, [item('Twitch Drops: Luminalia 2956')])).toBe('both');
+    expect(eventReward({ name: 'Day of the Vara 2956', summary: { en: 'Halloween-style festival with contests and themed paints.', de: '' } })).toBeNull();
+  });
+
+  it('lifts a reward post on the stage without pinning it', () => {
+    const now = Date.parse('2026-12-12T12:00:00Z');
+    const plain = item('RSI Constellation Mk V Centaurus', { publishedAt: '2026-12-12T12:00:00Z' });
+    const gift = item('Luminalia 2956', { publishedAt: '2026-12-10T12:00:00Z', reward: 'ingame' });
+    const oldGift = item('Luminalia 2956', { publishedAt: '2026-12-02T12:00:00Z', reward: 'ingame' });
+    expect(stageScore(gift, now)).toBeGreaterThan(stageScore(plain, now));
+    expect(stageScore(oldGift, now)).toBeLessThan(stageScore(plain, now));
+    expect(REWARD_STAGE_BOOST).toBeGreaterThan(1);
+  });
+});

@@ -4342,6 +4342,18 @@
       "sinceDays": "For {{days}} days",
       "toBoard": "Patch Central",
       "toNotes": "Read the patch notes"
+    },
+    "reward": {
+      "label": {
+        "ingame": "In-game reward",
+        "account": "Account reward",
+        "both": "In-game + account reward"
+      },
+      "hint": {
+        "ingame": "Free items you collect in the game during this — log in before it ends.",
+        "account": "Free items for your RSI account (pledge items, Twitch Drops, codes or contest prizes) — check how to claim them.",
+        "both": "Free items in the game and for your RSI account — log in and check how to claim them."
+      }
     }
   },
   "stability": {
