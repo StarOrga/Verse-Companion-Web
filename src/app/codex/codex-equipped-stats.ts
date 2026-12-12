@@ -869,8 +869,12 @@ export function isWeaponMountPort(portName: string | null | undefined): boolean 
  */
 export function formatEquippedStat(stat: EquippedStat): string {
   if (stat.offline) return '—';
-  const n = formatEquippedStatNumber(stat);
-  switch (stat.format) {
+  return withUnit(stat.format, formatEquippedStatNumber(stat));
+}
+
+/** Append a format's unit symbol to an already formatted number. */
+function withUnit(format: EquippedStatFormat, n: string): string {
+  switch (format) {
     case 'int':
     case 'dec':
       return n;
@@ -934,6 +938,47 @@ export function formatEquippedStatNumber(stat: EquippedStat): string {
     case 'degrees':
       return formatNumber(Math.round(v));
   }
+}
+
+/**
+ * From this magnitude on (in the unit the value is SHOWN in) the KPI band
+ * drops the decimals: "150.000,09" carries nothing a pilot reads at a glance,
+ * and the long string is what pushed the band's values out of their cells
+ * (feedback #460). Below it the decimals still say something ("2,5 s").
+ */
+export const KPI_WHOLE_FROM = 100;
+
+/** The value in the unit {@link formatEquippedStatNumber} shows it in. */
+function displayMagnitude(stat: EquippedStat): number {
+  switch (stat.format) {
+    case 'gm':
+      return stat.value / 1_000_000;
+    case 'kms':
+    case 'kn':
+      return stat.value / 1_000;
+    case 'percent':
+      return stat.value * 100;
+    default:
+      return stat.value;
+  }
+}
+
+/**
+ * The KPI band's short number: from {@link KPI_WHOLE_FROM} on a whole number
+ * rounded TOWARD ZERO (the band never claims more than the ship has), below it
+ * exactly what {@link formatEquippedStatNumber} renders. Band only — spec
+ * sheets keep the shared formatter.
+ */
+export function formatKpiStatNumber(stat: EquippedStat): string {
+  const m = displayMagnitude(stat);
+  if (!Number.isFinite(m) || Math.abs(m) < KPI_WHOLE_FROM) return formatEquippedStatNumber(stat);
+  return formatNumber(Math.trunc(m));
+}
+
+/** {@link formatKpiStatNumber} with the unit — the value the KPI band prints. */
+export function formatKpiStat(stat: EquippedStat): string {
+  if (stat.offline) return '—';
+  return withUnit(stat.format, formatKpiStatNumber(stat));
 }
 
 // ── identical-slot grouping ──────────────────────────────────────────────────
