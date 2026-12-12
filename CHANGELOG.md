@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.314.7] - 2026-12-12
+
+### Fixed
+- Codex: in the classic 3D viewer the mouse wheel scrolls the page again (Ctrl + wheel zooms), and a clicked part sits centred in its box without spilling out below.
+
 ## [0.314.6] - 2026-12-11
 
 ### Fixed
