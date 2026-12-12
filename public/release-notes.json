@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.316.2",
+  "current": "0.316.3",
   "releases": [
+    {
+      "version": "0.316.3",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the key-figure band shows values from 100 up as whole numbers rounded down, right-aligned and never cut off; a tooltip shows the exact value."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.316.2",
       "date": "2026-12-12",
