@@ -20,6 +20,12 @@ describe('news rewards (feedback #461)', () => {
     expect(itemReward(item('Twitch Drops', { channel: 'patch' }))).toBeNull();
   });
 
+  it('never marks a Spectrum thread, even one titled after a reward event (feedback #464)', () => {
+    const thread = item('Luminalia 2956: Celebrate the Glow Festival With Us!', { channel: 'spectrum', source: 'spectrum', reward: 'both' });
+    expect(itemReward(thread)).toBeNull();
+    expect(newsMarker(thread)).toBeNull();
+  });
+
   it('gives every news surface one marker: the reward, else a pledge-store offer (feedback #462)', () => {
     expect(newsMarker(item('Luminalia 2956 - Glow & Behold', { reward: 'both' }))).toBe('both');
     expect(newsMarker(item('Star Citizen | Luminalia 2956', { channel: 'youtube' }))).toBe('both');

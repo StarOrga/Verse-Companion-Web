@@ -122,6 +122,8 @@ export function rewardOfPost(title: string, body = ''): RewardKind | null {
 /** The reward a feed item names: the server's verdict joined with the mirror on title + teaser. */
 export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward'>): RewardKind | null {
   if (item.channel === 'patch' || item.channel === 'status') return null;
+  // A Spectrum thread is the discussion over an article; the reward badge belongs to the comm-link (feedback #464).
+  if (item.channel === 'spectrum') return null;
   // The server read the whole body; the mirror on title + teaser only ever adds a half the server's
   // older rules missed (Luminalia was 'ingame' before #462) and fills a cached feed without the field.
   return joinKinds(item.reward ?? null, rewardOfPost(item.title, item.summary ?? ''));
