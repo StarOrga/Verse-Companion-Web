@@ -29,7 +29,10 @@
  * delay; the dock and every other `data-sc-capture-hide` element is hidden, animations are stopped.
  * A page that never gets there is retried once on a fresh browser context, then the next origin is tried;
  * nothing that is still the splash (or a sign-in page) is ever stored. When the spot's selector still
- * resolves the shot is a padded crop around it, otherwise the viewport. The image goes to the
+ * resolves, the page is first scrolled so the element stands where it stood for the author (`spot.rect`
+ * is viewport-relative at report time), lazy content is awaited, and then: an element larger than the
+ * author's viewport (or the routed page itself) gives the author's viewport as seen (#464), a smaller
+ * one a padded crop around it. A selector that no longer resolves gives the viewport. The image goes to the
  * `feedback-images` bucket under `routine/` (service key, kept in memory, never printed) and its public
  * object URL - the stable reference the app stores and signs at render time - is written to
  * `admin_feedback.review_before_url` / `review_after_url`.
@@ -98,15 +101,26 @@ export function isRefusedRoute(route) {
   return false;
 }
 
+/** The β switches a topic may carry (src/app/core/beta.service.ts, BETA_AREAS). */
+export const BETA_AREAS = ['verse', 'codex', 'shell', 'feedback'];
+
 /**
- * The beta switches (`sc.beta`) the topic was filed under, derived from what the topic carries: the
- * pin only exists with the `feedback` area on, and a route under /verse or /codex is that nav item's
- * new view. Without this the headless browser (no choices stored) would show the OFF view of an area.
+ * The beta switches (`sc.beta`) the topic was filed under. A topic filed since #464 carries the
+ * author's own switches in `spot.beta`; those win. For an older one they are derived from what the
+ * topic carries: the pin only exists with the `feedback` area on, a route under /verse or /codex is that
+ * nav item's new view, and the people who file through the beta panel run the beta `shell` (#464,
+ * 2026-12-12: without it /verse lacks the whole hub below the stage the author was looking at).
+ * Without a seed the headless browser (no choices stored) would show the OFF view of an area.
  */
-export function betaSeedFor(route) {
-  const seed = { feedback: true };
+export function betaSeedFor(route, stored = null) {
+  const seed = { feedback: true, shell: true };
   const first = String(route ?? '').split(/[?#]/, 1)[0].split('/').filter(Boolean)[0];
   if (first === 'verse' || first === 'codex') seed[first] = true;
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+    const own = {};
+    for (const area of BETA_AREAS) if (typeof stored[area] === 'boolean') own[area] = stored[area];
+    if (Object.keys(own).length > 0) return { ...own, feedback: true };
+  }
   return seed;
 }
 
@@ -149,6 +163,82 @@ export function clipAround(box, viewport, pad = PAD) {
   const height = bottom - y;
   // A crop smaller than a thumbnail says nothing: fall back to the whole viewport.
   return width >= 160 && height >= 90 ? { x, y, width, height } : null;
+}
+
+/**
+ * How to frame a spot. `rect` is the element's box in the AUTHOR's viewport at report time
+ * (getBoundingClientRect, so `rect.y < 0` means the author had scrolled past the element's top).
+ *  - 'view': the element is larger than the author's viewport or is the routed page itself
+ *    (`#sc-main > <page>`). A padded crop of it would be its top, not what the author looked at
+ *    (#464, 2026-12-12: the news part of /verse came out as the hero). Shoot the viewport, aligned
+ *    to where the author stood.
+ *  - 'crop': a smaller element; aligned the same way, then cropped around it.
+ */
+export function framingFor(spot) {
+  const r = spot?.rect;
+  const v = spot?.viewport;
+  if (/^#sc-main\s*>\s*[^\s>]+$/.test(String(spot?.selector ?? '').trim())) return 'view';
+  if (r && v && Number(v.w) > 0 && Number(v.h) > 0 && (Number(r.h) > Number(v.h) || Number(r.w) > Number(v.w))) return 'view';
+  return 'crop';
+}
+
+/** The author's offset of the element's top inside the viewport, or null when the spot has no usable rect. */
+export function authorTop(spot) {
+  const y = Number(spot?.rect?.y);
+  return Number.isFinite(y) ? y : null;
+}
+
+/**
+ * Scroll the element's scroll container so the element's top stands where it stood for the author
+ * (`top`, viewport px). Works for the window and for an inner scroller alike; returns the offset left over.
+ */
+async function alignToAuthor(page, selector, top) {
+  return page
+    .evaluate(
+      ({ selector, top }) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        let scroller = el.parentElement;
+        while (scroller && scroller !== document.body && scroller !== document.documentElement) {
+          const oy = getComputedStyle(scroller).overflowY;
+          if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && scroller.scrollHeight > scroller.clientHeight + 1) break;
+          scroller = scroller.parentElement;
+        }
+        const delta = el.getBoundingClientRect().top - top;
+        if (!scroller || scroller === document.body || scroller === document.documentElement) {
+          const se = document.scrollingElement || document.documentElement;
+          se.scrollTo({ top: se.scrollTop + delta, behavior: 'instant' });
+        } else {
+          scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'instant' });
+        }
+        return Math.round(el.getBoundingClientRect().top - top);
+      },
+      { selector, top },
+    )
+    .catch(() => null);
+}
+
+const GROW_WAIT_MS = 20_000;
+
+/**
+ * A page that builds its lower part late (the /verse hub columns appear only once the scene stands)
+ * is shorter than the author saw it until then, and the author's scroll offset cannot be reached.
+ * Wait, capped, until the element is about as tall as it was for the author.
+ */
+async function waitForAuthorHeight(page, spot) {
+  const want = Number(spot?.rect?.h);
+  if (!(want > 0)) return true;
+  return page
+    .waitForFunction(
+      ({ selector, want }) => {
+        const el = document.querySelector(selector);
+        return !!el && el.getBoundingClientRect().height >= want * 0.9;
+      },
+      { selector: spot.selector, want },
+      { timeout: GROW_WAIT_MS, polling: 250 },
+    )
+    .then(() => true)
+    .catch(() => false);
 }
 
 /**
@@ -280,6 +370,13 @@ async function waitForRendered(page, quiet) {
     )
     .then(() => true)
     .catch(() => false);
+  await settleVisible(page, quiet);
+  const splash = (await page.locator('.scb').count().catch(() => 0)) > 0;
+  return { splash, content, finalPath: new URL(page.url()).pathname };
+}
+
+/** Network quiet, no `aria-busy`, fonts and the images in view loaded, then the settle delay. */
+async function settleVisible(page, quiet, settle = SETTLE_MS) {
   await quiet();
   await page
     .waitForFunction(() => !document.querySelector('#sc-main [aria-busy="true"], main [aria-busy="true"]'), null, { timeout: 8_000 })
@@ -299,9 +396,7 @@ async function waitForRendered(page, quiet) {
       ]);
     })
     .catch(() => {});
-  await page.waitForTimeout(SETTLE_MS);
-  const splash = (await page.locator('.scb').count().catch(() => 0)) > 0;
-  return { splash, content, finalPath: new URL(page.url()).pathname };
+  await page.waitForTimeout(settle);
 }
 
 /** One attempt on one origin, in a fresh browser context. */
@@ -320,7 +415,7 @@ async function shootOnce(browser, { url, spot, route }) {
       } catch {
         /* storage blocked: the capture shows the default view */
       }
-    }, betaSeedFor(route));
+    }, betaSeedFor(route, spot?.beta));
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await testSession({ page });
@@ -330,15 +425,30 @@ async function shootOnce(browser, { url, spot, route }) {
     const verdict = judgeRender({ ...state, requestedPath: new URL(url).pathname });
     if (!verdict.ready) return { ok: false, reason: verdict.reason };
     let clip;
+    let framing = null;
     let selectorMiss = false;
     if (spot?.selector && isSafeSelector(spot.selector)) {
       const target = page.locator(spot.selector).first();
       try {
         await target.waitFor({ state: 'visible', timeout: SELECTOR_WAIT_MS });
-        await target.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(400); // let the layout settle after the scroll
-        const box = await target.boundingBox();
-        if (box) clip = clipAround(box, viewport) ?? undefined;
+        framing = framingFor(spot);
+        const top = authorTop(spot);
+        if (top === null) {
+          await target.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(400); // let the layout settle after the scroll
+        } else {
+          // Stand where the author stood. Content further down often loads only once it is in view
+          // (news list, images), and it moves the layout: wait for it, then align once more.
+          await waitForAuthorHeight(page, spot);
+          await alignToAuthor(page, spot.selector, top);
+          await settleVisible(page, quiet, 600);
+          await alignToAuthor(page, spot.selector, top);
+          await settleVisible(page, quiet, 400);
+        }
+        if (framing === 'crop') {
+          const box = await target.boundingBox();
+          if (box) clip = clipAround(box, viewport) ?? undefined;
+        }
       } catch {
         selectorMiss = true;
       }
@@ -350,7 +460,7 @@ async function shootOnce(browser, { url, spot, route }) {
       bytes = await shot('jpeg');
       ext = 'jpg';
     }
-    return { ok: true, bytes, ext, cropped: !!clip, selectorMiss };
+    return { ok: true, bytes, ext, cropped: !!clip, framing, selectorMiss };
   } finally {
     await context.close().catch(() => {});
   }
@@ -521,8 +631,8 @@ async function main() {
     const urls = chain.map((o) => targetUrl(route, o));
     const shot = await screenshot({ urls, spot: row.spot, route });
     if (!shot.ok) return emit({ ok: false, reason: 'not-rendered', tried: shot.tried });
-    const { bytes, ext, cropped, selectorMiss, origin, tried } = shot;
-    const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : 'viewport';
+    const { bytes, ext, cropped, framing, selectorMiss, origin, tried } = shot;
+    const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : framing === 'view' ? 'author-view' : 'viewport';
     if (out) {
       writeFileSync(resolve(out), bytes);
       log(`${kind}: ${row.seq ?? id} -> ${out} (${bytes.length} bytes, ${note}, ${origin})`);
