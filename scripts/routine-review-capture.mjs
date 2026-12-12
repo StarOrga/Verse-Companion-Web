@@ -2,30 +2,48 @@
 /**
  * routine-review-capture - the Vorher/Nachher images of an Abnahme (Feedback am Ort, R3).
  *
- *   node scripts/routine-review-capture.mjs before --id <topic uuid> [--route /path?q=1] [--origin <url>]
- *   node scripts/routine-review-capture.mjs after  --id <topic uuid> [--route /path?q=1] [--origin <url>]
+ *   node scripts/routine-review-capture.mjs before --id <topic uuid> [--route /path?q=1] [--origin <url>[,<url>]]
+ *   node scripts/routine-review-capture.mjs after  --id <topic uuid> [--route /path?q=1] [--origin <url>] [--serve]
+ *     [--out <file.png>]  capture only: write the image to a local file, no upload, no column written
+ *     [--dry-run]         print the URL(s) that would be opened, open nothing
  *
  * WHEN (the choice, because the old state is gone once the deploy is live):
  *  - `before` runs in the routine's STEP 4, right BEFORE the squash-merge. Production still serves the
- *    old build then, so the shot is the state the author complained about. Vercel only deploys after the
- *    merge; a `--origin` of the PR's preview deployment is allowed for a change that must be judged there.
- *  - `after` runs once `verify:ship-live` reports the deploy live, just before the review reply is posted.
+ *    old build then, so the shot is the state the author complained about.
+ *  - `after` is taken by the WORKER from its own dev server (`--serve`) as soon as its PR is green: the
+ *    admin asked for "Jetzt live" to come from the test server during development, so the card has its
+ *    image the moment the PR exists, whatever the deploy does later. When `verify:ship-live` reports the
+ *    deploy live the routine takes `after` once more from production, which replaces it.
+ *
+ * WHERE (the origin chain): `--serve` starts `ng serve` from THIS checkout on a free port 4300-4399
+ * (needs its node_modules) and goes first; then every `--origin` in the order given (repeatable or
+ * comma-separated: a PR preview, a local server already running, production). Without either the chain is
+ * production alone. Production is never appended on its own behind `--serve`/`--origin`: for `after` it
+ * would still show the old build before the merge.
  *
  * WHAT: the topic's own `route` and `spot` (columns of the new panel) are loaded with the service key;
  * the page is opened in headless Chromium as the TEST ACCOUNT (scripts/playwright/test-session.cjs,
- * .claude/deep-knowledge/test-account.md: the model never sees a password or a token). When the spot's
- * selector still resolves the shot is a padded crop around it, otherwise the viewport. The PNG goes to the
+ * .claude/deep-knowledge/test-account.md: the model never sees a password or a token). The shot waits
+ * for the page itself, not the document: the boot splash (`.scb`) gone, the routed page inside `#sc-main`
+ * holding content, the network quiet, fonts and visible images loaded, no `aria-busy` left, then a settle
+ * delay; the dock and every other `data-sc-capture-hide` element is hidden, animations are stopped.
+ * A page that never gets there is retried once on a fresh browser context, then the next origin is tried;
+ * nothing that is still the splash (or a sign-in page) is ever stored. When the spot's selector still
+ * resolves the shot is a padded crop around it, otherwise the viewport. The image goes to the
  * `feedback-images` bucket under `routine/` (service key, kept in memory, never printed) and its public
  * object URL - the stable reference the app stores and signs at render time - is written to
  * `admin_feedback.review_before_url` / `review_after_url`.
  *
- * NEVER BLOCKING: a topic without a route (old panel), an unreachable page or a failed upload prints
- * `{ok:false, reason}` and exits 0; the review reply goes out without images and the Abnahme card shows
- * "Kein Bild aufgenommen". Exit 2 is for a malformed call only. A topic without a route whose change
- * lives on a page gets its images through `--route` (the route given to verify:ship-live, leading slash).
+ * NEVER BLOCKING: a topic without a route (old panel), an unreachable or never-rendered page or a failed
+ * upload prints `{ok:false, reason}` and exits 0; an image stored earlier stays. Exit 2 is for a
+ * malformed call only. A topic without a route whose change lives on a page gets its images through
+ * `--route` (the route given to verify:ship-live, leading slash).
  */
 import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serviceKey } from './routine-gate.mjs';
@@ -131,10 +149,50 @@ export function clipAround(box, viewport, pad = PAD) {
   return width >= 160 && height >= 90 ? { x, y, width, height } : null;
 }
 
+/**
+ * The origins to try, in order. `served` (the dev server `--serve` started) goes first, then every
+ * `--origin` value (repeatable, comma-separated). Only http(s) origins, path dropped, duplicates removed.
+ * Production is the chain only when nothing else was asked for.
+ */
+export function originChain(values = [], served = null, fallback = DEFAULT_ORIGIN) {
+  const out = [];
+  const add = (v) => {
+    try {
+      const u = new URL(String(v).trim());
+      if ((u.protocol === 'https:' || u.protocol === 'http:') && !out.includes(u.origin)) out.push(u.origin);
+    } catch {
+      /* not a URL: skipped */
+    }
+  };
+  if (served) add(served);
+  for (const v of values) for (const part of String(v ?? '').split(',')) if (part.trim()) add(part);
+  if (out.length === 0) add(fallback);
+  return out;
+}
+
+/** Every value of a repeatable flag. */
+export function flagValues(args, name) {
+  const out = [];
+  for (let i = 0; i < args.length; i++) if (args[i] === `--${name}` && args[i + 1] != null && !args[i + 1].startsWith('--')) out.push(args[i + 1]);
+  return out;
+}
+
+/**
+ * Whether a rendered page is worth storing: the splash gone, the routed page holding something, and not
+ * bounced to the sign-in page (the test account is missing or its session failed).
+ */
+export function judgeRender({ splash, content, finalPath, requestedPath }) {
+  const first = (p) => String(p ?? '').split('/').filter(Boolean)[0] ?? '';
+  if (first(finalPath) === 'login' && first(requestedPath) !== 'login') return { ready: false, reason: 'signed-out' };
+  if (splash) return { ready: false, reason: 'splash' };
+  if (!content) return { ready: false, reason: 'empty-page' };
+  return { ready: true, reason: null };
+}
+
 const argv = process.argv.slice(2);
 const flag = (n, d = null) => {
-  const i = argv.indexOf(`--${n}`);
-  return i === -1 ? d : argv[i + 1];
+  const v = flagValues(argv, n);
+  return v.length ? v[v.length - 1] : d;
 };
 const emit = (o) => process.stdout.write(JSON.stringify(o) + '\n');
 const log = (...m) => console.error('[routine-review-capture]', ...m);
@@ -150,18 +208,97 @@ async function rest(key, path, init = {}) {
 }
 
 const SELECTOR_WAIT_MS = 8_000;
+/** The app's own failsafe drops the splash after 10 s; a cold dev server compiles lazily, so allow more. */
+const SPLASH_WAIT_MS = 30_000;
+const CONTENT_WAIT_MS = 20_000;
+const QUIET_MS = 800;
+const QUIET_CAP_MS = 12_000;
+const SETTLE_MS = 1_200;
+/** `ng serve` answers once its first build is done; on a busy PC that takes a few minutes. */
+const SERVE_WAIT_MS = 6 * 60_000;
+/** Hidden in every shot: the dock, pins, bubbles (the app's own screenshot convention). */
+const HIDE_CSS = '[data-sc-capture-hide], .scb { visibility: hidden !important; }';
 
-async function screenshot({ url, spot, route }) {
-  const { chromium } = await import('playwright');
-  process.chdir(REPO); // the init page resolves the Supabase config from the cwd
-  const testSession = createRequire(import.meta.url)('./playwright/test-session.cjs');
+/** In-flight requests of a page, for a "network quiet" wait that a live subscription cannot wedge. */
+function trackRequests(page) {
+  let inflight = 0;
+  let last = Date.now();
+  const skip = (r) => ['websocket', 'eventsource'].includes(r.resourceType());
+  page.on('request', (r) => {
+    if (skip(r)) return;
+    inflight++;
+    last = Date.now();
+  });
+  const done = (r) => {
+    if (skip(r)) return;
+    inflight = Math.max(0, inflight - 1);
+    last = Date.now();
+  };
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return async function quiet() {
+    const end = Date.now() + QUIET_CAP_MS;
+    while (Date.now() < end) {
+      if (inflight === 0 && Date.now() - last >= QUIET_MS) return true;
+      await page.waitForTimeout(150);
+    }
+    return false;
+  };
+}
+
+/** Wait until the routed page stands (see the header), never longer than the caps. */
+async function waitForRendered(page, quiet) {
+  await page.waitForSelector('.scb', { state: 'detached', timeout: SPLASH_WAIT_MS }).catch(() => {});
+  const content = await page
+    .waitForFunction(
+      () => {
+        const main = document.querySelector('#sc-main, main');
+        if (!main) return false;
+        const text = (main.innerText || '').trim().length;
+        const media = [...main.querySelectorAll('img, canvas, svg, video')].some((el) => {
+          const r = el.getBoundingClientRect();
+          return r.width >= 48 && r.height >= 48;
+        });
+        return text >= 20 || media;
+      },
+      null,
+      { timeout: CONTENT_WAIT_MS, polling: 250 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  await quiet();
+  await page
+    .waitForFunction(() => !document.querySelector('#sc-main [aria-busy="true"], main [aria-busy="true"]'), null, { timeout: 8_000 })
+    .catch(() => {});
+  await page
+    .evaluate(async () => {
+      const cap = (ms) => new Promise((r) => setTimeout(r, ms));
+      await Promise.race([document.fonts?.ready, cap(5_000)]);
+      const vh = window.innerHeight;
+      const pending = [...document.images].filter((img) => {
+        const r = img.getBoundingClientRect();
+        return !img.complete && r.bottom > 0 && r.top < vh && r.width > 0;
+      });
+      await Promise.race([
+        Promise.all(pending.map((img) => new Promise((r) => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }); }))),
+        cap(6_000),
+      ]);
+    })
+    .catch(() => {});
+  await page.waitForTimeout(SETTLE_MS);
+  const splash = (await page.locator('.scb').count().catch(() => 0)) > 0;
+  return { splash, content, finalPath: new URL(page.url()).pathname };
+}
+
+/** One attempt on one origin, in a fresh browser context. */
+async function shootOnce(browser, { url, spot, route }) {
   const viewport = {
     width: Math.min(Math.max(Number(spot?.viewport?.w) || 1280, 320), 1920),
     height: Math.min(Math.max(Number(spot?.viewport?.h) || 800, 480), 1200),
   };
-  const browser = await chromium.launch({ headless: true });
+  const testSession = createRequire(import.meta.url)('./playwright/test-session.cjs');
+  const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
   try {
-    const context = await browser.newContext({ viewport });
     // Before any page script: the choices the topic was filed under, never overwriting a stored one.
     await context.addInitScript((seed) => {
       try {
@@ -173,9 +310,11 @@ async function screenshot({ url, spot, route }) {
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
     await testSession({ page });
-    // networkidle never settles on a page with a live subscription; the document plus the spot's own
-    // selector is the signal that matters.
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    const quiet = trackRequests(page);
+    await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
+    const state = await waitForRendered(page, quiet);
+    const verdict = judgeRender({ ...state, requestedPath: new URL(url).pathname });
+    if (!verdict.ready) return { ok: false, reason: verdict.reason };
     let clip;
     let selectorMiss = false;
     if (spot?.selector && isSafeSelector(spot.selector)) {
@@ -183,44 +322,154 @@ async function screenshot({ url, spot, route }) {
       try {
         await target.waitFor({ state: 'visible', timeout: SELECTOR_WAIT_MS });
         await target.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400); // let the layout settle after the scroll
         const box = await target.boundingBox();
         if (box) clip = clipAround(box, viewport) ?? undefined;
       } catch {
         selectorMiss = true;
       }
     }
-    await page.waitForTimeout(800); // let the layout settle after the scroll
-    let bytes = await page.screenshot({ type: 'png', clip });
+    const shot = (type) => page.screenshot({ type, ...(type === 'jpeg' ? { quality: 80 } : {}), clip, animations: 'disabled', style: HIDE_CSS, timeout: 30_000 });
+    let bytes = await shot('png');
     let ext = 'png';
     if (bytes.length > MAX_IMAGE_BYTES) {
-      bytes = await page.screenshot({ type: 'jpeg', quality: 80, clip });
+      bytes = await shot('jpeg');
       ext = 'jpg';
     }
-    return { bytes, ext, cropped: !!clip, selectorMiss };
+    return { ok: true, bytes, ext, cropped: !!clip, selectorMiss };
+  } finally {
+    await context.close().catch(() => {});
+  }
+}
+
+/** Every origin of the chain, each with one retry, until one renders. */
+async function screenshot({ urls, spot, route }) {
+  const { chromium } = await import('playwright');
+  process.chdir(REPO); // the init page resolves the Supabase config from the cwd
+  const browser = await chromium.launch({ headless: true });
+  const tried = [];
+  try {
+    for (const url of urls) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        let res;
+        try {
+          res = await shootOnce(browser, { url, spot, route });
+        } catch (err) {
+          res = { ok: false, reason: 'error', error: String(err.message).slice(0, 160) };
+        }
+        if (res.ok) return { ...res, origin: new URL(url).origin, tried };
+        tried.push({ origin: new URL(url).origin, attempt, reason: res.reason, ...(res.error ? { error: res.error } : {}) });
+        log(`${new URL(url).origin} attempt ${attempt}: ${res.reason}${res.error ? ` (${res.error})` : ''}`);
+        if (res.reason === 'signed-out') break; // a retry signs in no better
+      }
+    }
+    return { ok: false, tried };
   } finally {
     await browser.close();
   }
+}
+
+/** A free TCP port in the app-origin range the test session accepts (4200-4399). */
+async function freePort(from = 4300, to = 4399) {
+  for (let p = from; p <= to; p++) {
+    const free = await new Promise((r) => {
+      const s = createServer();
+      s.once('error', () => r(false));
+      s.listen(p, '127.0.0.1', () => s.close(() => r(true)));
+    });
+    if (free) return p;
+  }
+  throw new Error('no free port 4300-4399');
+}
+
+/** `ng serve` from this checkout, on a free port; resolves once it answers. */
+async function startDevServer() {
+  const ng = resolve(REPO, 'node_modules/@angular/cli/bin/ng.js');
+  if (!existsSync(ng)) throw new Error('no node_modules in this checkout (npm ci first)');
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, [ng, 'serve', '--host', '127.0.0.1', '--port', String(port)], {
+    cwd: REPO,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: process.platform !== 'win32',
+    env: { ...process.env, NG_CLI_ANALYTICS: 'false', CI: '1' },
+    windowsHide: true,
+  });
+  let tail = '';
+  const keep = (b) => (tail = (tail + b.toString()).slice(-1500));
+  child.stdout.on('data', keep);
+  child.stderr.on('data', keep);
+  let exited = null;
+  child.once('exit', (code) => (exited = code ?? -1));
+  const stop = () => {
+    if (exited !== null) return;
+    try {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+      else process.kill(-child.pid, 'SIGTERM');
+    } catch {
+      /* already gone */
+    }
+  };
+  const end = Date.now() + SERVE_WAIT_MS;
+  while (Date.now() < end) {
+    if (exited !== null) throw new Error(`ng serve exited (${exited}): ${tail.replace(/\s+/g, ' ').slice(-300)}`);
+    try {
+      const res = await fetch(`${origin}/`, { signal: AbortSignal.timeout(5_000) });
+      if (res.ok) {
+        log(`dev server ready on ${origin}`);
+        return { origin, stop };
+      }
+    } catch {
+      /* not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 2_000));
+  }
+  stop();
+  throw new Error('ng serve did not answer within 6 minutes');
 }
 
 async function main() {
   const kind = argv[0];
   const id = flag('id');
   if (!(kind in COLUMN) || !id || !UUID_RE.test(id)) {
-    emit({ ok: false, error: 'usage: routine-review-capture.mjs before|after --id <uuid> [--route <path>] [--origin <url>]' });
+    emit({ ok: false, error: 'usage: routine-review-capture.mjs before|after --id <uuid> [--route <path>] [--origin <url>[,<url>]] [--serve] [--out <file>] [--dry-run]' });
     process.exitCode = 2;
     return;
   }
+  const serve = argv.includes('--serve');
+  const dryRun = argv.includes('--dry-run');
+  const out = flag('out');
+  let server = null;
   try {
     const key = await serviceKey();
     const rows = await rest(key, `admin_feedback?id=eq.${id}&select=id,seq,route,spot`);
     const row = rows?.[0];
     if (!row) return emit({ ok: false, reason: 'topic-not-found' });
-    const url = targetUrl(flag('route') ?? row.route, flag('origin') ?? DEFAULT_ORIGIN);
-    if (!url) return emit({ ok: false, reason: 'no-route', hint: 'pass --route /<the page the change lives on>' });
-    if (argv.includes('--dry-run')) return emit({ ok: true, dryRun: true, kind, url, column: COLUMN[kind] });
-
     const route = flag('route') ?? row.route;
-    const { bytes, ext, cropped, selectorMiss } = await screenshot({ url, spot: row.spot, route });
+    const origins = originChain(flagValues(argv, 'origin'), serve ? 'http://127.0.0.1:4300' : null);
+    const preview = origins.map((o) => targetUrl(route, o));
+    if (preview.some((u) => !u)) return emit({ ok: false, reason: 'no-route', hint: 'pass --route /<the page the change lives on>' });
+    if (dryRun) return emit({ ok: true, dryRun: true, kind, urls: preview, serve, column: out ? null : COLUMN[kind] });
+
+    if (serve) {
+      try {
+        server = await startDevServer();
+      } catch (err) {
+        log(`dev server failed: ${err.message}`);
+        if (flagValues(argv, 'origin').length === 0) return emit({ ok: false, reason: 'serve-failed', error: String(err.message).slice(0, 200) });
+      }
+    }
+    const chain = originChain(flagValues(argv, 'origin'), server?.origin ?? null);
+    const urls = chain.map((o) => targetUrl(route, o));
+    const shot = await screenshot({ urls, spot: row.spot, route });
+    if (!shot.ok) return emit({ ok: false, reason: 'not-rendered', tried: shot.tried });
+    const { bytes, ext, cropped, selectorMiss, origin, tried } = shot;
+    const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : 'viewport';
+    if (out) {
+      writeFileSync(resolve(out), bytes);
+      log(`${kind}: ${row.seq ?? id} -> ${out} (${bytes.length} bytes, ${note}, ${origin})`);
+      return emit({ ok: true, kind, out: resolve(out), origin, bytes: bytes.length, cropped, selectorMiss, note, tried });
+    }
     const path = reviewImagePath(id, kind, Date.now(), ext);
     const up = await fetch(`https://${PROJECT_REF}.supabase.co/storage/v1/object/${BUCKET}/${path}`, {
       method: 'POST',
@@ -235,12 +484,13 @@ async function main() {
       headers: { Prefer: 'return=minimal' },
       body: JSON.stringify({ [COLUMN[kind]]: ref }),
     });
-    log(`${kind}: ${row.seq ?? id} -> ${path} (${bytes.length} bytes, ${cropped ? 'cropped' : selectorMiss ? 'selector-miss' : 'viewport'})`);
-    const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : 'viewport';
-    emit({ ok: true, kind, path, ref, bytes: bytes.length, cropped, selectorMiss, note });
+    log(`${kind}: ${row.seq ?? id} -> ${path} (${bytes.length} bytes, ${note}, ${origin})`);
+    emit({ ok: true, kind, path, ref, origin, bytes: bytes.length, cropped, selectorMiss, note, tried });
   } catch (err) {
     log(`${kind} failed: ${err.message}`);
     emit({ ok: false, reason: 'error', error: String(err.message).slice(0, 200) });
+  } finally {
+    server?.stop();
   }
 }
 
