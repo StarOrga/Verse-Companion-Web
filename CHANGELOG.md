@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.317.1] - 2026-12-12
+
+### Fixed
+- Verse News: Luminalia posts and the website gift calendar are recognised as account (pledge) rewards too, fresh RSI comm-links are checked against their full article text, and the news detail view shows the reward badge.
+
 ## [0.317.0] - 2026-12-12
 
 ### Added

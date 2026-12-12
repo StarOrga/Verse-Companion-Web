@@ -49,8 +49,8 @@ import { withPosthog } from '../_shared/posthog.ts';
 import { cleanXml } from './xml-text.ts';
 import { toNewsCacheRows } from './news-cache.ts';
 import { rewardOfPost, type RewardKind } from './reward-signal.ts';
-import { hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
-import { parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
+import { articleDescription, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
+import { articleBodyUrl, bodyText, parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
 type Channel = 'comm-link' | 'spectrum' | 'status' | 'patch' | 'youtube';
 
@@ -131,10 +131,48 @@ function normalizeRsiUrl(raw: string | undefined, fallbackPath = ''): string {
 async function fetchCommLinks(): Promise<VerseNewsItem[]> {
   const [wiki, hub] = await Promise.all([fetchWikiCommLinks(), fetchRsiHub()]);
   // RSI's own list fills what the wiki mirror has not caught up with yet (rsi-hub.ts).
-  const extra = hubSupplement(hub, knownCommLinkIds(wiki)).map((h) => ({ ...h, reward: rewardOfPost(h.title, h.summary) ?? undefined }));
+  const supplement = hubSupplement(hub, knownCommLinkIds(wiki));
+  const rewards = await hubRewards(supplement);
+  const extra = supplement.map((h, i) => ({ ...h, reward: rewards[i] }));
   const articles = [...wiki, ...extra];
   await resolveHeroImages(articles);
   return articles;
+}
+
+// The hub teaser of a fresh comm-link is one line ("Let the ceremonial lamps burn bright."),
+// so the reward signal had nothing to read until the wiki mirrored the body weeks later —
+// Luminalia 2956's gift calendar went unmarked (feedback #462). The article page names its
+// body url (rsi-pages.ts, the same path sc-events-sync reads); each article is fetched and
+// classified once per warm instance, and only the verdict is kept, never the 100+ kB body.
+const HUB_TEXT_BUDGET_MS = 4_000;
+const HUB_REWARD_MEMO_MAX = 200;
+const hubRewardMemo = new Map<string, RewardKind | undefined>();
+
+/** Reward verdict of each hub article on its whole text; title + teaser where the page did not answer in time. */
+async function hubRewards(items: ReadonlyArray<{ id: string; url: string; title: string; summary?: string }>): Promise<(RewardKind | undefined)[]> {
+  const signal = AbortSignal.timeout(HUB_TEXT_BUDGET_MS);
+  const get = async (url: string) => {
+    const res = await fetch(url, { headers: { 'Accept': 'text/html', 'User-Agent': 'VerseCompanion/0.3 (+news-hub)' }, signal });
+    if (!res.ok) throw new Error(`rsi article HTTP ${res.status}`);
+    return res.text();
+  };
+  return Promise.all(items.map(async (it) => {
+    const key = `${it.id}\n${it.title}`;
+    if (hubRewardMemo.has(key)) return hubRewardMemo.get(key);
+    const teaser = it.summary ?? '';
+    try {
+      const page = await get(it.url);
+      const bodyUrl = articleBodyUrl(page);
+      const body = bodyUrl ? bodyText(await get(bodyUrl)) : '';
+      const kind = rewardOfPost(it.title, [teaser, articleDescription(page), body].join('\n')) ?? undefined;
+      if (hubRewardMemo.size >= HUB_REWARD_MEMO_MAX) hubRewardMemo.delete(hubRewardMemo.keys().next().value!);
+      hubRewardMemo.set(key, kind);
+      return kind;
+    } catch {
+      // Not memoised: the next build tries the article again.
+      return rewardOfPost(it.title, teaser) ?? undefined;
+    }
+  }));
 }
 
 const RSI_HUB_API = `${RSI_BASE}/api/hub/getCommlinkItems`;

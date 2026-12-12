@@ -373,6 +373,8 @@ const SAFE_SVG = new Map<string, SafeHtml>();
               <span>{{ ('news.channels.' + item.channel) | translate }}</span>
               <span class="dot-sep">·</span>
               <time>{{ relTime(item.publishedAt) }}</time>
+              <!-- The detail view names the reward too (feedback #462): opened by a deep link, it is the only view. -->
+              @if (rewardOf(item); as rk) { <sc-reward-badge [kind]="rk" /> }
             </div>
             @if (item.summary) { <p class="nd-summary">{{ item.summary }}</p> }
           </div>
@@ -961,7 +963,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
 
     .nd-body { display: flex; flex-direction: column; gap: var(--sc-gap-2); padding-top: var(--sc-pad-2); }
     .nd-chan {
-      display: flex; align-items: center; gap: 8px; color: var(--sc-fg-2);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--sc-fg-2);
       font-size: max(0.74rem, var(--sc-fs-floor));
       text-transform: uppercase; letter-spacing: 0.06em;
     }
