@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
+import { BetaService } from '../../core/beta.service';
 import { FeedbackAreaService } from '../feedback-area.service';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { PageScreenshotService } from '../page-screenshot.service';
@@ -45,6 +46,7 @@ describe('FeedbackDockService (dock state)', () => {
         },
         { provide: PageScreenshotService, useValue: { capture: () => Promise.resolve(new File(['x'], 'page.jpg')) } },
         { provide: AnalyticsService, useValue: { track } },
+        { provide: BetaService, useValue: { state: () => ({ verse: true, codex: true, shell: true, feedback: true }) } },
         { provide: FeedbackAreaService, useValue: { currentView: signal(null) } },
         { provide: RoleService, useValue: { isAdmin: signal(false) } },
       ],
@@ -93,6 +95,8 @@ describe('FeedbackDockService (dock state)', () => {
     expect(b.fresh).toBe(true);
     expect(b.scope!.startsWith('user:pin:')).toBe(true);
     expect(b.spot?.label).toBe('Knopf');
+    // #464: the author's β switches travel with the spot, so the review capture opens the same view.
+    expect(b.spot?.beta).toEqual({ verse: true, codex: true, shell: true, feedback: true });
     expect(b.docked).toBe(false);
     expect(placed.length).toBe(1);
     // A3: the page screenshot is planted as the composer's first attachment.

@@ -6125,6 +6125,10 @@
       "title": "Guardião do PostHog (criado automaticamente)",
       "serviceName": "Guardião de serviços",
       "serviceTitle": "Guardião de serviços (criado automaticamente, verificação horária dos serviços)"
+    },
+    "amOrt": {
+      "enlargeBefore": "Ampliar a imagem de antes",
+      "enlargeAfter": "Ampliar a imagem de depois"
     }
   },
   "feedbackFab": {

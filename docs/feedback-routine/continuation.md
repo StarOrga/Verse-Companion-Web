@@ -207,8 +207,33 @@ backdrop (#447). Now the script waits for the splash (`.scb`) to be gone, the ro
 and visible images, no `aria-busy`, then a settle delay; the dock and every
 `data-sc-capture-hide` element are hidden and animations stopped. A page that never gets there
 (splash, empty, bounced to `/login`) is retried once in a fresh context, then the next origin;
-it is **never stored**, an image stored earlier stays. When `spot.selector` still resolves the
-shot is a crop around it (padded 48 px), otherwise the viewport the author had.
+it is **never stored**, an image stored earlier stays.
+
+**What the shot frames: what the author SAW.** `spot.rect` is the element's box in the author's
+viewport at report time (`getBoundingClientRect`; `rect.y < 0` = scrolled past its top), measured
+in `spot.viewport`, which the capture uses as its own viewport. When `spot.selector` resolves, the
+script first scrolls the element's scroll container until the element stands where it stood for the
+author, waits (capped) for the element to reach the author's height (content built late, e.g. the
+/verse hub below the stage), lets lazy content and images in view load, and aligns once more. Then:
+
+- **An element larger than the author's viewport, or the routed page itself** (`#sc-main > <page>`):
+  the shot is the author's viewport at that scroll offset, **never a crop of the element** — a crop
+  of a page-tall element is its top, not the place the author was looking at.
+- A smaller element: a crop around it (padded 48 px).
+- A selector that no longer resolves: the viewport.
+
+The view matches the author's too: a spot filed since #464 carries the author's β switches
+(`spot.beta`) and the capture seeds exactly those; for an older one it seeds `feedback`, the beta
+`shell` and the route's nav item (`verse`/`codex`).
+
+**Enlargeable.** In the dock's "Alle Themen" sheet both images are real anchors to the full image
+(Ctrl/middle click: new tab); a plain click enlarges them in the feedback panel's own image lightbox
+(scrim click / Escape close, ‹ › switch between Vorher and Nachher).
+
+Incident: #464, 2026-12-12 — the Vorher/Nachher images of a /verse topic showed the hero at the
+page top while the admin had been looking at the news / patch status 770 px further down (the spot
+was the whole page component, taller than the viewport, and the headless view lacked the beta
+shell), and the thumbnails could not be enlarged.
 
 **Launch.** Playwright's own Chromium first; when that revision is not downloaded (the routine PC,
 2026-12-12: every launch failed) a system Chrome or Edge, then any cached Chromium.

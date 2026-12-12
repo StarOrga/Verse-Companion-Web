@@ -4,6 +4,7 @@ import { filter } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
+import { BetaService } from '../../core/beta.service';
 import { logWarn } from '../../core/log';
 import type { ComposerPayload } from '../../admin/feedback/feedback-composer.component';
 import { FeedbackAreaService } from '../feedback-area.service';
@@ -70,6 +71,7 @@ export class FeedbackDockService {
   private readonly screenshots = inject(PageScreenshotService);
   private readonly areas = inject(FeedbackAreaService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly beta = inject(BetaService);
 
   private readonly nav = toSignal(
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
@@ -178,7 +180,8 @@ export class FeedbackDockService {
     this.analytics.track('feedback:spot_select', { via });
     const scope = draftScopes.userPin(crypto.randomUUID());
     const route = this.route();
-    const spot = spotOf(el, label, window);
+    // The β switches go with the spot: the review capture opens the page in the same view (#464).
+    const spot = spotOf(el, label, window, this.beta.state());
     this.drafts.placePin(scope, route, spot);
     this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, docked: via === 'page', fresh: true });
     this.capturing.set(true);

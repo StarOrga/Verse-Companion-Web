@@ -84,7 +84,7 @@ export interface AnnotationResult {
   imports: [TranslatePipe, ScTooltipDirective, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (showRow()) {
+    @if (showRow() && !rowHidden()) {
       <div class="att-row" [class.dense]="dense()" [attr.aria-label]="labelKey() | translate">
         @for (img of images(); track $index) {
           <!-- Chip wrapper, not a nested button: the remove control has to sit
@@ -593,6 +593,12 @@ export class FeedbackAttachmentsComponent {
    * the author channel, the workflow view.
    */
   readonly dense = input(false);
+  /**
+   * No thumbnail row: the host shows the images its own way and only borrows the enlarged view
+   * through {@link open} (the Abnahme pair in the dock, #464), so every feedback image enlarges
+   * the same way.
+   */
+  readonly rowHidden = input(false);
 
   /** Index of the thumbnail whose remove badge was pressed. */
   readonly remove = output<number>();

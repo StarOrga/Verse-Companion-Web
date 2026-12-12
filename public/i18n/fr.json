@@ -6125,6 +6125,10 @@
       "title": "Garde PostHog (créée automatiquement)",
       "serviceName": "Garde de service",
       "serviceTitle": "Garde de service (créée automatiquement, vérification horaire des services)"
+    },
+    "amOrt": {
+      "enlargeBefore": "Agrandir l’image avant",
+      "enlargeAfter": "Agrandir l’image après"
     }
   },
   "feedbackFab": {

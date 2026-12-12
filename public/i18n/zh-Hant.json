@@ -6125,6 +6125,10 @@
       "title": "PostHog 守護（自動建立）",
       "serviceName": "服務守護",
       "serviceTitle": "服務守護（自動建立，每小時檢查服務）"
+    },
+    "amOrt": {
+      "enlargeBefore": "放大修改前的圖片",
+      "enlargeAfter": "放大修改後的圖片"
     }
   },
   "feedbackFab": {

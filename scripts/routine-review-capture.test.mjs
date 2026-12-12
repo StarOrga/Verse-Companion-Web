@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   REFUSED_FIRST_SEGMENTS,
+  authorTop,
   betaSeedFor,
   clipAround,
+  framingFor,
   flagValues,
   judgeRender,
   originChain,
@@ -101,11 +103,34 @@ test('client route policy lists the same first segments as the script', () => {
   assert.deepEqual(client, REFUSED_FIRST_SEGMENTS);
 });
 
-test('beta seed carries the feedback area and the nav item of the route', () => {
-  assert.deepEqual(betaSeedFor('/codex/ships?q=1'), { feedback: true, codex: true });
-  assert.deepEqual(betaSeedFor('/verse/starmap'), { feedback: true, verse: true });
-  assert.deepEqual(betaSeedFor('/hangar'), { feedback: true });
-  assert.deepEqual(betaSeedFor(null), { feedback: true });
+test('beta seed carries the feedback area, the beta shell and the nav item of the route', () => {
+  assert.deepEqual(betaSeedFor('/codex/ships?q=1'), { feedback: true, shell: true, codex: true });
+  assert.deepEqual(betaSeedFor('/verse/starmap'), { feedback: true, shell: true, verse: true });
+  assert.deepEqual(betaSeedFor('/hangar'), { feedback: true, shell: true });
+  assert.deepEqual(betaSeedFor(null), { feedback: true, shell: true });
+});
+
+test('beta seed: the switches stored with the spot win, unknown keys and non-booleans dropped', () => {
+  assert.deepEqual(betaSeedFor('/verse', { verse: true, shell: false, codex: true, feedback: false, x: true }), {
+    verse: true,
+    shell: false,
+    codex: true,
+    feedback: true,
+  });
+  assert.deepEqual(betaSeedFor('/verse', { shell: 'yes' }), { feedback: true, shell: true, verse: true });
+  assert.deepEqual(betaSeedFor('/verse', []), { feedback: true, shell: true, verse: true });
+});
+
+test('framing: an element taller or wider than the author viewport, or the routed page, is the author view', () => {
+  const viewport = { w: 1912, h: 914 };
+  assert.equal(framingFor({ selector: '#sc-main > sc-verse-briefing:nth-of-type(1)', rect: { x: 0, y: -770, w: 1902, h: 1891 }, viewport }), 'view');
+  assert.equal(framingFor({ selector: '#sc-main > sc-news-page', rect: { x: 0, y: 0, w: 900, h: 400 }, viewport }), 'view');
+  assert.equal(framingFor({ selector: '.x > .y', rect: { x: 0, y: 10, w: 400, h: 1000 }, viewport }), 'view');
+  assert.equal(framingFor({ selector: '#sc-main > div > button', rect: { x: 10, y: 10, w: 200, h: 40 }, viewport }), 'crop');
+  assert.equal(framingFor({ selector: 'button' }), 'crop');
+  assert.equal(authorTop({ rect: { y: -770 } }), -770);
+  assert.equal(authorTop({ rect: {} }), null);
+  assert.equal(authorTop(null), null);
 });
 
 test('origin chain: production alone by default, served first, given origins in order, no silent production', () => {

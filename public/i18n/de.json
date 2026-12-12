@@ -6111,6 +6111,8 @@
       "after": "Jetzt live",
       "beforeAlt": "Die Stelle vor der Änderung",
       "afterAlt": "Die Stelle nach der Änderung",
+      "enlargeBefore": "Vorher-Bild vergrößern",
+      "enlargeAfter": "Nachher-Bild vergrößern",
       "imageLoading": "Bild wird geladen …",
       "noImage": "Kein Bild aufgenommen",
       "imageFailed": "Bild konnte nicht geladen werden",
