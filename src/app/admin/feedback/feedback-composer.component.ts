@@ -1044,9 +1044,13 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
             url: img.url,
             mime: img.mime,
           }));
-    const merged = existingBody.trim()
-      ? `${seed.body.trimEnd()}\n\n${existingBody.trimStart()}`
-      : seed.body;
+    // A seed without text (the dock's page screenshot, which arrives after the bubble opened and the
+    // writer may already be typing) must not push the typed text down behind blank lines.
+    const merged = !seed.body.trim()
+      ? existingBody
+      : existingBody.trim()
+        ? `${seed.body.trimEnd()}\n\n${existingBody.trimStart()}`
+        : seed.body;
     this.draft.set(clampFeedbackText(merged));
     this.attachments.set(existingImages);
     this.draftRestored.set(false);

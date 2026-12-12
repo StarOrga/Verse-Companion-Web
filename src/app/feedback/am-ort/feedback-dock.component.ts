@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
@@ -31,7 +33,8 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
  * One object, three states that grow out of each other: folded it is the round
  * launcher in the corner (a yellow badge counts questions waiting for this
  * person, R5); the launcher unfolds to the left into the pill toolbar —
- * „Melden“ (crosshair), the counters, „Alle Themen“ — and stays its right-hand
+ * „Melden“ (text box for the page at once, #463), the crosshair (point at a
+ * spot first), the counters, „Alle Themen“ — and stays its right-hand
  * cap, now the fold-back button; „Alle Themen“ lifts the sheet out of the pill.
  * The unfold is a clip-path reveal of the always-rendered pill, so the launcher
  * never jumps (the tray is `inert` while folded).
@@ -73,11 +76,16 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
             <span class="dt">{{ 'feedbackDock.title' | translate }}
               @if (admin()) { <sc-feedback-heartbeat-dot /> }
             </span>
-            <button type="button" scAction tier="secondary" class="aim" [class.is-on]="aiming()"
-                    [attr.aria-pressed]="aiming()" (click)="toggleAim()" aria-keyshortcuts="Alt+Shift+F"
-                    [scTooltip]="'feedbackDock.reportKey' | translate">
-              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+            <!-- #463: „Melden“ opens the text box for this page at once; pointing at a spot is the crosshair beside it. -->
+            <button #reportBtn type="button" scAction tier="secondary" class="report" (click)="report()"
+                    aria-keyshortcuts="Alt+Shift+F" [scTooltip]="'feedbackDock.reportNow' | translate">
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
               <span class="lbl">{{ 'feedbackDock.report' | translate }}</span>
+            </button>
+            <button type="button" scAction tier="tertiary" class="aim" [class.is-on]="aiming()"
+                    [attr.aria-pressed]="aiming()" (click)="toggleAim()"
+                    [attr.aria-label]="'feedbackDock.aimSpot' | translate" [scTooltip]="'feedbackDock.aimSpot' | translate">
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
             </button>
             <span class="sep" aria-hidden="true"></span>
             <span class="dc">{{ 'feedbackDock.counts' | translate: { drafts: dock.counts().drafts, here: dock.counts().here } }}</span>
@@ -186,6 +194,8 @@ export class FeedbackDockComponent {
   private readonly spots = inject(FeedbackSpotService);
   private readonly translate = inject(TranslateService);
 
+  private readonly reportBtn = viewChild<ElementRef<HTMLElement>>('reportBtn');
+
   readonly aiming = computed(() => this.dock.mode() === 'aiming');
   /** Admin surfaces (heartbeat, "Du bist dran", admin pins) — never in a role preview. */
   readonly admin = computed(() => this.gate.active() && this.roles.isAdmin() && !this.imp.activeOrPending());
@@ -246,12 +256,12 @@ export class FeedbackDockComponent {
       });
     });
 
-    // Alt+Shift+F starts „Melden“ from anywhere (never in a text field: Alt+Shift is not typing).
+    // Alt+Shift+F is „Melden“ from anywhere (never in a text field: Alt+Shift is not typing).
     const onKey = (e: KeyboardEvent) => {
       if (!this.gate.active() || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return;
       if (e.code !== 'KeyF') return;
       e.preventDefault();
-      this.toggleAim();
+      this.report();
     };
     document.addEventListener('keydown', onKey);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('keydown', onKey));
@@ -260,6 +270,12 @@ export class FeedbackDockComponent {
   toggleDock(): void {
     if (this.dock.expanded()) this.dock.minimize();
     else void this.dock.expand();
+  }
+
+  /** „Melden“: the bubble for the whole page, rising out of the button, text box focused. */
+  report(): void {
+    if (this.aiming()) this.dock.cancelAim();
+    void this.dock.report(this.translate.instant('feedbackDock.bubble.wholePage') as string, this.reportBtn()?.nativeElement ?? null);
   }
 
   toggleAim(): void {

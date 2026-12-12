@@ -98,6 +98,26 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
   });
 
+  it('„Melden“ opens the bubble for the whole page at once, before the screenshot is ready (#463)', async () => {
+    let finish!: (f: File) => void;
+    const shots = TestBed.inject(PageScreenshotService) as unknown as { capture: () => Promise<File> };
+    shots.capture = () => new Promise<File>((r) => (finish = r));
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    const done = svc.report('Ganze Seite', button);
+    const b = svc.bubble()!;
+    expect(b.fresh).toBe(true);
+    expect(b.anchor).toBe(button);
+    expect(b.spot?.label).toBe('Ganze Seite');
+    expect(svc.capturing()).toBe(true);
+    expect(track).toHaveBeenCalledWith('feedback:spot_select', { via: 'page' });
+    finish(new File(['x'], 'page.jpg'));
+    await done;
+    button.remove();
+    expect(svc.capturing()).toBe(false);
+    expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
+  });
+
   it('a modifier click picks straight from the folded dock: unfolds it, closes the sheet, replaces the open bubble', async () => {
     entries.set(new Map([[PIN, draft()]]));
     svc.openOverview();
