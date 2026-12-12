@@ -147,7 +147,8 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
     .aim .sc-action-icon { width: 18px; height: 18px; }
     .aim .dot { fill: currentColor; stroke: none; }
     @media (pointer: fine) { .aim.sc-action--tertiary { width: 36px; height: 36px; border-radius: 999px; } }
-    .aim.is-on { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
+    .aim.is-on { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
+    .aim.is-on:not(:focus-visible) {
       box-shadow: inset 0 0 0 1px var(--sc-accent); }
     .sep { flex: none; width: 1px; height: 20px; background: var(--sc-border); }
     .dc { padding: 4px; border: 0; border-radius: 4px; background: none; font: inherit; color: var(--sc-fg-1); }
