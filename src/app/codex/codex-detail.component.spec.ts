@@ -415,6 +415,49 @@ describe('CodexDetailComponent — ship deck list (#796)', () => {
   });
 });
 
+describe('CodexDetailComponent — ship classic Hardpoints card (#447)', () => {
+  const port = (i: number): CodexItemPort => ({
+    parentClassName: 'CNOU_Nomad', parentKind: 'ship', portName: `hardpoint_weapon_${i}`, minSize: 1, maxSize: 2,
+    types: ['WeaponGun'], flags: [], portIndex: i, helperName: null, position: null, rotation: null,
+  });
+  const classicWithPorts = async () => {
+    const fixture = await setup('ship');
+    const cmp = fixture.componentInstance;
+    cmp.holoView.set(false);
+    cmp.detail.update((d) => (d ? { ...d, ports: [port(0), port(1), port(2)] } : d));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  };
+  const tog = (el: HTMLElement) => el.querySelector('section.hp-card > h2 > button.fold-tog') as HTMLButtonElement;
+
+  it('starts folded to its heading row and unfolds with count, hint and list', async () => {
+    const fixture = await classicWithPorts();
+    const el = fixture.nativeElement as HTMLElement;
+    const card = el.querySelector('section.hp-card') as HTMLElement;
+    expect(tog(el).getAttribute('aria-expanded')).toBe('false');
+    expect((el.querySelector('#' + tog(el).getAttribute('aria-controls')) as HTMLElement).hidden).toBe(true);
+    expect(card.querySelector('sc-codex-port-list, .ct, sc-hint-tip')).toBeNull();
+
+    tog(el).click();
+    fixture.detectChanges();
+    expect(tog(el).getAttribute('aria-expanded')).toBe('true');
+    expect(card.querySelector('sc-codex-port-list')).not.toBeNull();
+    expect(card.querySelector('.ct')?.textContent?.trim()).toBe('3');
+    expect(card.querySelector('sc-hint-tip')).not.toBeNull();
+  });
+
+  it('closes the page: Hardpoints, then Feste Hardpoints, then the data sheet', async () => {
+    const fixture = await classicWithPorts();
+    const el = fixture.nativeElement as HTMLElement;
+    const order = Array.from(el.querySelectorAll('section.hp-card, .col-loadout-tail, sc-codex-spec-sheet'));
+    expect(order.map((n) => n.matches('section.hp-card') ? 'hp' : n.matches('.col-loadout-tail') ? 'fixed' : 'sheet'))
+      .toEqual(['hp', 'fixed', 'sheet']);
+    expect(el.querySelectorAll('sc-codex-spec-sheet').length).toBe(1);
+  });
+});
+
 describe('CodexDetailComponent — ship kind (Nomad fixture)', () => {
   let fixture: ComponentFixture<CodexDetailComponent>;
 
@@ -1029,6 +1072,14 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
   });
 
   describe('hardpoint compatibility (port fold-out)', () => {
+    // The classic Hardpoints card starts folded (#447): unfold it before reaching a port.
+    const unfoldHardpoints = (fixture: ComponentFixture<CodexDetailComponent>): HTMLElement => {
+      const el: HTMLElement = fixture.nativeElement;
+      const tog = el.querySelector('section.block > h2 > button.fold-tog[aria-expanded="false"]') as HTMLButtonElement | null;
+      tog?.click();
+      fixture.detectChanges();
+      return el;
+    };
     it('loads the compatible items once on the first open and serves re-opens from the cache', async () => {
       const getCompatibleItems = vi.fn().mockName('getCompatibleItems').mockResolvedValue([
         {
@@ -1044,7 +1095,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
         params: { kind: 'weapon', className: 'klwe_laserrepeater_s3' },
         svc: { getDetail: weaponDetailWithPort(), getCompatibleItems },
       });
-      const el: HTMLElement = fixture.nativeElement;
+      const el = unfoldHardpoints(fixture);
       const head = el.querySelector('.hp-head') as HTMLButtonElement;
       expect(head, 'expandable port rendered').not.toBeNull();
       expect(head.disabled).toBe(false);
@@ -1079,7 +1130,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
         params: { kind: 'weapon', className: 'klwe_laserrepeater_s3' },
         svc: { getDetail: weaponDetailWithPort(), getCompatibleItems },
       });
-      const el: HTMLElement = fixture.nativeElement;
+      const el = unfoldHardpoints(fixture);
       (el.querySelector('.hp-head') as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();
@@ -1095,7 +1146,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
         params: { kind: 'weapon', className: 'klwe_laserrepeater_s3' },
         svc: { getDetail: weaponDetailWithPort(), getCompatibleItems: async () => [] },
       });
-      const el: HTMLElement = fixture.nativeElement;
+      const el = unfoldHardpoints(fixture);
       (el.querySelector('.hp-head') as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();

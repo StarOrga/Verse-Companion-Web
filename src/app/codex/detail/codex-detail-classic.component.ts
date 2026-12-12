@@ -232,39 +232,6 @@ export type CodexClassicCtx = Pick<
         }
       </section>
     }
-    @if (c.hardpointGroups().length > 0) {
-      <section class="sc-card block">
-        <!-- The whole Hardpoints card folds from its heading (#447); count and hint stay visible folded.
-             Open by default, remembered per page visit only. Caret wording/look as the module sections'. -->
-        <h2 class="fold-h">
-          <button type="button" class="fold-tog" [class.open]="hardpointsOpen()"
-                  [attr.aria-expanded]="hardpointsOpen()" [attr.aria-controls]="hardpointsBodyId"
-                  (click)="toggleHardpoints()">
-            {{ 'codex.detail.hardpoints' | translate }} <span class="ct">{{ c.detail()!.ports.length }}</span>
-            <span class="caret">
-              <span aria-hidden="true">{{ hardpointsOpen() ? '▴' : '▾' }}</span>
-              {{ (hardpointsOpen() ? 'codex.module.caretCollapse' : 'codex.module.caretExpand') | translate }}
-            </span>
-          </button>
-        </h2>
-        <p class="hint" [class.folded]="!hardpointsOpen()">{{ 'codex.detail.hardpointsHint' | translate }}</p>
-        <div class="fold-body" [id]="hardpointsBodyId" [hidden]="!hardpointsOpen()">
-          @if (hardpointsOpen()) {
-            <sc-codex-port-list
-              [groups]="c.hardpointGroups()"
-              [frame]="c.hardpointFrame()"
-              [showMap]="!c.hasLoadoutSection()"
-              [markers]="c.hardpointMarkers()"
-              [activePorts]="c.activePorts()"
-              [locatablePorts]="c.locatablePorts()"
-              [expandedPort]="c.expandedPort()"
-              [compat]="c.compatByPort()"
-              (portToggle)="c.togglePort($event)"
-              (hovered)="c.setActivePorts($event)" />
-          }
-        </div>
-      </section>
-    }
     @if (c.recipeView(); as rv) {
       <sc-codex-recipe-card [recipe]="rv" />
     }
@@ -285,6 +252,41 @@ export type CodexClassicCtx = Pick<
             </li>
           }
         </ul>
+      </section>
+    }
+    @if (c.hardpointGroups().length > 0) {
+      <section class="sc-card block" [class.folded]="!hardpointsOpen()">
+        <!-- The whole Hardpoints card folds from its heading (#447) and stands last before the data sheet.
+             Starts folded; folded, only the heading row stands (no count, no hint, no list). Remembered
+             per page visit only. Caret wording/look as the module sections'. -->
+        <h2 class="fold-h">
+          <button type="button" class="fold-tog" [class.open]="hardpointsOpen()"
+                  [attr.aria-expanded]="hardpointsOpen()" [attr.aria-controls]="hardpointsBodyId"
+                  (click)="toggleHardpoints()">
+            {{ 'codex.detail.hardpoints' | translate }}
+            @if (hardpointsOpen()) { <span class="ct">{{ c.detail()!.ports.length }}</span> }
+            <span class="caret">
+              <span aria-hidden="true">{{ hardpointsOpen() ? '▴' : '▾' }}</span>
+              {{ (hardpointsOpen() ? 'codex.module.caretCollapse' : 'codex.module.caretExpand') | translate }}
+            </span>
+          </button>
+        </h2>
+        <div class="fold-body" [id]="hardpointsBodyId" [hidden]="!hardpointsOpen()">
+          @if (hardpointsOpen()) {
+            <p class="hint">{{ 'codex.detail.hardpointsHint' | translate }}</p>
+            <sc-codex-port-list
+              [groups]="c.hardpointGroups()"
+              [frame]="c.hardpointFrame()"
+              [showMap]="!c.hasLoadoutSection()"
+              [markers]="c.hardpointMarkers()"
+              [activePorts]="c.activePorts()"
+              [locatablePorts]="c.locatablePorts()"
+              [expandedPort]="c.expandedPort()"
+              [compat]="c.compatByPort()"
+              (portToggle)="c.togglePort($event)"
+              (hovered)="c.setActivePorts($event)" />
+          }
+        </div>
       </section>
     }
           <sc-codex-spec-sheet
@@ -402,7 +404,7 @@ export type CodexClassicCtx = Pick<
 .fold-tog .caret { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 400; color: var(--sc-accent); font-size: max(10px, var(--sc-fs-floor)); text-transform: none; letter-spacing: 0.06em; }
 .fold-tog.open .caret { color: var(--sc-fg-2); }
 .fold-tog:hover .caret { text-decoration: underline; }
-.hint.folded { margin-bottom: 0; }
+.block.folded .fold-h { margin-bottom: 0; }
 .desc { margin: 0; color: var(--sc-fg-1); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-head { margin: 14px 0 8px; font-size: max(0.7rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.07em; color: var(--sc-fg-1); display: flex; align-items: center; gap: 8px; }
 .sg-head::after { content: ''; flex: 1; height: 1px; background: var(--sc-border); }
@@ -474,8 +476,8 @@ export class CodexDetailClassicComponent {
    */
   protected readonly shopRoute = shopRouteOf;
 
-  /** The Hardpoints card: open by default, folded state lives for this page visit only (#447). */
-  protected readonly hardpointsOpen = signal(true);
+  /** The Hardpoints card: folded by default, its state lives for this page visit only (#447). */
+  protected readonly hardpointsOpen = signal(false);
   protected readonly hardpointsBodyId = `sc-classic-hardpoints-${++classicSeq}`;
   protected toggleHardpoints(): void { this.hardpointsOpen.update((v) => !v); }
 }

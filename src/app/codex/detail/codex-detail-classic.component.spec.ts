@@ -149,27 +149,37 @@ describe('CodexDetailClassicComponent (frozen Klassisch, ship hardpoints fold)',
   const el = (): HTMLElement => fixture.nativeElement as HTMLElement;
   const tog = (): HTMLButtonElement => el().querySelector('section.block > h2 > button.fold-tog') as HTMLButtonElement;
 
-  it('starts open: the heading is a real button that controls the port list', () => {
+  it('starts folded: only the heading row stands, a real button that controls the port list', () => {
     expect(tog()).toBeTruthy();
-    expect(tog().getAttribute('aria-expanded')).toBe('true');
+    expect(tog().getAttribute('aria-expanded')).toBe('false');
     const body = el().querySelector('#' + tog().getAttribute('aria-controls')) as HTMLElement;
     expect(body).toBeTruthy();
-    expect(body.hidden).toBe(false);
-    expect(body.querySelector('sc-codex-port-list')).toBeTruthy();
+    expect(body.hidden).toBe(true);
+    expect(el().querySelector('sc-codex-port-list')).toBeNull();
+    expect(tog().querySelector('.ct')).toBeNull();
+    expect(el().querySelector('section.block p.hint')).toBeNull();
   });
 
-  it('folds the whole card on click and keeps the count and hint visible', () => {
+  it('unfolds on click with count, hint and list, and folds back to the heading alone', () => {
+    tog().click();
+    fixture.detectChanges();
+    expect(tog().getAttribute('aria-expanded')).toBe('true');
+    expect((el().querySelector('#' + tog().getAttribute('aria-controls')) as HTMLElement).hidden).toBe(false);
+    expect(el().querySelector('sc-codex-port-list')).toBeTruthy();
+    expect(tog().querySelector('.ct')?.textContent?.trim()).toBe('3');
+    expect(el().querySelector('section.block p.hint')).toBeTruthy();
+
     tog().click();
     fixture.detectChanges();
     expect(tog().getAttribute('aria-expanded')).toBe('false');
     expect(el().querySelector('sc-codex-port-list')).toBeNull();
-    expect((el().querySelector('#' + tog().getAttribute('aria-controls')) as HTMLElement).hidden).toBe(true);
-    expect(tog().querySelector('.ct')?.textContent?.trim()).toBe('3');
-    expect(el().querySelector('section.block > p.hint')).toBeTruthy();
+    expect(tog().querySelector('.ct')).toBeNull();
+  });
 
-    tog().click();
-    fixture.detectChanges();
-    expect(tog().getAttribute('aria-expanded')).toBe('true');
-    expect(el().querySelector('sc-codex-port-list')).toBeTruthy();
+  it('stands right before the data sheet, after the other cards', () => {
+    const sections = Array.from(el().querySelectorAll('section.block, sc-codex-spec-sheet'));
+    const hp = tog().closest('section')!;
+    const sheet = el().querySelector('sc-codex-spec-sheet')!;
+    expect(sections.indexOf(sheet)).toBe(sections.indexOf(hp) + 1);
   });
 });
