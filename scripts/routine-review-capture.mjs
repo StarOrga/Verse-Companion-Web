@@ -170,6 +170,18 @@ export function originChain(values = [], served = null, fallback = DEFAULT_ORIGI
   return out;
 }
 
+/**
+ * Git Bash on Windows rewrites an argument that looks like a POSIX path before node sees it:
+ * `--route /news` arrives as `C:/Program Files/Git/news`, and the URL check then refused it as
+ * `no-route` - one reason the images went missing. Undo that rewrite; anything else stays as it is.
+ */
+export function undoMsysPath(route) {
+  if (route == null) return route;
+  const r = String(route);
+  const m = /^[a-z]:[\\/](?:[^?#]*?[\\/])?git[\\/](?:usr[\\/])?(.*)$/i.exec(r);
+  return m ? `/${m[1].replace(/\\/g, '/')}` : r;
+}
+
 /** Every value of a repeatable flag. */
 export function flagValues(args, name) {
   const out = [];
@@ -445,7 +457,7 @@ async function main() {
     const rows = await rest(key, `admin_feedback?id=eq.${id}&select=id,seq,route,spot`);
     const row = rows?.[0];
     if (!row) return emit({ ok: false, reason: 'topic-not-found' });
-    const route = flag('route') ?? row.route;
+    const route = undoMsysPath(flag('route')) ?? row.route;
     const origins = originChain(flagValues(argv, 'origin'), serve ? 'http://127.0.0.1:4300' : null);
     const preview = origins.map((o) => targetUrl(route, o));
     if (preview.some((u) => !u)) return emit({ ok: false, reason: 'no-route', hint: 'pass --route /<the page the change lives on>' });

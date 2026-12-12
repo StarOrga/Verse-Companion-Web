@@ -16,6 +16,7 @@ import {
   publicObjectUrl,
   reviewImagePath,
   targetUrl,
+  undoMsysPath,
 } from './routine-review-capture.mjs';
 
 const ID = '0b5c2f7e-1d2a-4c3b-9e8f-123456789abc';
@@ -129,4 +130,15 @@ test('a splash, an empty page or a bounce to sign-in is never stored', () => {
   assert.equal(judgeRender({ ...ok, content: false }).reason, 'empty-page');
   assert.equal(judgeRender({ ...ok, finalPath: '/login' }).reason, 'signed-out');
   assert.equal(judgeRender({ ...ok, finalPath: '/login', requestedPath: '/login' }).ready, true);
+});
+
+test('a route Git Bash rewrote into its install path is turned back into the app path', () => {
+  assert.equal(undoMsysPath('C:/Program Files/Git/news'), '/news');
+  assert.equal(undoMsysPath('C:\\Program Files\\Git\\codex\\ships'), '/codex/ships');
+  assert.equal(undoMsysPath('C:/Program Files/Git/codex/ships?q=c8'), '/codex/ships?q=c8');
+  assert.equal(undoMsysPath('C:/Program Files/Git/'), '/');
+  assert.equal(undoMsysPath('D:/tools/git/usr/hangar'), '/hangar');
+  assert.equal(undoMsysPath('/news'), '/news');
+  assert.equal(undoMsysPath(null), null);
+  assert.equal(undoMsysPath('C:/Users/x/github/a'), 'C:/Users/x/github/a');
 });
