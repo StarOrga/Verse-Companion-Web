@@ -4082,6 +4082,18 @@
       "sinceDays": "已 {{days}} 天",
       "toBoard": "版本中心",
       "toNotes": "閱讀版本說明"
+    },
+    "reward": {
+      "label": {
+        "ingame": "遊戲內獎勵",
+        "account": "帳戶獎勵",
+        "both": "遊戲內 + 帳戶獎勵"
+      },
+      "hint": {
+        "ingame": "活動期間可在遊戲中領取的免費物品——請在結束前登入。",
+        "account": "發放到你 RSI 帳戶的免費物品（承諾物品、Twitch Drops、兌換碼或比賽獎品）——查看領取方式。",
+        "both": "遊戲內和 RSI 帳戶都可獲得的免費物品——登入並查看領取方式。"
+      }
     }
   },
   "stability": {

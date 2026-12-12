@@ -4082,6 +4082,18 @@
       "sinceDays": "{{days}} gündür",
       "toBoard": "Yama Merkezi",
       "toNotes": "Yama notlarını oku"
+    },
+    "reward": {
+      "label": {
+        "ingame": "Oyun içi ödül",
+        "account": "Hesap ödülü",
+        "both": "Oyun içi + hesap ödülü"
+      },
+      "hint": {
+        "ingame": "Bu süre içinde oyunda toplayacağın ücretsiz eşyalar — bitmeden giriş yap.",
+        "account": "RSI hesabın için ücretsiz eşyalar (pledge eşyaları, Twitch Drops, kodlar veya yarışma ödülleri) — nasıl alacağını kontrol et.",
+        "both": "Oyunda ve RSI hesabın için ücretsiz eşyalar — giriş yap ve nasıl alacağını kontrol et."
+      }
     }
   },
   "stability": {

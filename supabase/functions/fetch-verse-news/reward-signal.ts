@@ -67,7 +67,7 @@ export function rewardOf(title: string, body = ''): RewardKind | null {
 }
 
 /** Recurring titles that always hand out free items, for posts whose text says too little (a hub excerpt). */
-const REWARD_TITLES: ReadonlyArray<readonly [RegExp, RewardKind]> = [
+const REWARD_TITLES: readonly (readonly [RegExp, RewardKind])[] = [
   // First: an event's contest ("Luminalia 2956 Spirit of … Contest") pays out pledge prizes, not the event's gifts.
   [/\b(?:contest|sweepstakes?|giveaway)\b/i, 'account'],
   [/\bluminalia\b/i, 'ingame'],

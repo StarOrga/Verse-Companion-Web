@@ -4082,6 +4082,18 @@
       "sinceDays": "Da {{days}} giorni",
       "toBoard": "Patch Central",
       "toNotes": "Leggi le patch notes"
+    },
+    "reward": {
+      "label": {
+        "ingame": "Ricompensa in gioco",
+        "account": "Ricompensa account",
+        "both": "Ricompensa in gioco + account"
+      },
+      "hint": {
+        "ingame": "Oggetti gratuiti da raccogliere in gioco durante l’evento: accedi prima che finisca.",
+        "account": "Oggetti gratuiti per il tuo account RSI (oggetti pledge, Twitch Drops, codici o premi dei concorsi): controlla come riscattarli.",
+        "both": "Oggetti gratuiti in gioco e per il tuo account RSI: accedi e controlla come riscattarli."
+      }
     }
   },
   "stability": {
