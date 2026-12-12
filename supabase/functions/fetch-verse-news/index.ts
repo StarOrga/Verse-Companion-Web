@@ -49,6 +49,7 @@ import { withPosthog } from '../_shared/posthog.ts';
 import { cleanXml } from './xml-text.ts';
 import { toNewsCacheRows } from './news-cache.ts';
 import { rewardOfPost, type RewardKind } from './reward-signal.ts';
+import { dropSpectrumDuplicates } from './spectrum-dedupe.ts';
 import { articleDescription, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
 import { articleBodyUrl, bodyText, parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
@@ -1844,10 +1845,14 @@ async function buildFeed(): Promise<BuiltFeed> {
     fetchScheduledDeployment(),
   ]);
 
-  // Spectrum posts and videos only bring a title and a teaser; the reward signal reads what there is.
-  for (const it of [...youtube, ...spectrum]) it.reward ??= rewardOfPost(it.title, it.summary) ?? undefined;
+  // Videos only bring a title and a teaser; the reward signal reads what there is. A Spectrum
+  // thread never carries a reward: it is the discussion over an article, and the badge belongs
+  // to the comm-link (feedback #464).
+  for (const it of youtube) it.reward ??= rewardOfPost(it.title, it.summary) ?? undefined;
+  // The Announcements thread over a comm-link in the feed is the same news twice (spectrum-dedupe.ts).
+  const threads = dropSpectrumDuplicates(spectrum, commLinks);
 
-  const news = [...commLinks, ...youtube, ...spectrum, ...patchNotes]
+  const news = [...commLinks, ...youtube, ...threads, ...patchNotes]
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 
   // Response path is DECODE-FREE: rewrite each item to the cached image copies the
