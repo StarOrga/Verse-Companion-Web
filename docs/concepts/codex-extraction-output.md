@@ -215,13 +215,16 @@ interface Ship extends BaseEntity {
                            // null = no cargo grid at all (a fighter), NOT 0 SCU.
                            // VERIFIED LIVE 4.9.0: Cutlass Black 46 (40+6),
                            // Carrack 456, Freelancer 66 (54+6+6).
-                           // KNOWN NULL: CNOU_Nomad. Its 87-entry stock loadout
-                           // contains no InventoryContainer at all - the open
-                           // bed is a `Door_Ship_Exterior_..._Cargo_Bed` entity
-                           // and the ship carries only `CargoControllerParams`
-                           // with a 1-microSCU batch size, no capacity. The 24
-                           // SCU quoted by RSI is not in the client files, so
-                           // the figure stays null (a gap), never a guess.
+                           // Nomad (#407, uploader 0.88.0, VERIFIED LIVE 4.10.3):
+                           // its stock loadout holds no InventoryContainer (the
+                           // open bed is a `Door_Ship_Exterior_..._Cargo_Bed`),
+                           // but the DataCore carries the grid entity
+                           // `CNOU_Nomad_CargoGrid_Main` (24 SCU) outside the
+                           // fit. When the loadout sizes nothing, the ONE sized
+                           // grid class named exactly `<hull>_CargoGrid…` (no
+                           // template) sizes the hull: Nomad 24, Salvation 6,
+                           // 135c 4, MTC 0.06. Several such grids are module
+                           // alternatives (Retaliator 5, MOTH 4) and stay a gap.
                            // Only ports/classes whose name contains "cargo" are
                            // resolved: without that gate a Gladius' seat-access
                            // locker (8 m3 = 4.1 SCU) would read as cargo hold.

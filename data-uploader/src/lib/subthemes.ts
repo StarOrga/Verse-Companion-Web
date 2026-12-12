@@ -121,7 +121,8 @@ export const SUBTHEMES: readonly Subtheme[] = [
     // 20: ship stats keep the weapon regen pool / capacitor-assignment structs
     // (energy pips → energy-weapon ammo on the classic ship page).
     // 21: ships carry `salvageScu` / `salvageStatus` and `providesMission` (extract schema 8).
-    revision: 21,
+    // 22: a hull whose stock fit sizes no hold takes its one hull-named cargo grid (#407: Nomad 24 SCU).
+    revision: 22,
     phases: ['codex_ships'],
     sources: [
       ...CATALOG_SHARED,
