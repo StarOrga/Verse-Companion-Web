@@ -9,14 +9,16 @@
  * the admin's own sessions for the same usage limit (18 % of runs died on it).
  * This script does the deterministic part of a cycle without a model:
  *
- *   check      (default)  1. run lock: is another run still working?
+ *   check      (default)  0. proof of life: `last_seen_at` + `next_run_at` go in with
+ *                            the first query, before anything that can be slow
+ *                         1. run lock: is another run still working?
  *                         2. reaper: reopen stale claims — but only those whose
  *                            worktree shows no activity (the liveness check the
  *                            red team demanded; a bare timer reopened live claims
  *                            before — memory feedback-reaper-reopens-live-claims)
  *                         3. one SQL with the queue counts (a)–(f), `and triaged`
  *                            included (the security gate the prompt had lost)
- *                         4. heartbeat stamp incl. `next_run_at` and `state`
+ *                         4. closing heartbeat stamp incl. `note` and `state`
  *                         → prints a summary line on stderr and ONE JSON line on
  *                           stdout. verdict ∈ idle | running | work | error
  *   start-run             take the run lock (state=running); prints acquired:true|false
@@ -27,8 +29,9 @@
  * a headless run on `work`; the run itself uses `check --in-run` to drain.
  *
  * Fail-open by design: any SQL/token failure yields verdict=error, exit 2. A
- * broken gate must never look like an empty queue — and never paint the panel
- * green while nothing is being processed (note=gate-error).
+ * broken gate must never look like an empty queue. The dot answers "is the
+ * routine alive on the PC" (step 0); a gate that reached the board and then
+ * failed says so with note=gate-error, which the panel's tooltip shows.
  *
  * Token: `--token <pat>` > env SUPABASE_ACCESS_TOKEN > Windows Credential
  * Manager entry "Supabase CLI:supabase" (what `supabase login` stores; read via
@@ -100,6 +103,12 @@ const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const nextRunAt = (fromMs = Date.now()) => new Date(fromMs + WATCH_INTERVAL_MIN * 60_000);
 
 // ---------------------------------------------------------------- token
+/** Cap on the PowerShell Credential Manager read, well below the watcher's 120 s kill. */
+export const TOKEN_READ_TIMEOUT_MS = 30_000;
+/** A step of `check` slower than this is named on stderr, so a kill shows where the time went. */
+const SLOW_STEP_MS = 5_000;
+/** Cap on each git call of the reaper's worktree liveness check. */
+const GIT_TIMEOUT_MS = 15_000;
 function readCredentialManagerToken() {
   if (process.platform !== 'win32') return null;
   const dir = mkdtempSync(join(tmpdir(), 'rg-'));
@@ -121,7 +130,11 @@ $b=New-Object byte[] $c.CredentialBlobSize
 [Console]::Out.Write([Text.Encoding]::UTF8.GetString($b))
 `);
   try {
-    const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1], { encoding: 'utf8' });
+    // Capped: `Add-Type` compiles C# on every call, and on a loaded PC (2026-12-12 18:3x, a game plus
+    // several sessions) this read stalled until the watcher killed the gate — silently, stderr empty,
+    // and the panel went red for 30 minutes while the PC was on.
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1], { encoding: 'utf8', windowsHide: true, timeout: TOKEN_READ_TIMEOUT_MS });
+    if (r.error?.code === 'ETIMEDOUT') throw new Error(`token read from Credential Manager timed out after ${TOKEN_READ_TIMEOUT_MS / 1000}s`);
     const tok = (r.stdout || '').trim();
     return r.status === 0 && tok.startsWith('sbp_') && tok.length > 30 ? tok : null;
   } finally {
@@ -136,8 +149,16 @@ function resolveToken() {
 
 // ---------------------------------------------------------------- sql
 let TOKEN = null;
-export async function sql(query) {
+/**
+ * The resolved token, read once per process. The watcher hands it to its gate children as
+ * SUPABASE_ACCESS_TOKEN, so a tick pays for the PowerShell read once instead of once per gate call.
+ */
+export function accessToken() {
   if (!TOKEN) TOKEN = resolveToken();
+  return TOKEN;
+}
+export async function sql(query) {
+  accessToken();
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
@@ -155,6 +176,27 @@ async function readHeartbeat() {
   const rows = await sql(`select id, last_seen_at, note, next_run_at, run_started_at, run_finished_at, state
     from public.routine_heartbeat where id = ${q(HEARTBEAT_ID)}`);
   return rows[0] ?? null;
+}
+/**
+ * Proof of life first: the stamp the panel judges (`last_seen_at`, `next_run_at`) goes in with the
+ * very first query and returns the row the lock check needs, so a slow reaper, git call or count
+ * after it can no longer leave the panel red while the PC is on. `note` and `state` stay as they
+ * are; the closing stamp of `check` sets them. No row yet ⇒ null, and the closing stamp inserts it.
+ */
+async function touchHeartbeat(next) {
+  const rows = await sql(`update public.routine_heartbeat
+    set last_seen_at = now(), next_run_at = ${q(next.toISOString())}, updated_at = now()
+    where id = ${q(HEARTBEAT_ID)}
+    returning id, last_seen_at, note, next_run_at, run_started_at, run_finished_at, state`);
+  return rows[0] ?? null;
+}
+/** Runs one step of `check` and names it on stderr when it was slow. */
+async function step(name, fn) {
+  const t0 = Date.now();
+  try { return await fn(); } finally {
+    const ms = Date.now() - t0;
+    if (ms > SLOW_STEP_MS) log(`slow step ${name}: ${Math.round(ms / 1000)}s`);
+  }
 }
 function lockHeldBy(hb, now) {
   if (!hb || hb.state !== 'running' || !hb.run_started_at) return false;
@@ -299,9 +341,11 @@ function worktreeLive(shortId, now) {
   }
   for (const dir of candidates) {
     try {
-      const last = Number(execFileSync('git', ['-C', dir, 'log', '-1', '--format=%ct'], { encoding: 'utf8' }).trim()) * 1000;
+      // Capped like the token read: a git call stuck on a lock must not outlast the watcher's kill.
+      const git = (args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', windowsHide: true, timeout: GIT_TIMEOUT_MS }).trim();
+      const last = Number(git(['log', '-1', '--format=%ct'])) * 1000;
       if (now - last < WORKTREE_LIVE_MIN * 60_000) return dir;
-      const dirty = execFileSync('git', ['-C', dir, 'status', '--porcelain'], { encoding: 'utf8' }).trim();
+      const dirty = git(['status', '--porcelain']);
       if (dirty && now - statSync(dir).mtimeMs < WORKTREE_LIVE_MIN * 60_000) return dir;
     } catch { /* not a git dir any more — nothing live here */ }
   }
@@ -358,7 +402,8 @@ async function check() {
   const inRun = has('in-run');
   const dryRun = has('dry-run');
 
-  const hb = await readHeartbeat();
+  await step('token', async () => accessToken());
+  const hb = await step('heartbeat', () => (dryRun ? readHeartbeat() : touchHeartbeat(next)));
   let lockReaped = null;
   if (!inRun && lockHeldBy(hb, now)) {
     const liveness = deadLock(hb, now);
@@ -380,9 +425,9 @@ async function check() {
     log(`lock held since ${hb.run_started_at} by a DEAD run (session ${liveness.sid ?? 'unknown'}, last write ${liveness.idleMin ?? 'never'} min ago) — released`);
   }
 
-  const reaperResult = await reap(now, dryRun);
+  const reaperResult = await step('reap', () => reap(now, dryRun));
   if (lockReaped) reaperResult.lockReaped = lockReaped;
-  const c = await counts();
+  const c = await step('counts', () => counts());
   const work = actionable(c);
 
   const verdict = work > 0 ? 'work' : 'idle';

@@ -21,7 +21,7 @@ import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync,
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RUNNER_NAME, newestActivity, sql, transcriptDirFor } from './routine-gate.mjs';
+import { RUNNER_NAME, accessToken, newestActivity, sql, transcriptDirFor } from './routine-gate.mjs';
 import {
   REPLY_GIVE_UP_MIN, TERMINAL_STATUSES, WATCH_INTERVAL_MIN, applyRun, classifyBranch, classifyExit, describeSpawnFailure, emptyState,
   holdClosedMessage, holdMessage, isHang, itemKey, mayRemoveRunFile, mergedSinceClaim, needsDeployCheck, parkMessage, planQueue,
@@ -130,8 +130,22 @@ function notify(state, kind, title, text) {
 // ---------------------------------------------------------------- gate
 const GATE_TIMEOUT_MS = 120_000;
 /** One try. A child that never answered is described with its cause (timeout, signal, stderr tail), never a bare `exit null`. */
+let gateEnv = null;
+/**
+ * The gate's environment with the token this tick already resolved: the PowerShell read runs once
+ * per tick, not once per gate call (a retry after a hang paid it again). Only the gate gets it,
+ * never the claude run. No token here ⇒ the gate reads it itself, capped the same way.
+ */
+function gateEnvironment() {
+  if (gateEnv) return gateEnv;
+  try { gateEnv = { ...process.env, SUPABASE_ACCESS_TOKEN: accessToken() }; } catch (e) {
+    log(`token read failed in the watcher (${e.message}), the gate tries itself`);
+    gateEnv = process.env;
+  }
+  return gateEnv;
+}
 function gateOnce(args) {
-  const r = spawnSync(process.execPath, [GATE, ...args], { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout: GATE_TIMEOUT_MS });
+  const r = spawnSync(process.execPath, [GATE, ...args], { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout: GATE_TIMEOUT_MS, env: gateEnvironment() });
   const line = (r.stdout || '').trim().split('\n').pop() || '';
   try { return { out: JSON.parse(line), r }; } catch { return { out: { verdict: 'error', error: describeSpawnFailure(r, GATE_TIMEOUT_MS).slice(-260) }, r }; }
 }
@@ -499,6 +513,8 @@ async function tick() {
       if (state.gateErrors >= 10) notify(state, 'gate', 'VC Feedback', `Feedback-Watcher erreicht das Board nicht: ${String(g.error).slice(0, 120)}`);
       saveState(state);
       log(`gate error: ${g.error}`);
+      // A killed gate leaves no note; the panel's tooltip should still say the check failed.
+      await sql(`update public.routine_heartbeat set note = 'gate-error', updated_at = now() where id = 'admin-feedback-routine'`).catch(() => {});
       return;
     }
     state.gateErrors = 0;

@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.318.3] - 2026-12-12
+
+### Fixed
+- Feedback routine: the heartbeat dot no longer turns red while the dev PC is on but busy. The gate stamps its proof of life with its first query, its token read and git calls give up after a fixed time, and slow steps are named in the watcher log.
+
 ## [0.318.2] - 2026-12-12
 
 ### Fixed
