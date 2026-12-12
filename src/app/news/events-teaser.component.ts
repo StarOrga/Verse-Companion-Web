@@ -9,7 +9,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { daysUntil, eventPhase, type VerseEvent } from './news-events';
 import { VerseEventsService } from './verse-events.service';
-import { NewsService } from './news.service';
+import type { VerseNewsItem } from './news.service';
 import { eventReward, type RewardKind } from './news-rewards';
 import { RewardBadgeComponent } from './reward-badge.component';
 
@@ -181,8 +181,8 @@ export class EventsTeaserComponent {
   readonly svc = inject(VerseEventsService);
   private readonly translate = inject(TranslateService);
   private readonly analytics = inject(AnalyticsService);
-  /** The feed, when a page already loaded it: its reward-flagged posts add to an event's own reward. Never loads it. */
-  private readonly news = inject(NewsService);
+  /** The host's feed (news page, hub): its reward-flagged posts add to an event's own reward (feedback #461). */
+  readonly news = input<readonly VerseNewsItem[]>([]);
   private readonly lang = toSignal(this.translate.onLangChange, { initialValue: null });
 
   /** Ticks every ten minutes so "läuft" / "in n Tagen" stay honest on an open tab. */
@@ -219,7 +219,7 @@ export class EventsTeaserComponent {
     const { running, upcoming } = this.svc.teaser(now);
     const picked: VerseEvent[] =
       this.variant() === 'news_bottom' ? [...upcoming] : [...running.slice(0, 3), ...upcoming.slice(0, 1)];
-    const feed = this.news.feed()?.news ?? [];
+    const feed = this.news();
     return picked.map((e) => ({ ...this.row(e, now), reward: eventReward(e, feed) }));
   });
 

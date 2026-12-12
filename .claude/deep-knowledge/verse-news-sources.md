@@ -30,6 +30,16 @@ Cost is bounded three ways: the two capped target sets above, a shared `OG_PHASE
 
 The client hardens the same thing from the other side (`news-thumb.component.ts`): a candidate must be *artwork* (`h ≥ 140`, ratio ≤ 8 — rules and spacers are furniture, never a slide) and, to be the static title image, landscape within `1.2 … 3.0`. The upper bound is the half that was missing — "wide" used to be unconditionally good, which is how a 33:1 divider qualified. Candidates are measured strictly in order and ONE AT A TIME (the mounted one is the one being scanned), so nothing is downloaded speculatively.
 
+## Fresh comm-links: RSI's own hub list (feedback #461)
+
+The wiki mirror lags by days to weeks. On 2026-12-12 its newest permalink was `21431` (Nov 2) while RSI had published the whole Luminalia 2956 run and five weeks of TWISC, so the winter event with its gift calendar never reached Verse News. The one wiki entry that did arrive (`21463`, the Luminalia contest) carried a non-permalink `rsi_url` and was dropped as a promo.
+
+`fetchCommLinks` now reads RSI's comm-link hub list (`POST /api/hub/getCommlinkItems`, two pages, parsed by `sc-events-sync/rsi-pages.ts` `parseHubItems`) next to the wiki list. Every hub article whose RSI id no wiki permalink covers joins the feed (`rsi-hub.ts` `hubSupplement`) with the hub title, the `channel_item_full` thumbnail and the card teaser as summary; its og:image is resolved like any other entry. The hub only knows a relative age ("2 days ago"), so those publish times are approximate; a wiki entry for the same id always wins. A hub failure degrades to the wiki list alone.
+
+## Reward signal (feedback #461)
+
+Every editorial item gets `reward: 'ingame' | 'account' | 'both'` when it hands out free items (`reward-signal.ts`): `ingame` = gift calendars, red envelopes, event/mission rewards; `account` = Twitch Drops, redeemable codes, referral bonuses, contest prizes, free pledge/hangar items. Wiki entries are classified on the whole English body, hub items, videos and Spectrum posts on title + teaser, with a title fallback for known reward events (Luminalia, Red Festival, Twitch Drops, contests). Sales (store bundle, ship sale, warbond) and weekly round-ups (TWISC, monthly report, roadmap roundup) are never flagged. The client mirror `src/app/news/news-rewards.ts` (keep in sync) fills a cached feed from before the field and marks timeline events from their name + summary, joined with the reward posts that name them. UI: `sc-reward-badge` on cards, the stage and event teaser rows; a reward post gets a 1.25× stage lift (`REWARD_STAGE_BOOST`).
+
 ## Primary for patch notes: Spectrum forum 190048
 
 - Endpoint: `POST https://robertsspaceindustries.com/api/spectrum/forum/channel/threads`

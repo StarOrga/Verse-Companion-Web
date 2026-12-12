@@ -213,7 +213,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
 
       <!-- In-game events (feedback #389): what runs now and the next one, from
            the event timeline. Self-hides when nothing runs or is due. -->
-      <sc-events-teaser class="sc-enter" style="--sc-enter-i: 2" variant="news_top" />
+      <sc-events-teaser class="sc-enter" style="--sc-enter-i: 2" variant="news_top" [news]="svc.feed()?.news ?? []" />
 
       <!-- ══ 3 · THE STREAM ════════════════════════════════════════════════
            One flat, reverse-chronological grid. No Heute/Diese Woche/Älter
@@ -343,7 +343,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
       </section>
 
       <!-- The upcoming event calendar under the stream (feedback #389). -->
-      <sc-events-teaser class="events-bottom" variant="news_bottom" />
+      <sc-events-teaser class="events-bottom" variant="news_bottom" [news]="svc.feed()?.news ?? []" />
     </section>
 
     <!-- Enlarged in-app detail (CDK overlay, portaled to <body>). -->
