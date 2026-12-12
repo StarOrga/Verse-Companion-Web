@@ -1,4 +1,4 @@
-import { CAPTURE_HIDE_ATTR, isHidden, isPictureSource, shiftFixed } from './page-screenshot.service';
+import { CAPTURE_HIDE_ATTR, inputSlicer, isHidden, isPictureSource, shiftFixed } from './page-screenshot.service';
 
 /**
  * The rules that decide whether a page screenshot is usable at all (admin
@@ -119,5 +119,20 @@ describe('page screenshot helpers', () => {
     it('ignores non-element nodes', () => {
       expect(() => shiftFixed(document.createTextNode('x'), 0, 10)).not.toThrow();
     });
+  });
+});
+
+/** #463: the clone loop hands the thread back between slices, so typing never freezes. */
+describe('inputSlicer', () => {
+  it('stays synchronous inside a slice and yields once the slice is used up', async () => {
+    let t = 0;
+    const slice = inputSlicer(8, () => t);
+    expect(slice()).toBeUndefined();
+    t = 9;
+    const pending = slice();
+    expect(pending).toBeInstanceOf(Promise);
+    await pending;
+    t = 12;
+    expect(slice()).toBeUndefined();
   });
 });

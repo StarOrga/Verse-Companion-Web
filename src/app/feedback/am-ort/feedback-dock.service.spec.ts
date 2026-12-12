@@ -93,6 +93,7 @@ describe('FeedbackDockService (dock state)', () => {
     expect(b.fresh).toBe(true);
     expect(b.scope!.startsWith('user:pin:')).toBe(true);
     expect(b.spot?.label).toBe('Knopf');
+    expect(b.docked).toBe(false);
     expect(placed.length).toBe(1);
     // A3: the page screenshot is planted as the composer's first attachment.
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
@@ -100,17 +101,26 @@ describe('FeedbackDockService (dock state)', () => {
 
   it('„Melden“ opens the bubble for the whole page at once, before the screenshot is ready (#463)', async () => {
     let finish!: (f: File) => void;
+    let started!: () => void;
+    const captureStarted = new Promise<void>((r) => (started = r));
     const shots = TestBed.inject(PageScreenshotService) as unknown as { capture: () => Promise<File> };
-    shots.capture = () => new Promise<File>((r) => (finish = r));
+    shots.capture = () => {
+      started();
+      return new Promise<File>((r) => (finish = r));
+    };
     const button = document.createElement('button');
     document.body.appendChild(button);
     const done = svc.report('Ganze Seite', button);
     const b = svc.bubble()!;
     expect(b.fresh).toBe(true);
     expect(b.anchor).toBe(button);
+    // The whole page: the bubble stands on the dock, rising out of „Melden“.
+    expect(b.docked).toBe(true);
     expect(b.spot?.label).toBe('Ganze Seite');
     expect(svc.capturing()).toBe(true);
     expect(track).toHaveBeenCalledWith('feedback:spot_select', { via: 'page' });
+    // The capture waits for the bubble's first paint and an idle moment.
+    await captureStarted;
     finish(new File(['x'], 'page.jpg'));
     await done;
     button.remove();

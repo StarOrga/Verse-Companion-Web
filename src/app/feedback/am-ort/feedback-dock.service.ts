@@ -11,7 +11,7 @@ import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
 import { FeedbackSpot, captureFeedbackContext } from '../feedback-context';
 import { FeedbackDraftService } from '../feedback-draft.service';
 import { draftScopes } from '../feedback-draft.types';
-import { PageScreenshotService } from '../page-screenshot.service';
+import { PageScreenshotService, afterPaintIdle } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
 import {
   DockPin,
@@ -42,6 +42,12 @@ export interface OpenBubble {
   route: string;
   /** The element the bubble points at; null = page top / no element (bottom sheet on phones). */
   anchor: Element | null;
+  /**
+   * The topic is about the page as a whole („Melden“, „Ganze Seite“): the
+   * bubble stands on the dock and rises out of the report button instead of
+   * pointing at an element (#463).
+   */
+  docked?: boolean;
   fresh: boolean;
 }
 
@@ -145,15 +151,19 @@ export class FeedbackDockService {
    * removable in the composer).
    *
    * The bubble opens FIRST: waiting for the screenshot left nothing to type
-   * into for seconds after „Melden“ (#463). The bubble is a child of the dock
-   * host, whose `data-sc-capture-hide` keeps it out of the picture, and the
-   * composer takes the screenshot seed whenever it arrives.
+   * into for seconds after „Melden“ (#463). The capture then waits for the
+   * bubble's first paint and an idle moment, and slices its own long task
+   * (`PageScreenshotService`), so typing keeps going while it runs. The bubble
+   * is a child of the dock host, whose `data-sc-capture-hide` keeps it out of
+   * the picture, and the composer takes the screenshot seed whenever it arrives.
    *
    * `via`: the crosshair, „Ganze Seite“ / „Melden“ (the page as a whole), or an
    * Alt/Ctrl+click straight on the page (the capture gesture, no crosshair
    * step). `anchor`: where the bubble points; defaults to the element, „Melden“
-   * passes its own button so the bubble rises out of the dock. A bubble already
-   * open folds into its pin first, and the dock unfolds so the new pin has its home.
+   * passes its own button so the bubble rises out of the dock. A pick of the
+   * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). A
+   * bubble already open folds into its pin first, and the dock unfolds so the
+   * new pin has its home.
    */
   async pick(
     el: Element,
@@ -170,9 +180,10 @@ export class FeedbackDockService {
     const route = this.route();
     const spot = spotOf(el, label, window);
     this.drafts.placePin(scope, route, spot);
-    this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, fresh: true });
+    this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, docked: via === 'page', fresh: true });
     this.capturing.set(true);
     try {
+      await afterPaintIdle();
       const shot = await this.screenshots.capture();
       this.seeds.plant(scope, { body: '', files: [shot] });
     } catch (err) {

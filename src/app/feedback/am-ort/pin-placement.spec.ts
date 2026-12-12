@@ -1,4 +1,4 @@
-import { locateSpot, pinPoint, placeBubble, placePin, selectorFor, spotOf } from './pin-placement';
+import { dockBubbleX, locateSpot, pinPoint, placeBubble, placePin, selectorFor, spotOf } from './pin-placement';
 
 describe('pin placement', () => {
   let host: HTMLElement;
@@ -89,5 +89,32 @@ describe('bubble placement (A1: edge flip, never clipped)', () => {
   it('never gets wider than a phone', () => {
     const p = placeBubble({ x: 100, y: 100, w: 20, h: 20 }, size, { w: 360, h: 700 });
     expect(p.left).toBe(8);
+  });
+
+  it('lays the bubble over an anchor that fills the view instead of squeezing it to a slit (#463)', () => {
+    const p = placeBubble({ x: 300, y: 40, w: 700, h: 740 }, size, vp);
+    expect(p.side).toBe('over');
+    expect(p.maxHeight).toBeGreaterThanOrEqual(size.h);
+    expect(p.top).toBeGreaterThanOrEqual(8);
+    expect(p.top + size.h).toBeLessThanOrEqual(vp.h - 8);
+  });
+
+  it('keeps a bubble above the usable bottom edge the caller passes (the dock)', () => {
+    const p = placeBubble({ x: 600, y: 300, w: 80, h: 20 }, size, { w: 1280, h: 700 });
+    expect(p.top + Math.min(size.h, p.maxHeight)).toBeLessThanOrEqual(700 - 8);
+  });
+});
+
+describe('dock bubble (#463: „Melden“ rises out of its button)', () => {
+  it('starts just left of the button and points its tail at the button centre', () => {
+    const x = dockBubbleX({ x: 700, y: 740, w: 100, h: 36 }, 392, 1280);
+    expect(x.left).toBe(688);
+    expect(x.tailX).toBe(62);
+  });
+
+  it('is clamped into the viewport near the right edge, tail still on the button', () => {
+    const x = dockBubbleX({ x: 1100, y: 740, w: 100, h: 36 }, 392, 1280);
+    expect(x.left + 392).toBeLessThanOrEqual(1280 - 8);
+    expect(x.left + x.tailX).toBe(1150);
   });
 });

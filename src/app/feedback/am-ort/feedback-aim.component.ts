@@ -54,15 +54,12 @@ export function elementUnder(doc: Document, x: number, y: number, overlay: Eleme
              [style.left.px]="b.x - 3" [style.top.px]="b.y - 3" [style.width.px]="b.w + 6" [style.height.px]="b.h + 6"></div>
       }
       <div class="hint" role="status">
-        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle class="dot" cx="12" cy="12" r="1.25"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
         <span class="txt">{{ 'feedbackDock.aim.hint' | translate }}</span>
         <kbd>Esc</kbd>
         <button type="button" scAction tier="secondary" (click)="pickPage()">{{ 'feedbackDock.aim.wholePage' | translate }}</button>
         <button type="button" scAction tier="secondary" (click)="dock.cancelAim()">{{ 'feedbackDock.aim.cancel' | translate }}</button>
       </div>
-    }
-    @if (dock.capturing()) {
-      <div class="hint" role="status"><span class="txt">{{ 'feedbackDock.aim.capturing' | translate }}</span></div>
     }
   `,
   styles: [`
@@ -75,7 +72,8 @@ export function elementUnder(doc: Document, x: number, y: number, overlay: Eleme
       padding: 6px 6px 6px 16px; border: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); border-radius: 999px;
       background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1)); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55), var(--sc-glow);
       font-size: max(0.84rem, var(--sc-fs-floor)); color: var(--sc-fg-0); }
-    .ico { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--sc-accent); stroke-width: 2; }
+    .ico { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linecap: round; }
+    .ico .dot { fill: var(--sc-accent); stroke: none; }
     .txt { min-width: 0; }
     kbd { padding: 1px 6px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0);
       font: 600 max(0.74rem, var(--sc-fs-floor)) / 1.4 var(--sc-font-body); color: var(--sc-fg-1); }
@@ -128,10 +126,10 @@ export class FeedbackAimComponent {
     void this.dock.pick(el, this.labelFor(el), 'aim');
   }
 
-  /** Keyboard / touch path: the topic hangs on the page as a whole. */
+  /** Keyboard / touch path: the topic hangs on the page as a whole, its bubble rises out of the dock like „Melden“. */
   pickPage(): void {
     const main = document.querySelector('main, [role="main"]') ?? document.body;
-    void this.dock.pick(main, this.translate.instant('feedbackDock.bubble.wholePage'), 'page');
+    void this.dock.pick(main, this.translate.instant('feedbackDock.bubble.wholePage'), 'page', document.querySelector('sc-feedback-dock .report'));
   }
 
   private labelFor(el: Element): string {

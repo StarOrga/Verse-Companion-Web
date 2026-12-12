@@ -92,6 +92,7 @@ export class PageScreenshotService {
     // Cap the raster so a 3x-DPR phone does not produce a 20 MP canvas that the
     // composer then throws away anyway when it re-encodes to 1600px.
     const scale = Math.min(win.devicePixelRatio || 1, MAX_EDGE / Math.max(width, height), 2);
+    const slice = inputSlicer();
 
     return domToCanvas(doc.body, {
       width,
@@ -109,7 +110,15 @@ export class PageScreenshotService {
         overflow: 'visible',
       },
       filter: (node: Node) => !isHidden(node) && !isPictureSource(node),
-      onCloneEachNode: (cloned: Node) => shiftFixed(cloned, scrollX, scrollY),
+      // The clone walks every element and reads its computed style — on a big
+      // page that is one long task of a second or more, and the text box the
+      // user is typing into froze with it (#463). The library awaits this hook
+      // per element, so handing the thread back every few milliseconds slices
+      // that task and keystrokes land in between.
+      onCloneEachNode: (cloned: Node) => {
+        shiftFixed(cloned, scrollX, scrollY);
+        return slice();
+      },
       timeout: CAPTURE_TIMEOUT_MS,
       // A font that will not load must not hold the shot hostage; the text
       // still renders, just in the fallback face.
@@ -210,4 +219,52 @@ export function shiftFixed(cloned: Node, scrollX: number, scrollY: number): void
     style.left = `${left + scrollX}px`;
     style.right = 'auto';
   }
+}
+
+/** Hand the main thread back so pending input (keystrokes, clicks) runs first. */
+export function yieldToMain(): Promise<void> {
+  const sched = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  if (sched && typeof sched.yield === 'function') return sched.yield();
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
+}
+
+/**
+ * A time slicer for long loops: returns nothing while the current slice is
+ * short, and a promise that yields to the main thread once `sliceMs` has run,
+ * so a loop that awaits it never holds the thread longer than one slice.
+ */
+export function inputSlicer(sliceMs = 8, now: () => number = () => performance.now()): () => Promise<void> | undefined {
+  let start = now();
+  return () => {
+    if (now() - start < sliceMs) return undefined;
+    return yieldToMain().then(() => {
+      start = now();
+    });
+  };
+}
+
+/**
+ * Resolves once the browser has painted the current frame and then found an
+ * idle moment (or `timeout` ms passed): the bubble with its focused text box is
+ * on screen before the screenshot starts (#463).
+ */
+export function afterPaintIdle(timeout = 600): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    const idle = () => {
+      const ric = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (typeof ric === 'function') ric(finish, { timeout });
+      else setTimeout(finish, 50);
+    };
+    // rAF fires before the paint; the timeout after it lands past it. A hidden
+    // tab runs no rAF, so a plain timeout stands in.
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(idle, 0));
+    else setTimeout(idle, 0);
+    setTimeout(finish, timeout + 400);
+  });
 }
