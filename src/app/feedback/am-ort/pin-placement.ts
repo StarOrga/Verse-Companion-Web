@@ -120,19 +120,32 @@ export function pinPoint(rect: FeedbackRect, vp: { w: number; h: number }, size 
 export interface BubblePlacement {
   top: number;
   left: number;
-  /** Which side of the anchor the bubble opened on; the tail points the other way. */
-  side: 'below' | 'above';
+  /**
+   * Which side of the anchor the bubble opened on; the tail points the other
+   * way. `over`: the anchor fills the view (a whole panel, the page), so there
+   * is no room beside it — the bubble sits over its top edge, without a tail.
+   */
+  side: 'below' | 'above' | 'over';
   /** Tail position from the bubble's left edge. */
   tailX: number;
   /** Height cap so the bubble is never clipped by the viewport. */
   maxHeight: number;
 }
 
+/** Below this much room beside the anchor the bubble would be a slit with a scrollbar (#463). */
+const MIN_ROOM = 280;
+
 /**
  * Put the bubble next to its anchor (A1): below it by default, above when the
  * space below is smaller, horizontally centred on the anchor and clamped into
  * the viewport. The height is capped to the chosen side's room, so the bubble
  * scrolls inside instead of being cut off at the edge.
+ *
+ * An anchor that leaves no usable room on either side (a picked panel or the
+ * page as a whole) gets the bubble laid over its top edge with the full
+ * viewport height to grow into — a fixed 120px floor cut the text box off
+ * there (#463). `vp.h` is the usable height: the caller passes the dock's top
+ * edge, so a bubble never slides under the dock.
  */
 export function placeBubble(
   anchor: FeedbackRect,
@@ -142,16 +155,37 @@ export function placeBubble(
   gap = 14,
 ): BubblePlacement {
   const w = Math.min(size.w, vp.w - 2 * margin);
+  const centre = anchor.x + anchor.w / 2;
+  const left = Math.min(Math.max(centre - w / 2, margin), vp.w - margin - w);
+  const tailX = Math.round(Math.min(Math.max(centre - left, 16), w - 16));
   const below = vp.h - (anchor.y + anchor.h) - gap - margin;
   const above = anchor.y - gap - margin;
+  if (Math.max(below, above) < Math.min(size.h, MIN_ROOM)) {
+    const room = Math.max(vp.h - 2 * margin, 120);
+    const h = Math.min(size.h, room);
+    const top = Math.min(Math.max(anchor.y + gap, margin), vp.h - margin - h);
+    return { top: Math.round(Math.max(top, margin)), left: Math.round(left), side: 'over', tailX, maxHeight: Math.round(room) };
+  }
   const side: 'below' | 'above' = size.h <= below || below >= above ? 'below' : 'above';
   const room = Math.max(side === 'below' ? below : above, 120);
   const h = Math.min(size.h, room);
   const top = side === 'below'
     ? Math.min(anchor.y + anchor.h + gap, vp.h - margin - h)
     : Math.max(anchor.y - gap - h, margin);
-  const centre = anchor.x + anchor.w / 2;
-  const left = Math.min(Math.max(centre - w / 2, margin), vp.w - margin - w);
-  const tailX = Math.min(Math.max(centre - left, 16), w - 16);
-  return { top: Math.round(Math.max(top, margin)), left: Math.round(left), side, tailX: Math.round(tailX), maxHeight: Math.round(room) };
+  return { top: Math.round(Math.max(top, margin)), left: Math.round(left), side, tailX, maxHeight: Math.round(room) };
+}
+
+/**
+ * The bubble a „Melden“ (the page as a whole) opens: it rises out of the
+ * report button in the dock instead of pointing at some element (#463).
+ * Horizontally it starts a little left of the button and is clamped into the
+ * viewport; vertically it stands on the dock (CSS `bottom`), so it grows upward
+ * as images join and never covers the dock. Returns the left edge and the
+ * tail's x inside the bubble.
+ */
+export function dockBubbleX(button: FeedbackRect, width: number, vpW: number, margin = 8): { left: number; tailX: number } {
+  const w = Math.min(width, vpW - 2 * margin);
+  const centre = button.x + button.w / 2;
+  const left = Math.min(Math.max(button.x - 12, margin), vpW - margin - w);
+  return { left: Math.round(left), tailX: Math.round(Math.min(Math.max(centre - left, 16), w - 16)) };
 }
