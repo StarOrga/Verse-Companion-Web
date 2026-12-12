@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.316.1",
+  "current": "0.316.2",
   "releases": [
+    {
+      "version": "0.316.2",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the classic ship view's analysis cards (Offensive, Defensive, Ship) hold still while pinned during scroll instead of wobbling."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.316.1",
       "date": "2026-12-12",
