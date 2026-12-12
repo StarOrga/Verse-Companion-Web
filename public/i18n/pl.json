@@ -6125,6 +6125,10 @@
       "title": "Strażnik PostHog (utworzony automatycznie)",
       "serviceName": "Strażnik usług",
       "serviceTitle": "Strażnik usług (utworzony automatycznie, cogodzinne sprawdzanie usług)"
+    },
+    "amOrt": {
+      "enlargeBefore": "Powiększ obraz przed",
+      "enlargeAfter": "Powiększ obraz po"
     }
   },
   "feedbackFab": {

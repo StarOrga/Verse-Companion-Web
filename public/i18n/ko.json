@@ -6125,6 +6125,10 @@
       "title": "PostHog 가드 (자동 생성됨)",
       "serviceName": "서비스 가드",
       "serviceTitle": "서비스 가드 (자동 생성됨, 매시간 서비스 점검)"
+    },
+    "amOrt": {
+      "enlargeBefore": "변경 전 이미지 확대",
+      "enlargeAfter": "변경 후 이미지 확대"
     }
   },
   "feedbackFab": {

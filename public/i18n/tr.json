@@ -6125,6 +6125,10 @@
       "title": "PostHog koruyucusu (otomatik oluşturuldu)",
       "serviceName": "Servis koruyucusu",
       "serviceTitle": "Servis koruyucusu (otomatik oluşturuldu, saatlik servis kontrolü)"
+    },
+    "amOrt": {
+      "enlargeBefore": "Önceki görseli büyüt",
+      "enlargeAfter": "Sonraki görseli büyüt"
     }
   },
   "feedbackFab": {

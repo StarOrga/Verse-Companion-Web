@@ -6125,6 +6125,10 @@
       "title": "PostHogガード（自動作成）",
       "serviceName": "サービスガード",
       "serviceTitle": "サービスガード（自動作成、1時間ごとのサービスチェック）"
+    },
+    "amOrt": {
+      "enlargeBefore": "変更前の画像を拡大",
+      "enlargeAfter": "変更後の画像を拡大"
     }
   },
   "feedbackFab": {

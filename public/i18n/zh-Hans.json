@@ -6125,6 +6125,10 @@
       "title": "PostHog 守卫（自动创建）",
       "serviceName": "服务守卫",
       "serviceTitle": "服务守卫（自动创建，每小时检查一次服务）"
+    },
+    "amOrt": {
+      "enlargeBefore": "放大修改前的图片",
+      "enlargeAfter": "放大修改后的图片"
     }
   },
   "feedbackFab": {
