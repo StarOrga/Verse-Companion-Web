@@ -339,6 +339,8 @@ function loadoutSourceKey(q: ParamMap): string | null {
 /** Below this width the Analyse cards move under their loadout blocks (#1310). */
 const INLINE_ANALYSIS_MQ = '(max-width: 767px)';
 const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other']);
+/** Unique ids for the Hardpoints fold's aria-controls when several detail pages mount. */
+let shipHardpointsSeq = 0;
 
 @Component({
   selector: 'sc-codex-detail',
@@ -874,9 +876,55 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
             <sc-defer-error source="codex.deckPlan" messageKey="common.deferError.deckPlan" />
           }
         }
-        <ng-container [ngTemplateOutlet]="tailLoadout" />
-
         <ng-container [ngTemplateOutlet]="infoBlocks" />
+
+        <!-- #447: the reference blocks close the page, in this order — Hardpoints, Feste Hardpoints,
+             Datenblatt — so the primary information comes first. -->
+        @if (hardpointGroups().length > 0) {
+          <!-- The whole Hardpoints card folds from its heading (#447). Starts folded; folded, only the
+               heading row stands (no count, no hint, no list). Remembered for this page visit only. -->
+          <section class="sc-card block hp-card" [class.folded]="!hardpointsOpen()">
+            <h2 class="fold-h">
+              <button type="button" class="fold-tog" [class.open]="hardpointsOpen()"
+                      [attr.aria-expanded]="hardpointsOpen()" [attr.aria-controls]="hardpointsBodyId"
+                      (click)="toggleHardpoints()">
+                <span class="fold-label">{{ 'codex.detail.hardpoints' | translate }}</span>
+                @if (hardpointsOpen()) { <span class="ct">{{ detail()!.ports.length }}</span> }
+                <span class="caret">
+                  <span aria-hidden="true">{{ hardpointsOpen() ? '▴' : '▾' }}</span>
+                  {{ (hardpointsOpen() ? 'codex.module.caretCollapse' : 'codex.module.caretExpand') | translate }}
+                </span>
+              </button>
+              @if (hardpointsOpen()) {
+                <sc-hint-tip class="h2-tip" [text]="'codex.detail.hardpointsHint' | translate" />
+              }
+            </h2>
+            <div class="fold-body" [id]="hardpointsBodyId" [hidden]="!hardpointsOpen()">
+              @if (hardpointsOpen()) {
+                <sc-codex-port-list
+                  [groups]="hardpointGroups()"
+                  [frame]="hardpointFrame()"
+                  [showMap]="!hasLoadoutSection()"
+                  [markers]="hardpointMarkers()"
+                  [activePorts]="activePorts()"
+                  [locatablePorts]="locatablePorts()"
+                  [expandedPort]="expandedPort()"
+                  [compat]="compatByPort()"
+                  (portToggle)="togglePort($event)"
+                  (hovered)="setActivePorts($event)" />
+              }
+            </div>
+          </section>
+        }
+        <ng-container [ngTemplateOutlet]="tailLoadout" />
+        <sc-codex-spec-sheet
+          [sections]="specSections()"
+          [showSpec]="showSpec()"
+          [showRaw]="showRaw()"
+          [rawJson]="rawJson()"
+          [provenance]="provenance()"
+          (toggleSpec)="toggleSpec()"
+          (toggleRaw)="toggleRaw()" />
         }
         } @else {
           <!-- The ship page sits in the same detail shell as every item page: the ship profile projects the
@@ -1213,8 +1261,8 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       <sc-codex-extra-stats [kind]="detail()!.kind" [payload]="detail()!.payload" />
     }
 
-    <!-- ── Hardpoints, grouped by category ───────────────────── -->
-    @if (showTab('werte') && hardpointGroups().length > 0) {
+    <!-- ── Hardpoints, grouped by category (a ship's classic page draws its own foldable card at the end, #447) ── -->
+    @if (showTab('werte') && kind() !== 'ship' && hardpointGroups().length > 0) {
       <section class="sc-card block">
         <h2>{{ 'codex.detail.hardpoints' | translate }} <span class="ct">{{ detail()!.ports.length }}</span><sc-hint-tip class="h2-tip" [text]="'codex.detail.hardpointsHint' | translate" /></h2>
         <sc-codex-port-list
@@ -1273,8 +1321,8 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
       </section>
     }
 
-    <!-- ── Full spec sheet (Manifest, collapsed) + raw payload ── -->
-    @if (showTab('werte')) {
+    <!-- ── Full spec sheet (Manifest, collapsed) + raw payload (a ship's classic page draws it last, #447) ── -->
+    @if (showTab('werte') && kind() !== 'ship') {
       <sc-codex-spec-sheet
       [sections]="specSections()"
       [showSpec]="showSpec()"
@@ -1738,6 +1786,16 @@ const PLACEHOLDER_ATTACH_TYPE = new Set(['undefined', 'unknown', 'none', 'other'
     .block h2 .ct { font-size: max(0.7rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     /* #375: the section's how-to as a tooltip beside its title. */
     .block h2 .h2-tip { margin-inline-start: 8px; text-transform: none; letter-spacing: normal; font-weight: 400; }
+    /* Foldable Hardpoints card (#447): the heading's look stays, the button takes the row; folded, the
+       card is the heading row alone. */
+    .hp-card.folded h2 { margin-bottom: 0; }
+    .fold-tog { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none;
+      font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; border-radius: 2px; }
+    .fold-tog:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+    .fold-tog .caret { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-weight: 400; color: var(--sc-accent);
+      font-size: max(10px, var(--sc-fs-floor)); text-transform: none; letter-spacing: 0.06em; }
+    .fold-tog.open .caret { color: var(--sc-fg-2); }
+    .fold-tog:hover .caret { text-decoration: underline; }
     .desc { margin: 0; color: var(--sc-fg-1); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 
     /* Stat grid (components / weapons), grouped by purpose */
@@ -3279,6 +3337,10 @@ export class CodexDetailComponent implements OnInit {
 
   // Hardpoint slot-compatibility: which port is expanded + its lazy item list.
   readonly expandedPort = signal<number | null>(null);
+  /** The ship classic page's Hardpoints card: folded by default, its state lives for this page visit only (#447). */
+  protected readonly hardpointsOpen = signal(false);
+  protected readonly hardpointsBodyId = `sc-ship-hardpoints-${++shipHardpointsSeq}`;
+  protected toggleHardpoints(): void { this.hardpointsOpen.update((v) => !v); }
   private readonly compatMap = signal<Map<number, PortCompat>>(new Map());
   /** Read-only view for sc-codex-port-list; togglePort/setCompat write it. */
   readonly compatByPort = this.compatMap.asReadonly();
