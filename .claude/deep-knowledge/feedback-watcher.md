@@ -62,6 +62,13 @@ needs it now; it is the operator's call whether it stays.
   `.claude/project-map.md` blocked that from 2026-11-29 to 2026-12-01 (61 commits behind,
   log line "primary checkout could not fast-forward"). Files a hook rewrites there go into
   `PRIMARY_GENERATED`; after shipping a watcher fix, check the primary's `git log -1`.
+- **A loaded PC starves the heartbeat, not the queue.** On 2026-12-12 (18:30 to 19:00
+  local) two ticks in a row had their gate killed after 2 × 120 s with stderr empty, and
+  the panel went red for half an hour while the PC was on. Since then `check` stamps
+  `last_seen_at` / `next_run_at` with its first query, the PowerShell token read and the
+  reaper's git calls are capped, a slow step is named on stderr (`slow step <name>: Ns`),
+  and the watcher resolves the token once per tick and hands it to its gate children only.
+  A killed gate still leaves `note = gate-error` for the tooltip.
 - **Attachments 404 by URL.** The bucket is private; a worker that gets the URL
   guesses at the screenshot. The orchestrator downloads them first.
 
