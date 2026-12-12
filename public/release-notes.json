@@ -1,7 +1,27 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.314.7",
+  "current": "0.315.0",
   "releases": [
+    {
+      "version": "0.315.0",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the classic ship stage lists the ship's size class (e.g. \"Size S3\")."
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.88.0: ships whose stock fit sizes no hold (Nomad, Salvation, 135c, MTC) get their cargo SCU from the hull's own cargo grid."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.314.7",
       "date": "2026-12-12",

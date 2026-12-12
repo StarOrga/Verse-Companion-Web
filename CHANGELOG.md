@@ -4,6 +4,12 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.315.0] - 2026-12-12
+
+### Added
+- Codex: the classic ship stage lists the ship's size class (e.g. "Size S3").
+- Data Uploader 0.88.0: ships whose stock fit sizes no hold (Nomad, Salvation, 135c, MTC) get their cargo SCU from the hull's own cargo grid.
+
 ## [0.314.7] - 2026-12-12
 
 ### Fixed
