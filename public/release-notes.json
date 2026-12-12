@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.315.0",
+  "current": "0.316.0",
   "releases": [
+    {
+      "version": "0.316.0",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: in the classic ship view the Hardpoints card starts folded down to its heading, and Hardpoints, fixed hardpoints and the data sheet sit at the bottom of the page."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.315.0",
       "date": "2026-12-12",
