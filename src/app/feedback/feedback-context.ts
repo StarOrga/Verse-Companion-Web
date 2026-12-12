@@ -8,6 +8,7 @@
  * caller must hand over the router URL, never an absolute URL with host or fragment.
  */
 import { readAppRelease } from '../core/analytics.service';
+import type { BetaArea } from '../core/analytics.service';
 import { PHONE_QUERY } from '../core/viewport-mode';
 
 /** Column limits mirrored from `admin_feedback_context_check`; longer values are cut, never rejected. */
@@ -33,10 +34,16 @@ export interface FeedbackSpot {
   selector: string;
   /** What a human sees: the element's text or aria-label, short. */
   label: string;
-  /** The element's box in document coordinates (scroll included), CSS px. */
+  /**
+   * The element's box in the author's VIEWPORT at report time (getBoundingClientRect), CSS px:
+   * `rect.y < 0` means the author had scrolled past the element's top. The review capture
+   * (scripts/routine-review-capture.mjs) scrolls the element back to this offset (#464).
+   */
   rect: FeedbackRect;
   /** The viewport the rect was measured in. */
   viewport: { w: number; h: number };
+  /** The author's β switches at report time, so the review capture shows the same view (#464). */
+  beta?: Partial<Record<BetaArea, boolean>>;
 }
 
 /** `admin_feedback.device`. */

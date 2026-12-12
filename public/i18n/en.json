@@ -6111,6 +6111,8 @@
       "after": "Live now",
       "beforeAlt": "The spot before the change",
       "afterAlt": "The spot after the change",
+      "enlargeBefore": "Enlarge the before image",
+      "enlargeAfter": "Enlarge the after image",
       "imageLoading": "Loading image …",
       "noImage": "No image captured",
       "imageFailed": "Image could not be loaded",

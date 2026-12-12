@@ -72,12 +72,13 @@ export function rectOf(el: Element): FeedbackRect {
 }
 
 /** The spot record written with a draft or a topic (contracts §3, `FeedbackSpot`). */
-export function spotOf(el: Element, label: string, win: Window): FeedbackSpot {
+export function spotOf(el: Element, label: string, win: Window, beta?: FeedbackSpot['beta']): FeedbackSpot {
   return {
     selector: selectorFor(el),
     label,
     rect: rectOf(el),
     viewport: { w: win.innerWidth, h: win.innerHeight },
+    ...(beta ? { beta: { ...beta } } : {}),
   };
 }
 

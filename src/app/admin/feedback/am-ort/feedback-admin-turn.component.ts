@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FeedbackAttachmentSignerService } from '../../../feedback/feedback-attachment-signer.service';
 import { LocaleService } from '../../../core/locale/locale.service';
 import { ScActionDirective } from '../../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../../shared/tooltip/sc-tooltip.directive';
+import { isPlainLeftClick } from '../../../core/modified-click.util';
+import { AttachmentChip, FeedbackAttachmentsComponent } from '../feedback-attachments.component';
 import {
   DECLINE_REASONS,
   DeclineReasonId,
@@ -38,7 +40,7 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
  */
 @Component({
   selector: 'sc-feedback-admin-turn',
-  imports: [ScActionDirective, ScTooltipDirective, RouterLink, TranslatePipe],
+  imports: [ScActionDirective, ScTooltipDirective, RouterLink, TranslatePipe, FeedbackAttachmentsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (turn.errorKey(); as key) {
@@ -131,7 +133,12 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
                 <figure>
                   <figcaption>{{ 'adminFeedback.amOrt.before' | translate }}</figcaption>
                   @if (imageUrl(item.row.review_before_url); as src) {
-                    <img [src]="src" [alt]="'adminFeedback.amOrt.beforeAlt' | translate" loading="lazy" />
+                    <!-- A real anchor to the full image (Ctrl/middle click: new tab); the plain left click enlarges it in place (#464). -->
+                    <a class="sc-turn-zoom" [href]="src" target="_blank" rel="noopener noreferrer" (click)="zoom($event, 'before')"
+                       [attr.aria-label]="'adminFeedback.amOrt.enlargeBefore' | translate"
+                       [scTooltip]="'adminFeedback.amOrt.enlargeBefore' | translate" scTooltipTier="label">
+                      <img [src]="src" [alt]="'adminFeedback.amOrt.beforeAlt' | translate" loading="lazy" />
+                    </a>
                   } @else {
                     <span class="sc-turn-noimg">{{ noImageKey(item.row.review_before_url) | translate }}</span>
                   }
@@ -139,12 +146,18 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
                 <figure class="is-now">
                   <figcaption>{{ 'adminFeedback.amOrt.after' | translate }}</figcaption>
                   @if (imageUrl(item.row.review_after_url); as src) {
-                    <img [src]="src" [alt]="'adminFeedback.amOrt.afterAlt' | translate" loading="lazy" />
+                    <a class="sc-turn-zoom" [href]="src" target="_blank" rel="noopener noreferrer" (click)="zoom($event, 'after')"
+                       [attr.aria-label]="'adminFeedback.amOrt.enlargeAfter' | translate"
+                       [scTooltip]="'adminFeedback.amOrt.enlargeAfter' | translate" scTooltipTier="label">
+                      <img [src]="src" [alt]="'adminFeedback.amOrt.afterAlt' | translate" loading="lazy" />
+                    </a>
                   } @else {
                     <span class="sc-turn-noimg">{{ noImageKey(item.row.review_after_url) | translate }}</span>
                   }
                 </figure>
               </div>
+              <!-- The enlarged view is the feedback panel's own image lightbox (scrim click, Escape, ‹ › between the two). -->
+              <sc-feedback-attachments #zoomView [images]="zoomImages()" [rowHidden]="true" />
             } @else {
               <!-- No capture at all (a topic filed without a spot): one line instead of two empty frames. -->
               <p class="sc-turn-assess is-none">{{ (item.row.route ? 'adminFeedback.amOrt.noImages' : 'adminFeedback.amOrt.noImagesNoSpot') | translate }}</p>
@@ -208,7 +221,10 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
       .sc-turn-ba figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
       .sc-turn-ba figcaption { font-size: 13px; color: var(--sc-fg-2, inherit); }
       .sc-turn-ba .is-now figcaption { color: var(--sc-accent); }
-      .sc-turn-ba img { width: 100%; height: auto; border: 1px solid var(--sc-border); border-radius: 4px; }
+      .sc-turn-ba img { display: block; width: 100%; height: auto; border: 1px solid var(--sc-border); border-radius: 4px; }
+      .sc-turn-zoom { display: block; border-radius: 4px; cursor: zoom-in; }
+      .sc-turn-zoom:hover img { border-color: var(--sc-accent); }
+      .sc-turn-zoom:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
       .sc-turn-noimg { display: grid; place-items: center; min-height: 80px; padding: 8px; border: 1px dashed var(--sc-border); border-radius: 4px; font-size: 13px; text-align: center; color: var(--sc-fg-2, inherit); }
       .sc-turn-decline { display: flex; flex-direction: column; gap: 8px; }
       .sc-turn-reasons { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -302,6 +318,28 @@ export class FeedbackAdminTurnComponent {
 
   protected imageUrl(ref: string | null | undefined): string | null {
     return ref ? this.signer.urlFor(ref) : null;
+  }
+
+  private readonly zoomView = viewChild<FeedbackAttachmentsComponent>('zoomView');
+
+  /** The review on screen's images, in order, for the enlarged view: Vorher, then Nachher (#464). */
+  protected readonly zoomImages = computed<AttachmentChip[]>(() => {
+    const cur = this.walk().currentId;
+    const row = this.scopedItems().find((i) => i.kind === 'review' && i.row.id === cur)?.row;
+    if (!row) return [];
+    const out: AttachmentChip[] = [];
+    if (row.review_before_url) out.push({ src: row.review_before_url, alt: this.translate.instant('adminFeedback.amOrt.before') });
+    if (row.review_after_url) out.push({ src: row.review_after_url, alt: this.translate.instant('adminFeedback.amOrt.after') });
+    return out;
+  });
+
+  /** Plain left click on a review image: enlarge it in place; a modified click opens the anchor as usual. */
+  protected zoom(ev: MouseEvent, which: 'before' | 'after'): void {
+    if (!isPlainLeftClick(ev)) return;
+    const view = this.zoomView();
+    if (!view) return;
+    ev.preventDefault();
+    view.open(which === 'after' ? Math.max(0, this.zoomImages().length - 1) : 0);
   }
 
   protected noImageKey(ref: string | null | undefined): string {
