@@ -106,7 +106,8 @@ describe('BriefingHubComponent — news markers (feedback #462)', () => {
     fixture.detectChanges();
     const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.acc-i')];
     const kinds = rows.map((r) => r.querySelector('sc-reward-badge')?.getAttribute('data-kind') ?? null);
-    expect(kinds).toEqual(['both', 'both', 'store', null]);
+    // The Spectrum thread over the comm-link never takes its reward badge (feedback #464).
+    expect(kinds).toEqual(['both', null, 'store', null]);
     expect(rows[0].classList.contains('open')).toBe(true);
     // Inside the row's link: nothing focusable may nest in the anchor.
     expect(rows[0].querySelector('sc-reward-badge [tabindex]')).toBeNull();
