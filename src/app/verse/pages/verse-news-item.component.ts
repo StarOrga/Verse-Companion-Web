@@ -3,6 +3,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { channelIconSvg } from '../../news/channel-icons';
 import { NewsThumbComponent } from '../../news/news-thumb.component';
 import { NewsService } from '../../news/news.service';
+import { newsMarker } from '../../news/news-rewards';
+import { RewardBadgeComponent } from '../../news/reward-badge.component';
 import { OverlayFrameComponent, OverlayNeighbour } from '../../shared/overlay-frame/overlay-frame.component';
 import { OverlayOriginService } from '../../shared/overlay-frame/overlay-origin.service';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
@@ -16,7 +18,7 @@ import { ShareButtonComponent } from '../../shared/share-button/share-button.com
 @Component({
   selector: 'sc-verse-news-item',
   standalone: true,
-  imports: [TranslatePipe, ScActionDirective, OverlayFrameComponent, NewsThumbComponent, ShareButtonComponent],
+  imports: [TranslatePipe, ScActionDirective, OverlayFrameComponent, NewsThumbComponent, ShareButtonComponent, RewardBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (item(); as it) {
@@ -28,7 +30,8 @@ import { ShareButtonComponent } from '../../shared/share-button/share-button.com
             [channelLabel]="('news.channels.' + it.channel) | translate"
             [channelIcon]="icon()"
             [featured]="true" />
-          <p class="meta">{{ ('news.channels.' + it.channel) | translate }} · <time [attr.datetime]="it.publishedAt">{{ when() }}</time></p>
+          <p class="meta">{{ ('news.channels.' + it.channel) | translate }} · <time [attr.datetime]="it.publishedAt">{{ when() }}</time>
+            @if (marker(); as mk) { <sc-reward-badge class="mk" [kind]="mk" /> }</p>
           @if (it.summary) { <p class="sum">{{ it.summary }}</p> }
           <h3 id="read-more" class="sc-sr-only">{{ 'overlay.news.source' | translate }}</h3>
           <a scAction tier="primary" [href]="it.url" target="_blank" rel="noopener noreferrer">
@@ -51,6 +54,7 @@ import { ShareButtonComponent } from '../../shared/share-button/share-button.com
     .item { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
     .item sc-news-thumb { align-self: stretch; }
     .meta { margin: 0; color: var(--sc-fg-2); font-size: max(0.85rem, var(--sc-fs-floor)); }
+    .mk { margin-left: 6px; }
     .sum { margin: 0; max-width: var(--sc-measure); color: var(--sc-fg-1); }
     .miss { color: var(--sc-fg-2); }
     .err { color: var(--sc-danger); padding: 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -76,6 +80,11 @@ export class VerseNewsItemComponent {
     const it = this.item();
     if (!it) return [];
     return it.images?.length ? it.images : it.thumbnail ? [it.thumbnail] : [];
+  });
+  /** Reward / pledge-store marker, the same helper as the stream and the hub (feedback #462). */
+  protected readonly marker = computed(() => {
+    const it = this.item();
+    return it ? newsMarker(it) : null;
   });
   protected readonly icon = computed(() => channelIconSvg(this.item()?.channel ?? 'patch'));
   protected readonly host = computed(() => {
