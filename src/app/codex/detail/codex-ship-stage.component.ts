@@ -9,7 +9,7 @@ import { CodexCategoryIconComponent } from '../codex-category-icon.component';
 import type { StageCountChip } from './codex-detail.types';
 import { DeferErrorComponent } from '../../shared/defer-error/defer-error.component';
 
-/** One hero chip on the ship stage — a career/role/crew/cargo/mass fact or a
+/** One hero chip on the ship stage — a career/role/size/crew/cargo/mass fact or a
  * disclosed gap. Mirrors the shape `codex-detail.component.ts` computes. */
 export interface StageHeroChip {
   key: string;
@@ -19,7 +19,7 @@ export interface StageHeroChip {
   gap?: boolean;
 }
 
-const SIDE_CHIP_KEYS: ReadonlySet<string> = new Set(['career', 'crew', 'cargo']);
+const SIDE_CHIP_KEYS: ReadonlySet<string> = new Set(['career', 'size', 'crew', 'cargo']);
 
 /** Blocks a pilot does not read off the picture (#407: "unrelevant"). */
 const CLASSIC_HIDDEN_GROUPS: ReadonlySet<string> = new Set(['systems', 'countermeasures']);

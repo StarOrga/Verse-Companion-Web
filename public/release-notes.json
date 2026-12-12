@@ -1,7 +1,59 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.314.5",
+  "current": "0.315.0",
   "releases": [
+    {
+      "version": "0.315.0",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the classic ship stage lists the ship's size class (e.g. \"Size S3\")."
+            },
+            {
+              "title": "",
+              "text": "Data Uploader 0.88.0: ships whose stock fit sizes no hold (Nomad, Salvation, 135c, MTC) get their cargo SCU from the hull's own cargo grid."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.314.7",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: in the classic 3D viewer the mouse wheel scrolls the page again (Ctrl + wheel zooms), and a clicked part sits centred in its box without spilling out below."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.314.6",
+      "date": "2026-12-11",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "German game strings: one-word labels are no longer forced into short forms (\"Speichern\" stays, not \"Merken\"); a label of up to 12 characters always passes the length check."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.314.5",
       "date": "2026-12-11",

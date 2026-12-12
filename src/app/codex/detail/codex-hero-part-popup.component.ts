@@ -108,8 +108,10 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
       max-height: calc(100dvh - 80px - var(--sc-float-bottom, 16px)); }
     .hpp-body { display: flex; flex-direction: column; gap: 10px; }
     .hpp-meta { display: block; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
-.hpp-stage { position: relative; flex: 0 0 auto; height: 200px; border: 1px solid var(--sc-border); }
-    .hpp-viewer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hpp-stage { position: relative; flex: 0 0 auto; height: 200px; overflow: hidden; border: 1px solid var(--sc-border); }
+    /* The viewer's own 18rem floor would make its canvas taller than the 200px box: the framed
+       object then sat below the box centre and stuck out under it (#404). The box sizes it. */
+    .hpp-viewer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; }
     .hpp-viewer.is-placeholder { background: radial-gradient(ellipse at 50% 60%,
       color-mix(in srgb, var(--sc-accent) 12%, transparent), transparent 70%); }
     .hpp-stats { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }

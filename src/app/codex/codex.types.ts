@@ -365,6 +365,8 @@ export interface ShipPayload extends BaseEntityPayload {
   hull?: { hp: number | null; mass: number | null } | null;
   /** Armour HP (`SHealthComponentParams.Health`) of the armour item the stock loadout fits. */
   armorHp?: number | null;
+  /** Vehicle size class S1-S6 (`AttachDef.Size`); absent on builds before 2026-11-06. */
+  sizeClass?: number | null;
   /** Cargo grid capacity in SCU (interiorDimensions ÷ 1.25³). */
   cargoScu?: number | null;
   /** Σ stock fuel tanks in SCU; `quantum` is the quantum range's numerator. */
@@ -378,7 +380,9 @@ export interface ShipPayload extends BaseEntityPayload {
    *   Since uploader 0.69.0 (#842) only that case; older builds also used it
    *   for every cargo-named entry without a sized grid (the Nomad's bed door).
    * - `none`       — no sized hold in the game files; the ghost chip
-   *   "Kein Laderaum" (a Gladius — and, owner decision #842, the Nomad).
+   *   "Kein Laderaum" (a Gladius). Since uploader 0.88.0 (#407) a hull whose
+   *   only grid is a hull-named one outside the stock fit (the Nomad, 24 SCU)
+   *   reads `measured`.
    * Absent on pre-schema-3 extracts — treat a missing value as `unmeasured`
    * only when `cargoScu` is null AND the ship is known to haul, else `none`.
    */

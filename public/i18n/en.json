@@ -2190,6 +2190,7 @@
       "moduleOrderHint": "Configurable modules come first — weapons and their mounts, turrets, ordnance, pods, shields, power plant, quantum drive, radar, coolers, life support. Everything fixed sits below. Click any module for its full stat table.",
       "loadoutEmptyWeaponMount": "Weapon mount — no stock weapon in this extract",
       "chipCrew": "{{n}} crew",
+      "chipSize": "Size S{{size}}",
       "chipNoCargo": "No cargo hold",
       "actionCompare": "Compare",
       "actionCopyLink": "Copy link",

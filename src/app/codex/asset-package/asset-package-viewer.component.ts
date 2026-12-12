@@ -108,7 +108,7 @@ export interface PartCallout extends CalloutPlacement {
 }
 
 /**
- * `classic`: the codex detail pages: hover x-rays, a click navigates, the wheel zooms.
+ * `classic`: the codex detail pages: hover x-rays, a click navigates, Ctrl + wheel zooms.
  * `table`: the holotable: hover lights, a click selects, Ctrl + wheel zooms, safe-area camera.
  */
 export type ViewerInteraction = 'classic' | 'table';
@@ -1113,12 +1113,12 @@ export class AssetPackageViewerComponent {
   }
 
   /**
-   * Table: the wheel belongs to the page. It is never cancelled, so every notch
-   * scrolls, whichever element lies under the pointer; only Ctrl/Cmd + wheel
-   * (a trackpad pinch reports the same) zooms the model.
+   * Both modes: the wheel belongs to the page. It is never cancelled, so every
+   * notch scrolls, whichever element lies under the pointer; only Ctrl/Cmd + wheel
+   * (a trackpad pinch reports the same) zooms the model (#404).
    */
   private readonly onWheel = (ev: WheelEvent): void => {
-    if (!this.table() || !this.scene) return;
+    if (!this.scene) return;
     ev.stopPropagation();
     if (ev.ctrlKey || ev.metaKey) {
       ev.preventDefault();

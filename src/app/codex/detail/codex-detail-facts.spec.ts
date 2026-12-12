@@ -239,6 +239,19 @@ describe('codex-detail facts', () => {
       expect(chips[2].accent).toBe(true);
     });
 
+    it('prints the size class between role and crew, and skips a missing or bogus one (#407)', () => {
+      const sized = buildHeroChips(
+        { detail: ship({ sizeClass: 3, cargoScu: 46 }, { role: '@r', crew_size: 3 }), localeMap: new Map([['@r', 'Fracht']]), hasCargo: () => true },
+        t,
+      );
+      expect(sized.map((c) => c.key)).toEqual(['role', 'size', 'crew', 'cargo']);
+      expect(sized[1].text).toBe('codex.detail.chipSize|{"size":3}');
+      for (const sizeClass of [null, 0, 9]) {
+        const chips = buildHeroChips({ detail: ship({ sizeClass }), localeMap: new Map(), hasCargo: () => false }, t);
+        expect(chips.some((c) => c.key === 'size')).toBe(false);
+      }
+    });
+
     it('asks the capability only when the payload has no cargo status or says none', () => {
       const hasCargo = vi.fn().mockName('hasCargo').mockReturnValue(true);
       const measured = buildHeroChips({ detail: ship({ cargoStatus: 'unmeasured' }), localeMap: new Map(), hasCargo }, t);
