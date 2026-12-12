@@ -241,7 +241,7 @@ describe('codex-detail facts', () => {
 
     it('prints the size class between role and crew, and skips a missing or bogus one (#407)', () => {
       const sized = buildHeroChips(
-        { detail: ship({ sizeClass: 3, cargoScu: 46 }, { role: '@r', crew_size: 3 }), localeMap: new Map(), hasCargo: () => true },
+        { detail: ship({ sizeClass: 3, cargoScu: 46 }, { role: '@r', crew_size: 3 }), localeMap: new Map([['@r', 'Fracht']]), hasCargo: () => true },
         t,
       );
       expect(sized.map((c) => c.key)).toEqual(['role', 'size', 'crew', 'cargo']);
