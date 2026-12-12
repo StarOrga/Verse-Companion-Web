@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.316.0",
+  "current": "0.316.1",
   "releases": [
+    {
+      "version": "0.316.1",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the 8 px gap above the stuck key-figure band in the classic ship view is transparent instead of a dark strip."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.316.0",
       "date": "2026-12-12",

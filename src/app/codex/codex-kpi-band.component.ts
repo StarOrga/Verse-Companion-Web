@@ -65,38 +65,17 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
        page's .detail-page: the columns below hang on the same line), and never
        closer to the viewport top than the search bar itself stands
        (--sc-chrome-top), so with no bar above it, it still floats free of the
-       edge. The 8px are covered (::before): no content scrolls legibly through
-       the strip between bar and band (#1312). */
+       edge. The 8px stay transparent: the page background shows through the
+       gap, as it does below the band (feedback 826ba527). */
     :host {
       display: block;
       position: sticky;
-      container-type: scroll-state;
       top: var(--_kpi-top, var(--sc-chrome-top, 24px));
       z-index: 10; /* below the energy dock (14), compare tray (40) and every dialog backdrop */
       --_r: 12px;
-      --_strip: var(--sc-bg-0);
-    }
-    /* The beta shell's page stands on the dark star scene, not on --sc-bg-0. */
-    :host-context([data-layout]) { --_strip: color-mix(in srgb, var(--sc-bg-0) 45%, var(--sc-depth)); }
-    /* The cover: the gap to the bar (none when no bar is parked above) plus the
-       notches of the band's round top corners. On the plain page background the
-       blur shows nothing; the fill comes only while the band is stuck (a browser
-       without scroll-state queries keeps the blur alone). */
-    :host::before {
-      content: '';
-      position: absolute;
-      z-index: -1;
-      inset: calc(-1 * min(8px, var(--sc-topbar-h, 0px))) 0 var(--_r);
-      pointer-events: none;
-      -webkit-backdrop-filter: blur(12px);
-      backdrop-filter: blur(12px); /* ds-ok: smears the content passing behind the stuck band's gap */
-    }
-    @container scroll-state(stuck: top) {
-      :host::before { background: color-mix(in srgb, var(--_strip) 88%, transparent); }
     }
     @media (max-width: 720px) {
       :host { position: static; }
-      :host::before { content: none; }
     }
     /* Mollywator draws ONE continuous band, not six tiles: no gap, no radius,
        and the cells share a single 1px rule (part-02.html:177-179). The band
