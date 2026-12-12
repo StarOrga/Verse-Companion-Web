@@ -128,6 +128,28 @@ export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'chan
 }
 
 /**
+ * What a news tile's marker shows (feedback #462): a reward kind, or `store` for a post that
+ * sells pledge items (store bundle, ship sale, warbond) — RSI pledge-store items, but paid,
+ * so it never reads as a reward and never takes the stage's reward lift.
+ */
+export type NewsMarker = RewardKind | 'store';
+
+/** A title that announces an offer in the RSI pledge store. */
+const STORE_TITLE = /\b(?:store bundles?|ship sales?|warbonds?|concept sales?|pledge store|limited[- ]time sales?|on sale|store (?:deals|sales?|update))\b/i;
+
+/**
+ * The one marker every news surface shows for an item (hub accordion, stream card, stage,
+ * detail view): its reward ({@link itemReward}), else `store` for a pledge-store offer.
+ */
+export function newsMarker(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward'>): NewsMarker | null {
+  const reward = itemReward(item);
+  if (reward) return reward;
+  if (item.channel === 'patch' || item.channel === 'status') return null;
+  const t = item.title ?? '';
+  return STORE_TITLE.test(t) && !NOT_A_REWARD_POST.test(t) ? 'store' : null;
+}
+
+/**
  * The reward an event hands out: what its own name and summary say ("daily gift
  * calendar"), joined with every reward-flagged post in the feed that names it
  * ("Twitch Drops: Luminalia 2956" adds the account side to Luminalia's gifts).

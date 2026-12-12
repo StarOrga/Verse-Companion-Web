@@ -11,6 +11,8 @@ import { StabilityChipComponent } from '../../../news/stability-chip.component';
 import { HubChannel } from './briefing-hub';
 import { ScActionDirective } from '../../../shared/action/sc-action.directive';
 import { EventsTeaserComponent } from '../../../news/events-teaser.component';
+import { newsMarker, type NewsMarker } from '../../../news/news-rewards';
+import { RewardBadgeComponent } from '../../../news/reward-badge.component';
 
 /** The mosaic's six slots under the gallery feature: one 2×2, one 2×1, four small; newer = bigger. */
 export const MOSAIC_SLOTS = ['m1', 'm2', 's1', 's2', 's3', 's4'] as const;
@@ -32,7 +34,7 @@ export const MOSAIC_SLOTS = ['m1', 'm2', 's1', 's2', 's3', 's4'] as const;
 @Component({
   selector: 'sc-briefing-hub',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, NgTemplateOutlet, StabilityChipComponent, ScActionDirective, EventsTeaserComponent],
+  imports: [RouterLink, TranslatePipe, NgTemplateOutlet, StabilityChipComponent, ScActionDirective, EventsTeaserComponent, RewardBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './briefing-hub.component.html',
   styleUrl: './briefing-hub.component.scss',
@@ -79,6 +81,11 @@ export class BriefingHubComponent {
   imgFailed(url: string | null): void {
     if (!url) return;
     this.broken.update((b) => new Set(b).add(url));
+  }
+
+  /** Reward / pledge-store marker of a news row — the one helper every news surface uses (feedback #462). */
+  marker(n: VerseNewsItem): NewsMarker | null {
+    return newsMarker(n);
   }
 
   link(item: VerseDigestItem): ReturnType<typeof verseItemLink> {

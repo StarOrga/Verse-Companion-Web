@@ -17,7 +17,8 @@
               } @else {
                 <span class="acc-img blank" aria-hidden="true"></span>
               }
-              <span class="acc-t">{{ n.title }}<small>{{ ago(n.publishedAt) }}</small></span>
+              <!-- The same marker as the news stream and detail view (feedback #462): inside the link, so not focusable itself. -->
+              <span class="acc-t">@if (marker(n); as mk) {<sc-reward-badge class="acc-mk" [kind]="mk" [focusable]="false" />}{{ n.title }}<small>{{ ago(n.publishedAt) }}</small></span>
             </a>
           </li>
         }
