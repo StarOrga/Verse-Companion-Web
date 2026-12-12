@@ -129,6 +129,33 @@ describe('CodexKpiBandComponent', () => {
     expect(el.querySelector('.kpi-delta')!.textContent?.trim()).toBe('+81');
   });
 
+  it('shortens a large value to a whole number and shows the precise one as a tooltip (#460)', () => {
+    fixture.componentRef.setInput('cells', [
+      { ...cells[0], value: 150000.09, delta: { direction: 'up', good: true, pctText: '+1%', raw: 1500.7 } },
+      { ...cells[5], value: 60 },
+    ]);
+    fixture.detectChanges();
+    const values = fixture.debugElement.queryAll(By.css('.kpi-value'));
+    expect(values[0].nativeElement.textContent.trim()).toBe('150,000');
+    expect(values[0].nativeElement.getAttribute('tabindex')).toBe('0');
+    expect(values[0].injector.get(ScTooltipDirective).scTooltip()).toBe('150,000.09');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.kpi-delta')!.textContent?.trim()).toBe('+1,500');
+    // A value the band did not shorten gets no redundant tooltip or tab stop.
+    expect(values[1].nativeElement.textContent.trim()).toBe('60/s');
+    expect(values[1].nativeElement.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('keeps the value whole and flush right while the label gives way', () => {
+    const host: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('cells', cells.map((c) => (c.value != null ? { ...c, value: 150000.09 } : c)));
+    fixture.detectChanges();
+    const value = host.querySelector<HTMLElement>('.kpi-value')!;
+    const cell = value.closest<HTMLElement>('.kpi-cell')!;
+    expect(getComputedStyle(value).textOverflow).not.toBe('ellipsis');
+    expect(value.scrollWidth).toBeLessThanOrEqual(value.clientWidth + 1);
+    expect(value.getBoundingClientRect().right).toBeLessThanOrEqual(cell.getBoundingClientRect().right);
+  });
+
   it('renders no chip at all when the change rounds away to zero', () => {
     fixture.componentRef.setInput('cells', [
       {

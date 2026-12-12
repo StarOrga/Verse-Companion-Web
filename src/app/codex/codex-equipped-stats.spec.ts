@@ -10,6 +10,8 @@ import {
   equippedStatsNoteKey,
   equippedTypeLabel,
   formatEquippedStat,
+  formatKpiStat,
+  formatKpiStatNumber,
   groupIdenticalSlots,
   impactDamageChannels,
   isWeaponMountPort,
@@ -698,6 +700,33 @@ describe('codex-equipped-stats', () => {
       expect(
         equippedStats({ kind: 'weapon', payload: PANTHER_WEAPON, ammoPayload: PANTHER_AMMO }).length,
       ).toBeLessThanOrEqual(MAX_STATS_PER_SLOT);
+    });
+  });
+
+  describe('formatKpiStat (KPI band, #460)', () => {
+    const kpi = (format: EquippedStat['format'], value: number) =>
+      formatKpiStat({ labelKey: 'x', value, format });
+
+    it('drops the decimals of a large value and rounds it DOWN', () => {
+      expect(kpi('dec', 150000.09)).toBe('150,000');
+      expect(kpi('dec', 106.99)).toBe('106');
+      expect(kpi('perSec', 14256.7)).toBe('14,256/s');
+      expect(kpi('kn', 1_234_900)).toBe('1,234 kN');
+      // The shared formatter still rounds half up — spec sheets keep it.
+      expect(formatEquippedStat({ labelKey: 'x', value: 14256.7, format: 'perSec' })).toBe('14,257/s');
+      expect(formatEquippedStat({ labelKey: 'x', value: 150000.09, format: 'dec' })).toBe('150,000.09');
+    });
+
+    it('keeps the shared rendering below 100, where decimals still carry meaning', () => {
+      expect(kpi('dec', 43.65)).toBe('43.65');
+      expect(kpi('seconds', 2.5)).toBe('2.5 s');
+      expect(kpi('int', 99.6)).toBe('100');
+      expect(formatKpiStatNumber({ labelKey: 'x', value: 0.4, format: 'int' })).toBe('0');
+    });
+
+    it('rounds negatives toward zero and keeps the offline dash', () => {
+      expect(formatKpiStatNumber({ labelKey: 'x', value: -225.8, format: 'dec' })).toBe('-225');
+      expect(formatKpiStat({ labelKey: 'x', value: 5, format: 'dec', offline: true })).toBe('—');
     });
   });
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { formatEquippedStat, formatEquippedStatNumber } from './codex-equipped-stats';
+import { formatEquippedStat, formatKpiStat, formatKpiStatNumber } from './codex-equipped-stats';
 import { KpiCell } from './codex-loadout-stats';
 import { KpiStripCell } from './codex-kpi-sets';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -33,7 +33,13 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
             }
           </span>
           @if (c.value != null) {
-            <span class="kpi-value">{{ fmt(c) }}</span>
+            <!-- Large values drop their decimals here (#460); the precise
+                 value stays one hover/focus away. -->
+            @if (fullText(c); as full) {
+              <span class="kpi-value" tabindex="0" [scTooltip]="full" scTooltipTier="label">{{ fmt(c) }}</span>
+            } @else {
+              <span class="kpi-value">{{ fmt(c) }}</span>
+            }
           } @else {
             <span class="kpi-value gap-dash"
                   [attr.tabindex]="c.gapKey ? 0 : null"
@@ -85,7 +91,8 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
     /* ONE row, whatever the mission and whatever the width: the band never
        wraps into a second or third row (it used to fold to 3 and 2 columns).
        Cells share the width; a label that does not fit ends in an ellipsis,
-       the value never shrinks. Round outer corners like the docked bar. */
+       the value never shrinks and never ellipsises — it stays flush with the
+       cell's right edge (#460). Round outer corners like the docked bar. */
     .kpi-band {
       display: grid;
       grid-auto-flow: column;
@@ -125,9 +132,11 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
       .kpi-cell { padding: 6px 9px; min-height: 0; }
     }
     .kpi-cell.accent { background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 18%, var(--sc-bg-2)), var(--sc-bg-1)); border-bottom: 2px solid var(--sc-accent); }
-    .kpi-label { display: inline-flex; align-items: baseline; min-width: 0; font-size: max(9.5px, var(--sc-fs-floor)); color: var(--sc-fg-2); letter-spacing: 0.13em; text-transform: uppercase; }
+    .kpi-label { display: inline-flex; align-items: baseline; flex: 0 1 auto; min-width: 0; font-size: max(9.5px, var(--sc-fs-floor)); color: var(--sc-fg-2); letter-spacing: 0.13em; text-transform: uppercase; }
     .kpi-label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .kpi-value { flex: none; margin-left: auto; font-family: var(--sc-font-display); font-variant-numeric: tabular-nums; font-size: 17px; color: var(--sc-fg-0); }
+    .kpi-value { flex: none; margin-left: auto; text-align: right; font-family: var(--sc-font-display); font-variant-numeric: tabular-nums; font-size: 17px; color: var(--sc-fg-0); }
+    .kpi-value[tabindex] { cursor: help; }
+    .kpi-value[tabindex]:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .kpi-cell.gap .kpi-value.gap-dash { color: var(--sc-fg-2); font-size: 15px; cursor: help; }
     /* The delta is a tinted CHIP, not bare text (part-02.html:184-186). */
     .kpi-delta-slot { flex: none; display: inline-flex; min-width: 4.6em; }
@@ -152,8 +161,19 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 export class CodexKpiBandComponent {
   readonly cells = input.required<readonly KpiStripCell[]>();
 
+  /** The band's short value: whole numbers from 100 up, rounded down (#460). */
   fmt(c: KpiCell): string {
-    return formatEquippedStat({ labelKey: c.labelKey, value: c.value!, format: c.format });
+    return formatKpiStat({ labelKey: c.labelKey, value: c.value!, format: c.format });
+  }
+
+  /**
+   * The precise value as the rest of the codex prints it — the tooltip of a
+   * value the band shortened. Null when nothing was shortened, so a short
+   * value gets no redundant tooltip and no extra tab stop.
+   */
+  fullText(c: KpiCell): string | null {
+    const full = formatEquippedStat({ labelKey: c.labelKey, value: c.value!, format: c.format });
+    return full === this.fmt(c) ? null : full;
   }
 
   /**
@@ -167,7 +187,7 @@ export class CodexKpiBandComponent {
    */
   deltaText(c: KpiCell): string | null {
     const raw = c.delta!.raw;
-    const magnitude = formatEquippedStatNumber({ labelKey: c.labelKey, value: Math.abs(raw), format: c.format });
+    const magnitude = formatKpiStatNumber({ labelKey: c.labelKey, value: Math.abs(raw), format: c.format });
     if (/^0([.,]0*)?$/.test(magnitude)) return null;
     return `${raw > 0 ? '+' : '−'}${magnitude}`;
   }
