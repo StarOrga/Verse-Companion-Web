@@ -1072,6 +1072,14 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
   });
 
   describe('hardpoint compatibility (port fold-out)', () => {
+    // The classic Hardpoints card starts folded (#447): unfold it before reaching a port.
+    const unfoldHardpoints = (fixture: ComponentFixture<CodexDetailComponent>): HTMLElement => {
+      const el: HTMLElement = fixture.nativeElement;
+      const tog = el.querySelector('section.block > h2 > button.fold-tog[aria-expanded="false"]') as HTMLButtonElement | null;
+      tog?.click();
+      fixture.detectChanges();
+      return el;
+    };
     it('loads the compatible items once on the first open and serves re-opens from the cache', async () => {
       const getCompatibleItems = vi.fn().mockName('getCompatibleItems').mockResolvedValue([
         {
@@ -1087,7 +1095,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
         params: { kind: 'weapon', className: 'klwe_laserrepeater_s3' },
         svc: { getDetail: weaponDetailWithPort(), getCompatibleItems },
       });
-      const el: HTMLElement = fixture.nativeElement;
+      const el = unfoldHardpoints(fixture);
       const head = el.querySelector('.hp-head') as HTMLButtonElement;
       expect(head, 'expandable port rendered').not.toBeNull();
       expect(head.disabled).toBe(false);
@@ -1122,7 +1130,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
         params: { kind: 'weapon', className: 'klwe_laserrepeater_s3' },
         svc: { getDetail: weaponDetailWithPort(), getCompatibleItems },
       });
-      const el: HTMLElement = fixture.nativeElement;
+      const el = unfoldHardpoints(fixture);
       (el.querySelector('.hp-head') as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();
@@ -1138,7 +1146,7 @@ describe('CodexDetailComponent — characterisation (D16 step 6, safety net for 
         params: { kind: 'weapon', className: 'klwe_laserrepeater_s3' },
         svc: { getDetail: weaponDetailWithPort(), getCompatibleItems: async () => [] },
       });
-      const el: HTMLElement = fixture.nativeElement;
+      const el = unfoldHardpoints(fixture);
       (el.querySelector('.hp-head') as HTMLButtonElement).click();
       await fixture.whenStable();
       fixture.detectChanges();
