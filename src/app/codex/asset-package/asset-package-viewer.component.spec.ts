@@ -576,19 +576,26 @@ describe('AssetPackageViewerComponent (state logic, no WebGL)', () => {
       c['scene'] = null;
     }));
 
-    it('the classic viewer leaves the wheel, the click and the hover x-ray alone', () => {
+    it('the classic viewer leaves the hover x-ray alone and the plain wheel to the page', () => {
       const { fixture, c } = create();
       const pp = c.manifest()!.placements[0];
       c.focus(pp);
       expect(c['highlight']()).toEqual({ hover: [pp.id], selected: [] });
-      c['scene'] = { zoomBy: () => undefined, dispose: () => undefined, setHighlight: () => undefined, setPaused: () => undefined } as never;
+      const zoomBy = vi.fn().mockName('zoomBy');
+      c['scene'] = { zoomBy, dispose: () => undefined, setHighlight: () => undefined, setPaused: () => undefined } as never;
       const plain = wheel({});
       const canvas = (fixture.nativeElement as HTMLElement).querySelector('canvas')!;
       const orbit = vi.fn().mockName('orbit');
       canvas.addEventListener('wheel', orbit);
       canvas.dispatchEvent(plain);
-      expect(orbit).toHaveBeenCalled();
-      expect(c.wheelHint()).toBe(false);
+      expect(plain.defaultPrevented).toBe(false);
+      expect(orbit).not.toHaveBeenCalled();
+      expect(zoomBy).not.toHaveBeenCalled();
+      expect(c.wheelHint()).toBe(true);
+      const ctrl = wheel({ ctrlKey: true });
+      canvas.dispatchEvent(ctrl);
+      expect(ctrl.defaultPrevented).toBe(true);
+      expect(zoomBy).toHaveBeenCalledWith(100);
       c['scene'] = null;
     });
   });
