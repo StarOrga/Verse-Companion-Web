@@ -36,7 +36,7 @@ const ACCOUNT_PATTERNS: readonly RegExp[] = [
   // The website gift calendar (feedback #462): "unwrapping a new gift every day", "a daily
   // Luminalia-themed surprise", "Click on the Calendar for a … gift" — it lands in the web hangar.
   /\badvent calendar\b/i,
-  /\b(?:a|one) (?:new |small |daily |free )?(?:gift|surprise|present) (?:every|each) day\b/i,
+  /\b(?:a|one) (?:new |small |daily |free )?(?:gift|surprise|present)\b.{0,20}\b(?:every|each) day\b/i,
   /\bdaily (?:[\w'’-]+[- ]themed )?surprises?\b/i,
   /\bclick (?:on |below )?(?:the )?(?:calendar|below|here|link)\b.{0,60}\b(?:gifts?|surprises?|presents?)\b/i,
   /\bweb ?hangar\b/i,
@@ -57,7 +57,7 @@ const INGAME_PATTERNS: readonly RegExp[] = [
 ];
 
 /** A post about buying is not a reward, whatever it hands out on the side. */
-const SALE_ONLY = /\b(?:store bundle|ship sale|warbond|concept sale|on sale|pledge store|limited sale|subscriber store)\b/i;
+const SALE_ONLY = /\b(?:store bundle|ship sale|warbond|concept sale|on sale|pledge store|limited sale|subscriber store|subscriber promotions?)\b/i;
 
 /** Titles that name rewards in passing but are lists of everything (they would flag every week). */
 const NOT_A_REWARD_POST = /\b(?:monthly report|roadmap roundup|patch notes?|this week in star citizen|inside star citizen|star citizen live)\b/i;
@@ -109,7 +109,11 @@ function titleReward(title: string): RewardKind | null {
   return REWARD_TITLES.find(([p]) => p.test(title))?.[1] ?? null;
 }
 
+/** A Twitch Drops post: its "in-game item" is claimed to the RSI account, nothing is collected in game. */
+const DROPS_TITLE = /\btwitch drops?\b/i;
+
 /** {@link rewardOf} joined with what a known reward title always hands out. */
 export function rewardOfPost(title: string, body = ''): RewardKind | null {
+  if (title && DROPS_TITLE.test(title) && !NOT_A_REWARD_POST.test(title) && !AFTERMATH.test(title)) return 'account';
   return joinKinds(rewardOf(title, body), titleReward(title));
 }

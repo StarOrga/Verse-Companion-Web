@@ -53,6 +53,10 @@ test('rewardOfPost joins the text with what a known reward title always carries'
   // A body naming only the in-game gifts no longer hides the account half.
   assert.equal(rewardOfPost('Luminalia 2955', 'Gift boxes all the way! Box off a gift-courier mission.'), 'both');
   assert.equal(rewardOfPost('Twitch Drops: Luminalia 2956', ''), 'account');
+  // The drop is an "in-game item" claimed to the account: still account only.
+  assert.equal(rewardOfPost('Twitch Drops: Luminalia 2956', 'Watching unlocks the associated in-game item, claimed to your account.'), 'account');
+  // Subscriber flair is a paid perk, not a free reward.
+  assert.equal(rewardOfPost('December 2026 Subscriber Promotions', 'IN-GAME REWARDS (FLAIR) Have fun with this month’s flair.'), null);
   assert.equal(rewardOfPost('Luminalia 2954 Referral Bonus', ''), 'account');
   assert.equal(rewardOfPost('Red Festival 2956', ''), 'ingame');
   assert.equal(rewardOfPost('Luminalia 2956 Spirit of Tsikti Efanga Contest', ''), 'account');
