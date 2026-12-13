@@ -1,4 +1,16 @@
-import { dockBubbleX, locateSpot, naturalHeight, pinPoint, placeBubble, placePin, selectorFor, spotOf } from './pin-placement';
+import {
+  PIN_EDGE,
+  dockBubbleX,
+  locateSpot,
+  naturalHeight,
+  pinPoint,
+  pinSize,
+  pinViewport,
+  placeBubble,
+  placePin,
+  selectorFor,
+  spotOf,
+} from './pin-placement';
 
 describe('pin placement', () => {
   let host: HTMLElement;
@@ -52,8 +64,39 @@ describe('pin placement', () => {
   });
 
   it('keeps an anchored pin on screen', () => {
-    expect(pinPoint({ x: 1270, y: -40, w: 20, h: 60 }, { w: 1280, h: 800 })).toEqual({ x: 1248, y: 4, visible: true });
+    expect(pinPoint({ x: 1270, y: -40, w: 20, h: 60 }, { w: 1280, h: 800 })).toEqual({ x: 1246, y: 6, visible: true });
     expect(pinPoint({ x: 10, y: 900, w: 20, h: 20 }, { w: 1280, h: 800 }).visible).toBe(false);
+  });
+
+  // Admin feedback #468: a pin on the header's avatar slid under the page scrollbar and lost its edge.
+  it('keeps the whole pin, ring included, inside the visible area at every edge', () => {
+    const vp = { w: 1268, h: 790 };
+    for (const draft of [false, true]) {
+      const size = pinSize(draft);
+      for (const rect of [
+        { x: 1230, y: 10, w: 36, h: 36 }, // top-right corner (the avatar)
+        { x: -20, y: -20, w: 30, h: 30 }, // top-left, partly off screen
+        { x: 1250, y: 770, w: 18, h: 18 }, // bottom-right
+      ]) {
+        const p = pinPoint(rect, vp, size);
+        expect(p.x).toBeGreaterThanOrEqual(PIN_EDGE);
+        expect(p.y).toBeGreaterThanOrEqual(PIN_EDGE);
+        expect(p.x + size.w).toBeLessThanOrEqual(vp.w - PIN_EDGE);
+        expect(p.y + size.h).toBeLessThanOrEqual(vp.h - PIN_EDGE);
+      }
+    }
+  });
+
+  it('measures the viewport without the page scrollbar', () => {
+    const vp = pinViewport(document);
+    expect(vp.w).toBe(document.documentElement.clientWidth);
+    expect(vp.w).toBeLessThanOrEqual(window.innerWidth);
+    expect(vp.h).toBeLessThanOrEqual(window.innerHeight);
+  });
+
+  it('sizes a draft pin as its speech bubble, a numbered pin as 28px', () => {
+    expect(pinSize(true)).toEqual({ w: 34, h: 30 });
+    expect(pinSize(false)).toEqual({ w: 28, h: 28 });
   });
 });
 

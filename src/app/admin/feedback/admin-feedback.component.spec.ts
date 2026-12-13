@@ -1606,6 +1606,19 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     expect(pane.querySelector('.sh-body')).not.toBeNull();
   });
 
+  it('β on: the board fits the window — the list and the topic scroll inside their panes (#469)', async () => {
+    const { fixture, cmp, el } = await mountPage(true);
+    cmp.openTopic('r1');
+    fixture.detectChanges();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const list = el.querySelector<HTMLElement>('.page.two-pane > .fb-list')!;
+    const pane = el.querySelector<HTMLElement>('.page.two-pane > .sheet.topic.in-pane')!;
+    expect(getComputedStyle(list.querySelector<HTMLElement>(':scope > .scroll')!).overflowY, 'the list scrolls in its column').toBe('auto');
+    expect(list.getBoundingClientRect().bottom, 'the list column ends inside the window').toBeLessThanOrEqual(window.innerHeight + 1);
+    expect(pane.getBoundingClientRect().bottom, 'the topic pane ends inside the window').toBeLessThanOrEqual(window.innerHeight + 1);
+    expect(Math.abs(pane.getBoundingClientRect().height - list.getBoundingClientRect().height), 'both panes are equally high').toBeLessThanOrEqual(1);
+  });
+
   it('β on: the open topic is ?topic=<id> in the URL, closing it clears the parameter', async () => {
     const { fixture, cmp } = await mountPage(true);
     const router = TestBed.inject(Router);
