@@ -201,7 +201,7 @@ describe('Verse hub — in-game events among the news (feedback #466)', () => {
     expect(rows.filter((r) => r.kind === 'event').every((r) => r.kind === 'event' && r.phase === 'running')).toBe(true);
   });
 
-  it('renders an event row with the "Ingame" tag as a real anchor to its RSI post', () => {
+  it('renders an event row with its place tag as a real anchor to its RSI post', () => {
     const now = Date.now();
     const ev = event('Luminalia 2956', now - 3 * DAY, now + 10 * DAY, { url: 'https://robertsspaceindustries.com/comm-link/x' });
     TestBed.configureTestingModule({
@@ -219,7 +219,9 @@ describe('Verse hub — in-game events among the news (feedback #466)', () => {
     const a = rows[0].querySelector('a.acc-a')!;
     expect(a.getAttribute('href')).toBe(ev.url);
     expect(a.getAttribute('target')).toBe('_blank');
-    expect(a.querySelector('sc-reward-badge[data-kind="event"]')).not.toBeNull();
+    // Luminalia is a website calendar, Twitch Drops and a contest: "Online", not "Ingame" (feedback #471).
+    expect(a.querySelector('sc-reward-badge[data-kind="eventOnline"]')).not.toBeNull();
+    expect(a.querySelector('sc-reward-badge[data-kind="event"]')).toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('sc-events-teaser'), 'no separate band any more').toBeNull();
   });
 });
