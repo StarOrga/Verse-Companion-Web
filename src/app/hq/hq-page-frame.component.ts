@@ -68,7 +68,8 @@ import { HqStockComponent } from './stock/hq-stock.component';
           height: max(28rem, calc(100dvh - var(--_hq-reserve, 224px)));
         }
         .ph { flex: none; }
-        .body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+        .body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+        .body:not(.fit) { overflow-y: auto; overscroll-behavior: contain; }
         .body > * { flex: 1 0 auto; }
         .body.fit > * { flex: 1 1 0; min-height: 0; }
       }
@@ -136,7 +137,7 @@ export class HqPageFrameComponent {
       window.addEventListener('resize', place, { passive: true });
       // The header, a banner above the page or the footer can change height after the first paint.
       const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
-      const footer = document.querySelector('sc-footer');
+      const footer = document.querySelector('sc-footer > footer') ?? document.querySelector('sc-footer');
       if (ro) {
         if (footer) ro.observe(footer);
         // The body changes size when a banner or the header above the page does; the value it yields is stable.
@@ -166,7 +167,8 @@ export function hqReserve(host: HTMLElement): number {
   const top = host.getBoundingClientRect().top + window.scrollY;
   const main = host.closest('main');
   const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-  const footer = document.querySelector('sc-footer');
+  // The footer's host lays out as contents: its own <footer> carries the height.
+  const footer = document.querySelector('sc-footer > footer') ?? document.querySelector('sc-footer');
   const foot = footer ? footer.getBoundingClientRect().height : 0;
   return Math.max(0, Math.ceil(top + pad + foot));
 }
