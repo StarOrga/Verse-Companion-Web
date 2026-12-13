@@ -38,6 +38,8 @@ describe('FeedbackAdminTurnComponent', () => {
   const acceptReview = vi.fn();
   const publishQuestion = vi.fn();
   const release = vi.fn();
+  const reopenReview = vi.fn(async () => true);
+  const decline = vi.fn(async () => true);
 
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   const button = (label: string) =>
@@ -50,6 +52,8 @@ describe('FeedbackAdminTurnComponent', () => {
     acceptReview.mockReset();
     publishQuestion.mockReset();
     release.mockReset();
+    reopenReview.mockClear();
+    decline.mockClear();
     const fake = {
       items,
       reviews: computed(() => items().filter((i) => i.kind === 'review')),
@@ -61,6 +65,8 @@ describe('FeedbackAdminTurnComponent', () => {
       acceptReview,
       publishQuestion,
       release,
+      reopenReview,
+      decline,
     };
     TestBed.configureTestingModule({
       providers: [
@@ -146,5 +152,46 @@ describe('FeedbackAdminTurnComponent', () => {
     expect(text()).toContain('klein, eindeutig');
     button('Freigeben')!.click();
     expect(release).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }));
+  });
+  /** Types into the open note field and presses Enter with the given modifiers. */
+  function typeAndPress(value: string, init: KeyboardEventInit): void {
+    const ta = (fixture.nativeElement as HTMLElement).querySelector('textarea.sc-turn-note') as HTMLTextAreaElement;
+    ta.value = value;
+    ta.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }));
+  }
+
+  it('sends the "Nachbessern" note on Ctrl+Enter and Cmd+Enter, not on plain Enter (#458)', () => {
+    items.set([{ kind: 'review', row: review('r1', 1) }]);
+    fixture.detectChanges();
+    button('Nachbessern')!.click();
+    fixture.detectChanges();
+    typeAndPress('Abstand größer', {});
+    expect(reopenReview).not.toHaveBeenCalled();
+    typeAndPress('Abstand größer', { ctrlKey: true });
+    expect(reopenReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'Abstand größer');
+    reopenReview.mockClear();
+    typeAndPress('Abstand größer', { metaKey: true });
+    expect(reopenReview).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores Ctrl+Enter on an empty note', () => {
+    items.set([{ kind: 'review', row: review('r1', 1) }]);
+    fixture.detectChanges();
+    button('Nachbessern')!.click();
+    fixture.detectChanges();
+    typeAndPress('   ', { ctrlKey: true });
+    expect(reopenReview).not.toHaveBeenCalled();
+  });
+
+  it('sends the decline note on Ctrl+Enter', () => {
+    const row = { ...review('f1', 5), status: 'open' as const, source: 'user' as const, triaged: false };
+    items.set([{ kind: 'release', row }]);
+    fixture.detectChanges();
+    button('Ablehnen')!.click();
+    fixture.detectChanges();
+    typeAndPress('Schon erledigt', { ctrlKey: true });
+    expect(decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }), 'Schon erledigt');
   });
 });
