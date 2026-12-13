@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   OnDestroy,
   afterNextRender,
   computed,
@@ -647,6 +648,7 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
   /** Public so the template can bind the capture tile's busy state. */
   readonly screenshots = inject(PageScreenshotService);
   private readonly ta = viewChild<ElementRef<HTMLTextAreaElement>>('ta');
+  private readonly injector = inject(Injector);
   private readonly seeds = inject(FeedbackComposerSeedService);
   /** Reference spots on the page (feedback #243) put their line into this box. */
   readonly spots = inject(FeedbackSpotService);
@@ -878,7 +880,8 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
 
   constructor() {
     afterNextRender(() => {
-      if (this.focusOnOpen()) this.ta()?.nativeElement.focus({ preventScroll: true });
+      // „Melden“ opens the box with its text field ready (#472): caret at the end.
+      if (this.focusOnOpen()) this.caretToEnd();
     });
     // The workflow view keeps ONE composer mounted and moves it from topic to
     // topic, so the scope is not a constant. Every change has to hand the old
@@ -1061,7 +1064,9 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     if (seed.complex !== undefined) this.complex.set(seed.complex);
     this.saveDraft();
     if (seed.files?.length) await this.addFiles(seed.files);
-    this.ta()?.nativeElement.focus();
+    // The dock's page screenshot lands seconds after „Melden“ (#468): the field gets focus back
+    // with the caret at the end. A writer already typing in the field keeps their caret.
+    this.focusAtEnd(this.hasFocus());
   }
 
   private async restoreDraft(scope: string): Promise<void> {
@@ -1084,6 +1089,9 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
       })),
     );
     this.draftRestored.set(true);
+    // A box opened focused (#472) got its field before the stored text arrived, with the
+    // caret at 0; the writer continues at the end of what was there (#468).
+    if (this.focusOnOpen() && this.hasFocus()) this.focusAtEnd();
   }
 
   /** Hand the current content to the store (debounced there, not here). */
@@ -1232,6 +1240,31 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     el.focus();
   }
 
+  /** The text field holds the focus right now. */
+  private hasFocus(): boolean {
+    const el = this.ta()?.nativeElement;
+    return !!el && el.ownerDocument.activeElement === el;
+  }
+
+  /**
+   * Focus the text field with the caret after the last character (admin feedback #468, #472),
+   * after the next render so a value that was just set is in the field. A bare `focus()`
+   * brings the caret back wherever it was (0 on a fresh box), so the next keystroke landed
+   * in front of the text. `keepCaret`: the field already has focus — leave the caret alone.
+   */
+  private focusAtEnd(keepCaret = false): void {
+    if (keepCaret) return;
+    afterNextRender(() => this.caretToEnd(), { injector: this.injector });
+  }
+
+  private caretToEnd(): void {
+    const el = this.ta()?.nativeElement;
+    if (!el?.isConnected) return;
+    el.focus({ preventScroll: true });
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+  }
+
   // ---- Dictation (admin feedback #359) ----------------------------------
 
   /** Alt+M / ⌥M anywhere in the box — the field, the tiles, the mic itself. */
@@ -1333,7 +1366,8 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     if (files.length) {
       // Swallow the paste so the raw image blob text never lands in the textarea.
       e.preventDefault();
-      void this.addFiles(files);
+      // #468: after a pasted image the writer types on, at the end of the text.
+      void this.addFiles(files).then(() => this.focusAtEnd());
     }
   }
 
@@ -1384,6 +1418,8 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     try {
       const file = await this.screenshots.capture();
       await this.addFiles([file]);
+      // The camera tile had focus; typing goes on in the field, at the end (#468).
+      this.focusAtEnd();
     } catch {
       this.errorMsg.set(this.translate.instant('adminFeedback.compose.captureError'));
     }

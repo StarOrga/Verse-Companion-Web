@@ -762,6 +762,55 @@ describe('FeedbackComposerComponent — attachments', () => {
     expect(() => cmp.onAnnotated({ index: 3, dataUrl: 'data:image/jpeg;base64,QUJD' })).not.toThrow();
     expect(cmp.attachments().length).toBe(0);
   });
+
+  // Admin feedback #468: after Ctrl+V or a page capture the writer types on, at the end of the text.
+  describe('focus after an image arrives (#468)', () => {
+    function field(): HTMLTextAreaElement {
+      return fixture.nativeElement.querySelector('textarea');
+    }
+
+    // Focus needs the box in the live document.
+    async function mountAttached(): Promise<void> {
+      await mount(false);
+      document.body.appendChild(fixture.nativeElement);
+    }
+
+    afterEach(() => fixture?.nativeElement.remove());
+
+    async function caretAtEnd(): Promise<void> {
+      await until(() => document.activeElement === field(), 'the field focus');
+      const ta = field();
+      expect(ta.selectionStart).toBe(ta.value.length);
+      expect(ta.selectionEnd).toBe(ta.value.length);
+    }
+
+    it('focuses the field with the caret at the end after a pasted image', async () => {
+      await mountAttached();
+      cmp.draft.set('Pins are cut off');
+      fixture.detectChanges();
+      const ta = field();
+      ta.focus();
+      ta.setSelectionRange(0, 0);
+      const data = new DataTransfer();
+      data.items.add(await imageFile('pasted.png'));
+      const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+      ta.dispatchEvent(paste);
+      expect(paste.defaultPrevented).toBe(true);
+      await until(() => cmp.attachments().length === 1, 'the pasted image');
+      await caretAtEnd();
+      expect(ta.value).toBe('Pins are cut off');
+    });
+
+    it('hands focus back to the field, caret at the end, after the page capture', async () => {
+      await mountAttached();
+      cmp.draft.set('Look here');
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('.att-capture') as HTMLElement).focus();
+      await cmp.captureScreenshot();
+      await until(() => cmp.attachments().length === 1, 'the screenshot');
+      await caretAtEnd();
+    });
+  });
 });
 
 /**
@@ -1319,6 +1368,39 @@ describe('FeedbackComposerComponent - seeded from a page', () => {
     expect(seeds.pendingScopes().has('admin:new')).toBe(false);
   });
 
+  // #468: the dock's page screenshot arrives as a seed after „Melden“ — the field gets focus back.
+  it('focuses the field at the end once a screenshot seed lands while focus is elsewhere', async () => {
+    await mount();
+    document.body.appendChild(fixture.nativeElement);
+    cmp.draft.set('Typed before the shot');
+    fixture.detectChanges();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const shot = new File(['x'], 'shot.log', { type: 'text/plain' });
+    seeds.plant('admin:new', { body: '', files: [shot] });
+    await settle(() => cmp.attachments().length === 1, 'the seeded shot');
+    const ta = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    await settle(() => document.activeElement === ta, 'the field focus');
+    expect(ta.value).toBe('Typed before the shot');
+    expect(ta.selectionStart).toBe(ta.value.length);
+    fixture.nativeElement.remove();
+  });
+
+  it('leaves the caret of a writer typing in the field alone when the seed lands', async () => {
+    await mount();
+    document.body.appendChild(fixture.nativeElement);
+    cmp.draft.set('abc def');
+    fixture.detectChanges();
+    const ta = fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(3, 3);
+    seeds.plant('admin:new', { body: '', files: [new File(['x'], 'shot.log', { type: 'text/plain' })] });
+    await settle(() => cmp.attachments().length === 1, 'the seeded shot');
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(ta);
+    expect(ta.selectionStart).toBe(3);
+    fixture.nativeElement.remove();
+  });
+
   it('takes a seed planted while it is already on screen', async () => {
     await mount();
     seeds.plant('admin:new', { body: 'late seed', area: 'desktop' });
@@ -1348,8 +1430,9 @@ describe('FeedbackComposerComponent - seeded from a page', () => {
 describe('FeedbackComposerComponent - focus on open (admin feedback #327)', () => {
   let fixture: ComponentFixture<FeedbackComposerComponent>;
 
-  async function mount(focusOnOpen: boolean): Promise<HTMLTextAreaElement> {
+  async function mount(focusOnOpen: boolean, storedBody?: string): Promise<HTMLTextAreaElement> {
     drafts = new FakeDraftStore();
+    if (storedBody !== undefined) drafts.seed('user:new', { body: storedBody });
     await TestBed.configureTestingModule({
       imports: [FeedbackComposerComponent],
       providers: [
@@ -1363,6 +1446,7 @@ describe('FeedbackComposerComponent - focus on open (admin feedback #327)', () =
     fixture.componentRef.setInput('placeholder', 'adminFeedback.compose.placeholder');
     fixture.componentRef.setInput('sendLabel', 'adminFeedback.compose.send');
     if (focusOnOpen) fixture.componentRef.setInput('focusOnOpen', true);
+    if (storedBody !== undefined) fixture.componentRef.setInput('draftScope', 'user:new');
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture.nativeElement.querySelector('textarea');
@@ -1376,6 +1460,20 @@ describe('FeedbackComposerComponent - focus on open (admin feedback #327)', () =
   it('puts the caret in the textarea as soon as the new-topic box is on screen', async () => {
     const ta = await mount(true);
     expect(document.activeElement).toBe(ta);
+  });
+
+  // #472 / #468: „Melden“ opens the box ready to type on — after what a stored draft already holds.
+  it('puts the caret at the END of a restored draft when it opens focused', async () => {
+    const ta = await mount(true, 'Half a report');
+    const started = Date.now();
+    while (ta.value !== 'Half a report' || ta.selectionStart !== ta.value.length) {
+      if (Date.now() - started > 3000) break;
+      await new Promise((r) => setTimeout(r, 10));
+      fixture.detectChanges();
+    }
+    expect(document.activeElement).toBe(ta);
+    expect(ta.value).toBe('Half a report');
+    expect(ta.selectionStart).toBe(ta.value.length);
   });
 
   it('leaves focus alone by default (a reply box must not steal it)', async () => {
