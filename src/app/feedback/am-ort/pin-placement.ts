@@ -177,6 +177,18 @@ export function placeBubble(
 }
 
 /**
+ * The height a bubble needs to show everything without scrolling, border included.
+ * `scrollHeight` alone stops at the padding edge: the 1px border top and bottom were
+ * missing, the height cap came out 2px short and the bubble scrolled by those few
+ * pixels although the viewport had room (admin feedback #466). Read through the
+ * cap too: `offsetHeight - clientHeight` is the frame (border + a horizontal
+ * scrollbar), `scrollHeight` the full content whatever the current cap.
+ */
+export function naturalHeight(el: Pick<HTMLElement, 'scrollHeight' | 'offsetHeight' | 'clientHeight'>): number {
+  return el.scrollHeight + Math.max(0, el.offsetHeight - el.clientHeight);
+}
+
+/**
  * The bubble a „Melden“ (the page as a whole) opens: it rises out of the
  * report button in the dock instead of pointing at some element (#463).
  * Horizontally it starts a little left of the button and is clamped into the
