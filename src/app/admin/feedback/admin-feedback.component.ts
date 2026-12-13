@@ -10,6 +10,7 @@ import {
   ElementRef,
   HostListener,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -1373,7 +1374,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
        stays where it is, the opened topic (the same .sheet.topic, history and
        composer) docks on the right instead of covering the page. Elsewhere
        .fb-list is display: contents and nothing changes.
-       ds-new: list/detail two-pane layout with a sticky detail pane and a dashed empty-pane hint, StarUI candidate "master-detail". */
+       ds-new: list/detail two-pane layout, both panes as high as the window, and a dashed empty-pane hint, StarUI candidate "master-detail". */
     .fb-list { display: contents; }
     .page.two-pane {
       display: grid;
@@ -1384,19 +1385,33 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     }
     .page.two-pane > * { grid-column: 1 / -1; }
     .page.two-pane > .fb-list { grid-column: 1; display: flex; flex-direction: column; gap: var(--sc-gap-2); min-width: 0; }
-    .page.two-pane > :is(.sheet.in-pane, .fb-pane-empty) {
-      grid-column: 2;
-      position: sticky;
-      top: calc(var(--sc-header-h, 0px) + var(--sc-space-2));
+    .page.two-pane > :is(.sheet.in-pane, .fb-pane-empty) { grid-column: 2; }
+    /* The board fits the window (admin feedback #469: "warum muss man auf
+       dieser Seite überhaupt scrollen?"). Both columns end at the bottom of
+       the viewport: the list scrolls inside its own column, the opened topic
+       scrolls its thread above a reply bar that always stays in view, and the
+       page itself does not scroll. --fb-pane-top is where the columns start
+       in the document, measured by the component (boardTopSync) because the
+       page header above them wraps with the title and the shell header grows
+       and shrinks; the fallback is the shell header plus one step until the
+       first measurement lands. vh first as the fallback for dvh, so a short
+       browser window never cuts the reply bar off. Below 1024px (no two-pane)
+       the page scrolls as before.
+       ds-ok: 240px floor keeps a usable list on a very short window (the page scrolls there instead). */
+    .page.two-pane > :is(.fb-list, .sheet.in-pane, .fb-pane-empty) {
+      box-sizing: border-box;
+      min-height: 240px;
+      height: calc(100vh - var(--fb-pane-top, calc(var(--sc-header-h, 0px) + var(--sc-space-6))) - var(--sc-space-4));
+      height: calc(100dvh - var(--fb-pane-top, calc(var(--sc-header-h, 0px) + var(--sc-space-6))) - var(--sc-space-4));
     }
+    .page.two-pane > .fb-list > .scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+    /* The open new-topic sheet shares the column with the list, never pushes it out. */
+    .page.two-pane > .fb-list > .compose-sheet { max-height: 75%; overflow-y: auto; }
     .page.two-pane > .sheet.in-pane {
       inset: auto;
       z-index: 1;
       max-width: none;
       margin: 0;
-      /* vh first as the fallback; dvh keeps a mobile URL bar from cutting the composer off. */
-      height: calc(100vh - var(--sc-header-h, 0px) - var(--sc-space-6));
-      height: calc(100dvh - var(--sc-header-h, 0px) - var(--sc-space-6));
       border: 1px solid var(--sc-border);
       border-radius: var(--sc-radius-md);
       box-shadow: none;
@@ -1405,7 +1420,6 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 240px;
       padding: var(--sc-space-6);
       border: 1px dashed var(--sc-border);
       border-radius: var(--sc-radius-md);
@@ -2465,6 +2479,48 @@ export class AdminFeedbackComponent implements OnInit {
     }
     useAutoRefresh(() => void this.poll(), { enabled: () => !this.busy() && !this.polling() });
     inject(DestroyRef).onDestroy(() => this.stampLastSeen());
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => destroyRef.onDestroy(this.boardTopSync()));
+  }
+
+  /**
+   * Publishes where the two-pane columns start in the document as --fb-pane-top
+   * on the host, so the stylesheet can end both columns at the bottom of the
+   * window (admin feedback #469: the page itself should not scroll). Measured
+   * from the list column's offset, not from tokens: the page header above it
+   * wraps with the title and the shell header changes height. Re-measured when
+   * the board or the window resizes, one frame later so the write never feeds
+   * back into the same ResizeObserver pass. Returns the teardown.
+   */
+  private boardTopSync(): () => void {
+    const host = this.host.nativeElement;
+    if (typeof window === 'undefined' || typeof ResizeObserver === 'undefined') return () => undefined;
+    let frame = 0;
+    const measure = (): void => {
+      frame = 0;
+      const list = host.querySelector<HTMLElement>('.page.two-pane > .fb-list');
+      if (!list) {
+        host.style.removeProperty('--fb-pane-top');
+        return;
+      }
+      const top = Math.max(0, Math.round(list.getBoundingClientRect().top + window.scrollY));
+      const value = `${top}px`;
+      if (host.style.getPropertyValue('--fb-pane-top') !== value) host.style.setProperty('--fb-pane-top', value);
+    };
+    const later = (): void => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const ro = new ResizeObserver(later);
+    ro.observe(host);
+    const page = host.querySelector('.page');
+    if (page) ro.observe(page);
+    window.addEventListener('resize', later);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', later);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }
 
   async ngOnInit() {
