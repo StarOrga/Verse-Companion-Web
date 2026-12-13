@@ -156,6 +156,21 @@ describe('CodexKpiBandComponent', () => {
     expect(value.getBoundingClientRect().right).toBeLessThanOrEqual(cell.getBoundingClientRect().right);
   });
 
+  // #460 follow-up: the label used to ellipsise down to one letter ("S…").
+  // It now wraps inside its column and stays left of the value.
+  it('shows the label in full, left of the value, even beside a large value', () => {
+    const host: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('cells', cells.map((c) => (c.value != null ? { ...c, value: 150000.09 } : c)));
+    fixture.detectChanges();
+    for (const cell of Array.from(host.querySelectorAll<HTMLElement>('.kpi-cell'))) {
+      const label = cell.querySelector<HTMLElement>('.kpi-label')!;
+      const value = cell.querySelector<HTMLElement>('.kpi-value')!;
+      expect(getComputedStyle(label).textOverflow).not.toBe('ellipsis');
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+      expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(value.getBoundingClientRect().left);
+    }
+  });
+
   it('renders no chip at all when the change rounds away to zero', () => {
     fixture.componentRef.setInput('cells', [
       {
