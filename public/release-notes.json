@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.2",
+  "current": "0.318.3",
   "releases": [
+    {
+      "version": "0.318.3",
+      "date": "2026-12-12",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback routine: the heartbeat dot no longer turns red while the dev PC is on but busy. The gate stamps its proof of life with its first query, its token read and git calls give up after a fixed time, and slow steps are named in the watcher log."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.2",
       "date": "2026-12-12",
