@@ -4088,13 +4088,19 @@
         "ingame": "Récompense en jeu",
         "account": "Récompense de compte",
         "both": "Récompense en jeu + de compte",
-        "event": "En jeu"
+        "event": "En jeu",
+        "eventStream": "Stream",
+        "eventOnline": "En ligne",
+        "eventOther": "Événement"
       },
       "hint": {
         "ingame": "Objets gratuits à récupérer en jeu pendant cet événement : connecte-toi avant la fin.",
         "account": "Objets gratuits pour ton compte RSI (objets de pledge, Twitch Drops, codes ou prix de concours) : vérifie comment les obtenir.",
         "both": "Objets gratuits en jeu et pour ton compte RSI : connecte-toi et vérifie comment les obtenir.",
-        "event": "Un événement en jeu : il a lieu dans le jeu lui-même, en cours ou à venir."
+        "event": "Un événement en jeu : il se joue dans le jeu lui-même, en cours ou à venir.",
+        "eventStream": "A lieu sur un stream (showcase, Twitch Drops) : on le regarde, pas en jeu.",
+        "eventOnline": "A lieu en ligne (site RSI, calendrier de cadeaux, concours, vote), pas en jeu.",
+        "eventOther": "Un événement en cours ou à venir : l’article indique où il a lieu."
       }
     }
   },
