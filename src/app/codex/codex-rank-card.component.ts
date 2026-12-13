@@ -131,7 +131,7 @@ function readShapePref(): 'hex' | 'bars' {
              "Vergleich mit" + the group as a list and the hexagon ⇄ bars switch. -->
         @if (result()!.rank) {
           <p class="holo-rank" tabindex="0"
-             [scTooltip]="result()!.overall !== null ? ('codex.holo.card.overallTip' | translate: { pct: pct(result()!.overall) }) : null" scTooltipTier="label">
+             [scTooltip]="result()!.overall !== null ? ('codex.holo.card.overallTip' | translate: { pct: pct(result()!.overall) }) : null" scTooltipTier="info">
             <b>{{ 'codex.holo.card.rank' | translate: { n: result()!.rank, m: result()!.cohortSize } }}</b>
             <span class="sep" aria-hidden="true">·</span><span class="grp">{{ activeScopeLabel() }}</span>
             @if (holoBandKey(); as band) { <span class="sep" aria-hidden="true">·</span><span class="band">{{ band | translate }}</span> }
@@ -140,7 +140,7 @@ function readShapePref(): 'hex' | 'bars' {
         <!-- D6: one header block. The label (its info in the label's own tooltip) above,
              the group picker and the hexagon/bars switch side by side at one height below. -->
         <div class="holo-ctrl">
-          <span class="hc-label" tabindex="0" [scTooltip]="compareInfoKey() | translate">
+          <span class="hc-label" tabindex="0" [scTooltip]="compareInfoKey() | translate" scTooltipTier="help">
             {{ 'codex.holo.card.compareWith' | translate }}<span class="hc-i" aria-hidden="true">i</span>
             <span class="sr-only">{{ compareInfoKey() | translate }}</span>
           </span>
@@ -176,7 +176,7 @@ function readShapePref(): 'hex' | 'bars' {
           <button
             type="button"
             class="compare-info"
-            [scTooltip]="compareInfoKey() | translate"
+            [scTooltip]="compareInfoKey() | translate" scTooltipTier="help"
             [attr.aria-label]="compareInfoKey() | translate"
           >ⓘ</button>
           <!-- Classic card (#329): the small-group hint is a marker beside the
@@ -251,7 +251,7 @@ function readShapePref(): 'hex' | 'bars' {
             @if (holo()) {
               <!-- The scale's footnote lives in its own tooltip: two full lines did not fit the fixed card (B13).
                    It opens below, so it never lies over the legend and the chart's axis labels (E7). -->
-              <span class="hc-label rim-i" tabindex="0" [scTooltip]="'codex.rank.rimNote' | translate" scTooltipPlacement="below">
+              <span class="hc-label rim-i" tabindex="0" [scTooltip]="'codex.rank.rimNote' | translate" scTooltipTier="help" scTooltipPlacement="below">
                 {{ 'codex.rank.rimLabel' | translate }}<span class="hc-i" aria-hidden="true">i</span>
                 <span class="sr-only">{{ 'codex.rank.rimNote' | translate }}</span>
               </span>
@@ -406,7 +406,7 @@ function readShapePref(): 'hex' | 'bars' {
     .compare-info:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .small-group { grid-column: 1 / -1; margin: 0; font-size: max(11px, var(--sc-fs-floor)); color: var(--sc-fg-2); text-align: center; }
     .compare-info { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;
-      border: 1px solid var(--sc-border); background: none; color: var(--sc-fg-2); font: inherit; font-size: 12px; cursor: help; }
+      border: 1px solid var(--sc-border); background: none; color: var(--sc-fg-2); font: inherit; font-size: 12px; cursor: pointer; }
     .small-group-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%;
       border: 1px solid var(--sc-warning); background: none; color: var(--sc-warning); font: inherit; font-size: 12px;
       font-weight: 700; cursor: help; flex: none; }
@@ -585,7 +585,7 @@ function readShapePref(): 'hex' | 'bars' {
     :host(.holo) .holo-ctrl { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 4px 8px; min-width: 0;
       padding-bottom: 10px; border-bottom: 1px solid var(--sc-border); }
     :host(.holo) .hc-label { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 5px;
-      font-size: max(10.5px, var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); white-space: nowrap; cursor: help; border-radius: 3px; }
+      font-size: max(10.5px, var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); white-space: nowrap; cursor: pointer; border-radius: 3px; }
     :host(.holo) .hc-label:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     :host(.holo) .hc-i { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; border: 1px solid currentColor;
       font: italic 600 9px/1 Georgia, serif; letter-spacing: 0; text-transform: none; }

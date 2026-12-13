@@ -164,7 +164,7 @@ interface LanguageRow {
               } @else if (row.canStartFull) {
                 <button type="button" scAction tier="secondary" [disabled]="busy()" (click)="startFull(l)"
                         [scTooltip]="(row.coverage ? 'admin.translations.languages.fullRunGap' : 'admin.translations.languages.fullRunUnmeasured') | translate: { missing: row.coverage?.missing ?? 0, pct: 100 - (row.coverage?.pct ?? 0) }"
-                        scTooltipTier="label">
+                        scTooltipTier="info">
                   {{ 'admin.translations.languages.fullRun' | translate }}
                 </button>
               }

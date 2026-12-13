@@ -14,7 +14,27 @@ import { ConnectedPosition, Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { ScTooltipComponent } from './sc-tooltip.component';
 
-/** Info tier (default): the element is understandable without the tooltip
+/**
+ * The four tooltip categories (feedback #473, `.claude/deep-knowledge/design-system.md`
+ * "Tooltips"):
+ *  0. none    — the element's visible text already says it: no `[scTooltip]` at all.
+ *  1. `label` — short delay (500 ms) on hover/keyboard focus: the tooltip IS the
+ *               element's only name (icon-only control), or it explains a
+ *               disabled state / spells out a truncated value.
+ *  2. `info`  — long delay (1500 ms) on hover/keyboard focus: optional extra
+ *               detail on an element that is already labelled (abbreviation,
+ *               stat explanation, hint).
+ *  3. `help`  — an explicit info / "?" icon: opens at once, but only on click
+ *               (or Enter/Space), toggles, closes on a click beside it, Escape
+ *               or Tab away; never on hover. (ui-defaults.md R1 opens its Help
+ *               tier at 0 ms on hover; this project opens it on click only, #473.)
+ * Without `scTooltipTier` the tier follows the host: a host whose tooltip is
+ * its name (its `aria-label` says the same, or it shows no letter or digit —
+ * ✕, ⋯, ★, an SVG) gets `label`, everything else `info`.
+ */
+export type ScTooltipTier = 'label' | 'info' | 'help';
+
+/** Info tier: the element is understandable without the tooltip
  *  (descriptions, hotkey hints, tips). ui-defaults.md R1. */
 export const SC_TOOLTIP_INFO_DELAY = 1500;
 /** Label tier: the tooltip IS the element's only name, or it explains a
@@ -99,11 +119,13 @@ const CAPTION_POSITION: ConnectedPosition = { originX: 'center', originY: 'botto
 /**
  * App-styled replacement for the native `title` attribute (ui-defaults.md
  * R0/R1): a CDK-overlay-portaled bubble (`sc-tooltip-bubble`), with
- * the two delay tiers, WCAG 2.2 SC 1.4.13 hover/focus persistence, Escape
+ * the two delay tiers plus the click-only info-icon tier ({@link ScTooltipTier}), WCAG 2.2 SC 1.4.13 hover/focus persistence, Escape
  * dismissal and a long-press affordance on touch.
  *
  * ```html
  * <button [scTooltip]="'codex.compare.pin' | translate" scTooltipTier="label" aria-label="...">★</button>
+ * <button type="button" class="info-i" [scTooltip]="'codex.rank.rimNote' | translate" scTooltipTier="help"
+ *         [attr.aria-label]="'common.infoAbout' | translate: { label: '…' }">i</button>
  * ```
  */
 @Directive({
@@ -112,7 +134,8 @@ const CAPTION_POSITION: ConnectedPosition = { originX: 'center', originY: 'botto
 })
 export class ScTooltipDirective implements OnDestroy {
   readonly scTooltip = input<string | null | undefined>(null);
-  readonly scTooltipTier = input<'info' | 'label'>('info');
+  /** Category 1–3 (see {@link ScTooltipTier}); unset = decided from the host. */
+  readonly scTooltipTier = input<ScTooltipTier | null | undefined>(undefined);
   readonly scTooltipDisabled = input(false);
   /**
    * Preferred side; the others stay as fallbacks. `below` for a host whose label sits right above it;
@@ -150,6 +173,14 @@ export class ScTooltipDirective implements OnDestroy {
   private coveredByInner = false;
   private hoveringBubble = false;
   private focusedOpen = false;
+  /** Opened by a click in `help` tier — stays until toggled, a click beside
+   *  it, Escape or Tab away; hover and pointer-leave never close it. */
+  private clickOpen = false;
+  /** Attributes the help tier added to a host that is no native control,
+   *  so they can be taken back when the tier changes. */
+  private helpAttrs = false;
+  private addedRole = false;
+  private addedTabindex = false;
 
   private readonly uid = `sc-tooltip-${Math.random().toString(36).slice(2, 9)}`;
 
@@ -166,6 +197,54 @@ export class ScTooltipDirective implements OnDestroy {
         else this.close();
       });
     });
+    // Help tier: the host is a disclosure — it announces its state and is
+    // reachable by keyboard even when it is a bare <span>.
+    effect(() => {
+      const click = this.scTooltipTier() === 'help';
+      untracked(() => this.syncClickAttributes(click));
+    });
+  }
+
+  /** The tier in effect: the explicit one, else the host decides (see {@link ScTooltipTier}). */
+  tier(): ScTooltipTier {
+    const explicit = this.scTooltipTier();
+    if (explicit) return explicit;
+    const el: HTMLElement = this.host.nativeElement;
+    const text = (this.scTooltip() ?? '').trim();
+    const ariaLabel = el.getAttribute('aria-label')?.trim();
+    if (ariaLabel && ariaLabel === text) return 'label';
+    return /[\p{L}\p{N}]/u.test(el.textContent ?? '') ? 'info' : 'label';
+  }
+
+  private isHelpTier(): boolean {
+    return this.scTooltipTier() === 'help';
+  }
+
+  private syncClickAttributes(click: boolean): void {
+    const el: HTMLElement = this.host.nativeElement;
+    if (click) {
+      this.helpAttrs = true;
+      el.setAttribute('aria-expanded', this.overlayRef ? 'true' : 'false');
+      const native = el.matches('button, a[href], input, select, textarea, summary');
+      if (!native && !el.hasAttribute('role')) {
+        el.setAttribute('role', 'button');
+        this.addedRole = true;
+      }
+      if (!native && !el.hasAttribute('tabindex')) {
+        el.setAttribute('tabindex', '0');
+        this.addedTabindex = true;
+      }
+      return;
+    }
+    // Only undo what the help tier set: a host that is no help icon may own
+    // its aria-expanded (a disclosure button with a label tooltip).
+    if (!this.helpAttrs) return;
+    this.helpAttrs = false;
+    el.removeAttribute('aria-expanded');
+    if (this.addedRole) el.removeAttribute('role');
+    if (this.addedTabindex) el.removeAttribute('tabindex');
+    this.addedRole = this.addedTabindex = false;
+    if (this.clickOpen) this.close();
   }
 
   ngOnDestroy(): void {
@@ -173,13 +252,14 @@ export class ScTooltipDirective implements OnDestroy {
     this.clearAllTimers();
     this.disposeOverlay();
     if (this.isTouchOpen) document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
+    if (this.clickOpen) document.removeEventListener('pointerdown', this.onDocumentPointerDownClick, true);
   }
 
   // Pointer, not mouse, events: a touch tap fires emulated mouseenter, which
   // would open the tooltip a moment after the tap — touch opens on long-press only.
   @HostListener('pointerenter', ['$event'])
   onPointerEnter(ev: PointerEvent): void {
-    if (ev.pointerType === 'touch') return;
+    if (ev.pointerType === 'touch' || this.isHelpTier()) return;
     this.hoveringHost = true;
     this.cancelCloseTimer();
     if (!this.coveredByInner) this.scheduleOpen();
@@ -190,7 +270,7 @@ export class ScTooltipDirective implements OnDestroy {
   // area or on a nested tooltip host, whose tooltip then wins.
   @HostListener('pointerover', ['$event'])
   onPointerOver(ev: PointerEvent): void {
-    if (ev.pointerType === 'touch') return;
+    if (ev.pointerType === 'touch' || this.isHelpTier()) return;
     const covered = this.innerHostAt(ev.target);
     if (covered === this.coveredByInner) return;
     this.coveredByInner = covered;
@@ -215,7 +295,9 @@ export class ScTooltipDirective implements OnDestroy {
 
   /** Has something to say right now (text set, not disabled). */
   canShow(): boolean {
-    return !!this.scTooltip() && !this.scTooltipDisabled();
+    // A help-tier icon inside a hover host does not silence the outer
+    // tooltip on hover — it only speaks when clicked.
+    return !!this.scTooltip() && !this.scTooltipDisabled() && !this.isHelpTier();
   }
 
   @HostListener('pointerleave', ['$event'])
@@ -232,7 +314,7 @@ export class ScTooltipDirective implements OnDestroy {
   // keyboard focus of that control too. On a focusable host they fire the same.
   @HostListener('focusin')
   onFocus(): void {
-    if (!lastInputWasKeyboard) return;
+    if (!lastInputWasKeyboard || this.isHelpTier()) return;
     this.focusedOpen = true;
     this.cancelCloseTimer();
     this.openNow();
@@ -240,12 +322,25 @@ export class ScTooltipDirective implements OnDestroy {
 
   @HostListener('focusout')
   onBlur(): void {
+    // Help tier: Tab moving focus away closes it; a mouse click elsewhere is
+    // handled by the document listener (focus may land on <body> first).
+    if (this.isHelpTier()) {
+      if (lastInputWasKeyboard && this.clickOpen) this.close();
+      return;
+    }
     this.focusedOpen = false;
     this.scheduleCloseIfIdle();
   }
 
   @HostListener('keydown', ['$event'])
   onKeydown(ev: KeyboardEvent): void {
+    // Help tier on a host that is no native button: Enter/Space toggle it
+    // (a <button> turns them into a click itself).
+    if ((ev.key === 'Enter' || ev.key === ' ') && this.isHelpTier() && !this.isNativeButton(ev.target)) {
+      ev.preventDefault();
+      this.toggleClickOpen();
+      return;
+    }
     if (ev.key !== 'Escape' || !this.overlayRef) return;
     // Dismissible (WCAG 2.2 SC 1.4.13): closes the tooltip without moving
     // focus. Only swallowed from a parent (e.g. a dialog) while a tooltip
@@ -256,7 +351,7 @@ export class ScTooltipDirective implements OnDestroy {
 
   @HostListener('pointerdown', ['$event'])
   onPointerDown(ev: PointerEvent): void {
-    if (ev.pointerType !== 'touch') return;
+    if (ev.pointerType !== 'touch' || this.isHelpTier()) return;
     this.pointerDownAt = { x: ev.clientX, y: ev.clientY };
     this.clearLongPressTimer();
     this.longPressTimer = setTimeout(() => {
@@ -289,6 +384,14 @@ export class ScTooltipDirective implements OnDestroy {
 
   @HostListener('click', ['$event'])
   onClick(ev: MouseEvent): void {
+    // Help tier: the click belongs to the tooltip alone — an info icon inside
+    // a card link or a row button must not also navigate or toggle the row.
+    if (this.isHelpTier()) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.toggleClickOpen();
+      return;
+    }
     // Touch: the long-press that opened the tooltip must not also fire the
     // host's own click action on release.
     if (!this.suppressNextClick) return;
@@ -309,15 +412,31 @@ export class ScTooltipDirective implements OnDestroy {
       this.openNow();
       return;
     }
-    const delay = this.scTooltipTier() === 'label' ? SC_TOOLTIP_LABEL_DELAY : SC_TOOLTIP_INFO_DELAY;
+    const delay = this.tier() === 'label' ? SC_TOOLTIP_LABEL_DELAY : SC_TOOLTIP_INFO_DELAY;
     this.openTimer = setTimeout(() => this.openNow(), delay);
   }
 
   private scheduleCloseIfIdle(): void {
     this.clearCloseTimer();
     this.closeTimer = setTimeout(() => {
-      if (!this.hoveringHost && !this.hoveringBubble && !this.focusedOpen) this.close();
+      if (!this.hoveringHost && !this.hoveringBubble && !this.focusedOpen && !this.clickOpen) this.close();
     }, SC_TOOLTIP_HOVER_GRACE);
+  }
+
+  private toggleClickOpen(): void {
+    if (this.overlayRef) {
+      this.close();
+      return;
+    }
+    this.openNow();
+    if (!this.overlayRef) return;
+    this.clickOpen = true;
+    this.host.nativeElement.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', this.onDocumentPointerDownClick, true);
+  }
+
+  private isNativeButton(target: EventTarget | null): boolean {
+    return target instanceof HTMLElement && target.matches('button, input[type="button"], input[type="submit"], summary');
   }
 
   /**
@@ -379,6 +498,11 @@ export class ScTooltipDirective implements OnDestroy {
       this.isTouchOpen = false;
       document.removeEventListener('pointerdown', this.onDocumentPointerDown, true);
     }
+    if (this.clickOpen) {
+      this.clickOpen = false;
+      document.removeEventListener('pointerdown', this.onDocumentPointerDownClick, true);
+      if (this.isHelpTier()) this.host.nativeElement.setAttribute('aria-expanded', 'false');
+    }
   }
 
   private disposeOverlay(): void {
@@ -406,6 +530,15 @@ export class ScTooltipDirective implements OnDestroy {
   private readonly onBubbleLeave = (): void => {
     this.hoveringBubble = false;
     this.scheduleCloseIfIdle();
+  };
+
+  /** Help tier: a pointerdown beside host and bubble closes it; one on the
+   *  host is left to the click, which toggles. */
+  private readonly onDocumentPointerDownClick = (ev: PointerEvent): void => {
+    const target = ev.target instanceof Node ? ev.target : null;
+    if (target && this.host.nativeElement.contains(target)) return;
+    if (target && this.overlayRef?.overlayElement?.contains(target)) return;
+    this.close();
   };
 
   /** Touch: any pointerdown elsewhere closes the open tooltip. */

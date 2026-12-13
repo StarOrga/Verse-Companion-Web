@@ -404,3 +404,139 @@ describe('ScTooltipDirective with a tooltip host nested inside another', () => {
     tick(200);
   }));
 });
+
+@Component({
+  standalone: true,
+  imports: [ScTooltipDirective],
+  template: `
+    <div style="margin: 200px 0 0 320px">
+      <a class="card" href="#card" (click)="cardClicks = cardClicks + 1">
+        Card
+        <button type="button" class="info" aria-label="More info" [scTooltip]="'How the score is computed'" scTooltipTier="help">
+          i
+        </button>
+      </a>
+      <span class="q" [scTooltip]="'What quality means'" scTooltipTier="help">?</span>
+      <button type="button" class="outside">Elsewhere</button>
+      <button type="button" class="named" [scTooltip]="'Shield regen per second'">Regen</button>
+      <button type="button" class="glyph" [scTooltip]="'Close'">✕</button>
+      <button type="button" class="same" aria-label="Pin" [scTooltip]="'Pin'">Pin it</button>
+      <button type="button" class="disc" aria-expanded="true" aria-label="Details" [scTooltip]="'Details'">ⓘ</button>
+    </div>
+  `,
+})
+class TierHostCmp {
+  cardClicks = 0;
+}
+
+describe('ScTooltipDirective tiers (feedback #473)', () => {
+  let fixture: ComponentFixture<TierHostCmp>;
+  let overlayContainer: OverlayContainer;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [TierHostCmp] }).compileComponents();
+    fixture = TestBed.createComponent(TierHostCmp);
+    document.body.appendChild(fixture.nativeElement);
+    overlayContainer = TestBed.inject(OverlayContainer);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    fixture.nativeElement.remove();
+    overlayContainer.ngOnDestroy();
+  });
+
+  const q = (sel: string) => fixture.nativeElement.querySelector(sel) as HTMLElement;
+  const bubble = () => overlayContainer.getContainerElement().querySelector('.sc-tooltip-bubble') as HTMLElement | null;
+  const hoverIn = (el: HTMLElement) => el.dispatchEvent(new PointerEvent('pointerenter', { bubbles: false, pointerType: 'mouse' }));
+  const hoverOut = (el: HTMLElement) => el.dispatchEvent(new PointerEvent('pointerleave', { bubbles: false, pointerType: 'mouse' }));
+
+  it('help tier never opens on hover or keyboard focus', fakeAsync(() => {
+    hoverIn(q('.info'));
+    tick(3000);
+    expect(bubble()).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    q('.info').focus();
+    tick(0);
+    expect(bubble()).toBeNull();
+  }));
+
+  it('help tier opens at once on click, toggles, and the click does not reach the card link', fakeAsync(() => {
+    expect(q('.info').getAttribute('aria-expanded')).toBe('false');
+    q('.info').click();
+    tick(0);
+    expect(bubble()?.textContent).toContain('How the score is computed');
+    expect(q('.info').getAttribute('aria-expanded')).toBe('true');
+    expect(q('.info').getAttribute('aria-describedby')).toBeTruthy();
+    expect(fixture.componentInstance.cardClicks).toBe(0);
+
+    // Leaving with the pointer does not close a clicked tooltip.
+    hoverOut(q('.info'));
+    tick(500);
+    expect(bubble()).not.toBeNull();
+
+    q('.info').click();
+    tick(0);
+    expect(bubble()).toBeNull();
+    expect(q('.info').getAttribute('aria-expanded')).toBe('false');
+    expect(q('.info').hasAttribute('aria-describedby')).toBe(false);
+  }));
+
+  it('help tier closes on a pointerdown beside it and on Escape', fakeAsync(() => {
+    q('.info').click();
+    tick(0);
+    expect(bubble()).not.toBeNull();
+    q('.outside').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    tick(0);
+    expect(bubble()).toBeNull();
+
+    q('.info').click();
+    tick(0);
+    expect(bubble()).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    tick(0);
+    expect(bubble()).toBeNull();
+  }));
+
+  it('help tier on a bare span becomes a keyboard button that Enter and Space toggle', fakeAsync(() => {
+    const span = q('.q');
+    expect(span.getAttribute('role')).toBe('button');
+    expect(span.getAttribute('tabindex')).toBe('0');
+    span.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    tick(0);
+    expect(bubble()?.textContent).toContain('What quality means');
+    span.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    tick(0);
+    expect(bubble()).toBeNull();
+  }));
+
+  it('leaves the aria-expanded of a host that is no help icon alone', () => {
+    expect(q('.disc').getAttribute('aria-expanded')).toBe('true');
+    expect(q('.named').hasAttribute('aria-expanded')).toBe(false);
+  });
+
+  it('without a tier, a labelled host waits the long delay', fakeAsync(() => {
+    hoverIn(q('.named'));
+    tick(1400);
+    expect(bubble()).toBeNull();
+    tick(100);
+    expect(bubble()).not.toBeNull();
+    hoverOut(q('.named'));
+    tick(200);
+  }));
+
+  it('without a tier, a glyph-only host or one whose aria-label is the tooltip takes the short delay', fakeAsync(() => {
+    hoverIn(q('.glyph'));
+    tick(500);
+    expect(bubble()?.textContent).toContain('Close');
+    hoverOut(q('.glyph'));
+    tick(1000);
+    expect(bubble()).toBeNull();
+
+    hoverIn(q('.same'));
+    tick(500);
+    expect(bubble()?.textContent).toContain('Pin');
+    hoverOut(q('.same'));
+    tick(200);
+  }));
+});

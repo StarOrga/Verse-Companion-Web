@@ -79,7 +79,8 @@
       "message": "Die 3D-Ansicht konnte nicht geladen werden.",
       "deckPlan": "Der Deckplan konnte nicht geladen werden.",
       "reload": "Neu laden"
-    }
+    },
+    "infoAbout": "Mehr zu {{label}}"
   },
   "date": {
     "relative": {

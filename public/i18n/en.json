@@ -79,7 +79,8 @@
       "message": "The 3D view could not be loaded.",
       "deckPlan": "The deck plan could not be loaded.",
       "reload": "Reload"
-    }
+    },
+    "infoAbout": "More about {{label}}"
   },
   "date": {
     "relative": {

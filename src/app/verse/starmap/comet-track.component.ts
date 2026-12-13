@@ -41,7 +41,7 @@ const RIM_K = 0.32;
       @if (!idle()) {
         <b>{{ headKey() | translate: { patch: patchName(), date: day(c.tippedDate, true) } }}</b>
         <button type="button" class="info" [attr.aria-label]="'starmap.comet.ruleAria' | translate"
-                [scTooltip]="(useVersion() ? 'starmap.comet.ruleVersion' : 'starmap.comet.rule') | translate: { patch: patchName() }">i</button>
+                [scTooltip]="(useVersion() ? 'starmap.comet.ruleVersion' : 'starmap.comet.rule') | translate: { patch: patchName() }" scTooltipTier="help">i</button>
         <span class="state" [class.tip]="stateKey() === 'tipped'" [class.missed]="stateKey() === 'missed'">
           <i class="ring" [class.half]="stateKey() === 'tipped'" [class.done]="c.state === 'hit'" [class.closed]="c.state === 'miss' || stateKey() === 'missed' || (c.state === 'none' && c.locked)"></i>
           {{ 'starmap.comet.state.' + stateKey() | translate }}
