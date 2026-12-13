@@ -10,7 +10,6 @@ import {
   ElementRef,
   HostListener,
   OnInit,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -1408,6 +1407,8 @@ type AvatarTone = 'adm' | 'col' | 'usr';
     /* The open new-topic sheet shares the column with the list, never pushes it out. */
     .page.two-pane > .fb-list > .compose-sheet { max-height: 75%; overflow-y: auto; }
     .page.two-pane > .sheet.in-pane {
+      /* In flow in the right column, never the fixed overlay a sheet is elsewhere. */
+      position: relative;
       inset: auto;
       z-index: 1;
       max-width: none;
@@ -2479,8 +2480,14 @@ export class AdminFeedbackComponent implements OnInit {
     }
     useAutoRefresh(() => void this.poll(), { enabled: () => !this.busy() && !this.polling() });
     inject(DestroyRef).onDestroy(() => this.stampLastSeen());
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => destroyRef.onDestroy(this.boardTopSync()));
+    inject(DestroyRef).onDestroy(this.boardTopSync());
+    // A pane that appears or changes (β on, a topic opened, an error above) re-measures the column top.
+    effect(() => {
+      this.twoPane();
+      this.openRow();
+      this.errorMsg();
+      this.boardTopKick();
+    });
   }
 
   /**
@@ -2492,9 +2499,10 @@ export class AdminFeedbackComponent implements OnInit {
    * the board or the window resizes, one frame later so the write never feeds
    * back into the same ResizeObserver pass. Returns the teardown.
    */
+  private boardTopKick: () => void = () => undefined;
   private boardTopSync(): () => void {
     const host = this.host.nativeElement;
-    if (typeof window === 'undefined' || typeof ResizeObserver === 'undefined') return () => undefined;
+    if (typeof window === 'undefined' || typeof requestAnimationFrame === 'undefined') return () => undefined;
     let frame = 0;
     const measure = (): void => {
       frame = 0;
@@ -2510,14 +2518,14 @@ export class AdminFeedbackComponent implements OnInit {
     const later = (): void => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
-    const ro = new ResizeObserver(later);
-    ro.observe(host);
-    const page = host.querySelector('.page');
-    if (page) ro.observe(page);
+    this.boardTopKick = later;
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later);
+    ro?.observe(host);
     window.addEventListener('resize', later);
-    measure();
+    later();
     return () => {
-      ro.disconnect();
+      this.boardTopKick = () => undefined;
+      ro?.disconnect();
       window.removeEventListener('resize', later);
       if (frame) cancelAnimationFrame(frame);
     };
