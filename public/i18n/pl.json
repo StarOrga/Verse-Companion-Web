@@ -4087,12 +4087,14 @@
       "label": {
         "ingame": "Nagroda w grze",
         "account": "Nagroda na konto",
-        "both": "Nagroda w grze + na konto"
+        "both": "Nagroda w grze + na konto",
+        "event": "W grze"
       },
       "hint": {
         "ingame": "Darmowe przedmioty do zebrania w grze w tym czasie — zaloguj się przed końcem.",
         "account": "Darmowe przedmioty na Twoje konto RSI (przedmioty pledge, Twitch Drops, kody lub nagrody w konkursach) — sprawdź, jak je odebrać.",
-        "both": "Darmowe przedmioty w grze i na Twoje konto RSI — zaloguj się i sprawdź, jak je odebrać."
+        "both": "Darmowe przedmioty w grze i na Twoje konto RSI — zaloguj się i sprawdź, jak je odebrać.",
+        "event": "Wydarzenie w grze: odbywa się w samej grze, trwa teraz lub wkrótce się zacznie."
       }
     }
   },
