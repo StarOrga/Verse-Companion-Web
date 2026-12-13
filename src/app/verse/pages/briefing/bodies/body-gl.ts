@@ -65,6 +65,12 @@ export function turnAt(periodS: number, ms: number): number {
 export interface BodyStageHooks {
   /** Draw once and stand still (prefers-reduced-motion). */
   readonly still: boolean;
+  /**
+   * Engine clock to start from, ms (turns, clouds and twinkle all derive from it). Default: the
+   * wall clock. The page starts it at its poster's clock (body-posters.ts), so the first live
+   * frame is the poster the scene already shows.
+   */
+  readonly clock0?: number;
   /** A map's raster; the stage releases it after the upload. Null keeps the CSS art. */
   map(name: string, width: number): Promise<TexImageSource | null>;
   onReady(id: number): void;
@@ -120,6 +126,7 @@ export class BodyStage {
     const gl = (glCanvas as HTMLCanvasElement).getContext('webgl', { premultipliedAlpha: true, antialias: false, alpha: true, preserveDrawingBuffer: false });
     if (!gl) throw new Error('webgl unavailable');
     this.gl = gl;
+    if (hooks.clock0 !== undefined) this.clock = hooks.clock0;
     this.build();
     glCanvas.addEventListener('webglcontextlost', this.onContextLost);
     glCanvas.addEventListener('webglcontextrestored', this.onContextRestored);
