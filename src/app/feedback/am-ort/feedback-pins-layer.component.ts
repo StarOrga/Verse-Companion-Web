@@ -14,7 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { DockPin, DockPinTone, pinTone } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
-import { pinPoint, placePin, rectOf } from './pin-placement';
+import { pinPoint, pinSize, pinViewport, placePin, rectOf } from './pin-placement';
 
 interface AnchoredPin {
   pin: DockPin;
@@ -134,7 +134,8 @@ export class FeedbackPinsLayerComponent {
     const anchored: AnchoredPin[] = [];
     const top: TopPin[] = [];
     if (!this.visible()) return { anchored, top };
-    const vp = { w: window.innerWidth, h: window.innerHeight };
+    // Without the scrollbar, and at each pin's own size: nothing of a pin is cut off (#468).
+    const vp = pinViewport(document);
     this.dock.pagePins().forEach((pin, i) => {
       const tone = pinTone(pin.state);
       const n = i + 1;
@@ -143,7 +144,7 @@ export class FeedbackPinsLayerComponent {
         top.push({ pin, tone, n, reason: where.reason });
         return;
       }
-      const p = pinPoint(rectOf(where.el), vp);
+      const p = pinPoint(rectOf(where.el), vp, pinSize(tone === 'draft'));
       if (p.visible) anchored.push({ pin, tone, n, el: where.el, x: p.x, y: p.y });
     });
     return { anchored, top };

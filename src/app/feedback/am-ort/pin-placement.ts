@@ -110,10 +110,46 @@ export function placePin(spot: FeedbackSpot | null | undefined, doc: Document): 
   return el ? { kind: 'anchored', el } : { kind: 'top', reason: 'gone' };
 }
 
-/** Viewport coordinates of an anchored pin: the element's top-right corner, kept on screen. */
-export function pinPoint(rect: FeedbackRect, vp: { w: number; h: number }, size = 28): { x: number; y: number; visible: boolean } {
-  const x = Math.min(Math.max(rect.x + rect.w - size / 2, 4), vp.w - size - 4);
-  const y = Math.min(Math.max(rect.y - size / 2, 4), vp.h - size - 4);
+/**
+ * Room a pin keeps from the edge of the visible area: 4px air plus its 2px ring
+ * (`box-shadow: 0 0 0 2px`), which draws outside the box and was cut off first.
+ */
+export const PIN_EDGE = 6;
+
+/** The pin's box per kind: a numbered pin is 28×28, a draft's speech bubble 34×30 (A8). */
+export function pinSize(draft: boolean): { w: number; h: number } {
+  return draft ? { w: 34, h: 30 } : { w: 28, h: 28 };
+}
+
+/**
+ * The area a fixed pin can be seen in: the layout viewport WITHOUT the page
+ * scrollbar. `window.innerWidth` counts the scrollbar, so a pin clamped to it
+ * slid under the scrollbar at the right edge and was cut off (admin feedback
+ * #468, a pin on the header's avatar).
+ */
+export function pinViewport(doc: Document): { w: number; h: number } {
+  const root = doc.documentElement;
+  const win = doc.defaultView;
+  return {
+    w: root.clientWidth || win?.innerWidth || 0,
+    h: root.clientHeight || win?.innerHeight || 0,
+  };
+}
+
+/**
+ * Viewport coordinates of an anchored pin: the element's top-right corner,
+ * clamped so the WHOLE pin — its real size and ring — stays inside `vp`
+ * (pass `pinViewport`, never `innerWidth`/`innerHeight`).
+ */
+export function pinPoint(
+  rect: FeedbackRect,
+  vp: { w: number; h: number },
+  size: number | { w: number; h: number } = 28,
+  edge = PIN_EDGE,
+): { x: number; y: number; visible: boolean } {
+  const { w, h } = typeof size === 'number' ? { w: size, h: size } : size;
+  const x = Math.min(Math.max(rect.x + rect.w - w / 2, edge), vp.w - w - edge);
+  const y = Math.min(Math.max(rect.y - h / 2, edge), vp.h - h - edge);
   const visible = rect.y + rect.h > 0 && rect.y < vp.h && rect.x + rect.w > 0 && rect.x < vp.w;
   return { x: Math.round(x), y: Math.round(y), visible };
 }
