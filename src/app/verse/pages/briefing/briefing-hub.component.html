@@ -23,7 +23,7 @@
                 <span class="acc-t">@if (marker(n); as mk) {<sc-reward-badge class="acc-mk" [kind]="mk" [focusable]="false" />}{{ n.title }}<small>{{ ago(n.publishedAt) }}</small></span>
               </a>
             } @else {
-              <!-- An in-game event sorted in among the news (feedback #466): its RSI post in a new tab, else the stream's Events category. -->
+              <!-- An event sorted in among the news (feedback #466), tagged with where it takes place (#471): its RSI post in a new tab, else the stream's Events category. -->
               @let ev = e.event;
               @if (ev.url) {
                 <a class="acc-a" [href]="ev.url" target="_blank" rel="noopener noreferrer"
@@ -130,7 +130,7 @@
   } @else {
     <span class="acc-img blank" aria-hidden="true"></span>
   }
-  <span class="acc-t"><sc-reward-badge class="acc-mk" kind="event" [focusable]="false" />@if (eventMarker(e.event); as rw) {<sc-reward-badge class="acc-mk" [kind]="rw" [focusable]="false" />}{{ e.event.name }}<small>{{ eventWhen(e) }}</small></span>
+  <span class="acc-t"><sc-reward-badge class="acc-mk" [kind]="eventPlace(e.event)" [focusable]="false" />@if (eventMarker(e.event); as rw) {<sc-reward-badge class="acc-mk" [kind]="rw" [focusable]="false" />}{{ e.event.name }}<small>{{ eventWhen(e) }}</small></span>
 </ng-template>
 
 <ng-template #tile let-g let-cls="cls">

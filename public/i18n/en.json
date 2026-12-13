@@ -4349,14 +4349,20 @@
         "account": "Account reward",
         "both": "In-game + account reward",
         "store": "Pledge store",
-        "event": "In-game"
+        "event": "In-game",
+        "eventStream": "Stream",
+        "eventOnline": "Online",
+        "eventOther": "Event"
       },
       "hint": {
         "ingame": "Free items you collect in the game during this — log in before it ends.",
         "account": "Free items for your RSI account (pledge items, Twitch Drops, codes or contest prizes) — check how to claim them.",
         "both": "Free items in the game and for your RSI account — log in and check how to claim them.",
         "store": "An offer in the RSI pledge store — paid pledge items, not free ones.",
-        "event": "An in-game event: it takes place in the game itself, running now or coming up."
+        "event": "An in-game event: you play it in the game itself — running now or coming up.",
+        "eventStream": "Takes place on a stream (showcase, Twitch Drops) — you watch it, not in the game.",
+        "eventOnline": "Takes place online (RSI website, gift calendar, contest, vote) — not in the game.",
+        "eventOther": "An event running now or coming up — the post says where it takes place."
       }
     }
   },

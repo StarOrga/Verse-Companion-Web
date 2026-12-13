@@ -13,6 +13,7 @@ import { ScActionDirective } from '../../../shared/action/sc-action.directive';
 import { eventReward, newsMarker, type NewsMarker, type RewardKind } from '../../../news/news-rewards';
 import { daysUntil, type VerseEvent } from '../../../news/news-events';
 import { VerseEventsService } from '../../../news/verse-events.service';
+import { eventBadge, eventVenue, type EventBadge } from '../../../news/event-venue';
 import { AuthService } from '../../../auth/auth.service';
 import { AnalyticsService } from '../../../core/analytics.service';
 import { RewardBadgeComponent } from '../../../news/reward-badge.component';
@@ -96,6 +97,11 @@ export class BriefingHubComponent {
   /** The reward an event hands out (feedback #461), joined with the reward posts of the feed. */
   eventMarker(e: VerseEvent): RewardKind | null {
     return eventReward(e, this.news());
+  }
+
+  /** Where the event takes place (feedback #471): "Ingame" only for one you play; Stream, Online or a neutral "Event" otherwise. */
+  eventPlace(e: VerseEvent): EventBadge {
+    return eventBadge(eventVenue(e, this.news()));
   }
 
   /** "Läuft · bis 2. Jan." / "Ab 4. Feb. · in 53 Tagen" — the same wording as the events teaser. */
