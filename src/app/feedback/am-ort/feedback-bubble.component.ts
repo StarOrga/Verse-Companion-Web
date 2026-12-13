@@ -114,6 +114,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             [frameless]="true"
             [compact]="true"
             [allowFiles]="roles.isAdmin()"
+            [complexToggle]="roles.isAdmin()"
             [focusOnOpen]="true"
             placeholder="feedbackDock.bubble.placeholder"
             sendLabel="feedbackDock.bubble.send"
