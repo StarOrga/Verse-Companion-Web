@@ -1,6 +1,7 @@
 import { DestroyRef, Directive, ElementRef, Injectable, NgZone, afterNextRender, inject, input, signal } from '@angular/core';
 import { logWarn } from '../../../../core/log';
 import { BodyEngine, BodyKind } from './body-engine';
+import { pagePosterSlot, posterClock } from './body-posters';
 
 /** How long the bodies' context waits for the reader to come back to the Verse stage. */
 export const ENGINE_LINGER_MS = 5 * 60_000;
@@ -27,7 +28,8 @@ export class VerseBodiesService {
       this.linger = null;
       if (!this.engine) {
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.engine = BodyEngine.create({ still }, (err) => logWarn('verse.bodies', 'WebGL unavailable, keeping the CSS bodies', err));
+        // The page's poster slot: the scene shows that poster until the first live frame replaces it.
+        this.engine = BodyEngine.create({ still, clock0: posterClock(pagePosterSlot()) }, (err) => logWarn('verse.bodies', 'WebGL unavailable, keeping the CSS bodies', err));
         if (!this.engine) {
           this.failed = true;
           return () => undefined;

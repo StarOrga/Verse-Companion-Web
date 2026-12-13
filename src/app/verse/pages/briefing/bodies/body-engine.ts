@@ -12,6 +12,8 @@ export interface BodyEngineOptions {
   readonly mapUrl?: (name: string) => string;
   /** Draw once and stand still (prefers-reduced-motion). */
   readonly still?: boolean;
+  /** Engine clock to start from, ms (body-posters.ts); default the wall clock. */
+  readonly clock0?: number;
   /** Map raster width in pixels (height is half). */
   readonly mapWidth?: number;
   /** Starts the worker; null keeps the bodies on the page. Default: the real one, where supported. */
@@ -204,7 +206,7 @@ export class BodyEngine {
     };
     this.cancelStart = afterNextPaint(() => {
       this.deadline = setTimeout(() => this.workerFailed('no answer'), BODY_WORKER_DEADLINE_MS);
-      worker.postMessage({ t: 'init', still: !!this.opts.still, base: this.bakedBase() } satisfies BodyCommand);
+      worker.postMessage({ t: 'init', still: !!this.opts.still, base: this.bakedBase(), clock0: this.opts.clock0 } satisfies BodyCommand);
     });
   }
 
@@ -229,6 +231,7 @@ export class BodyEngine {
     try {
       const stage = new BodyStage(document.createElement('canvas'), {
         still: !!this.opts.still,
+        clock0: this.opts.clock0,
         map: (name, width) => {
           const base = this.bakedBase();
           return base === null ? this.rasterize(name, width) : loadBakedMap(name, width, base).catch(() => this.rasterize(name, width));

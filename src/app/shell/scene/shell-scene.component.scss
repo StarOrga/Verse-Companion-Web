@@ -112,8 +112,20 @@ html[data-sc-scene] body { background: transparent; }
     border-radius: 50%;
     overflow: hidden;
     opacity: var(--o-planet, 0);
+    box-shadow: 0 -0.188vw 1.625vw rgba(82, 193, 230, 0.32);
+    transition:
+      opacity var(--f, var(--scene-move)) cubic-bezier(0.65, 0, 0.35, 1),
+      box-shadow var(--scene-handover) ease-out;
+  }
+  // The stand-in's face, on its own layer so it can fade under the live planet (G1 handover).
+  .planet::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
     background: radial-gradient(circle at 50% 2%, #17394c 0, #0d2535 4%, #081926 9%, #05121c 18%, #040d15 36%, #030a10 70%);
-    box-shadow: 0 -0.188vw 1.625vw rgba(82, 193, 230, 0.32), inset 0 0.25vw 1.125vw rgba(150, 225, 255, 0.22);
+    box-shadow: inset 0 0.25vw 1.125vw rgba(150, 225, 255, 0.22);
+    transition: opacity var(--scene-handover) ease-out;
   }
   .planet > i { position: absolute; display: block; }
   // The night side's faint relief, so the zoomed-in HQ view is not a flat fill.
@@ -181,6 +193,25 @@ html[data-sc-scene] body { background: transparent; }
   .scene[data-pose='patches'] .patches > .pl-gl,
   .scene[data-pose='gallery'] .gallery > .pl-gl { display: block; }
   .pl:has(> .pl-gl.on) { box-shadow: none; }
+  // The posters (body-posters.ts): each planet as the body engine's own first frame, so the living
+  // planet takes over without a visible change (the flat gradient used to jump to the real planet
+  // 1-1.5 s in, 2026-12-13). The pieces stay empty while the posters decode ('wait', capped), then
+  // fade them in; the CSS art and its glow only show where no poster came ('art').
+  .news { --poster: var(--poster-news); }
+  .patches { --poster: var(--poster-patches); }
+  .gallery { --poster: var(--poster-gallery); }
+  .pl::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--poster) center / 100% 100% no-repeat;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  .scene[data-posters='ready'] .pl::before { opacity: 1; }
+  .scene:not([data-posters='art']) .pl { background: none; box-shadow: none; }
 
   // Sternkarte: the constellation morphs into the star map at its pose (mock d5-starmap-morph).
   .starmap { left: 169vw; top: 76.688vw; width: 5.938vw; height: 4.375vw; opacity: var(--o-starmap, 0); }
@@ -233,7 +264,14 @@ html[data-sc-scene] body { background: transparent; }
     opacity: var(--o-planet, 0);
     transition: opacity var(--f-planet, var(--scene-move)) cubic-bezier(0.65, 0, 0.35, 1);
   }
-  .scene[data-live] .planet { background: none; box-shadow: none; }
+  // The handover (2026-12-13): the live planet used to hide the stand-in at once and then slide in
+  // from below — stand-in, a dark gap, then a second planet rising. Now the live planet fades in exactly
+  // where the stand-in stands, and the stand-in fades out under it over the same span.
+  // ds-ok: a scene-local handover, not a building block.
+  .scene { --scene-handover: 700ms; }
+  .scene[data-live] .planet { box-shadow: 0 -0.188vw 1.625vw rgba(82, 193, 230, 0); }
+  .scene[data-live] .planet::before { opacity: 0; }
+  .live-planet sc-briefing-planet.on:not(.instant) { animation: sc-scene-ignite var(--scene-handover) ease-out both; }
   // Leaving the hub (data-carry): the doors' pieces stand where the hub's doors stood and ride the
   // camera to the next pose — shown at once, then the pose's own value over the flight.
   .scene[data-carry] :is(.news, .patches, .gallery) { animation: sc-scene-carry var(--f, var(--scene-move)) cubic-bezier(0.65, 0, 0.35, 1) both; }
@@ -279,6 +317,8 @@ html[data-sc-scene] body { background: transparent; }
   @media (prefers-reduced-motion: reduce) {
     .o, .veil, .starmap .const, .starmap .map { transition: none !important; }
     .tilt, .planet .lights, .scene:is([data-intro], [data-calm]) .hqst { animation: none !important; }
+    .planet, .planet::before { transition: none !important; }
+    .live-planet sc-briefing-planet.on { animation: none; }
     .scene { transform: none !important; transition: none; }
     .scene::after { transition-duration: 160ms !important; }
   }

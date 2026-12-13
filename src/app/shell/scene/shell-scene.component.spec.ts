@@ -211,6 +211,7 @@ describe('Shell scene — camera and component', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     for (const a of document.getAnimations()) a.cancel();
     fixture.destroy();
     TestBed.resetTestingModule();
@@ -344,6 +345,48 @@ describe('Shell scene — camera and component', () => {
 
   it('draws the admin station with the hub station drawing (D5)', () => {
     expect(el().querySelector('.station sc-briefing-station svg')).not.toBeNull();
+  });
+
+  /** A fresh scene whose poster decodes settle as given (the spec page serves no posters itself). */
+  const withDecode = async (decode: () => Promise<void>): Promise<void> => {
+    fixture.destroy();
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockImplementation(decode);
+    fixture = TestBed.createComponent(ShellSceneComponent);
+    fixture.detectChanges();
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    fixture.detectChanges();
+  };
+
+  it('points every door piece at this page load\'s poster of its planet', () => {
+    const style = scene().style;
+    expect(style.getPropertyValue('--poster-news')).toMatch(/^url\("?\/planet\/bodies\/posters\/crusader-[0-5]\.webp"?\)$/);
+    expect(style.getPropertyValue('--poster-patches')).toContain('/arccorp-');
+    expect(style.getPropertyValue('--poster-gallery')).toContain('/microtech-');
+  });
+
+  it('shows the posters once all three decoded, never a CSS stand-in first', async () => {
+    await withDecode(() => Promise.resolve());
+    expect(scene().dataset['posters']).toBe('ready');
+    const piece = el().querySelector('.pl.news') as HTMLElement;
+    expect(getComputedStyle(piece).backgroundImage).toBe('none');
+    expect(getComputedStyle(piece, '::before').backgroundImage).toContain('/planet/bodies/posters/crusader-');
+  });
+
+  it('falls back to the CSS art when a poster fails', async () => {
+    await withDecode(() => Promise.reject(new Error('404')));
+    expect(scene().dataset['posters']).toBe('art');
+    expect(getComputedStyle(el().querySelector('.pl.news') as HTMLElement).backgroundImage).not.toBe('none');
+  });
+
+  it('hands the stand-in planet over to the live one by fading it out in place, never cut to empty first', () => {
+    const planet = el().querySelector('.o.planet') as HTMLElement;
+    expect(getComputedStyle(planet, '::before').backgroundImage).toContain('radial-gradient');
+    fixture.componentInstance.onPlanet('drawn');
+    fixture.detectChanges();
+    expect(scene().hasAttribute('data-live')).toBe(true);
+    const face = getComputedStyle(planet, '::before');
+    expect(face.transitionProperty).toBe('opacity');
+    expect(face.transitionDuration).toBe('0.7s');
   });
 
   it('paints the stars as one image (no per-star gradient layers)', () => {

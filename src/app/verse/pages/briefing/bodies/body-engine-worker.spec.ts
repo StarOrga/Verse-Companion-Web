@@ -48,6 +48,14 @@ describe('body engine — worker path', () => {
     expect(w.terminated).toBe(true);
   }));
 
+  it('hands the poster clock to the worker, so the live planet starts on the poster face', fakeAsync(() => {
+    const e = BodyEngine.create({ still: false, clock0: 38_000, spawn: () => w as unknown as Worker })!;
+    e.attach(canvas, 'sun');
+    tick(START);
+    expect(w.of('init')[0].clock0).toBe(38_000);
+    e.dispose();
+  }));
+
   it('a canvas attached later goes over at once; the stage pause reaches the worker', fakeAsync(() => {
     const e = engine();
     tick(START);

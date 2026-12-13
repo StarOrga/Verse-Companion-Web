@@ -1,0 +1,81 @@
+{
+  "source": "4ed6c98803f5385b2c6e05fb0503c711ca07a4d8a71bf25dec60d8b25270802e",
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 2080 SUPER (0x00001E81) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "size": 768,
+  "mapWidth": 1024,
+  "quality": 0.9,
+  "files": {
+    "crusader-0.webp": {
+      "bytes": 19366,
+      "clock": 0
+    },
+    "arccorp-0.webp": {
+      "bytes": 109670,
+      "clock": 0
+    },
+    "microtech-0.webp": {
+      "bytes": 28738,
+      "clock": 0
+    },
+    "crusader-1.webp": {
+      "bytes": 19582,
+      "clock": 19000
+    },
+    "arccorp-1.webp": {
+      "bytes": 102568,
+      "clock": 19000
+    },
+    "microtech-1.webp": {
+      "bytes": 28626,
+      "clock": 19000
+    },
+    "crusader-2.webp": {
+      "bytes": 19798,
+      "clock": 38000
+    },
+    "arccorp-2.webp": {
+      "bytes": 100686,
+      "clock": 38000
+    },
+    "microtech-2.webp": {
+      "bytes": 28784,
+      "clock": 38000
+    },
+    "crusader-3.webp": {
+      "bytes": 19458,
+      "clock": 57000
+    },
+    "arccorp-3.webp": {
+      "bytes": 98652,
+      "clock": 57000
+    },
+    "microtech-3.webp": {
+      "bytes": 28750,
+      "clock": 57000
+    },
+    "crusader-4.webp": {
+      "bytes": 19136,
+      "clock": 76000
+    },
+    "arccorp-4.webp": {
+      "bytes": 106382,
+      "clock": 76000
+    },
+    "microtech-4.webp": {
+      "bytes": 28626,
+      "clock": 76000
+    },
+    "crusader-5.webp": {
+      "bytes": 19830,
+      "clock": 95000
+    },
+    "arccorp-5.webp": {
+      "bytes": 105598,
+      "clock": 95000
+    },
+    "microtech-5.webp": {
+      "bytes": 28494,
+      "clock": 95000
+    }
+  }
+}

@@ -3,7 +3,7 @@ import { loadBakedMap } from './body-maps';
 
 /** Main thread → worker. */
 export type BodyCommand =
-  | { readonly t: 'init'; readonly still: boolean; readonly base: string | null }
+  | { readonly t: 'init'; readonly still: boolean; readonly base: string | null; readonly clock0?: number }
   | { readonly t: 'add'; readonly id: number; readonly canvas: OffscreenCanvas; readonly kind: BodyKind; readonly cssWidth: number; readonly dpr: number; readonly visible: boolean; readonly mapWidth: number }
   | { readonly t: 'remove'; readonly id: number }
   | { readonly t: 'visible'; readonly id: number; readonly visible: boolean }
@@ -47,6 +47,7 @@ export function runBodyWorker(scope: BodyWorkerScope): void {
           if (typeof OffscreenCanvas !== 'function' || typeof requestAnimationFrame !== 'function') throw new Error('no worker canvas');
           stage = new BodyStage(new OffscreenCanvas(256, 256), {
             still: m.still,
+            clock0: m.clock0,
             map: (name, width) => {
               const askPage = () => new Promise<ImageBitmap | null>((resolve) => {
                 maps.set(name, resolve);

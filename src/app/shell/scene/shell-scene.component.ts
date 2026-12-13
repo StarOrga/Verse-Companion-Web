@@ -8,6 +8,7 @@ import { VerseApiService } from '../../verse/data/verse-api.service';
 import { STARS_PER_PATCH, defaultPatch } from '../../verse/starmap/starmap.model';
 import { ShellChromeService, introBeatCss } from '../fusion-bar/shell-chrome.service';
 import { SceneBodiesComponent } from './scene-bodies.component';
+import { PosterKind, pagePosterSlot, posterUrl } from '../../verse/pages/briefing/bodies/body-posters';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router } from '@angular/router';
 import { BetaService } from '../../core/beta.service';
 import { SlowMotionService } from '../../core/slow-motion.service';
@@ -32,6 +33,18 @@ import { DeferErrorComponent } from '../../shared/defer-error/defer-error.compon
 
 /** How long the scene's ignite from black runs on a full entrance (sky 0–0.9 s, world 0.2–1.6 s, mock d5-pb-main-fadein). */
 const IGNITE_MS = 1700;
+
+/**
+ * Longest the door pieces stay empty while their posters load; past it they show their CSS art
+ * (the poster still replaces it once decoded). A cold load decodes all three in ~100-300 ms.
+ */
+export const SCENE_POSTER_CAP_MS = 1500;
+
+/**
+ * The door pieces' planets, as scene-bodies.component's SCENE_BODY_OF (not imported from there:
+ * that file is in the deferred layer and has to stay out of the main bundle).
+ */
+const POSTER_OF: Readonly<Record<'news' | 'patches' | 'gallery', PosterKind>> = { news: 'crusader', patches: 'arccorp', gallery: 'microtech' };
 
 /** Marker on `<html>` while the scene is on: the VERSE FLIGHT styles keep it out of every View Transition snapshot. */
 export const SCENE_HTML_ATTR = 'data-sc-scene';
@@ -107,6 +120,21 @@ export class ShellSceneComponent {
   /** The pieces' body canvases show until the engine drew each once (scene-bodies.component). */
   readonly warming = signal(true);
 
+  /**
+   * The door pieces' posters (body-posters.ts): the engine's own first frame of each planet, so the
+   * live planet takes over without a visible change. 'wait' = still decoding (the pieces stay empty,
+   * up to SCENE_POSTER_CAP_MS), 'ready' = the posters show, 'art' = none came in time or they failed
+   * (the CSS art shows, the posters still replace it once decoded).
+   */
+  readonly posters = signal<'wait' | 'ready' | 'art'>('wait');
+  /** This page's poster per piece, as CSS urls. */
+  private readonly posterVars: Readonly<Record<string, string>> = (() => {
+    const slot = pagePosterSlot();
+    const out: Record<string, string> = {};
+    for (const [door, kind] of Object.entries(POSTER_OF)) out[`--poster-${door}`] = `url(${posterUrl(kind, slot)})`;
+    return out;
+  })();
+
   /** Where the camera stands for the current URL (pose + push depth). */
   private at = sceneTargetOf(this.router.url);
   /** Last pointer-down in vw (the push-in aims there); null = centre of the view. */
@@ -136,6 +164,7 @@ export class ShellSceneComponent {
     const out: Record<string, string | number> = {
       '--scene-veil': Math.min(0.8, def.veil + (this.cam.pushed() ? SCENE_PUSH_VEIL : 0)),
       '--scene-move': `${move}ms`,
+      ...this.posterVars,
     };
     // What the target pose shows fades in over the whole flight; everything else is gone by mid-flight (D7).
     for (const o of SCENE_OBJECTS) {
@@ -191,6 +220,13 @@ export class ShellSceneComponent {
       this.pointer = { x: (e.clientX / w) * 100, y: (e.clientY / w) * 100 };
     };
     this.zone.runOutsideAngular(() => this.document.addEventListener('pointerdown', onDown, { capture: true, passive: true }));
+    // Once, when the scene first shows (the shell beta may be switched on later in the session).
+    let postersAsked = false;
+    effect(() => {
+      if (!this.on() || postersAsked) return;
+      postersAsked = true;
+      untracked(() => this.loadPosters());
+    });
     const stopFocus = this.focus.onChange((focused) => (focused ? this.sparkle?.resume() : this.sparkle?.pause()));
     const stopSlow = this.cam.reducedMotion() ? null : this.slow.start();
     let detach: (() => void) | null = null;
@@ -225,6 +261,26 @@ export class ShellSceneComponent {
         this.sparkle = this.zone.runOutsideAngular(() => new StarSparkle(sky, SPARKLE_COUNT, Math.random, (a) => this.slow.adopt(a)));
         if (!this.focus.focused()) this.sparkle.pause();
       });
+    });
+  }
+
+  /** Decodes the three posters off the main thread; the pieces show them only once all are decoded. */
+  private loadPosters(): void {
+    const view = this.document.defaultView;
+    if (!view || typeof view.Image !== 'function') return this.posters.set('art');
+    const slot = pagePosterSlot();
+    const decode = (kind: PosterKind): Promise<void> => {
+      const img = new view.Image();
+      img.decoding = 'async';
+      img.src = posterUrl(kind, slot);
+      return img.decode();
+    };
+    this.zone.runOutsideAngular(() => {
+      const cap = setTimeout(() => this.zone.run(() => this.posters.update((s) => (s === 'wait' ? 'art' : s))), SCENE_POSTER_CAP_MS);
+      Promise.all(Object.values(POSTER_OF).map(decode)).then(
+        () => this.zone.run(() => this.posters.set('ready')),
+        () => this.zone.run(() => this.posters.set('art')),
+      ).finally(() => clearTimeout(cap));
     });
   }
 
