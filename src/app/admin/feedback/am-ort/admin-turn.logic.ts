@@ -10,6 +10,7 @@ import {
   awaitsReview,
   awaitsTriage,
   isArchived,
+  plainText,
   reviewSince,
   timeOf,
 } from '../feedback.types';
@@ -22,6 +23,8 @@ export interface TurnItem {
   row: FeedbackRow;
   /** Set for `question`: the routine's proposal (one open draft per topic). */
   draft?: AuthorQuestionDraft;
+  /** Set for `review` when the routine's review reply names it: the "Geändert: …" sentence. */
+  changed?: string;
 }
 
 export type ThreadsById = ReadonlyMap<string, readonly FeedbackMessage[]>;
@@ -51,7 +54,8 @@ export function buildTurnItems(
     if (awaitsTriage(row) && row.status === 'open' && !isArchived(row, replies)) {
       release.push({ kind: 'release', row });
     } else if (awaitsReview(row, replies)) {
-      review.push({ kind: 'review', row });
+      const changed = shipChange(replies);
+      review.push(changed ? { kind: 'review', row, changed } : { kind: 'review', row });
     }
   }
   for (const draft of drafts) {
@@ -103,6 +107,26 @@ export function splitRoute(route: string | null | undefined): { path: string; qu
   const query: Record<string, string> = {};
   for (const [k, v] of new URLSearchParams(queryPart)) query[k] = v;
   return { path: pathPart || '/', query };
+}
+
+/** The routine's review reply line: "✅ Geshipped in <PR>. Geändert: <one sentence>" (verify-ship-live.mjs). */
+const CHANGED_RE = /Ge(?:ä|ae)ndert:\s*(.+)/i;
+
+/**
+ * What the ship changed, in the routine's own short words: the "Geändert: …" sentence of the
+ * latest system message that carries one (the ✅ review reply; a later ship's reply wins), markup
+ * stripped. Null when no system message has it - the card then falls back to the topic summary.
+ */
+export function shipChange(messages: readonly FeedbackMessage[] | undefined): string | null {
+  if (!messages?.length) return null;
+  const sorted = [...messages].sort((a, b) => timeOf(b.created_at) - timeOf(a.created_at));
+  for (const m of sorted) {
+    if (!m.is_system) continue;
+    const line = (m.body ?? '').split('\n').find((l) => CHANGED_RE.test(l));
+    const text = line ? plainText(CHANGED_RE.exec(line)![1]) : '';
+    if (text) return text;
+  }
+  return null;
 }
 
 // ---- Abnahme am Stueck --------------------------------------------------------------------

@@ -200,4 +200,32 @@ describe('FeedbackAdminTurnComponent', () => {
     typeAndPress('Schon erledigt', { ctrlKey: true });
     expect(decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }), 'Schon erledigt');
   });
+  it('says what the ship changed before the images, and unfolds a long sentence (#467)', () => {
+    const long = 'Die Analyse-Köpfe der klassischen Ansicht kleben beim Scrollen ruhig oben, '.repeat(3).trim();
+    const row = { ...review('r1', 1), route: '/hq', review_before_url: 'https://x/before.png', review_after_url: 'https://x/after.png' };
+    items.set([{ kind: 'review', row, changed: long }]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const change = el.querySelector('.sc-turn-change')!;
+    expect(change.textContent).toContain('Geändert:');
+    expect(change.textContent).toContain('kleben beim Scrollen');
+    // The change text and the decision stand above the thumbnails.
+    const ba = el.querySelector('.sc-turn-ba')!;
+    expect(change.compareDocumentPosition(ba) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const more = button('Ganz lesen')!;
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    more.click();
+    fixture.detectChanges();
+    expect(change.classList).toContain('is-open');
+    expect(button('Weniger')).toBeDefined();
+  });
+
+  it('falls back to the topic summary when no review reply names the change', () => {
+    items.set([{ kind: 'review', row: review('r1', 1) }]);
+    fixture.detectChanges();
+    const change = (fixture.nativeElement as HTMLElement).querySelector('.sc-turn-change')!;
+    expect(change.textContent).toContain('Anliegen:');
+    expect(change.textContent).toContain('Titel 1');
+    expect(button('Ganz lesen')).toBeUndefined();
+  });
 });

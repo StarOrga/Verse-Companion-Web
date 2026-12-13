@@ -244,6 +244,17 @@ The view matches the author's too: a spot filed since #464 carries the author's 
 (Ctrl/middle click: new tab); a plain click enlarges them in the feedback panel's own image lightbox
 (scrim click / Escape close, ‹ › switch between Vorher and Nachher).
 
+**The card reads first, the images come second.** The Abnahme card names what changed without the
+thread: the "Geändert: …" sentence of the latest system message that carries one (the review reply
+above, `shipChange` in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`), else the topic summary
+("Anliegen:"), clamped to four lines with "Ganz lesen". The title wraps in full. Then the decision
+(✓ Passt / Nachbessern / Nächste Abnahme), and only below it the two images as small thumbnails
+that enlarge on click. Keep the "Geändert:" sentence one line and specific: it is the card's only
+statement of the change.
+
+Incident: #467, 2026-12-13 — the card showed two large stills of the /verse start page and the
+request summary, the title cut after "…sollen b…"; the admin could not tell what had been changed.
+
 Incident: #464, 2026-12-12 — the Vorher/Nachher images of a /verse topic showed the hero at the
 page top while the admin had been looking at the news / patch status 770 px further down (the spot
 was the whole page component, taller than the viewport, and the headless view lacked the beta
