@@ -551,3 +551,27 @@ browsers** (`HeadlessChrome/158.0.8127.18`) made up to 80 % of all API requests 
 `scripts/lib/agent-supabase-guard.cjs` therefore keeps every table read 60 s per user (dropped at that
 user's next write) and every edge-function GET for its own `public, max-age`. Logs on the free plan
 reach back about 7 days; the per-day egress chart is only in the dashboard (Org → Usage).
+
+**Log queries are a quota of their own** (100 GB scanned per cycle on the free plan, not enforced yet):
+every call to the logs endpoint or the Studio log explorer counts the bytes it scans. Nothing in this
+repo queries logs, so the 107.93 GB of the 2026-11-09 cycle came from ad-hoc analysis alone (38 GB on
+2026-11-17, 32 GB on 2026-11-30, 18 GB on 2026-12-03, the two latter being the incident analysis).
+Read the usage page first; use the logs endpoint only for a cause the page cannot show, with a window
+of hours rather than days and a `source` filter.
+
+### Weekly measurements
+
+Org totals from the dashboard usage page, cycle 9th to 9th. "Rate" is the daily value on days the API
+was serving after the agent-browser guard shipped (2026-12-02 and 2026-12-03); the Fair Use restriction
+(402) held from about 2026-12-04 to the end of the cycle, so later days say nothing about real traffic.
+
+| Date | Cycle | Egress (5 GB) | Log ingestion (1 GB) | Log query (100 GB) | Function invocations (500 k) | DB size sc-companion (500 MB) | Notes |
+|------|-------|---------------|----------------------|--------------------|------------------------------|-------------------------------|-------|
+| 2026-11-30 | 11-09 → 12-09 | 11.30 GB | 3.04 GB | not read | not read | not read | incident mail |
+| 2026-12-07 | 11-09 → 12-09 | 11.53 GB | 3.17 GB | 107.93 GB | 103 020 | 370.76 MB (Hatchit 34.01 MB) | restricted; rate 22–41 MB/day egress, 17–21 MB/day log ingestion |
+
+Egress per day, 2026-11-28 to 2026-12-07 (MB): 524, 191, 218, 142, 22, 41, 3.1, 2.7, 7.4, 0.1; PostgREST is
+68–97 % of each day, functions the rest. Log ingestion per day over the same days (MB): 38.6, 96.0, 67.9,
+66.0, 16.8, 21.4, 5.9, 5.5, 10.9, 1.5. At the post-guard rate a 30-day cycle lands near 1 GB egress (20 %)
+and 0.5–0.65 GB log ingestion (50–65 %): log ingestion is the metric closest to its limit and follows the
+request count, so a request-heavy agent run shows there first.
