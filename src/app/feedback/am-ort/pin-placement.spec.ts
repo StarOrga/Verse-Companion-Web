@@ -1,4 +1,4 @@
-import { dockBubbleX, locateSpot, pinPoint, placeBubble, placePin, selectorFor, spotOf } from './pin-placement';
+import { dockBubbleX, locateSpot, naturalHeight, pinPoint, placeBubble, placePin, selectorFor, spotOf } from './pin-placement';
 
 describe('pin placement', () => {
   let host: HTMLElement;
@@ -102,6 +102,35 @@ describe('bubble placement (A1: edge flip, never clipped)', () => {
   it('keeps a bubble above the usable bottom edge the caller passes (the dock)', () => {
     const p = placeBubble({ x: 600, y: 300, w: 80, h: 20 }, size, { w: 1280, h: 700 });
     expect(p.top + Math.min(size.h, p.maxHeight)).toBeLessThanOrEqual(700 - 8);
+  });
+});
+
+describe('bubble height (#466: no scrollbar for a few pixels)', () => {
+  it('counts the border, so a bubble that fits gets a cap it fits under', () => {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;box-sizing:border-box;width:200px;border:1px solid red;padding:12px;overflow:auto';
+    el.innerHTML = '<div style="height:300px"></div>';
+    document.body.appendChild(el);
+    try {
+      const h = naturalHeight(el);
+      expect(h).toBe(326);
+      el.style.maxHeight = `${h}px`;
+      expect(el.scrollHeight).toBeLessThanOrEqual(el.clientHeight);
+      // Read through an active cap too: still the full need, not the capped box.
+      el.style.maxHeight = '100px';
+      expect(naturalHeight(el)).toBe(326);
+    } finally {
+      el.remove();
+    }
+  });
+
+  it('a placement below with exactly the needed room does not cap the bubble', () => {
+    const vp = { w: 1280, h: 800 };
+    const anchor = { x: 600, y: 100, w: 80, h: 20 };
+    const need = vp.h - (anchor.y + anchor.h) - 14 - 8;
+    const p = placeBubble(anchor, { w: 392, h: need }, vp);
+    expect(p.side).toBe('below');
+    expect(p.maxHeight).toBeGreaterThanOrEqual(need);
   });
 });
 

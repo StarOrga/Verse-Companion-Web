@@ -28,7 +28,7 @@ import { pinTone } from './dock-pins';
 import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
-import { BubblePlacement, DOCK_UI, dockBubbleX, placeBubble, rectOf } from './pin-placement';
+import { BubblePlacement, DOCK_UI, dockBubbleX, naturalHeight, placeBubble, rectOf } from './pin-placement';
 
 /** Space between the dock's top edge and a bubble standing on it (the tail's 7px fit in). */
 const DOCK_GAP = 14;
@@ -114,6 +114,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             [frameless]="true"
             [compact]="true"
             [allowFiles]="roles.isAdmin()"
+            [complexToggle]="roles.isAdmin()"
             [focusOnOpen]="true"
             placeholder="feedbackDock.bubble.placeholder"
             sendLabel="feedbackDock.bubble.send"
@@ -333,7 +334,15 @@ export class FeedbackBubbleComponent {
     };
     document.addEventListener('pointerdown', onDown, true);
 
+    // The content grows after the first placement (the seeded page screenshot decodes, an image
+    // joins, the context list opens) without a change detection run or a resize: re-place on every
+    // size change of the bubble's parts, so the cap follows the content instead of scrolling (#466).
+    // Each part is observed once (observing it again would report again and loop through the tick).
+    const grow = typeof ResizeObserver === 'function' ? new ResizeObserver(reflow) : null;
+    const watched = new Set<Element>();
+
     inject(DestroyRef).onDestroy(() => {
+      grow?.disconnect();
       mq?.removeEventListener('change', onMq);
       window.removeEventListener('resize', reflow);
       window.removeEventListener('scroll', reflow, true);
@@ -353,7 +362,16 @@ export class FeedbackBubbleComponent {
       this.tick();
       const b = this.bubble();
       const el = this.box()?.nativeElement;
-      if (!b || !el || this.phone()) return;
+      if (!b || !el || this.phone()) {
+        grow?.disconnect();
+        watched.clear();
+        return;
+      }
+      for (const part of Array.from(el.children)) {
+        if (watched.has(part)) continue;
+        watched.add(part);
+        grow?.observe(part);
+      }
       if (this.docked()) this.dockPlace.set(this.measureDocked(b, el));
       else this.place.set(this.measure(b, el));
     });
@@ -371,7 +389,7 @@ export class FeedbackBubbleComponent {
     const anchor = b.anchor && b.anchor.isConnected
       ? rectOf(b.anchor)
       : { x: vp.w / 2 - 1, y: 72, w: 2, h: 2 };
-    return placeBubble(anchor, { w: el.offsetWidth, h: el.scrollHeight }, vp);
+    return placeBubble(anchor, { w: el.offsetWidth, h: naturalHeight(el) }, vp);
   }
 
   private measureDocked(b: OpenBubble, el: HTMLElement): DockedPlacement | null {

@@ -6,7 +6,9 @@ import type { VerseNewsItem } from '../../../news/news.service';
 import type { VerseChannelInfo } from '../../data/verse.models';
 import { ACC_TRANSITION_MS } from './briefing-accordion';
 import { BriefingHubComponent } from './briefing-hub.component';
-import { daysSince, hubChannel, hubChannels } from './briefing-hub';
+import { daysSince, eventSortAt, hubChannel, hubChannels, hubEntries } from './briefing-hub';
+import type { VerseEvent } from '../../../news/news-events';
+import { VerseEventsService } from '../../../news/verse-events.service';
 
 const NOW = Date.parse('2026-10-28T12:00:00Z');
 const known = ['4.10', '4.9'];
@@ -168,5 +170,56 @@ describe('BriefingHubComponent — channel rows', () => {
       return;
     }
     expect(chip.getBoundingClientRect().right).toBeCloseTo(el.querySelector('.feat-h')!.getBoundingClientRect().right, 0);
+  });
+});
+
+describe('Verse hub — in-game events among the news (feedback #466)', () => {
+  const DAY = 86_400_000;
+  const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+  const event = (id: string, start: number, end: number, extra: Partial<VerseEvent> = {}): VerseEvent => ({
+    id, kind: 'seasonal', name: id, start: day(start), end: day(end), dateStatus: 'confirmed', freeFly: false,
+    url: '', summary: { en: '', de: '' }, image: null, ...extra,
+  });
+  const post = (id: string, ageDays: number) =>
+    ({ id, title: id, channel: 'comm-link', thumbnail: null, publishedAt: new Date(NOW - ageDays * DAY).toISOString() }) as unknown as VerseNewsItem;
+
+  it('a running event ranks as yesterday at the oldest, however long ago it began', () => {
+    expect(eventSortAt(event('long', NOW - 30 * DAY, NOW + 5 * DAY), NOW)).toBe(NOW - DAY);
+    const fresh = event('fresh', NOW, NOW + 5 * DAY);
+    expect(eventSortAt(fresh, NOW)).toBe(Date.parse(`${fresh.start}T00:00:00Z`));
+  });
+
+  it('an upcoming event ranks like a post as old as it is far away', () => {
+    expect(eventSortAt(event('soon', NOW + 3 * DAY, NOW + 9 * DAY), NOW)).toBe(NOW - 3 * DAY);
+  });
+
+  it('sorts events in by that date, caps them at two and the list at four rows', () => {
+    const running = [event('fest', NOW - 20 * DAY, NOW + 9 * DAY), event('expo', NOW - 2 * DAY, NOW + 9 * DAY), event('third', NOW - 2 * DAY, NOW + 9 * DAY)];
+    const upcoming = [event('later', NOW + 53 * DAY, NOW + 60 * DAY)];
+    const rows = hubEntries([post('a', 0.5), post('b', 5), post('c', 6), post('d', 7)], { running, upcoming }, NOW);
+    expect(rows.map((r) => r.id)).toEqual(['n:a', 'e:fest', 'e:expo', 'n:b']);
+    expect(rows.filter((r) => r.kind === 'event').every((r) => r.kind === 'event' && r.phase === 'running')).toBe(true);
+  });
+
+  it('renders an event row with the "Ingame" tag as a real anchor to its RSI post', () => {
+    const now = Date.now();
+    const ev = event('Luminalia 2956', now - 3 * DAY, now + 10 * DAY, { url: 'https://robertsspaceindustries.com/comm-link/x' });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideTranslateService({}),
+        { provide: VerseEventsService, useValue: { teaser: () => ({ running: [ev], upcoming: [] }), load: () => Promise.resolve() } },
+      ],
+    });
+    const fixture = TestBed.createComponent(BriefingHubComponent);
+    fixture.componentRef.setInput('news', [{ ...post('old', 0), publishedAt: new Date(now - 5 * DAY).toISOString() }]);
+    fixture.detectChanges();
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.acc-i')];
+    expect(rows.map((r) => r.getAttribute('data-kind'))).toEqual(['event', 'news']);
+    const a = rows[0].querySelector('a.acc-a')!;
+    expect(a.getAttribute('href')).toBe(ev.url);
+    expect(a.getAttribute('target')).toBe('_blank');
+    expect(a.querySelector('sc-reward-badge[data-kind="event"]')).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('sc-events-teaser'), 'no separate band any more').toBeNull();
   });
 });

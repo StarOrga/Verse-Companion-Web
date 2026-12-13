@@ -14,6 +14,8 @@ import type { NewsMarker } from './news-rewards';
  * ds-new: reward marker — a status tag in `--sc-success` (a gain for the player,
  * not an error, not elevated access); same shape as the stream's stage/video tags.
  * ds-new: store marker — the same tag in `--sc-fg-1` (information, not a gain; readable on a photo too).
+ * ds-new: event marker (`event`, feedback #466) — the same tag in `--sc-accent`: an in-game event sorted in
+ * among the hub's news rows, told apart from the posts by this "Ingame" tag.
  */
 @Component({
   selector: 'sc-reward-badge',
@@ -24,7 +26,9 @@ import type { NewsMarker } from './news-rewards';
   template: `
     <span class="rw" [scTooltip]="('news.reward.hint.' + kind()) | translate" scTooltipTier="info" [attr.tabindex]="focusable() ? 0 : null">
       <svg class="rw-ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
-        @if (kind() === 'store') {
+        @if (kind() === 'event') {
+          <rect x="2.5" y="3.5" width="11" height="10" rx="1" /><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" />
+        } @else if (kind() === 'store') {
           <path d="M2 3v4.6l6.6 6.6 5.6-5.6L7.6 2H3Z" /><circle cx="5" cy="5" r="1" />
         } @else {
           <rect x="2" y="6" width="12" height="3" rx="0.5" /><path d="M3 9v5h10V9M8 6v8M8 6C6.5 6 4.5 5.2 5 3.6 5.5 2 7.4 3.4 8 6Zm0 0c.6-2.6 2.5-4 3-2.4.5 1.6-1.5 2.4-3 2.4Z" />
@@ -50,12 +54,17 @@ import type { NewsMarker } from './news-rewards';
       border-color: color-mix(in srgb, var(--sc-fg-1) 40%, transparent);
       background: color-mix(in srgb, var(--sc-fg-1) 6%, transparent);
     }
+    :host([data-kind='event']) .rw {
+      color: var(--sc-accent);
+      border-color: color-mix(in srgb, var(--sc-accent) 50%, transparent);
+      background: color-mix(in srgb, var(--sc-accent) 10%, transparent);
+    }
     .rw:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); }
     .rw-ico { width: 12px; height: 12px; flex: none; }
   `],
 })
 export class RewardBadgeComponent {
-  readonly kind = input.required<NewsMarker>();
+  readonly kind = input.required<NewsMarker | 'event'>();
   /** False inside a link (an event row): nothing interactive may nest in an anchor; the link carries the focus. */
   readonly focusable = input(true);
 }

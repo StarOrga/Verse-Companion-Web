@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import type { VerseNewsItem } from '../../../news/news.service';
@@ -8,10 +8,13 @@ import type { VerseDigestItem, VerseDoor } from '../../data/verse.models';
 import { verseItemLink } from '../verse-item-link';
 import { AccordionIntent } from './briefing-accordion';
 import { StabilityChipComponent } from '../../../news/stability-chip.component';
-import { HubChannel } from './briefing-hub';
+import { HubChannel, HubEntry, hubEntries } from './briefing-hub';
 import { ScActionDirective } from '../../../shared/action/sc-action.directive';
-import { EventsTeaserComponent } from '../../../news/events-teaser.component';
-import { newsMarker, type NewsMarker } from '../../../news/news-rewards';
+import { eventReward, newsMarker, type NewsMarker, type RewardKind } from '../../../news/news-rewards';
+import { daysUntil, type VerseEvent } from '../../../news/news-events';
+import { VerseEventsService } from '../../../news/verse-events.service';
+import { AuthService } from '../../../auth/auth.service';
+import { AnalyticsService } from '../../../core/analytics.service';
 import { RewardBadgeComponent } from '../../../news/reward-badge.component';
 
 /** The mosaic's six slots under the gallery feature: one 2×2, one 2×1, four small; newer = bigger. */
@@ -25,7 +28,10 @@ export const MOSAIC_SLOTS = ['m1', 'm2', 's1', 's2', 's3', 's4'] as const;
  * so all three columns end on one line:
  *
  * - News: an accordion, the newest entry open, hover intent in TS
- *   ({@link AccordionIntent}); leaving the list keeps the open entry.
+ *   ({@link AccordionIntent}); leaving the list keeps the open entry. The
+ *   running and next in-game events are sorted in among the posts with an
+ *   "Ingame" tag ({@link hubEntries}, feedback #466) — the separate events
+ *   band below the columns is gone.
  * - Patches: the LIVE patch's RSI image with its stability chip, then the fixed
  *   Hotfix / PTU / Evocati slots, each with its own chip (Evocati none) and the
  *   same wording ("gerade keiner im Lauf" when quiet).
@@ -34,7 +40,7 @@ export const MOSAIC_SLOTS = ['m1', 'm2', 's1', 's2', 's3', 's4'] as const;
 @Component({
   selector: 'sc-briefing-hub',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, NgTemplateOutlet, StabilityChipComponent, ScActionDirective, EventsTeaserComponent, RewardBadgeComponent],
+  imports: [RouterLink, TranslatePipe, NgTemplateOutlet, StabilityChipComponent, ScActionDirective, RewardBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './briefing-hub.component.html',
   styleUrl: './briefing-hub.component.scss',
@@ -69,8 +75,48 @@ export class BriefingHubComponent {
   readonly mosaic = computed(() =>
     this.candidates().slice(1, 1 + MOSAIC_SLOTS.length).map((item, i) => ({ slot: MOSAIC_SLOTS[i], item })));
 
+  private readonly eventsSvc = inject(VerseEventsService);
+  private readonly auth = inject(AuthService);
+  private readonly analytics = inject(AnalyticsService);
+
+  /** The news rows with the in-game events sorted in (feedback #466); `Date.now()` is read again whenever either list changes. */
+  readonly entries = computed<HubEntry[]>(() => {
+    const now = Date.now();
+    return hubEntries(this.news(), this.eventsSvc.teaser(now), now);
+  });
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.acc.destroy());
+    // The event timeline is readable for signed-in readers only (RLS); signed out the list stays news only.
+    effect(() => {
+      if (this.auth.user()) void this.eventsSvc.load();
+    });
+  }
+
+  /** The reward an event hands out (feedback #461), joined with the reward posts of the feed. */
+  eventMarker(e: VerseEvent): RewardKind | null {
+    return eventReward(e, this.news());
+  }
+
+  /** "Läuft · bis 2. Jan." / "Ab 4. Feb. · in 53 Tagen" — the same wording as the events teaser. */
+  eventWhen(e: Extract<HubEntry, { kind: 'event' }>): string {
+    const t = (k: string, p?: object): string => this.translate.instant(k, p);
+    const now = Date.now();
+    if (e.phase === 'running') {
+      return daysUntil(e.event.end, now) <= 0 ? t('news.events.endsToday') : t('news.events.runningUntil', { date: this.day(e.event.end) });
+    }
+    const n = daysUntil(e.event.start, now);
+    return t(n === 1 ? 'news.events.startsTomorrow' : 'news.events.startsIn', { date: this.day(e.event.start), n });
+  }
+
+  eventOpened(phase: 'running' | 'upcoming'): void {
+    this.analytics.track('news:event_open', { surface: 'hub', phase, target: 'post' });
+  }
+
+  private day(iso: string): string {
+    const t = Date.parse(`${iso}T00:00:00Z`);
+    if (!Number.isFinite(t)) return iso;
+    return new Intl.DateTimeFormat(this.translate.getCurrentLang() || 'en', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(t);
   }
 
   ago(iso: string): string {

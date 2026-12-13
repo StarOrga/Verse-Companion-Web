@@ -303,8 +303,10 @@ export class UserFeedbackService {
       return false;
     }
     if (!body) return false;
+    // An admin's new topic carries the board's "complex" opt-in (feedback #466); a viewer's never does,
+    // the insert policy refuses `complex = true` from anyone but an admin.
     const base: Record<string, unknown> = asAdmin
-      ? { body, author_id: uid, area: null }
+      ? { body, author_id: uid, area: null, complex: payload.complex ?? false }
       : { body, author_id: uid, source: 'user', status: 'open', triaged: false, area: null };
     let { error } = await this.sb.client.from('admin_feedback').insert({ ...base, ...contextColumns(ctx) });
     if (isMissingColumnError(error)) {

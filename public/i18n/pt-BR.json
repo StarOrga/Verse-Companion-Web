@@ -4087,12 +4087,14 @@
       "label": {
         "ingame": "Recompensa no jogo",
         "account": "Recompensa na conta",
-        "both": "Recompensa no jogo + na conta"
+        "both": "Recompensa no jogo + na conta",
+        "event": "No jogo"
       },
       "hint": {
         "ingame": "Itens grátis que você coleta no jogo durante isso — entre antes que acabe.",
         "account": "Itens grátis para sua conta RSI (itens de pledge, Twitch Drops, códigos ou prêmios de concursos) — veja como resgatá-los.",
-        "both": "Itens grátis no jogo e para sua conta RSI — entre e veja como resgatá-los."
+        "both": "Itens grátis no jogo e para sua conta RSI — entre e veja como resgatá-los.",
+        "event": "Um evento no jogo: acontece no próprio jogo, agora ou em breve."
       }
     }
   },

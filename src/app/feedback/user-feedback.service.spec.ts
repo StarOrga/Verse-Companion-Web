@@ -3,6 +3,8 @@ import { signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { ImpersonationService } from '../auth/impersonation.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { AnalyticsService } from '../core/analytics.service';
+import { captureFeedbackContext } from './feedback-context';
 import { UserFeedbackService } from './user-feedback.service';
 import type { AuthorFeedbackRow } from './user-feedback.types';
 
@@ -36,6 +38,7 @@ class FakeSupabase {
   refuse = new Set<string>();
   deletes: string[] = [];
   failNextDelete: string | null = null;
+  inserts: Record<string, unknown>[] = [];
 
   readonly client = {
     from: (table: string) => {
@@ -59,6 +62,10 @@ class FakeSupabase {
           };
         case 'admin_feedback':
           return {
+            insert: (row: Record<string, unknown>) => {
+              this.inserts.push(row);
+              return Promise.resolve({ error: null });
+            },
             delete: () => ({
               eq: (_col: string, id: string) => {
                 this.deletes.push(id);
@@ -154,5 +161,45 @@ describe('UserFeedbackService — withdraw (feedback 892013b6)', () => {
     await expect(svc.withdraw(OPEN_TOPIC)).resolves.toEqual(false);
     expect(sb.deletes).toEqual([]);
     expect(svc.error()).toBe('preview');
+  });
+});
+
+describe('UserFeedbackService — submitAtSpot complex mark (feedback #466)', () => {
+  const user = signal<{ id: string } | null>({ id: UID });
+  let sb: FakeSupabase;
+
+  function setup(): UserFeedbackService {
+    sb = new FakeSupabase();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SupabaseClientProvider, useValue: sb },
+        { provide: AuthService, useValue: { user, session: () => null } },
+        { provide: ImpersonationService, useValue: { activeOrPending: () => false } },
+        { provide: AnalyticsService, useValue: { track: () => undefined } },
+      ],
+    });
+    return TestBed.inject(UserFeedbackService);
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  const ctx = () => captureFeedbackContext('/verse');
+
+  it('saves the dock composer complex tick on an admin topic', async () => {
+    const svc = setup();
+    await expect(svc.submitAtSpot({ text: 'think harder', images: [], complex: true }, ctx(), true)).resolves.toBe(true);
+    expect(sb.inserts[0]['complex']).toBe(true);
+  });
+
+  it('stores an unticked admin topic as complex = false', async () => {
+    const svc = setup();
+    await svc.submitAtSpot({ text: 'plain', images: [] }, ctx(), true);
+    expect(sb.inserts[0]['complex']).toBe(false);
+  });
+
+  it('never sends the mark for a viewer topic', async () => {
+    const svc = setup();
+    await svc.submitAtSpot({ text: 'viewer', images: [], complex: true }, ctx(), false);
+    expect('complex' in sb.inserts[0]).toBe(false);
   });
 });
