@@ -50,6 +50,17 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
    by a few pixels on `/verse` at 1912×914 although the viewport had room: the cap
    was 2px short (border) and stayed at the height from before the seeded page
    screenshot loaded.
+8. **A fixed marker (pin, badge, popover) is clamped whole into the visible area.**
+   Clamp against `document.documentElement.clientWidth/clientHeight` (the viewport
+   without the page scrollbar), never `window.innerWidth/innerHeight`, which include
+   it; use the marker's real box per variant, not one shared size; and keep the edge
+   margin at least as wide as anything drawn outside the box (a `box-shadow` ring, a
+   hover scale). See `pinViewport` / `pinSize` / `pinPoint` in
+   `src/app/feedback/am-ort/pin-placement.ts`.
+   Incident: admin feedback #468 (2026-12-13) — a "Feedback am Ort" pin on the header
+   avatar at the top-right of `/verse` slid under the scrollbar and was cut off: it
+   was clamped to `innerWidth` with 4px, its 2px ring outside the box was ignored, and
+   a draft pin (34×30) was clamped as 28×28.
 
 ## Checks
 
