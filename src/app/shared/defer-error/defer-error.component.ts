@@ -8,12 +8,12 @@ import {
   output,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AnalyticsService } from '../../core/analytics.service';
+import { AnalyticsService, readAppRelease } from '../../core/analytics.service';
 import { logWarn } from '../../core/log';
 import { RouteLoadRecoveryService } from '../../core/route-load-recovery.service';
 import { ScActionDirective } from '../action/sc-action.directive';
 
-/** Sources already reported in this document — one `$exception` per block kind. */
+/** Sources already reported in this document — one report per block kind. */
 const reported = new Set<string>();
 
 /**
@@ -26,7 +26,10 @@ const reported = new Set<string>();
  *
  * On render it hands the failure to {@link RouteLoadRecoveryService}, which
  * reloads the page once per session while the reader has not interacted yet,
- * and reports it to PostHog as handled. Visible form: a short hint with a
+ * and reports it to PostHog: a visible block as a handled `$exception`, a
+ * `quiet` one as the catalogue event `app:defer_chunk_fail` — the reader saw
+ * nothing and the recovery took over, so it is no code error for Error
+ * Tracking (#465). Visible form: a short hint with a
  * reload action, centred in whatever box the host class gives it (pass the
  * viewer's own size class, e.g. `class="pkg-viewer"`). `quiet` renders nothing
  * — for decorative blocks (the shell scene, landing tiles) whose fallback is
@@ -75,9 +78,9 @@ export class DeferErrorComponent {
     afterNextRender(() => {
       const source = this.source();
       logWarn('defer', 'chunk failed to load', { source });
-      this.report(source);
       this.failed.emit();
-      this.recovery.recoverFromStaleChunk();
+      const outcome = this.recovery.recoverFromStaleChunk();
+      this.report(source, outcome);
     });
   }
 
@@ -85,9 +88,17 @@ export class DeferErrorComponent {
     this.recovery.reload();
   }
 
-  private report(source: string): void {
+  private report(source: string, outcome: 'reloading' | 'hint'): void {
     if (reported.has(source)) return;
     reported.add(source);
+    if (this.quiet()) {
+      try {
+        this.analytics.track('app:defer_chunk_fail', { source, outcome, release: readAppRelease() });
+      } catch {
+        // Reporting must never break the error state.
+      }
+      return;
+    }
     const err = new Error(`NG0750 defer chunk failed: ${source}`);
     err.name = 'DeferLoadError';
     try {
