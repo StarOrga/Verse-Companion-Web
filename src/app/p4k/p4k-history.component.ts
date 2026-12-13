@@ -128,7 +128,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
                             <span class="badge" [attr.tabindex]="b.disabled_reason ? 0 : null" [scTooltip]="b.disabled_reason ?? ''" scTooltipTier="label">{{ 'p4k.superseded.badge' | translate }}</span>
                           }
                           @if (leading().has(b.id)) {
-                            <span class="badge lead" tabindex="0" [scTooltip]="'p4k.leading.tip' | translate" scTooltipTier="label">{{ 'p4k.leading.badge' | translate }}</span>
+                            <span class="badge lead" tabindex="0" [scTooltip]="'p4k.leading.tip' | translate" scTooltipTier="info">{{ 'p4k.leading.badge' | translate }}</span>
                           }
                           <span class="up-b mono">{{ b.build_number || '—' }}</span>
                           <div class="qbar">

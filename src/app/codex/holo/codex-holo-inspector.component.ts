@@ -114,7 +114,7 @@ function chipSize(pin: StagePin): number | null {
         @if (focusPart(); as part) {
         <div class="inspector" role="region" [attr.aria-label]="'codex.holo.stage.tab.parts' | translate">
           <div class="insp-top">
-            <button type="button" class="back inspector-close" (click)="closed.emit()" [scTooltip]="'codex.holo.stage.backHint' | translate" scTooltipTier="label">‹ {{ 'codex.holo.stage.backToParts' | translate }}</button>
+            <button type="button" class="back inspector-close" (click)="closed.emit()" [scTooltip]="'codex.holo.stage.backHint' | translate" scTooltipTier="info">‹ {{ 'codex.holo.stage.backToParts' | translate }}</button>
           </div>
           <div class="pn">
             <h2>@if (isChanged(inspectedPort())) { <sc-holo-diff-marker class="dm" /> }{{ part.name ? itemName(part.name) : ((it.slot.emptyLabelKey ?? 'codex.holo.stage.emptyBay') | translate) }}</h2>

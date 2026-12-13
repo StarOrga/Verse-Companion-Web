@@ -39,7 +39,7 @@ export function shortShipName(name: string): string {
       </span>
       <b [scTooltip]="'starmap.guess.state.' + state() | translate" scTooltipTier="label">{{ headKey() | translate: { name: answerName() } }}</b>
       <button type="button" class="info" [attr.aria-label]="'starmap.guess.ruleAria' | translate"
-              [scTooltip]="'starmap.guess.rule' | translate">i</button>
+              [scTooltip]="'starmap.guess.rule' | translate" scTooltipTier="help">i</button>
     </div>
     @if (loadError()) {
       <p class="err" role="alert">

@@ -10,8 +10,9 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
  * visible text — a reader must not have to hover to learn that something is
  * missing or wrong.
  *
- * The trigger is focusable (Tab opens the tooltip, Escape closes it; touch
- * opens it on long-press), and the sentence is also in the DOM as
+ * An explicit info icon, so tooltip category 3 (#473): it opens at once but
+ * only on a click / tap / Enter / Space, toggles, and closes on a click beside
+ * it, Escape or Tab away — never on hover. The sentence is also in the DOM as
  * visually hidden text, so a screen reader reads it in the flow.
  * An optional `label` shows a short word before the "i" ("Skala").
  */
@@ -21,7 +22,7 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
   imports: [ScTooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="tip" tabindex="0" [class.labelled]="!!label()" [scTooltip]="text()" scTooltipTier="label" [scTooltipPlacement]="placement()">
+    <span class="tip" tabindex="0" [class.labelled]="!!label()" [scTooltip]="text()" scTooltipTier="help" [scTooltipPlacement]="placement()">
       @if (label()) { <span class="lbl">{{ label() }}</span> }
       <span class="i" aria-hidden="true">i</span>
       <span class="sc-sr-only">{{ text() }}</span>
@@ -30,10 +31,10 @@ import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
   styles: [`
     :host { display: inline-flex; vertical-align: middle; }
     .tip {
-      display: inline-flex; align-items: center; gap: 5px; border-radius: 3px; cursor: help;
+      display: inline-flex; align-items: center; gap: 5px; border-radius: 3px; cursor: pointer;
       color: var(--sc-fg-2); font-size: max(10.5px, var(--sc-fs-floor)); line-height: 1;
     }
-    .tip:hover { color: var(--sc-fg-1); }
+    .tip:hover, .tip[aria-expanded='true'] { color: var(--sc-fg-1); }
     .tip:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .lbl { letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
     .i {

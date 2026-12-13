@@ -61,6 +61,29 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
    avatar at the top-right of `/verse` slid under the scrollbar and was cut off: it
    was clamped to `innerWidth` with 4px, its 2px ring outside the box was ignored, and
    a draft pin (34×30) was clamped as 28×28.
+9. **Every tooltip is one of four categories** (`[scTooltip]`, `src/app/shared/tooltip/`;
+   the tier names follow ui-defaults.md R1):
+
+   | # | Category | `scTooltipTier` | Trigger | Use when |
+   |---|---|---|---|---|
+   | 0 | none | — (no `[scTooltip]`) | — | The visible text already says it: a labelled button/link, a chip with text. A tooltip that echoes the label is noise. |
+   | 1 | short | `label` (500 ms) | hover, keyboard focus, touch long-press | The tooltip IS the element's only name (icon-only control, `scAction tier="tertiary"`), or it says why a control is disabled, or spells out a value that is cut off on screen. |
+   | 2 | long | `info` (1500 ms) | hover, keyboard focus, touch long-press | Optional extra detail on something already labelled: an abbreviation, a stat explanation, a hint, the exact date behind a relative one. |
+   | 3 | click | `help` (0 ms) | click / tap / Enter / Space only — toggles; closes on a click beside it, Escape or Tab away; never on hover | An explicit info "i" / "?" icon that exists only to explain (`<sc-hint-tip>`, the KPI band's ⓘ). |
+
+   Without `scTooltipTier` the directive picks 1 when the tooltip is the host's name (its
+   `aria-label` says the same, or the host shows no letter or digit — ✕, ⋯, an SVG) and 2
+   otherwise, so a new icon-only button is short without a second attribute. Category 3
+   is always explicit. A `help` icon is a disclosure: the directive sets `aria-expanded`,
+   gives a bare `<span>` `role="button"` + `tabindex="0"`, swallows its click (an "i"
+   inside a card link must not also navigate) and links the bubble via
+   `aria-describedby` while open. Use `cursor: pointer` on it, not `cursor: help`.
+   Deviation from the plugin default: ui-defaults.md R1 opens its Help tier at 0 ms on
+   **hover**; this project opens it on **click only** (a reader who moves the pointer
+   across a card must not get a bubble thrown at them).
+   Source: admin feedback #473 (2026-12-13) — "wo ist sinnvoll, welche nötig … short
+   oder long time … bei expliziten Info-/Fragezeichen-Icons direkt immer, aber nur wenn
+   man draufklickt".
 
 ## Checks
 

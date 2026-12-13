@@ -412,7 +412,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
             @if (sec.notes.length) {
               <button type="button" class="sec-info" (click)="$event.stopPropagation(); $event.preventDefault()"
                       [attr.aria-label]="'codex.moduleSection.infoLabel' | translate"
-                      [scTooltip]="noteText(sec.notes)"><span aria-hidden="true">i</span></button>
+                      [scTooltip]="noteText(sec.notes)" scTooltipTier="help"><span aria-hidden="true">i</span></button>
             }
             <!-- The Holotable drops the "nicht konfigurierbar" tag (#411): a fixed
                  part opens its stat sheet on click like every other row. -->
@@ -1011,7 +1011,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     /* Data-gap / mechanic note: readable, but never loud enough to read as an
        app error — nothing is broken, the extract just stops here. */
     .sec-info { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; padding: 0;
-      border-radius: 50%; cursor: help; background: transparent; color: var(--sc-fg-2);
+      border-radius: 50%; cursor: pointer; background: transparent; color: var(--sc-fg-2);
       border: 1px solid color-mix(in srgb, var(--sc-fg-2) 55%, transparent);
       font-family: var(--sc-font-display); font-size: max(0.58rem, var(--sc-fs-floor)); font-weight: 600;
       line-height: 1; letter-spacing: 0; text-transform: none; }

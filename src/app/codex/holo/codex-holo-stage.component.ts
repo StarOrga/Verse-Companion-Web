@@ -728,7 +728,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                   </button>
                 }
                 @if (cargoGap(); as g) {
-                  <span class="vd-gap" tabindex="0" [scTooltip]="'codex.holo.interior.gapHint' | translate" scTooltipTier="label">
+                  <span class="vd-gap" tabindex="0" [scTooltip]="'codex.holo.interior.gapHint' | translate" scTooltipTier="info">
                     {{ 'codex.holo.interior.gap' | translate: { located: g.located, total: g.total } }}
                   </span>
                 }

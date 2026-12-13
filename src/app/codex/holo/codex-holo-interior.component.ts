@@ -126,7 +126,7 @@ type SearchTarget =
       } @else {
         <p class="note scope">{{ scopeNote() }}</p>
         @if (gap(); as g) {
-          <p class="gap" tabindex="0" [scTooltip]="'codex.holo.interior.gapHint' | translate" scTooltipTier="label">
+          <p class="gap" tabindex="0" [scTooltip]="'codex.holo.interior.gapHint' | translate" scTooltipTier="info">
             {{ 'codex.holo.interior.gap' | translate: { located: fmt(g.located), total: fmt(g.total) } }}
           </p>
         }

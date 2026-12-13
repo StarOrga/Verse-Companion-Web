@@ -28,8 +28,10 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
           <span class="kpi-label">
             <span class="kpi-label-text">{{ c.labelKey | translate }}</span>
             @if (c.tooltipKey; as tip) {
-              <button type="button" class="kpi-info tip" tabindex="0" [attr.aria-describedby]="'kpi-tip-' + c.key">ⓘ</button>
-              <span [id]="'kpi-tip-' + c.key" class="kpi-tip" role="tooltip">{{ tip | translate }}</span>
+              <!-- Explicit info icon: opens on click only (tooltip category 3, #473). -->
+              <button type="button" class="kpi-info"
+                      [attr.aria-label]="'common.infoAbout' | translate: { label: (c.labelKey | translate) }"
+                      [scTooltip]="tip | translate" scTooltipTier="help">ⓘ</button>
             }
           </span>
           @if (c.value != null) {
@@ -154,15 +156,10 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
     /* --sc-warning, not --sc-danger: a worse value is a comparison, not an error (CLAUDE.md). */
     .kpi-delta.bad { color: var(--sc-warning); background: color-mix(in srgb, var(--sc-warning) 12%, transparent); }
     .kpi-cell.from-power { border-bottom: 2px solid var(--sc-danger); }
-    .kpi-info { position: relative; margin-left: 3px; cursor: help; color: var(--sc-fg-2); font-size: 10px;
+    .kpi-info { position: relative; margin-left: 3px; cursor: pointer; color: var(--sc-fg-2); font-size: 10px;
       background: none; border: none; padding: 0; font-family: inherit; }
+    .kpi-info:hover, .kpi-info[aria-expanded='true'] { color: var(--sc-fg-1); }
     .kpi-info:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-    .kpi-tip { position: absolute; display: none; }
-    .kpi-info:hover + .kpi-tip, .kpi-info:focus + .kpi-tip {
-      display: block; position: absolute; z-index: 25; max-width: 240px; padding: 8px 10px;
-      border-radius: 6px; background: var(--sc-bg-0); border: 1px solid var(--sc-border);
-      font-size: max(0.68rem, var(--sc-fs-floor)); color: var(--sc-fg-1); font-weight: 400;
-      text-transform: none; letter-spacing: 0; }
   `],
 })
 export class CodexKpiBandComponent {

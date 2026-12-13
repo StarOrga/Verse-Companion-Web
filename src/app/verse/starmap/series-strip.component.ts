@@ -19,7 +19,7 @@ import { seriesStops } from './starmap.model';
       {{ 'starmap.series.kind' | translate }}
       <em>{{ (st.streak.current === 1 ? 'starmap.series.countOne' : 'starmap.series.count') | translate: { n: st.streak.current } }}</em>
       <button type="button" class="info" [attr.aria-label]="'starmap.series.helpAria' | translate"
-              [scTooltip]="helpText() | translate: { best: st.streak.best }">?</button>
+              [scTooltip]="helpText() | translate: { best: st.streak.best }" scTooltipTier="help">?</button>
     </b>
     <ol class="road" [attr.aria-label]="'starmap.series.roadAria' | translate">
       @for (s of stops(); track s.key) {
