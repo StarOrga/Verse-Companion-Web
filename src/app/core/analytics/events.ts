@@ -58,6 +58,7 @@ export const EVENTS = {
   'app:install_prompt_close': ev<{ platform: 'android-native' | 'ios' | 'other'; dismissals: number }>('app', 'Die Installieren-Karte oder der System-Dialog wurde abgelehnt (Anzahl bisheriger Ablehnungen steuert die Pause).'),
   'app:install_finish': ev<{ platform: 'android-native' | 'ios' | 'other' }>('app', 'Die App wurde installiert (appinstalled).'),
   'app:tools_dial_open': ev<{ mode: 'phone' | 'compact' | 'tablet'; actions: number }>('app', 'Der Werkzeug-Knopf (Fächer aus Ansicht, Beta, Teilen) wurde auf einem Handy oder Tablet geöffnet.'),
+  'app:defer_chunk_fail': ev<{ source: string; outcome: 'reloading' | 'hint'; release: string }>('app', 'Ein dekorativer @defer-Block (quiet) konnte seinen Chunk nicht laden, meist ein veralteter Tab nach einem Deploy; der Fallback blieb sichtbar (Block, ob die Seite einmal neu lädt oder nicht mehr, Release). outcome=hint gehäuft = dauerhaft kaputter Chunk.'),
 
   // --- auth --------------------------------------------------------------
   'auth:user_sign_in': ev<{ provider: 'email' | 'google' | 'discord' }>('auth', 'Anmeldung erfolgreich (Anbieter).'),
