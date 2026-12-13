@@ -917,7 +917,7 @@ let shipHardpointsSeq = 0;
             </div>
           </section>
         }
-        <ng-container [ngTemplateOutlet]="tailLoadout" />
+        <ng-container [ngTemplateOutlet]="tailLoadout" [ngTemplateOutletContext]="{ fold: true }" />
         <sc-codex-spec-sheet
           [sections]="specSections()"
           [showSpec]="showSpec()"
@@ -1417,20 +1417,48 @@ let shipHardpointsSeq = 0;
            sections instead. Card heading "Feste Hardpoints" (#448): the
            block is part of the ship's hardpoints, and its one section
            already reads "Zelle & feste Systeme", so the card no longer repeats it.
-           On the classic page it stands between the Hardpoints card and the data sheet at the page end (#447). -->
-      <ng-template #tailLoadout>
+           On the classic page it stands between the Hardpoints card and the data sheet at the page end (#447)
+           and folds from its heading exactly like the Hardpoints card (context `fold`): starts folded, folded
+           only the heading row stands (no count, no empty-port toggle, no list). -->
+      <ng-template #tailLoadout let-fold="fold">
         @if (tailModuleSections().length > 0) {
-          <section class="sc-card block col-loadout col-loadout-tail">
-            <h2 class="col-head">
-              <span class="label">{{ 'codex.detail.fixedHardpoints' | translate }}</span>
-              <span class="n">{{ tailModuleCount() }}</span>
-              <span class="rule" aria-hidden="true"></span>
-              @if (hiddenEmptyCount() > 0) {
+          <section class="sc-card block col-loadout col-loadout-tail" [class.folded]="fold && !fixedHardpointsOpen()">
+            <h2 class="col-head" [class.fold-h]="fold">
+              @if (fold) {
+                <button type="button" class="fold-tog" [class.open]="fixedHardpointsOpen()"
+                        [attr.aria-expanded]="fixedHardpointsOpen()" [attr.aria-controls]="fixedHardpointsBodyId"
+                        (click)="toggleFixedHardpoints()">
+                  <span class="label">{{ 'codex.detail.fixedHardpoints' | translate }}</span>
+                  @if (fixedHardpointsOpen()) { <span class="n">{{ tailModuleCount() }}</span> }
+                  <span class="caret">
+                    <span aria-hidden="true">{{ fixedHardpointsOpen() ? '▴' : '▾' }}</span>
+                    {{ (fixedHardpointsOpen() ? 'codex.module.caretCollapse' : 'codex.module.caretExpand') | translate }}
+                  </span>
+                </button>
+              } @else {
+                <span class="label">{{ 'codex.detail.fixedHardpoints' | translate }}</span>
+                <span class="n">{{ tailModuleCount() }}</span>
+                <span class="rule" aria-hidden="true"></span>
+              }
+              @if (hiddenEmptyCount() > 0 && (!fold || fixedHardpointsOpen())) {
                 <button type="button" class="ghost-toggle" (click)="toggleEmptyLoadout()">
                   {{ (showEmptyLoadout() ? 'codex.detail.hideEmptyPorts' : 'codex.detail.showEmptyPorts') | translate: { count: hiddenEmptyCount() } }}
                 </button>
               }
             </h2>
+            @if (fold) {
+              <div class="fold-body" [id]="fixedHardpointsBodyId" [hidden]="!fixedHardpointsOpen()">
+                @if (fixedHardpointsOpen()) {
+                  <ng-container [ngTemplateOutlet]="tailLayout" />
+                }
+              </div>
+            } @else {
+              <ng-container [ngTemplateOutlet]="tailLayout" />
+            }
+          </section>
+        }
+      </ng-template>
+      <ng-template #tailLayout>
             <sc-codex-hardpoint-layout
               [sections]="tailModuleSections()"
               [sectionOrder]="moduleSectionOrder()"
@@ -1448,8 +1476,6 @@ let shipHardpointsSeq = 0;
               [craftQualities]="craftQualities()"
               (craftRequested)="openCraft($event)"
                 (swapWarm)="prepareSwapPicker($event)" />
-          </section>
-        }
       </ng-template>
       <!-- One dock, rendered where its position puts it: the end of the page,
            or a slot in the Analyse column. -->
@@ -1791,7 +1817,7 @@ let shipHardpointsSeq = 0;
     .block h2 .h2-tip { margin-inline-start: 8px; text-transform: none; letter-spacing: normal; font-weight: 400; }
     /* Foldable Hardpoints card (#447): the heading's look stays, the button takes the row; folded, the
        card is the heading row alone. */
-    .hp-card.folded h2 { margin-bottom: 0; }
+    .hp-card.folded h2, .col-loadout-tail.folded > h2 { margin-bottom: 0; }
     .fold-tog { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none;
       font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; cursor: pointer; border-radius: 2px; }
     .fold-tog:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
@@ -3344,6 +3370,10 @@ export class CodexDetailComponent implements OnInit {
   protected readonly hardpointsOpen = signal(false);
   protected readonly hardpointsBodyId = `sc-ship-hardpoints-${++shipHardpointsSeq}`;
   protected toggleHardpoints(): void { this.hardpointsOpen.update((v) => !v); }
+  /** The ship classic page's Feste Hardpoints card folds the same way: folded by default, per page visit (#447). */
+  protected readonly fixedHardpointsOpen = signal(false);
+  protected readonly fixedHardpointsBodyId = `sc-ship-fixed-hardpoints-${shipHardpointsSeq}`;
+  protected toggleFixedHardpoints(): void { this.fixedHardpointsOpen.update((v) => !v); }
   private readonly compatMap = signal<Map<number, PortCompat>>(new Map());
   /** Read-only view for sc-codex-port-list; togglePort/setCompat write it. */
   readonly compatByPort = this.compatMap.asReadonly();
