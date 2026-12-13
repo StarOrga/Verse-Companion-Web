@@ -6130,7 +6130,11 @@
     },
     "amOrt": {
       "enlargeBefore": "Agrandir l’image avant",
-      "enlargeAfter": "Agrandir l’image après"
+      "enlargeAfter": "Agrandir l’image après",
+      "changed": "Modifié :",
+      "request": "Demande :",
+      "showMore": "Tout lire",
+      "showLess": "Moins"
     }
   },
   "feedbackFab": {

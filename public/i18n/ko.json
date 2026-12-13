@@ -6130,7 +6130,11 @@
     },
     "amOrt": {
       "enlargeBefore": "변경 전 이미지 확대",
-      "enlargeAfter": "변경 후 이미지 확대"
+      "enlargeAfter": "변경 후 이미지 확대",
+      "changed": "변경 사항:",
+      "request": "요청:",
+      "showMore": "전체 읽기",
+      "showLess": "접기"
     }
   },
   "feedbackFab": {

@@ -6130,7 +6130,11 @@
     },
     "amOrt": {
       "enlargeBefore": "Önceki görseli büyüt",
-      "enlargeAfter": "Sonraki görseli büyüt"
+      "enlargeAfter": "Sonraki görseli büyüt",
+      "changed": "Değiştirildi:",
+      "request": "İstek:",
+      "showMore": "Tamamını oku",
+      "showLess": "Daha az"
     }
   },
   "feedbackFab": {

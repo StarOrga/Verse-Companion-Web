@@ -6130,7 +6130,11 @@
     },
     "amOrt": {
       "enlargeBefore": "पहले की छवि बड़ी करें",
-      "enlargeAfter": "बाद की छवि बड़ी करें"
+      "enlargeAfter": "बाद की छवि बड़ी करें",
+      "changed": "बदला गया:",
+      "request": "अनुरोध:",
+      "showMore": "पूरा पढ़ें",
+      "showLess": "कम"
     }
   },
   "feedbackFab": {
