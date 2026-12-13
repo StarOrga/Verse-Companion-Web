@@ -10,6 +10,7 @@ import {
   ViewContainerRef,
   computed,
   effect,
+  linkedSignal,
   inject,
   signal,
   untracked,
@@ -106,7 +107,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="news-page sc-enter-stagger">
+    <section class="news-page sc-enter-stagger" [class.landed]="landed()">
       <p class="sc-sr-only" role="status" aria-live="polite">{{ (shareHint()?.key ?? '') | translate }}</p>
       <!-- ══ 1 · THE STAGE ══════════════════════════════════════════════════
            Full-bleed artwork, an overline, a headline and one action. No page
@@ -398,6 +399,15 @@ const SAFE_SVG = new Map<string, SafeHtml>();
     </ng-template>
   `,
   styles: [`
+    /* The feed landed after the skeleton showed (\`landed\`): what takes the skeleton's place
+       comes at once, in a short fade without a stagger. The page's rise (.sc-enter, delayed
+       steps of 560 ms from opacity 0) replayed for every new or re-shown block and left the
+       page blank between skeleton and content for a moment (2026-12-13). */
+    /* Only what is new at that moment: a block that stood already (the stream head) would restart
+       its animation on the switch and flicker. */
+    .news-page.landed .stage.sc-enter,
+    .news-page.landed sc-events-teaser.sc-enter,
+    .news-page.landed .card.sc-reveal { animation: sc-enter-fade 180ms ease-out backwards; animation-delay: 0ms; }
     :host {
       --news-tile: 300px;
       --news-gap: 16px;
@@ -988,6 +998,13 @@ const SAFE_SVG = new Map<string, SafeHtml>();
 })
 export class NewsListComponent implements OnInit, OnDestroy {
   readonly svc = inject(NewsService);
+  /** The skeleton stands in for the feed. */
+  private readonly skeleton = computed(() => this.svc.loading() && !this.svc.feed());
+  /** The feed replaced a skeleton that was on screen: its blocks appear at once instead of rising in again. */
+  readonly landed = linkedSignal<boolean, boolean>({
+    source: this.skeleton,
+    computation: (skel, prev) => !skel && (prev?.source === true || prev?.value === true),
+  });
   private readonly events = inject(VerseEventsService);
   private readonly analytics = inject(AnalyticsService);
 
