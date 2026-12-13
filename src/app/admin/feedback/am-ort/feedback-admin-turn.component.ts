@@ -90,6 +90,7 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
                   }
                 </div>
                 <textarea class="sc-turn-note" rows="3" [value]="note()" (input)="note.set($any($event.target).value)"
+                  (keydown)="onNoteKeydown($event, item.row, 'decline')"
                   [attr.aria-label]="'adminFeedback.decline.placeholder' | translate"
                   [attr.placeholder]="'adminFeedback.decline.placeholder' | translate"></textarea>
                 <div class="sc-turn-actions">
@@ -166,6 +167,7 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
             @if (reopening() === item.row.id) {
               <div class="sc-turn-decline">
                 <textarea class="sc-turn-note" rows="3" [value]="note()" (input)="note.set($any($event.target).value)"
+                  (keydown)="onNoteKeydown($event, item.row, 'reopen')"
                   [attr.aria-label]="'adminFeedback.amOrt.reopenPlaceholder' | translate"
                   [attr.placeholder]="'adminFeedback.amOrt.reopenPlaceholder' | translate"></textarea>
                 <div class="sc-turn-actions">
@@ -345,6 +347,19 @@ export class FeedbackAdminTurnComponent {
   protected noImageKey(ref: string | null | undefined): string {
     if (!ref) return 'adminFeedback.amOrt.noImage';
     return this.signer.failed(ref) ? 'adminFeedback.amOrt.imageFailed' : 'adminFeedback.amOrt.imageLoading';
+  }
+
+  /**
+   * Ctrl/Cmd+Enter sends a note, as in every composer of the board and the dock
+   * (feedback #458: the "Nachbessern" note under the Abnahme images was a plain
+   * textarea and ignored it). Plain Enter keeps breaking the line here: these
+   * notes are short instructions, not chat, and the send is a state change.
+   */
+  protected onNoteKeydown(e: KeyboardEvent, row: FeedbackRow, kind: 'decline' | 'reopen'): void {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
+    e.preventDefault();
+    if (!this.note().trim() || this.busy(row.id)) return;
+    void (kind === 'decline' ? this.confirmDecline(row) : this.confirmReopen(row));
   }
 
   // ---- Freigabe: decline form ---------------------------------------------------------------

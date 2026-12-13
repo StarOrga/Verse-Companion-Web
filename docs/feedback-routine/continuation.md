@@ -194,6 +194,20 @@ and opens the route in headless Chromium as the **test account**
 (`scripts/playwright/test-session.cjs`, `.claude/deep-knowledge/test-account.md`: a script reads
 the credential, the model never sees a password or token).
 
+**Stills only for a static look.** Two stills prove a change only when the change is visible in a
+single frame: a colour, a label, a layout, a spacing at rest. A **behaviour** topic (scroll, sticky,
+hover, animation, transition, focus/keyboard) shows nothing in a still; there the routine captures
+**no** Abnahme image and says in the review reply what to try on the live page (scroll past the spot,
+hover the element). Never two stills that look identical. An animated capture for those topics is the
+open follow-up: `routine-review-capture.mjs` has no motion mode yet (a Playwright video of a short
+scroll through the spot, converted to an animated WebP the card's `<img>` shows without a template
+change; it needs an encoder and the bucket to accept `image/webp`).
+
+Incident: #458, 2026-12-13 — the topic was the gap above the sticky "Kennzahlen" bar of the classic
+ship view, which only shows while scrolling. The card carried "Vorher" and "Jetzt live" stills of
+the page at rest that looked alike; the admin asked why, and for an animation instead ("devops
+learn").
+
 **Where (origin chain).** `--serve` starts `ng serve` from the checkout the script runs in, on a
 free port 4300–4399 (needs that checkout's `node_modules`), and tries it first; then every
 `--origin` in the order given (repeatable or comma-separated: a PR preview, a server already
