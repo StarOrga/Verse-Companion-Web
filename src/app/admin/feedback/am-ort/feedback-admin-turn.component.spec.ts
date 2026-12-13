@@ -162,7 +162,7 @@ describe('FeedbackAdminTurnComponent', () => {
     ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }));
   }
 
-  it('sends the "Nachbessern" note on Ctrl+Enter and Cmd+Enter, not on plain Enter (#458)', () => {
+  it('sends the "Nachbessern" note on Ctrl+Enter not on plain Enter (#458)', () => {
     items.set([{ kind: 'review', row: review('r1', 1) }]);
     fixture.detectChanges();
     button('Nachbessern')!.click();
@@ -171,7 +171,13 @@ describe('FeedbackAdminTurnComponent', () => {
     expect(reopenReview).not.toHaveBeenCalled();
     typeAndPress('Abstand größer', { ctrlKey: true });
     expect(reopenReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'Abstand größer');
-    reopenReview.mockClear();
+  });
+
+  it('sends the "Nachbessern" note on Cmd+Enter too', () => {
+    items.set([{ kind: 'review', row: review('r1', 1) }]);
+    fixture.detectChanges();
+    button('Nachbessern')!.click();
+    fixture.detectChanges();
     typeAndPress('Abstand größer', { metaKey: true });
     expect(reopenReview).toHaveBeenCalledTimes(1);
   });
