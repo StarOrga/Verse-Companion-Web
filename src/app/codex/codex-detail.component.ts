@@ -1418,7 +1418,7 @@ let shipHardpointsSeq = 0;
            block is part of the ship's hardpoints, and its one section
            already reads "Zelle & feste Systeme", so the card no longer repeats it.
            On the classic page it stands between the Hardpoints card and the data sheet at the page end (#447)
-           and folds from its heading exactly like the Hardpoints card (context `fold`): starts folded, folded
+           and folds from its heading exactly like the Hardpoints card (context "fold"): starts folded, folded
            only the heading row stands (no count, no empty-port toggle, no list). -->
       <ng-template #tailLoadout let-fold="fold">
         @if (tailModuleSections().length > 0) {
