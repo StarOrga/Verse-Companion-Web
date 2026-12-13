@@ -8,18 +8,36 @@
     </h2>
     @if (news().length) {
       <ul class="acc" (pointerleave)="acc.leave()" (focusout)="accFocusOut($event)">
-        @for (n of news(); track n.id; let i = $index) {
-          <li class="acc-i" [class.open]="acc.open() === i">
-            <a class="acc-a" routerLink="/verse/news" [queryParams]="{ item: n.id }"
-               (pointermove)="acc.move(i, $event.clientX, $event.clientY, $event.timeStamp)" (focus)="acc.focus(i)">
-              @if (n.thumbnail) {
-                <img class="acc-img" [src]="n.thumbnail" alt="" loading="lazy" decoding="async" />
+        @for (e of entries(); track e.id; let i = $index) {
+          <li class="acc-i" [class.open]="acc.open() === i" [attr.data-kind]="e.kind">
+            @if (e.kind === 'news') {
+              @let n = e.news;
+              <a class="acc-a" routerLink="/verse/news" [queryParams]="{ item: n.id }"
+                 (pointermove)="acc.move(i, $event.clientX, $event.clientY, $event.timeStamp)" (focus)="acc.focus(i)">
+                @if (n.thumbnail) {
+                  <img class="acc-img" [src]="n.thumbnail" alt="" loading="lazy" decoding="async" />
+                } @else {
+                  <span class="acc-img blank" aria-hidden="true"></span>
+                }
+                <!-- The same marker as the news stream and detail view (feedback #462): inside the link, so not focusable itself. -->
+                <span class="acc-t">@if (marker(n); as mk) {<sc-reward-badge class="acc-mk" [kind]="mk" [focusable]="false" />}{{ n.title }}<small>{{ ago(n.publishedAt) }}</small></span>
+              </a>
+            } @else {
+              <!-- An in-game event sorted in among the news (feedback #466): its RSI post in a new tab, else the stream's Events category. -->
+              @let ev = e.event;
+              @if (ev.url) {
+                <a class="acc-a" [href]="ev.url" target="_blank" rel="noopener noreferrer"
+                   (pointermove)="acc.move(i, $event.clientX, $event.clientY, $event.timeStamp)" (focus)="acc.focus(i)"
+                   (click)="eventOpened(e.phase)" (auxclick)="eventOpened(e.phase)">
+                  <ng-container *ngTemplateOutlet="evBody; context: { $implicit: e }" />
+                </a>
               } @else {
-                <span class="acc-img blank" aria-hidden="true"></span>
+                <a class="acc-a" routerLink="/verse/news" [queryParams]="{ filter: 'events' }"
+                   (pointermove)="acc.move(i, $event.clientX, $event.clientY, $event.timeStamp)" (focus)="acc.focus(i)">
+                  <ng-container *ngTemplateOutlet="evBody; context: { $implicit: e }" />
+                </a>
               }
-              <!-- The same marker as the news stream and detail view (feedback #462): inside the link, so not focusable itself. -->
-              <span class="acc-t">@if (marker(n); as mk) {<sc-reward-badge class="acc-mk" [kind]="mk" [focusable]="false" />}{{ n.title }}<small>{{ ago(n.publishedAt) }}</small></span>
-            </a>
+            }
           </li>
         }
       </ul>
@@ -103,9 +121,17 @@
     }
   </section>
 
-  <!-- In-game events (feedback #389): now + next under all three columns, so the columns still end on one line. -->
-  <sc-events-teaser class="hub-events" variant="hub" [news]="news()" />
+  <!-- The in-game events (feedback #389) no longer stand in a band below the columns: they are sorted in among the news (feedback #466). -->
 </div>
+
+<ng-template #evBody let-e>
+  @if (e.event.image; as img) {
+    <img class="acc-img" [src]="img.url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+  } @else {
+    <span class="acc-img blank" aria-hidden="true"></span>
+  }
+  <span class="acc-t"><sc-reward-badge class="acc-mk" kind="event" [focusable]="false" />@if (eventMarker(e.event); as rw) {<sc-reward-badge class="acc-mk" [kind]="rw" [focusable]="false" />}{{ e.event.name }}<small>{{ eventWhen(e) }}</small></span>
+</ng-template>
 
 <ng-template #tile let-g let-cls="cls">
   @let gl = link(g);

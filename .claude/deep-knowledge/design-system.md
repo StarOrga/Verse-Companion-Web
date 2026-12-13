@@ -38,6 +38,18 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 5. **Promotion** to StarUI stable happens once two surfaces need the same thing. For
    spacing that means the same step for the same role, not the same pixel number.
 6. **Not too strict.** A good new idea is never dropped because the catalog lacks it.
+7. **A panel scrolls only when its content really exceeds the room.** A floating panel
+   that caps its own height from a measurement (`max-height` in px) measures its
+   whole border box — `scrollHeight` stops at the padding edge, so add
+   `offsetHeight - clientHeight` (border, see `naturalHeight` in
+   `src/app/feedback/am-ort/pin-placement.ts`) — and measures again when its content
+   changes size (a `ResizeObserver` on its parts, not only window resize/scroll): an
+   image that decodes or a section that opens grows it without any change detection
+   run. Never paper over it with `overflow: hidden`, that clips real content.
+   Incident: admin feedback #466 (2026-12-13) — the "Feedback am Ort" bubble scrolled
+   by a few pixels on `/verse` at 1912×914 although the viewport had room: the cap
+   was 2px short (border) and stayed at the height from before the seeded page
+   screenshot loaded.
 
 ## Checks
 

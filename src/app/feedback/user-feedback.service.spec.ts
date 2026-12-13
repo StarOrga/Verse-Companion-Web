@@ -185,7 +185,7 @@ describe('UserFeedbackService — submitAtSpot complex mark (feedback #466)', ()
 
   const ctx = () => captureFeedbackContext('/verse');
 
-  it('saves the dock composer's complex tick on an admin topic', async () => {
+  it('saves the dock composer complex tick on an admin topic', async () => {
     const svc = setup();
     await expect(svc.submitAtSpot({ text: 'think harder', images: [], complex: true }, ctx(), true)).resolves.toBe(true);
     expect(sb.inserts[0]['complex']).toBe(true);
@@ -197,7 +197,7 @@ describe('UserFeedbackService — submitAtSpot complex mark (feedback #466)', ()
     expect(sb.inserts[0]['complex']).toBe(false);
   });
 
-  it('never sends the mark for a viewer's topic', async () => {
+  it('never sends the mark for a viewer topic', async () => {
     const svc = setup();
     await svc.submitAtSpot({ text: 'viewer', images: [], complex: true }, ctx(), false);
     expect('complex' in sb.inserts[0]).toBe(false);

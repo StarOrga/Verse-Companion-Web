@@ -4,9 +4,60 @@ import { channelStability } from '../../../news/patch-stability';
 import type { ChannelBuildSample, StabilityVerdict } from '../../../news/patch-stability';
 import { chipFromVerdict, type StabilityChipData } from '../../../news/stability-chip.component';
 import type { VerseChannelBuild, VerseChannelInfo, VerseDigestItem } from '../../data/verse.models';
+import type { VerseNewsItem } from '../../../news/news.service';
+import { daysUntil, eventPhase, type EventTeaser, type VerseEvent } from '../../../news/news-events';
 
 /** News rows in the hub's accordion: one open, the rest as slim rows. */
 export const HUB_NEWS = 4;
+/** In-game events among the hub's news rows (feedback #466): at most this many, so the news never vanish from the hub. */
+export const HUB_EVENTS = 2;
+
+/** One row of the hub's news accordion: a news post or an in-game event sorted in among them (feedback #466). */
+export type HubEntry =
+  | { readonly kind: 'news'; readonly id: string; readonly at: number; readonly news: VerseNewsItem }
+  | { readonly kind: 'event'; readonly id: string; readonly at: number; readonly event: VerseEvent; readonly phase: 'running' | 'upcoming' };
+
+/**
+ * The date an event sorts by among the news (feedback #466). An event has no
+ * publish date, only its run, so it ranks by how current it is:
+ * - running: its start day, but never older than yesterday — it is happening
+ *   now, so it stays among the freshest rows however long ago it began (a
+ *   month-long festival must not drop under last week's posts);
+ * - upcoming: today minus the days until it starts — an event three days away
+ *   ranks like a three-day-old post, one two months away like a two-month-old
+ *   one, so a far-off date does not jump above every fresh post.
+ */
+export function eventSortAt(e: Pick<VerseEvent, 'start' | 'end'>, now: number): number {
+  if (eventPhase(e, now) === 'running') {
+    const start = Date.parse(`${e.start}T00:00:00Z`);
+    return Math.max(Number.isFinite(start) ? start : 0, now - DAY_MS);
+  }
+  return now - Math.max(0, daysUntil(e.start, now)) * DAY_MS;
+}
+
+/**
+ * News and in-game events as one list, newest first (feedback #466): the
+ * events' timeline teaser (running first, then upcoming) joins the news by
+ * {@link eventSortAt}; at most {@link HUB_EVENTS} events and `max` rows.
+ */
+export function hubEntries(news: readonly VerseNewsItem[], teaser: EventTeaser, now: number, max = HUB_NEWS): HubEntry[] {
+  const rows: HubEntry[] = [
+    ...news.map((n): HubEntry => ({ kind: 'news', id: `n:${n.id}`, at: Date.parse(n.publishedAt) || 0, news: n })),
+    ...[...teaser.running, ...teaser.upcoming].map((e): HubEntry => ({
+      kind: 'event', id: `e:${e.id}`, at: eventSortAt(e, now), event: e,
+      phase: eventPhase(e, now) === 'running' ? 'running' : 'upcoming',
+    })),
+  ].sort((a, b) => b.at - a.at);
+  const out: HubEntry[] = [];
+  let events = 0;
+  for (const r of rows) {
+    if (out.length >= max) break;
+    if (r.kind === 'event' && events++ >= HUB_EVENTS) continue;
+    out.push(r);
+  }
+  return out;
+}
+
 /** Gallery candidates: the newest as the feature, six more as the mosaic below it, the rest are spares for pictures that fail to load. */
 export const HUB_GALLERY = 14;
 /** The fixed channel slots under the LIVE feature, top to bottom. */
