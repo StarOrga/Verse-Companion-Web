@@ -20,8 +20,8 @@ import { HqStockComponent } from './stock/hq-stock.component';
  * `/hq/now`, `/hq/stats`) with the ONE page header (crumb HQ - no eyebrow, the crumb carries the area - the page's
  * only h1, a one-line subtitle), then the page's existing feature component without its own title (`headless`).
  * The way between the pages is the HQ frame's: the left-edge rail and the phone bottom bar (`HqShellComponent`);
- * this frame has no tab row and no floating app pill (round 4). Pages are as tall as their content: no viewport-tall
- * stage, no scroll-snap. Back goes to the page before, because every page switch is a router navigation.
+ * this frame has no tab row and no floating app pill (round 4). On desktop the frame is exactly window-tall (#470): the
+ * page never scrolls, its panels do; phones keep pages as tall as their content. No scroll-snap. Back goes to the page before, because every page switch is a router navigation.
  */
 @Component({
   selector: 'sc-hq-page-frame',
@@ -36,7 +36,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
       [title]="'hq.pages.' + page() | translate"
       [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
       [rememberAs]="'hq.pages.' + page() | translate" />
-    <div class="body">
+    <div class="body" [class.fit]="page() !== 'statistik'">
       @switch (page()) {
         @case ('inventar') { <sc-hq-stock [headless]="true" /> }
         @case ('planen') { <sc-hq-plan [headless]="true" /> }
@@ -53,6 +53,25 @@ import { HqStockComponent } from './stock/hq-stock.component';
       @media (min-width: 1024px) { :host { padding-inline-start: var(--_rail-pad, 0px); } }
       .ph { margin-bottom: var(--sc-space-5, 24px); }
       .body { min-width: 0; }
+      /* Desktop: one HQ page = one window (admin feedback #470). The frame is exactly as tall as the window minus what
+         stands above it and the main padding + footer below it (--_hq-reserve, measured in fitToWindow()), so the
+         document never scrolls. Now, Plan and Storage fill the body and scroll inside their own panels; Stats is a
+         grid of tiles and lists, so its body is the one region that scrolls. The launchers sit in the footer row, so
+         the launcher clearance below the page is not needed here. Short windows keep the page as tall as its content. */
+      @media (min-width: 1024px) and (min-height: 640px) {
+        :host {
+          display: flex;
+          flex-direction: column;
+          box-sizing: border-box;
+          padding-bottom: 0;
+          height: max(28rem, calc(100vh - var(--_hq-reserve, 224px)));
+          height: max(28rem, calc(100dvh - var(--_hq-reserve, 224px)));
+        }
+        .ph { flex: none; }
+        .body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+        .body > * { flex: 1 0 auto; }
+        .body.fit > * { flex: 1 1 0; min-height: 0; }
+      }
       /* The phone bottom bar closes the page (it is sticky right after this frame): the launcher clearance would
          only push it away from the content. */
       @media (max-width: 1023px) {
@@ -109,10 +128,24 @@ export class HqPageFrameComponent {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const place = () => host.style.setProperty('--_rail-pad', `${railClearance(host.getBoundingClientRect().left)}px`);
+      const place = () => {
+        host.style.setProperty('--_rail-pad', `${railClearance(host.getBoundingClientRect().left)}px`);
+        host.style.setProperty('--_hq-reserve', `${hqReserve(host)}px`);
+      };
       place();
       window.addEventListener('resize', place, { passive: true });
-      destroyRef.onDestroy(() => window.removeEventListener('resize', place));
+      // The header, a banner above the page or the footer can change height after the first paint.
+      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
+      const footer = document.querySelector('sc-footer');
+      if (ro) {
+        if (footer) ro.observe(footer);
+        // The body changes size when a banner or the header above the page does; the value it yields is stable.
+        ro.observe(document.body);
+      }
+      destroyRef.onDestroy(() => {
+        window.removeEventListener('resize', place);
+        ro?.disconnect();
+      });
     });
   }
 }
@@ -123,4 +156,17 @@ export const HQ_RAIL_CLEAR_PX = 72;
 /** How far a page whose frame starts at `left` has to step aside so nothing of it lies under the rail. */
 export function railClearance(left: number, clear: number = HQ_RAIL_CLEAR_PX): number {
   return Math.max(0, Math.ceil(clear - left));
+}
+
+/**
+ * The height outside the HQ page frame that has to stay in the window: everything above the frame (its top in the
+ * document) plus the main area's bottom padding and the footer below it. The frame takes the rest of the window.
+ */
+export function hqReserve(host: HTMLElement): number {
+  const top = host.getBoundingClientRect().top + window.scrollY;
+  const main = host.closest('main');
+  const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+  const footer = document.querySelector('sc-footer');
+  const foot = footer ? footer.getBoundingClientRect().height : 0;
+  return Math.max(0, Math.ceil(top + pad + foot));
 }

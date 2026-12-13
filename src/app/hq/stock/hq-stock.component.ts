@@ -561,6 +561,13 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
   styles: [
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-height: 0; padding-bottom: var(--sc-fab-clear-block, 0px); container-type: inline-size; }
+      /* In the HQ page frame on desktop the page is window-tall (#470): head, filter bar and footer keep their height,
+         the list region (deck, grid or spots) takes the rest and scrolls inside. */
+      @media (min-width: 1024px) and (min-height: 640px) {
+        :host(.framed) { padding-bottom: 0; }
+        :host(.framed) > * { flex-shrink: 0; }
+        :host(.framed) > .main, :host(.framed) > .grid, :host(.framed) > sc-hq-spots { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+      }
       /* In the HQ page frame (beta) on a narrow column: the Lager segments scroll in one row, the place button and the
          actions share the next row, so the first item is no longer below the fold (case hq-redesign §5). */
       @container (max-width: 640px) {
