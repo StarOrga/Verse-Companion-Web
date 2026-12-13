@@ -58,7 +58,7 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
         <header class="sc-turn-head">
           <span class="sc-turn-dot" aria-hidden="true"></span>
           @if (number(item.row); as n) { <span class="sc-turn-no">#{{ n }}</span> }
-          <span class="sc-turn-title" [scTooltip]="title(item.row)">{{ title(item.row) }}</span>
+          <span class="sc-turn-title">{{ title(item.row) }}</span>
           @if (spot(item.row); as s) {
             <a scAction tier="secondary" class="sc-turn-link" [routerLink]="s.path" [queryParams]="s.query">{{ 'adminFeedback.amOrt.toSpot' | translate }}</a>
           }
@@ -129,6 +129,45 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
             <div class="sc-turn-count" aria-live="polite">
               {{ 'adminFeedback.amOrt.reviewOf' | translate: { n: walk().position, total: walk().total } }}
             </div>
+            <!-- What the ship changed comes first, readable without the thread (#467): the routine's
+                 "Geändert: …" sentence, else the topic summary. Clamped, the full text one click away. -->
+            @if (changeText(item); as c) {
+              <p class="sc-turn-change" [class.is-open]="expanded() === item.row.id" [id]="'sc-turn-change-' + item.row.id">
+                <b>{{ (item.changed ? 'adminFeedback.amOrt.changed' : 'adminFeedback.amOrt.request') | translate }}</b> {{ c }}
+              </p>
+              @if (c.length > changeClampChars) {
+                <button type="button" scAction tier="secondary" class="sc-turn-more"
+                  [attr.aria-expanded]="expanded() === item.row.id" [attr.aria-controls]="'sc-turn-change-' + item.row.id"
+                  (click)="toggleExpanded(item.row.id)">
+                  {{ (expanded() === item.row.id ? 'adminFeedback.amOrt.showLess' : 'adminFeedback.amOrt.showMore') | translate }}
+                </button>
+              }
+            }
+            @if (reopening() === item.row.id) {
+              <div class="sc-turn-decline">
+                <textarea class="sc-turn-note" rows="3" [value]="note()" (input)="note.set($any($event.target).value)"
+                  (keydown)="onNoteKeydown($event, item.row, 'reopen')"
+                  [attr.aria-label]="'adminFeedback.amOrt.reopenPlaceholder' | translate"
+                  [attr.placeholder]="'adminFeedback.amOrt.reopenPlaceholder' | translate"></textarea>
+                <div class="sc-turn-actions">
+                  <button type="button" scAction tier="secondary" (click)="cancelReopen()">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+                  <button type="button" scAction tier="secondary" [busy]="busy(item.row.id)" [disabled]="!note().trim()" (click)="confirmReopen(item.row)">
+                    {{ 'adminFeedback.amOrt.reopenSend' | translate }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <div class="sc-turn-actions">
+                <button type="button" scAction tier="primary" [busy]="busy(item.row.id)" (click)="accept(item.row)">
+                  {{ 'adminFeedback.amOrt.accept' | translate }}
+                </button>
+                <button type="button" scAction tier="secondary" (click)="startReopen(item.row)">{{ 'adminFeedback.amOrt.reopen' | translate }}</button>
+                @if (walk().nextId) {
+                  <button type="button" scAction tier="secondary" (click)="nextReview()">{{ 'adminFeedback.amOrt.nextReview' | translate }}</button>
+                }
+              </div>
+            }
+            <!-- The images are secondary (#467): small thumbnails under the decision, a click enlarges them. -->
             @if (item.row.review_before_url || item.row.review_after_url) {
               <div class="sc-turn-ba">
                 <figure>
@@ -160,33 +199,8 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
               <!-- The enlarged view is the feedback panel's own image lightbox (scrim click, Escape, ‹ › between the two). -->
               <sc-feedback-attachments #zoomView [images]="zoomImages()" [rowHidden]="true" />
             } @else {
-              <!-- No capture at all (a topic filed without a spot): one line instead of two empty frames. -->
-              <p class="sc-turn-assess is-none">{{ (item.row.route ? 'adminFeedback.amOrt.noImages' : 'adminFeedback.amOrt.noImagesNoSpot') | translate }}</p>
-            }
-            @if (item.row.summary) { <p class="sc-turn-assess">{{ item.row.summary }}</p> }
-            @if (reopening() === item.row.id) {
-              <div class="sc-turn-decline">
-                <textarea class="sc-turn-note" rows="3" [value]="note()" (input)="note.set($any($event.target).value)"
-                  (keydown)="onNoteKeydown($event, item.row, 'reopen')"
-                  [attr.aria-label]="'adminFeedback.amOrt.reopenPlaceholder' | translate"
-                  [attr.placeholder]="'adminFeedback.amOrt.reopenPlaceholder' | translate"></textarea>
-                <div class="sc-turn-actions">
-                  <button type="button" scAction tier="secondary" (click)="cancelReopen()">{{ 'adminFeedback.decline.cancel' | translate }}</button>
-                  <button type="button" scAction tier="secondary" [busy]="busy(item.row.id)" [disabled]="!note().trim()" (click)="confirmReopen(item.row)">
-                    {{ 'adminFeedback.amOrt.reopenSend' | translate }}
-                  </button>
-                </div>
-              </div>
-            } @else {
-              <div class="sc-turn-actions">
-                <button type="button" scAction tier="primary" [busy]="busy(item.row.id)" (click)="accept(item.row)">
-                  {{ 'adminFeedback.amOrt.accept' | translate }}
-                </button>
-                <button type="button" scAction tier="secondary" (click)="startReopen(item.row)">{{ 'adminFeedback.amOrt.reopen' | translate }}</button>
-                @if (walk().nextId) {
-                  <button type="button" scAction tier="secondary" (click)="nextReview()">{{ 'adminFeedback.amOrt.nextReview' | translate }}</button>
-                }
-              </div>
+              <!-- No capture at all (a topic filed without a spot, or a behaviour change a still cannot show): one muted line. -->
+              <p class="sc-turn-assess is-none is-small">{{ (item.row.route ? 'adminFeedback.amOrt.noImages' : 'adminFeedback.amOrt.noImagesNoSpot') | translate }}</p>
             }
           }
         }
@@ -200,13 +214,14 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
       .sc-turn-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-surface-1, transparent); }
       .sc-turn-card.is-release { border-color: color-mix(in srgb, var(--sc-accent-hot) 45%, var(--sc-border)); }
       .sc-turn-card.is-question { border-color: color-mix(in srgb, var(--sc-warning) 45%, var(--sc-border)); }
-      .sc-turn-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-      .sc-turn-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--sc-accent); }
+      .sc-turn-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+      .sc-turn-dot { flex: none; align-self: center; width: 8px; height: 8px; border-radius: 999px; background: var(--sc-accent); }
       .is-release .sc-turn-dot { background: var(--sc-accent-hot); }
       .is-question .sc-turn-dot { background: var(--sc-warning); }
       .sc-turn-no { color: var(--sc-fg-2, inherit); font-variant-numeric: tabular-nums; }
-      .sc-turn-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-      .sc-turn-link { flex: none; }
+      /* The title wraps in full (#467): a cut title left the admin guessing what the topic was. */
+      .sc-turn-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+      .sc-turn-link { flex: none; align-self: flex-start; }
       .sc-turn-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--sc-fg-2, inherit); }
       .sc-turn-baton { color: var(--sc-accent); }
       .sc-turn-baton.is-hot { color: var(--sc-accent-hot); }
@@ -218,16 +233,21 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
       .sc-turn-options li { padding: 4px 12px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 13px; }
       .sc-turn-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
       .sc-turn-count { font-size: 13px; color: var(--sc-fg-2, inherit); font-variant-numeric: tabular-nums; }
-      /* ds-new: before/after review grid, StarUI candidate "compare pair". */
-      .sc-turn-ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-      .sc-turn-ba figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+      /* ds-new: before/after review grid, StarUI candidate "compare pair". Thumbnails since #467: the
+         change text and the decision come first, a click opens the image large. */
+      .sc-turn-ba { display: flex; flex-wrap: wrap; gap: 8px; }
+      .sc-turn-ba figure { margin: 0; display: flex; flex-direction: column; gap: 4px; width: 128px; min-width: 0; }
       .sc-turn-ba figcaption { font-size: 13px; color: var(--sc-fg-2, inherit); }
       .sc-turn-ba .is-now figcaption { color: var(--sc-accent); }
-      .sc-turn-ba img { display: block; width: 100%; height: auto; border: 1px solid var(--sc-border); border-radius: 4px; }
+      .sc-turn-ba img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; border: 1px solid var(--sc-border); border-radius: 4px; }
       .sc-turn-zoom { display: block; border-radius: 4px; cursor: zoom-in; }
       .sc-turn-zoom:hover img { border-color: var(--sc-accent); }
       .sc-turn-zoom:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
-      .sc-turn-noimg { display: grid; place-items: center; min-height: 80px; padding: 8px; border: 1px dashed var(--sc-border); border-radius: 4px; font-size: 13px; text-align: center; color: var(--sc-fg-2, inherit); }
+      .sc-turn-change { margin: 0; font-size: 14px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+      .sc-turn-change.is-open { display: block; -webkit-line-clamp: unset; line-clamp: none; }
+      .sc-turn-more { align-self: flex-start; }
+      .sc-turn-assess.is-small { font-size: 13px; }
+      .sc-turn-noimg { display: grid; place-items: center; aspect-ratio: 16 / 10; padding: 8px; border: 1px dashed var(--sc-border); border-radius: 4px; font-size: 13px; text-align: center; color: var(--sc-fg-2, inherit); }
       .sc-turn-decline { display: flex; flex-direction: column; gap: 8px; }
       .sc-turn-reasons { display: flex; flex-wrap: wrap; gap: 4px; }
       .sc-turn-reason { padding: 4px 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
@@ -235,7 +255,6 @@ import { sameRoutePath } from '../../../feedback/am-ort/dock-pins';
       .sc-turn-note { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid var(--sc-border); border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 14px; resize: vertical; }
       .sc-turn-error, .sc-turn-empty { margin: 0; font-size: 14px; }
       .sc-turn-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--sc-danger); }
-      @media (max-width: 480px) { .sc-turn-ba { grid-template-columns: 1fr; } }
     `,
   ],
 })
@@ -250,6 +269,10 @@ export class FeedbackAdminTurnComponent {
   protected readonly reopening = signal<string | null>(null);
   protected readonly note = signal('');
   protected readonly reason = signal<DeclineReasonId | null>(null);
+  /** The review whose change text is unfolded past its clamp. */
+  protected readonly expanded = signal<string | null>(null);
+  /** Above this many characters the change text may pass its four-line clamp: offer "Ganz lesen". */
+  protected readonly changeClampChars = 160;
 
   private readonly currentReview = signal<string | null>(null);
   private lastReviewIndex = 0;
@@ -299,6 +322,15 @@ export class FeedbackAdminTurnComponent {
 
   protected assessment(row: FeedbackRow): string {
     return plainText(row.summary ?? '');
+  }
+
+  /** What the Abnahme card says changed: the routine's "Geändert: …" sentence, else the summary (#467). */
+  protected changeText(item: TurnItem): string {
+    return item.changed ?? plainText(item.row.summary ?? '');
+  }
+
+  protected toggleExpanded(id: string): void {
+    this.expanded.update((cur) => (cur === id ? null : id));
   }
 
   protected batonKey(item: TurnItem): string {

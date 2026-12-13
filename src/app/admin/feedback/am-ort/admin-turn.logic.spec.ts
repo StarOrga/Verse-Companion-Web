@@ -1,5 +1,5 @@
-import { AuthorQuestionDraft, FeedbackRow, FeedbackStatus } from '../feedback.types';
-import { buildTurnItems, isRefusedRoute, splitRoute, walkReviews } from './admin-turn.logic';
+import { AuthorQuestionDraft, FeedbackMessage, FeedbackRow, FeedbackStatus } from '../feedback.types';
+import { buildTurnItems, isRefusedRoute, shipChange, splitRoute, walkReviews } from './admin-turn.logic';
 
 function row(id: string, status: FeedbackStatus, extra: Partial<FeedbackRow> = {}): FeedbackRow {
   return {
@@ -125,5 +125,38 @@ describe('splitRoute', () => {
     }
     expect(isRefusedRoute('/admin/x')).toBe(true);
     expect(isRefusedRoute('/codex')).toBe(false);
+  });
+});
+
+describe('shipChange', () => {
+  const msg = (id: string, body: string, isSystem: boolean, at: string): FeedbackMessage => ({
+    id,
+    feedback_id: 't',
+    author_id: isSystem ? null : 'a',
+    is_system: isSystem,
+    body,
+    created_at: at,
+    author: null,
+  });
+
+  it('takes the "Geändert:" sentence of the latest system reply, markup stripped', () => {
+    const thread = [
+      msg('m1', '✅ Geshipped in [#10](https://x/10). Geändert: alter Satz.\n\nLive seit …', true, '2026-12-01T10:00:00Z'),
+      msg('m2', 'Geändert: vom Admin, zählt nicht', false, '2026-12-03T10:00:00Z'),
+      msg('m3', '✅ Gemerged in #12. Geändert: Die `Kennzahlen`-Leiste klebt **ruhig** oben.\n⏳ …', true, '2026-12-02T10:00:00Z'),
+    ];
+    expect(shipChange(thread)).toBe('Die Kennzahlen-Leiste klebt ruhig oben.');
+  });
+
+  it('is null without a system reply that names the change', () => {
+    expect(shipChange(undefined)).toBeNull();
+    expect(shipChange([msg('m1', 'In Arbeit', true, '2026-12-01T10:00:00Z')])).toBeNull();
+  });
+
+  it('carries the sentence on the review item', () => {
+    const rows = [row('rev', 'shipped', { reviewed_at: null, shipped_at: '2026-11-22T10:00:00Z', review_reply_pending: false })];
+    const threads = new Map([['rev', [msg('m1', '✅ Geshipped in #9. Geändert: Titel umbricht.', true, '2026-11-22T11:00:00Z')]]]);
+    const items = buildTurnItems(rows, threads, []);
+    expect(items.find((i) => i.row.id === 'rev')?.changed).toBe('Titel umbricht.');
   });
 });
