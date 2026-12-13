@@ -1,7 +1,31 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.3",
+  "current": "0.318.6",
   "releases": [
+    {
+      "version": "0.318.6",
+      "date": "2026-12-13",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse subpages: the big planet behind News, Patches and Galerie shows the real planet from the first frame instead of a flat disc that jumped to it after a second."
+            },
+            {
+              "title": "",
+              "text": "Verse News: no more blank moment between the loading skeleton and the content."
+            },
+            {
+              "title": "",
+              "text": "Intro: the hub planet fades in where its outline stands instead of vanishing and rising again from below."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.3",
       "date": "2026-12-12",
