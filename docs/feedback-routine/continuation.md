@@ -234,7 +234,19 @@ author, waits (capped) for the element to reach the author's height (content bui
   the shot is the author's viewport at that scroll offset, **never a crop of the element** — a crop
   of a page-tall element is its top, not the place the author was looking at.
 - A smaller element: a crop around it (padded 48 px).
-- A selector that no longer resolves: the viewport.
+- A selector that no longer resolves — the change removed or moved the spot's element — must
+  **never** give an unaligned whole-viewport "after": it would show some other part of the page
+  than "Vorher". The script falls back in this order (JSON: `selectorMiss: true`, `fallback`,
+  `note: "selector-miss-<fallback>"`):
+  1. `ancestor`: the nearest still-existing ancestor of the selector's `>` path that has crop
+     size (≥ 160 × 90 px, not larger than the viewport) is scrolled into view and cropped like a spot.
+  2. `region`: else the same region as the "before" crop (the author's `spot.rect`, padded, same
+     viewport), with the nearest ancestor that exists at all aligned to where the element's top
+     stood, so the crop shows what now sits in its place (`region-top`: no ancestor left, page top).
+
+  Incident: #466, 2026-12-13 — the change removed the /verse "Ingame-Events" section (the spot was
+  its heading link); the "after" run missed the selector and stored the whole viewport, so "Jetzt
+  live" showed a different part of the page than "Vorher" ("devops learn").
 
 The view matches the author's too: a spot filed since #464 carries the author's β switches
 (`spot.beta`) and the capture seeds exactly those; for an older one it seeds `feedback`, the beta

@@ -32,7 +32,10 @@
  * resolves, the page is first scrolled so the element stands where it stood for the author (`spot.rect`
  * is viewport-relative at report time), lazy content is awaited, and then: an element larger than the
  * author's viewport (or the routed page itself) gives the author's viewport as seen (#464), a smaller
- * one a padded crop around it. A selector that no longer resolves gives the viewport. The image goes to the
+ * one a padded crop around it. A selector that no longer resolves (the change removed or moved the
+ * element) never gives an unaligned viewport (#466): the nearest still-existing ancestor of the selector
+ * path, when it is of crop size, is cropped like a spot; else the same region as the author's rect, scrolled
+ * by the nearest ancestor that exists at all (`fallback`: 'ancestor' | 'region'). The image goes to the
  * `feedback-images` bucket under `routine/` (service key, kept in memory, never printed) and its public
  * object URL - the stable reference the app stores and signs at render time - is written to
  * `admin_feedback.review_before_url` / `review_after_url`.
@@ -180,6 +183,68 @@ export function framingFor(spot) {
   if (/^#sc-main\s*>\s*[^\s>]+$/.test(String(spot?.selector ?? '').trim())) return 'view';
   if (r && v && Number(v.w) > 0 && Number(v.h) > 0 && (Number(r.h) > Number(v.h) || Number(r.w) > Number(v.w))) return 'view';
   return 'crop';
+}
+
+/**
+ * The ancestors of a selector path, nearest first: the `>` chain cut back one step at a time
+ * (`a > b > c` gives `a > b`, `a`). Only a top-level `>` splits; one inside `[...]`, `(...)` or quotes
+ * does not. A path without `>` has no ancestor to offer.
+ */
+export function selectorAncestors(selector) {
+  const s = String(selector ?? '');
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === '[' || c === '(') depth++;
+    else if (c === ']' || c === ')') depth = Math.max(0, depth - 1);
+    else if (c === '>' && depth === 0) {
+      parts.push(s.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(s.slice(start).trim());
+  if (parts.some((p) => !p)) return [];
+  const out = [];
+  for (let n = parts.length - 1; n >= 1; n--) out.push(parts.slice(0, n).join(' > '));
+  return out;
+}
+
+/** Smallest box worth cropping: below it a crop says nothing (same floor as clipAround). */
+const MIN_CROP = { w: 160, h: 90 };
+
+/**
+ * The fallback for a spot whose selector no longer resolves (#466). `found` is the ancestor list of
+ * selectorAncestors(), nearest first, each with its box in the capture's viewport or null when it does
+ * not exist / is not visible. The first existing ancestor of crop size that fits the viewport is cropped
+ * like a spot ('ancestor'); a tiny one is skipped upwards; the first one larger than the viewport ends the
+ * walk (a crop of it would be its top) and becomes the scroll anchor of the 'region' fallback: the author's
+ * own rect at the same page position. Without any existing ancestor the region has no anchor.
+ */
+export function pickFallback(found, viewport) {
+  let anchor = null;
+  for (const { selector, box } of found ?? []) {
+    if (!box || !(box.width > 0) || !(box.height > 0)) continue;
+    anchor ??= selector;
+    if (box.width < MIN_CROP.w || box.height < MIN_CROP.h) continue;
+    if (box.width <= viewport.width && box.height <= viewport.height) return { mode: 'ancestor', selector };
+    return { mode: 'region', anchor: selector };
+  }
+  return { mode: 'region', anchor };
+}
+
+/** The author's rect as a crop of the capture's viewport (the "before" crop's region), or null. */
+export function regionClip(spot, viewport) {
+  const r = spot?.rect;
+  const box = { x: Number(r?.x), y: Number(r?.y), width: Number(r?.w), height: Number(r?.h) };
+  if (!Object.values(box).every(Number.isFinite) || box.width <= 0 || box.height <= 0) return null;
+  if (framingFor(spot) === 'view') return null; // the before shot was the author's viewport too
+  return clipAround(box, viewport);
 }
 
 /** The author's offset of the element's top inside the viewport, or null when the spot has no usable rect. */
@@ -399,6 +464,53 @@ async function settleVisible(page, quiet, settle = SETTLE_MS) {
   await page.waitForTimeout(settle);
 }
 
+/** Boxes of the selector's ancestors in the current viewport, nearest first (null = absent or hidden). */
+async function ancestorBoxes(page, selector) {
+  const list = selectorAncestors(selector).filter(isSafeSelector);
+  return page
+    .evaluate((list) =>
+      list.map((selector) => {
+        let el = null;
+        try {
+          el = document.querySelector(selector);
+        } catch {
+          /* invalid prefix: absent */
+        }
+        const r = el?.getBoundingClientRect();
+        return { selector, box: r && r.width > 0 && r.height > 0 ? { x: r.x, y: r.y, width: r.width, height: r.height } : null };
+      }),
+    list)
+    .catch(() => list.map((selector) => ({ selector, box: null })));
+}
+
+/**
+ * The spot's element is gone (the change removed or moved it, #466): frame the comparable place,
+ * never an unaligned viewport. See pickFallback() for the order.
+ */
+async function missFallback(page, quiet, spot, viewport) {
+  const pick = pickFallback(await ancestorBoxes(page, spot.selector), viewport);
+  if (pick.mode === 'ancestor') {
+    const target = page.locator(pick.selector).first();
+    await target.scrollIntoViewIfNeeded().catch(() => {});
+    await settleVisible(page, quiet, 400);
+    const box = await target.boundingBox().catch(() => null);
+    const clip = box ? clipAround(box, viewport) : null;
+    if (clip) return { clip, fallback: 'ancestor' };
+  }
+  // Same region as the before crop. The element's own page position is gone with it; the anchor (the
+  // nearest ancestor that still exists, which held the element) is aligned to where the element's top
+  // stood for the author, so the region shows what now sits in its place.
+  const anchor = pick.mode === 'region' ? pick.anchor : pick.selector;
+  const top = authorTop(spot);
+  if (anchor && top !== null) {
+    await alignToAuthor(page, anchor, top);
+    await settleVisible(page, quiet, 600);
+    await alignToAuthor(page, anchor, top);
+    await settleVisible(page, quiet, 400);
+  }
+  return { clip: regionClip(spot, viewport) ?? undefined, fallback: anchor ? 'region' : 'region-top' };
+}
+
 /** One attempt on one origin, in a fresh browser context. */
 async function shootOnce(browser, { url, spot, route }) {
   const viewport = {
@@ -427,6 +539,7 @@ async function shootOnce(browser, { url, spot, route }) {
     let clip;
     let framing = null;
     let selectorMiss = false;
+    let fallback = null;
     if (spot?.selector && isSafeSelector(spot.selector)) {
       const target = page.locator(spot.selector).first();
       try {
@@ -452,6 +565,7 @@ async function shootOnce(browser, { url, spot, route }) {
       } catch {
         selectorMiss = true;
       }
+      if (selectorMiss) ({ clip, fallback } = await missFallback(page, quiet, spot, viewport));
     }
     const shot = (type) => page.screenshot({ type, ...(type === 'jpeg' ? { quality: 80 } : {}), clip, animations: 'disabled', style: HIDE_CSS, timeout: 30_000 });
     let bytes = await shot('png');
@@ -460,7 +574,7 @@ async function shootOnce(browser, { url, spot, route }) {
       bytes = await shot('jpeg');
       ext = 'jpg';
     }
-    return { ok: true, bytes, ext, cropped: !!clip, framing, selectorMiss };
+    return { ok: true, bytes, ext, cropped: !!clip, framing, selectorMiss, fallback };
   } finally {
     await context.close().catch(() => {});
   }
@@ -631,12 +745,12 @@ async function main() {
     const urls = chain.map((o) => targetUrl(route, o));
     const shot = await screenshot({ urls, spot: row.spot, route });
     if (!shot.ok) return emit({ ok: false, reason: 'not-rendered', tried: shot.tried });
-    const { bytes, ext, cropped, framing, selectorMiss, origin, tried } = shot;
-    const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : framing === 'view' ? 'author-view' : 'viewport';
+    const { bytes, ext, cropped, framing, selectorMiss, fallback, origin, tried } = shot;
+    const note = selectorMiss ? `selector-miss-${fallback ?? 'viewport'}` : cropped ? 'cropped' : framing === 'view' ? 'author-view' : 'viewport';
     if (out) {
       writeFileSync(resolve(out), bytes);
       log(`${kind}: ${row.seq ?? id} -> ${out} (${bytes.length} bytes, ${note}, ${origin})`);
-      return emit({ ok: true, kind, out: resolve(out), origin, bytes: bytes.length, cropped, selectorMiss, note, tried });
+      return emit({ ok: true, kind, out: resolve(out), origin, bytes: bytes.length, cropped, selectorMiss, fallback, note, tried });
     }
     const path = reviewImagePath(id, kind, Date.now(), ext);
     const up = await fetch(`https://${PROJECT_REF}.supabase.co/storage/v1/object/${BUCKET}/${path}`, {
@@ -653,7 +767,7 @@ async function main() {
       body: JSON.stringify({ [COLUMN[kind]]: ref }),
     });
     log(`${kind}: ${row.seq ?? id} -> ${path} (${bytes.length} bytes, ${note}, ${origin})`);
-    emit({ ok: true, kind, path, ref, origin, bytes: bytes.length, cropped, selectorMiss, note, tried });
+    emit({ ok: true, kind, path, ref, origin, bytes: bytes.length, cropped, selectorMiss, fallback, note, tried });
   } catch (err) {
     log(`${kind} failed: ${err.message}`);
     emit({ ok: false, reason: 'error', error: String(err.message).slice(0, 200) });

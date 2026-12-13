@@ -13,6 +13,9 @@ import {
   flagValues,
   judgeRender,
   originChain,
+  pickFallback,
+  regionClip,
+  selectorAncestors,
   isRefusedRoute,
   isSafeSelector,
   publicObjectUrl,
@@ -166,4 +169,45 @@ test('a route Git Bash rewrote into its install path is turned back into the app
   assert.equal(undoMsysPath('/news'), '/news');
   assert.equal(undoMsysPath(null), null);
   assert.equal(undoMsysPath('C:/Users/x/github/a'), 'C:/Users/x/github/a');
+});
+
+const HUB = '#verse-hub > div:nth-of-type(1) > sc-events-teaser:nth-of-type(1) > section:nth-of-type(1) > h2:nth-of-type(1) > a:nth-of-type(1)';
+
+test('selector ancestors walk the > chain up, nearest first, and keep > inside brackets and quotes', () => {
+  assert.deepEqual(selectorAncestors(HUB), [
+    '#verse-hub > div:nth-of-type(1) > sc-events-teaser:nth-of-type(1) > section:nth-of-type(1) > h2:nth-of-type(1)',
+    '#verse-hub > div:nth-of-type(1) > sc-events-teaser:nth-of-type(1) > section:nth-of-type(1)',
+    '#verse-hub > div:nth-of-type(1) > sc-events-teaser:nth-of-type(1)',
+    '#verse-hub > div:nth-of-type(1)',
+    '#verse-hub',
+  ]);
+  assert.deepEqual(selectorAncestors('a[title="x>y"] > b:not(.c > d)'), ['a[title="x>y"]']);
+  assert.deepEqual(selectorAncestors('button'), []);
+  assert.deepEqual(selectorAncestors('a > > b'), []);
+  assert.deepEqual(selectorAncestors(null), []);
+});
+
+test('fallback for a vanished spot (#466): nearest crop-size ancestor, else the region anchored by the nearest one', () => {
+  const vp = { width: 1912, height: 914 };
+  const [h2, section, teaser, column, hub] = selectorAncestors(HUB);
+  const at = (boxes) => [h2, section, teaser, column, hub].map((selector, i) => ({ selector, box: boxes[i] ?? null }));
+  const small = { x: 0, y: 0, width: 100, height: 30 };
+  const card = { x: 300, y: 500, width: 600, height: 300 };
+  const tall = { x: 300, y: 0, width: 600, height: 2400 };
+  // The removed teaser (#466): only the column and the hub stand, both taller than the viewport.
+  assert.deepEqual(pickFallback(at([null, null, null, tall, tall]), vp), { mode: 'region', anchor: column });
+  // An ancestor of crop size stands: it is cropped like a spot; a tiny one on the way is skipped.
+  assert.deepEqual(pickFallback(at([small, card, tall, tall, tall]), vp), { mode: 'ancestor', selector: section });
+  // Nothing of the path is left.
+  assert.deepEqual(pickFallback(at([]), vp), { mode: 'region', anchor: null });
+  // Only tiny ones: the nearest is still the anchor.
+  assert.deepEqual(pickFallback(at([small, null, null, null, null]), vp), { mode: 'region', anchor: h2 });
+});
+
+test('region clip is the before crop of the author rect, null for an author-view spot', () => {
+  const viewport = { w: 1912, h: 914 };
+  const vp = { width: 1912, height: 914 };
+  assert.deepEqual(regionClip({ selector: HUB, rect: { x: 310, y: 580, w: 324, h: 44 }, viewport }, vp), { x: 262, y: 532, width: 420, height: 140 });
+  assert.equal(regionClip({ selector: '#sc-main > sc-verse-page', rect: { x: 0, y: 0, w: 900, h: 400 }, viewport }, vp), null);
+  assert.equal(regionClip({ selector: HUB, viewport }, vp), null);
 });
