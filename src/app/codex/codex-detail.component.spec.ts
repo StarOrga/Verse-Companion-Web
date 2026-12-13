@@ -448,6 +448,28 @@ describe('CodexDetailComponent — ship classic Hardpoints card (#447)', () => {
     expect(card.querySelector('sc-hint-tip')).not.toBeNull();
   });
 
+  it('folds the Feste Hardpoints card the same way: heading row alone until unfolded', async () => {
+    const fixture = await classicWithPorts();
+    const el = fixture.nativeElement as HTMLElement;
+    const card = el.querySelector('section.col-loadout-tail') as HTMLElement;
+    expect(card).not.toBeNull();
+    const fixedTog = () => card.querySelector('h2 > button.fold-tog') as HTMLButtonElement;
+    expect(fixedTog().getAttribute('aria-expanded')).toBe('false');
+    expect((el.querySelector('#' + fixedTog().getAttribute('aria-controls')) as HTMLElement).hidden).toBe(true);
+    expect(card.querySelector('sc-codex-hardpoint-layout, .col-head .n, .ghost-toggle')).toBeNull();
+
+    fixedTog().click();
+    fixture.detectChanges();
+    expect(fixedTog().getAttribute('aria-expanded')).toBe('true');
+    expect(card.querySelector('sc-codex-hardpoint-layout')).not.toBeNull();
+    expect(card.querySelector('.col-head .n')?.textContent?.trim()).toBe(String(fixture.componentInstance.tailModuleCount()));
+
+    fixedTog().click();
+    fixture.detectChanges();
+    expect(fixedTog().getAttribute('aria-expanded')).toBe('false');
+    expect(card.querySelector('sc-codex-hardpoint-layout')).toBeNull();
+  });
+
   it('closes the page: Hardpoints, then Feste Hardpoints, then the data sheet', async () => {
     const fixture = await classicWithPorts();
     const el = fixture.nativeElement as HTMLElement;
