@@ -264,7 +264,8 @@ export function familyForTitle(title: string): EventFamily | null {
 
 // ---------------------------------------------------------------- matching
 
-export function matchCommLinks(links: CommLink[]): { candidates: Candidate[]; unsure: Unsure[] } {
+/** `now` is injectable so tests do not age out of the 60-day "unsure" window. */
+export function matchCommLinks(links: CommLink[], now: number = Date.now()): { candidates: Candidate[]; unsure: Unsure[] } {
   const candidates: Candidate[] = [];
   const unsure: Unsure[] = [];
   // The wiki's created_at of older posts is sometimes its (re-)import date.
@@ -302,7 +303,7 @@ export function matchCommLinks(links: CommLink[]): { candidates: Candidate[]; un
     const { range, excerpt } = inTitle ? { range: inTitle, excerpt: '' } : rangeNear(f, text, published, 150, 600, yearHint);
     if (range) {
       candidates.push({ series: f.series, start: range.start, end: range.end, url: link.url, commLinkId: link.id, publishedAt: link.publishedAt, source: 'title', freeFly: f.freeFly || /\bfree[- ]fly\b/i.test(text) });
-    } else if (Date.now() - published.getTime() < 60 * 86400000 && !unsure.some((u) => u.series === f.series)) {
+    } else if (now - published.getTime() < 60 * 86400000 && !unsure.some((u) => u.series === f.series)) {
       // Only recent posts matter, one per family per run (newest first) -
       // keeps the AI budget and the review list meaningful.
       unsure.push({ series: f.series, commLinkId: link.id, title: link.title, url: link.url, publishedAt: link.publishedAt, reason: 'title matched an event family, no plausible date range', excerpt: (excerpt || link.body.slice(0, 500)).replace(/\s+/g, ' ').slice(0, 600) });
