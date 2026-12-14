@@ -51,6 +51,7 @@ import { toNewsCacheRows } from './news-cache.ts';
 import { rewardOfPost, type RewardKind } from './reward-signal.ts';
 import { dropSpectrumDuplicates } from './spectrum-dedupe.ts';
 import { articleDescription, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
+import { loadVariantThumbs, loadVariantWindow, type VariantRow } from './variant-window.ts';
 import { articleBodyUrl, bodyText, parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
 type Channel = 'comm-link' | 'spectrum' | 'status' | 'patch' | 'youtube';
@@ -1383,18 +1384,6 @@ async function contentCheck(row: {
  */
 const VARIANT_WINDOW_ROWS = 120;
 
-/** One row of the grouping working set, as read from the table. */
-interface VariantRow {
-  image_id: string;
-  source_url: string;
-  preview_url: string;
-  thumb: string | null;
-  width: number | null;
-  height: number | null;
-  variant_group: string | null;
-  variant_role: string;
-}
-
 /**
  * Thumbnail up to `budget` rows that have no signature yet.
  *
@@ -1407,7 +1396,7 @@ async function backfillVariantSignatures(
   budget: number,
 ): Promise<number> {
   if (budget <= 0) return 0;
-  const pending = rows.filter((r) => !r.thumb).slice(0, budget);
+  const pending = rows.filter((r) => !r.signed).slice(0, budget);
   if (pending.length === 0) return 0;
   let filled = 0;
   for (const row of pending) {
@@ -1431,10 +1420,11 @@ async function backfillVariantSignatures(
       console.error(`variant backfill: update failed for ${row.image_id}:`, error.message);
       continue;
     }
+    row.signed = true;
     filled++;
   }
   if (filled > 0) {
-    const left = rows.filter((r) => !r.thumb).length;
+    const left = rows.filter((r) => !r.signed).length;
     console.log(`variant backfill: signed ${filled} row(s), ${left} still without a signature`);
   }
   return filled;
@@ -1468,7 +1458,7 @@ const VARIANT_SIZE_REPAIR_PER_RUN = 8;
  */
 async function repairVariantSourceSizes(admin: SupabaseClient, rows: VariantRow[]): Promise<number> {
   const suspect = rows
-    .filter((r) => r.thumb && (r.width === null || r.width < MIN_WALLPAPER_WIDTH))
+    .filter((r) => r.signed && (r.width === null || r.width < MIN_WALLPAPER_WIDTH))
     .slice(0, VARIANT_SIZE_REPAIR_PER_RUN);
   if (suspect.length === 0) return 0;
   let repaired = 0;
@@ -1647,24 +1637,22 @@ async function captureWallpapers(items: VerseNewsItem[]): Promise<void> {
  *
  * Runs on every crawl, including the ones that capture nothing — that is the
  * whole point, since the rows that need fixing were written months before
- * signatures existed. Costs one indexed read when there is nothing to do.
+ * signatures existed. Costs two small reads (no thumbnails) when there is
+ * nothing to do.
  */
 async function maintainVariantGroups(
   admin: SupabaseClient,
   decodeBudget: number,
   capturedSomething: boolean,
 ): Promise<void> {
-  const { data, error } = await admin
-    .from('verse_wallpapers')
-    .select('image_id, source_url, preview_url, thumb, width, height, variant_group, variant_role')
-    .order('published_at', { ascending: false, nullsFirst: false })
-    .order('image_id', { ascending: false })
-    .limit(VARIANT_WINDOW_ROWS);
-  if (error) {
-    console.error('maintainVariantGroups: read failed:', error.message);
+  // Two-step read (variant-window.ts): the thumbnails (~450 KB for the window)
+  // are only fetched when a regroup is actually due, not on every crawl.
+  const window = await loadVariantWindow(admin, VARIANT_WINDOW_ROWS);
+  if ('error' in window) {
+    console.error('maintainVariantGroups: read failed:', window.error);
     return;
   }
-  const rows = (data ?? []) as VariantRow[];
+  const rows = window.rows;
   if (rows.length === 0) return;
   const filled = await backfillVariantSignatures(admin, rows, decodeBudget);
   const repaired = await repairVariantSourceSizes(admin, rows);
@@ -1673,6 +1661,7 @@ async function maintainVariantGroups(
   // recomputing the same answer. A repair does change it: the sizes it fixes
   // are what "most pixels wins" ranks the group on.
   if (filled === 0 && repaired === 0 && !capturedSomething) return;
+  if (!(await loadVariantThumbs(admin, rows))) return;
   await regroupVariants(admin, rows);
 }
 
