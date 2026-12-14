@@ -1,7 +1,33 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.17",
+  "current": "0.318.18",
   "releases": [
+    {
+      "version": "0.318.18",
+      "date": "2026-12-14",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News crawler: the wallpaper variant maintenance no longer downloads every thumbnail signature on each crawl (about 22 MB less Supabase egress a day, #1401)."
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Version files realigned with the release tags (0.318.8 to 0.318.17 had been tagged without a bump)."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.17",
       "date": "2026-12-13",
