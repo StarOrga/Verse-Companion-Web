@@ -4,6 +4,14 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.318.18] - 2026-12-14
+
+### Changed
+- News crawler: the wallpaper variant maintenance no longer downloads every thumbnail signature on each crawl (about 22 MB less Supabase egress a day, #1401).
+
+### Fixed
+- Version files realigned with the release tags (0.318.8 to 0.318.17 had been tagged without a bump).
+
 ## [0.318.17] - 2026-12-13
 
 ### Notes
