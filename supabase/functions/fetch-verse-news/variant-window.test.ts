@@ -20,7 +20,7 @@ interface Row {
 function fakeClient(table: Row[], fail: Partial<Record<'window' | 'unsigned' | 'thumbs', string>> = {}) {
   const selects: string[] = [];
   const client = {
-    from(_t: 'verse_wallpapers') {
+    from() {
       let cols = '';
       let rows = [...table];
       let limit = Infinity;

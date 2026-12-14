@@ -37,7 +37,8 @@ type LightRow = Omit<VariantRow, 'thumb' | 'signed'>;
  * this module chains select/order/limit/in/is and awaits `{ data, error }`.
  */
 // deno-lint-ignore no-explicit-any
-export type VariantClient = { from(table: 'verse_wallpapers'): any };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface VariantClient { from(table: 'verse_wallpapers'): any }
 
 /**
  * The newest `limit` rows without their thumbnails, each marked `signed` or not.
