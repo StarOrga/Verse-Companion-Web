@@ -25,7 +25,7 @@ test('title match confirms an estimated row; locked rows stay untouched', () => 
     link(1, 'Day of the Vara 2956', 'Day of the Vara returns! The festivities run from October 21 to November 3.'),
     link(2, 'Luminalia 2956', 'Gifts are coming soon.'),
     link(3, 'Ship Showdown 2956 Winners', 'Voting ran July 28 – September 2.'),
-  ]);
+  ], Date.parse('2026-10-16T00:00:00Z'));
   assert.equal(candidates.length, 1);
   assert.deepEqual([candidates[0].series, candidates[0].start, candidates[0].end], ['day-of-the-vara', '2026-10-21', '2026-11-03']);
   assert.equal(unsure.length, 1);

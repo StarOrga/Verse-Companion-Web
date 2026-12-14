@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.6",
+  "current": "0.318.7",
   "releases": [
+    {
+      "version": "0.318.7",
+      "date": "2026-12-13",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Store-style promo image (/brand/promo.jpg) as link preview (og:image); the jerry-tools hub shows it as the app's detail image."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.6",
       "date": "2026-12-13",

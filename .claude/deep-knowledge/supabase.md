@@ -551,3 +551,33 @@ browsers** (`HeadlessChrome/158.0.8127.18`) made up to 80 % of all API requests 
 `scripts/lib/agent-supabase-guard.cjs` therefore keeps every table read 60 s per user (dropped at that
 user's next write) and every edge-function GET for its own `public, max-age`. Logs on the free plan
 reach back about 7 days; the per-day egress chart is only in the dashboard (Org → Usage).
+
+### Weekly limits watch (measured numbers)
+
+Recorded by the weekly limits-watch run so the next run can compare. Cycle = the org's billing
+cycle (9th to 9th, 31 days for Dec 2026); "projected" = used / days elapsed × days in cycle.
+
+| Date | Days in | Egress (5 GB) | Log ingestion (1 GB) | DB size sc-companion (0.5 GB) | DB Hatchit | Storage (1 GB) | Fn invocations (500k) | MAU |
+|------|---------|---------------|----------------------|-------------------------------|-----------|----------------|-----------------------|-----|
+| 2026-12-14 | 5.5 / 31 | 0.375 GB → 2.1 GB (42 %) | 0.101 GB → 0.57 GB (57 %) | 377 MB (75 %, flat: no new `codex_payloads` since 2026-11-16) | 35 MB | 0.023 GB | 3 425 → 19 k | 4 |
+
+Egress per day, 2026-12-09..13 (dashboard tooltip, PostgREST share in brackets): 37 (34) · 44 (40) ·
+36 (34) · 82 (67) · 150 (129) MB; 2026-12-14 was back at ~15 MB by noon. Evidence from the logs
+(only ~24 h retained by then, 2026-12-13 13:00 → 2026-12-14 13:00 UTC), rows shipped per path,
+response size measured on the table:
+
+- `translate-orchestrator` (Deno) reads the whole German glossary (`translation_glossary`
+  `select=*`, 2 236 rows × ~270 B ≈ 600 KB) on every run that has work: 6 runs an hour on
+  2026-12-13 13–19 h, 33 in the 04 h batch on 2026-12-14. Work-driven (the revision run of #1365),
+  so not changed; first suspect when a translation campaign runs.
+- `fetch-verse-news` (Deno, every 30 min) read the newest 120 `verse_wallpapers` rows WITH their
+  ~7 KB `thumb` signature on every crawl (~450 KB, ~22 MB a day ≈ 0.67 GB a cycle) for a regroup
+  that almost never runs. Fixed 2026-12-14: `variant-window.ts` reads the window without `thumb`
+  and fetches thumbnails only when a regroup is due (~30 KB a crawl).
+- CI (`web-ci` mobile gate, `HeadlessChrome/158.0.0.0` on X11 from Microsoft/Amazon IPs) made
+  ~3 600 of 13 800 requests on 2026-12-13 (48–50 runs a day on 12/13 Dec against ~4–16 before),
+  but its reads are tiny (`codex_builds` 2.3 KB, `p4k_bundles_public_stats`, `patch_teasers`):
+  a request-count problem, not an egress one.
+- Vercel Hobby (rolling 30 days): CDN requests 10 %, active CPU 10 %, fast data transfer 2.4 of
+  100 GB. GitHub Actions: the repo is public, so minutes are free (2 855 min in Dec, net $0).
+
