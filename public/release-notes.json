@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.7",
+  "current": "0.318.17",
   "releases": [
+    {
+      "version": "0.318.17",
+      "date": "2026-12-13",
+      "sections": [
+        {
+          "category": "Notes",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "0.318.8 to 0.318.17 were tagged on merges #1388 to #1400 without a version bump or changelog entry; see those PRs."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.7",
       "date": "2026-12-13",
