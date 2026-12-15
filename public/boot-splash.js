@@ -29,9 +29,6 @@
         running[i].currentTime = at + elapsed;
       }
     }
-    // The orbiting dots are SMIL, on the logo's own timeline.
-    var svg = splash.querySelector('svg');
-    if (svg && typeof svg.setCurrentTime === 'function') svg.setCurrentTime(elapsed / 1000);
   } catch (e) {
     // Storage blocked or an old engine: the splash simply starts from the beginning.
   }

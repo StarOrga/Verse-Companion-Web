@@ -142,18 +142,25 @@
       .scb-logo { position: absolute; left: 50%; top: 46%; width: var(--scb-logo); height: var(--scb-logo); transform: translate(-50%, -50%); border-radius: 50%; filter: drop-shadow(0 0 16px rgba(82, 193, 230, 0.45)); }
       .scb-logo-mask { width: 100%; height: 100%; -webkit-mask-image: radial-gradient(circle closest-side, #000 62%, transparent 100%); mask-image: radial-gradient(circle closest-side, #000 62%, transparent 100%); }
       .scb-logo-svg { display: block; width: 100%; height: 100%; }
-      .scb-word { position: absolute; left: 0; right: 0; top: calc(46% + var(--scb-logo) / 2 + 28px); padding: 0 16px; text-align: center; font-weight: 600; font-size: 13px; line-height: 1.35; letter-spacing: 0.12em; text-transform: uppercase; color: transparent; background-image: linear-gradient(110deg, rgba(201, 218, 233, 0.55) 0%, rgba(201, 218, 233, 0.75) 38%, rgba(255, 255, 255, 0.98) 50%, rgba(201, 218, 233, 0.75) 62%, rgba(201, 218, 233, 0.55) 100%); background-size: 230% 100%; background-position: 130% 0; -webkit-background-clip: text; background-clip: text; animation: scb-shim 3.2s ease-in-out infinite; }
-      @keyframes scb-shim { 0% { background-position: 130% 0; } 45%, 100% { background-position: -110% 0; } }
+      .scb-word { position: absolute; left: 0; right: 0; top: calc(46% + var(--scb-logo) / 2 + 28px); height: 1.35em; overflow: hidden; isolation: isolate; text-align: center; font-weight: 600; font-size: 13px; line-height: 1.35; letter-spacing: 0.12em; text-transform: uppercase; }
+      /* The shimmer is a gradient (2.3 x the window wide, three in a row) sweeping over the word. Each
+         .scb-lit is a moving mask; its text moves back by the same distance and so stands still. One
+         carries the gradient's blue-grey share, the other its white share, added up (plus-lighter in
+         the word's own group) so the letter edges count once, as in one text filled with the gradient. */
+      .scb-lit { position: absolute; top: 0; bottom: 0; left: 0; width: 690%; overflow: hidden; -webkit-mask: var(--m) 0 0 / 33.3333% 100%; mask: var(--m) 0 0 / 33.3333% 100%; animation: scb-shim 3.2s ease-in-out infinite; }
+      .scb-lit > i { display: block; font-style: normal; animation: scb-shim-back 3.2s ease-in-out infinite; }
+      .scb-lit i > span { display: block; box-sizing: border-box; width: calc(100% / 6.9); padding: 0 16px; color: transparent; background: var(--c); -webkit-background-clip: text; background-clip: text; }
+      @keyframes scb-shim { 0% { transform: translateX(-57.8261%); } 45%, 100% { transform: translateX(-12.6087%); } }
+      @keyframes scb-shim-back { 0% { transform: translateX(57.8261%); } 45%, 100% { transform: translateX(12.6087%); } }
+      .scb-lit1 { --c: rgb(201, 218, 233); --m: linear-gradient(110deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.75) 38%, transparent 50%, rgba(0, 0, 0, 0.75) 62%, rgba(0, 0, 0, 0.55) 100%); }
+      .scb-lit2 { --c: #fff; mix-blend-mode: plus-lighter; --m: linear-gradient(110deg, transparent 38%, rgba(0, 0, 0, 0.98) 50%, transparent 62%); }
       /* Critical CSS runs before styles.scss, so --sc-fs-floor does not exist yet: spell the 12px touch floor out. */
       @media (pointer: coarse) { .scb-word { font-size: 12px; } }
       /* the original logo's own motion (app-logo.svg <style>), names prefixed */
       @keyframes scb-cs{to{transform:rotate(360deg)}}
-      @keyframes scb-csr{to{transform:rotate(-360deg)}}.scb-cla{animation:scb-cs 24s linear infinite;transform-origin:150px 150px}.scb-clb{animation:scb-csr 30s linear infinite;transform-origin:150px 150px}.scb-clc{animation:scb-cs 20s linear infinite;transform-origin:150px 150px}.scb-ocw{animation:scb-cs 60s linear infinite;transform-origin:150px 150px}.scb-occw{animation:scb-csr 75s linear infinite;transform-origin:150px 150px}
-      @keyframes scb-wd{0%,100%{opacity:.25;transform:rotate(0) scale(1)}50%{opacity:.55;transform:rotate(8deg) scale(1.06)}}
-      @keyframes scb-wd2{0%,100%{opacity:.2;transform:rotate(0) scale(1)}50%{opacity:.45;transform:rotate(-6deg) scale(1.04)}}.scb-wia{animation:scb-wd 7s ease-in-out infinite;transform-origin:150px 150px}.scb-wib{animation:scb-wd2 9s ease-in-out infinite;transform-origin:150px 150px;animation-delay:-3s}
+      @keyframes scb-csr{to{transform:rotate(-360deg)}}.scb-cla{animation:scb-cs 24s linear infinite;transform-origin:150px 150px}.scb-ocw{animation:scb-cs 60s linear infinite;transform-origin:150px 150px}.scb-occw{animation:scb-csr 75s linear infinite;transform-origin:150px 150px}
       @keyframes scb-cpf{0%,100%{opacity:0}30%,70%{opacity:.4}}.scb-cp1{animation:scb-cpf 4.5s ease-in-out infinite}.scb-cp2{animation:scb-cpf 5.5s ease-in-out infinite;animation-delay:-1.5s}
       @keyframes scb-cbr{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.08);opacity:1}}.scb-cbr{animation:scb-cbr 3s ease-in-out infinite;transform-origin:150px 150px}
-      @keyframes scb-np{from{stroke-dashoffset:0}to{stroke-dashoffset:-60}}.scb-np1{animation:scb-np 2.8s linear infinite}.scb-np2{animation:scb-np 3.6s linear infinite;animation-delay:.7s}.scb-np3{animation:scb-np 4.2s linear infinite;animation-delay:1.4s}.scb-np4{animation:scb-np 2.2s linear infinite;animation-delay:.3s}.scb-np5{animation:scb-np 3.1s linear infinite;animation-delay:1.9s}.scb-np6{animation:scb-np 5s linear infinite;animation-delay:.9s}
       @keyframes scb-phB{
       0%{opacity:1;transform:scale(1)}
       15%{opacity:1;transform:scale(1.06)}25%{opacity:1;transform:scale(1.02)}
@@ -164,18 +171,30 @@
       83.3%{opacity:1;transform:scale(.7)}
       100%{opacity:1;transform:scale(1)}
       }.scb-phb{animation:scb-phB 12s ease-in-out infinite;transform-origin:150px 148px}
-      @keyframes scb-phD{0%,48%{opacity:1}54%{opacity:.6}60%{opacity:0}78%{opacity:0}84%{opacity:.5}100%{opacity:1}}.scb-phd{animation:scb-phD 12s ease-in-out infinite}
-      @keyframes scb-phT{0%,54%{opacity:0;letter-spacing:.35em}62%{opacity:1;letter-spacing:.2em}75%{opacity:1;letter-spacing:.2em}83%{opacity:0;letter-spacing:.5em}100%{opacity:0}}.scb-pht{animation:scb-phT 12s ease-in-out infinite}
+      @keyframes scb-phT{0%,54%{opacity:0}62%{opacity:1}75%{opacity:1}83%{opacity:0}100%{opacity:0}}.scb-pht{letter-spacing:.2em;animation:scb-phT 12s ease-in-out infinite}
+      @keyframes scb-phV{0%,54%{transform:translateX(-3.9px)}62%{transform:none}75%{transform:none}83%,100%{transform:translateX(-7.8px)}}.scb-phv{animation-name:scb-phT,scb-phV}
       @keyframes scb-phCl{0%,38%{opacity:1;transform:scale(1)}44%{opacity:1;transform:scale(1.1)}50%,68%{opacity:1;transform:scale(.82)}80%{opacity:.6;transform:scale(1.05)}92%,100%{opacity:1;transform:scale(1)}}.scb-phcl{animation:scb-phCl 12s ease-in-out infinite;transform-origin:150px 150px}
+      /* Compositor only: everything in the splash moves by transform / opacity, so it runs on while the
+         app's first render blocks the main thread. Three parts of app-logo.svg / the word did not and
+         are written differently here, for the same picture (scripts/boot-splash-compositor.test.mjs guards it):
+         the dots' SMIL animateMotion = these keyframes (points on the same ellipse, percentages =
+         share of its length, i.e. the same even speed); the VC letters' letter-spacing = the V moves
+         (a centred text keeps its C in place), each letter its own text with the other one unpainted;
+         the word's shimmer = see .scb-word. */
+      .scb-dot{animation:var(--t) linear var(--d,0s) infinite}.scb-orbO{animation-name:scb-orbO}.scb-orbM{animation-name:scb-orbM}.scb-orbI{animation-name:scb-orbI}
+      @keyframes scb-orbO{0%{transform:translate(255px,150px)}0.838%{transform:translate(254.1px,153.65px)}1.828%{transform:translate(251.42px,157.25px)}3.069%{transform:translate(247.01px,160.72px)}4.594%{transform:translate(240.93px,164px)}6.403%{transform:translate(233.3px,167.05px)}8.491%{transform:translate(224.25px,169.8px)}10.831%{transform:translate(213.92px,172.21px)}13.385%{transform:translate(202.5px,174.25px)}16.126%{transform:translate(190.18px,175.87px)}19.007%{transform:translate(177.18px,177.05px)}21.976%{transform:translate(163.71px,177.76px)}25%{transform:translate(150px,178px)}28.024%{transform:translate(136.29px,177.76px)}30.993%{transform:translate(122.82px,177.05px)}33.874%{transform:translate(109.82px,175.87px)}36.615%{transform:translate(97.5px,174.25px)}39.169%{transform:translate(86.08px,172.21px)}41.509%{transform:translate(75.75px,169.8px)}43.597%{transform:translate(66.7px,167.05px)}45.406%{transform:translate(59.07px,164px)}46.931%{transform:translate(52.99px,160.72px)}48.172%{transform:translate(48.58px,157.25px)}49.162%{transform:translate(45.9px,153.65px)}50%{transform:translate(45px,150px)}50.838%{transform:translate(45.9px,146.35px)}51.828%{transform:translate(48.58px,142.75px)}53.069%{transform:translate(52.99px,139.28px)}54.594%{transform:translate(59.07px,136px)}56.403%{transform:translate(66.7px,132.95px)}58.491%{transform:translate(75.75px,130.2px)}60.831%{transform:translate(86.08px,127.79px)}63.385%{transform:translate(97.5px,125.75px)}66.126%{transform:translate(109.82px,124.13px)}69.007%{transform:translate(122.82px,122.95px)}71.976%{transform:translate(136.29px,122.24px)}75%{transform:translate(150px,122px)}78.024%{transform:translate(163.71px,122.24px)}80.993%{transform:translate(177.18px,122.95px)}83.874%{transform:translate(190.18px,124.13px)}86.615%{transform:translate(202.5px,125.75px)}89.169%{transform:translate(213.92px,127.79px)}91.509%{transform:translate(224.25px,130.2px)}93.597%{transform:translate(233.3px,132.95px)}95.406%{transform:translate(240.93px,136px)}96.931%{transform:translate(247.01px,139.28px)}98.172%{transform:translate(251.42px,142.75px)}99.162%{transform:translate(254.1px,146.35px)}100%{transform:translate(255px,150px)}}
+      @keyframes scb-orbM{0%{transform:translate(236px,150px)}0.81%{transform:translate(235.26px,152.87px)}1.78%{transform:translate(233.07px,155.69px)}3.007%{transform:translate(229.45px,158.42px)}4.525%{transform:translate(224.48px,161px)}6.333%{transform:translate(218.23px,163.39px)}8.424%{transform:translate(210.81px,165.56px)}10.77%{transform:translate(202.35px,167.45px)}13.333%{transform:translate(193px,169.05px)}16.085%{transform:translate(182.91px,170.33px)}18.979%{transform:translate(172.26px,171.25px)}21.962%{transform:translate(161.23px,171.81px)}25%{transform:translate(150px,172px)}28.038%{transform:translate(138.77px,171.81px)}31.021%{transform:translate(127.74px,171.25px)}33.915%{transform:translate(117.09px,170.33px)}36.667%{transform:translate(107px,169.05px)}39.23%{transform:translate(97.65px,167.45px)}41.576%{transform:translate(89.19px,165.56px)}43.667%{transform:translate(81.77px,163.39px)}45.475%{transform:translate(75.52px,161px)}46.993%{transform:translate(70.55px,158.42px)}48.22%{transform:translate(66.93px,155.69px)}49.19%{transform:translate(64.74px,152.87px)}50%{transform:translate(64px,150px)}50.81%{transform:translate(64.74px,147.13px)}51.78%{transform:translate(66.93px,144.31px)}53.007%{transform:translate(70.55px,141.58px)}54.525%{transform:translate(75.52px,139px)}56.333%{transform:translate(81.77px,136.61px)}58.424%{transform:translate(89.19px,134.44px)}60.77%{transform:translate(97.65px,132.55px)}63.333%{transform:translate(107px,130.95px)}66.085%{transform:translate(117.09px,129.67px)}68.979%{transform:translate(127.74px,128.75px)}71.962%{transform:translate(138.77px,128.19px)}75%{transform:translate(150px,128px)}78.038%{transform:translate(161.23px,128.19px)}81.021%{transform:translate(172.26px,128.75px)}83.915%{transform:translate(182.91px,129.67px)}86.667%{transform:translate(193px,130.95px)}89.23%{transform:translate(202.35px,132.55px)}91.576%{transform:translate(210.81px,134.44px)}93.667%{transform:translate(218.23px,136.61px)}95.475%{transform:translate(224.48px,139px)}96.993%{transform:translate(229.45px,141.58px)}98.22%{transform:translate(233.07px,144.31px)}99.19%{transform:translate(235.26px,147.13px)}100%{transform:translate(236px,150px)}}
+      @keyframes scb-orbI{0%{transform:translate(218px,150px)}0.795%{transform:translate(217.42px,152.22px)}1.754%{transform:translate(215.68px,154.4px)}2.974%{transform:translate(212.82px,156.51px)}4.489%{transform:translate(208.89px,158.5px)}6.295%{transform:translate(203.95px,160.35px)}8.388%{transform:translate(198.08px,162.02px)}10.738%{transform:translate(191.4px,163.49px)}13.305%{transform:translate(184px,164.72px)}16.063%{transform:translate(176.02px,165.71px)}18.964%{transform:translate(167.6px,166.42px)}21.954%{transform:translate(158.88px,166.85px)}25%{transform:translate(150px,167px)}28.046%{transform:translate(141.12px,166.85px)}31.036%{transform:translate(132.4px,166.42px)}33.937%{transform:translate(123.98px,165.71px)}36.695%{transform:translate(116px,164.72px)}39.262%{transform:translate(108.6px,163.49px)}41.612%{transform:translate(101.92px,162.02px)}43.705%{transform:translate(96.05px,160.35px)}45.511%{transform:translate(91.11px,158.5px)}47.026%{transform:translate(87.18px,156.51px)}48.246%{transform:translate(84.32px,154.4px)}49.205%{transform:translate(82.58px,152.22px)}50%{transform:translate(82px,150px)}50.795%{transform:translate(82.58px,147.78px)}51.754%{transform:translate(84.32px,145.6px)}52.974%{transform:translate(87.18px,143.49px)}54.489%{transform:translate(91.11px,141.5px)}56.295%{transform:translate(96.05px,139.65px)}58.388%{transform:translate(101.92px,137.98px)}60.738%{transform:translate(108.6px,136.51px)}63.305%{transform:translate(116px,135.28px)}66.063%{transform:translate(123.98px,134.29px)}68.964%{transform:translate(132.4px,133.58px)}71.954%{transform:translate(141.12px,133.15px)}75%{transform:translate(150px,133px)}78.046%{transform:translate(158.88px,133.15px)}81.036%{transform:translate(167.6px,133.58px)}83.937%{transform:translate(176.02px,134.29px)}86.695%{transform:translate(184px,135.28px)}89.262%{transform:translate(191.4px,136.51px)}91.612%{transform:translate(198.08px,137.98px)}93.705%{transform:translate(203.95px,139.65px)}95.511%{transform:translate(208.89px,141.5px)}97.026%{transform:translate(212.82px,143.49px)}98.246%{transform:translate(215.68px,145.6px)}99.205%{transform:translate(217.42px,147.78px)}100%{transform:translate(218px,150px)}}
       @keyframes scb-tw{0%,100%{opacity:.08}50%{opacity:.45}}.scb-star{animation:scb-tw var(--d,4s) ease-in-out infinite;animation-delay:var(--dl,0s)}
       /* reduced motion: still frame, static streak burst, logo still (VC letters stay hidden like the original) */
       @media (prefers-reduced-motion: reduce) {
         .scb-stage *, .scb-warp i { animation: none !important; }
         .scb.scb-leave .scb-stage { transform: none; }
         .scb-warp i { opacity: 0.55; transform: rotate(var(--r)) translateX(calc(var(--far) * 0.3)) scaleX(0.9); }
-        .scb-word { color: #c9dbe6; background: none; }
+        .scb-lit1 { --c: #c9dbe6; -webkit-mask: none; mask: none; }
+        .scb-lit2 { display: none; }
         .scb-logo-svg .scb-pht { opacity: 0; }
-        .scb-logo-svg circle:has(> animateMotion) { display: none; }
+        .scb-logo-svg .scb-dot { display: none; }
       }
     </style>
   </head>
@@ -270,30 +289,13 @@
   <ellipse cx="150" cy="150" rx="105" ry="28" fill="none" stroke="#52c1e6" stroke-width=".6" opacity=".22"></ellipse>
   <ellipse cx="150" cy="150" rx="86" ry="22" fill="none" stroke="#52c1e6" stroke-width=".5" opacity=".2"></ellipse>
   <ellipse cx="150" cy="150" rx="68" ry="17" fill="none" stroke="#52c1e6" stroke-width=".5" opacity=".18"></ellipse>
-  <path id="scb-orbit-outer" d="M 255 150 A 105 28 0 1 1 45 150 A 105 28 0 1 1 255 150" fill="none" stroke="none"></path>
-  <path id="scb-orbit-mid"   d="M 236 150 A  86 22 0 1 1 64 150 A  86 22 0 1 1 236 150" fill="none" stroke="none"></path>
-  <path id="scb-orbit-inner" d="M 218 150 A  68 17 0 1 1 82 150 A  68 17 0 1 1 218 150" fill="none" stroke="none"></path>
-  <circle r="3.5" fill="#7dd5f0" filter="url(#scb-fDk)" opacity=".9">
-    <animateMotion dur="20s" repeatCount="indefinite"><mpath href="#scb-orbit-outer"></mpath></animateMotion>
-  </circle>
-  <circle r="3" fill="#a0dcf0" filter="url(#scb-fDk)" opacity=".85">
-    <animateMotion dur="20s" begin="-6.67s" repeatCount="indefinite"><mpath href="#scb-orbit-outer"></mpath></animateMotion>
-  </circle>
-  <circle r="2.5" fill="#52c1e6" filter="url(#scb-fDk)" opacity=".8">
-    <animateMotion dur="20s" begin="-13.33s" repeatCount="indefinite"><mpath href="#scb-orbit-outer"></mpath></animateMotion>
-  </circle>
-  <circle r="3" fill="#7dd5f0" filter="url(#scb-fDk)" opacity=".88">
-    <animateMotion dur="13s" repeatCount="indefinite"><mpath href="#scb-orbit-mid"></mpath></animateMotion>
-  </circle>
-  <circle r="2.5" fill="#a0dcf0" filter="url(#scb-fDk)" opacity=".82">
-    <animateMotion dur="13s" begin="-6.5s" repeatCount="indefinite"><mpath href="#scb-orbit-mid"></mpath></animateMotion>
-  </circle>
-  <circle r="2.5" fill="#7dd5f0" filter="url(#scb-fDk)" opacity=".85">
-    <animateMotion dur="28s" repeatCount="indefinite"><mpath href="#scb-orbit-inner"></mpath></animateMotion>
-  </circle>
-  <circle r="2" fill="#a0dcf0" filter="url(#scb-fDk)" opacity=".78">
-    <animateMotion dur="28s" begin="-14s" repeatCount="indefinite"><mpath href="#scb-orbit-inner"></mpath></animateMotion>
-  </circle>
+  <circle class="scb-dot scb-orbO" r="3.5" fill="#7dd5f0" filter="url(#scb-fDk)" opacity=".9" style="--t:20s"></circle>
+  <circle class="scb-dot scb-orbO" r="3" fill="#a0dcf0" filter="url(#scb-fDk)" opacity=".85" style="--t:20s;--d:-6.67s"></circle>
+  <circle class="scb-dot scb-orbO" r="2.5" fill="#52c1e6" filter="url(#scb-fDk)" opacity=".8" style="--t:20s;--d:-13.33s"></circle>
+  <circle class="scb-dot scb-orbM" r="3" fill="#7dd5f0" filter="url(#scb-fDk)" opacity=".88" style="--t:13s"></circle>
+  <circle class="scb-dot scb-orbM" r="2.5" fill="#a0dcf0" filter="url(#scb-fDk)" opacity=".82" style="--t:13s;--d:-6.5s"></circle>
+  <circle class="scb-dot scb-orbI" r="2.5" fill="#7dd5f0" filter="url(#scb-fDk)" opacity=".85" style="--t:28s"></circle>
+  <circle class="scb-dot scb-orbI" r="2" fill="#a0dcf0" filter="url(#scb-fDk)" opacity=".78" style="--t:28s;--d:-14s"></circle>
 </g>
 <g class="scb-phb" filter="url(#scb-fBr)">
   <circle cx="150" cy="150" r="42" fill="url(#scb-halo)" class="scb-cbr" style="transform-origin:150px 150px;animation-delay:0.15s"></circle>
@@ -304,12 +306,15 @@
 </g>
 <text x="150" y="155" font-family="Orbitron,sans-serif" font-weight="700" font-size="26"
   fill="#7dd5f0" text-anchor="middle" dominant-baseline="middle"
-  filter="url(#scb-fTx)" class="scb-pht">VC</text>
+  filter="url(#scb-fTx)" class="scb-pht scb-phv">V<tspan fill="none">C</tspan></text>
+<text x="150" y="155" font-family="Orbitron,sans-serif" font-weight="700" font-size="26"
+  fill="#7dd5f0" text-anchor="middle" dominant-baseline="middle"
+  filter="url(#scb-fTx)" class="scb-pht"><tspan fill="none">V</tspan>C</text>
 </g>
 </svg>
 
         </div></div>
-        <div class="scb-word">Verse Companion</div>
+        <div class="scb-word"><div class="scb-lit scb-lit1"><i><span>Verse Companion</span></i></div><div class="scb-lit scb-lit2" aria-hidden="true"><i><span>Verse Companion</span></i></div></div>
       </div>
     </div>
     <!-- Right behind the splash and not deferred: after a reload during boot it carries the
