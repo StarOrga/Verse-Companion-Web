@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.18",
+  "current": "0.318.19",
   "releases": [
+    {
+      "version": "0.318.19",
+      "date": "2026-12-14",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback routine: every merge now raises the version before it is tagged, so release tags and version files no longer drift apart."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.18",
       "date": "2026-12-14",
