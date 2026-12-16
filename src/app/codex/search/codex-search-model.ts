@@ -13,6 +13,7 @@ import {
   KIND_PRIORITY,
   PolyHitKind,
   PolySearchHit,
+  MATERIAL_HIT_KIND,
   UPCOMING_HIT_KIND,
   isUpcomingHit,
   polyHitLink,
@@ -101,6 +102,8 @@ export function hitTarget(hit: PolySearchHit): SearchTarget {
 export function indexTarget(kind: PolyHitKind, term: string): SearchTarget {
   const q = term.trim();
   if (kind === UPCOMING_HIT_KIND) return { link: ['/codex/upcoming'], queryParams: q ? { q } : null };
+  // The materials are listed on the refinery reference, not in the index.
+  if (kind === MATERIAL_HIT_KIND) return { link: ['/codex/refinery'], queryParams: null };
   return { link: ['/codex/index'], queryParams: q ? { kind, q } : { kind } };
 }
 

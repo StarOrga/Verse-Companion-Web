@@ -10,6 +10,7 @@
 // cycle (codex.service imports the runtime helpers below).
 
 import type { CodexKind, CodexListRow, LocalizedText } from './codex.service';
+import type { Lang } from './codex.types';
 import type { UpcomingShip } from './upcoming-ships.service';
 import { normalizeSearch, recordScore } from './codex-search';
 import { termQuality } from './search-quality';
@@ -28,8 +29,16 @@ import { termQuality } from './search-quality';
  */
 export const UPCOMING_HIT_KIND = 'upcoming';
 
-/** What a poly hit can be: any datamined kind, plus the announced-ship marker. */
-export type PolyHitKind = CodexKind | typeof UPCOMING_HIT_KIND;
+/**
+ * Pseudo-kind for a raw material of the refinery reference ("Iron", "Quantainium", "Hadanite"): one page per
+ * material at `/codex/materials/:id` (material-page.util), answered locally from `MATERIALS`
+ * (search-materials.ts). Not a `CodexKind` for the same reason as {@link UPCOMING_HIT_KIND}: no codex table,
+ * no `/codex/:kind/:className` detail route (admin feedback #476: "eisen" / "iron" found no raw material at all).
+ */
+export const MATERIAL_HIT_KIND = 'material';
+
+/** What a poly hit can be: any datamined kind, plus the announced-ship and raw-material markers. */
+export type PolyHitKind = CodexKind | typeof UPCOMING_HIT_KIND | typeof MATERIAL_HIT_KIND;
 
 /**
  * Visual scope of a hit, driving the result tint:
@@ -72,7 +81,7 @@ export interface PolySearchHit {
 }
 
 /** Kinds whose tint is the "meta" (violet) scope; everything else is cyan. */
-const META_KINDS: ReadonlySet<PolyHitKind> = new Set<PolyHitKind>(['manufacturer', 'blueprint']);
+const META_KINDS: ReadonlySet<PolyHitKind> = new Set<PolyHitKind>(['manufacturer', 'blueprint', MATERIAL_HIT_KIND]);
 
 /** Cyan vs violet vs amber scope for a kind — pure, so the tint is testable. */
 export function scopeForKind(kind: PolyHitKind): PolyScope {
@@ -88,6 +97,9 @@ export function scopeForKind(kind: PolyHitKind): PolyScope {
 // nothing in the build matches it exactly).
 export const KIND_PRIORITY: readonly PolyHitKind[] = [
   'ship',
+  // A raw material is what a reader means by its plain name ("Iron", "Gold"): on an equal match it leads
+  // over a weapon, a component or an item that happens to carry the same word.
+  MATERIAL_HIT_KIND,
   'weapon',
   'component',
   'item',
@@ -113,6 +125,7 @@ export function isUpcomingHit(hit: Pick<PolySearchHit, 'kind'>): boolean {
  * "announced" badge carry the distinction.
  */
 export function polyHitIconKind(hit: Pick<PolySearchHit, 'kind'>): CodexKind {
+  if (hit.kind === MATERIAL_HIT_KIND) return 'item';
   return hit.kind === UPCOMING_HIT_KIND ? 'ship' : (hit.kind as CodexKind);
 }
 
@@ -126,6 +139,8 @@ export function polyHitLink(hit: Pick<PolySearchHit, 'kind' | 'classNameSlug'>):
   // Announced ships have no detail page — the honest destination is the
   // upcoming CATEGORY of the Codex index, which is where the card lives.
   if (hit.kind === UPCOMING_HIT_KIND) return ['/codex', 'upcoming'];
+  // A raw material's page (materialRoute in material-page.util; spelled out here to keep this module import-free).
+  if (hit.kind === MATERIAL_HIT_KIND) return ['/codex', 'materials', hit.classNameSlug];
   return ['/codex', hit.kind, hit.classNameSlug];
 }
 
@@ -243,15 +258,43 @@ export function polyMatchQuality(query: string, hit: PolySearchHit): number {
 }
 
 /**
- * Rank cross-kind hits: match quality desc, then kind priority, then localized
- * name (className as the fallback). Pure + stable — the whole point is a
+ * The hit's names in the reader's language: the `{ de, en }` name of that language (with and without the
+ * maker), the English column standing in when the record has no name of its own in that language.
+ */
+function namesIn(hit: PolySearchHit, lang: Lang): (string | null)[] {
+  const maker = hit.manufacturerName?.en ?? hit.manufacturerName?.de ?? null;
+  const name = hit.name?.[lang]?.trim() || hit.nameLocalized;
+  return [name, withoutMaker(name, maker)];
+}
+
+/**
+ * 0 when the hit matches in the reader's language as well as it matches at all, 1 when only another
+ * language (English) carries its best match. Ranks "Eisen" before an English-only hit of the same tier for a
+ * German reader; never lifts a weaker tier over a stronger one (the quality decides first).
+ */
+export function polyLangRank(query: string, hit: PolySearchHit, lang: Lang): number {
+  if (!query.trim()) return 0;
+  const best = polyMatchQuality(query, hit);
+  if (best <= 0) return 0;
+  return termQuality(query, namesIn(hit, lang)) >= best ? 0 : 1;
+}
+
+/**
+ * Rank cross-kind hits: match quality desc (an exact name match always leads), then — inside one quality
+ * tier — hits that match in the reader's language before English-only ones (`lang`, admin feedback #476),
+ * then kind priority, then localized name (className as the fallback). Pure + stable — the whole point is a
  * deterministic merge the component can render without re-sorting.
  */
-export function rankPolyHits(query: string, hits: PolySearchHit[]): PolySearchHit[] {
+export function rankPolyHits(query: string, hits: PolySearchHit[], lang?: Lang): PolySearchHit[] {
   return [...hits].sort((a, b) => {
     const sa = polyMatchQuality(query, a);
     const sb = polyMatchQuality(query, b);
     if (sa !== sb) return sb - sa;
+    if (lang) {
+      const la = polyLangRank(query, a, lang);
+      const lb = polyLangRank(query, b, lang);
+      if (la !== lb) return la - lb;
+    }
     const ka = kindRank(a.kind);
     const kb = kindRank(b.kind);
     if (ka !== kb) return ka - kb;

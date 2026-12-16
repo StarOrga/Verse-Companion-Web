@@ -25,6 +25,7 @@ import { FamilyFold, ShipFamilyOf, familyFromRows, foldShipFamilies } from './se
 import { editionQueryPrefix } from '../codex-edition-group';
 import type { CodexListRow } from '../codex.service';
 import { OwnSetEntry, ownSetGroups, ownSetOf } from './search-own-sets';
+import { withMaterials } from './search-materials';
 import { WishNamesService } from './wish-names.service';
 import { parseQuery, switchChip } from './search-query-parse';
 import { RowOwnership, SearchChip, SearchResult, SearchResultRow } from './search-result-model';
@@ -671,7 +672,9 @@ export class CodexSearchEngine {
     this.didYouMean.set([]);
     this.correction.set(null);
     try {
-      const { hits, totals, distinct, read, failed, failure, facets } = await (hasAttrs ? this.codex.searchAll(term, this.perGroup(), attrs) : this.codex.searchAll(term, this.perGroup()));
+      const catalog = await (hasAttrs ? this.codex.searchAll(term, this.perGroup(), attrs) : this.codex.searchAll(term, this.perGroup()));
+      // The raw materials (#476) have no size or grade: a size/grade filter keeps them out like any kind without the column.
+      const { hits, totals, distinct, read, failed, failure, facets } = hasAttrs || !term ? catalog : withMaterials(catalog, term, this.perGroup(), this.lang());
       if (seq !== this.seq) return; // a newer search superseded this one
       this.hits.set(hits);
       this.requestFamilies(hits);
@@ -681,7 +684,10 @@ export class CodexSearchEngine {
       this.facets.set(facets ?? null);
       if (hasAttrs && term) {
         // Beside a size/grade filter: the same search unfiltered feeds the menu counts and the outside group.
-        const base = await this.codex.searchAll(term, this.perGroup()).catch(() => null);
+        const base = await this.codex
+          .searchAll(term, this.perGroup())
+          .then((r) => withMaterials(r, term, this.perGroup(), this.lang()))
+          .catch(() => null);
         if (seq !== this.seq) return;
         this.baseResult.set(base);
         this.facets.set(base?.facets ?? facets ?? null);
