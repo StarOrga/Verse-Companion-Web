@@ -56,11 +56,12 @@ export class FeedbackLiveService {
     this.client = client;
     this.dropped = false;
     const onChange = (): void => this.notify();
+    // A client without Realtime (a stub): the views keep their own polling, silently.
+    if (typeof (client as Partial<SupabaseClient>).channel !== 'function') return;
     let channel: RealtimeChannel;
     try {
       channel = client.channel(`admin-feedback-live-${Math.random().toString(36).slice(2, 10)}`);
     } catch (err) {
-      // No Realtime (a stub client): the views keep their own polling, nothing else changes.
       logWarn('feedback-live', 'realtime unavailable', { err });
       return;
     }
