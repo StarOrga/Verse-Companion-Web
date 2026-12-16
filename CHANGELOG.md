@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.318.25] - 2026-12-16
+
+### Changed
+- Search: the result list is about 20 % denser on desktop (name and meta on one line where it fits, 36 px rows with a mouse, tighter group tiles); touch and phone keep 44 px rows.
+
+## [0.318.24] - 2026-12-16
+
+### Added
+- Feedback board and the Feedback am Ort dock update live (Supabase Realtime): changes from another tab, the dock, the routine or another admin appear without a reload.
+
 ## [0.318.23] - 2026-12-16
 
 ### Changed
