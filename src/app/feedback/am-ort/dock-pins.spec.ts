@@ -1,13 +1,6 @@
-import type { DraftEntry } from '../feedback-draft.service';
 import { feedbackDockActive } from './dock-gate';
-import { draftPins, pinEventState, pinTone, routePath, sameRoutePath, titleOf } from './dock-pins';
+import { pinEventState, pinTone, routePath, sameRoutePath, titleOf } from './dock-pins';
 import { pathSteps, waitHintKey } from './feedback-status-path.component';
-
-const SPOT = { selector: 'main > section:nth-of-type(2)', label: 'Loadout', rect: { x: 1, y: 2, w: 3, h: 4 }, viewport: { w: 1280, h: 800 } };
-
-function entry(scope: string, over: Partial<DraftEntry> = {}): DraftEntry {
-  return { scope, feedbackId: null, body: 'Raketenwerfer doppelt', images: [], updatedAt: '2026-11-29T00:00:00Z', dirty: false, failed: false, ...over };
-}
 
 describe('feedbackDockActive (B2 gate)', () => {
   const on = { signedIn: true, rolesLoaded: true, betaFeedback: true, isCollaborator: true };
@@ -33,7 +26,6 @@ describe('dock pins', () => {
     expect(pinTone('review')).toBe('accent');
     expect(pinTone('approval')).toBe('hot');
     expect(pinTone('in_progress')).toBe('muted');
-    expect(pinTone('draft')).toBe('draft');
   });
 
   it('matches pages by path, ignoring query and trailing slash', () => {
@@ -41,16 +33,6 @@ describe('dock pins', () => {
     expect(sameRoutePath('/codex/ships/', '/codex/ships?q=1')).toBe(true);
     expect(sameRoutePath('/codex', '/codex/ships')).toBe(false);
     expect(sameRoutePath(null, '/')).toBe(false);
-  });
-
-  it('turns only pin-scoped drafts with a route into draft pins (restore across devices)', () => {
-    const pins = draftPins([
-      entry('user:pin:11111111-1111-4111-8111-111111111111', { route: '/codex/ships', spot: SPOT }),
-      entry('user:pin:22222222-2222-4222-8222-222222222222'),
-      entry('user:new', { route: '/codex/ships' }),
-    ]);
-    expect(pins.length).toBe(1);
-    expect(pins[0]).toEqual(expect.objectContaining({ kind: 'draft', state: 'draft', route: '/codex/ships', spot: SPOT }));
   });
 
   it('folds approval into the event vocabulary and clips titles', () => {

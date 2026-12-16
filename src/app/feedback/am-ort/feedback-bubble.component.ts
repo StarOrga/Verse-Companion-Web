@@ -40,7 +40,7 @@ interface DockedPlacement {
 const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm-dialog, sc-tooltip`;
 
 /**
- * The bubble at the spot (A1–A3, A5, A7, A11): a new topic or a draft. A filed
+ * The bubble at the spot (A1–A3, A5, A7, A11): a new topic. A filed
  * topic opens as a card in the panel instead (`sc-topic-card`).
  *
  * Desktop: anchored at the element, below it or flipped above, clamped into the
@@ -49,9 +49,11 @@ const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm
  * the dock's top edge only, so the dock never covers it. A topic about the page
  * as a whole („Melden“, „Ganze Seite“) is `docked`: the bubble stands on the
  * dock and grows upward out of the report button (#463).
- * Phone: a bottom sheet. It is non-modal: a click beside it folds a draft into
- * its pin instead of losing it (A7) — nothing typed goes away, so the "input
- * dialogs never close on a click beside them" rule's reason does not apply.
+ * Phone: a bottom sheet. It is non-modal: a click beside it closes it, and
+ * unsent text comes back through the undo toast (#480) — nothing typed is lost
+ * for good, so the "input dialogs never close on a click beside them" rule's
+ * reason does not apply. Re-aiming or another page carries the text along.
+ * There are no drafts to see: no draft pin, no draft list, no draft label.
  */
 @Component({
   selector: 'sc-feedback-bubble',
@@ -70,7 +72,7 @@ const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm
       <section #box class="bub" animate.enter="bub-in" animate.leave="bub-out" [class.sheet]="phone()"
                [class.docked]="docked()" [class.above]="!docked() && place()?.side === 'above'"
                [class.over]="!docked() && place()?.side === 'over'" [class.unplaced]="!phone() && !docked() && !place()"
-               role="dialog" aria-modal="false" [attr.aria-label]="titleKey() | translate"
+               role="dialog" aria-modal="false" [attr.aria-label]="'feedbackDock.bubble.new' | translate"
                scDialog [scDialogModal]="false" (scDialogEscape)="dock.collapse()"
                [style.top.px]="phone() || docked() ? null : place()?.top"
                [style.left.px]="phone() ? null : docked() ? dockPlace()?.left : place()?.left"
@@ -79,18 +81,20 @@ const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm
                [style.--tail-x]="((docked() ? dockPlace()?.tailX : place()?.tailX) ?? 40) + 'px'">
         @if (phone()) { <span class="grab" aria-hidden="true"></span> }
         <header class="bh">
-          <span class="bt">{{ titleKey() | translate }}</span>
+          <span class="bt">{{ 'feedbackDock.bubble.new' | translate }}</span>
           <button type="button" scAction tier="tertiary" (click)="dock.collapse()"
-                  [attr.aria-label]="'feedbackDock.bubble.closeDraft' | translate"
-                  [scTooltip]="'feedbackDock.bubble.closeDraft' | translate">
+                  [attr.aria-label]="'feedbackDock.bubble.close' | translate"
+                  [scTooltip]="'feedbackDock.bubble.close' | translate">
             <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
 
-        <!-- A2/A3: the shared composer — text, drafts, limit, dictation, several images, paste, drop,
-             admins also files; the page screenshot is seeded as its first attachment and removable there. -->
+        <!-- A2/A3: the shared composer — text, limit, dictation, several images, paste, drop,
+             admins also files; the page screenshot is seeded as its first attachment and removable there.
+             Its text is kept quietly on the account (#480: no draft label here). -->
         <sc-feedback-composer
           [draftScope]="b.scope"
+          [draftState]="false"
           [frameless]="true"
           [compact]="true"
           [allowFiles]="roles.isAdmin()"
@@ -98,7 +102,7 @@ const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm
           [focusOnOpen]="true"
           placeholder="feedbackDock.bubble.placeholder"
           sendLabel="feedbackDock.bubble.send"
-          [onSubmit]="submitDraft" />
+          [onSubmit]="submitText" />
         @if (dock.capturing()) {
           <p class="note" role="status">{{ 'feedbackDock.aim.capturing' | translate }}</p>
         }
@@ -205,11 +209,6 @@ export class FeedbackBubbleComponent {
 
   /** A topic about the whole page stands on the dock (desktop; phones keep the bottom sheet). */
   readonly docked = computed(() => !!this.bubble()?.docked && !this.phone());
-  readonly titleKey = computed(() => {
-    const b = this.bubble();
-    if (!b) return '';
-    return b.fresh ? 'feedbackDock.bubble.new' : 'feedbackDock.bubble.draft';
-  });
   /** A5: what goes with the topic, read live so the expanded list is honest. */
   readonly context = computed(() => {
     this.tick();
@@ -217,7 +216,7 @@ export class FeedbackBubbleComponent {
     return captureFeedbackContext(b?.route ?? '/', { view: this.areas.currentView(), spot: b?.spot ?? null });
   });
 
-  readonly submitDraft = async (payload: ComposerPayload): Promise<boolean> => {
+  readonly submitText = async (payload: ComposerPayload): Promise<boolean> => {
     const b = this.bubble();
     return b ? this.dock.submit(b, payload) : false;
   };
@@ -231,8 +230,8 @@ export class FeedbackBubbleComponent {
     window.addEventListener('resize', reflow, { passive: true });
     window.addEventListener('scroll', reflow, { capture: true, passive: true });
 
-    // A7: a click beside the bubble folds it into its pin. Pointerdown, so the
-    // click that follows still reaches what was clicked.
+    // A click beside the bubble closes it (unsent text → undo toast, #480). Pointerdown,
+    // so the click that follows still reaches what was clicked.
     const onDown = (e: PointerEvent) => {
       if (!this.bubble()) return;
       const target = e.target as Element | null;

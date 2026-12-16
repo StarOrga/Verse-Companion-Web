@@ -10871,8 +10871,8 @@
     },
     "bubble": {
       "new": "Neues Thema",
-      "draft": "Entwurf",
-      "closeDraft": "Schließen, bleibt als Entwurf",
+      "close": "Schließen",
+      "discarded": "Text verworfen",
       "placeholder": "Was ist hier los? Bilder hierher ziehen oder mit Strg+V einfügen",
       "send": "Senden",
       "context": "Hängt an: {{spot}} · Seite, Gerät, Version gehen mit",
@@ -10905,7 +10905,6 @@
       }
     },
     "status": {
-      "draft": "Entwurf",
       "received": "Eingegangen",
       "in_progress": "In Arbeit",
       "waiting": "Wartet auf dich",

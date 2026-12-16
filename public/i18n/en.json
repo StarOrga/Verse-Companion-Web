@@ -10871,8 +10871,8 @@
     },
     "bubble": {
       "new": "New topic",
-      "draft": "Draft",
-      "closeDraft": "Close, keeps it as a draft",
+      "close": "Close",
+      "discarded": "Text discarded",
       "placeholder": "What is going on here? Drop images here or paste with Ctrl+V",
       "send": "Send",
       "context": "Attached to: {{spot}} · page, device and version go along",
@@ -10905,7 +10905,6 @@
       }
     },
     "status": {
-      "draft": "Draft",
       "received": "Received",
       "in_progress": "In progress",
       "waiting": "Waiting for you",

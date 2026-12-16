@@ -295,7 +295,7 @@ export class FeedbackPanelComponent {
   });
   /** The steps that have pins on this page, with a drop per topic. */
   protected readonly chips = computed(() => {
-    const pins = this.dock.pagePins().filter((p) => p.kind === 'topic');
+    const pins = this.dock.pagePins();
     return PANEL_STATIONS.map((station) => ({
       station,
       tones: pins.filter((p) => p.station === station).slice(0, 3).map((p) => pinTone(p.state)),

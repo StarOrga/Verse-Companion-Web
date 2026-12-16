@@ -1,50 +1,45 @@
 import type { FeedbackPinState } from '../../core/analytics/events';
 import type { FeedbackSpot } from '../feedback-context';
-import type { DraftEntry } from '../feedback-draft.service';
-import { isPinScope } from '../feedback-draft.types';
 import type { PanelStation } from './panel-topics';
 
 /**
  * Pure model of the pins "Feedback am Ort" draws (A7, A8, A10).
  *
- * A pin is either a draft of this account (`user:pin:<uuid>` scope) or an open
- * topic of the panel (`panel-topics.ts`, `panelPins`).
+ * A pin is an open topic of the panel (`panel-topics.ts`, `panelPins`).
+ *
+ * Unsent text is never a pin (#480): it stays in the open bubble and follows
+ * the writer to another spot or page; closing it offers an undo toast.
  */
 
 /** Every state a pin can show. `approval` (Freigabe) only ever comes from the admin source. */
-export type DockPinState = FeedbackPinState | 'approval';
+export type DockPinState = Exclude<FeedbackPinState, 'draft'> | 'approval';
 
 /** The colour family of a pin (brief A8). */
-export type DockPinTone = 'draft' | 'warning' | 'accent' | 'hot' | 'muted';
+export type DockPinTone = 'warning' | 'accent' | 'hot' | 'muted';
 
 export interface DockPin {
-  /** Stable id: `draft:<scope>` or `topic:<uuid>`. */
+  /** Stable id: `topic:<uuid>`. */
   id: string;
-  kind: 'draft' | 'topic';
   state: DockPinState;
-  /** Topic pins: the step it stands on, what the pins view filters by. */
-  station?: PanelStation;
+  /** The step the topic stands on, what the pins view filters by. */
+  station: PanelStation;
   /** Path + query the pin was written on; null = not tied to a page. */
   route: string | null;
   spot: FeedbackSpot | null;
   /** One-line title (first line of the body, clipped). */
   title: string;
   updatedAt: string;
-  /** Draft pins: the draft scope the bubble's composer writes to. */
-  scope?: string;
-  /** Topic pins: the `admin_feedback` id. */
-  topicId?: string;
+  /** The `admin_feedback` id. */
+  topicId: string;
 }
 
 /**
  * Brief A8: Rückfrage = warning, Abnahme = accent, Freigabe = hot (admin only),
- * in Arbeit = grey, Entwurf = speech bubble. Eingegangen reads as "in the queue",
+ * in Arbeit = grey. Eingegangen reads as "in the queue",
  * the same grey as in Arbeit (round 4, #405).
  */
 export function pinTone(state: DockPinState): DockPinTone {
   switch (state) {
-    case 'draft':
-      return 'draft';
     case 'waiting':
       return 'warning';
     case 'review':
@@ -87,25 +82,6 @@ export function titleOf(body: string | null | undefined): string {
     .filter(Boolean);
   const first = lines[0] ?? '';
   return first.length > TITLE_MAX ? `${first.slice(0, TITLE_MAX - 1).trimEnd()}…` : first;
-}
-
-/** Draft pins from the account-bound draft store (A7: restored on every device). */
-export function draftPins(entries: Iterable<DraftEntry>): DockPin[] {
-  const out: DockPin[] = [];
-  for (const e of entries) {
-    if (!isPinScope(e.scope) || !e.route) continue;
-    out.push({
-      id: `draft:${e.scope}`,
-      kind: 'draft',
-      state: 'draft',
-      route: e.route,
-      spot: e.spot ?? null,
-      title: titleOf(e.body),
-      updatedAt: e.updatedAt,
-      scope: e.scope,
-    });
-  }
-  return out;
 }
 
 /** Pins that hang on the page at `route`: same path, still open. */

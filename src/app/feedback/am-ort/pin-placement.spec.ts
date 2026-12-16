@@ -72,8 +72,8 @@ describe('pin placement', () => {
   // Admin feedback #468: a pin on the header's avatar slid under the page scrollbar and lost its edge.
   it('keeps the whole pin, ring included, inside the visible area at every edge', () => {
     const vp = { w: 1268, h: 790 };
-    for (const draft of [false, true]) {
-      const size = pinSize(draft);
+    for (const big of [false, true]) {
+      const size = pinSize(big);
       for (const rect of [
         { x: 1230, y: 10, w: 36, h: 36 }, // top-right corner (the avatar)
         { x: -20, y: -20, w: 30, h: 30 }, // top-left, partly off screen
@@ -95,10 +95,9 @@ describe('pin placement', () => {
     expect(vp.h).toBeLessThanOrEqual(window.innerHeight);
   });
 
-  it('sizes a draft pin as its speech bubble, a numbered pin as 28px', () => {
-    expect(pinSize(true)).toEqual({ w: 34, h: 30 });
-    expect(pinSize(false)).toEqual({ w: 28, h: 28 });
-    expect(pinSize(false, true)).toEqual({ w: 36, h: 36 });
+  it('sizes a pin as 28px, larger in the pins view', () => {
+    expect(pinSize()).toEqual({ w: 28, h: 28 });
+    expect(pinSize(true)).toEqual({ w: 36, h: 36 });
   });
 });
 

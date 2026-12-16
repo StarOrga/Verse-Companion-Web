@@ -116,9 +116,8 @@ export function placePin(spot: FeedbackSpot | null | undefined, doc: Document): 
  */
 export const PIN_EDGE = 6;
 
-/** The pin's box per kind: a draft's speech bubble 34×30 (A8), a numbered pin 28×28, 36×36 in the pins view. */
-export function pinSize(draft: boolean, big = false): { w: number; h: number } {
-  if (draft) return { w: 34, h: 30 };
+/** A pin's box: 28×28, 36×36 in the pins view. */
+export function pinSize(big = false): { w: number; h: number } {
   return big ? { w: 36, h: 36 } : { w: 28, h: 28 };
 }
 

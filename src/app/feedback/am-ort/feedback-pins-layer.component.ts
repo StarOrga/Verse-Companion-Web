@@ -55,14 +55,14 @@ interface TopPin {
                 [style.left.px]="a.x" [style.top.px]="a.y"
                 [attr.aria-label]="('feedbackDock.status.' + a.pin.state | translate) + ': ' + (a.pin.title || ('feedbackDock.pin.untitled' | translate))"
                 [scTooltip]="a.pin.title || ('feedbackDock.pin.untitled' | translate)"
-                (click)="pinOpen.emit({ pin: a.pin, anchor: a.el })">
+                (click)="pinOpen.emit(a.pin)">
           <ng-container *ngTemplateOutlet="glyph; context: { $implicit: a }" />
         </button>
       }
       @if (top().length) {
         <div class="top" role="group" [attr.aria-label]="'feedbackDock.pin.topGroup' | translate">
           @for (t of top(); track t.pin.id) {
-            <button type="button" class="gone" [class.is-hit]="hit() === t.pin.id" (click)="pinOpen.emit({ pin: t.pin, anchor: null })">
+            <button type="button" class="gone" [class.is-hit]="hit() === t.pin.id" (click)="pinOpen.emit(t.pin)">
               <span class="pin static" [class]="'pin static t-' + t.tone" aria-hidden="true">
                 <ng-container *ngTemplateOutlet="glyph; context: { $implicit: t }" />
               </span>
@@ -75,9 +75,7 @@ interface TopPin {
     }
 
     <ng-template #glyph let-p>
-      @if (p.tone === 'draft') {
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>
-      } @else if (p.pin.state === 'waiting') {
+      @if (p.pin.state === 'waiting') {
         !
       } @else {
         {{ p.n }}
@@ -90,7 +88,7 @@ interface TopPin {
       border: 0; border-radius: 50% 50% 50% 2px; background: var(--sc-accent); color: var(--sc-bg-0);
       font: 700 max(0.8rem, var(--sc-fs-floor)) / 1 var(--sc-font-body); cursor: pointer;
       box-shadow: 0 0 0 2px var(--sc-bg-0), 0 6px 14px rgba(0, 0, 0, 0.5); transition: transform 120ms ease-out; }
-    .pin.is-big:not(.t-draft) { width: 36px; height: 36px; font-size: 15px; }
+    .pin.is-big { width: 36px; height: 36px; font-size: 15px; }
     .is-hit { animation: pin-hit 0.9s ease-out 2; }
     @keyframes pin-hit { 0% { outline: 0 solid color-mix(in srgb, var(--sc-accent) 70%, transparent); } 100% { outline: 20px solid transparent; } }
     /* ds-ok: in the pins view the page steps back so the pins read as the content. */
@@ -103,12 +101,8 @@ interface TopPin {
     .pin.t-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
     .pin.t-muted { background: var(--sc-fg-2); }
     .pin.t-accent { background: var(--sc-accent); }
-    /* Entwurf = speech bubble (A8): dashed outline, the bubble glyph. */
-    .pin.t-draft { width: 34px; height: 30px; border: 1.5px dashed var(--sc-accent); border-radius: 8px 8px 8px 2px;
-      background: var(--sc-bg-1); color: var(--sc-accent); }
     .pin svg { width: 17px; height: 17px; }
     .pin.static { position: static; width: 24px; height: 24px; box-shadow: none; flex: none; }
-    .pin.static.t-draft { width: 28px; height: 24px; }
     .pin.static svg { width: 14px; height: 14px; }
     /* A9 strip: the pins whose place is gone, at the page top under the header. */
     .top { position: fixed; z-index: 1350; top: calc(var(--sc-chrome-top, 24px) + 56px); left: 50%; transform: translateX(-50%);
@@ -132,8 +126,8 @@ interface TopPin {
 export class FeedbackPinsLayerComponent {
   private readonly dock = inject(FeedbackDockService);
 
-  /** A pin was opened: the dock decides between its own bubble and the admin slot. */
-  readonly pinOpen = output<{ pin: DockPin; anchor: Element | null }>();
+  /** A pin was opened: the dock brings its topic's card up. */
+  readonly pinOpen = output<DockPin>();
 
   readonly visible = computed(() => this.dock.shownPins().length > 0);
   readonly pinsView = computed(() => this.dock.shownView() === 'pins');
@@ -151,7 +145,7 @@ export class FeedbackPinsLayerComponent {
     const vp = pinViewport(document);
     const big = this.pinsView();
     // A pin keeps its number whether or not the others are shown beside it.
-    const numbers = new Map(this.dock.pagePins().filter((p) => p.kind === 'topic').map((p, i) => [p.id, i + 1]));
+    const numbers = new Map(this.dock.pagePins().map((p, i) => [p.id, i + 1]));
     this.dock.shownPins().forEach((pin) => {
       const tone = pinTone(pin.state);
       const n = numbers.get(pin.id) ?? 0;
@@ -160,7 +154,7 @@ export class FeedbackPinsLayerComponent {
         top.push({ pin, tone, n, reason: where.reason });
         return;
       }
-      const size = pinSize(tone === 'draft', big);
+      const size = pinSize(big);
       const p = pinPoint(rectOf(where.el), vp, size);
       if (p.visible) anchored.push({ pin, tone, n, el: where.el, ...besideOthers(p, size, anchored) });
     });

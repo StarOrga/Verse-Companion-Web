@@ -10,12 +10,13 @@ import type { ComposerPayload } from '../../admin/feedback/feedback-composer.com
 import { FeedbackAreaService } from '../feedback-area.service';
 import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
 import { FeedbackSpot, captureFeedbackContext } from '../feedback-context';
-import { FeedbackDraftService } from '../feedback-draft.service';
-import { draftScopes } from '../feedback-draft.types';
+import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
+import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
+import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { PageScreenshotService, afterPaintIdle } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
 import { feedbackErrorKey } from './dock-errors';
-import { DockPin, draftPins, pinEventState, pinsOnPage } from './dock-pins';
+import { DockPin, pinEventState, pinsOnPage } from './dock-pins';
 import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
 
@@ -35,11 +36,12 @@ export interface TopicSource {
 }
 
 /**
- * The open bubble. A new pick carries its scope and spot itself: the draft row
- * (and with it the pin) only exists once the composer stages its first value.
+ * The open bubble. A text bubble carries its scope and spot itself; the stored
+ * row only exists once the composer stages its first value, and it is never a
+ * pin or a list entry (#480).
  */
 export interface OpenBubble {
-  /** `draft:<scope>` (new or restored). */
+  /** `text:<scope>`. */
   pinId: string;
   scope: string;
   spot: FeedbackSpot | null;
@@ -50,10 +52,10 @@ export interface OpenBubble {
   /**
    * The topic is about the page as a whole („Melden“, „Ganze Seite“): the
    * bubble stands on the dock and rises out of the report button instead of
-   * pointing at an element (#463).
+   * pointing at an element (#463). A text bubble whose element left the page
+   * (another page, a re-render) stands there too.
    */
   docked?: boolean;
-  fresh: boolean;
 }
 
 /**
@@ -62,9 +64,17 @@ export interface OpenBubble {
  * threaded through the shell.
  *
  * Pins only show while the dock is expanded (r2-pins = dock): all of them in
- * the pins view, in the topics view the one of the card on show. Drafts are the
- * account-bound `user:pin:<uuid>` rows of `FeedbackDraftService`, so they come
- * back on every device; topics come from `my_feedback` via `UserFeedbackService`.
+ * the pins view, in the topics view the one of the card on show. They are the
+ * panel's topics: `my_feedback` via `UserFeedbackService`, an admin's the board.
+ *
+ * UNSENT TEXT IS CARRIED, NEVER A DRAFT (#480). The text bubble's composer
+ * writes to one `user:pin:<uuid>` scope per bubble session. Re-aiming (the
+ * crosshair, Alt/Ctrl+click, „Melden“) moves that same scope to the new spot
+ * and another page docks the bubble — the text goes along. Closing the bubble
+ * (✕, Escape, a click beside it, folding the dock, opening a topic or a view of
+ * the panel) drops the text and offers an undo toast; only once that window
+ * has closed are its uploads removed. The scope's row on the account survives a
+ * reload: the next unfold of the dock reopens the bubble with it.
  */
 @Injectable({ providedIn: 'root' })
 export class FeedbackDockService {
@@ -77,6 +87,7 @@ export class FeedbackDockService {
   private readonly areas = inject(FeedbackAreaService);
   private readonly analytics = inject(AnalyticsService);
   private readonly beta = inject(BetaService);
+  private readonly undo = inject(UndoToastService);
 
   private readonly nav = toSignal(
     this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)),
@@ -109,7 +120,10 @@ export class FeedbackDockService {
   readonly capturing = signal(false);
 
   private readonly board = signal<TopicSource | null>(null);
-  private restoreTracked = false;
+  /** Text left from an earlier session was looked for (once per session). */
+  private carriedChecked = false;
+  /** The text bubble while the crosshair is out: re-aiming moves it, cancelling brings it back. */
+  private parked: OpenBubble | null = null;
 
   private readonly own = computed(() => ownTopics(this.feedback.topics()));
   /** Every topic of the panel: the board for an admin, the person's own ones otherwise. */
@@ -125,11 +139,11 @@ export class FeedbackDockService {
   /** Questions about the person's own feedback: the folded launcher's badge (R5). */
   readonly ownWaiting = computed(() => this.own().filter((t) => t.state === 'waiting').length);
 
-  /** Every pin: the person's drafts and the panel's open topics. */
-  readonly pins = computed<DockPin[]>(() => [...draftPins(this.drafts.entries().values()), ...panelPins(this.topics())]);
+  /** Every pin: the panel's open topics. */
+  readonly pins = computed<DockPin[]>(() => panelPins(this.topics()));
   readonly pagePins = computed(() => pinsOnPage(this.pins(), this.route()));
   /** Topics hang on this page: only then the bar offers „Nadeln“. */
-  readonly hasPins = computed(() => this.pagePins().some((p) => p.kind === 'topic'));
+  readonly hasPins = computed(() => this.pagePins().length > 0);
   readonly shownView = computed<DockView | null>(() => {
     const view = this.view();
     return !this.expanded() || (view === 'pins' && !this.hasPins()) ? null : view;
@@ -149,18 +163,15 @@ export class FeedbackDockService {
   });
   readonly large = computed(() => this.grown() && !!this.shownTopic());
   /**
-   * The pins to draw. Drafts always: they are the way back to text not sent yet. Topics: all of the
-   * page in the pins view (minus the steps filtered out), in the topics view the one on the card.
+   * The pins to draw: all of the page in the pins view (minus the steps filtered out), in the topics
+   * view the one on the card.
    */
   readonly shownPins = computed<DockPin[]>(() => {
     if (!this.expanded()) return [];
     const view = this.shownView();
     const hidden = this.hiddenStations();
     const shown = this.shownTopic()?.id;
-    return this.pagePins().filter((p) => {
-      if (p.kind === 'draft') return true;
-      return view === 'pins' ? !hidden.has(p.station!) : !!shown && p.topicId === shown;
-    });
+    return this.pagePins().filter((p) => (view === 'pins' ? !hidden.has(p.station) : !!shown && p.topicId === shown));
   });
 
   /** An admin dock feeds the panel from the board; null = the person's own topics. */
@@ -184,14 +195,49 @@ export class FeedbackDockService {
     this.expanded.set(true);
     if (!this.feedback.loaded()) void this.feedback.refresh();
     await this.drafts.ready();
-    if (!this.restoreTracked) {
-      this.restoreTracked = true;
-      const count = draftPins(this.drafts.entries().values()).length;
-      if (count > 0) this.analytics.track('feedback:draft_restore', { count });
+    this.reopenCarried();
+  }
+
+  /**
+   * Text that was never sent nor closed — the tab went away while it was being
+   * typed, or the old draft pins from before #480 — comes back as ONE open
+   * bubble: the newest row keeps its place, older ones are joined below its text
+   * and their rows go (their uploads stay, the joined text still uses them).
+   * Rows without text are only a page screenshot nobody wrote to: removed.
+   * It takes the panel's place above the bar; while topics or pages are on show
+   * it waits for the next unfold.
+   */
+  private reopenCarried(): void {
+    if (this.carriedChecked || this.bubble() || this.parked || this.mode() === 'aiming') return;
+    const view = this.shownView();
+    if (!this.expanded() || view === 'topics' || view === 'pages') return;
+    this.carriedChecked = true;
+    const left = [...this.drafts.entries().values()]
+      .filter((e) => isPinScope(e.scope))
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+    for (const e of left) {
+      if (!e.body.trim()) void this.drafts.discard(e.scope);
     }
+    const [keep, ...rest] = left.filter((e) => e.body.trim());
+    if (!keep) return;
+    if (rest.length > 0) {
+      for (const r of rest) void this.drafts.release(r.scope);
+      this.drafts.restore(joinTexts(keep, rest));
+    }
+    this.analytics.track('feedback:draft_restore', { count: 1 + rest.length });
+    this.close();
+    this.bubble.set({
+      pinId: `text:${keep.scope}`,
+      scope: keep.scope,
+      spot: keep.spot ?? null,
+      route: keep.route ?? this.route(),
+      anchor: null,
+      docked: true,
+    });
   }
 
   minimize(): void {
+    if (this.mode() === 'aiming') this.cancelAim();
     this.expanded.set(false);
     this.mode.set('idle');
     this.close();
@@ -208,8 +254,9 @@ export class FeedbackDockService {
 
   show(view: DockView): void {
     void this.expand();
+    // A crosshair still out gives its parked text back first, so closing offers it in the undo toast.
+    this.cancelAim();
     this.collapse();
-    this.mode.set('idle');
     this.detailId.set(null);
     this.grown.set(false);
     // „Themen“ leads to what waits on this person; with nothing waiting the last tab stays.
@@ -238,6 +285,7 @@ export class FeedbackDockService {
     const topic = this.topics().find((t) => t.id === id);
     if (!topic) return;
     void this.expand();
+    this.cancelAim();
     this.collapse();
     this.lastTopicId.set(id);
     this.station.set(topic.station);
@@ -290,15 +338,35 @@ export class FeedbackDockService {
     this.analytics.track('feedback:panel_view_select', view === 'topics' ? { view, station: this.station() } : { view });
   }
 
+  /** The crosshair: an open text bubble steps aside and follows to the spot that is picked next. */
   startAim(): void {
     void this.expand();
-    this.collapse();
+    const b = this.bubble();
+    if (b) {
+      this.parked = b;
+      void this.drafts.flush(b.scope);
+      this.bubble.set(null);
+    }
     this.close();
     this.mode.set('aiming');
   }
 
+  /** Crosshair off without a pick: the text bubble comes back where it was. */
   cancelAim(): void {
     this.mode.set('idle');
+    const parked = this.parked;
+    this.parked = null;
+    if (parked && !this.bubble()) this.bubble.set(onPage(parked));
+  }
+
+  /**
+   * Another page (#480): the text bubble goes along — it stands on the dock and
+   * still names the spot it was written for. A crosshair still out is put away.
+   */
+  followRoute(): void {
+    if (this.mode() === 'aiming') this.cancelAim();
+    const b = this.bubble();
+    if (b) this.bubble.set({ ...b, anchor: null, docked: true });
   }
 
   /**
@@ -318,9 +386,9 @@ export class FeedbackDockService {
    * Alt/Ctrl+click straight on the page (the capture gesture, no crosshair
    * step). `anchor`: where the bubble points; defaults to the element, „Melden“
    * passes its own button so the bubble rises out of the dock. A pick of the
-   * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). A
-   * bubble already open folds into its pin first, and the dock unfolds so the
-   * new pin has its home.
+   * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). An
+   * open (or parked) text bubble is RE-AIMED: its text moves to the new spot,
+   * nothing is lost (#480); a new page screenshot joins its attachments.
    */
   async pick(
     el: Element,
@@ -329,17 +397,18 @@ export class FeedbackDockService {
     anchor: Element | null = el,
   ): Promise<void> {
     this.mode.set('idle');
-    this.collapse();
+    const carried = this.bubble() ?? this.parked;
+    this.parked = null;
     this.close();
     if (!this.expanded()) void this.expand();
     this.analytics.track('feedback:spot_select', { via });
-    const scope = draftScopes.userPin(crypto.randomUUID());
+    const scope = carried?.scope ?? draftScopes.userPin(crypto.randomUUID());
     const route = this.route();
     // The β switches go with the spot: the review capture opens the page in the same view (#464).
     const spot = spotOf(el, label, window, this.beta.state());
     this.drafts.placePin(scope, route, spot);
     this.lastTopicId.set(null);
-    this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, docked: via === 'page', fresh: true });
+    this.bubble.set({ pinId: `text:${scope}`, scope, spot, route, anchor, docked: via === 'page' });
     this.capturing.set(true);
     try {
       await afterPaintIdle();
@@ -363,34 +432,57 @@ export class FeedbackDockService {
     return this.pick(main, label, 'page', anchor);
   }
 
-  /** A pin was clicked: a draft opens its bubble (A7), a topic its card in the panel. */
-  openPin(pin: DockPin, anchor: Element | null): void {
+  /** A pin was clicked: its topic's card comes up in the panel. */
+  openPin(pin: DockPin): void {
     this.analytics.track('feedback:pin_open', { state: pinEventState(pin.state) });
-    if (pin.topicId) {
-      this.openTopic(pin.topicId);
-      return;
-    }
-    if (!pin.scope) return;
-    this.lastTopicId.set(null);
-    this.close();
-    this.bubble.set({ pinId: pin.id, scope: pin.scope, spot: pin.spot, route: pin.route ?? this.route(), anchor, fresh: false });
-  }
-
-  /** Click away / ✕: the bubble folds into its draft pin; nothing typed is lost (A7). */
-  collapse(): void {
-    const b = this.bubble();
-    if (b) void this.drafts.flush(b.scope);
-    this.bubble.set(null);
-  }
-
-  /** Discard a draft pin (A10 "Verwerfen"): row and its uploads go. */
-  async discard(scope: string): Promise<void> {
-    if (this.bubble()?.scope === scope) this.bubble.set(null);
-    await this.drafts.discard(scope);
+    this.openTopic(pin.topicId);
   }
 
   /**
-   * Send the bubble's draft as a topic (A6): the context is captured now, with
+   * Close the bubble (✕, Escape, a click beside it, folding the dock, the panel). Unsent
+   * text leaves the composer at once and the undo toast offers it back (#480);
+   * its uploads are removed only when that window has closed. A bubble holding
+   * nothing but its automatic page screenshot just goes.
+   */
+  collapse(): void {
+    const b = this.bubble();
+    this.bubble.set(null);
+    if (!b) return;
+    const entry = this.drafts.entry(b.scope);
+    if (!entry) return;
+    if (!entry.body.trim()) {
+      void this.drafts.discard(b.scope);
+      return;
+    }
+    void this.drafts.release(b.scope);
+    this.undo.offer({
+      messageKey: 'feedbackDock.bubble.discarded',
+      commit: () => this.drafts.removeUploads(entry.images),
+      onUndo: () => this.bringBack(entry, b),
+    });
+  }
+
+  /**
+   * Undo of `collapse`: the text is back in its bubble. A text bubble opened in
+   * the meantime is not lost either — its text joins below the restored one.
+   */
+  private bringBack(entry: DraftEntry, was: OpenBubble): void {
+    if (this.mode() === 'aiming') this.cancelAim();
+    const open = this.bubble();
+    const other = open && open.scope !== entry.scope ? this.drafts.entry(open.scope) : null;
+    if (other && open) {
+      void this.drafts.release(open.scope);
+      this.drafts.restore(isEmptyDraft(other.body, other.images) ? entry : joinTexts(entry, [other]));
+    } else {
+      this.drafts.restore(entry);
+    }
+    this.close();
+    if (!this.expanded()) void this.expand();
+    this.bubble.set(onPage({ ...was, route: entry.route ?? was.route, spot: entry.spot ?? was.spot }));
+  }
+
+  /**
+   * Send the bubble's text as a topic (A6): the context is captured now, with
    * the pin's own route and spot, and written as columns with the topic.
    */
   async submit(bubble: OpenBubble, payload: ComposerPayload): Promise<boolean> {
@@ -402,4 +494,19 @@ export class FeedbackDockService {
     if (ok && this.bubble()?.pinId === bubble.pinId) this.bubble.set(null);
     return ok;
   }
+}
+
+/** A bubble shown again: its element may be gone (another page, a re-render) — it then stands on the dock. */
+function onPage(b: OpenBubble): OpenBubble {
+  return b.anchor?.isConnected ? b : { ...b, anchor: null, docked: true };
+}
+
+/** One text out of several: `first` keeps its scope and place, the others follow below it, attachments joined. */
+function joinTexts(first: DraftEntry, more: readonly DraftEntry[]): DraftEntry {
+  const all = [first, ...more];
+  return {
+    ...first,
+    body: all.map((e) => e.body.trim()).filter(Boolean).join('\n\n'),
+    images: all.flatMap((e) => e.images),
+  };
 }

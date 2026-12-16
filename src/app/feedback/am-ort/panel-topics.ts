@@ -175,7 +175,6 @@ export function panelPins(topics: readonly PanelTopic[]): DockPin[] {
     .filter((t) => isOpenPinState(t.state) && !!t.route)
     .map((t) => ({
       id: `topic:${t.id}`,
-      kind: 'topic' as const,
       state: t.state,
       station: t.station,
       route: t.route,

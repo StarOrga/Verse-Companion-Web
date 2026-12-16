@@ -69,7 +69,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (gate.active()) {
-      <sc-feedback-pins-layer (pinOpen)="openPin($event.pin, $event.anchor)" />
+      <sc-feedback-pins-layer (pinOpen)="openPin($event)" />
       <sc-feedback-aim />
       <sc-feedback-bubble />
 
@@ -284,16 +284,13 @@ export class FeedbackDockComponent {
       if (this.spots.captureSink() === sink) this.spots.captureSink.set(null);
     });
 
-    // A bubble belongs to its page: another page folds it into its pin.
+    // Another page: text being written goes along (#480).
     let lastPath = routePath(this.dock.route());
     effect(() => {
       const path = routePath(this.dock.route());
       if (path === lastPath) return;
       lastPath = path;
-      untracked(() => {
-        if (this.dock.bubble()) this.dock.collapse();
-        if (this.dock.mode() === 'aiming') this.dock.cancelAim();
-      });
+      untracked(() => this.dock.followRoute());
     });
 
     // Alt+Shift+F is „Melden“ from anywhere (never in a text field: Alt+Shift is not typing).
@@ -331,9 +328,8 @@ export class FeedbackDockComponent {
   }
 
   /** A topic's pin brings its card up: focus goes there too, so Escape closes it and Tab goes on inside. */
-  openPin(pin: DockPin, anchor: Element | null): void {
-    this.dock.openPin(pin, anchor);
-    if (!pin.topicId) return;
+  openPin(pin: DockPin): void {
+    this.dock.openPin(pin);
     afterNextRender(() => this.panel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 

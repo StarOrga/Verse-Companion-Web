@@ -50,7 +50,7 @@ Counts: 24 met, 4 partial, 0 missed.
 
 | finding | outcome |
 |---|---|
-| 1 draft pins | right, and already being built: PR #1410 (feedback #480) removes the draft bubbles from the page and carries unsent text along instead. This branch leaves them to that PR and takes it in after its merge. |
+| 1 draft pins | right, and already being built: PR #1410 (feedback #480) removes the draft bubbles from the page and carries unsent text along instead. It is merged into this branch: the panel draws no draft pins, unsent text follows the writer and comes back through the undo toast. |
 | 2 "Ohne Stelle" | fixed: `openTile()` opens the one topic itself, a waiting topic as the front card, otherwise the list of its step. Clicked in the real app, spec added. |
 | 3 phone decline chips | kept: two and a half chips show, the cut one is the hint to swipe. Wrapped, they pushed the text box and the button out of the card. |
 | 4 review picture | no defect: the round shape and the fragments are the test page's own launcher and filter chips inside the fixture screenshot; both layers use one crop. |
