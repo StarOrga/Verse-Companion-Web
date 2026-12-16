@@ -1,7 +1,119 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.19",
+  "current": "0.318.26",
   "releases": [
+    {
+      "version": "0.318.26",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort: no more drafts. The text you type moves along with the bubble to a new spot or page; closing a bubble with text drops it with an undo toast."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.318.25",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Search: the result list is about 20 % denser on desktop (name and meta on one line where it fits, 36 px rows with a mouse, tighter group tiles); touch and phone keep 44 px rows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.318.24",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback board and the Feedback am Ort dock update live (Supabase Realtime): changes from another tab, the dock, the routine or another admin appear without a reload."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.318.23",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: Raffinerie & Material, Warenpreise, Handelsrouten and Tastenbelegungen sit left and right of \"Mehr in Codex\" under the stage; a click scrolls down and opens that tool in place."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.318.22",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Search: raw materials such as Iron / Eisen are found as their own group, an exact name ranks first, English names are always searched and matches in your language come before English-only ones."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.318.21",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback board: opened from the Feedback am Ort overview, the board starts fully folded and opens the topic you last looked at in the dock."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.318.20",
+      "date": "2026-12-15",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Start screen: the orbiting dots, the VC letters and the shimmer over the name keep moving while the app builds its first page, instead of freezing for a moment. Same look as before."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.19",
       "date": "2026-12-14",
