@@ -443,9 +443,9 @@ describe('CodexLandingComponent', () => {
           const body = sheet.querySelector<HTMLElement>('.body')!.getBoundingClientRect();
           expect(Math.abs(body.top - r.top), `${ctx}: sheet box top ${body.top} vs pane ${r.top}`).toBeLessThanOrEqual(1);
           expect(Math.abs(body.bottom - r.bottom), `${ctx}: sheet box bottom ${body.bottom} vs pane ${r.bottom}`).toBeLessThanOrEqual(1);
-          // Both start with the hologram box; they end with it unless the box is lower than a pane needs (260 px).
+          // Both start with the hologram box; they end with it unless the box is lower than a pane needs (320 px).
           expect(Math.abs(r.top - box.top), `${ctx}: top ${r.top} vs box ${box.top}`).toBeLessThanOrEqual(2);
-          if (box.height >= 262) {
+          if (box.height >= 322) {
             expect(Math.abs(r.bottom - box.bottom), `${ctx}: bottom ${r.bottom} vs box ${box.bottom}`).toBeLessThanOrEqual(2);
           } else {
             expect(r.bottom, `${ctx}: bottom ${r.bottom} vs box ${box.bottom}`).toBeGreaterThanOrEqual(box.bottom - 2);

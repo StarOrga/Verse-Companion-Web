@@ -22,6 +22,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { CodexSearchEngine } from './codex-search-engine';
 import { CodexSearchResultsComponent } from './codex-search-results.component';
 import { CodexSearchHub } from './codex-search-hub.service';
+import { isFeedbackUi } from '../../core/feedback-press.util';
 
 let nextId = 0;
 
@@ -409,6 +410,8 @@ export class CodexSearchBarComponent {
   onFocusOut(ev: FocusEvent): void {
     const next = ev.relatedTarget as Node | null;
     if (next && this.host.nativeElement.contains(next)) return;
+    // The caret moving into the feedback dock/bubble keeps the search open (#479).
+    if (isFeedbackUi(next)) return;
     if (next || !this.engine.input().trim()) this.collapse();
   }
 

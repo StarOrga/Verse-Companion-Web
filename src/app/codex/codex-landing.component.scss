@@ -124,7 +124,9 @@
 .values, .codex {
   position: absolute;
   z-index: 5;
-  --cx-pane-min: 260px;
+  // 320, not 260 (#479): on a short window the data sheet had room for three packed rows;
+  // now it keeps four with air between them, the list beside it gains a row too.
+  --cx-pane-min: 320px;
   --cx-box-top: calc((100% - var(--cx-table-h)) * var(--cx-holo-t));
   top: var(--cx-box-top);
   bottom: max(var(--sc-space-2), min(calc(var(--cx-table-h) + (100% - var(--cx-table-h)) * var(--cx-holo-b)), calc(100% - var(--cx-box-top) - var(--cx-pane-min))));
