@@ -1,4 +1,5 @@
 import {
+  besideOthers,
   PIN_EDGE,
   dockBubbleX,
   locateSpot,
@@ -71,8 +72,8 @@ describe('pin placement', () => {
   // Admin feedback #468: a pin on the header's avatar slid under the page scrollbar and lost its edge.
   it('keeps the whole pin, ring included, inside the visible area at every edge', () => {
     const vp = { w: 1268, h: 790 };
-    for (const draft of [false, true]) {
-      const size = pinSize(draft);
+    for (const big of [false, true]) {
+      const size = pinSize(big);
       for (const rect of [
         { x: 1230, y: 10, w: 36, h: 36 }, // top-right corner (the avatar)
         { x: -20, y: -20, w: 30, h: 30 }, // top-left, partly off screen
@@ -94,9 +95,9 @@ describe('pin placement', () => {
     expect(vp.h).toBeLessThanOrEqual(window.innerHeight);
   });
 
-  it('sizes a draft pin as its speech bubble, a numbered pin as 28px', () => {
-    expect(pinSize(true)).toEqual({ w: 34, h: 30 });
-    expect(pinSize(false)).toEqual({ w: 28, h: 28 });
+  it('sizes a pin as 28px, larger in the pins view', () => {
+    expect(pinSize()).toEqual({ w: 28, h: 28 });
+    expect(pinSize(true)).toEqual({ w: 36, h: 36 });
   });
 });
 
@@ -188,5 +189,18 @@ describe('dock bubble (#463: „Melden“ rises out of its button)', () => {
     const x = dockBubbleX({ x: 1100, y: 740, w: 100, h: 36 }, 392, 1280);
     expect(x.left + 392).toBeLessThanOrEqual(1280 - 8);
     expect(x.left + x.tailX).toBe(1150);
+  });
+});
+
+describe('besideOthers', () => {
+  const size = { w: 36, h: 36 };
+
+  it('leaves a free place alone and moves a taken one to the left', () => {
+    expect(besideOthers({ x: 500, y: 40 }, size, [{ x: 100, y: 40 }])).toEqual({ x: 500, y: 40 });
+    expect(besideOthers({ x: 500, y: 40 }, size, [{ x: 500, y: 40 }, { x: 458, y: 40 }])).toEqual({ x: 416, y: 40 });
+  });
+
+  it('starts a new line at the left edge', () => {
+    expect(besideOthers({ x: 30, y: 40 }, size, [{ x: 30, y: 40 }])).toEqual({ x: 30, y: 82 });
   });
 });

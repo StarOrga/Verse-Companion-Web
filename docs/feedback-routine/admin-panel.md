@@ -311,7 +311,7 @@ above — the lead card's inline box, the one-tap option buttons and the opened
 topic's composer are just faster ways to produce those replies. Nothing the
 panel does changes `status` except the two review-gate writes and the release.
 
-### The board page and the dock rows (Feedback am Ort, R1/R3/R6)
+### The board page and the dock panel (Feedback am Ort, R1/R3/R6)
 
 With the beta area **Feedback am Ort** on, the FAB panel gives way to the dock
 and the stream described above becomes the admin page **Feedback-Board**
@@ -319,11 +319,13 @@ and the stream described above becomes the admin page **Feedback-Board**
 heartbeat tint on the title and the whole stream stay as they are, and the page
 works with the switch on and off. The dock shows only the routine's heartbeat as
 a dot (`sc-feedback-heartbeat-dot`, same `RoutineHeartbeatService` row, same
-state words in its tooltip) and links to the board from the sheet foot.
+state words in its tooltip) and links to the board at the end of its tab row.
 
-What waits on an admin moves into the sheet's "Wartet auf dich" group as
-`sc-feedback-admin-turn` (`src/app/admin/feedback/am-ort/`, state in
-`AdminTurnService`, derivations in `admin-turn.logic.ts`):
+The panel docked on the bar is a card index ("Kartei", concept 20261215-2258): tabs Eingegangen / In Arbeit
+/ Du bist dran / Live over the topics of every page. What waits on an admin is
+the card stack of "Du bist dran" (`sc-topic-card` in
+`src/app/feedback/am-ort/topic-card.component.ts`, state in `AdminTurnService`,
+derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 
 - **Freigabe** (`--sc-accent-hot`): an untriaged plain-user topic with the
   routine's `summary` as assessment; Freigeben writes `triaged = true`, Ablehnen
@@ -332,17 +334,14 @@ What waits on an admin moves into the sheet's "Wartet auf dich" group as
 - **Rückfrage-Entwurf** (`--sc-warning`): the routine's `feedback_author_question_drafts`
   row with its answer buttons; "An Nutzer senden" calls the RPC, "Verwerfen"
   dismisses the draft.
-- **Abnahme**: Vorher/Nachher from `review_before_url` / `review_after_url`
-  (signed like every attachment), "✓ Passt" (`reviewed_at`), "↩ Nachbessern"
-  (a required note into the thread, then `status = 'open'` as on the board),
-  "Nächste Abnahme ›" through all pending reviews, counted "2 von 5". A decided
-  review leaves the list and the walk stays on the same slot, so it moves forward
-  by itself. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
+- **Abnahme**: `review_before_url` / `review_after_url` (signed like every
+  attachment) as one before/after slider, "Passt" (`reviewed_at`), "Nachbessern"
+  (a required note into the thread, then `status = 'open'` as on the board).
+  "Später" brings the next card forward; a decided card leaves the stack and the
+  next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
-The component reads the same `admin_feedback_board_delta` RPC as the board
-(incl. its top-level `question_drafts`) and holds a 60 s poll while mounted. The
-integration contract with the sheet is
-`docs/concepts/20261128-1255-feedback-panel-neu/briefs/slot-admin.md`.
+The dock reads the same `admin_feedback_board_delta` RPC as the board (incl. its
+top-level `question_drafts`) and holds a 60 s poll while it is on an admin's page.
 
 **Live updates (#475).** The board page, its docked panel and the dock's admin
 rows share one Realtime channel, `FeedbackLiveService`

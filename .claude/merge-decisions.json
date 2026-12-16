@@ -2518,6 +2518,23 @@
         ]
       }
     ],
+    "docs/feedback-routine/admin-panel.md›The board page and the dock rows›text": [
+      {
+        "ship": "PR #1302",
+        "by": "Jerry",
+        "value": "description of the Alle Themen sheet with sc-feedback-admin-turn rows"
+      },
+      {
+        "ship": "PR #1411",
+        "by": "JerryT2T",
+        "value": "rewritten for the card-index panel of the approved concept 20261215-2258 (g1)",
+        "decided": true,
+        "at": "2026-12-16T22:16:13.583Z",
+        "hunks": [
+          "852ff2335cea"
+        ]
+      }
+    ],
     "extract.py › ExtractResult › schema_version": [
       {
         "ship": "claude/laughing-proskuriakova-df9d1a",

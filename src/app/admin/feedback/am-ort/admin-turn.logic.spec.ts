@@ -1,5 +1,5 @@
 import { AuthorQuestionDraft, FeedbackMessage, FeedbackRow, FeedbackStatus } from '../feedback.types';
-import { buildTurnItems, isRefusedRoute, shipChange, splitRoute, walkReviews } from './admin-turn.logic';
+import { buildTurnItems, isRefusedRoute, shipChange, splitRoute } from './admin-turn.logic';
 
 function row(id: string, status: FeedbackStatus, extra: Partial<FeedbackRow> = {}): FeedbackRow {
   return {
@@ -66,34 +66,6 @@ describe('buildTurnItems', () => {
   it('does not ask for a sign-off that was given already', () => {
     const rows = [row('done', 'shipped', { reviewed_at: '2026-11-23T10:00:00Z' })];
     expect(buildTurnItems(rows, new Map(), [])).toEqual([]);
-  });
-});
-
-describe('walkReviews', () => {
-  const ids = ['a', 'b', 'c', 'd', 'e'];
-
-  it('starts at the first review and counts "1 von 5"', () => {
-    const w = walkReviews(ids, null);
-    expect(w).toMatchObject({ total: 5, position: 1, currentId: 'a', nextId: 'b' });
-  });
-
-  it('follows the current id and wraps from the last to the first', () => {
-    expect(walkReviews(ids, 'b')).toMatchObject({ position: 2, currentId: 'b', nextId: 'c' });
-    expect(walkReviews(ids, 'e')).toMatchObject({ position: 5, nextId: 'a' });
-  });
-
-  it('stays at the same slot when the decided review vanished, so the next one shows', () => {
-    const after = ['a', 'c', 'd', 'e'];
-    expect(walkReviews(after, 'b', 1)).toMatchObject({ position: 2, currentId: 'c', total: 4 });
-  });
-
-  it('wraps to the first review when the last one was decided', () => {
-    expect(walkReviews(['a', 'b'], 'c', 2)).toMatchObject({ position: 1, currentId: 'a' });
-  });
-
-  it('has no next for a single review and nothing for none', () => {
-    expect(walkReviews(['a'], 'a').nextId).toBeNull();
-    expect(walkReviews([], 'a')).toMatchObject({ total: 0, currentId: null, nextId: null, position: 0 });
   });
 });
 

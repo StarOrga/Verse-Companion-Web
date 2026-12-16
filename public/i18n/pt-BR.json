@@ -6136,14 +6136,7 @@
       "serviceName": "Guardião de serviços",
       "serviceTitle": "Guardião de serviços (criado automaticamente, verificação horária dos serviços)"
     },
-    "amOrt": {
-      "enlargeBefore": "Ampliar a imagem de antes",
-      "enlargeAfter": "Ampliar a imagem de depois",
-      "changed": "Alterado:",
-      "request": "Pedido:",
-      "showMore": "Ler tudo",
-      "showLess": "Menos"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "Abrir feedback",

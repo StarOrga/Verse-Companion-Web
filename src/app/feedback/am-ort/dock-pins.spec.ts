@@ -1,25 +1,6 @@
-import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { feedbackDockActive } from './dock-gate';
-import {
-  DockPin,
-  dockCounts,
-  groupOf,
-  overviewCounts,
-  overviewGroups,
-  pinEventState,
-  pinTone,
-  pinsOnPage,
-  routeLink,
-  routePath,
-  sameRoutePath,
-  titleOf,
-  topicPins,
-} from './dock-pins';
+import { pinEventState, pinTone, routePath, sameRoutePath, titleOf } from './dock-pins';
 import { pathSteps, waitHintKey } from './feedback-status-path.component';
-
-function row(id: string, over: Partial<AuthorFeedbackRow> = {}): AuthorFeedbackRow {
-  return { id, body: 'Titel\nmehr', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null, author_status: 'in_progress', ...over };
-}
 
 describe('feedbackDockActive (B2 gate)', () => {
   const on = { signedIn: true, rolesLoaded: true, betaFeedback: true, isCollaborator: true };
@@ -54,44 +35,6 @@ describe('dock pins', () => {
     expect(sameRoutePath(null, '/')).toBe(false);
   });
 
-  it('reads topic state from user_status and falls back to author_status', () => {
-    const [a, b] = topicPins([row('a', { user_status: 'received' }), row('b', { author_status: 'question' })]);
-    expect(a.state).toBe('received');
-    expect(b.state).toBe('waiting');
-    expect(a.title).toBe('Titel');
-  });
-
-  it('counts pins on this page and waiting questions — unsent text is never a pin (#480)', () => {
-    const pins: DockPin[] = [
-      ...topicPins([
-        row('w', { user_status: 'waiting', route: '/b' }),
-        row('l', { user_status: 'live', route: '/a' }),
-        row('r', { user_status: 'received', route: '/a?x=1' }),
-      ]),
-    ];
-    expect(pinsOnPage(pins, '/a').map((p) => p.id)).toEqual(['topic:r']);
-    expect(dockCounts(pins, '/a')).toEqual({ here: 1, waiting: 1 });
-  });
-
-  it('groups the sheet in order, by scope and filter', () => {
-    const pins = topicPins([
-      row('w', { user_status: 'waiting', route: '/b' }),
-      row('d', { user_status: 'declined', route: '/a' }),
-      row('i', { user_status: 'in_progress', route: '/a' }),
-    ]);
-    expect(groupOf(pins[1])).toBe('live');
-    expect(overviewGroups(pins, 'all', '/a', 'all').map((g) => g.group)).toEqual(['waiting', 'in_progress', 'live']);
-    expect(overviewGroups(pins, 'page', '/a', 'all').map((g) => g.group)).toEqual(['in_progress', 'live']);
-    expect(overviewGroups(pins, 'all', '/a', 'waiting').map((g) => g.group)).toEqual(['waiting']);
-    expect(overviewCounts(pins, 'all', '/a')).toEqual(expect.objectContaining({ all: 3, waiting: 1, live: 1, in_progress: 1 }));
-  });
-
-  it('splits a route for a real anchor', () => {
-    expect(routeLink('/codex/ships?q=c8&size=4')).toEqual({ path: '/codex/ships', query: { q: 'c8', size: '4' } });
-    expect(routeLink(null)).toBeNull();
-    expect(routeLink('https://x')).toBeNull();
-  });
-
   it('folds approval into the event vocabulary and clips titles', () => {
     expect(pinEventState('approval')).toBe('waiting');
     expect(titleOf('![img](u)\n\n## Kopf')).toBe('Kopf');
@@ -115,23 +58,5 @@ describe('status path (R4, one look on desktop and phone)', () => {
     expect(waitHintKey('received')).toBe('feedbackDock.path.waitDay');
     expect(waitHintKey('waiting')).toBe('feedbackDock.path.waitAnswer');
     expect(waitHintKey('live')).toBeNull();
-  });
-});
-
-describe('admin turn pins (bundle R items)', () => {
-  it('maps Freigabe, Rückfrage and Abnahme to the A8 colours', async () => {
-    const { adminTurnPins } = await import('./admin-slot');
-    const row = (id: string) => ({ id, body: 'Waffengröße fehlt', updated_at: '2026-11-29', route: '/codex', spot: null }) as never;
-    const pins = adminTurnPins([
-      { kind: 'release', row: row('a') },
-      { kind: 'question', row: row('b') },
-      { kind: 'review', row: row('c') },
-    ]);
-    expect(pins.map((p) => [p.kind, p.state, pinTone(p.state)])).toEqual([
-      ['admin', 'approval', 'hot'],
-      ['admin', 'waiting', 'warning'],
-      ['admin', 'review', 'accent'],
-    ]);
-    expect(pins[0].title).toBe('Waffengröße fehlt');
   });
 });

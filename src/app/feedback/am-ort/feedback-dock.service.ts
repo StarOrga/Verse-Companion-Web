@@ -15,19 +15,25 @@ import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { PageScreenshotService, afterPaintIdle } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
-import {
-  DockPin,
-  OverviewFilter,
-  OverviewScope,
-  dockCounts,
-  pinEventState,
-  pinsOnPage,
-  topicPins,
-} from './dock-pins';
+import { feedbackErrorKey } from './dock-errors';
+import { DockPin, pinEventState, pinsOnPage } from './dock-pins';
+import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
 
 /** What the dock is doing right now. */
 export type DockMode = 'idle' | 'aiming';
+
+/** What the bar's switch shows: the pins on this page, the topics, or every page with topics. */
+export type DockView = 'pins' | 'topics' | 'pages';
+
+/** Where the panel's topics come from when they are not the person's own (an admin: the board). */
+export interface TopicSource {
+  topics: Signal<readonly PanelTopic[]>;
+  loaded: Signal<boolean>;
+  /** An i18n error key while the last read failed. */
+  error: Signal<string | null>;
+  refresh: () => void;
+}
 
 /**
  * The open bubble. A text bubble carries its scope and spot itself; the stored
@@ -35,10 +41,9 @@ export type DockMode = 'idle' | 'aiming';
  * pin or a list entry (#480).
  */
 export interface OpenBubble {
-  /** `text:<scope>` for the text bubble, `topic:<id>` for an own topic. */
+  /** `text:<scope>`. */
   pinId: string;
-  scope?: string;
-  topicId?: string;
+  scope: string;
   spot: FeedbackSpot | null;
   /** Route the pin belongs to; a submit sends this, not the page the user moved on to. */
   route: string;
@@ -55,19 +60,19 @@ export interface OpenBubble {
 
 /**
  * State of "Feedback am Ort" (A1, A7, A8, A10) — one root service so the dock,
- * the crosshair, the pins, the bubble and the sheet agree without inputs
+ * the crosshair, the pins, the bubble and the panel agree without inputs
  * threaded through the shell.
  *
- * Pins only show while the dock is expanded (r2-pins = dock); they are the
- * person's topics from `my_feedback` via `UserFeedbackService` (and the admin
- * source).
+ * Pins only show while the dock is expanded (r2-pins = dock): all of them in
+ * the pins view, in the topics view the one of the card on show. They are the
+ * panel's topics: `my_feedback` via `UserFeedbackService`, an admin's the board.
  *
  * UNSENT TEXT IS CARRIED, NEVER A DRAFT (#480). The text bubble's composer
  * writes to one `user:pin:<uuid>` scope per bubble session. Re-aiming (the
  * crosshair, Alt/Ctrl+click, „Melden“) moves that same scope to the new spot
  * and another page docks the bubble — the text goes along. Closing the bubble
- * (✕, Escape, a click beside it, folding the dock, opening another topic or
- * the sheet) drops the text and offers an undo toast; only once that window
+ * (✕, Escape, a click beside it, folding the dock, opening a topic or a view of
+ * the panel) drops the text and offers an undo toast; only once that window
  * has closed are its uploads removed. The scope's row on the account survives a
  * reload: the next unfold of the dock reopens the bubble with it.
  */
@@ -95,47 +100,98 @@ export class FeedbackDockService {
   readonly expanded = signal(false);
   readonly mode = signal<DockMode>('idle');
   readonly bubble = signal<OpenBubble | null>(null);
-  readonly overviewOpen = signal(false);
-  /** "Nadeln zeigen" in the sheet. */
-  readonly pinsShown = signal(true);
-  readonly overviewScope = signal<OverviewScope>('page');
-  readonly overviewFilter = signal<OverviewFilter>('all');
-  /** A pin to open once its page has rendered ("Zur Stelle ↗", "Weiterschreiben ↗"). */
-  readonly pendingOpen = signal<string | null>(null);
-  /**
-   * The topic whose bubble the person opened last (null after a fresh pick): the
-   * sheet's "Feedback-Board ↗" link preselects it on the board (#474).
-   */
+  /** The view the switch stands on; read {@link shownView}, which drops a pins view without pins. */
+  private readonly view = signal<DockView | null>(null);
+  /** The active tab of the topics view. */
+  readonly station = signal<PanelStation>('turn');
+  /** The card in front of the stack, and the place it had (a settled card hands its place on). */
+  private readonly card = signal<{ id: string | null; index: number }>({ id: null, index: 0 });
+  /** A topic opened from a list (or its pin) outside the stack. */
+  readonly detailId = signal<string | null>(null);
+  /** The card on show fills the screen. */
+  private readonly grown = signal(false);
+  /** Steps switched off in the pins view's filter line. */
+  readonly hiddenStations = signal<ReadonlySet<PanelStation>>(new Set());
+  /** The topic whose spot the pins view scrolls to and points out once its page shows it. */
+  readonly pendingSpot = signal<string | null>(null);
+  /** The topic opened last (null after a fresh pick): the board link preselects it when no card shows (#474). */
   readonly lastTopicId = signal<string | null>(null);
   /** Taking the page screenshot for a fresh pick. */
   readonly capturing = signal(false);
 
-  private readonly adminPins = signal<Signal<readonly DockPin[]> | null>(null);
+  private readonly board = signal<TopicSource | null>(null);
   /** Text left from an earlier session was looked for (once per session). */
   private carriedChecked = false;
   /** The text bubble while the crosshair is out: re-aiming moves it, cancelling brings it back. */
   private parked: OpenBubble | null = null;
 
-  /** Every pin this person has: own topics and (admins) the admin source. */
-  readonly pins = computed<DockPin[]>(() => [
-    ...topicPins(this.feedback.topics()),
-    ...(this.adminPins()?.() ?? []),
-  ]);
-  readonly pagePins = computed(() => pinsOnPage(this.pins(), this.route()));
-  readonly counts = computed(() => dockCounts(this.pins(), this.route()));
-  /** A8: pins are drawn only while the dock is open, and only when the sheet's switch allows it. */
-  readonly pinsVisible = computed(() => this.expanded() && this.pinsShown());
+  private readonly own = computed(() => ownTopics(this.feedback.topics()));
+  /** Every topic of the panel: the board for an admin, the person's own ones otherwise. */
+  readonly topics = computed<readonly PanelTopic[]>(() => this.board()?.topics() ?? this.own());
+  readonly loaded = computed(() => this.board()?.loaded() ?? this.feedback.loaded());
+  readonly error = computed(() => {
+    const board = this.board();
+    const err = board ? board.error() : this.feedback.error();
+    return err ? feedbackErrorKey(err) : null;
+  });
+  /** What waits on this person. */
+  readonly turn = computed(() => stationTopics(this.topics(), 'turn'));
+  /** Questions about the person's own feedback: the folded launcher's badge (R5). */
+  readonly ownWaiting = computed(() => this.own().filter((t) => t.state === 'waiting').length);
 
-  /** Bundle R hands its admin pins in (see admin-slot.ts). */
-  setAdminPins(source: Signal<readonly DockPin[]> | null): void {
-    this.adminPins.set(source);
+  /** Every pin: the panel's open topics. */
+  readonly pins = computed<DockPin[]>(() => panelPins(this.topics()));
+  readonly pagePins = computed(() => pinsOnPage(this.pins(), this.route()));
+  /** Topics hang on this page: only then the bar offers „Nadeln“. */
+  readonly hasPins = computed(() => this.pagePins().length > 0);
+  readonly shownView = computed<DockView | null>(() => {
+    const view = this.view();
+    return !this.expanded() || (view === 'pins' && !this.hasPins()) ? null : view;
+  });
+
+  private readonly stack = computed(() => stackOf(this.turn(), this.card(), 3));
+  readonly front = computed(() => this.stack().front);
+  readonly behind = computed(() => this.stack().behind);
+  readonly detail = computed(() => {
+    const id = this.detailId();
+    return id ? (this.topics().find((t) => t.id === id) ?? null) : null;
+  });
+  /** The topic whose card is on show, if any. */
+  readonly shownTopic = computed(() => {
+    if (this.shownView() !== 'topics') return null;
+    return this.station() === 'turn' ? this.front() : this.detail();
+  });
+  readonly large = computed(() => this.grown() && !!this.shownTopic());
+  /**
+   * The pins to draw: all of the page in the pins view (minus the steps filtered out), in the topics
+   * view the one on the card.
+   */
+  readonly shownPins = computed<DockPin[]>(() => {
+    if (!this.expanded()) return [];
+    const view = this.shownView();
+    const hidden = this.hiddenStations();
+    const shown = this.shownTopic()?.id;
+    return this.pagePins().filter((p) => (view === 'pins' ? !hidden.has(p.station) : !!shown && p.topicId === shown));
+  });
+
+  /** An admin dock feeds the panel from the board; null = the person's own topics. */
+  setTopicSource(source: TopicSource | null): void {
+    this.board.set(source);
+  }
+
+  refresh(): void {
+    const board = this.board();
+    if (board) board.refresh();
+    else void this.feedback.refresh();
   }
 
   pin(id: string): DockPin | null {
     return this.pins().find((p) => p.id === id) ?? null;
   }
 
-  async expand(): Promise<void> {
+  /** Unfold the dock. `view`: what the switch stands on, the launcher starts with this page's pins. */
+  async expand(view: DockView | null = null): Promise<void> {
+    if (!this.expanded()) this.view.set(view);
     this.expanded.set(true);
     if (!this.feedback.loaded()) void this.feedback.refresh();
     await this.drafts.ready();
@@ -148,9 +204,13 @@ export class FeedbackDockService {
    * bubble: the newest row keeps its place, older ones are joined below its text
    * and their rows go (their uploads stay, the joined text still uses them).
    * Rows without text are only a page screenshot nobody wrote to: removed.
+   * It takes the panel's place above the bar; while topics or pages are on show
+   * it waits for the next unfold.
    */
   private reopenCarried(): void {
     if (this.carriedChecked || this.bubble() || this.parked || this.mode() === 'aiming') return;
+    const view = this.shownView();
+    if (!this.expanded() || view === 'topics' || view === 'pages') return;
     this.carriedChecked = true;
     const left = [...this.drafts.entries().values()]
       .filter((e) => isPinScope(e.scope))
@@ -165,6 +225,7 @@ export class FeedbackDockService {
       this.drafts.restore(joinTexts(keep, rest));
     }
     this.analytics.track('feedback:draft_restore', { count: 1 + rest.length });
+    this.close();
     this.bubble.set({
       pinId: `text:${keep.scope}`,
       scope: keep.scope,
@@ -179,22 +240,114 @@ export class FeedbackDockService {
     if (this.mode() === 'aiming') this.cancelAim();
     this.expanded.set(false);
     this.mode.set('idle');
-    this.overviewOpen.set(false);
+    this.close();
     this.collapse();
+  }
+
+  // ---- The panel ----------------------------------------------------------------------------
+
+  /** The bar's switch: the active view closes again. */
+  toggleView(view: DockView): void {
+    if (this.shownView() === view) this.close();
+    else this.show(view);
+  }
+
+  show(view: DockView): void {
+    void this.expand();
+    // A crosshair still out gives its parked text back first, so closing offers it in the undo toast.
+    this.cancelAim();
+    this.collapse();
+    this.detailId.set(null);
+    this.grown.set(false);
+    // „Themen“ leads to what waits on this person; with nothing waiting the last tab stays.
+    if (view === 'topics' && this.turn().length) this.station.set('turn');
+    this.view.set(view);
+    this.trackView(view);
+  }
+
+  close(): void {
+    this.view.set(null);
+    this.detailId.set(null);
+    this.grown.set(false);
+    this.pendingSpot.set(null);
+  }
+
+  openStation(station: PanelStation): void {
+    this.station.set(station);
+    this.detailId.set(null);
+    this.grown.set(false);
+    this.view.set('topics');
+    this.trackView('topics');
+  }
+
+  /** Bring a topic's card up: into the front of the stack, or as a card out of its list. */
+  openTopic(id: string): void {
+    const topic = this.topics().find((t) => t.id === id);
+    if (!topic) return;
+    void this.expand();
+    this.cancelAim();
+    this.collapse();
+    this.lastTopicId.set(id);
+    this.station.set(topic.station);
+    this.grown.set(false);
+    if (topic.station === 'turn') {
+      this.detailId.set(null);
+      this.card.set({ id, index: this.turn().findIndex((t) => t.id === id) });
+    } else {
+      this.detailId.set(id);
+    }
+    this.view.set('topics');
+  }
+
+  /** „Später“: the next card comes forward. */
+  nextCard(): void {
+    const next = this.behind()[0];
+    if (next) this.card.set({ id: next.id, index: this.turn().findIndex((t) => t.id === next.id) });
+  }
+
+  /** Escape: one step back, from the large card to the small one, to the list, to the closed bar. */
+  back(): void {
+    if (this.large()) this.grown.set(false);
+    else if (this.detailId()) this.detailId.set(null);
+    else this.close();
+  }
+
+  /** The reader goes to a topic's page: the pins view takes over there and points the spot out. */
+  goToSpot(topicId: string | null): void {
+    this.detailId.set(null);
+    this.grown.set(false);
+    this.hiddenStations.set(new Set());
+    this.pendingSpot.set(topicId);
+    this.view.set('pins');
+    this.trackView('pins');
+  }
+
+  toggleLarge(): void {
+    this.grown.update((on) => !on);
+  }
+
+  toggleStation(station: PanelStation): void {
+    this.hiddenStations.update((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(station)) next.add(station);
+      return next;
+    });
+  }
+
+  private trackView(view: DockView): void {
+    this.analytics.track('feedback:panel_view_select', view === 'topics' ? { view, station: this.station() } : { view });
   }
 
   /** The crosshair: an open text bubble steps aside and follows to the spot that is picked next. */
   startAim(): void {
     void this.expand();
     const b = this.bubble();
-    if (b?.scope) {
+    if (b) {
       this.parked = b;
       void this.drafts.flush(b.scope);
       this.bubble.set(null);
-    } else {
-      this.collapse();
     }
-    this.overviewOpen.set(false);
+    this.close();
     this.mode.set('aiming');
   }
 
@@ -207,19 +360,13 @@ export class FeedbackDockService {
   }
 
   /**
-   * Another page (#480): a text bubble goes along — it stands on the dock and
-   * still names the spot it was written for. A topic bubble belongs to its page
-   * and closes; a crosshair still out is put away.
+   * Another page (#480): the text bubble goes along — it stands on the dock and
+   * still names the spot it was written for. A crosshair still out is put away.
    */
   followRoute(): void {
     if (this.mode() === 'aiming') this.cancelAim();
     const b = this.bubble();
-    if (!b) return;
-    if (!b.scope) {
-      this.bubble.set(null);
-      return;
-    }
-    this.bubble.set({ ...b, anchor: null, docked: true });
+    if (b) this.bubble.set({ ...b, anchor: null, docked: true });
   }
 
   /**
@@ -250,11 +397,9 @@ export class FeedbackDockService {
     anchor: Element | null = el,
   ): Promise<void> {
     this.mode.set('idle');
-    const open = this.bubble();
-    const carried = open?.scope ? open : this.parked;
+    const carried = this.bubble() ?? this.parked;
     this.parked = null;
-    if (!carried) this.collapse();
-    this.overviewOpen.set(false);
+    this.close();
     if (!this.expanded()) void this.expand();
     this.analytics.track('feedback:spot_select', { via });
     const scope = carried?.scope ?? draftScopes.userPin(crypto.randomUUID());
@@ -287,23 +432,14 @@ export class FeedbackDockService {
     return this.pick(main, label, 'page', anchor);
   }
 
-  /** Open a topic pin's bubble (R4/R5). Admin pins are routed by the dock to the admin slot. */
-  openPin(pin: DockPin, anchor: Element | null): void {
+  /** A pin was clicked: its topic's card comes up in the panel. */
+  openPin(pin: DockPin): void {
     this.analytics.track('feedback:pin_open', { state: pinEventState(pin.state) });
-    this.collapse();
-    this.overviewOpen.set(false);
-    this.lastTopicId.set(pin.topicId ?? null);
-    this.bubble.set({
-      pinId: pin.id,
-      topicId: pin.topicId,
-      spot: pin.spot,
-      route: pin.route ?? this.route(),
-      anchor,
-    });
+    this.openTopic(pin.topicId);
   }
 
   /**
-   * Close the bubble (✕, Escape, a click beside it, folding the dock). Unsent
+   * Close the bubble (✕, Escape, a click beside it, folding the dock, the panel). Unsent
    * text leaves the composer at once and the undo toast offers it back (#480);
    * its uploads are removed only when that window has closed. A bubble holding
    * nothing but its automatic page screenshot just goes.
@@ -311,7 +447,7 @@ export class FeedbackDockService {
   collapse(): void {
     const b = this.bubble();
     this.bubble.set(null);
-    if (!b?.scope) return;
+    if (!b) return;
     const entry = this.drafts.entry(b.scope);
     if (!entry) return;
     if (!entry.body.trim()) {
@@ -333,34 +469,16 @@ export class FeedbackDockService {
   private bringBack(entry: DraftEntry, was: OpenBubble): void {
     if (this.mode() === 'aiming') this.cancelAim();
     const open = this.bubble();
-    const other = open?.scope && open.scope !== entry.scope ? this.drafts.entry(open.scope) : null;
-    if (other && open?.scope) {
+    const other = open && open.scope !== entry.scope ? this.drafts.entry(open.scope) : null;
+    if (other && open) {
       void this.drafts.release(open.scope);
       this.drafts.restore(isEmptyDraft(other.body, other.images) ? entry : joinTexts(entry, [other]));
     } else {
       this.drafts.restore(entry);
     }
-    this.overviewOpen.set(false);
+    this.close();
     if (!this.expanded()) void this.expand();
     this.bubble.set(onPage({ ...was, route: entry.route ?? was.route, spot: entry.spot ?? was.spot }));
-  }
-
-  openOverview(): void {
-    void this.expand();
-    this.collapse();
-    this.mode.set('idle');
-    this.overviewOpen.set(true);
-    this.analytics.track('feedback:overview_open', { scope: this.overviewScope() });
-  }
-
-  closeOverview(): void {
-    this.overviewOpen.set(false);
-  }
-
-  setOverviewScope(scope: OverviewScope): void {
-    if (this.overviewScope() === scope) return;
-    this.overviewScope.set(scope);
-    this.analytics.track('feedback:overview_open', { scope });
   }
 
   /**

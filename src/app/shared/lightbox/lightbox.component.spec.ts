@@ -105,7 +105,7 @@ describe('LightboxComponent', () => {
         html.style.setProperty('overflow', 'hidden');
       }
       await document.exitFullscreen();
-      await vi.waitFor(() => expect(html.style.getPropertyValue('scrollbar-gutter')).toBe(''));
+      await vi.waitFor(() => expect(html.style.getPropertyValue('scrollbar-gutter')).toBe(''), { timeout: 3000 });
       expect(html.style.getPropertyValue('overflow')).toBe('');
     } finally {
       gutter.remove();

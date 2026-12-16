@@ -6136,14 +6136,7 @@
       "serviceName": "सर्विस गार्ड",
       "serviceTitle": "सर्विस गार्ड (स्वचालित रूप से बनाया गया, हर घंटे सर्विस जाँच)"
     },
-    "amOrt": {
-      "enlargeBefore": "पहले की छवि बड़ी करें",
-      "enlargeAfter": "बाद की छवि बड़ी करें",
-      "changed": "बदला गया:",
-      "request": "अनुरोध:",
-      "showMore": "पूरा पढ़ें",
-      "showLess": "कम"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "फ़ीडबैक खोलें",

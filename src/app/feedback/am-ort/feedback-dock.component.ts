@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -12,38 +14,40 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
 import { ImpersonationService } from '../../auth/impersonation.service';
-import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
-import { adminTurnPins } from './admin-slot';
+import { UserFeedbackService } from '../user-feedback.service';
 import { DockPin, routePath } from './dock-pins';
 import { FeedbackSpotService } from '../feedback-spot.service';
 import { FeedbackAimComponent, pinLabel } from './feedback-aim.component';
 import { FeedbackBubbleComponent } from './feedback-bubble.component';
 import { FeedbackDockGate } from './dock-gate';
-import { FeedbackDockService } from './feedback-dock.service';
-import { FeedbackOverviewComponent } from './feedback-overview.component';
+import { DockView, FeedbackDockService, TopicSource } from './feedback-dock.service';
+import { FeedbackPanelComponent } from './feedback-panel.component';
 import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
+import { PanelIconComponent, PanelIconName } from './panel-icons.component';
+import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
 
 /**
  * "Feedback am Ort" dock (A1, A8, R5) — replaces today's feedback launcher for
  * an admin or collaborator with the beta area on (B2, `FeedbackDockGate`).
  *
- * One object, three states that grow out of each other: folded it is the round
- * launcher in the corner (a yellow badge counts questions waiting for this
- * person, R5); the launcher unfolds to the left into the pill toolbar —
- * „Melden“ (text box for the page at once, #463), the crosshair (point at a
- * spot first), the counters, „Alle Themen“ — and stays its right-hand
- * cap, now the fold-back button; „Alle Themen“ lifts the sheet out of the pill.
- * The unfold is a clip-path reveal of the always-rendered pill, so the launcher
+ * One object that grows out of its corner. Folded it is the round launcher (a
+ * yellow badge counts questions waiting for this person, R5). Open it is a bar
+ * of two equal groups: what you do („Melden“ opens the text box for the page at
+ * once, #463; „Zeigen“ points at a spot first) and what you see („Nadeln“ on
+ * this page, „Themen“, „Seiten“; the active one closes again). The panel stands
+ * on the bar, as wide as it, one surface with it and always the same height.
+ * The unfold is a clip-path reveal of the always-rendered bar, so the launcher
  * never jumps (the tray is `inert` while folded).
  *
  * Alt+click — or Ctrl+click outside links and fields — anywhere on the page
  * opens a bubble at that element straight away (no crosshair step): the dock
  * hands `sc-feedback-capture` its sink while it is active.
  *
- * Pins, the crosshair layer, the bubble and the sheet are all children of this
+ * Pins, the crosshair layer, the bubble and the panel are all children of this
  * host, so the host's `data-sc-capture-hide` keeps every one of them out of
  * the page screenshot.
  */
@@ -52,145 +56,152 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
   standalone: true,
   imports: [
     TranslatePipe,
-    ScActionDirective,
+    ScDialogDirective,
     ScTooltipDirective,
     FeedbackAimComponent,
     FeedbackPinsLayerComponent,
     FeedbackBubbleComponent,
-    FeedbackOverviewComponent,
+    FeedbackPanelComponent,
     FeedbackHeartbeatDotComponent,
+    PanelIconComponent,
   ],
   host: { 'data-sc-capture-hide': '' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (gate.active()) {
-      <sc-feedback-pins-layer (pinOpen)="openPin($event.pin, $event.anchor)" />
+      <sc-feedback-pins-layer (pinOpen)="openPin($event)" />
       <sc-feedback-aim />
       <sc-feedback-bubble />
-      <sc-feedback-overview />
 
-      <div class="wrap" [class.open]="dock.expanded()" [class.sheet]="dock.overviewOpen()">
-        <div class="dock">
-          <div class="tray" role="toolbar" [attr.aria-label]="'feedbackDock.label' | translate"
-               [attr.inert]="dock.expanded() ? null : ''">
-            <span class="dt">{{ 'feedbackDock.title' | translate }}
-              @if (admin()) { <sc-feedback-heartbeat-dot /> }
-            </span>
-            <!-- #463: „Melden“ opens the text box for this page at once; pointing at a spot is the crosshair beside it. -->
-            <button #reportBtn type="button" scAction tier="secondary" class="report" (click)="report()"
-                    aria-keyshortcuts="Alt+Shift+F" [scTooltip]="'feedbackDock.reportNow' | translate">
-              <!-- Pencil on a speech bubble: write a report. Same 24-grid, round caps and stroke as every scAction icon. -->
-              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5a2 2 0 0 0-2 2v14l4-4h11a2 2 0 0 0 2-2v-3"/><path d="M17.5 3.5a2.12 2.12 0 0 1 3 3L14 13l-4 1 1-4z"/></svg>
-              <span class="lbl">{{ 'feedbackDock.report' | translate }}</span>
-            </button>
-            <button type="button" scAction tier="tertiary" class="aim" [class.is-on]="aiming()"
-                    [attr.aria-pressed]="aiming()" (click)="toggleAim()"
-                    [attr.aria-label]="'feedbackDock.aimSpot' | translate" [scTooltip]="'feedbackDock.aimSpot' | translate">
-              <!-- Crosshair: ring, centre dot, four ticks that stop at the ring (the aim hint bar draws the same). -->
-              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle class="dot" cx="12" cy="12" r="1.25"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
-            </button>
-            <span class="sep" aria-hidden="true"></span>
-            <span class="dc">{{ 'feedbackDock.counts' | translate: { here: dock.counts().here } }}</span>
-            @if (dock.counts().waiting > 0) {
-              <button type="button" class="dc is-q" (click)="openWaiting()">
-                {{ 'feedbackDock.waiting' | translate: { count: dock.counts().waiting } }}
-              </button>
-            }
-            @if (turnCount() > 0) {
-              <button type="button" class="dc is-hot" (click)="openWaiting()">
-                {{ 'feedbackDock.yourTurn' | translate: { count: turnCount() } }}<span class="sc-sr-only"> {{ 'feedbackDock.adminOnly' | translate }}</span>
-              </button>
-            }
-            <button type="button" class="dlink" [class.is-on]="dock.overviewOpen()" [attr.aria-expanded]="dock.overviewOpen()" (click)="toggleOverview()">
-              {{ 'feedbackDock.overview.open' | translate }} <span class="chev" aria-hidden="true">›</span>
+      @let view = dock.shownView();
+      <div class="wrap" [class.open]="dock.expanded()" [class.has-panel]="!!view" [class.is-large]="dock.large()" (keydown.escape)="onEscape($event)">
+        @if (view) {
+          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins'" [admin]="admin()"
+                             scDialog [scDialogModal]="false" scDialogInitialFocus="container" (scDialogEscape)="dock.back()"
+                             role="dialog" [attr.aria-label]="'feedbackDock.title' | translate" />
+        }
+        <div class="shade">
+          <div class="bar">
+            <div class="tray" role="toolbar" [attr.aria-label]="'feedbackDock.label' | translate" [attr.inert]="dock.expanded() ? null : ''">
+              <span class="logo"><sc-panel-icon name="bubble" />@if (admin()) { <sc-feedback-heartbeat-dot /> }</span>
+              <span class="grp is-act">
+                <button #reportBtn type="button" class="report" (click)="report()" aria-keyshortcuts="Alt+Shift+F"
+                        [scTooltip]="'feedbackDock.reportNow' | translate">{{ 'feedbackDock.report' | translate }}</button>
+                <button type="button" [class.is-on]="aiming()" [attr.aria-pressed]="aiming()" (click)="toggleAim()"
+                        [scTooltip]="'feedbackDock.aimSpot' | translate">{{ 'feedbackDock.point' | translate }}</button>
+              </span>
+              <span class="grp is-view" role="group" [attr.aria-label]="'feedbackDock.view.label' | translate">
+                @for (v of views(); track v.view) {
+                  <button type="button" [class.is-on]="view === v.view" [attr.aria-pressed]="view === v.view" (click)="dock.toggleView(v.view)"
+                          [attr.aria-label]="ariaOf(v.view)"
+                          [scTooltip]="(view === v.view ? 'feedbackDock.view.close' : 'feedbackDock.view.' + v.view + 'Hint') | translate">
+                    <sc-panel-icon [name]="v.icon" /><span>{{ 'feedbackDock.view.' + v.view | translate }}</span>
+                    @if (v.view === 'topics' && waiting()) { <b class="count" [class.is-hot]="admin()" aria-hidden="true">{{ waiting() > 99 ? '99+' : waiting() }}</b> }
+                  </button>
+                }
+              </span>
+            </div>
+            <!-- The launcher stays the bar's right-hand cap: it unfolds the dock and folds it back. -->
+            <button type="button" class="fab" (click)="toggleDock()" [attr.aria-expanded]="dock.expanded()"
+                    [attr.aria-label]="fabLabel() | translate: { count: dock.ownWaiting() }"
+                    [scTooltip]="(dock.expanded() ? 'feedbackDock.minimize' : 'feedbackDock.open') | translate" scTooltipTier="label">
+              <sc-panel-icon class="ico ico-chat" name="bubble" /><sc-panel-icon class="ico ico-fold" name="fold" />
             </button>
           </div>
-          <!-- The launcher stays the pill's right-hand cap: it unfolds the dock and folds it back. -->
-          <button type="button" class="fab" (click)="toggleDock()" [attr.aria-expanded]="dock.expanded()"
-                  [attr.aria-label]="fabLabel() | translate: { count: dock.counts().waiting }"
-                  [scTooltip]="(dock.expanded() ? 'feedbackDock.minimize' : 'feedbackDock.open') | translate" scTooltipTier="label">
-            <svg class="ico ico-chat" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z" />
-            </svg>
-            <svg class="ico ico-fold" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M12 6l6 6-6 6" /></svg>
-          </button>
         </div>
-        @if (dock.counts().waiting > 0) {
-          <span class="badge" aria-hidden="true">{{ dock.counts().waiting > 9 ? '9+' : dock.counts().waiting }}</span>
+        @if (dock.ownWaiting() > 0) {
+          <span class="badge" aria-hidden="true">{{ dock.ownWaiting() > 9 ? '9+' : dock.ownWaiting() }}</span>
         }
       </div>
     }
   `,
   styles: [`
-    /* ds-new: feedback dock — launcher that unfolds into a pill toolbar in its corner, StarUI candidate "dock". */
-    .wrap { --dock-ease: cubic-bezier(0.22, 1, 0.36, 1); --dock-t: 360ms;
-      position: fixed; z-index: 1400; right: var(--sc-fab-inset); bottom: var(--sc-fab-inset);
-      max-width: calc(100vw - 2 * var(--sc-fab-inset)); pointer-events: none;
-      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }
-    .dock { position: relative; display: flex; align-items: center; height: var(--sc-fab-size); box-sizing: border-box;
-      border-radius: 999px; background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1));
-      font-size: max(0.82rem, var(--sc-fs-floor)); white-space: nowrap; pointer-events: auto;
-      /* Folded: only the right-hand circle shows (clip-path also clips hit-testing). */
-      clip-path: inset(0 0 0 calc(100% - var(--sc-fab-size)) round 999px);
-      transition: clip-path var(--dock-t) var(--dock-ease); }
-    .open .dock { clip-path: inset(0 0 0 0 round 999px); }
-    /* The pill's outline; folded, the launcher's own ring draws the circle. */
-    .dock::before { content: ''; position: absolute; inset: 0; border: 1px solid var(--sc-border); border-radius: inherit;
-      pointer-events: none; transition: border-color 0.2s ease; }
-    .sheet .dock::before { border-color: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-border)); }
-    /* Full dock height: the tray clips for the fold, and at content height it cut the pill's glow and the focus rings. */
-    .tray { align-self: stretch; display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; padding: 0 4px 0 20px;
-      opacity: 0; transform: translateX(24px); transition: opacity 140ms ease, transform var(--dock-t) var(--dock-ease); }
-    .open .tray { opacity: 1; transform: none; transition: opacity 220ms ease 90ms, transform var(--dock-t) var(--dock-ease); }
-    .dt { display: inline-flex; align-items: center; gap: 8px; font-family: var(--sc-font-display); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--sc-fg-0); }
-    /* ds-ok: in the dock the crosshair stands as a 36px circle, level with the „Melden“ pill beside it; both icons 18px. */
-    .aim .sc-action-icon { width: 18px; height: 18px; }
-    .aim .dot { fill: currentColor; stroke: none; }
-    @media (pointer: fine) { .aim.sc-action--tertiary { width: 36px; height: 36px; border-radius: 999px; } }
-    .aim.is-on { color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
-    .aim.is-on:not(:focus-visible) {
-      box-shadow: inset 0 0 0 1px var(--sc-accent); }
-    .sep { flex: none; width: 1px; height: 20px; background: var(--sc-border); }
-    .dc { padding: 4px; border: 0; border-radius: 4px; background: none; font: inherit; color: var(--sc-fg-1); }
-    button.dc { cursor: pointer; font-weight: 600; }
-    button.dc:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-    button.dc:focus-visible, .dlink:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
-    /* Inset: the launcher is exactly the folded clip circle, an outer ring would be cut off. */
-    .fab:focus-visible { outline: none; border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring-inset); }
-    .dc.is-q { color: var(--sc-warning); }
-    .dc.is-hot { color: var(--sc-accent-hot); }
-    .dlink { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 0; border-radius: 999px; background: none;
-      font: inherit; font-weight: 600; color: var(--sc-accent); cursor: pointer; transition: background 0.16s ease; }
-    .dlink:hover, .dlink.is-on { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
-    .chev { display: inline-block; transition: transform 0.22s var(--dock-ease); }
-    .dlink.is-on .chev { transform: rotate(-90deg); }
-    .fab { position: relative; z-index: 1; flex: none; display: grid; place-items: center; padding: 0;
+    /* ds-new: feedback dock — launcher that unfolds into a bar in its corner and carries a docked panel, StarUI candidate "dock". */
+    :host { --sc-dock-ease: cubic-bezier(0.22, 1, 0.36, 1); --sc-dock-line: color-mix(in srgb, var(--sc-accent) 34%, transparent); }
+    .wrap { --t: 340ms; --bar: 56px; --edge: var(--sc-fab-inset);
+      position: fixed; z-index: 1400; right: var(--edge); bottom: var(--sc-fab-inset); display: flex; flex-direction: column;
+      width: min(var(--sc-feedback-panel-width), calc(100vw - 2 * var(--edge))); pointer-events: none; transition: width var(--t) var(--sc-dock-ease); }
+    .shade { filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5)); }
+    .bar { position: relative; display: flex; align-items: center; height: var(--bar); box-sizing: border-box; white-space: nowrap; pointer-events: auto;
+      background: linear-gradient(180deg, var(--sc-bg-2), var(--sc-bg-1)); font-size: max(14px, var(--sc-fs-floor));
+      /* Folded: only the launcher's circle shows (clip-path also clips hit-testing). */
+      clip-path: inset(calc(100% - var(--sc-fab-size)) 0 0 calc(100% - var(--sc-fab-size)) round 28px);
+      transition: clip-path var(--t) var(--sc-dock-ease); }
+    .open .bar { clip-path: inset(0 0 0 0 round 28px); }
+    .has-panel .bar { clip-path: inset(0 0 0 0 round 0 0 28px 28px); background: var(--sc-bg-1); }
+    /* The bar's outline; folded, the launcher's own ring draws the circle. */
+    .bar::before { content: ''; position: absolute; inset: 0; border: 1px solid var(--sc-dock-line); border-radius: 28px; pointer-events: none; }
+    .has-panel .bar::before { border-radius: 0 0 28px 28px; }
+
+    /* One height for every view, so nothing jumps; only the pins view is a line. */
+    .panel { box-sizing: border-box; height: min(480px, var(--room)); overflow: hidden; pointer-events: auto; border: 1px solid var(--sc-dock-line); border-bottom: 0; border-radius: 8px 8px 0 0;
+      --room: calc(100dvh - 2 * var(--sc-fab-inset) - var(--bar) - env(safe-area-inset-bottom, 0px) - var(--sc-launcher-lift, 0px)); background: #0a1e2b; /* ds-ok: one step under the canvas, the well the tabs stand in */
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55); transition: height var(--t) var(--sc-dock-ease); }
+    .panel.is-line { height: 49px; }
+    .panel:focus { outline: none; }
+    .is-large { width: calc(100vw - 2 * var(--edge)); }
+    .is-large .panel { height: var(--room); }
+    .panel-in { animation: panel-in var(--t) var(--sc-dock-ease); }
+    @keyframes panel-in { from { height: 0; } }
+
+    .tray { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 8px; padding-left: 8px;
+      opacity: 0; transform: translateX(24px); transition: opacity 140ms ease, transform var(--t) var(--sc-dock-ease); }
+    .open .tray { opacity: 1; transform: none; transition: opacity 220ms ease 90ms, transform var(--t) var(--sc-dock-ease); }
+    .logo { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; color: var(--sc-fg-1); --icon: 20px; }
+    /* The dot sits on the icon's corner, with a ring of the bar around it. */
+    .logo sc-feedback-heartbeat-dot { position: absolute; top: 8px; right: 7px; border-radius: 50%; box-shadow: 0 0 0 2px var(--sc-bg-1); }
+    /* ds-new: pill group of equal text buttons, used once for actions and once as a view switch; StarUI candidate "pill group". */
+    .grp { flex: none; display: flex; align-items: center; height: 36px; box-sizing: border-box; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--sc-dock-line); }
+    .grp button { position: relative; display: flex; align-items: center; justify-content: center; height: 30px; padding: 0 14px; border: 0; border-radius: 999px; background: none;
+      font: 500 max(14px, var(--sc-fs-floor)) / 1 var(--sc-font-body); color: var(--sc-fg-1); cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
+    .grp button:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); color: var(--sc-fg-0); }
+    .is-act button, .is-act button:hover { color: var(--sc-accent); font-weight: 600; }
+    .is-act button + button::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 1px; background: var(--sc-dock-line); }
+    .is-view { margin-left: auto; background: color-mix(in srgb, var(--sc-bg-0) 40%, transparent); }
+    .is-view sc-panel-icon { display: none; }
+    .grp button.is-on { background: var(--sc-accent); color: var(--sc-bg-0); }
+    .grp button.is-on:hover { background: color-mix(in srgb, var(--sc-accent) 75%, var(--sc-fg-0)); }
+    .grp button:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    .count { display: grid; place-items: center; min-width: 20px; height: 20px; box-sizing: border-box; margin: 0 -8px 0 4px; padding: 0 4px; border-radius: 999px;
+      background: var(--sc-warning); color: var(--sc-bg-0); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .count.is-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
+
+    .fab { position: relative; z-index: 1; flex: none; align-self: flex-end; display: grid; place-items: center; padding: 0;
       width: var(--sc-fab-size); height: var(--sc-fab-size); box-sizing: border-box; border-radius: 50%;
       border: 1px solid var(--sc-border); background: transparent; color: var(--sc-accent); cursor: pointer;
       transition: border-color 0.2s ease, background 0.2s ease; }
     .fab:hover { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 8%, transparent); }
-    .open .fab { border-color: transparent; }
-    .open .fab:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
-    .ico { grid-area: 1 / 1; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-      transition: opacity 0.2s ease, transform var(--dock-t) var(--dock-ease); }
-    .ico-fold { width: 20px; height: 20px; opacity: 0; transform: rotate(-90deg) scale(0.6); }
+    /* Inset: the launcher is exactly the folded clip circle, an outer ring would be cut off. */
+    .fab:focus-visible { outline: none; border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring-inset); }
+    .open .fab { align-self: center; border-color: transparent; color: var(--sc-fg-1); }
+    .open .fab:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); color: var(--sc-fg-0); }
+    .ico { grid-area: 1 / 1; --icon: 24px; --icon-stroke: 2; transition: opacity 0.2s ease, transform var(--t) var(--sc-dock-ease); }
+    .ico-fold { --icon: 20px; opacity: 0; transform: rotate(-90deg) scale(0.6); }
     .open .ico-chat { opacity: 0; transform: rotate(90deg) scale(0.6); }
     .open .ico-fold { opacity: 1; transform: none; }
-    .badge { position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+    .badge { position: absolute; bottom: calc(var(--sc-fab-size) - 16px); right: -2px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
       display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--sc-warning);
       color: var(--sc-bg-0); font-size: max(0.66rem, var(--sc-fs-floor)); font-weight: 700; box-shadow: 0 0 0 2px var(--sc-bg-1);
-      transition: opacity 0.16s ease, transform 0.22s var(--dock-ease); } /* ds-ok: badge digit inside a 18px pill, same as the old launcher */
-    /* Open, the count lives in the pill („N wartet auf dich“). */
+      transition: opacity 0.16s ease, transform 0.22s var(--sc-dock-ease); } /* ds-ok: badge digit inside a 18px pill, same as the old launcher */
+    /* Open, the count stands on „Themen“. */
     .open .badge { opacity: 0; transform: scale(0.4); }
     @media (max-width: 720px) {
-      .wrap { bottom: calc(var(--sc-fab-inset) + env(safe-area-inset-bottom, 0px) + var(--sc-launcher-lift, 0px));
-        max-width: calc(100vw - var(--sc-fab-inset) - 8px); }
-      .tray { padding-left: 8px; gap: 4px; }
-      .dt, .sep { display: none; }
-      .dc:not(button) { display: none; }
+      .wrap { bottom: calc(var(--sc-fab-inset) + env(safe-area-inset-bottom, 0px) + var(--sc-launcher-lift, 0px)); }
+      .wrap.open { --edge: 12px; }
+      .panel { height: min(528px, var(--room)); }
+      .tray { gap: 4px; }
+      .logo { display: none; }
+      .grp { height: 44px; padding: 2px; }
+      .grp button { height: 40px; min-height: 0; padding: 0 12px; }
+      .is-act button + button::before { top: 12px; bottom: 12px; }
+      .is-view button { width: 44px; min-width: 0; padding: 0; --icon: 20px; }
+      .is-view sc-panel-icon { display: block; }
+      .is-view button > span { display: none; }
+      .count { position: absolute; top: -6px; right: -2px; margin: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .dock, .tray, .open .tray, .ico, .badge, .chev, .fab, .dlink, .dock::before { transition: none; }
+      .wrap, .panel, .bar, .tray, .open .tray, .ico, .badge, .fab, .grp button { transition: none; }
+      .panel-in { animation: none; }
     }
   `],
 })
@@ -201,34 +212,54 @@ export class FeedbackDockComponent {
   private readonly imp = inject(ImpersonationService);
   private readonly turn = inject(AdminTurnService);
   private readonly spots = inject(FeedbackSpotService);
+  private readonly feedback = inject(UserFeedbackService);
   private readonly translate = inject(TranslateService);
 
+  private readonly injector = inject(Injector);
+  private readonly panel = viewChild(FeedbackPanelComponent, { read: ElementRef<HTMLElement> });
   private readonly reportBtn = viewChild<ElementRef<HTMLElement>>('reportBtn');
 
   readonly aiming = computed(() => this.dock.mode() === 'aiming');
-  /** Admin surfaces (heartbeat, "Du bist dran", admin pins) — never in a role preview. */
+  /** Admin surfaces (heartbeat, the whole board) — never in a role preview. */
   readonly admin = computed(() => this.gate.active() && this.roles.isAdmin() && !this.imp.activeOrPending());
-  readonly turnCount = computed(() => (this.admin() ? this.turn.count() : 0));
-  private readonly adminPins = computed(() => adminTurnPins(this.turn.items()));
+  /** The switch on the right; „Nadeln“ only stands there while topics hang on this page. */
+  readonly views = computed<{ view: DockView; icon: PanelIconName }[]>(() => [
+    ...(this.dock.hasPins() ? [{ view: 'pins' as const, icon: 'pin' as const }] : []),
+    { view: 'topics', icon: 'list' },
+    { view: 'pages', icon: 'pages' },
+  ]);
+  /** What waits on this person; not while the topics or pages are on show, they say it themselves. */
+  readonly waiting = computed(() => {
+    const view = this.dock.shownView();
+    return view === null || view === 'pins' ? this.dock.turn().length : 0;
+  });
   readonly fabLabel = computed(() => {
     if (this.dock.expanded()) return 'feedbackDock.minimize';
-    return this.dock.counts().waiting > 0 ? 'feedbackDock.openWaiting' : 'feedbackDock.open';
+    return this.dock.ownWaiting() > 0 ? 'feedbackDock.openWaiting' : 'feedbackDock.open';
   });
+  /** The admin's topics: the whole board, with their own open questions on their own side. */
+  private readonly boardSource: TopicSource = {
+    topics: computed(() =>
+      withOwnQuestions(boardTopics(this.turn.boardRows(), this.turn.boardThreads(), this.turn.items()), ownTopics(this.feedback.topics())),
+    ),
+    loaded: this.turn.loaded,
+    error: this.turn.errorKey,
+    refresh: () => void this.turn.refresh(),
+  };
 
   constructor() {
-    // Bundle R's AdminTurnService feeds "Du bist dran N" and the admin pins; it
-    // polls only while an admin dock holds it.
+    // The board feeds an admin's panel and pins; it is polled only while an admin dock holds it.
     let release: (() => void) | null = null;
     effect(() => {
       const admin = this.admin();
       untracked(() => {
         if (admin && !release) {
           release = this.turn.hold();
-          this.dock.setAdminPins(this.adminPins);
+          this.dock.setTopicSource(this.boardSource);
         } else if (!admin && release) {
           release();
           release = null;
-          this.dock.setAdminPins(null);
+          this.dock.setTopicSource(null);
         }
       });
     });
@@ -253,7 +284,7 @@ export class FeedbackDockComponent {
       if (this.spots.captureSink() === sink) this.spots.captureSink.set(null);
     });
 
-    // Another page: text being written goes along (#480), a topic bubble stays with its page.
+    // Another page: text being written goes along (#480).
     let lastPath = routePath(this.dock.route());
     effect(() => {
       const path = routePath(this.dock.route());
@@ -275,7 +306,7 @@ export class FeedbackDockComponent {
 
   toggleDock(): void {
     if (this.dock.expanded()) this.dock.minimize();
-    else void this.dock.expand();
+    else void this.dock.expand('pins');
   }
 
   /** „Melden“: the bubble for the whole page, rising out of the button, text box focused. */
@@ -289,23 +320,23 @@ export class FeedbackDockComponent {
     else this.dock.startAim();
   }
 
-  toggleOverview(): void {
-    if (this.dock.overviewOpen()) this.dock.closeOverview();
-    else this.dock.openOverview();
+  /** The switch's label for assistive tech, with what waits behind „Themen“. */
+  ariaOf(view: DockView): string {
+    const name = this.translate.instant(`feedbackDock.view.${view}`) as string;
+    const n = view === 'topics' ? this.waiting() : 0;
+    return n ? `${name}, ${this.translate.instant('feedbackDock.waiting', { count: n })}` : name;
   }
 
-  openWaiting(): void {
-    this.dock.overviewFilter.set('waiting');
-    this.dock.overviewScope.set('all');
-    this.dock.openOverview();
+  /** A topic's pin brings its card up: focus goes there too, so Escape closes it and Tab goes on inside. */
+  openPin(pin: DockPin): void {
+    this.dock.openPin(pin);
+    afterNextRender(() => this.panel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
-  openPin(pin: DockPin, anchor: Element | null): void {
-    // Admin pins are worked in bundle R's rows in the sheet (Freigabe / Rückfrage / Abnahme).
-    if (pin.kind === 'admin') {
-      this.openWaiting();
-      return;
-    }
-    this.dock.openPin(pin, anchor);
+  /** Escape on the bar closes the panel above it like Escape inside it. */
+  onEscape(ev: Event): void {
+    if (ev.defaultPrevented || !this.dock.shownView()) return;
+    ev.preventDefault();
+    this.dock.back();
   }
 }

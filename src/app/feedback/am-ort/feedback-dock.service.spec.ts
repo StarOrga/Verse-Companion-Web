@@ -92,15 +92,90 @@ describe('FeedbackDockService (dock state)', () => {
     route: '/', spot: SPOT, ...over,
   });
 
-  it('shows pins only while the dock is open (A8)', async () => {
-    expect(svc.pinsVisible()).toBe(false);
-    await svc.expand();
-    expect(svc.pinsVisible()).toBe(true);
-    svc.pinsShown.set(false);
-    expect(svc.pinsVisible()).toBe(false);
-    svc.pinsShown.set(true);
+  const topic = (id: string, over: Partial<AuthorFeedbackRow> = {}): AuthorFeedbackRow => ({
+    id, body: `Thema ${id}`, created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null,
+    author_status: 'in_progress', user_status: 'in_progress', route: '/', spot: SPOT, ...over,
+  });
+  const shown = () => svc.shownPins().map((p) => p.id);
+
+  it('shows every pin of the page in the pins view, and only while the dock is open (A8)', async () => {
+    topics.set([topic('a'), topic('w', { user_status: 'waiting' }), topic('x', { route: '/hq' }), topic('l', { user_status: 'live' })]);
+    expect(shown()).toEqual([]);
+    await svc.expand('pins');
+    expect(svc.shownView()).toBe('pins');
+    expect(shown().sort()).toEqual(['topic:a', 'topic:w']);
+    svc.toggleStation('turn');
+    expect(shown()).toEqual(['topic:a']);
     svc.minimize();
-    expect(svc.pinsVisible()).toBe(false);
+    expect(shown()).toEqual([]);
+  });
+
+  it('has no pins view on a page without topics; unsent text alone does not bring one', async () => {
+    entries.set(new Map([[PIN, draft()]]));
+    topics.set([topic('x', { route: '/hq' })]);
+    await svc.expand('pins');
+    expect(svc.hasPins()).toBe(false);
+    expect(svc.shownView()).toBeNull();
+    expect(shown()).toEqual([]);
+  });
+
+  it('switches views directly, and the active one closes', async () => {
+    topics.set([topic('a'), topic('w', { user_status: 'waiting' })]);
+    await svc.expand();
+    svc.toggleView('topics');
+    expect([svc.shownView(), svc.station(), svc.front()?.id]).toEqual(['topics', 'turn', 'w']);
+    svc.toggleView('pages');
+    expect(svc.shownView()).toBe('pages');
+    svc.toggleView('pages');
+    expect(svc.shownView()).toBeNull();
+    expect(track).toHaveBeenCalledWith('feedback:panel_view_select', { view: 'topics', station: 'turn' });
+    expect(track).toHaveBeenCalledWith('feedback:panel_view_select', { view: 'pages' });
+  });
+
+  it('shows the pin of the card in front, and no other topic', () => {
+    topics.set([topic('a'), topic('w', { user_status: 'waiting' }), topic('v', { user_status: 'waiting', updated_at: '2026-11-29T00:00:00Z' })]);
+    svc.show('topics');
+    expect(shown()).toEqual(['topic:w']);
+    svc.nextCard();
+    expect(svc.front()?.id).toBe('v');
+    expect(shown()).toEqual(['topic:v']);
+    svc.nextCard();
+    expect(svc.front()?.id).toBe('w');
+  });
+
+  it('hands the place of a settled card to the next one', () => {
+    const three = ['a', 'b', 'c'].map((id, i) => topic(id, { user_status: 'waiting', updated_at: `2026-11-2${i}T00:00:00Z` }));
+    topics.set(three);
+    svc.openTopic('b');
+    topics.set([three[0], three[2]]);
+    expect(svc.front()?.id).toBe('c');
+    topics.set([three[0]]);
+    expect(svc.front()?.id).toBe('a');
+    topics.set([]);
+    expect(svc.front()).toBeNull();
+  });
+
+  it('opens a topic of a list as a card and steps back with Escape: large, card, list, closed', () => {
+    topics.set([topic('a')]);
+    svc.openPin(svc.pin('topic:a')!);
+    expect(track).toHaveBeenCalledWith('feedback:pin_open', { state: 'in_progress' });
+    expect([svc.station(), svc.shownTopic()?.id]).toEqual(['in_progress', 'a']);
+    svc.toggleLarge();
+    expect(svc.large()).toBe(true);
+    svc.back();
+    expect([svc.large(), svc.detailId()]).toEqual([false, 'a']);
+    svc.back();
+    expect([svc.shownView(), svc.detailId()]).toEqual(['topics', null]);
+    svc.back();
+    expect(svc.shownView()).toBeNull();
+  });
+
+  it('a page link switches to the pins view and leaves the topic to point out', () => {
+    topics.set([topic('a')]);
+    svc.show('topics');
+    svc.toggleStation('in_progress');
+    svc.goToSpot('a');
+    expect([svc.shownView(), svc.pendingSpot(), svc.hiddenStations().size]).toEqual(['pins', 'a', 0]);
   });
 
   it('reopens text left from an earlier session as one bubble, never as pins (#480)', async () => {
@@ -138,14 +213,14 @@ describe('FeedbackDockService (dock state)', () => {
     el.remove();
     expect(svc.mode()).toBe('idle');
     const b = svc.bubble()!;
-    expect(b.scope!.startsWith('user:pin:')).toBe(true);
+    expect(b.scope.startsWith('user:pin:')).toBe(true);
     expect(b.spot?.label).toBe('Knopf');
     // #464: the author's β switches travel with the spot, so the review capture opens the same view.
     expect(b.spot?.beta).toEqual({ verse: true, codex: true, shell: true, feedback: true });
     expect(b.docked).toBe(false);
     expect(placed.length).toBe(1);
     // A3: the page screenshot is planted as the composer's first attachment.
-    expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
+    expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope)).toBe(true);
   });
 
   it('„Melden“ opens the bubble for the whole page at once, before the screenshot is ready (#463)', async () => {
@@ -173,11 +248,11 @@ describe('FeedbackDockService (dock state)', () => {
     await done;
     button.remove();
     expect(svc.capturing()).toBe(false);
-    expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
+    expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope)).toBe(true);
   });
 
-  it('a modifier click picks straight from the folded dock: unfolds it and closes the sheet', async () => {
-    svc.openOverview();
+  it('a modifier click picks straight from the folded dock: unfolds it and closes the panel', async () => {
+    svc.show('topics');
     svc.minimize();
     expect(svc.expanded()).toBe(false);
 
@@ -186,8 +261,8 @@ describe('FeedbackDockService (dock state)', () => {
     await svc.pick(el, 'Knopf', 'modifier_click');
     el.remove();
     expect(svc.expanded()).toBe(true);
-    expect(svc.overviewOpen()).toBe(false);
-    expect(svc.bubble()?.scope?.startsWith('user:pin:')).toBe(true);
+    expect(svc.shownView()).toBeNull();
+    expect(svc.bubble()?.scope.startsWith('user:pin:')).toBe(true);
     expect(track).toHaveBeenCalledWith('feedback:spot_select', { via: 'modifier_click' });
   });
 
@@ -196,7 +271,7 @@ describe('FeedbackDockService (dock state)', () => {
     const c = document.createElement('button');
     document.body.append(a, c);
     await svc.pick(a, 'A');
-    const scope = svc.bubble()!.scope!;
+    const scope = svc.bubble()!.scope;
     entries.set(new Map([[scope, draft({ scope, body: 'Halb getippt' })]]));
 
     // The crosshair: the bubble steps aside, cancelling brings it back.
@@ -228,7 +303,7 @@ describe('FeedbackDockService (dock state)', () => {
     const el = document.createElement('button');
     document.body.appendChild(el);
     await svc.pick(el, 'Knopf');
-    const scope = svc.bubble()!.scope!;
+    const scope = svc.bubble()!.scope;
     const typed = draft({ scope, body: 'Nicht verlieren', images: [{ id: 'i', name: 'shot', url: 'u' }] });
     entries.set(new Map([[scope, typed]]));
 
@@ -254,7 +329,7 @@ describe('FeedbackDockService (dock state)', () => {
     const el = document.createElement('button');
     document.body.appendChild(el);
     await svc.pick(el, 'Knopf');
-    const scope = svc.bubble()!.scope!;
+    const scope = svc.bubble()!.scope;
     entries.set(new Map([[scope, draft({ scope, body: '', images: [{ id: 'i', name: 'shot', url: 'u' }] })]]));
     svc.collapse();
     el.remove();
@@ -262,19 +337,33 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(UndoToastService).current()).toBeNull();
   });
 
-  it('a topic bubble closes on another page and tracks pin_open', () => {
-    topics.set([{ id: 't1', body: 'Thema', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null, author_status: 'in_progress', route: '/' } as AuthorFeedbackRow]);
-    svc.openPin(svc.pin('topic:t1')!, null);
-    expect(svc.bubble()?.topicId).toBe('t1');
-    expect(track).toHaveBeenCalledWith('feedback:pin_open', { state: 'in_progress' });
-    svc.followRoute();
-    expect(svc.bubble()).toBeNull();
+  it('the panel takes the place of the text: a view, a topic and a crosshair still out all offer it back (#480)', async () => {
+    topics.set([topic('a')]);
+    const undo = TestBed.inject(UndoToastService);
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    await svc.pick(el, 'Knopf');
+    const scope = svc.bubble()!.scope;
+    entries.set(new Map([[scope, draft({ scope, body: 'Halb getippt' })]]));
+
+    for (const open of [() => svc.show('topics'), () => svc.openPin(svc.pin('topic:a')!)]) {
+      svc.startAim();
+      open();
+      expect([svc.mode(), svc.bubble(), svc.shownView()]).toEqual(['idle', null, 'topics']);
+      undo.undo();
+      expect(svc.bubble()?.scope).toBe(scope);
+      expect(svc.shownView()).toBeNull();
+    }
+    el.remove();
   });
 
-  it('reports the overview scope', () => {
-    svc.openOverview();
-    svc.setOverviewScope('all');
-    expect(track).toHaveBeenCalledWith('feedback:overview_open', { scope: 'page' });
-    expect(track).toHaveBeenCalledWith('feedback:overview_open', { scope: 'all' });
+  it('leftover text waits while topics are on show and comes with the next unfold', async () => {
+    entries.set(new Map([[PIN, draft()]]));
+    svc.show('topics');
+    await svc.expand();
+    expect([svc.bubble(), svc.shownView()]).toEqual([null, 'topics']);
+    svc.minimize();
+    await svc.expand('pins');
+    expect(svc.bubble()?.scope).toBe(PIN);
   });
 });

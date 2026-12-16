@@ -6136,14 +6136,7 @@
       "serviceName": "服务守卫",
       "serviceTitle": "服务守卫（自动创建，每小时检查一次服务）"
     },
-    "amOrt": {
-      "enlargeBefore": "放大修改前的图片",
-      "enlargeAfter": "放大修改后的图片",
-      "changed": "已更改：",
-      "request": "请求：",
-      "showMore": "阅读全文",
-      "showLess": "收起"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "打开反馈",
