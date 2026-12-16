@@ -1,4 +1,5 @@
 import { Directive, ElementRef, inject, input, output } from '@angular/core';
+import { isFeedbackPress } from '../../core/feedback-press.util';
 
 /**
  * `[scPopoverDismiss]` — Escape and outside click close a trigger + popover
@@ -35,6 +36,8 @@ export class ScPopoverDismissDirective {
   onPointerdown(ev: PointerEvent): void {
     if (!this.scPopoverDismiss()) return;
     if (ev.target instanceof Node && this.host.contains(ev.target)) return;
+    // Marking the popover for feedback and writing in the dock is no press outside (#479).
+    if (isFeedbackPress(ev)) return;
     this.dismissed.emit();
   }
 }

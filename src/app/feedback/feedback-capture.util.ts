@@ -6,32 +6,9 @@ type Translate = (key: string, params?: Record<string, string>) => string;
 /** Longest element name quoted in a reference line, characters. */
 const NAME_MAX = 60;
 
-/** Parts of the app that are the feedback UI itself — never a reference. */
-const FEEDBACK_UI = 'sc-feedback-fab, sc-user-feedback-fab, sc-feedback-capture, [data-sc-capture-hide]';
-
-/** Fields where a plain Ctrl+click means something (caret, selection, toggle). */
-const FIELD = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
-
-/**
- * Is this click the admin's "point at this" gesture (feedback #243)?
- *
- *   - Alt+click (Option+click on a Mac): captures everywhere, links included.
- *     It has no meaning in the app, and the capture listener cancels the
- *     browser's own alt-click (download a link).
- *   - Ctrl+click: captures only where it does nothing else — NOT inside a
- *     link (Ctrl+click opens it in a new tab, the project's navigation rule)
- *     and not in a text field. Ctrl+Alt is skipped on purpose: on a German
- *     keyboard that is AltGr.
- *
- * Clicks inside the feedback UI itself never capture.
- */
-export function isCaptureClick(ev: MouseEvent, target: Element | null): boolean {
-  if (ev.button !== 0 || !target || ev.shiftKey || ev.defaultPrevented) return false;
-  if (target.closest(FEEDBACK_UI)) return false;
-  if (ev.altKey) return !ev.ctrlKey;
-  if (ev.ctrlKey && !ev.metaKey) return !target.closest(`a[href], area[href], ${FIELD}`);
-  return false;
-}
+// The capture gesture and the feedback UI marker live in core (#479): overlays outside
+// the feedback area ask them too, so a feedback press is never their "click outside".
+export { FEEDBACK_UI, isCaptureClick } from '../core/feedback-press.util';
 
 /** The innermost marked section holding `target`, or null. */
 export function spotFor(spots: readonly FeedbackSpot[], target: Element): FeedbackSpot | null {
