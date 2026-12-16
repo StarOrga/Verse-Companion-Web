@@ -1,16 +1,7 @@
 import { StarTriggerService } from '../verse/starmap/star-trigger.service';
 import { searchMatcher } from './codex-search';
 import { toErrorKey } from '../core/describe-error';
-import {
-  ChangeDetectionStrategy,
-  DestroyRef,
-  Component,
-  OnInit,
-  Signal,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, DestroyRef, Component, OnInit, Signal, computed, inject, signal, input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -150,6 +141,7 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
   template: `
     <section class="kb">
       <sc-page-header
+        [level]="headingLevel()"
         [crumbs]="codexCrumbs"
         [title]="'codex.keybinds.title' | translate"
         [subtitle]="'codex.keybinds.subtitle' | translate">
@@ -694,6 +686,8 @@ const KEYBIND_URL_DEBOUNCE_MS = 300;
   `],
 })
 export class KeybindsComponent implements OnInit {
+  /** 2 when the tool is the lower part of /codex (admin feedback #477): the landing above owns the <h1>. */
+  readonly headingLevel = input<1 | 2>(1);
   private readonly stars = inject(StarTriggerService);
   protected readonly codexCrumbs = [CODEX_ROOT_CRUMB];
   readonly svc = inject(CodexService);
@@ -970,6 +964,8 @@ export class KeybindsComponent implements OnInit {
         relativeTo: this.route,
         queryParams: { q: v.trim() || null },
         queryParamsHandling: 'merge',
+        // Inside /codex (#477) the anchor names the lower part: #keybinds must survive a search.
+        preserveFragment: true,
         replaceUrl: true,
       });
     }, KEYBIND_URL_DEBOUNCE_MS);

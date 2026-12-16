@@ -1,26 +1,55 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { SceneCameraService } from '../shell/scene/scene-camera.service';
 import { ActivatedRoute } from '@angular/router';
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
+import { isPlainLeftClick } from '../core/modified-click.util';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CodexLandingComponent } from './codex-landing.component';
 import { CodexBrowseComponent } from './codex-browse.component';
 import { PageGlide, holdOnLower, lowerStart, wirePageGlide } from '../shared/page-glide';
-import { CODEX_MORE_ANCHOR } from './codex-more-anchor';
+import { RefineryReferenceComponent } from './refinery/refinery-reference.component';
+import { CommoditiesComponent } from './commodities/commodities.component';
+import { TradeRoutesComponent } from './trade-routes/trade-routes.component';
+import { KeybindsComponent } from './keybinds.component';
+import { CODEX_MORE_ANCHOR, CodexLowerView, CodexToolView, lowerViewOf } from './codex-more-anchor';
 
 /** The two parts of the Codex page: the landing on top and the overview under it ("Mehr in Codex"). */
 export type CodexPart = 'top' | 'more';
 
 export const CODEX_TOP_URL = '/codex';
-export { CODEX_MORE_ANCHOR };
+export { CODEX_MORE_ANCHOR, lowerViewOf };
+export type { CodexLowerView, CodexToolView };
 
 /**
  * The URL a part keeps in the address bar — always /codex, the lower part as the anchor
- * #more (admin feedback #319: never /codex/index while scrolling); the filters ride along.
+ * #more (admin feedback #319: never /codex/index while scrolling), or the anchor of the tool
+ * shown there (#refinery, …, #477); the filters ride along.
  */
-export function codexPartUrl(part: CodexPart, search: string): string {
-  return CODEX_TOP_URL + search + (part === 'more' ? '#' + CODEX_MORE_ANCHOR : '');
+export function codexPartUrl(part: CodexPart, search: string, view: CodexLowerView = CODEX_MORE_ANCHOR): string {
+  return CODEX_TOP_URL + search + (part === 'more' ? '#' + view : '');
 }
+
+/** A tool beside "Mehr in Codex": its anchor and its name (admin feedback #477). */
+export interface CodexToolLink {
+  view: CodexToolView;
+  label: string;
+}
+
+/**
+ * The four tools split around "Mehr in Codex" (#477), in the order the codex pane listed
+ * them: the trade tools on the left, the routes and the keybindings on the right.
+ */
+export const CODEX_TOOLS_LEFT: readonly CodexToolLink[] = [
+  { view: 'refinery', label: 'fusionBar.place.refinery' },
+  { view: 'commodities', label: 'fusionBar.place.commodities' },
+];
+export const CODEX_TOOLS_RIGHT: readonly CodexToolLink[] = [
+  { view: 'trade-routes', label: 'fusionBar.place.tradeRoutes' },
+  { view: 'keybinds', label: 'codex.landing.rail.keybinds' },
+];
+const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
+  [...CODEX_TOOLS_LEFT, ...CODEX_TOOLS_RIGHT].map((t) => [t.view, t.label]),
+) as Record<CodexToolView, string>;
 
 /**
  * The Codex page: the landing (stage) on top and the overview with all
@@ -31,25 +60,54 @@ export function codexPartUrl(part: CodexPart, search: string): string {
  * under the Verse hub. One page, one URL: the lower part is the anchor
  * `/codex#more` (the old `/codex/index` links redirect there); opening it lands
  * there, and the anchor follows the scroll without a navigation.
+ *
+ * Left and right of "Mehr in Codex" sit the Codex tools (admin feedback #477): Raffinerie &
+ * Material, Warenpreise | Handelsrouten, Tastenbelegungen. Each is a real anchor to
+ * `/codex#<tool>` (middle click opens it in a new tab); a plain left click puts that tool into
+ * the lower part in place of the overview and glides down to it, as "Mehr in Codex" does.
  */
 @Component({
   selector: 'sc-codex-page',
   standalone: true,
-  imports: [CodexLandingComponent, CodexBrowseComponent, TranslatePipe],
+  imports: [CodexLandingComponent, CodexBrowseComponent, RefineryReferenceComponent, CommoditiesComponent, TradeRoutesComponent, KeybindsComponent, NgTemplateOutlet, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stage">
       <sc-codex-landing />
       <div class="cue-lane">
-        <button type="button" class="cx-more-cue" [class.gone]="part() === 'docked'" [attr.aria-hidden]="part() === 'docked' ? 'true' : null"
-                [attr.tabindex]="part() === 'docked' ? -1 : null" (click)="toMore()">
-          {{ 'codex.page.more' | translate }}<span class="chev" aria-hidden="true"></span>
-        </button>
+        @let gone = part() === 'docked';
+        <nav class="cue-row" [class.gone]="gone" [attr.aria-hidden]="gone ? 'true' : null" [attr.aria-label]="'codex.page.waysAria' | translate">
+          <div class="side start">
+            @for (t of toolsLeft; track t.view) {
+              <ng-container *ngTemplateOutlet="tool; context: { $implicit: t, gone }" />
+            }
+          </div>
+          <button type="button" class="cx-more-cue" [attr.tabindex]="gone ? -1 : null" (click)="toMore()">
+            {{ 'codex.page.more' | translate }}<span class="chev" aria-hidden="true"></span>
+          </button>
+          <div class="side end">
+            @for (t of toolsRight; track t.view) {
+              <ng-container *ngTemplateOutlet="tool; context: { $implicit: t, gone }" />
+            }
+          </div>
+        </nav>
       </div>
     </div>
-    <section #more [id]="anchor" class="more sc-below-stage" [attr.aria-label]="'codex.page.moreAria' | translate">
+    <ng-template #tool let-t let-gone="gone">
+      <a class="cx-more-cue tool" [href]="toolHref(t.view)" [attr.tabindex]="gone ? -1 : null" [attr.data-tool]="t.view"
+         [attr.aria-current]="view() === t.view && part() !== 'top' ? 'true' : null" (click)="toTool($event, t.view)">
+        {{ t.label | translate }}<span class="chev" aria-hidden="true"></span>
+      </a>
+    </ng-template>
+    <section #more [id]="anchor" class="more sc-below-stage" [attr.aria-label]="sectionLabel() | translate">
       @if (lowerReady()) {
-        <sc-codex-browse [headingLevel]="2" [progressive]="opened === 'top'" />
+        @switch (view()) {
+          @case ('refinery') { @defer (on immediate) { <sc-refinery-reference [headingLevel]="2" /> } }
+          @case ('commodities') { @defer (on immediate) { <sc-commodities [headingLevel]="2" /> } }
+          @case ('trade-routes') { @defer (on immediate) { <sc-trade-routes [headingLevel]="2" /> } }
+          @case ('keybinds') { @defer (on immediate) { <sc-codex-keybinds [headingLevel]="2" /> } }
+          @default { <sc-codex-browse [headingLevel]="2" [progressive]="opened === 'top'" /> }
+        }
       }
     </section>
   `,
@@ -74,15 +132,30 @@ export function codexPartUrl(part: CodexPart, search: string): string {
         height: max(520px, calc(100dvh - var(--cx-chrome, 94px)));
         container-type: inline-size;
       }
-      .cx-more-cue {
-        --cs: max(9px, 0.7cqw);
-        position: absolute; left: 50%; bottom: max(12px, 1.4cqw); translate: -50% 0; pointer-events: auto;
-        display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 12px;
-        border: 0; background: none; cursor: pointer;
-        font: 500 max(11px, 0.66cqw) / 1.3 var(--sc-font-body); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sc-fg-1);
+      /*
+       * The row around the cue (#477): the cue stays dead centre (the middle grid column), the
+       * tools split left and right of it in the cue's own look.
+       */
+      .cue-row {
+        position: absolute; left: 50%; bottom: max(12px, 1.4cqw); translate: -50% 0; width: calc(100% - 32px);
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: max(8px, 1.2cqw);
         opacity: clamp(0, 1 - var(--dock, 0) * 2.5, 1); transition: opacity 0.4s ease, visibility 0s;
       }
-      .cx-more-cue.gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.4s ease, visibility 0s 0.4s; }
+      .cue-row.gone { opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0s 0.4s; }
+      .cue-row.gone .cx-more-cue { pointer-events: none; }
+      .side { display: flex; align-items: end; gap: max(8px, 1.2cqw); min-width: 0; }
+      .side.start { justify-content: flex-end; }
+      .side.end { justify-content: flex-start; }
+      .cx-more-cue {
+        --cs: max(9px, 0.7cqw);
+        pointer-events: auto;
+        display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 44px; padding: 4px 12px;
+        border: 0; background: none; cursor: pointer; text-decoration: none; text-align: center;
+        font: 500 max(11px, 0.66cqw) / 1.3 var(--sc-font-body); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sc-fg-1);
+      }
+      /* A tool reads one step quieter than the cue itself, so "Mehr in Codex" stays the row's centre. */
+      .cx-more-cue.tool { color: var(--sc-fg-2); max-width: 18cqw; }
+      .cx-more-cue.tool:hover, .cx-more-cue.tool:focus-visible, .cx-more-cue.tool[aria-current] { color: var(--sc-fg-1); }
       .chev {
         display: inline-block; flex: none; width: var(--cs, 9px); height: var(--cs, 9px);
         border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; color: var(--sc-fg-1);
@@ -90,8 +163,9 @@ export function codexPartUrl(part: CodexPart, search: string): string {
       }
       .cx-more-cue:hover .chev, .cx-more-cue:focus-visible .chev { color: var(--sc-accent); }
       .cx-more-cue:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 6px; }
-      @media (max-width: 900px) { .cx-more-cue { display: none; } }
-      @media (prefers-reduced-motion: reduce) { .cx-more-cue { transition: none; } }
+      /* Narrow: no cue row; the codex pane lists the tools there (as links to their own pages). */
+      @media (max-width: 900px) { .cue-row { display: none; } }
+      @media (prefers-reduced-motion: reduce) { .cue-row { transition: none; } }
     `,
   ],
 })
@@ -106,7 +180,15 @@ export class CodexPageComponent {
   /** Where the scroll stands: `top` (landing), `fly` (between), `docked` (overview). */
   readonly part = signal<'top' | 'fly' | 'docked'>('top');
   /** The part the page opened with — `/codex#more` (or an old `/codex/index` link) starts down there. */
-  readonly opened: CodexPart = this.route.snapshot.fragment === CODEX_MORE_ANCHOR ? 'more' : 'top';
+  readonly opened: CodexPart = lowerViewOf(this.route.snapshot.fragment) ? 'more' : 'top';
+  /** What the lower part shows: the overview, or the tool picked beside "Mehr in Codex" (#477). */
+  readonly view = signal<CodexLowerView>(lowerViewOf(this.route.snapshot.fragment) ?? CODEX_MORE_ANCHOR);
+  readonly toolsLeft = CODEX_TOOLS_LEFT;
+  readonly toolsRight = CODEX_TOOLS_RIGHT;
+  readonly sectionLabel = computed(() => {
+    const v = this.view();
+    return v === CODEX_MORE_ANCHOR ? 'codex.page.moreAria' : TOOL_LABEL[v];
+  });
   /** True while a deep link to the overview waits for the page to grow tall enough to land on it. */
   private settling = false;
   /**
@@ -197,8 +279,27 @@ export class CodexPageComponent {
     });
   }
 
+  /** The tool's real address: `/codex#<tool>` keeps middle click and "open in new tab" (#477). */
+  toolHref(view: CodexToolView): string {
+    return this.location.prepareExternalUrl(CODEX_TOP_URL + '#' + view);
+  }
+
+  /** A plain left click on a tool: it takes the lower part, and the page glides down to it. */
+  toTool(ev: MouseEvent, view: CodexToolView): void {
+    if (!isPlainLeftClick(ev)) return;
+    ev.preventDefault();
+    this.show(view);
+  }
+
   /** "Mehr in Codex": all the way down to the overview. */
   toMore(): void {
+    this.show(CODEX_MORE_ANCHOR);
+  }
+
+  private show(view: CodexLowerView): void {
+    this.view.set(view);
+    this.lowerReady.set(true);
+    if (this.part() === 'docked') this.syncUrl('docked');
     if (this.glide?.glide(1)) return;
     const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.lower().nativeElement.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -211,7 +312,7 @@ export class CodexPageComponent {
    */
   syncUrl(state: 'top' | 'fly' | 'docked'): void {
     if (state === 'fly') return;
-    const want = codexPartUrl(state === 'docked' ? 'more' : 'top', window.location.search);
+    const want = codexPartUrl(state === 'docked' ? 'more' : 'top', window.location.search, this.view());
     if (this.location.path(true) !== want) this.location.replaceState(want, '', this.location.getState());
   }
 }

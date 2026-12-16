@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
@@ -54,6 +54,7 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
+      [level]="headingLevel()"
       [crumbs]="crumbs"
       [eyebrow]="'mining.ref.eyebrow' | translate"
       [title]="'mining.ref.title' | translate"
@@ -321,6 +322,8 @@ const SOURCE_ROWS: readonly ReferenceGroupId[] = ['materialNames', 'materialPric
   `],
 })
 export class RefineryReferenceComponent {
+  /** 2 when the tool is the lower part of /codex (admin feedback #477): the landing above owns the <h1>. */
+  readonly headingLevel = input<1 | 2>(1);
   protected readonly prices = inject(WorkOrderPricesService);
 
   protected readonly crumbs = [CODEX_ROOT_CRUMB];
