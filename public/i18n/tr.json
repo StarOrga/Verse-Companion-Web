@@ -691,6 +691,7 @@
       "manufacturer": "Üreticiler",
       "blueprint": "Şemalar",
       "upcoming": "Yaklaşan",
+      "material": "Hammaddeler",
       "armor": "Zırh"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "Mühimmat",
       "manufacturer": "Üretici",
       "blueprint": "Şema",
-      "upcoming": "Duyurulan"
+      "upcoming": "Duyurulan",
+      "material": "Hammadde"
     },
     "filters": {
       "manufacturer": "Üretici",

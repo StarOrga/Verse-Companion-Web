@@ -691,6 +691,7 @@
       "manufacturer": "製造商",
       "blueprint": "藍圖",
       "upcoming": "即將推出",
+      "material": "原材料",
       "armor": "護甲"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "彈藥",
       "manufacturer": "製造商",
       "blueprint": "藍圖",
-      "upcoming": "已公布"
+      "upcoming": "已公布",
+      "material": "原材料"
     },
     "filters": {
       "manufacturer": "製造商",
