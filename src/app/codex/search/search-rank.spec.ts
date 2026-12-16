@@ -95,7 +95,7 @@ describe('search quality (#395)', () => {
 
 describe('group order (#395)', () => {
   it('defines the size hierarchy once: ship > component > weapon > item > … > announced', () => {
-    expect(GROUP_SIZE_ORDER.slice(0, 4)).toEqual(['ship', 'component', 'weapon', 'item']);
+    expect(GROUP_SIZE_ORDER.slice(0, 5)).toEqual(['ship', 'material', 'component', 'weapon', 'item']);
     expect(GROUP_SIZE_ORDER.at(-1)).toBe('upcoming');
     expect(sizeBonus('ship')).toBeGreaterThan(sizeBonus('component'));
     expect(sizeBonus('component')).toBeGreaterThan(sizeBonus('weapon'));

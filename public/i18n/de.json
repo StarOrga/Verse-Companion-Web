@@ -799,6 +799,7 @@
       "manufacturer": "Hersteller",
       "blueprint": "Baupläne",
       "upcoming": "Kommend",
+      "material": "Rohstoffe",
       "armor": "Rüstung"
     },
     "kindSingular": {
@@ -809,7 +810,8 @@
       "ammunition": "Munition",
       "manufacturer": "Hersteller",
       "blueprint": "Bauplan",
-      "upcoming": "Angekündigt"
+      "upcoming": "Angekündigt",
+      "material": "Rohstoff"
     },
     "filters": {
       "manufacturer": "Hersteller",

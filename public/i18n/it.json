@@ -691,6 +691,7 @@
       "manufacturer": "Produttori",
       "blueprint": "Progetti",
       "upcoming": "In arrivo",
+      "material": "Materie prime",
       "armor": "Armature"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "Munizioni",
       "manufacturer": "Produttore",
       "blueprint": "Progetto",
-      "upcoming": "Annunciato"
+      "upcoming": "Annunciato",
+      "material": "Materia prima"
     },
     "filters": {
       "manufacturer": "Produttore",

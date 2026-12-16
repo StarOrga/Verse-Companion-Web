@@ -5,10 +5,10 @@
 // with the Liberator itself. Now a group's place follows its BEST match:
 //
 //   group score = best row quality (search-quality MATCH, tiers ≥ 10 apart)
-//               + size bonus   (0 … 3.5: ship > component > weapon > item > …)
+//               + size bonus   (0 … 4: ship > material > component > weapon > item > …)
 //               + context boost (0 … 5 for the kinds the page prefers)
 //
-// Both bonuses together stay below one tier gap (8.5 < 10), so they only decide
+// Both bonuses together stay below one tier gap (9 < 10), so they only decide
 // between groups whose best hits match equally well: an exact hit in any group
 // always beats a prefix or partial hit in the page's preferred group. Excluded
 // kinds (HQ pages, D12) still sort after everything else; deprioritized ones
@@ -27,6 +27,8 @@ import type { SearchContext, SearchContextKey } from '../../shell/fusion-bar/sea
 /** The size hierarchy for groups that match equally well — the ONE place it is defined. */
 export const GROUP_SIZE_ORDER: readonly PolyHitKind[] = [
   'ship',
+  // A raw material named exactly ("Iron") leads over an item group that also carries the word (#476).
+  'material',
   'component',
   'weapon',
   'item',
@@ -45,7 +47,7 @@ const CONTEXT_STEP = 0.5;
 /** Contexts whose chip orders rows (fit), not groups. */
 const ROW_LEVEL_CONTEXTS: ReadonlySet<SearchContextKey> = new Set<SearchContextKey>(['ship']);
 
-/** Size bonus of a kind: 3.5 for ships down to 0 for announced ships and unknown kinds. */
+/** Size bonus of a kind: 4 for ships down to 0 for announced ships and unknown kinds. */
 export function sizeBonus(kind: PolyHitKind): number {
   const i = GROUP_SIZE_ORDER.indexOf(kind);
   return i === -1 ? 0 : (GROUP_SIZE_ORDER.length - 1 - i) * SIZE_STEP;

@@ -12,6 +12,7 @@ import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-co
 import { UserFeedbackService } from '../user-feedback.service';
 import { FeedbackAdminTurnComponent } from '../../admin/feedback/am-ort/feedback-admin-turn.component';
 import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
+import { BOARD_FOLD_PARAM } from '../../admin/feedback/feedback.types';
 import { ImpersonationService } from '../../auth/impersonation.service';
 import {
   DockPin,
@@ -110,7 +111,7 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
         @if (admin()) {
           <footer class="sf">
             <sc-feedback-heartbeat-dot />
-            <a scAction tier="secondary" tone="hot" routerLink="/admin/feedback" (click)="dock.closeOverview()">
+            <a scAction tier="secondary" tone="hot" routerLink="/admin/feedback" [queryParams]="boardQuery()" (click)="dock.closeOverview()">
               {{ 'adminFeedback.title' | translate }} ↗<span class="sc-sr-only"> {{ 'feedbackDock.adminOnly' | translate }}</span>
             </a>
           </footer>
@@ -195,6 +196,12 @@ export class FeedbackOverviewComponent {
     { value: 'page', labelKey: 'feedbackDock.overview.thisPage' },
     { value: 'all', labelKey: 'feedbackDock.overview.everywhere' },
   ];
+
+  /**
+   * The board link (#474): every band folded, plus the topic the dock showed
+   * last. A null `topic` drops out of the URL.
+   */
+  readonly boardQuery = computed(() => ({ [BOARD_FOLD_PARAM]: 1, topic: this.dock.lastTopicId() }));
 
   /** Own pins only: admin rows are bundle R's section above the groups. */
   private readonly ownPins = computed(() => this.dock.pins().filter((p) => p.kind !== 'admin'));

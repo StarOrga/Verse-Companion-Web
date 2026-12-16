@@ -2021,3 +2021,9 @@ export function isLongMessage(body: string, maxLines = 3): boolean {
 export function awaitsDeploy(row: Pick<FeedbackRow, 'status' | 'live_at'>): boolean {
   return row.status === 'shipped' && row.live_at === null;
 }
+
+/**
+ * Query flag a link into the board sets to open it with every band folded
+ * (the "Feedback am Ort" sheet, #474); read once and dropped from the URL.
+ */
+export const BOARD_FOLD_PARAM = 'fold';
