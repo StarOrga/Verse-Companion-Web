@@ -91,6 +91,11 @@ export class FeedbackDockService {
   readonly overviewFilter = signal<OverviewFilter>('all');
   /** A pin to open once its page has rendered ("Zur Stelle ↗", "Weiterschreiben ↗"). */
   readonly pendingOpen = signal<string | null>(null);
+  /**
+   * The topic whose bubble the person opened last (null after a fresh pick): the
+   * sheet's "Feedback-Board ↗" link preselects it on the board (#474).
+   */
+  readonly lastTopicId = signal<string | null>(null);
   /** Taking the page screenshot for a fresh pick. */
   readonly capturing = signal(false);
 
@@ -183,6 +188,7 @@ export class FeedbackDockService {
     // The β switches go with the spot: the review capture opens the page in the same view (#464).
     const spot = spotOf(el, label, window, this.beta.state());
     this.drafts.placePin(scope, route, spot);
+    this.lastTopicId.set(null);
     this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, docked: via === 'page', fresh: true });
     this.capturing.set(true);
     try {
@@ -211,6 +217,7 @@ export class FeedbackDockService {
   openPin(pin: DockPin, anchor: Element | null): void {
     this.analytics.track('feedback:pin_open', { state: pinEventState(pin.state) });
     this.overviewOpen.set(false);
+    this.lastTopicId.set(pin.topicId ?? null);
     this.bubble.set({
       pinId: pin.id,
       scope: pin.scope,
