@@ -156,7 +156,7 @@ function fakeMotion() {
   };
 }
 
-async function mount(tables: Record<string, unknown[]>, opts: FakeOpts = {}) {
+async function mount(tables: Record<string, unknown[]>, opts: FakeOpts = {}, at?: { url: string }) {
   const sb = fakeSupabase(tables, opts);
   const motion = fakeMotion();
   await TestBed.configureTestingModule({
@@ -173,10 +173,14 @@ async function mount(tables: Record<string, unknown[]>, opts: FakeOpts = {}) {
       { provide: FeedbackMotionService, useValue: motion.service },
     ],
   }).compileComponents();
+  // `at`: the routed board, opened on this URL (its query is read once on init).
+  if (at) await TestBed.inject(Router).navigateByUrl(at.url);
   const fixture = TestBed.createComponent(AdminFeedbackComponent);
-  fixture.componentRef.setInput('embedded', true);
+  fixture.componentRef.setInput('embedded', !at);
   fixture.detectChanges();
-  await fixture.whenStable();
+  // The routed page mounts the liveness directive, which polls: whenStable() would wait on it.
+  if (at) for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
+  else await fixture.whenStable();
   fixture.detectChanges();
   return { fixture, cmp: fixture.componentInstance, el: fixture.nativeElement as HTMLElement, sb, motion };
 }
@@ -1654,5 +1658,27 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     const { cmp, el } = await mount(fixtureTables());
     expect(cmp.twoPane()).toBe(false);
     expect(el.querySelector('.page.two-pane')).toBeNull();
+  });
+});
+
+describe('AdminFeedbackComponent — opened from the "Feedback am Ort" sheet (#474)', () => {
+  it('?fold=1 folds every band, opens ?topic= and drops the flag from the URL', async () => {
+    const { fixture, cmp } = await mount(fixtureTables(), {}, { url: '/?fold=1&topic=r1' });
+    fixture.detectChanges();
+    for (const band of ['admin', 'routine', 'nobody'] as const) {
+      expect(cmp.bandCollapsed(band), band).toBe(true);
+    }
+    expect(cmp.openId()).toBe('r1');
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+    const url = TestBed.inject(Router).url;
+    expect(url).not.toContain('fold=');
+    expect(url).toContain('topic=r1');
+  });
+
+  it('a plain visit keeps the bands open', async () => {
+    const { cmp } = await mount(fixtureTables(), {}, { url: '/' });
+    for (const band of ['admin', 'routine', 'nobody'] as const) {
+      expect(cmp.bandCollapsed(band), band).toBe(false);
+    }
   });
 });
