@@ -423,9 +423,10 @@ export function isLivery(hit: PolySearchHit): boolean {
   return (hit.attachType ?? '').toLowerCase() === 'paints';
 }
 
-/** The compare-tray kind of a hit, or null — announced ships have no stats. */
-export function pinKindOf(hit: PolySearchHit): Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND> | null {
-  return isUpcomingHit(hit) ? null : (hit.kind as Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND>);
+/** The compare-tray kind of a hit, or null — announced ships and raw materials have no stats. */
+export function pinKindOf(hit: PolySearchHit): Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND | typeof MATERIAL_HIT_KIND> | null {
+  if (isUpcomingHit(hit) || hit.kind === MATERIAL_HIT_KIND) return null;
+  return hit.kind as Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND | typeof MATERIAL_HIT_KIND>;
 }
 
 function pick(t: LocalizedText, lang: Lang): string {
