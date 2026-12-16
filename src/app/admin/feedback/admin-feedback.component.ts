@@ -83,6 +83,7 @@ import {
   stationLabelKey,
   timeOf,
   topicNumber,
+  BOARD_FOLD_PARAM,
   displayTitle,
   turnOf,
   waitingSince,
@@ -1785,6 +1786,24 @@ export class AdminFeedbackComponent implements OnInit {
     return this._collapsedBands().has(turn);
   }
 
+  /**
+   * `?fold=1` (the "Feedback-Board ↗" link of the "Feedback am Ort" sheet,
+   * #474): the board opens with every band folded, so the admin lands on the
+   * overview — plus the topic the dock last showed, if the link carried
+   * `?topic=`. The parameter is a one-shot: it leaves the URL right away, so a
+   * reload or a copied link opens the board as usual.
+   */
+  private takeFoldParam(): void {
+    if (!this.route?.snapshot.queryParamMap.has(BOARD_FOLD_PARAM)) return;
+    this._collapsedBands.set(new Set<FeedbackTurn>(['admin', 'routine', 'user', 'nobody']));
+    void this.router?.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [BOARD_FOLD_PARAM]: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   toggleBand(turn: FeedbackTurn): void {
     // Unrolling the Geliefert band counts as having looked at it.
     if (turn === 'nobody' && this.bandCollapsed(turn)) this.stampLastSeen();
@@ -2536,6 +2555,7 @@ export class AdminFeedbackComponent implements OnInit {
     // Only the routed board reads the URL — the docked panel shares the root route's query.
     const linked = this.embedded() ? null : this.route?.snapshot.queryParamMap.get('topic');
     if (linked) this.wantedTopic.set(linked);
+    if (!this.embedded()) this.takeFoldParam();
     await this.refresh();
     // The marker compares against the previous visit; this one starts now.
     this.stampLastSeen();
