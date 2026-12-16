@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.318.27] - 2026-12-16
+
+### Fixed
+- Codex: the Datenblatt pane gets more room. Feedback am Ort: an Alt/Ctrl click no longer closes an open search, menu or bubble; it re-aims the open bubble and keeps its text.
+
 ## [0.318.26] - 2026-12-16
 
 ### Changed
