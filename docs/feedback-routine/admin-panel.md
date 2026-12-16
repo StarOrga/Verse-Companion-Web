@@ -321,8 +321,7 @@ works with the switch on and off. The dock shows only the routine's heartbeat as
 a dot (`sc-feedback-heartbeat-dot`, same `RoutineHeartbeatService` row, same
 state words in its tooltip) and links to the board at the end of its tab row.
 
-The panel docked on the bar is a card index ("Kartei", concept
-`docs/concepts/20261215-2258-feedback-panel-innen`): tabs Eingegangen / In Arbeit
+The panel docked on the bar is a card index ("Kartei", concept 20261215-2258): tabs Eingegangen / In Arbeit
 / Du bist dran / Live over the topics of every page. What waits on an admin is
 the card stack of "Du bist dran" (`sc-topic-card` in
 `src/app/feedback/am-ort/topic-card.component.ts`, state in `AdminTurnService`,
