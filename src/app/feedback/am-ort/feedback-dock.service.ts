@@ -14,6 +14,7 @@ import { FeedbackDraftService } from '../feedback-draft.service';
 import { draftScopes } from '../feedback-draft.types';
 import { PageScreenshotService, afterPaintIdle } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
+import { feedbackErrorKey } from './dock-errors';
 import { DockPin, draftPins, pinEventState, pinsOnPage } from './dock-pins';
 import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
@@ -102,6 +103,8 @@ export class FeedbackDockService {
   readonly hiddenStations = signal<ReadonlySet<PanelStation>>(new Set());
   /** The topic whose spot the pins view scrolls to and points out once its page shows it. */
   readonly pendingSpot = signal<string | null>(null);
+  /** The topic opened last (null after a fresh pick): the board link preselects it when no card shows (#474). */
+  readonly lastTopicId = signal<string | null>(null);
   /** Taking the page screenshot for a fresh pick. */
   readonly capturing = signal(false);
 
@@ -114,7 +117,8 @@ export class FeedbackDockService {
   readonly loaded = computed(() => this.board()?.loaded() ?? this.feedback.loaded());
   readonly error = computed(() => {
     const board = this.board();
-    return board ? board.error() : this.feedback.error();
+    const err = board ? board.error() : this.feedback.error();
+    return err ? feedbackErrorKey(err) : null;
   });
   /** What waits on this person. */
   readonly turn = computed(() => stationTopics(this.topics(), 'turn'));
@@ -235,6 +239,7 @@ export class FeedbackDockService {
     if (!topic) return;
     void this.expand();
     this.collapse();
+    this.lastTopicId.set(id);
     this.station.set(topic.station);
     this.grown.set(false);
     if (topic.station === 'turn') {
@@ -333,6 +338,7 @@ export class FeedbackDockService {
     // The β switches go with the spot: the review capture opens the page in the same view (#464).
     const spot = spotOf(el, label, window, this.beta.state());
     this.drafts.placePin(scope, route, spot);
+    this.lastTopicId.set(null);
     this.bubble.set({ pinId: `draft:${scope}`, scope, spot, route, anchor, docked: via === 'page', fresh: true });
     this.capturing.set(true);
     try {
@@ -365,6 +371,7 @@ export class FeedbackDockService {
       return;
     }
     if (!pin.scope) return;
+    this.lastTopicId.set(null);
     this.close();
     this.bubble.set({ pinId: pin.id, scope: pin.scope, spot: pin.spot, route: pin.route ?? this.route(), anchor, fresh: false });
   }

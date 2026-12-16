@@ -265,7 +265,8 @@ export class TopicCardComponent {
     return this.board.busyId() === (t.item?.draft?.id ?? t.id);
   });
   protected readonly error = computed(() => {
-    const err = this.topic().own ? this.feedback.error() : null;
+    // The panel already says it above the card when it shows the author's own topics.
+    const err = this.topic().own && !this.dock.error() ? this.feedback.error() : null;
     return err ? feedbackErrorKey(err) : null;
   });
   protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));

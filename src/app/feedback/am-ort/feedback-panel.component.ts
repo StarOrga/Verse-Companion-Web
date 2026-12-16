@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSign
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { BOARD_FOLD_PARAM } from '../../admin/feedback/feedback.types';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
@@ -65,7 +66,7 @@ const MAX_DROPS = 4;
         }
       }
       @if (admin()) {
-        <a class="board" routerLink="/admin/feedback" [queryParams]="{ topic: dock.shownTopic()?.id }" (click)="leave($event)"
+        <a class="board" routerLink="/admin/feedback" [queryParams]="boardQuery()" (click)="leave($event)"
            [attr.aria-label]="('adminFeedback.title' | translate) + ' ' + ('feedbackDock.adminOnly' | translate)" [scTooltip]="'adminFeedback.title' | translate" scTooltipTier="label">
           <sc-panel-icon name="board" />
         </a>
@@ -292,6 +293,9 @@ export class FeedbackPanelComponent {
       tones: pins.filter((p) => p.station === station).slice(0, 3).map((p) => pinTone(p.state)),
     })).filter((c) => c.tones.length);
   });
+
+  /** Every band of the board folded, the topic on show (or opened last) picked (#474); a null topic drops out of the URL. */
+  protected readonly boardQuery = computed(() => ({ [BOARD_FOLD_PARAM]: 1, topic: this.dock.shownTopic()?.id ?? this.dock.lastTopicId() }));
 
   protected readonly card = computed(() => (this.dock.station() === 'turn' ? this.dock.front() : this.dock.detail()));
   private readonly all = computed(() => stationTopics(this.dock.topics(), this.dock.station()));
