@@ -439,8 +439,28 @@ export class FeedbackDraftService {
     await next;
   }
 
+  /**
+   * The writer closed the dock's bubble with unsent text (#480): the text leaves
+   * the composer at once, but the undo toast may still bring it back. So the row
+   * goes now and the snapshot is handed to the caller; the uploads stay until the
+   * undo window has closed (`removeUploads`), and `restore` puts it all back.
+   */
+  async release(scope: string): Promise<DraftEntry | null> {
+    const entry = this._entries().get(scope) ?? null;
+    this.cancel(scope);
+    this.drop(scope);
+    await this.deleteRow(scope);
+    return entry;
+  }
+
+  /** Undo of `release`: the snapshot is staged again (and written) under its scope. */
+  restore(entry: DraftEntry): void {
+    if (entry.route) this.placePin(entry.scope, entry.route, entry.spot ?? null);
+    this.stage(entry.scope, entry.body, entry.images);
+  }
+
   /** Best-effort cleanup of screenshots that never became a message. */
-  private async removeUploads(images: readonly DraftImageRef[]): Promise<void> {
+  async removeUploads(images: readonly DraftImageRef[]): Promise<void> {
     const paths = images.map((img) => feedbackImagePath(img.url)).filter((p): p is string => !!p);
     if (paths.length === 0) return;
     try {

@@ -59,7 +59,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const draftScopes = {
   /** Non-admin panel, "Feedback senden" tab. */
   userNew: 'user:new',
-  /** A draft pinned to a spot ("Feedback am Ort"): one scope per pin, the id is minted by the client. */
+  /**
+   * The text of the "Feedback am Ort" bubble: one scope per bubble session, the id
+   * is minted by the client. The scope follows the writer when the bubble is
+   * re-aimed or the page changes (#480) — it is never shown as a draft. Its row
+   * keeps route and spot so a reload reopens the bubble where it pointed.
+   */
   userPin: (pinId: string): string => `user:pin:${pinId}`,
   /** Non-admin panel, answer box on an admin question. */
   userReply: (feedbackId: string): string => `user:reply:${feedbackId}`,
