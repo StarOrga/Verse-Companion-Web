@@ -10,6 +10,7 @@ import { PageScreenshotService } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
+import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { FeedbackDockService } from './feedback-dock.service';
 
 const PIN = 'user:pin:3f2a1b0c-0000-4000-8000-00000000abcd';
@@ -20,6 +21,10 @@ describe('FeedbackDockService (dock state)', () => {
   let topics: ReturnType<typeof signal<AuthorFeedbackRow[]>>;
   let track: ReturnType<typeof vi.fn>;
   let placed: unknown[];
+  let released: string[];
+  let discarded: string[];
+  let restored: DraftEntry[];
+  let removedUploads: unknown[];
   let svc: FeedbackDockService;
 
   beforeEach(() => {
@@ -27,6 +32,15 @@ describe('FeedbackDockService (dock state)', () => {
     topics = signal<AuthorFeedbackRow[]>([]);
     track = vi.fn();
     placed = [];
+    released = [];
+    discarded = [];
+    restored = [];
+    removedUploads = [];
+    const drop = (scope: string) => {
+      const next = new Map(entries());
+      next.delete(scope);
+      entries.set(next);
+    };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: '**', children: [] }]),
@@ -34,9 +48,28 @@ describe('FeedbackDockService (dock state)', () => {
           provide: FeedbackDraftService,
           useValue: {
             entries,
+            entry: (scope: string) => entries().get(scope) ?? null,
             ready: () => Promise.resolve(),
             flush: () => Promise.resolve(),
-            discard: () => Promise.resolve(),
+            discard: (scope: string) => {
+              discarded.push(scope);
+              drop(scope);
+              return Promise.resolve();
+            },
+            release: (scope: string) => {
+              const e = entries().get(scope) ?? null;
+              released.push(scope);
+              drop(scope);
+              return Promise.resolve(e);
+            },
+            restore: (e: DraftEntry) => {
+              restored.push(e);
+              entries.set(new Map(entries()).set(e.scope, e));
+            },
+            removeUploads: (images: unknown) => {
+              removedUploads.push(images);
+              return Promise.resolve();
+            },
             placePin: (...args: unknown[]) => placed.push(args),
           },
         },
@@ -70,13 +103,26 @@ describe('FeedbackDockService (dock state)', () => {
     expect(svc.pinsVisible()).toBe(false);
   });
 
-  it('restores stored drafts as pins and reports the restore once', async () => {
-    entries.set(new Map([[PIN, draft()]]));
+  it('reopens text left from an earlier session as one bubble, never as pins (#480)', async () => {
+    const OLD = 'user:pin:3f2a1b0c-0000-4000-8000-00000000aaaa';
+    const SHOT = 'user:pin:3f2a1b0c-0000-4000-8000-00000000bbbb';
+    entries.set(new Map([
+      [PIN, draft({ updatedAt: '2026-11-30T00:00:00Z' })],
+      [OLD, draft({ scope: OLD, body: 'Älter' })],
+      [SHOT, draft({ scope: SHOT, body: '  ', images: [{ id: 'i', name: 'shot', url: 'u' }] })],
+    ]));
     await svc.expand();
     await svc.expand();
-    expect(svc.pins().map((p) => p.id)).toEqual([`draft:${PIN}`]);
-    expect(svc.counts().drafts).toBe(1);
-    expect(track.mock.calls.filter((c) => c[0] === 'feedback:draft_restore')).toEqual([['feedback:draft_restore', { count: 1 }]]);
+    expect(svc.pins()).toEqual([]);
+    const b = svc.bubble()!;
+    expect(b.scope).toBe(PIN);
+    expect(b.docked).toBe(true);
+    expect(b.spot).toEqual(SPOT);
+    // The older text joins below the newest; the screenshot-only row is cleaned up.
+    expect(released).toEqual([OLD]);
+    expect(discarded).toEqual([SHOT]);
+    expect(restored.at(-1)?.body).toBe('Entwurf\n\nÄlter');
+    expect(track.mock.calls.filter((c) => c[0] === 'feedback:draft_restore')).toEqual([['feedback:draft_restore', { count: 2 }]]);
   });
 
   it('aims, cancels, and picks into a fresh bubble with the spot fixed on the account', async () => {
@@ -92,7 +138,6 @@ describe('FeedbackDockService (dock state)', () => {
     el.remove();
     expect(svc.mode()).toBe('idle');
     const b = svc.bubble()!;
-    expect(b.fresh).toBe(true);
     expect(b.scope!.startsWith('user:pin:')).toBe(true);
     expect(b.spot?.label).toBe('Knopf');
     // #464: the author's β switches travel with the spot, so the review capture opens the same view.
@@ -116,7 +161,6 @@ describe('FeedbackDockService (dock state)', () => {
     document.body.appendChild(button);
     const done = svc.report('Ganze Seite', button);
     const b = svc.bubble()!;
-    expect(b.fresh).toBe(true);
     expect(b.anchor).toBe(button);
     // The whole page: the bubble stands on the dock, rising out of „Melden“.
     expect(b.docked).toBe(true);
@@ -132,11 +176,9 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope!)).toBe(true);
   });
 
-  it('a modifier click picks straight from the folded dock: unfolds it, closes the sheet, replaces the open bubble', async () => {
-    entries.set(new Map([[PIN, draft()]]));
+  it('a modifier click picks straight from the folded dock: unfolds it and closes the sheet', async () => {
     svc.openOverview();
     svc.minimize();
-    svc.openPin(svc.pin(`draft:${PIN}`)!, null);
     expect(svc.expanded()).toBe(false);
 
     const el = document.createElement('button');
@@ -145,20 +187,88 @@ describe('FeedbackDockService (dock state)', () => {
     el.remove();
     expect(svc.expanded()).toBe(true);
     expect(svc.overviewOpen()).toBe(false);
-    expect(svc.bubble()?.fresh).toBe(true);
-    expect(svc.bubble()?.scope).not.toBe(PIN);
+    expect(svc.bubble()?.scope?.startsWith('user:pin:')).toBe(true);
     expect(track).toHaveBeenCalledWith('feedback:spot_select', { via: 'modifier_click' });
   });
 
-  it('folds the bubble into its pin on click away, and tracks pin_open', () => {
-    entries.set(new Map([[PIN, draft()]]));
-    const pin = svc.pin(`draft:${PIN}`)!;
-    svc.openPin(pin, null);
-    expect(svc.bubble()?.scope).toBe(PIN);
-    expect(track).toHaveBeenCalledWith('feedback:pin_open', { state: 'draft' });
+  it('carries the text along when the bubble is re-aimed or the page changes (#480)', async () => {
+    const a = document.createElement('button');
+    const c = document.createElement('button');
+    document.body.append(a, c);
+    await svc.pick(a, 'A');
+    const scope = svc.bubble()!.scope!;
+    entries.set(new Map([[scope, draft({ scope, body: 'Halb getippt' })]]));
+
+    // The crosshair: the bubble steps aside, cancelling brings it back.
+    svc.startAim();
+    expect(svc.bubble()).toBeNull();
+    svc.cancelAim();
+    expect(svc.bubble()?.scope).toBe(scope);
+
+    // Re-aim onto another element: same text scope, new spot.
+    svc.startAim();
+    await svc.pick(c, 'C');
+    expect(svc.bubble()?.scope).toBe(scope);
+    expect(svc.bubble()?.spot?.label).toBe('C');
+    // Alt/Ctrl+click while the bubble is open re-aims too.
+    await svc.pick(a, 'A again', 'modifier_click');
+    expect(svc.bubble()?.scope).toBe(scope);
+
+    // Another page: the bubble goes along, standing on the dock.
+    svc.followRoute();
+    expect(svc.bubble()?.scope).toBe(scope);
+    expect(svc.bubble()?.docked).toBe(true);
+    expect(svc.bubble()?.anchor).toBeNull();
+    expect(released).toEqual([]);
+    a.remove();
+    c.remove();
+  });
+
+  it('closing the bubble drops the text with an undo toast that brings it back (#480)', async () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    await svc.pick(el, 'Knopf');
+    const scope = svc.bubble()!.scope!;
+    const typed = draft({ scope, body: 'Nicht verlieren', images: [{ id: 'i', name: 'shot', url: 'u' }] });
+    entries.set(new Map([[scope, typed]]));
+
     svc.collapse();
     expect(svc.bubble()).toBeNull();
-    expect(svc.pins().length).toBe(1);
+    expect(released).toEqual([scope]);
+    const undo = TestBed.inject(UndoToastService);
+    expect(undo.current()?.messageKey).toBe('feedbackDock.bubble.discarded');
+
+    undo.undo();
+    expect(restored).toEqual([typed]);
+    expect(svc.bubble()?.scope).toBe(scope);
+    expect(removedUploads).toEqual([]);
+
+    // Closed again and the window runs out: only now do the uploads go.
+    svc.collapse();
+    undo.flush();
+    expect(removedUploads).toEqual([typed.images]);
+    el.remove();
+  });
+
+  it('a bubble with nothing typed just closes, no undo toast', async () => {
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    await svc.pick(el, 'Knopf');
+    const scope = svc.bubble()!.scope!;
+    entries.set(new Map([[scope, draft({ scope, body: '', images: [{ id: 'i', name: 'shot', url: 'u' }] })]]));
+    svc.collapse();
+    el.remove();
+    expect(discarded).toEqual([scope]);
+    expect(TestBed.inject(UndoToastService).current()).toBeNull();
+  });
+
+  it('a topic bubble closes on another page and tracks pin_open', () => {
+    topics.set([{ id: 't1', body: 'Thema', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null, author_status: 'in_progress', route: '/' } as AuthorFeedbackRow]);
+    svc.openPin(svc.pin('topic:t1')!, null);
+    expect(svc.bubble()?.topicId).toBe('t1');
+    expect(track).toHaveBeenCalledWith('feedback:pin_open', { state: 'in_progress' });
+    svc.followRoute();
+    expect(svc.bubble()).toBeNull();
   });
 
   it('reports the overview scope', () => {

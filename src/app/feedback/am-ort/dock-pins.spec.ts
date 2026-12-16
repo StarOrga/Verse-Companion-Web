@@ -1,10 +1,8 @@
-import type { DraftEntry } from '../feedback-draft.service';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { feedbackDockActive } from './dock-gate';
 import {
   DockPin,
   dockCounts,
-  draftPins,
   groupOf,
   overviewCounts,
   overviewGroups,
@@ -18,12 +16,6 @@ import {
   topicPins,
 } from './dock-pins';
 import { pathSteps, waitHintKey } from './feedback-status-path.component';
-
-const SPOT = { selector: 'main > section:nth-of-type(2)', label: 'Loadout', rect: { x: 1, y: 2, w: 3, h: 4 }, viewport: { w: 1280, h: 800 } };
-
-function entry(scope: string, over: Partial<DraftEntry> = {}): DraftEntry {
-  return { scope, feedbackId: null, body: 'Raketenwerfer doppelt', images: [], updatedAt: '2026-11-29T00:00:00Z', dirty: false, failed: false, ...over };
-}
 
 function row(id: string, over: Partial<AuthorFeedbackRow> = {}): AuthorFeedbackRow {
   return { id, body: 'Titel\nmehr', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null, author_status: 'in_progress', ...over };
@@ -53,7 +45,6 @@ describe('dock pins', () => {
     expect(pinTone('review')).toBe('accent');
     expect(pinTone('approval')).toBe('hot');
     expect(pinTone('in_progress')).toBe('muted');
-    expect(pinTone('draft')).toBe('draft');
   });
 
   it('matches pages by path, ignoring query and trailing slash', () => {
@@ -63,16 +54,6 @@ describe('dock pins', () => {
     expect(sameRoutePath(null, '/')).toBe(false);
   });
 
-  it('turns only pin-scoped drafts with a route into draft pins (restore across devices)', () => {
-    const pins = draftPins([
-      entry('user:pin:11111111-1111-4111-8111-111111111111', { route: '/codex/ships', spot: SPOT }),
-      entry('user:pin:22222222-2222-4222-8222-222222222222'),
-      entry('user:new', { route: '/codex/ships' }),
-    ]);
-    expect(pins.length).toBe(1);
-    expect(pins[0]).toEqual(expect.objectContaining({ kind: 'draft', state: 'draft', route: '/codex/ships', spot: SPOT }));
-  });
-
   it('reads topic state from user_status and falls back to author_status', () => {
     const [a, b] = topicPins([row('a', { user_status: 'received' }), row('b', { author_status: 'question' })]);
     expect(a.state).toBe('received');
@@ -80,17 +61,16 @@ describe('dock pins', () => {
     expect(a.title).toBe('Titel');
   });
 
-  it('counts drafts, pins on this page and waiting questions', () => {
+  it('counts pins on this page and waiting questions — unsent text is never a pin (#480)', () => {
     const pins: DockPin[] = [
-      ...draftPins([entry('user:pin:11111111-1111-4111-8111-111111111111', { route: '/a', spot: SPOT })]),
       ...topicPins([
         row('w', { user_status: 'waiting', route: '/b' }),
         row('l', { user_status: 'live', route: '/a' }),
         row('r', { user_status: 'received', route: '/a?x=1' }),
       ]),
     ];
-    expect(pinsOnPage(pins, '/a').map((p) => p.id)).toEqual(['draft:user:pin:11111111-1111-4111-8111-111111111111', 'topic:r']);
-    expect(dockCounts(pins, '/a')).toEqual({ drafts: 1, here: 2, waiting: 1 });
+    expect(pinsOnPage(pins, '/a').map((p) => p.id)).toEqual(['topic:r']);
+    expect(dockCounts(pins, '/a')).toEqual({ here: 1, waiting: 1 });
   });
 
   it('groups the sheet in order, by scope and filter', () => {
