@@ -144,6 +144,9 @@
 .keys:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
 /* The tool links (Raffinerie & Material, Warenpreise, then keybindings last) share one rule line: only the first draws it. */
 .keys + .keys { margin-top: 0; border-top: 0; padding-top: 2px; }
+// Admin feedback #477: on a wide window the tools sit left and right of "Mehr in Codex" under the stage
+// (codex-page.component.ts, same 900px break); only where that row is hidden do they stay here.
+@media (min-width: 901px) { .keys { display: none; } }
 
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
