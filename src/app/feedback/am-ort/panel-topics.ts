@@ -297,6 +297,12 @@ export function pageTiles(topics: readonly PanelTopic[], route: string): PageTil
     const path = routePath(t.route);
     groups.set(path, [...(groups.get(path) ?? []), t]);
   }
+  // A finished topic still shows what its page looks like.
+  const pictures = new Map<string, string>();
+  for (const t of [...topics].sort(newestFirst)) {
+    const path = routePath(t.route);
+    if (t.image && path && !pictures.has(path)) pictures.set(path, t.image);
+  }
   const tiles = [...groups].map(([path, list]): PageTile => {
     const newest = [...list].sort(newestFirst);
     const first = newest.find((t) => t.route) ?? newest[0];
@@ -308,7 +314,7 @@ export function pageTiles(topics: readonly PanelTopic[], route: string): PageTil
       link: link && { path: link.path, query: list.length === 1 ? link.query : {} },
       topics: list,
       here: !!path && sameRoutePath(path, route),
-      image: newest.find((t) => t.image)?.image ?? null,
+      image: newest.find((t) => t.image)?.image ?? pictures.get(path) ?? null,
     };
   });
   const rank = (t: PageTile): number => (!t.path ? 3 : t.here ? 0 : t.topics.some((x) => x.station === 'turn') ? 1 : 2);

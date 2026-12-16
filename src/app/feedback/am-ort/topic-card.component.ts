@@ -160,7 +160,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             }
           }
           @if (t.station !== 'turn') {
-            <button type="button" class="quiet" (click)="dock.detailId.set(null)"><sc-panel-icon name="prev" />{{ 'feedbackDock.panel.toList' | translate }}</button>
+            <button type="button" class="quiet is-back" (click)="dock.detailId.set(null)"><sc-panel-icon name="prev" />{{ 'feedbackDock.panel.toList' | translate }}</button>
           } @else if (dock.behind().length) {
             <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
           }
@@ -204,6 +204,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     /* ds-ok: "Später" and "Zur Liste" step through the cards like a stepper, they are no action on the topic. */
     .quiet { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-left: auto; padding: 0 4px 0 8px; border: 0; border-radius: 4px; background: none;
       color: var(--sc-fg-1); font: inherit; cursor: pointer; --icon: 16px; }
+    .quiet.is-back { order: -1; margin: 0 auto 0 -8px; padding: 0 8px 0 4px; }
     .quiet:hover { color: var(--sc-accent); }
     .form { flex: none; display: flex; flex-direction: column; gap: 8px; }
     .reasons { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -225,6 +226,11 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       .acts .sc-action { min-height: 44px; padding: 4px 8px; letter-spacing: 0; }
       .go sc-panel-icon { display: none; }
       .quiet { min-height: 44px; }
+      /* The link keeps its full-size target without spreading the line. */
+      .page { margin-block: calc((var(--sc-tap-min) - 24px) / -2); }
+      /* One swipeable line, so the text box and its button stay in view. */
+      .reasons { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+      .reasons button { flex: none; white-space: nowrap; }
       .grow { width: 44px; height: 44px; }
       :host(.is-large) { flex-direction: column; }
       :host(.is-large) .body { flex: 0 1 auto; padding: 16px; border-left: 0; border-top: 1px solid var(--sc-dock-line); }

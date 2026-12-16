@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -17,7 +19,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { FeedbackHeartbeatDotComponent } from '../../admin/feedback/am-ort/heartbeat-dot.component';
 import { UserFeedbackService } from '../user-feedback.service';
-import { routePath } from './dock-pins';
+import { DockPin, routePath } from './dock-pins';
 import { FeedbackSpotService } from '../feedback-spot.service';
 import { FeedbackAimComponent, pinLabel } from './feedback-aim.component';
 import { FeedbackBubbleComponent } from './feedback-bubble.component';
@@ -67,7 +69,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (gate.active()) {
-      <sc-feedback-pins-layer (pinOpen)="dock.openPin($event.pin, $event.anchor)" />
+      <sc-feedback-pins-layer (pinOpen)="openPin($event.pin, $event.anchor)" />
       <sc-feedback-aim />
       <sc-feedback-bubble />
 
@@ -190,9 +192,9 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
       .tray { gap: 4px; }
       .logo { display: none; }
       .grp { height: 44px; padding: 2px; }
-      .grp button { height: 40px; padding: 0 12px; }
+      .grp button { height: 40px; min-height: 0; padding: 0 12px; }
       .is-act button + button::before { top: 12px; bottom: 12px; }
-      .is-view button { width: 44px; padding: 0; --icon: 20px; }
+      .is-view button { width: 44px; min-width: 0; padding: 0; --icon: 20px; }
       .is-view sc-panel-icon { display: block; }
       .is-view button > span { display: none; }
       .count { position: absolute; top: -6px; right: -2px; margin: 0; }
@@ -213,6 +215,8 @@ export class FeedbackDockComponent {
   private readonly feedback = inject(UserFeedbackService);
   private readonly translate = inject(TranslateService);
 
+  private readonly injector = inject(Injector);
+  private readonly panel = viewChild(FeedbackPanelComponent, { read: ElementRef<HTMLElement> });
   private readonly reportBtn = viewChild<ElementRef<HTMLElement>>('reportBtn');
 
   readonly aiming = computed(() => this.dock.mode() === 'aiming');
@@ -324,6 +328,13 @@ export class FeedbackDockComponent {
     const name = this.translate.instant(`feedbackDock.view.${view}`) as string;
     const n = view === 'topics' ? this.waiting() : 0;
     return n ? `${name}, ${this.translate.instant('feedbackDock.waiting', { count: n })}` : name;
+  }
+
+  /** A topic's pin brings its card up: focus goes there too, so Escape closes it and Tab goes on inside. */
+  openPin(pin: DockPin, anchor: Element | null): void {
+    this.dock.openPin(pin, anchor);
+    if (!pin.topicId) return;
+    afterNextRender(() => this.panel()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   /** Escape on the bar closes the panel above it like Escape inside it. */

@@ -113,6 +113,13 @@ describe('pages', () => {
     expect(tiles[0].image).toBe(SHOT);
     expect(tiles[3].link).toBeNull();
   });
+
+  it('borrows the picture of a finished topic when no open one brings a picture of the page', () => {
+    const [tile] = pageTiles(ownTopics([
+      own('1', { route: '/hq' }), own('2', { route: '/hq?tab=a', user_status: 'live', body: `x ![screenshot-1.png](${SHOT})` }),
+    ]), '/codex');
+    expect([tile.topics.length, tile.image]).toEqual([1, SHOT]);
+  });
 });
 
 describe('pictures', () => {

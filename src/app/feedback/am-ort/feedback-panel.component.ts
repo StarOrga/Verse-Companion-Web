@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BOARD_FOLD_PARAM } from '../../admin/feedback/feedback.types';
 import { isPlainLeftClick } from '../../core/modified-click.util';
+import { ViewportModeService } from '../../core/viewport-mode';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { pinTone, sameRoutePath } from './dock-pins';
@@ -18,6 +19,8 @@ import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
 const LIST_STEP = 30;
 /** Drops on the „Du bist dran“ tab; what is left over reads as „+N“. */
 const MAX_DROPS = 4;
+/** A phone's tab row has room for one less. */
+const MAX_DROPS_PHONE = 3;
 
 /**
  * What stands on the feedback bar ("Kartei", concept 20261215-2258): the topics behind folder tabs,
@@ -250,13 +253,15 @@ const MAX_DROPS = 4;
       .is-l { display: none; } .is-s { display: inline; }
       .head:not(.is-filter) { padding-left: 4px; }
       .tab { padding: 0 2px; } .tab.is-now { padding: 0 8px; }
-      .go { min-width: 40px; justify-content: center; gap: 4px; }
+      .go { min-width: 40px; min-height: 0; justify-content: center; gap: 4px; }
       .tab:not(.is-now) .go sc-panel-icon { display: block; }
       .tab:not(.is-now) :is(.is-s, .drops) { display: none; }
       .is-you:not(.is-now):has(.drops) .go b { display: block; color: var(--sc-accent-hot); }
-      .drops { margin-left: 4px; } .drops button { width: 18px; }
-      .board { width: 36px; }
-      .chip { height: 40px; padding: 0 8px; }
+      /* The drops repeat the cards below, so they stay small here; the cards and „Später“ are the full-size targets. */
+      .is-you { min-width: 0; } .drops { margin-left: 4px; min-width: 0; overflow: hidden; }
+      .drops button { width: 18px; min-width: 0; height: 40px; min-height: 0; } .drops small { padding: 0 2px; }
+      .board { width: 40px; min-width: 0; }
+      .chip { height: 40px; min-height: 0; padding: 0 8px; }
       .peek:nth-of-type(n + 3), .deck:has(.is-ask) .peek:nth-of-type(n + 2) { display: none; }
       .row sc-topic-picture { width: 104px; margin-right: 12px; }
       .pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -266,6 +271,8 @@ const MAX_DROPS = 4;
 })
 export class FeedbackPanelComponent {
   protected readonly dock = inject(FeedbackDockService);
+
+  private readonly phone = inject(ViewportModeService).phone;
 
   /** An admin in their own view: the way to the Feedback-Board shows. */
   readonly admin = input(false);
@@ -282,8 +289,9 @@ export class FeedbackPanelComponent {
   protected readonly drops = computed(() => {
     const turn = this.dock.turn();
     const at = Math.max(0, turn.findIndex((t) => t.id === this.current()));
-    const from = Math.min(Math.max(0, at - MAX_DROPS + 2), Math.max(0, turn.length - MAX_DROPS));
-    return { shown: turn.slice(from, from + MAX_DROPS), more: Math.max(0, turn.length - MAX_DROPS) };
+    const max = this.phone() ? MAX_DROPS_PHONE : MAX_DROPS;
+    const from = Math.min(Math.max(0, at - max + 2), Math.max(0, turn.length - max));
+    return { shown: turn.slice(from, from + max), more: Math.max(0, turn.length - max) };
   });
   /** The steps that have pins on this page, with a drop per topic. */
   protected readonly chips = computed(() => {
