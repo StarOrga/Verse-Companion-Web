@@ -1,7 +1,6 @@
 /**
- * Pure derivations behind the admin "Wartet auf dich" rows of the Feedback am Ort dock
- * (`sc-feedback-admin-turn`): which topics wait on an admin, and how the Abnahme walk steps
- * through them ("2 von 5"). No Angular, no Supabase - unit-tested in `admin-turn.logic.spec.ts`.
+ * Pure derivations behind the admin's "Du bist dran" cards of the Feedback am Ort panel: which
+ * topics wait on an admin. No Angular, no Supabase - unit-tested in `admin-turn.logic.spec.ts`.
  */
 import {
   AuthorQuestionDraft,
@@ -127,31 +126,4 @@ export function shipChange(messages: readonly FeedbackMessage[] | undefined): st
     if (text) return text;
   }
   return null;
-}
-
-// ---- Abnahme am Stueck --------------------------------------------------------------------
-
-export interface ReviewWalk {
-  total: number;
-  /** 0-based index of the review on show, -1 when there is none. */
-  index: number;
-  /** 1-based, for "2 von 5". */
-  position: number;
-  currentId: string | null;
-  /** The review "Naechste Abnahme" leads to; null when there is no other one. */
-  nextId: string | null;
-}
-
-/**
- * Where the walk stands. `currentId` wins while that review is still pending; once it was
- * accepted or reopened it vanishes from `ids`, and the walk stays at `lastIndex` - which now
- * holds the next review, so a decision moves forward on its own - wrapping to the first.
- */
-export function walkReviews(ids: readonly string[], currentId: string | null, lastIndex = 0): ReviewWalk {
-  const total = ids.length;
-  if (total === 0) return { total: 0, index: -1, position: 0, currentId: null, nextId: null };
-  const found = currentId ? ids.indexOf(currentId) : -1;
-  const index = found >= 0 ? found : lastIndex >= 0 && lastIndex < total ? lastIndex : 0;
-  const nextId = total > 1 ? ids[(index + 1) % total] : null;
-  return { total, index, position: index + 1, currentId: ids[index], nextId };
 }

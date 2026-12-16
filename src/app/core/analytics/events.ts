@@ -175,7 +175,7 @@ export const EVENTS = {
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
   'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, Alt/Strg+Klick oder ganze Seite).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
-  'feedback:overview_open': ev<{ scope: 'page' | 'all' }>('feedback', 'Die Übersicht „Alle Themen“ wurde geöffnet (Diese Seite oder Überall).'),
+  'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter).'),
   'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
   'feedback:review_accept': ev('feedback', 'Eine Abnahme wurde bestätigt („Passt“).'),
   'feedback:review_reopen': ev('feedback', 'Eine Abnahme wurde zur Nachbesserung zurückgegeben.'),
@@ -244,4 +244,5 @@ export const LEGACY_EVENT_NAMES: Readonly<Record<string, EventName>> = {
   verse_door_open: 'verse:door_open',
   verse_star_earned: 'verse:star_earn',
   starscape_share: 'verse:starscape_share',
+  'feedback:overview_open': 'feedback:panel_view_select',
 };

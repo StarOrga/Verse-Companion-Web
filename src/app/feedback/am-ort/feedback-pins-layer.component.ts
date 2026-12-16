@@ -14,7 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { DockPin, DockPinTone, pinTone } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
-import { pinPoint, pinSize, pinViewport, placePin, rectOf } from './pin-placement';
+import { besideOthers, pinPoint, pinSize, pinViewport, placePin, rectOf } from './pin-placement';
 
 interface AnchoredPin {
   pin: DockPin;
@@ -33,7 +33,9 @@ interface TopPin {
 }
 
 /**
- * The pins on the page (A7, A8, A9) — drawn only while the dock is open.
+ * The pins on the page (A7, A8, A9) — drawn only while the dock is open. In the
+ * pins view the page steps back behind them and they stand larger; a page link
+ * of the panel lands here too: its spot scrolls into view and its pin pulses.
  *
  * An anchored pin sits on its element's top-right corner and follows it on
  * scroll and resize (fixed positioning, re-measured once per frame while
@@ -46,9 +48,10 @@ interface TopPin {
   imports: [TranslatePipe, ScTooltipDirective, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (pinsView()) { <div class="dim" animate.enter="dim-in" aria-hidden="true"></div> }
     @if (visible()) {
       @for (a of anchored(); track a.pin.id) {
-        <button type="button" class="pin" [class]="'pin t-' + a.tone"
+        <button type="button" class="pin" [class]="'pin t-' + a.tone" [class.is-big]="pinsView()" [class.is-hit]="hit() === a.pin.id"
                 [style.left.px]="a.x" [style.top.px]="a.y"
                 [attr.aria-label]="('feedbackDock.status.' + a.pin.state | translate) + ': ' + (a.pin.title || ('feedbackDock.pin.untitled' | translate))"
                 [scTooltip]="a.pin.title || ('feedbackDock.pin.untitled' | translate)"
@@ -59,7 +62,7 @@ interface TopPin {
       @if (top().length) {
         <div class="top" role="group" [attr.aria-label]="'feedbackDock.pin.topGroup' | translate">
           @for (t of top(); track t.pin.id) {
-            <button type="button" class="gone" (click)="pinOpen.emit({ pin: t.pin, anchor: null })">
+            <button type="button" class="gone" [class.is-hit]="hit() === t.pin.id" (click)="pinOpen.emit({ pin: t.pin, anchor: null })">
               <span class="pin static" [class]="'pin static t-' + t.tone" aria-hidden="true">
                 <ng-container *ngTemplateOutlet="glyph; context: { $implicit: t }" />
               </span>
@@ -87,6 +90,13 @@ interface TopPin {
       border: 0; border-radius: 50% 50% 50% 2px; background: var(--sc-accent); color: var(--sc-bg-0);
       font: 700 max(0.8rem, var(--sc-fs-floor)) / 1 var(--sc-font-body); cursor: pointer;
       box-shadow: 0 0 0 2px var(--sc-bg-0), 0 6px 14px rgba(0, 0, 0, 0.5); transition: transform 120ms ease-out; }
+    .pin.is-big:not(.t-draft) { width: 36px; height: 36px; font-size: 15px; }
+    .is-hit { animation: pin-hit 0.9s ease-out 2; }
+    @keyframes pin-hit { 0% { outline: 0 solid color-mix(in srgb, var(--sc-accent) 70%, transparent); } 100% { outline: 20px solid transparent; } }
+    /* ds-ok: in the pins view the page steps back so the pins read as the content. */
+    .dim { position: fixed; inset: 0; z-index: 1340; background: color-mix(in srgb, var(--sc-bg-0) 42%, transparent); pointer-events: none; }
+    .dim-in { animation: dim-in 0.2s ease; }
+    @keyframes dim-in { from { opacity: 0; } }
     .pin:hover { transform: translateY(-1px) scale(1.06); }
     .pin:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sc-bg-0), var(--sc-focus-ring); }
     .pin.t-warning { background: var(--sc-warning); }
@@ -116,7 +126,7 @@ interface TopPin {
       .pin:not(.static)::after { content: ''; position: absolute; inset: -8px; }
       .gone { min-height: 44px; }
     }
-    @media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .pin { transition: none; } .is-hit, .dim-in { animation: none; } }
   `],
 })
 export class FeedbackPinsLayerComponent {
@@ -125,7 +135,10 @@ export class FeedbackPinsLayerComponent {
   /** A pin was opened: the dock decides between its own bubble and the admin slot. */
   readonly pinOpen = output<{ pin: DockPin; anchor: Element | null }>();
 
-  readonly visible = this.dock.pinsVisible;
+  readonly visible = computed(() => this.dock.shownPins().length > 0);
+  readonly pinsView = computed(() => this.dock.shownView() === 'pins');
+  /** The pin pointed out after a jump to its page. */
+  readonly hit = signal<string | null>(null);
   /** Bumped on scroll / resize / DOM change: every placement is re-read from it. */
   private readonly tick = signal(0);
 
@@ -136,16 +149,20 @@ export class FeedbackPinsLayerComponent {
     if (!this.visible()) return { anchored, top };
     // Without the scrollbar, and at each pin's own size: nothing of a pin is cut off (#468).
     const vp = pinViewport(document);
-    this.dock.pagePins().forEach((pin, i) => {
+    const big = this.pinsView();
+    // A pin keeps its number whether or not the others are shown beside it.
+    const numbers = new Map(this.dock.pagePins().filter((p) => p.kind === 'topic').map((p, i) => [p.id, i + 1]));
+    this.dock.shownPins().forEach((pin) => {
       const tone = pinTone(pin.state);
-      const n = i + 1;
+      const n = numbers.get(pin.id) ?? 0;
       const where = placePin(pin.spot, document);
       if (where.kind === 'top') {
         top.push({ pin, tone, n, reason: where.reason });
         return;
       }
-      const p = pinPoint(rectOf(where.el), vp, pinSize(tone === 'draft'));
-      if (p.visible) anchored.push({ pin, tone, n, el: where.el, x: p.x, y: p.y });
+      const size = pinSize(tone === 'draft', big);
+      const p = pinPoint(rectOf(where.el), vp, size);
+      if (p.visible) anchored.push({ pin, tone, n, el: where.el, ...besideOthers(p, size, anchored) });
     });
     return { anchored, top };
   });
@@ -185,17 +202,43 @@ export class FeedbackPinsLayerComponent {
       if (frame) cancelAnimationFrame(frame);
     });
 
-    // „Zur Stelle ↗“ / „Weiterschreiben ↗“: open the pin once its page shows it.
+    // A page link of the panel: once the page shows the spot, scroll there and point its pin out.
+    // Until then every re-render of the page asks again; the strip at the top is the late answer.
+    let giveUp = 0;
+    let fade = 0;
+    const settle = (id: string) => {
+      this.dock.pendingSpot.set(null);
+      this.hit.set(id);
+      clearTimeout(fade);
+      fade = window.setTimeout(() => this.hit.set(null), 2000);
+    };
     effect(() => {
-      const id = this.dock.pendingOpen();
-      if (!id) return;
-      const hit = this.anchored().find((a) => a.pin.id === id) ?? null;
-      const atTop = this.top().find((t) => t.pin.id === id) ?? null;
-      if (!hit && !atTop) return;
+      const id = this.dock.pendingSpot();
+      this.tick();
+      if (!id) {
+        clearTimeout(giveUp);
+        giveUp = 0;
+        return;
+      }
+      const pin = this.dock.shownPins().find((p) => p.topicId === id);
+      if (!pin) return;
       untracked(() => {
-        this.dock.pendingOpen.set(null);
-        this.pinOpen.emit({ pin: (hit ?? atTop)!.pin, anchor: hit?.el ?? null });
+        const where = placePin(pin.spot, document);
+        if (where.kind === 'anchored') {
+          const r = where.el.getBoundingClientRect();
+          const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if ((r.top < 0 || r.bottom > window.innerHeight) && r.height < window.innerHeight) {
+            where.el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+          }
+          settle(pin.id);
+        } else if (!giveUp) {
+          giveUp = window.setTimeout(() => settle(pin.id), where.reason === 'none' ? 0 : 4000);
+        }
       });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(giveUp);
+      clearTimeout(fade);
     });
   }
 }

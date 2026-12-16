@@ -1,0 +1,337 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
+import { ComposerPayload, FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
+import { DECLINE_REASONS, DeclineReasonId, declineReasonLabelKey, declineReasonTextKey } from '../../admin/feedback/feedback.types';
+import { isPlainLeftClick } from '../../core/modified-click.util';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { draftScopes, memoScope } from '../feedback-draft.types';
+import { UserFeedbackService } from '../user-feedback.service';
+import { AuthorFeedbackMessage, rowUserStatus } from '../user-feedback.types';
+import { pinTone } from './dock-pins';
+import { feedbackErrorKey } from './dock-errors';
+import { FeedbackDockService } from './feedback-dock.service';
+import { FeedbackStatusPathComponent } from './feedback-status-path.component';
+import { PanelIconComponent } from './panel-icons.component';
+import { PanelTopic, topicLink } from './panel-topics';
+import { TopicPictureComponent } from './topic-picture.component';
+import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
+
+/** The open question on a topic: the newest team message flagged as a question. */
+export function openQuestion(messages: readonly AuthorFeedbackMessage[]): AuthorFeedbackMessage | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m.from_admin && m.is_question) return m;
+    if (!m.from_admin) return null;
+  }
+  return null;
+}
+
+/**
+ * One topic as a card of the feedback panel: the picture of its spot (a Vorher / Jetzt live wipe on
+ * a review), what it is about, the way to its page, and the step that waits on the reader.
+ *
+ * The steps: an admin signs a review off or sends it back, releases or declines a topic, sends or
+ * drops the routine's question; an author answers a question or withdraws a topic. A topic that
+ * waits on nobody here is read-only. Writing a reason or an answer takes the space of the cards
+ * below (`is-writing`), the card itself keeps its place.
+ */
+@Component({
+  selector: 'sc-topic-card',
+  imports: [
+    RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
+    PanelIconComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    role: 'article',
+    '[attr.aria-label]': 'label()',
+    '[class.is-large]': 'dock.large()',
+    '[class.is-ask]': "topic().state === 'waiting'",
+    '[class.is-writing]': '!!form() || !!question()',
+  },
+  template: `
+    @let t = topic();
+    <div class="pic">
+      <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
+                        [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
+      @if (t.image || dock.large()) {
+        <button type="button" class="grow" (click)="dock.toggleLarge()"
+                [attr.aria-label]="(dock.large() ? 'feedbackDock.panel.shrink' : 'feedbackDock.panel.grow') | translate"
+                [scTooltip]="(dock.large() ? 'feedbackDock.panel.shrink' : 'feedbackDock.panel.grow') | translate" scTooltipTier="label">
+          <sc-panel-icon [name]="dock.large() ? 'shrink' : 'grow'" />
+        </button>
+      }
+    </div>
+    <div class="body">
+      <div class="meta">
+        <b [class]="'t-' + tone()">{{ kindKey() | translate }}</b>
+        @if (t.number) { <span>#{{ t.number }}</span> }
+        <span class="when">{{ t.at | topicSince }}</span>
+        @if (link(); as l) {
+          <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
+             [scTooltip]="'feedbackDock.panel.toSpot' | translate">
+            <sc-topic-page [route]="t.route" /><sc-panel-icon name="go" />
+          </a>
+        }
+      </div>
+      <div class="txt">
+        @if (t.item?.draft; as draft) {
+          <blockquote>{{ t.text || t.title }}</blockquote>
+          <h4 class="ask">{{ draft.body }}</h4>
+          @if (draft.options.length) {
+            <ul class="opts" [attr.aria-label]="'adminFeedback.amOrt.options' | translate">
+              @for (o of draft.options; track o) { <li>{{ o }}</li> }
+            </ul>
+          }
+        } @else if (question(); as q) {
+          <blockquote>{{ t.text || t.title }}</blockquote>
+          <h4 class="ask">{{ q.body }}</h4>
+        } @else {
+          <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          @if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
+          @if (t.state === 'approval' && !t.row?.summary) { <p class="mute">{{ 'adminFeedback.amOrt.noAssessment' | translate }}</p> }
+          @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
+        }
+      </div>
+
+      @if (error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
+
+      @if (question(); as q) {
+        @if (q.answer_options?.length) {
+          <div class="acts">
+            @for (o of q.answer_options; track o) {
+              <button type="button" scAction tier="secondary" [busy]="answering() === o" [disabled]="!!answering()" (click)="answer(o)">{{ o }}</button>
+            }
+          </div>
+        }
+        <sc-feedback-composer [draftScope]="replyScope()" [frameless]="true" [compact]="true" [onSubmit]="submitAnswer"
+                              placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+      } @else if (form(); as f) {
+        <div class="form">
+          @if (f === 'decline') {
+            <div class="reasons" role="group" [attr.aria-label]="'adminFeedback.decline.reasonsLabel' | translate">
+              @for (r of reasons; track r) {
+                <button type="button" [attr.aria-pressed]="reason() === r" (click)="pickReason(r)">{{ reasonKey(r) | translate }}</button>
+              }
+            </div>
+          }
+          @let hint = (f === 'decline' ? 'adminFeedback.decline.placeholder' : 'adminFeedback.amOrt.reopenPlaceholder') | translate;
+          <textarea rows="3" #note [value]="text()" (input)="text.set(note.value)" (keydown)="onNoteKey($event)"
+                    [attr.aria-label]="hint" [attr.placeholder]="hint"></textarea>
+          <div class="acts">
+            <button type="button" scAction tier="primary" class="go" [tone]="f === 'decline' ? 'danger' : 'default'" [busy]="busy()"
+                    [disabled]="!text().trim()" (click)="sendNote()">
+              {{ (f === 'decline' ? 'adminFeedback.decline.confirm' : 'adminFeedback.amOrt.reopenSend') | translate }}
+            </button>
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+          </div>
+        </div>
+      } @else {
+        <div class="acts">
+          @switch (t.item?.kind) {
+            @case ('review') {
+              <button type="button" scAction tier="primary" class="go" [busy]="busy()" (click)="board.acceptReview(t.row!)">
+                <sc-panel-icon name="check" />{{ 'feedbackDock.panel.accept' | translate }}
+              </button>
+              <button type="button" scAction tier="secondary" (click)="open('reopen')">{{ 'feedbackDock.panel.reopen' | translate }}</button>
+            }
+            @case ('release') {
+              <button type="button" scAction tier="primary" class="go" [busy]="busy()" (click)="board.release(t.row!)">
+                <sc-panel-icon name="check" />{{ 'adminFeedback.amOrt.release' | translate }}
+              </button>
+              <button type="button" scAction tier="secondary" (click)="open('decline')">{{ 'adminFeedback.amOrt.decline' | translate }}</button>
+            }
+            @case ('question') {
+              <button type="button" scAction tier="primary" class="go" [busy]="busy()" (click)="board.publishQuestion(t.item!.draft!)">
+                <sc-panel-icon name="check" />{{ 'feedbackDock.bubble.send' | translate }}
+              </button>
+              <button type="button" scAction tier="secondary" [disabled]="busy()" (click)="board.dismissDraft(t.item!.draft!)">
+                {{ 'adminFeedback.amOrt.dismissQuestion' | translate }}
+              </button>
+            }
+            @default {
+              @if (t.own?.can_delete) {
+                <button type="button" scAction tier="secondary" tone="danger" (click)="withdraw()">{{ 'feedbackDock.panel.withdraw' | translate }}</button>
+              }
+            }
+          }
+          @if (t.station !== 'turn') {
+            <button type="button" class="quiet" (click)="dock.detailId.set(null)"><sc-panel-icon name="prev" />{{ 'feedbackDock.panel.toList' | translate }}</button>
+          } @else if (dock.behind().length) {
+            <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
+          }
+        </div>
+      }
+    </div>
+  `,
+  styles: [`
+    /* ds-new: topic card — picture of the spot on top, text and the one step below; StarUI candidate "task card". */
+    :host { box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--sc-dock-line); border-radius: 8px;
+      background: var(--sc-bg-0); color: var(--sc-fg-0); box-shadow: 0 10px 18px -4px rgba(0, 0, 0, 0.6); font-size: max(14px, var(--sc-fs-floor)); line-height: 1.5; }
+    .pic { position: relative; flex: 1 1 0; min-height: 96px; }
+    :host(.is-ask) .pic, :host(.is-writing) .pic { min-height: 64px; }
+    .pic sc-topic-picture { position: absolute; inset: 0; }
+    .grow { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 4px;
+      background: color-mix(in srgb, var(--sc-bg-0) 88%, transparent); color: var(--sc-fg-0); cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
+    .grow:hover { background: var(--sc-accent); color: var(--sc-bg-0); }
+    .body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
+    .meta { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    .meta b { font-weight: 600; }
+    .when { overflow: hidden; text-overflow: ellipsis; }
+    .t-accent { color: var(--sc-accent); } .t-hot { color: var(--sc-accent-hot); } .t-warning { color: var(--sc-warning); } .t-muted { color: var(--sc-fg-1); }
+    .page { display: inline-flex; align-items: center; gap: 4px; min-width: 0; margin-left: auto; border-radius: 4px; color: var(--sc-accent); text-decoration: none; --icon: 16px; }
+    .page sc-topic-page { overflow: hidden; text-overflow: ellipsis; }
+    .page:hover sc-topic-page { text-decoration: underline; text-underline-offset: 4px; }
+    .txt { flex: 0 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; }
+    h4, p, blockquote { flex: none; margin: 0; overflow-wrap: anywhere; }
+    h4 { font: 600 18px / 1.35 var(--sc-font-body); letter-spacing: 0; text-transform: none; color: var(--sc-fg-0); text-wrap: balance; }
+    h4.ask { color: var(--sc-warning); }
+    p { color: var(--sc-fg-1); text-wrap: pretty; }
+    blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
+    blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
+    .mute { color: var(--sc-fg-2); }
+    .err { color: var(--sc-danger); }
+    .opts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    /* ds-ok: read-only echoes of the author's answer buttons, not controls. */
+    .opts li { padding: 4px 12px; border: 1px solid var(--sc-dock-line); border-radius: 999px; }
+    .acts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+    /* ds-ok: the primary sits level with the 36px pill beside it, 40px read as too large on this small card (concept round 3). */
+    .go.sc-action--primary { min-height: 36px; padding: 4px 12px; gap: 8px; --icon: 16px; --icon-stroke: 2.2; }
+    /* ds-ok: "Später" and "Zur Liste" step through the cards like a stepper, they are no action on the topic. */
+    .quiet { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-left: auto; padding: 0 4px 0 8px; border: 0; border-radius: 4px; background: none;
+      color: var(--sc-fg-1); font: inherit; cursor: pointer; --icon: 16px; }
+    .quiet:hover { color: var(--sc-accent); }
+    .form { flex: none; display: flex; flex-direction: column; gap: 8px; }
+    .reasons { display: flex; flex-wrap: wrap; gap: 4px; }
+    .reasons button { padding: 4px 12px; border: 1px solid var(--sc-dock-line); border-radius: 999px; background: none; color: var(--sc-fg-1); font: inherit; font-size: max(13px, var(--sc-fs-floor)); cursor: pointer; }
+    .reasons button:hover { border-color: var(--sc-accent); }
+    .reasons button[aria-pressed='true'] { border-color: var(--sc-accent-hot); color: var(--sc-accent-hot); }
+    textarea { box-sizing: border-box; width: 100%; min-height: 72px; padding: 8px; border: 1px solid var(--sc-dock-line); border-radius: 4px; background: transparent; color: inherit;
+      font: inherit; font-size: max(14px, var(--sc-fs-input, 0px)); resize: none; }
+    textarea:focus { outline: none; border-color: var(--sc-accent); }
+    :is(.grow, .page, .quiet, .reasons button, textarea):focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    /* Large: the picture takes the stage, the text stands beside it. */
+    :host(.is-large) { flex-direction: row; }
+    :host(.is-large) .body { flex: 0 0 336px; box-sizing: border-box; padding: 20px; border-left: 1px solid var(--sc-dock-line); }
+    :host(.is-large) .meta { flex-wrap: wrap; }
+    :host(.is-large) .txt { flex: 1 1 auto; }
+    @media (max-width: 720px) {
+      .body { padding: 12px; }
+      .acts { gap: 4px; }
+      .acts .sc-action { min-height: 44px; padding: 4px 8px; letter-spacing: 0; }
+      .go sc-panel-icon { display: none; }
+      .quiet { min-height: 44px; }
+      .grow { width: 44px; height: 44px; }
+      :host(.is-large) { flex-direction: column; }
+      :host(.is-large) .body { flex: 0 1 auto; padding: 16px; border-left: 0; border-top: 1px solid var(--sc-dock-line); }
+    }
+  `],
+})
+export class TopicCardComponent {
+  protected readonly dock = inject(FeedbackDockService);
+  protected readonly board = inject(AdminTurnService);
+  private readonly feedback = inject(UserFeedbackService);
+  private readonly confirm = inject(ScConfirmService);
+  private readonly translate = inject(TranslateService);
+
+  readonly topic = input.required<PanelTopic>();
+
+  protected readonly reasons = DECLINE_REASONS;
+  protected readonly reasonKey = declineReasonLabelKey;
+  private readonly topicId = computed(() => this.topic().id);
+  /** The open note form; another topic starts without one. */
+  readonly form = linkedSignal<string, 'decline' | 'reopen' | null>({ source: this.topicId, computation: () => null });
+  protected readonly text = linkedSignal({ source: this.topicId, computation: () => '' });
+  protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
+  protected readonly answering = signal<string | null>(null);
+  private readonly replyScopes = new Map<string, string>();
+
+  protected readonly tone = computed(() => pinTone(this.topic().state));
+  protected readonly kindKey = computed(() => topicKindKey(this.topic()));
+  protected readonly label = computed(() => `${this.translate.instant(this.kindKey())}: ${this.topic().title}`);
+  protected readonly link = computed(() => topicLink(this.topic().route));
+  protected readonly ownStatus = computed(() => (this.topic().own ? rowUserStatus(this.topic().own!) : 'received'));
+  /** The team's question to the reader, who wrote this topic. */
+  readonly question = computed(() => {
+    const t = this.topic();
+    return t.own && t.state === 'waiting' ? openQuestion(this.feedback.messagesFor(t.id)) : null;
+  });
+  protected readonly busy = computed(() => {
+    const t = this.topic();
+    return this.board.busyId() === (t.item?.draft?.id ?? t.id);
+  });
+  protected readonly error = computed(() => {
+    const err = this.topic().own ? this.feedback.error() : null;
+    return err ? feedbackErrorKey(err) : null;
+  });
+  protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));
+
+  private readonly noteBox = viewChild<ElementRef<HTMLTextAreaElement>>('note');
+
+  constructor() {
+    // A form that opens is there to be written in.
+    effect(() => this.noteBox()?.nativeElement.focus({ preventScroll: true }));
+  }
+
+  /** A plain click goes to the page and points the spot out there; every other click is the browser's. */
+  protected visit(ev: MouseEvent): void {
+    if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
+  }
+
+  protected open(form: 'decline' | 'reopen'): void {
+    this.text.set('');
+    this.reason.set(null);
+    this.form.set(form);
+  }
+
+  protected pickReason(id: DeclineReasonId): void {
+    this.reason.set(id);
+    this.text.set(this.translate.instant(declineReasonTextKey(id)) as string);
+  }
+
+  /** Ctrl/Cmd+Enter sends, as in every composer (#458); Enter alone breaks the line. */
+  protected onNoteKey(ev: KeyboardEvent): void {
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      ev.stopPropagation();
+      this.form.set(null);
+    } else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.isComposing) {
+      ev.preventDefault();
+      void this.sendNote();
+    }
+  }
+
+  protected async sendNote(): Promise<void> {
+    const { row, id } = this.topic();
+    if (!row || !this.text().trim() || this.busy()) return;
+    const ok = this.form() === 'decline' ? await this.board.decline(row, this.text()) : await this.board.reopenReview(row, this.text());
+    if (ok && this.topicId() === id) this.form.set(null);
+  }
+
+  protected async answer(option: string): Promise<void> {
+    this.answering.set(option);
+    try {
+      await this.feedback.answerQuestion(this.topicId(), option, 'option');
+    } finally {
+      this.answering.set(null);
+    }
+  }
+
+  protected readonly submitAnswer = (payload: ComposerPayload): Promise<boolean> =>
+    this.feedback.answerQuestion(this.topicId(), payload.text, 'text');
+
+  protected async withdraw(): Promise<void> {
+    const id = this.topicId();
+    const ok = await this.confirm.confirm({
+      titleKey: 'feedbackDock.panel.withdraw',
+      messageKey: 'userFeedback.withdraw.question',
+      confirmKey: 'userFeedback.withdraw.confirm',
+      tone: 'danger',
+    });
+    if (ok) await this.feedback.withdraw(id);
+  }
+}

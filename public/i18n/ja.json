@@ -6134,14 +6134,7 @@
       "serviceName": "サービスガード",
       "serviceTitle": "サービスガード（自動作成、1時間ごとのサービスチェック）"
     },
-    "amOrt": {
-      "enlargeBefore": "変更前の画像を拡大",
-      "enlargeAfter": "変更後の画像を拡大",
-      "changed": "変更点:",
-      "request": "要望:",
-      "showMore": "すべて読む",
-      "showLess": "閉じる"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "フィードバックを開く",

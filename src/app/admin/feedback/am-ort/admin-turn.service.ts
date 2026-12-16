@@ -14,8 +14,8 @@ export const ADMIN_TURN_POLL_MS = 60_000;
 /**
  * The admin board as the dock sees it: the same `admin_feedback_board_delta` read the Feedback-Board
  * page uses, folded into the rows that wait on an admin (Freigabe, Rueckfrage-Entwurf, Abnahme) and
- * the writes that settle them. `sc-feedback-admin-turn` is its only view; the dock may read `count()`
- * for its "Du bist dran" counter. Consumers call `hold()` and release the returned function; polling
+ * the writes that settle them. The feedback panel (`sc-feedback-panel`) is its only view; the dock turns
+ * the board into the panel's topics (`panel-topics.ts`). Consumers call `hold()` and release the returned function; polling
  * runs only while at least one holder exists.
  */
 @Injectable({ providedIn: 'root' })
@@ -33,6 +33,9 @@ export class AdminTurnService {
   private readonly rows = signal<readonly FeedbackRow[]>([]);
   private readonly threads = signal<BoardState['threads']>(new Map());
   private readonly drafts = signal<readonly AuthorQuestionDraft[]>([]);
+  /** The whole board, for the panel's lists (Eingegangen, In Arbeit, Live). */
+  readonly boardRows = this.rows.asReadonly();
+  readonly boardThreads = this.threads.asReadonly();
 
   readonly loaded = signal(false);
   /** An `errors.*` key while the last read or write failed; null otherwise. */

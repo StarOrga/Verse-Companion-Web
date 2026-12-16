@@ -11,23 +11,18 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
 import { PHONE_QUERY } from '../../core/viewport-mode';
 import { FeedbackComposerComponent, ComposerPayload } from '../../admin/feedback/feedback-composer.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
-import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { FeedbackAreaService } from '../feedback-area.service';
 import { captureFeedbackContext } from '../feedback-context';
-import { draftScopes, memoScope } from '../feedback-draft.types';
 import { UserFeedbackService } from '../user-feedback.service';
-import { AuthorFeedbackMessage, rowUserStatus } from '../user-feedback.types';
-import { pinTone } from './dock-pins';
 import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
-import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { BubblePlacement, DOCK_UI, dockBubbleX, naturalHeight, placeBubble, rectOf } from './pin-placement';
 
 /** Space between the dock's top edge and a bubble standing on it (the tail's 7px fit in). */
@@ -44,18 +39,9 @@ interface DockedPlacement {
 /** Overlays that belong to the bubble's own work (confirm dialog, lightbox, annotate, tooltips). */
 const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm-dialog, sc-tooltip`;
 
-/** The open question on a topic: the newest team message flagged as a question. */
-export function openQuestion(messages: readonly AuthorFeedbackMessage[]): AuthorFeedbackMessage | null {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const m = messages[i];
-    if (m.from_admin && m.is_question) return m;
-    if (!m.from_admin) return null;
-  }
-  return null;
-}
-
 /**
- * The bubble at the spot (A1–A3, A5, A7, A11; R4/R5 for an own topic).
+ * The bubble at the spot (A1–A3, A5, A7, A11): a new topic or a draft. A filed
+ * topic opens as a card in the panel instead (`sc-topic-card`).
  *
  * Desktop: anchored at the element, below it or flipped above, clamped into the
  * viewport with its height capped, so it is never clipped (pin-placement.ts);
@@ -73,7 +59,6 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
   imports: [
     TranslatePipe,
     FeedbackComposerComponent,
-    FeedbackStatusPathComponent,
     ScActionDirective,
     ScDialogDirective,
     ScTooltipDirective,
@@ -94,89 +79,47 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
                [style.--tail-x]="((docked() ? dockPlace()?.tailX : place()?.tailX) ?? 40) + 'px'">
         @if (phone()) { <span class="grab" aria-hidden="true"></span> }
         <header class="bh">
-          @if (topic(); as t) {
-            <span class="bt"><span class="pd" [class]="'pd t-' + tone()" aria-hidden="true"></span>{{ title() }}</span>
-          } @else {
-            <span class="bt">{{ titleKey() | translate }}</span>
-          }
+          <span class="bt">{{ titleKey() | translate }}</span>
           <button type="button" scAction tier="tertiary" (click)="dock.collapse()"
-                  [attr.aria-label]="(b.scope ? 'feedbackDock.bubble.closeDraft' : 'feedbackDock.bubble.close') | translate"
-                  [scTooltip]="(b.scope ? 'feedbackDock.bubble.closeDraft' : 'feedbackDock.bubble.close') | translate">
+                  [attr.aria-label]="'feedbackDock.bubble.closeDraft' | translate"
+                  [scTooltip]="'feedbackDock.bubble.closeDraft' | translate">
             <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
 
-        @if (b.scope) {
-          <!-- A2/A3: the shared composer — text, drafts, limit, dictation, several images, paste, drop,
-               admins also files; the page screenshot is seeded as its first attachment and removable there. -->
-          <sc-feedback-composer
-            [draftScope]="b.scope"
-            [frameless]="true"
-            [compact]="true"
-            [allowFiles]="roles.isAdmin()"
-            [complexToggle]="roles.isAdmin()"
-            [focusOnOpen]="true"
-            placeholder="feedbackDock.bubble.placeholder"
-            sendLabel="feedbackDock.bubble.send"
-            [onSubmit]="submitDraft" />
-          @if (dock.capturing()) {
-            <p class="note" role="status">{{ 'feedbackDock.aim.capturing' | translate }}</p>
-          }
-          <!-- A5: collapsed context line, expandable. -->
-          <button type="button" class="ctx" [attr.aria-expanded]="ctxOpen()" (click)="ctxOpen.set(!ctxOpen())">
-            <span>{{ 'feedbackDock.bubble.context' | translate: { spot: b.spot?.label || ('feedbackDock.bubble.wholePage' | translate) } }}</span>
-            <span class="chev" [class.open]="ctxOpen()" aria-hidden="true">▸</span>
-          </button>
-          @if (ctxOpen()) {
-            <dl class="ctx-list">
-              <dt>{{ 'feedbackDock.ctx.page' | translate }}</dt><dd>{{ context().route }}</dd>
-              @if (context().view) { <dt>{{ 'feedbackDock.ctx.view' | translate }}</dt><dd>{{ context().view }}</dd> }
-              <dt>{{ 'feedbackDock.ctx.device' | translate }}</dt>
-              <dd>{{ context().device.browser }} · {{ context().device.viewport.w }}×{{ context().device.viewport.h }}
-                · {{ (context().device.isPhone ? 'feedbackDock.ctx.phone' : 'feedbackDock.ctx.desktop') | translate }}</dd>
-              <dt>{{ 'feedbackDock.ctx.version' | translate }}</dt><dd>{{ context().appVersion }}</dd>
-              <dt>{{ 'feedbackDock.ctx.spot' | translate }}</dt><dd>{{ b.spot?.label || ('feedbackDock.bubble.wholePage' | translate) }}</dd>
-            </dl>
-          }
-          @if (feedback.error(); as err) {
-            <p class="err" role="alert">{{ errorKey(err) | translate }}</p>
-          }
-        } @else if (topic(); as t) {
-          <sc-feedback-status-path [status]="status()" [variant]="phone() ? 'short' : 'full'" />
-          @if (status() === 'declined' && t.decision_note) {
-            <p class="note"><strong>{{ 'feedbackDock.bubble.declined' | translate }}</strong> {{ t.decision_note }}</p>
-          }
-          @if (question(); as q) {
-            <div class="q">
-              <span class="qk">{{ 'feedbackDock.bubble.question' | translate }}</span>
-              <p class="qb">{{ q.body }}</p>
-            </div>
-            @if (q.answer_options?.length) {
-              <div class="ans">
-                @for (opt of q.answer_options; track opt) {
-                  <button type="button" scAction tier="secondary" [busy]="answering() === opt"
-                          [disabled]="!!answering()" (click)="answer(t.id, opt)">{{ opt }}</button>
-                }
-              </div>
-            }
-            <sc-feedback-composer
-              [draftScope]="replyScope(t.id)"
-              [frameless]="true"
-              [compact]="true"
-              placeholder="feedbackDock.bubble.ownAnswer"
-              sendLabel="feedbackDock.bubble.answer"
-              [onSubmit]="submitAnswer" />
-          }
-          @if (feedback.error(); as err) {
-            <p class="err" role="alert">{{ errorKey(err) | translate }}</p>
-          }
-          @if (t.can_delete) {
-            <div class="foot">
-              <button type="button" scAction tier="secondary" tone="danger" (click)="withdraw(t.id)">
-                {{ 'feedbackDock.overview.withdraw' | translate }}
-              </button>
-            </div>
-          }
+        <!-- A2/A3: the shared composer — text, drafts, limit, dictation, several images, paste, drop,
+             admins also files; the page screenshot is seeded as its first attachment and removable there. -->
+        <sc-feedback-composer
+          [draftScope]="b.scope"
+          [frameless]="true"
+          [compact]="true"
+          [allowFiles]="roles.isAdmin()"
+          [complexToggle]="roles.isAdmin()"
+          [focusOnOpen]="true"
+          placeholder="feedbackDock.bubble.placeholder"
+          sendLabel="feedbackDock.bubble.send"
+          [onSubmit]="submitDraft" />
+        @if (dock.capturing()) {
+          <p class="note" role="status">{{ 'feedbackDock.aim.capturing' | translate }}</p>
+        }
+        <!-- A5: collapsed context line, expandable. -->
+        <button type="button" class="ctx" [attr.aria-expanded]="ctxOpen()" (click)="ctxOpen.set(!ctxOpen())">
+          <span>{{ 'feedbackDock.bubble.context' | translate: { spot: b.spot?.label || ('feedbackDock.bubble.wholePage' | translate) } }}</span>
+          <span class="chev" [class.open]="ctxOpen()" aria-hidden="true">▸</span>
+        </button>
+        @if (ctxOpen()) {
+          <dl class="ctx-list">
+            <dt>{{ 'feedbackDock.ctx.page' | translate }}</dt><dd>{{ context().route }}</dd>
+            @if (context().view) { <dt>{{ 'feedbackDock.ctx.view' | translate }}</dt><dd>{{ context().view }}</dd> }
+            <dt>{{ 'feedbackDock.ctx.device' | translate }}</dt>
+            <dd>{{ context().device.browser }} · {{ context().device.viewport.w }}×{{ context().device.viewport.h }}
+              · {{ (context().device.isPhone ? 'feedbackDock.ctx.phone' : 'feedbackDock.ctx.desktop') | translate }}</dd>
+            <dt>{{ 'feedbackDock.ctx.version' | translate }}</dt><dd>{{ context().appVersion }}</dd>
+            <dt>{{ 'feedbackDock.ctx.spot' | translate }}</dt><dd>{{ b.spot?.label || ('feedbackDock.bubble.wholePage' | translate) }}</dd>
+          </dl>
+        }
+        @if (feedback.error(); as err) {
+          <p class="err" role="alert">{{ errorKey(err) | translate }}</p>
         }
       </section>
     }
@@ -225,10 +168,6 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     .bh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .bt { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-family: var(--sc-font-display);
       font-size: max(0.82rem, var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; color: var(--sc-fg-0); }
-    .pd { flex: none; width: 10px; height: 10px; border-radius: 50% 50% 50% 2px; background: var(--sc-accent); }
-    .pd.t-warning { background: var(--sc-warning); }
-    .pd.t-muted { background: var(--sc-fg-2); }
-    .pd.t-hot { background: var(--sc-accent-hot); }
     .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
       border: 1px dashed var(--sc-border); border-radius: 4px; background: transparent; font: inherit;
       font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-align: left; cursor: pointer; }
@@ -241,12 +180,6 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     .ctx-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-1); }
     .note { margin: 0; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .err { margin: 0; color: var(--sc-danger); font-size: max(0.8rem, var(--sc-fs-floor)); }
-    .q { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-left: 2px solid var(--sc-warning);
-      border-radius: 0 4px 4px 0; background: color-mix(in srgb, var(--sc-warning) 7%, transparent); }
-    .qk { font-size: max(0.76rem, var(--sc-fs-floor)); letter-spacing: 0.06em; color: var(--sc-warning); }
-    .qb { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .ans { display: flex; flex-wrap: wrap; gap: 8px; }
-    .foot { display: flex; justify-content: flex-end; }
     /* A11: phones get a bottom sheet over a scrim, height in dvh so the URL bar never cuts it. */
     .bub.sheet { z-index: 1402; left: 0; right: 0; bottom: 0; top: auto; width: 100%; max-width: none; border-radius: 8px 8px 0 0;
       border-width: 1px 0 0; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
@@ -260,41 +193,21 @@ export class FeedbackBubbleComponent {
   readonly feedback = inject(UserFeedbackService);
   readonly roles = inject(RoleService);
   private readonly areas = inject(FeedbackAreaService);
-  private readonly confirm = inject(ScConfirmService);
-  private readonly translate = inject(TranslateService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
 
   readonly bubble = this.dock.bubble;
   readonly ctxOpen = signal(false);
-  readonly answering = signal<string | null>(null);
   readonly place = signal<BubblePlacement | null>(null);
   readonly dockPlace = signal<DockedPlacement | null>(null);
   readonly phone = signal(typeof matchMedia === 'function' ? matchMedia(PHONE_QUERY).matches : false);
   private readonly tick = signal(0);
-  private readonly replyScopes = new Map<string, string>();
 
   /** A topic about the whole page stands on the dock (desktop; phones keep the bottom sheet). */
   readonly docked = computed(() => !!this.bubble()?.docked && !this.phone());
-  readonly topic = computed(() => {
-    const id = this.bubble()?.topicId;
-    return id ? (this.feedback.topics().find((t) => t.id === id) ?? null) : null;
-  });
-  readonly status = computed(() => {
-    const t = this.topic();
-    return t ? rowUserStatus(t) : 'received';
-  });
-  readonly tone = computed(() => pinTone(this.status()));
-  readonly title = computed(() => this.dock.pin(this.bubble()?.pinId ?? '')?.title || this.translate.instant('feedbackDock.pin.untitled'));
-  readonly question = computed(() => {
-    const t = this.topic();
-    if (!t || this.status() !== 'waiting') return null;
-    return openQuestion(this.feedback.messagesFor(t.id));
-  });
   readonly titleKey = computed(() => {
     const b = this.bubble();
     if (!b) return '';
-    if (!b.scope) return 'feedbackDock.bubble.topic';
     return b.fresh ? 'feedbackDock.bubble.new' : 'feedbackDock.bubble.draft';
   });
   /** A5: what goes with the topic, read live so the expanded list is honest. */
@@ -307,12 +220,6 @@ export class FeedbackBubbleComponent {
   readonly submitDraft = async (payload: ComposerPayload): Promise<boolean> => {
     const b = this.bubble();
     return b ? this.dock.submit(b, payload) : false;
-  };
-
-  readonly submitAnswer = async (payload: ComposerPayload): Promise<boolean> => {
-    const t = this.topic();
-    if (!t) return false;
-    return this.feedback.answerQuestion(t.id, payload.text, 'text');
   };
 
   constructor() {
@@ -379,8 +286,8 @@ export class FeedbackBubbleComponent {
 
   /** The dock's top edge: bubbles stay above it, the dock is never covered. */
   private dockTop(): number {
-    const wrap = document.querySelector('sc-feedback-dock .wrap');
-    const top = wrap ? wrap.getBoundingClientRect().top : window.innerHeight;
+    const bar = document.querySelector('sc-feedback-dock .bar');
+    const top = bar ? bar.getBoundingClientRect().top : window.innerHeight;
     return top > 0 ? Math.min(top, window.innerHeight) : window.innerHeight;
   }
 
@@ -403,29 +310,5 @@ export class FeedbackBubbleComponent {
     return { ...dockBubbleX(rectOf(btn), el.offsetWidth, window.innerWidth), bottom, maxHeight: Math.max(160, vpH - bottom - top) };
   }
 
-  replyScope(id: string): string {
-    return memoScope(this.replyScopes, id, draftScopes.userReply);
-  }
-
   readonly errorKey = feedbackErrorKey;
-
-  async answer(id: string, option: string): Promise<void> {
-    this.answering.set(option);
-    try {
-      await this.feedback.answerQuestion(id, option, 'option');
-    } finally {
-      this.answering.set(null);
-    }
-  }
-
-  async withdraw(id: string): Promise<void> {
-    const ok = await this.confirm.confirm({
-      titleKey: 'feedbackDock.overview.withdraw',
-      messageKey: 'userFeedback.withdraw.question',
-      confirmKey: 'userFeedback.withdraw.confirm',
-      tone: 'danger',
-    });
-    if (!ok) return;
-    if (await this.feedback.withdraw(id)) this.dock.collapse();
-  }
 }

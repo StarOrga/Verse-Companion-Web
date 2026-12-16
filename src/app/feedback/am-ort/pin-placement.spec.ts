@@ -1,4 +1,5 @@
 import {
+  besideOthers,
   PIN_EDGE,
   dockBubbleX,
   locateSpot,
@@ -97,6 +98,7 @@ describe('pin placement', () => {
   it('sizes a draft pin as its speech bubble, a numbered pin as 28px', () => {
     expect(pinSize(true)).toEqual({ w: 34, h: 30 });
     expect(pinSize(false)).toEqual({ w: 28, h: 28 });
+    expect(pinSize(false, true)).toEqual({ w: 36, h: 36 });
   });
 });
 
@@ -188,5 +190,18 @@ describe('dock bubble (#463: „Melden“ rises out of its button)', () => {
     const x = dockBubbleX({ x: 1100, y: 740, w: 100, h: 36 }, 392, 1280);
     expect(x.left + 392).toBeLessThanOrEqual(1280 - 8);
     expect(x.left + x.tailX).toBe(1150);
+  });
+});
+
+describe('besideOthers', () => {
+  const size = { w: 36, h: 36 };
+
+  it('leaves a free place alone and moves a taken one to the left', () => {
+    expect(besideOthers({ x: 500, y: 40 }, size, [{ x: 100, y: 40 }])).toEqual({ x: 500, y: 40 });
+    expect(besideOthers({ x: 500, y: 40 }, size, [{ x: 500, y: 40 }, { x: 458, y: 40 }])).toEqual({ x: 416, y: 40 });
+  });
+
+  it('starts a new line at the left edge', () => {
+    expect(besideOthers({ x: 30, y: 40 }, size, [{ x: 30, y: 40 }])).toEqual({ x: 30, y: 82 });
   });
 });

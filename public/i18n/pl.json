@@ -6134,14 +6134,7 @@
       "serviceName": "Strażnik usług",
       "serviceTitle": "Strażnik usług (utworzony automatycznie, cogodzinne sprawdzanie usług)"
     },
-    "amOrt": {
-      "enlargeBefore": "Powiększ obraz przed",
-      "enlargeAfter": "Powiększ obraz po",
-      "changed": "Zmieniono:",
-      "request": "Zgłoszenie:",
-      "showMore": "Czytaj całość",
-      "showLess": "Mniej"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "Otwórz opinie",

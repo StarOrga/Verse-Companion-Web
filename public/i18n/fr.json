@@ -6134,14 +6134,7 @@
       "serviceName": "Garde de service",
       "serviceTitle": "Garde de service (créée automatiquement, vérification horaire des services)"
     },
-    "amOrt": {
-      "enlargeBefore": "Agrandir l’image avant",
-      "enlargeAfter": "Agrandir l’image après",
-      "changed": "Modifié :",
-      "request": "Demande :",
-      "showMore": "Tout lire",
-      "showLess": "Moins"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "Ouvrir les retours",

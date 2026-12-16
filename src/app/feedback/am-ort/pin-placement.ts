@@ -116,9 +116,28 @@ export function placePin(spot: FeedbackSpot | null | undefined, doc: Document): 
  */
 export const PIN_EDGE = 6;
 
-/** The pin's box per kind: a numbered pin is 28×28, a draft's speech bubble 34×30 (A8). */
-export function pinSize(draft: boolean): { w: number; h: number } {
-  return draft ? { w: 34, h: 30 } : { w: 28, h: 28 };
+/** The pin's box per kind: a draft's speech bubble 34×30 (A8), a numbered pin 28×28, 36×36 in the pins view. */
+export function pinSize(draft: boolean, big = false): { w: number; h: number } {
+  if (draft) return { w: 34, h: 30 };
+  return big ? { w: 36, h: 36 } : { w: 28, h: 28 };
+}
+
+/** Topics about the same element would cover each other: each next pin moves one place to the left, then down. */
+export function besideOthers(
+  at: { x: number; y: number },
+  size: { w: number; h: number },
+  taken: readonly { x: number; y: number }[],
+  edge = PIN_EDGE,
+): { x: number; y: number } {
+  let { x, y } = at;
+  for (let tries = 0; tries < 60 && taken.some((t) => Math.abs(t.x - x) < size.w && Math.abs(t.y - y) < size.h); tries++) {
+    x -= size.w + edge;
+    if (x < edge) {
+      x = at.x;
+      y += size.h + edge;
+    }
+  }
+  return { x, y };
 }
 
 /**

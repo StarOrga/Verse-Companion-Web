@@ -1,0 +1,324 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe } from '@ngx-translate/core';
+import { isPlainLeftClick } from '../../core/modified-click.util';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
+import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { pinTone, sameRoutePath } from './dock-pins';
+import { FeedbackDockService } from './feedback-dock.service';
+import { PanelIconComponent } from './panel-icons.component';
+import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, pageTiles, stationCount, stationTopics } from './panel-topics';
+import { TopicCardComponent } from './topic-card.component';
+import { TopicPictureComponent } from './topic-picture.component';
+import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
+
+/** Rows of a list before „Weitere zeigen“: Live holds hundreds of topics. */
+const LIST_STEP = 30;
+/** Drops on the „Du bist dran“ tab; what is left over reads as „+N“. */
+const MAX_DROPS = 4;
+
+/**
+ * What stands on the feedback bar ("Kartei", concept 20261215-2258): the topics behind folder tabs,
+ * one per step. „Du bist dran“ is a stack of cards whose next ones look out below, the other steps
+ * are lists; „Seiten“ shows every page that has topics. In the pins view only a filter line stands
+ * here, the page itself is the content. The dock owns the size: always the same height.
+ */
+@Component({
+  selector: 'sc-feedback-panel',
+  imports: [
+    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, PanelIconComponent,
+    TopicCardComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @let view = dock.shownView();
+    <nav class="head" [class.is-filter]="view === 'pins'" [attr.aria-label]="(view === 'pins' ? 'feedbackDock.panel.filter' : 'feedbackDock.panel.steps') | translate">
+      @if (view === 'pins') {
+        @for (c of chips(); track c.station) {
+          <button type="button" class="chip" [attr.aria-pressed]="!dock.hiddenStations().has(c.station)" (click)="dock.toggleStation(c.station)">
+            @for (tone of c.tones; track $index) { <i [class]="'drop t-' + tone"></i> }
+            <span class="is-l">{{ 'feedbackDock.panel.tab.' + c.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + c.station | translate }}</span>
+          </button>
+        }
+      } @else {
+        @for (s of tabs(); track s.station) {
+          <div class="tab" [class.is-now]="view === 'topics' && dock.station() === s.station" [class.is-you]="s.station === 'turn'">
+            <button type="button" class="go" [attr.aria-current]="view === 'topics' && dock.station() === s.station ? 'true' : null" (click)="dock.openStation(s.station)"
+                    [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count">
+              <sc-panel-icon [name]="s.station" />
+              <span class="is-l">{{ 'feedbackDock.panel.tab.' + s.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + s.station | translate }}</span>
+              <b>{{ s.count }}</b>
+            </button>
+            @if (s.station === 'turn' && drops().shown.length) {
+              <span class="drops">
+                @for (t of drops().shown; track t.id) {
+                  <button type="button" [class.is-cur]="t.id === current()" [attr.aria-current]="t.id === current() ? 'step' : null" (click)="dock.openTopic(t.id)"
+                          [attr.aria-label]="(kind(t) | translate) + ': ' + t.title" [scTooltip]="(kind(t) | translate) + ': ' + t.title">
+                    <i [class]="'drop t-' + tone(t)"></i>
+                  </button>
+                }
+                @if (drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
+              </span>
+            }
+          </div>
+        }
+      }
+      @if (admin()) {
+        <a class="board" routerLink="/admin/feedback" [queryParams]="{ topic: dock.shownTopic()?.id }" (click)="leave($event)"
+           [attr.aria-label]="('adminFeedback.title' | translate) + ' ' + ('feedbackDock.adminOnly' | translate)" [scTooltip]="'adminFeedback.title' | translate" scTooltipTier="label">
+          <sc-panel-icon name="board" />
+        </a>
+      }
+    </nav>
+
+    @if (view !== 'pins') {
+      <div class="sheet" [class.is-large]="dock.large()">
+        @if (dock.error(); as key) {
+          <p class="err" role="alert">{{ key | translate }}
+            <button type="button" scAction tier="secondary" (click)="dock.refresh()">{{ 'adminFeedback.amOrt.retry' | translate }}</button>
+          </p>
+        }
+        @if (!dock.loaded()) {
+          @if (!dock.error()) { <p class="empty" role="status">{{ 'feedbackDock.panel.loading' | translate }}</p> }
+        } @else if (view === 'pages') {
+          @if (tiles().length) {
+            <ul class="pages">
+              @for (p of tiles(); track p.path) {
+                <li>
+                  @if (p.path && p.link; as l) {
+                    <a class="tile" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></a>
+                  } @else {
+                    <button type="button" class="tile" (click)="dock.openStation(p.topics[0].station)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></button>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPages' | translate }}</p>
+          }
+        } @else if (card(); as t) {
+          <div class="deck">
+            <sc-topic-card [topic]="t" />
+            @if (dock.station() === 'turn' && !dock.large()) {
+              @for (n of dock.behind(); track n.id; let i = $index) {
+                <button type="button" class="peek" [style.--i]="i + 1" (click)="dock.openTopic(n.id)">
+                  <i [class]="'drop t-' + tone(n)"></i><strong>{{ n.title }}</strong><small>{{ kind(n) | translate }}</small>
+                </button>
+              }
+            }
+          </div>
+        } @else if (rows().length) {
+          <div class="list">
+            <ul>
+              @for (t of rows(); track t.id) {
+                <li>
+                  <button type="button" class="row" (click)="dock.openTopic(t.id)">
+                    <sc-topic-picture [image]="t.image" [spot]="t.spot" [tone]="tone(t)" [zoom]="2.6" />
+                    <span class="rx"><strong>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</strong>
+                      <small><sc-topic-page [route]="t.route" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
+                        @if (t.state === 'declined') { <span>{{ 'feedbackDock.status.declined' | translate }}</span> }</small>
+                    </span>
+                    <sc-panel-icon name="next" />
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (rest(); as n) {
+              <button type="button" scAction tier="secondary" class="more" (click)="limit.set(limit() + step)">{{ 'feedbackDock.panel.more' | translate: { count: n } }}</button>
+            } @else if (hintKey(); as key) {
+              <p>{{ key | translate }}</p>
+            }
+          </div>
+        } @else {
+          <p class="empty"><sc-panel-icon name="done" />{{ (dock.station() === 'turn' ? 'adminFeedback.amOrt.empty' : 'feedbackDock.panel.empty') | translate }}</p>
+        }
+      </div>
+    }
+
+    <ng-template #tile let-p>
+      <span class="shot">
+        <sc-topic-picture [image]="p.image" />
+        <em>@for (t of p.topics.slice(0, 6); track t.id) { <i [class]="'drop t-' + tone(t)"></i> }</em>
+      </span>
+      <span class="cap"><strong><sc-topic-page [route]="p.route" /></strong>
+        <small>{{ p.here ? ('feedbackDock.panel.here' | translate) : ((p.topics.length === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: p.topics.length }) }}</small></span>
+    </ng-template>
+  `,
+  styles: [`
+    /* ds-new: folder tabs on a docked panel, the active tab and the sheet below are one surface; StarUI candidate "folder tabs". */
+    :host { --tab: color-mix(in srgb, var(--sc-accent) 14%, #0f2c3e); --line: var(--sc-dock-line);
+      display: flex; flex-direction: column; min-height: 0; color: var(--sc-fg-0); font-size: max(14px, var(--sc-fs-floor)); line-height: 1.4; }
+    button { font: inherit; }
+    .is-s { display: none; }
+    .drop { flex: none; display: block; width: 12px; height: 12px; border-radius: 50% 50% 50% 2px; background: var(--sc-fg-2); }
+    .t-accent { background: var(--sc-accent); } .t-hot { background: var(--sc-accent-hot); } .t-warning { background: var(--sc-warning); }
+    .head { position: relative; flex: none; display: flex; height: 48px; box-sizing: border-box; padding: 8px 0 0 8px; white-space: nowrap; }
+    .head:not(.is-filter)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
+    .tab { position: relative; display: flex; align-items: center; padding: 0 14px; border-radius: 8px 8px 0 0; transition: background 0.16s ease; }
+    .tab:not(.is-now):hover { background: color-mix(in srgb, var(--sc-accent) 7%, transparent); }
+    .tab.is-now { z-index: 1; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 10%, var(--tab)), var(--tab));
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sc-accent) 60%, transparent), inset 1px 0 0 var(--line), inset -1px 0 0 var(--line); }
+    /* The feet that carry the tab into the sheet. */
+    .tab.is-now::before, .tab.is-now::after { content: ''; position: absolute; bottom: 0; width: 8px; height: 8px; }
+    .tab.is-now::before { right: 100%; background: radial-gradient(circle at 0 0, transparent 7px, var(--line) 7px 8px, var(--tab) 8px); }
+    .tab.is-now::after { left: 100%; background: radial-gradient(circle at 100% 0, transparent 7px, var(--line) 7px 8px, var(--tab) 8px); }
+    .tab:first-child.is-now::before { display: none; }
+    .go { display: flex; align-items: center; gap: 8px; align-self: stretch; padding: 0; border: 0; background: none; color: var(--sc-fg-1); cursor: pointer; }
+    /* The whole tab is the target, the drops lie on top of it. */
+    .go::before { content: ''; position: absolute; inset: 0; }
+    .go sc-panel-icon { display: none; }
+    .go b { font-weight: 600; color: var(--sc-fg-2); font-variant-numeric: tabular-nums; }
+    .tab:hover .go, .is-now .go { color: var(--sc-fg-0); }
+    .is-now .go { font-weight: 600; }
+    .is-now .go b { color: var(--sc-accent); }
+    .is-you:has(.drops) .go b { display: none; }
+    .drops { position: relative; display: flex; align-items: center; margin: 0 -4px 0 8px; }
+    .drops button { display: grid; place-items: center; width: 20px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+    .drops .drop { transition: transform 0.16s ease; }
+    .drops button:hover .drop { transform: scale(1.3); }
+    .drops .is-cur { width: 24px; }
+    .drops .is-cur .drop { box-shadow: 0 0 0 2px var(--sc-bg-0), 0 0 0 4px var(--sc-fg-0); }
+    .drops small { padding: 0 4px; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .board { flex: none; display: grid; place-items: center; width: 40px; height: 47px; margin: -8px 0 0 auto; color: var(--sc-accent-hot); transition: background 0.16s ease; }
+    .board:hover { background: color-mix(in srgb, var(--sc-accent-hot) 12%, transparent); }
+    .head.is-filter { align-items: center; gap: 8px; padding: 0 0 0 12px; }
+    .is-filter .board { height: 48px; margin-top: 0; }
+    .chip { display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none;
+      box-shadow: inset 0 0 0 1px var(--line); color: var(--sc-fg-2); font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; cursor: pointer; }
+    .chip span { margin-left: 4px; }
+    .chip .drop { opacity: 0.4; }
+    .chip[aria-pressed='true'] { background: color-mix(in srgb, var(--sc-accent) 10%, transparent); color: var(--sc-fg-0); }
+    .chip[aria-pressed='true'] .drop { opacity: 1; }
+    .chip:hover { background: color-mix(in srgb, var(--sc-accent) 20%, transparent); }
+
+    .sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--tab), #0f2c3e); }
+    .err { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px 0 16px; color: var(--sc-danger); }
+    .empty { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; color: var(--sc-fg-1); text-align: center; --icon: 40px; --icon-stroke: 1.4; }
+    .empty sc-panel-icon { color: var(--sc-success); }
+
+    .deck { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
+    .deck sc-topic-card { position: relative; z-index: 4; flex: 1 1 0; min-height: 0; }
+    /* ds-new: the next cards look out under the front one and come forward on a click; StarUI candidate "card stack". */
+    .peek { position: relative; z-index: calc(4 - var(--i)); flex: none; display: flex; align-items: center; gap: 8px; height: 42px; margin-top: -8px; padding: 8px 16px 0;
+      border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px; background: color-mix(in srgb, #133549, #0a1e2b calc(var(--i) * 22%));
+      box-shadow: 0 8px 12px -6px rgba(0, 0, 0, 0.5); color: var(--sc-fg-1); text-align: left; cursor: pointer; transition: background 0.16s ease, transform 0.22s var(--sc-dock-ease); }
+    .peek:hover { background: color-mix(in srgb, var(--sc-accent) 22%, #133549); color: var(--sc-fg-0); transform: translateY(4px); }
+    .peek strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .peek small { font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    /* Writing takes the room of the cards below. */
+    .deck:has(sc-topic-card.is-writing) .peek { display: none; }
+
+    .list { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    .list ul { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+    .row { display: flex; align-items: center; width: 100%; height: 88px; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px;
+      background: var(--sc-bg-0); box-shadow: 0 6px 14px -6px rgba(0, 0, 0, 0.6); color: var(--sc-fg-0); text-align: left; cursor: pointer; transition: border-color 0.16s ease, background 0.16s ease; }
+    .row:hover { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 8%, var(--sc-bg-0)); }
+    .row sc-topic-picture { flex: none; align-self: stretch; width: 164px; margin-right: 16px; }
+    .rx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .rx strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; font-weight: 600; font-size: 15px; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
+    .rx small { display: flex; gap: 12px; overflow: hidden; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    .row > sc-panel-icon { margin: 0 12px; color: var(--sc-fg-2); transition: transform 0.16s ease, color 0.16s ease; }
+    .row:hover > sc-panel-icon { color: var(--sc-accent); transform: translateX(4px); }
+    .list p { margin: 0; padding: 0 16px 16px; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+    .more { display: flex; margin: 0 auto 16px; }
+
+    /* ds-new: page tile with a page picture and the drops of its topics; StarUI candidate "page tile". */
+    .pages { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(160px, 1fr); gap: 16px 12px; padding: 16px; }
+    .pages li { display: flex; min-height: 0; }
+    .tile { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--sc-fg-0); text-align: left; text-decoration: none; cursor: pointer; }
+    .shot { position: relative; flex: 1; min-height: 0; overflow: hidden; border-radius: 4px; }
+    .shot sc-topic-picture { position: absolute; inset: 0; }
+    .shot::after { content: ''; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow 0.16s ease; }
+    .tile:hover .shot::after { box-shadow: inset 0 0 0 2px var(--sc-accent); }
+    .shot em { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; }
+    .shot .drop { width: 14px; height: 14px; box-shadow: 0 0 0 2px var(--sc-bg-0); }
+    .cap { flex: none; display: flex; flex-direction: column; }
+    .cap strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .cap small { font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
+
+    :is(.go, .drops button, .board, .chip, .peek, .row, .tile):focus-visible { outline: none; }
+    .go:focus-visible::before { border-radius: 8px 8px 0 0; box-shadow: var(--sc-focus-ring-inset); }
+    :is(.drops button, .board, .chip, .peek, .tile):focus-visible { border-radius: 4px; box-shadow: var(--sc-focus-ring-inset); }
+    .chip:focus-visible { border-radius: 999px; }
+    .row:focus-visible { border-color: var(--sc-accent); box-shadow: var(--sc-focus-ring-inset); }
+
+    @media (max-height: 640px) { .peek { display: none; } }
+    @media (max-width: 720px) {
+      .is-l { display: none; } .is-s { display: inline; }
+      .head:not(.is-filter) { padding-left: 4px; }
+      .tab { padding: 0 2px; } .tab.is-now { padding: 0 8px; }
+      .go { min-width: 40px; justify-content: center; gap: 4px; }
+      .tab:not(.is-now) .go sc-panel-icon { display: block; }
+      .tab:not(.is-now) :is(.is-s, .drops) { display: none; }
+      .is-you:not(.is-now):has(.drops) .go b { display: block; color: var(--sc-accent-hot); }
+      .drops { margin-left: 4px; } .drops button { width: 18px; }
+      .board { width: 36px; }
+      .chip { height: 40px; padding: 0 8px; }
+      .peek:nth-of-type(n + 3), .deck:has(.is-ask) .peek:nth-of-type(n + 2) { display: none; }
+      .row sc-topic-picture { width: 104px; margin-right: 12px; }
+      .pages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) { .tab, .peek, .row, .row > sc-panel-icon, .drops .drop, .shot::after { transition: none; } }
+  `],
+})
+export class FeedbackPanelComponent {
+  protected readonly dock = inject(FeedbackDockService);
+
+  /** An admin in their own view: the way to the Feedback-Board shows. */
+  readonly admin = input(false);
+
+  protected readonly step = LIST_STEP;
+  protected readonly kind = topicKindKey;
+  protected readonly limit = linkedSignal<PanelStation, number>({ source: this.dock.station, computation: () => LIST_STEP });
+
+  protected readonly tabs = computed(() =>
+    PANEL_STATIONS.map((station) => ({ station, count: stationCount(stationTopics(this.dock.topics(), station).length) })),
+  );
+  protected readonly current = computed(() => (this.dock.station() === 'turn' ? (this.dock.shownTopic()?.id ?? null) : null));
+  /** The drops of the waiting topics: a window that always holds the one in front. */
+  protected readonly drops = computed(() => {
+    const turn = this.dock.turn();
+    const at = Math.max(0, turn.findIndex((t) => t.id === this.current()));
+    const from = Math.min(Math.max(0, at - MAX_DROPS + 2), Math.max(0, turn.length - MAX_DROPS));
+    return { shown: turn.slice(from, from + MAX_DROPS), more: Math.max(0, turn.length - MAX_DROPS) };
+  });
+  /** The steps that have pins on this page, with a drop per topic. */
+  protected readonly chips = computed(() => {
+    const pins = this.dock.pagePins().filter((p) => p.kind === 'topic');
+    return PANEL_STATIONS.map((station) => ({
+      station,
+      tones: pins.filter((p) => p.station === station).slice(0, 3).map((p) => pinTone(p.state)),
+    })).filter((c) => c.tones.length);
+  });
+
+  protected readonly card = computed(() => (this.dock.station() === 'turn' ? this.dock.front() : this.dock.detail()));
+  private readonly all = computed(() => stationTopics(this.dock.topics(), this.dock.station()));
+  protected readonly rows = computed(() => this.all().slice(0, this.limit()));
+  protected readonly rest = computed(() => Math.max(0, this.all().length - this.limit()));
+  protected readonly hintKey = computed(() => {
+    const station = this.dock.station();
+    if (station === 'received') return 'feedbackDock.panel.hintReceived';
+    return station === 'in_progress' ? 'feedbackDock.path.waitDay' : null;
+  });
+  protected readonly tiles = computed<PageTile[]>(() => pageTiles(this.dock.topics(), this.dock.route()));
+
+  protected tone(t: PanelTopic) {
+    return pinTone(t.state);
+  }
+
+  protected here(t: PanelTopic): boolean {
+    return sameRoutePath(t.route, this.dock.route());
+  }
+
+  /** A page tile: the plain click goes there and switches to its pins. */
+  protected visit(ev: MouseEvent): void {
+    if (isPlainLeftClick(ev)) this.dock.goToSpot(null);
+  }
+
+  /** The board takes the whole page: the panel does not stay in front of it. */
+  protected leave(ev: MouseEvent): void {
+    if (isPlainLeftClick(ev)) this.dock.close();
+  }
+}

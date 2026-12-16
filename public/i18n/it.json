@@ -6134,14 +6134,7 @@
       "serviceName": "Guardiano dei servizi",
       "serviceTitle": "Guardiano dei servizi (creato automaticamente, controllo orario dei servizi)"
     },
-    "amOrt": {
-      "enlargeBefore": "Ingrandisci l’immagine prima",
-      "enlargeAfter": "Ingrandisci l’immagine dopo",
-      "changed": "Modificato:",
-      "request": "Richiesta:",
-      "showMore": "Leggi tutto",
-      "showLess": "Meno"
-    }
+    "amOrt": {}
   },
   "feedbackFab": {
     "open": "Apri feedback",

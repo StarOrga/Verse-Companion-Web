@@ -1,0 +1,217 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import deCatalog from '../../../../public/i18n/de.json';
+import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
+import { TurnItem } from '../../admin/feedback/am-ort/admin-turn.logic';
+import type { FeedbackRow } from '../../admin/feedback/feedback.types';
+import { RoleService } from '../../auth/role.service';
+import { AnalyticsService } from '../../core/analytics.service';
+import { BetaService } from '../../core/beta.service';
+import { LocaleService } from '../../core/locale/locale.service';
+import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
+import { FeedbackAreaService } from '../feedback-area.service';
+import { FeedbackAttachmentSignerService } from '../feedback-attachment-signer.service';
+import { FeedbackDraftService } from '../feedback-draft.service';
+import { PageScreenshotService } from '../page-screenshot.service';
+import { UserFeedbackService } from '../user-feedback.service';
+import type { AuthorFeedbackRow } from '../user-feedback.types';
+import { FeedbackDockService } from './feedback-dock.service';
+import { FeedbackPanelComponent } from './feedback-panel.component';
+import { boardTopics } from './panel-topics';
+
+function row(id: string, seq: number, over: Partial<FeedbackRow> = {}): FeedbackRow {
+  return {
+    id, seq, author_id: 'u', body: `topic ${seq}`, summary: `Titel ${seq}`, status: 'shipped', reviewed_at: null, ship_ref: null, processing_note: null,
+    created_at: '2026-11-20T10:00:00Z', updated_at: '2026-11-20T10:00:00Z', shipped_at: `2026-11-2${seq}T10:00:00Z`, processed_at: null, author: null, ...over,
+  } as FeedbackRow;
+}
+const review = (id: string, seq: number, over: Partial<FeedbackRow> = {}): TurnItem => ({ kind: 'review', row: row(id, seq, over) });
+
+describe('FeedbackPanelComponent', () => {
+  let fixture: ComponentFixture<FeedbackPanelComponent>;
+  let dock: FeedbackDockService;
+  const items = signal<TurnItem[]>([]);
+  const rows = signal<FeedbackRow[]>([]);
+  const own = signal<AuthorFeedbackRow[]>([]);
+  const board = {
+    busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
+    reopenReview: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
+  };
+  const answerQuestion = vi.fn(async () => true);
+
+  const el = () => fixture.nativeElement as HTMLElement;
+  const text = () => el().textContent!.replace(/\s+/g, ' ');
+  const button = (label: string) => [...el().querySelectorAll('button')].find((b) => b.textContent!.includes(label))!;
+  const render = () => fixture.detectChanges();
+
+  beforeEach(() => {
+    items.set([]);
+    rows.set([]);
+    own.set([]);
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '**', children: [] }]),
+        provideTranslateService({ fallbackLang: 'de' }),
+        { provide: AdminTurnService, useValue: board },
+        { provide: FeedbackAttachmentSignerService, useValue: { urlFor: () => null, failed: () => false } },
+        { provide: LocaleService, useValue: { intlLocale: signal('de-DE') } },
+        { provide: FeedbackDraftService, useValue: { entries: signal(new Map()), ready: () => Promise.resolve(), flush: () => Promise.resolve() } },
+        {
+          provide: UserFeedbackService,
+          useValue: {
+            topics: own, loaded: signal(true), error: signal(null), refresh: () => Promise.resolve(), answerQuestion,
+            messagesFor: () => [{ id: 'm', feedback_id: 'o', from_admin: true, is_question: true, body: 'Welches Schiff?', created_at: '', answer_options: ['C8', 'C8X'] }],
+          },
+        },
+        { provide: PageScreenshotService, useValue: {} },
+        { provide: AnalyticsService, useValue: { track: vi.fn() } },
+        { provide: BetaService, useValue: { state: () => ({}) } },
+        { provide: FeedbackAreaService, useValue: { currentView: signal(null) } },
+        { provide: RoleService, useValue: { isAdmin: signal(true) } },
+        { provide: ScConfirmService, useValue: { confirm: async () => true } },
+      ],
+    });
+    const t = TestBed.inject(TranslateService);
+    t.setTranslation('de', deCatalog as never);
+    t.use('de');
+    dock = TestBed.inject(FeedbackDockService);
+    fixture = TestBed.createComponent(FeedbackPanelComponent);
+    fixture.componentRef.setInput('admin', true);
+  });
+
+  /** The admin's dock: the board feeds the panel. */
+  function showBoard(): void {
+    const topics = boardTopics([...items().map((i) => i.row), ...rows()], new Map(), items());
+    dock.setTopicSource({ topics: signal(topics), loaded: signal(true), error: signal(null), refresh: vi.fn() });
+    dock.show('topics');
+    render();
+  }
+
+  it('stacks the waiting topics: one card in front, the next three with their titles below', () => {
+    items.set([1, 2, 3, 4, 5].map((n) => review(`r${n}`, n)));
+    showBoard();
+    expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 1');
+    expect([...el().querySelectorAll('.peek strong')].map((s) => s.textContent)).toEqual(['Titel 2', 'Titel 3', 'Titel 4']);
+    expect(el().querySelectorAll('.drops button').length).toBe(4);
+    (el().querySelectorAll('.peek')[1] as HTMLElement).click();
+    render();
+    expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 3');
+    button('Später').click();
+    render();
+    expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 4');
+    expect(el().querySelector('.drops .is-cur')!.getAttribute('aria-label')).toBe('Abnahme: Titel 4');
+  });
+
+  it('offers no "Später" with a single card, signs a review off, and says what changed', () => {
+    items.set([{ ...review('r1', 1, { route: '/hq' }), changed: 'Die Köpfe kleben ruhig oben.' }]);
+    showBoard();
+    expect(button('Später')).toBeUndefined();
+    expect(text()).toContain('Die Köpfe kleben ruhig oben.');
+    expect(el().querySelector<HTMLAnchorElement>('sc-topic-card a.page')!.getAttribute('href')).toBe('/hq');
+    button('Passt').click();
+    expect(board.acceptReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }));
+  });
+
+  it('says that a review without a spot has no pictures', () => {
+    items.set([review('r1', 1)]);
+    showBoard();
+    expect(text()).toContain('ohne Stelle gemeldet');
+  });
+
+  it('sends a routine question with one click', () => {
+    const draft = { id: 'd1', feedback_id: 'q1', body: 'C8 oder C8X?', options: ['C8', 'C8X'], state: 'draft' as const, created_at: '' };
+    items.set([{ kind: 'question', row: row('q1', 4, { status: 'needs_input' }), draft }]);
+    showBoard();
+    expect(text()).toContain('C8 oder C8X?');
+    button('Senden').click();
+    expect(board.publishQuestion).toHaveBeenCalledWith(draft);
+  });
+
+  it('releases a topic, or declines it with a canned reason', () => {
+    items.set([{ kind: 'release', row: row('f1', 5, { status: 'open', source: 'user', triaged: false }) }]);
+    showBoard();
+    button('Freigeben').click();
+    expect(board.release).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }));
+    button('Ablehnen').click();
+    render();
+    button('Duplikat').click();
+    render();
+    button('Nicht umsetzen').click();
+    expect(board.decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }), expect.stringContaining('schon einmal'));
+  });
+
+  it('sends the "Nachbessern" note on Ctrl or Cmd+Enter, not on Enter alone and never empty (#458)', () => {
+    items.set([review('r1', 1)]);
+    showBoard();
+    button('Nachbessern').click();
+    render();
+    const note = el().querySelector('textarea')!;
+    const press = (value: string, init: KeyboardEventInit) => {
+      note.value = value;
+      note.dispatchEvent(new Event('input'));
+      note.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }));
+    };
+    press('Abstand größer', {});
+    press('   ', { ctrlKey: true });
+    expect(board.reopenReview).not.toHaveBeenCalled();
+    press('Abstand größer', { metaKey: true });
+    expect(board.reopenReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'Abstand größer');
+  });
+
+  it('lists the other steps as rows with a hint, and opens one as a card', () => {
+    rows.set([row('o1', 1, { status: 'open', source: 'admin' }), row('o2', 2, { status: 'in_progress' })]);
+    showBoard();
+    button('Eingegangen').click();
+    render();
+    expect(el().querySelectorAll('.row').length).toBe(1);
+    expect(text()).toContain('Noch nicht angefangen.');
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 1');
+    button('Zur Liste').click();
+    render();
+    expect(el().querySelector('sc-topic-card')).toBeNull();
+  });
+
+  it('says so when nothing waits', () => {
+    showBoard();
+    expect(text()).toContain('Nichts wartet gerade auf dich.');
+  });
+
+  it('pages the long Live list', () => {
+    rows.set(Array.from({ length: 40 }, (_, i) => row(`l${i}`, i + 1, { reviewed_at: '2026-11-25T10:00:00Z', shipped_at: '2026-11-24T10:00:00Z' })));
+    showBoard();
+    button('Live').click();
+    render();
+    expect(el().querySelectorAll('.row').length).toBe(30);
+    button('10 weitere').click();
+    render();
+    expect(el().querySelectorAll('.row').length).toBe(40);
+  });
+
+  it('shows every page with open topics as a link that switches to its pins', () => {
+    rows.set([row('o1', 1, { status: 'open', source: 'admin', route: '/hq' }), row('o2', 2, { status: 'open', source: 'admin' })]);
+    showBoard();
+    dock.show('pages');
+    render();
+    expect([...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['HQ 1 Thema', 'Ohne Stelle 1 Thema']);
+    const go = vi.spyOn(dock, 'goToSpot');
+    el().querySelector<HTMLAnchorElement>('a.tile')!.click();
+    expect(go).toHaveBeenCalledWith(null);
+    expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
+  });
+
+  it('lets an author answer the question of the team, without the admin way to the board', () => {
+    own.set([{ id: 'o', body: 'Werte fehlen', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null, author_status: 'question', user_status: 'waiting' }]);
+    fixture.componentRef.setInput('admin', false);
+    dock.show('topics');
+    render();
+    expect(text()).toContain('Welches Schiff?');
+    expect(el().querySelector('.board')).toBeNull();
+    button('C8X').click();
+    expect(answerQuestion).toHaveBeenCalledWith('o', 'C8X', 'option');
+  });
+});

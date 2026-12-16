@@ -595,6 +595,8 @@ html[data-sc-layout] { scroll-padding-top: var(--sc-bar-h); }
      the maximized panel), so "large" never means "a search bar across the
      whole screen" (admin feedback a4f30011). */
   --sc-feedback-dock-width: 30rem;
+  /* The feedback dock's bar and the panel on it ("Feedback am Ort"): two pill groups and four folder tabs side by side. */
+  --sc-feedback-panel-width: 594px;
   /* ---- OVERLAY SIZES (popups, menus, toasts) ----
      Four tiers, no hard px widths in an overlay (scripts/check-overlay-sizes.mjs):
        Menu  --sc-ov-menu  anchored at its trigger (apps / profile / admin / share / columns)
