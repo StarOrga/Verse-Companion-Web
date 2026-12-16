@@ -4,6 +4,7 @@ import { toErrorKey } from '../../../core/describe-error';
 import { logWarn } from '../../../core/log';
 import { SupabaseClientProvider } from '../../../core/supabase.client';
 import { AuthService } from '../../../auth/auth.service';
+import { FeedbackLiveService } from '../feedback-live.service';
 import { BoardDelta, BoardState, FULL_RESYNC_MS, applyBoardDelta, sinceFrom } from '../feedback-delta';
 import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
 import { TurnItem, buildTurnItems } from './admin-turn.logic';
@@ -23,12 +24,18 @@ export class AdminTurnService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly live = inject(FeedbackLiveService);
 
   private boardState: BoardState | null = null;
   private since: string | null = null;
   private lastFullAt = 0;
   private holders = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** Stops the live subscription (admin feedback #475); set while a holder exists. */
+  private stopLive: (() => void) | null = null;
+  /** The read on the wire; a second refresh waits for it and then reads once more. */
+  private reading: Promise<void> | null = null;
+  private again = false;
 
   private readonly rows = signal<readonly FeedbackRow[]>([]);
   private readonly threads = signal<BoardState['threads']>(new Map());
@@ -53,22 +60,48 @@ export class AdminTurnService {
     if (this.holders === 1) {
       void this.refresh();
       this.timer = setInterval(() => void this.refresh(), ADMIN_TURN_POLL_MS);
+      this.stopLive = this.live.watch(() => void this.refresh());
     }
     let released = false;
     const release = () => {
       if (released) return;
       released = true;
       this.holders = Math.max(0, this.holders - 1);
-      if (this.holders === 0 && this.timer) {
-        clearInterval(this.timer);
+      if (this.holders === 0) {
+        if (this.timer) clearInterval(this.timer);
         this.timer = null;
+        this.stopLive?.();
+        this.stopLive = null;
       }
     };
     destroyRef?.onDestroy(release);
     return release;
   }
 
+  /**
+   * Re-read the board. Reads never overlap (they would race on `since`): a call while one runs
+   * waits for it and triggers exactly one more read after it, so a live change is never dropped.
+   */
   async refresh(): Promise<void> {
+    if (this.reading) {
+      this.again = true;
+      return this.reading;
+    }
+    const run = (async () => {
+      do {
+        this.again = false;
+        await this.readOnce();
+      } while (this.again);
+    })();
+    this.reading = run;
+    try {
+      await run;
+    } finally {
+      this.reading = null;
+    }
+  }
+
+  private async readOnce(): Promise<void> {
     let full = !this.boardState || Date.now() - this.lastFullAt > FULL_RESYNC_MS;
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await this.sb.client.rpc('admin_feedback_board_delta', {
