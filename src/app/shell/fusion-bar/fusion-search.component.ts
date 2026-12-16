@@ -571,7 +571,7 @@ const DEMO_ROUNDS = 3;
       position: absolute; top: calc(100% + var(--sc-space-2)); right: 0; z-index: 40;
       width: max(100%, min(860px, calc(100vw - 2 * var(--sc-wide-gutter, 16px)))); /* overlay-size: exception — hangs off the subheader search field */
       max-height: min(78dvh, 760px, var(--fs-panel-room, 760px)); overflow-y: auto; overscroll-behavior: contain;
-      display: flex; flex-direction: column; gap: 10px;
+      display: flex; flex-direction: column; gap: var(--sc-space-2);
       padding: var(--sc-space-3);
       border-radius: 24px;
       background: var(--sc-bg-1);
@@ -581,10 +581,12 @@ const DEMO_ROUNDS = 3;
       transform-origin: top center;
       animation: fs-panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
-    .listbox { display: flex; flex-direction: column; gap: 10px; transition: opacity 0.15s ease; }
+    .listbox { display: flex; flex-direction: column; gap: var(--sc-space-2); transition: opacity 0.15s ease; }
     .listbox.stale { opacity: 0.65; }
     .group {
-      display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 16px; background: var(--sc-bg-0);
+      /* Dense tiles (#478): the head's own bottom gap goes, the tile closes 4px under its last line. */
+      display: flex; flex-direction: column; gap: var(--sc-space-1);
+      padding: var(--sc-space-2) var(--sc-space-2) var(--sc-space-1); border-radius: 16px; background: var(--sc-bg-0);
       animation: fs-row-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 45ms);
     }
     /* Aus deinem Bestand: green outline (r1 sa-s2-a1, r3 mk-u-own). */
@@ -593,7 +595,7 @@ const DEMO_ROUNDS = 3;
     /* Fast genau, aber außerhalb: dashed (r2 t-s3/t-s5). */
     .group.outside { outline: 1px dashed color-mix(in srgb, var(--sc-accent) 45%, transparent); outline-offset: -1px; }
     .group-head {
-      display: flex; align-items: center; gap: var(--sc-space-2); padding: 0 var(--sc-space-1) 4px;
+      display: flex; align-items: center; gap: var(--sc-space-2); padding: 0 var(--sc-space-1);
       font-family: var(--sc-font-display); font-size: max(0.7rem, var(--sc-fs-floor)); letter-spacing: 0.12em;
       text-transform: uppercase; color: var(--sc-fg-2);
     }
@@ -611,7 +613,8 @@ const DEMO_ROUNDS = 3;
     .rows.terms { flex-direction: row; flex-wrap: wrap; gap: var(--sc-space-2); padding: 2px 2px 4px; }
 
     /* ---- a row: icon · name/meta · CTA | three icons (r3 mk-u-row) ---- */
-    .row { position: relative; display: flex; align-items: center; gap: var(--sc-space-2); min-height: 44px; border-radius: 10px; }
+    /* Dense rows (#478): 36px on a mouse (the 30px path icons still sit inside it), 44px under a finger. */
+    .row { position: relative; display: flex; align-items: center; gap: var(--sc-space-2); min-height: 36px; border-radius: 10px; }
     .row::before {
       content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
       background: color-mix(in srgb, var(--sc-accent) 14%, transparent);
@@ -620,8 +623,10 @@ const DEMO_ROUNDS = 3;
     .row:hover::before, .row.active::before { opacity: 1; }
     .hit {
       position: static; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sc-space-3);
-      min-height: 44px; padding: 3px 8px; color: inherit; text-decoration: none; border-radius: inherit;
+      min-height: 36px; padding: var(--sc-space-1) var(--sc-space-2); color: inherit; text-decoration: none; border-radius: inherit;
     }
+    @media (pointer: coarse) { .row, .hit { min-height: 44px; } }
+    :host(.bottom) .row, :host(.bottom) .hit { min-height: 44px; }
     /* The whole row is the anchor: its hit area stretches under the CTA and icons, which sit above. */
     .hit::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
     .hit:focus-visible { outline: none; }
@@ -631,8 +636,13 @@ const DEMO_ROUNDS = 3;
     .ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
     /* Uploader outlines are top views, nose up: turned to read nose right, like the r3 mock. */
     .ico svg.sil { width: 22px; height: 40px; stroke-width: 1.4; transform: rotate(90deg); }
-    .body { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-    .name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; color: var(--sc-fg-0); }
+    /* Name and meta share one line where the row has the width, and the meta wraps under the
+       name (the two-line look) where it has not (#478). */
+    .body {
+      flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; min-width: 0;
+      gap: 1px var(--sc-space-3); line-height: 1.3;
+    }
+    .name { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-weight: 600; color: var(--sc-fg-0); }
     .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ownname { font-weight: 500; color: var(--sc-fg-1); }
     .new {
@@ -694,10 +704,10 @@ const DEMO_ROUNDS = 3;
     }
     .cta:disabled { opacity: 0.6; cursor: default; }
     .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--sc-border); }
-    .more-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 8px 0; font-size: max(0.78rem, var(--sc-fs-floor)); }
+    .more-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-2); padding: 0 var(--sc-space-2); font-size: max(0.78rem, var(--sc-fs-floor)); }
     .expand { border: 0; background: transparent; color: var(--sc-accent); font: inherit; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
     .expand:hover { background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
-    .more { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 6px; border-radius: 6px; color: var(--sc-fg-2); text-decoration: none; }
+    .more { display: inline-flex; align-items: center; gap: 6px; min-height: max(24px, var(--sc-tap-min, 0px)); padding: 0 6px; border-radius: 6px; color: var(--sc-fg-2); text-decoration: none; }
     .more:hover, .more.active { color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
     /* Recent searches: soft tags, the r1 mock's square marker. */
     .term {
