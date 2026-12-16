@@ -28,6 +28,7 @@ import { pinTone } from './dock-pins';
 import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
+import { isPlainLeftClick } from '../../core/modified-click.util';
 import { BubblePlacement, DOCK_UI, dockBubbleX, naturalHeight, placeBubble, rectOf } from './pin-placement';
 
 /** Space between the dock's top edge and a bubble standing on it (the tail's 7px fit in). */
@@ -43,6 +44,16 @@ interface DockedPlacement {
 
 /** Overlays that belong to the bubble's own work (confirm dialog, lightbox, annotate, tooltips). */
 const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm-dialog, sc-tooltip`;
+
+/**
+ * Does a press beside the open bubble close it? Only a plain left press (#479): an
+ * Alt/Ctrl+click is the capture gesture, whose click then RE-AIMS this bubble — closing
+ * it first dropped the unsent text and the new bubble started empty. A middle press or
+ * Ctrl/⌘+click on a link opens a tab, a right press a context menu: neither leaves the bubble.
+ */
+export function closesBubble(e: MouseEvent): boolean {
+  return isPlainLeftClick(e);
+}
 
 /** The open question on a topic: the newest team message flagged as a question. */
 export function openQuestion(messages: readonly AuthorFeedbackMessage[]): AuthorFeedbackMessage | null {
@@ -328,12 +339,13 @@ export class FeedbackBubbleComponent {
     window.addEventListener('scroll', reflow, { capture: true, passive: true });
 
     // A click beside the bubble closes it (unsent text → undo toast, #480). Pointerdown,
-    // so the click that follows still reaches what was clicked.
+    // so the click that follows still reaches what was clicked. Not the capture gesture
+    // (Alt/Ctrl+click, #479): its click re-aims this bubble, text and all (dock.pick).
     const onDown = (e: PointerEvent) => {
       if (!this.bubble()) return;
       const target = e.target as Element | null;
       if (!target || this.host.nativeElement.contains(target) || target.closest(OWN_OVERLAYS)) return;
-      this.dock.collapse();
+      if (closesBubble(e)) this.dock.collapse();
     };
     document.addEventListener('pointerdown', onDown, true);
 

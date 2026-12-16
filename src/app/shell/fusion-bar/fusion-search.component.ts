@@ -55,6 +55,7 @@ import {
 } from '../../codex/search/search-result-model';
 import { SearchWishlistService } from '../../codex/search/search-wishlist.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
+import { isFeedbackPress } from '../../core/feedback-press.util';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { FusionSearchChipComponent } from './fusion-search-chip.component';
 import { FusionSearchHintComponent, SearchHint } from './fusion-search-hint.component';
@@ -1472,12 +1473,17 @@ export class FusionSearchComponent {
     }
   }
 
+  /**
+   * A press outside closes the panel — but not a feedback press (#479): the admin Alt/Ctrl+clicks the open
+   * panel to mark it, then writes in the feedback dock; the search and its query stay open behind it.
+   */
   @HostListener('document:pointerdown', ['$event'])
   onDocumentPointer(ev: PointerEvent): void {
     if (!this.open()) return;
     const host = this.host.nativeElement as HTMLElement;
     const t = ev.target as Node | null;
     if (t && (host.contains(t) || (t instanceof Element && t.closest('.cdk-overlay-container')))) return;
+    if (isFeedbackPress(ev)) return;
     this.close();
   }
 

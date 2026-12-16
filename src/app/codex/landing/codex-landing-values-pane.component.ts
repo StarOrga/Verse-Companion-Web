@@ -96,42 +96,44 @@ export const SHEET_ROWS = 7;
         position: relative; display: flex; flex-direction: column; align-items: stretch; text-align: left;
         /* The sheet fills the pane, so its box is exactly as tall as the projector edge beside it and the Codex list (#320). */
         flex: 1 1 auto; min-height: 0; overflow: hidden;
-        padding: 16px 18px 14px 0;
+        /* Air on every side (#479 "zu gequetscht"): fitRows shows fewer rows rather than packing them. */
+        padding: 16px 20px 16px 0;
         background: repeating-linear-gradient(180deg, rgba(150, 230, 255, 0.035) 0 1px, transparent 1px 4px);
         clip-path: inset(0 0 100% 0);
         animation: pane-in 0.7s cubic-bezier(0.3, 0.6, 0.3, 1) var(--pane-at, 2.6s) both;
       }
       .body:not(.boot) { --pane-at: 1.5s; }
       .ph {
-        flex: 0 0 auto; margin: 0 0 10px; font: 600 max(10px, 0.62rem) / 1.2 var(--sc-font-display); letter-spacing: 0.24em;
+        flex: 0 0 auto; margin: 0 0 12px; font: 600 max(10px, 0.62rem) / 1.2 var(--sc-font-display); letter-spacing: 0.24em;
         text-transform: uppercase; color: var(--sc-accent);
       }
       /* Identity: what the hologram's arm leaves out (manufacturer, role/type, size). */
-      .id { flex: 0 0 auto; margin: 0; padding-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 22%, transparent); }
+      .id { flex: 0 0 auto; margin: 0; padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 22%, transparent); }
       .maker {
         margin: 0; font: 600 max(12px, 0.74rem) / 1.25 var(--sc-font-display); letter-spacing: 0.14em; text-transform: uppercase;
         color: var(--sc-fg-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
-      .cls { margin: 4px 0 0; font: 400 max(12px, 0.72rem) / 1.3 var(--sc-font-body); color: var(--sc-fg-2); }
+      .cls { margin: 4px 0 0; font: 400 max(12px, 0.72rem) / 1.4 var(--sc-font-body); color: var(--sc-fg-2); }
       .cls .sep { margin: 0 6px; color: var(--sc-fg-3, var(--sc-fg-2)); }
       .set { display: none; flex: 0 0 auto; margin: 0; }
       /* The values: a plain list, label toward the hologram, value at the outer edge. */
       .rows { flex: 0 0 auto; display: flex; flex-direction: column; width: 100%; margin: 0; }
       .row {
-        display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 0;
+        display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 0;
         border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 9%, transparent);
       }
       .row:last-child { border-bottom: 0; }
       .row dt {
         min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        font: 600 max(9.5px, 0.6rem) / 1.2 var(--sc-font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--sc-fg-2);
+        /* ds-ok: holo sheet label, uppercase display face with wide tracking — at 13px the labels would not fit the 260px column; raised from 9.5px (#479). */
+        font: 600 max(11px, 0.68rem) / 1.3 var(--sc-font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-fg-2);
       }
-      .row dd { flex: none; margin: 0; font: 600 max(13px, 0.84rem) / 1 var(--cx-mono); font-variant-numeric: tabular-nums; color: var(--sc-fg-0); white-space: nowrap; }
+      .row dd { flex: none; margin: 0; font: 600 max(13px, 0.84rem) / 1.3 var(--cx-mono); font-variant-numeric: tabular-nums; color: var(--sc-fg-0); white-space: nowrap; }
       /* Past the sheet's height: only the action carries the rest (fitRows). */
       .row.cut { display: none !important; }
       /* The item's main step, at the pane's foot like "Alle …" in the Codex list (scAction secondary, styles.scss). */
       .go { flex: 0 0 auto; align-self: flex-start; max-width: 100%; margin-top: auto; }
-      .rows, .id, .set { margin-bottom: 12px; }
+      .rows, .id, .set { margin-bottom: 16px; }
       .go-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       /* The re-scan line: a body-tall track slides its top edge down (transform only). */
       .sweep {

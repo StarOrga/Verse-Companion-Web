@@ -28,6 +28,7 @@ import { LayoutService } from '../../core/layout/layout.service';
 import { OverlayRouteScrollService } from '../../core/overlay-route-scroll';
 import { pageScrollY } from '../../core/page-scroll-y';
 import { isPlainLeftClick } from '../../core/modified-click.util';
+import { isFeedbackPress } from '../../core/feedback-press.util';
 import { SameRouteRefreshService } from '../../core/same-route-refresh.service';
 import { isEditableTarget } from '../../codex/search/codex-search-hub.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
@@ -1155,6 +1156,8 @@ export class FusionBarComponent {
     if (t && (this.host.nativeElement as HTMLElement).contains(t)) return;
     // An option list can live in an overlay of its own (CDK pane): leave those alone.
     if (t instanceof Element && t.closest('.cdk-overlay-container')) return;
+    // Marking the panel for feedback and writing in the dock is no press outside (#479).
+    if (ev instanceof MouseEvent && isFeedbackPress(ev)) return;
     this.panelOpen.set(false);
   }
 
