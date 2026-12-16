@@ -10878,7 +10878,7 @@
     "report": "Report",
     "reportNow": "Write a report about this page · Alt+Shift+F",
     "aimSpot": "Point at a spot first · or Alt/Ctrl+click the spot directly",
-    "counts": "Drafts {{drafts}} · here {{here}}",
+    "counts": "here {{here}}",
     "waiting": "{{count}} waiting for you",
     "yourTurn": "Your turn {{count}}",
     "adminOnly": "(admin only)",
@@ -10893,10 +10893,9 @@
     },
     "bubble": {
       "new": "New topic",
-      "draft": "Draft",
       "topic": "Your topic",
       "close": "Close",
-      "closeDraft": "Close, keeps it as a draft",
+      "discarded": "Text discarded",
       "placeholder": "What is going on here? Drop images here or paste with Ctrl+V",
       "send": "Send",
       "context": "Attached to: {{spot}} · page, device and version go along",
@@ -10931,7 +10930,6 @@
       }
     },
     "status": {
-      "draft": "Draft",
       "received": "Received",
       "in_progress": "In progress",
       "waiting": "Waiting for you",
@@ -10950,16 +10948,14 @@
       "waiting": "Waiting for you",
       "received": "Received",
       "in_progress": "In progress",
-      "live": "Live",
-      "drafts": "Drafts"
+      "live": "Live"
     },
     "filter": {
       "all": "All {{count}}",
       "waiting": "Waiting for you {{count}}",
       "received": "Received {{count}}",
       "in_progress": "In progress {{count}}",
-      "live": "Live {{count}}",
-      "drafts": "Drafts {{count}}"
+      "live": "Live {{count}}"
     },
     "overview": {
       "title": "All topics",
@@ -10971,16 +10967,11 @@
       "everywhere": "Everywhere",
       "filter": "Filter by state",
       "retry": "Load again",
-      "empty": "No topics and no drafts yet.",
+      "empty": "No topics yet.",
       "emptyPage": "Nothing hangs on this page yet.",
       "withdraw": "Withdraw",
-      "discard": "Discard",
-      "discardQuestion": "Discard this draft? Its text and images are gone then.",
-      "discardConfirm": "Yes, discard",
-      "continue": "Continue writing",
       "goTo": "Go to spot",
-      "noSpot": "no spot",
-      "draftWhere": "only you, on all your devices"
+      "noSpot": "no spot"
     }
   }
 }

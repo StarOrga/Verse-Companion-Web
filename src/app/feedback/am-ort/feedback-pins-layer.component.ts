@@ -72,9 +72,7 @@ interface TopPin {
     }
 
     <ng-template #glyph let-p>
-      @if (p.tone === 'draft') {
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 4V5z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>
-      } @else if (p.pin.state === 'waiting') {
+      @if (p.pin.state === 'waiting') {
         !
       } @else {
         {{ p.n }}
@@ -93,12 +91,8 @@ interface TopPin {
     .pin.t-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
     .pin.t-muted { background: var(--sc-fg-2); }
     .pin.t-accent { background: var(--sc-accent); }
-    /* Entwurf = speech bubble (A8): dashed outline, the bubble glyph. */
-    .pin.t-draft { width: 34px; height: 30px; border: 1.5px dashed var(--sc-accent); border-radius: 8px 8px 8px 2px;
-      background: var(--sc-bg-1); color: var(--sc-accent); }
     .pin svg { width: 17px; height: 17px; }
     .pin.static { position: static; width: 24px; height: 24px; box-shadow: none; flex: none; }
-    .pin.static.t-draft { width: 28px; height: 24px; }
     .pin.static svg { width: 14px; height: 14px; }
     /* A9 strip: the pins whose place is gone, at the page top under the header. */
     .top { position: fixed; z-index: 1350; top: calc(var(--sc-chrome-top, 24px) + 56px); left: 50%; transform: translateX(-50%);
@@ -144,7 +138,7 @@ export class FeedbackPinsLayerComponent {
         top.push({ pin, tone, n, reason: where.reason });
         return;
       }
-      const p = pinPoint(rectOf(where.el), vp, pinSize(tone === 'draft'));
+      const p = pinPoint(rectOf(where.el), vp, pinSize(false));
       if (p.visible) anchored.push({ pin, tone, n, el: where.el, x: p.x, y: p.y });
     });
     return { anchored, top };

@@ -269,7 +269,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
           <p class="capture-hint">{{ (spots.captureSink() ? 'feedbackCapture.hintDock' : 'feedbackCapture.hint') | translate }}</p>
         }
         <div class="meta">
-          @if (draftLabel(); as label) {
+          @if (draftState() && draftLabel(); as label) {
             <span class="draft-flag" [class.warn]="draftFailed()">{{ label | translate }}</span>
           }
           <sc-char-counter [used]="charCount()" [max]="maxChars" placement="below" />
@@ -755,6 +755,12 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
    * that surface is not forced to invent a key.
    */
   readonly draftScope = input<string | null>(null);
+  /**
+   * Show the draft state on the readout line ("Entwurf gesichert"). The dock's
+   * bubble turns it off (#480): its text is carried quietly, there is no draft
+   * concept to name there.
+   */
+  readonly draftState = input(true);
   /**
    * Handler the parent supplies. Returns `true` once the message is persisted,
    * so the composer clears itself; `false`/throw keeps the draft on failure.

@@ -25,12 +25,13 @@ import {
 } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
 
-const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_progress', 'live', 'drafts'];
+const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_progress', 'live'];
 
 /**
  * „Alle Themen“ (A10): every pin of this person in one sheet — the „Nadeln
  * zeigen“ switch, Diese Seite | Überall, a state filter and the groups Wartet
- * auf dich / Eingegangen / In Arbeit / Live / Entwürfe.
+ * auf dich / Eingegangen / In Arbeit / Live. Unsent text is no list entry: it
+ * stays in the open bubble and follows the writer (#480).
  *
  * Admins get bundle R's „Wartet auf dich“ section (Freigabe / Rückfrage /
  * Abnahme, `sc-feedback-admin-turn`) at the top; admin pins are therefore
@@ -83,26 +84,22 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
           @for (g of groups(); track g.group) {
             <h3 class="band"><span>{{ 'feedbackDock.group.' + g.group | translate }}</span><span class="bc" [class.is-q]="g.group === 'waiting'">{{ g.pins.length }}</span></h3>
             @for (p of g.pins; track p.id) {
-              <div class="card" [class.is-draft]="p.kind === 'draft'" [class.is-done]="g.group === 'live'">
+              <div class="card" [class.is-done]="g.group === 'live'">
                 <div class="tl">
-                  @if (p.kind !== 'draft') { <span class="pd" [class]="'pd t-' + tone(p)" aria-hidden="true"></span> }
+                  <span class="pd" [class]="'pd t-' + tone(p)" aria-hidden="true"></span>
                   <span class="tt">{{ p.title || ('feedbackDock.pin.untitled' | translate) }}</span>
                   @if (p.kind === 'topic' && p.canDelete) {
                     <button type="button" class="quiet" (click)="withdraw(p)">{{ 'feedbackDock.overview.withdraw' | translate }}</button>
                   }
-                  @if (p.kind === 'draft') {
-                    <button type="button" class="quiet" (click)="discard(p)">{{ 'feedbackDock.overview.discard' | translate }}</button>
-                  }
                   @if (link(p); as l) {
                     <a class="lnk" [routerLink]="l.path" [queryParams]="l.query" (click)="goTo($event, p)">
-                      {{ (p.kind === 'draft' ? 'feedbackDock.overview.continue' : 'feedbackDock.overview.goTo') | translate }} ↗
+                      {{ 'feedbackDock.overview.goTo' | translate }} ↗
                     </a>
                   }
                 </div>
                 <div class="meta">
                   <span class="baton" [class.is-q]="p.state === 'waiting'" [class.is-no]="p.state === 'declined'">{{ 'feedbackDock.status.' + p.state | translate }}</span>
                   @if (p.route) { <span class="chip">{{ path(p) }}</span> } @else { <span>{{ 'feedbackDock.overview.noSpot' | translate }}</span> }
-                  @if (p.kind === 'draft') { <span>{{ 'feedbackDock.overview.draftWhere' | translate }}</span> }
                 </div>
               </div>
             }
@@ -153,7 +150,6 @@ const FILTERS: readonly OverviewFilter[] = ['all', 'waiting', 'received', 'in_pr
     .band { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: max(0.76rem, var(--sc-fs-floor));
       font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-2); }
     .card { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-0); }
-    .card.is-draft { border-style: dashed; border-color: color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); }
     .card.is-done .tt { color: var(--sc-fg-1); }
     .tl { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .pd { flex: none; width: 10px; height: 10px; border-radius: 50% 50% 50% 2px; background: var(--sc-accent); }
@@ -268,16 +264,5 @@ export class FeedbackOverviewComponent {
       tone: 'danger',
     });
     if (ok) await this.feedback.withdraw(p.topicId);
-  }
-
-  async discard(p: DockPin): Promise<void> {
-    if (!p.scope) return;
-    const ok = await this.confirm.confirm({
-      titleKey: 'feedbackDock.overview.discard',
-      messageKey: 'feedbackDock.overview.discardQuestion',
-      confirmKey: 'feedbackDock.overview.discardConfirm',
-      tone: 'danger',
-    });
-    if (ok) await this.dock.discard(p.scope);
   }
 }

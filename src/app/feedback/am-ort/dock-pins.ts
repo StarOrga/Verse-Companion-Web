@@ -1,29 +1,30 @@
 import type { FeedbackPinState } from '../../core/analytics/events';
 import type { FeedbackSpot } from '../feedback-context';
-import type { DraftEntry } from '../feedback-draft.service';
-import { isPinScope } from '../feedback-draft.types';
 import { AuthorFeedbackRow, UserFeedbackStatus, rowUserStatus } from '../user-feedback.types';
 
 /**
  * Pure model of the pins "Feedback am Ort" draws (A7, A8, A10).
  *
  * One list feeds three surfaces: the pins on the page, the dock's counters and
- * the "Alle Themen" sheet. A pin is either a draft of this account
- * (`user:pin:<uuid>` scope), one of the user's own topics (`my_feedback`), or
+ * the "Alle Themen" sheet. A pin is either one of the user's own topics
+ * (`my_feedback`), or
  * an admin pin handed in by bundle R through {@link FeedbackDockPinSource}
  * (Freigabe / Abnahme / Rückfrage-Entwurf — see briefs/slot-admin.md).
+ *
+ * Unsent text is never a pin (#480): it stays in the open bubble and follows
+ * the writer to another spot or page; closing it offers an undo toast.
  */
 
 /** Every state a pin can show. `approval` (Freigabe) only ever comes from the admin source. */
-export type DockPinState = FeedbackPinState | 'approval';
+export type DockPinState = Exclude<FeedbackPinState, 'draft'> | 'approval';
 
 /** The colour family of a pin (brief A8). */
-export type DockPinTone = 'draft' | 'warning' | 'accent' | 'hot' | 'muted';
+export type DockPinTone = 'warning' | 'accent' | 'hot' | 'muted';
 
 export interface DockPin {
-  /** Stable id: `draft:<scope>`, `topic:<uuid>` or the admin source's own id. */
+  /** Stable id: `topic:<uuid>` or the admin source's own id. */
   id: string;
-  kind: 'draft' | 'topic' | 'admin';
+  kind: 'topic' | 'admin';
   state: DockPinState;
   /** Path + query the pin was written on; null = not tied to a page. */
   route: string | null;
@@ -31,8 +32,6 @@ export interface DockPin {
   /** One-line title (first line of the body, clipped). */
   title: string;
   updatedAt: string;
-  /** Draft pins: the draft scope the bubble's composer writes to. */
-  scope?: string;
   /** Topic and admin pins: the `admin_feedback` id. */
   topicId?: string;
   /** Topic pins: may the author still withdraw it. */
@@ -43,13 +42,11 @@ export interface DockPin {
 
 /**
  * Brief A8: Rückfrage = warning, Abnahme = accent, Freigabe = hot (admin only),
- * in Arbeit = grey, Entwurf = speech bubble. Eingegangen reads as "in the queue",
+ * in Arbeit = grey. Eingegangen reads as "in the queue",
  * the same grey as in Arbeit (round 4, #405).
  */
 export function pinTone(state: DockPinState): DockPinTone {
   switch (state) {
-    case 'draft':
-      return 'draft';
     case 'waiting':
       return 'warning';
     case 'review':
@@ -94,25 +91,6 @@ export function titleOf(body: string | null | undefined): string {
   return first.length > TITLE_MAX ? `${first.slice(0, TITLE_MAX - 1).trimEnd()}…` : first;
 }
 
-/** Draft pins from the account-bound draft store (A7: restored on every device). */
-export function draftPins(entries: Iterable<DraftEntry>): DockPin[] {
-  const out: DockPin[] = [];
-  for (const e of entries) {
-    if (!isPinScope(e.scope) || !e.route) continue;
-    out.push({
-      id: `draft:${e.scope}`,
-      kind: 'draft',
-      state: 'draft',
-      route: e.route,
-      spot: e.spot ?? null,
-      title: titleOf(e.body),
-      updatedAt: e.updatedAt,
-      scope: e.scope,
-    });
-  }
-  return out;
-}
-
 /** The user's own topics as pins. Topics filed in the old panel have no route and stay sheet-only. */
 export function topicPins(rows: readonly AuthorFeedbackRow[]): DockPin[] {
   return rows.map((row) => ({
@@ -133,30 +111,26 @@ export function pinsOnPage(pins: readonly DockPin[], route: string): DockPin[] {
   return pins.filter((p) => isOpenPinState(p.state) && sameRoutePath(p.route, route));
 }
 
-/** The dock's counters (round 4: "2 Entwürfe · 4 hier", "1 wartet auf dich"). */
+/** The dock's counters ("hier 4", "1 wartet auf dich"). */
 export interface DockCounts {
-  drafts: number;
   here: number;
   waiting: number;
 }
 
 export function dockCounts(pins: readonly DockPin[], route: string): DockCounts {
   return {
-    drafts: pins.filter((p) => p.kind === 'draft').length,
     here: pinsOnPage(pins, route).length,
     waiting: pins.filter((p) => p.kind === 'topic' && p.state === 'waiting').length,
   };
 }
 
 /** The groups of the "Alle Themen" sheet, in display order (A10). */
-export type OverviewGroup = 'waiting' | 'received' | 'in_progress' | 'live' | 'drafts';
-export const OVERVIEW_GROUPS: readonly OverviewGroup[] = ['waiting', 'received', 'in_progress', 'live', 'drafts'];
+export type OverviewGroup = 'waiting' | 'received' | 'in_progress' | 'live';
+export const OVERVIEW_GROUPS: readonly OverviewGroup[] = ['waiting', 'received', 'in_progress', 'live'];
 
 /** Which group a pin belongs to. Nicht umgesetzt closes a topic, so it sits with Live. */
 export function groupOf(pin: DockPin): OverviewGroup {
   switch (pin.state) {
-    case 'draft':
-      return 'drafts';
     case 'waiting':
     case 'review':
     case 'approval':
@@ -199,7 +173,7 @@ export function overviewCounts(
   route: string,
 ): Record<OverviewFilter, number> {
   const inScope = scope === 'page' ? pins.filter((p) => sameRoutePath(p.route, route)) : pins;
-  const counts: Record<OverviewFilter, number> = { all: inScope.length, waiting: 0, received: 0, in_progress: 0, live: 0, drafts: 0 };
+  const counts: Record<OverviewFilter, number> = { all: inScope.length, waiting: 0, received: 0, in_progress: 0, live: 0 };
   for (const p of inScope) counts[groupOf(p)]++;
   return counts;
 }

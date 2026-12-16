@@ -90,7 +90,7 @@ import { FeedbackPinsLayerComponent } from './feedback-pins-layer.component';
               <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle class="dot" cx="12" cy="12" r="1.25"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>
             </button>
             <span class="sep" aria-hidden="true"></span>
-            <span class="dc">{{ 'feedbackDock.counts' | translate: { drafts: dock.counts().drafts, here: dock.counts().here } }}</span>
+            <span class="dc">{{ 'feedbackDock.counts' | translate: { here: dock.counts().here } }}</span>
             @if (dock.counts().waiting > 0) {
               <button type="button" class="dc is-q" (click)="openWaiting()">
                 {{ 'feedbackDock.waiting' | translate: { count: dock.counts().waiting } }}
@@ -253,16 +253,13 @@ export class FeedbackDockComponent {
       if (this.spots.captureSink() === sink) this.spots.captureSink.set(null);
     });
 
-    // A bubble belongs to its page: another page folds it into its pin.
+    // Another page: text being written goes along (#480), a topic bubble stays with its page.
     let lastPath = routePath(this.dock.route());
     effect(() => {
       const path = routePath(this.dock.route());
       if (path === lastPath) return;
       lastPath = path;
-      untracked(() => {
-        if (this.dock.bubble()) this.dock.collapse();
-        if (this.dock.mode() === 'aiming') this.dock.cancelAim();
-      });
+      untracked(() => this.dock.followRoute());
     });
 
     // Alt+Shift+F is „Melden“ from anywhere (never in a text field: Alt+Shift is not typing).

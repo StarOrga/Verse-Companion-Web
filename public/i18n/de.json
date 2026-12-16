@@ -10878,7 +10878,7 @@
     "report": "Melden",
     "reportNow": "Eine Meldung zu dieser Seite schreiben · Alt+Shift+F",
     "aimSpot": "Erst auf eine Stelle zeigen · oder direkt Alt/Strg+Klick auf die Stelle",
-    "counts": "Entwürfe {{drafts}} · hier {{here}}",
+    "counts": "hier {{here}}",
     "waiting": "{{count}} wartet auf dich",
     "yourTurn": "Du bist dran {{count}}",
     "adminOnly": "(nur Admin)",
@@ -10893,10 +10893,9 @@
     },
     "bubble": {
       "new": "Neues Thema",
-      "draft": "Entwurf",
       "topic": "Dein Thema",
       "close": "Schließen",
-      "closeDraft": "Schließen, bleibt als Entwurf",
+      "discarded": "Text verworfen",
       "placeholder": "Was ist hier los? Bilder hierher ziehen oder mit Strg+V einfügen",
       "send": "Senden",
       "context": "Hängt an: {{spot}} · Seite, Gerät, Version gehen mit",
@@ -10931,7 +10930,6 @@
       }
     },
     "status": {
-      "draft": "Entwurf",
       "received": "Eingegangen",
       "in_progress": "In Arbeit",
       "waiting": "Wartet auf dich",
@@ -10950,16 +10948,14 @@
       "waiting": "Wartet auf dich",
       "received": "Eingegangen",
       "in_progress": "In Arbeit",
-      "live": "Live",
-      "drafts": "Entwürfe"
+      "live": "Live"
     },
     "filter": {
       "all": "Alle {{count}}",
       "waiting": "Wartet auf dich {{count}}",
       "received": "Eingegangen {{count}}",
       "in_progress": "In Arbeit {{count}}",
-      "live": "Live {{count}}",
-      "drafts": "Entwürfe {{count}}"
+      "live": "Live {{count}}"
     },
     "overview": {
       "title": "Alle Themen",
@@ -10971,16 +10967,11 @@
       "everywhere": "Überall",
       "filter": "Nach Stand filtern",
       "retry": "Nochmal laden",
-      "empty": "Noch keine Themen und keine Entwürfe.",
+      "empty": "Noch keine Themen.",
       "emptyPage": "Auf dieser Seite hängt noch nichts.",
       "withdraw": "Zurückziehen",
-      "discard": "Verwerfen",
-      "discardQuestion": "Entwurf verwerfen? Text und Bilder sind dann weg.",
-      "discardConfirm": "Ja, verwerfen",
-      "continue": "Weiterschreiben",
       "goTo": "Zur Stelle",
-      "noSpot": "ohne Stelle",
-      "draftWhere": "nur bei dir, auf allen Geräten"
+      "noSpot": "ohne Stelle"
     }
   }
 }

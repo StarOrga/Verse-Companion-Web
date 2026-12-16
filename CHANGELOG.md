@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.318.26] - 2026-12-16
+
+### Changed
+- Feedback am Ort: no more drafts. The text you type moves along with the bubble to a new spot or page; closing a bubble with text drops it with an undo toast.
+
 ## [0.318.25] - 2026-12-16
 
 ### Changed
