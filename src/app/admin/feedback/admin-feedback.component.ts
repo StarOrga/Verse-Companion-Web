@@ -110,6 +110,7 @@ import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScDateRelativePipe } from '../../core/locale/sc-relative-date.pipe';
 import { formatScDate } from '../../core/locale/date-format';
 import { LocaleService } from '../../core/locale/locale.service';
+import { FeedbackLiveService } from './feedback-live.service';
 import { type FeedbackSender, isAutomatic, replySenderOf, senderFilterKey, senderNameKey, senderOf, senderTitleKey } from './feedback-sender';
 import {
   BoardDelta,
@@ -2498,6 +2499,8 @@ export class AdminFeedbackComponent implements OnInit {
       inject(DestroyRef).onDestroy(() => wideMq.removeEventListener('change', onWideChange));
     }
     useAutoRefresh(() => void this.poll(), { enabled: () => !this.busy() && !this.polling() });
+    // Admin feedback #475: a change anywhere (another tab, the dock, the routine, a second admin) re-reads at once.
+    inject(FeedbackLiveService).watch(() => this.onLiveChange(), inject(DestroyRef));
     inject(DestroyRef).onDestroy(() => this.stampLastSeen());
     inject(DestroyRef).onDestroy(this.boardTopSync());
     // A pane that appears or changes (β on, a topic opened, an error above) re-measures the column top.
@@ -2597,7 +2600,31 @@ export class AdminFeedbackComponent implements OnInit {
       if (err) this.errorMsg.set(err);
     } finally {
       this.busy.set(false);
+      this.drainLiveChange();
     }
+  }
+
+  /** A live change arrived while a read or an action was running: read once more after it. */
+  private liveDirty = false;
+
+  /**
+   * A Realtime change on the board's tables (admin feedback #475). Unlike the idle poll it does not
+   * wait for the admin to sit still — the board should follow another tab or admin at once — but it
+   * never runs inside an action of this board: while `busy` (an action's write and its own refresh)
+   * or a read is on the wire, the change is remembered and read right after.
+   */
+  private onLiveChange(): void {
+    if (this.busy() || this.polling()) {
+      this.liveDirty = true;
+      return;
+    }
+    void this.poll();
+  }
+
+  private drainLiveChange(): void {
+    if (!this.liveDirty || this.busy() || this.polling()) return;
+    this.liveDirty = false;
+    void this.poll();
   }
 
   /**
@@ -2621,6 +2648,7 @@ export class AdminFeedbackComponent implements OnInit {
       }
     } finally {
       this.polling.set(false);
+      this.drainLiveChange();
     }
   }
 

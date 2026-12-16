@@ -344,6 +344,17 @@ The component reads the same `admin_feedback_board_delta` RPC as the board
 integration contract with the sheet is
 `docs/concepts/20261128-1255-feedback-panel-neu/briefs/slot-admin.md`.
 
+**Live updates (#475).** The board page, its docked panel and the dock's admin
+rows share one Realtime channel, `FeedbackLiveService`
+(`src/app/admin/feedback/feedback-live.service.ts`), on `admin_feedback` and
+`admin_feedback_messages` (both in `supabase_realtime` since migration
+`20261216120000_admin_feedback_realtime.sql`). Any change — another tab, the
+dock, the routine, a second admin — triggers one debounced (400 ms) delta read;
+the payload is never used. The board defers that read while one of its own
+actions runs (`busy`) and reads right after it. The idle-gated poll stays as
+the fallback when the socket is down; a reconnect or a tab that becomes visible
+again reads once to catch up.
+
 A freshly `shipped` topic appearing between two polls triggers a short confetti
 burst (`celebration.service.ts`, hand-rolled Web Animations API, no
 dependency); the Geliefert band's "neu" marker is the durable version of that
