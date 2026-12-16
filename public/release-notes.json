@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.26",
+  "current": "0.318.27",
   "releases": [
+    {
+      "version": "0.318.27",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the Datenblatt pane gets more room. Feedback am Ort: an Alt/Ctrl click no longer closes an open search, menu or bubble; it re-aims the open bubble and keeps its text."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.26",
       "date": "2026-12-16",

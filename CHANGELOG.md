@@ -4,6 +4,12 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.0] - 2026-12-16
+
+### Changed
+- Feedback am Ort (beta): the panel is docked on the bar, exactly as wide and always the same height. Tabs Eingegangen / In Arbeit / Du bist dran / Live, a card stack with before/after for what waits on you, and "Seiten" as picture tiles that jump to the page and show its pins.
+- Feedback am Ort (beta): the bar has two groups, "Melden | Zeigen" and "Nadeln · Themen · Seiten"; the draft and page counters are gone.
+
 ## [0.318.27] - 2026-12-16
 
 ### Fixed
