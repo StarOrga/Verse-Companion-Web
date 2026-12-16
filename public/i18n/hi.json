@@ -691,6 +691,7 @@
       "manufacturer": "निर्माता",
       "blueprint": "ब्लूप्रिंट",
       "upcoming": "आने वाले",
+      "material": "कच्चे माल",
       "armor": "आर्मर"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "एम्यूनिशन",
       "manufacturer": "निर्माता",
       "blueprint": "ब्लूप्रिंट",
-      "upcoming": "घोषित"
+      "upcoming": "घोषित",
+      "material": "कच्चा माल"
     },
     "filters": {
       "manufacturer": "निर्माता",

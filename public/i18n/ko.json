@@ -691,6 +691,7 @@
       "manufacturer": "제조사",
       "blueprint": "블루프린트",
       "upcoming": "출시 예정",
+      "material": "원자재",
       "armor": "방어구"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "탄약",
       "manufacturer": "제조사",
       "blueprint": "블루프린트",
-      "upcoming": "발표됨"
+      "upcoming": "발표됨",
+      "material": "원자재"
     },
     "filters": {
       "manufacturer": "제조사",

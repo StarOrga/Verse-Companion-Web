@@ -799,6 +799,7 @@
       "manufacturer": "Manufacturers",
       "blueprint": "Blueprints",
       "upcoming": "Upcoming",
+      "material": "Raw materials",
       "armor": "Armor"
     },
     "kindSingular": {
@@ -809,7 +810,8 @@
       "ammunition": "Ammunition",
       "manufacturer": "Manufacturer",
       "blueprint": "Blueprint",
-      "upcoming": "Announced"
+      "upcoming": "Announced",
+      "material": "Raw material"
     },
     "filters": {
       "manufacturer": "Manufacturer",

@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexService, PolySearchResult } from '../codex.service';
 import { CodexBuildDiffService } from '../codex-build-diff.service';
-import { PolySearchHit, scopeForKind } from '../codex-poly-search';
+import { MATERIAL_HIT_KIND, PolySearchHit, scopeForKind } from '../codex-poly-search';
 import { CodexSearchEngine, SEARCH_DEBOUNCE_MS } from './codex-search-engine';
 import {
   RECENT_SEARCHES_KEY,
@@ -357,7 +357,9 @@ describe('CodexSearchEngine', () => {
     { classNameSlug: 'AEGS_Gladius_Valiant', nameLocalized: 'Aegis Gladius Valiant' },
   ];
   type HitOption = Extract<SearchOption, { type: 'hit' }>;
-  const hitSlugs = (): string[] => engine.options().flatMap((o) => (o.type === 'hit' ? [o.hit.classNameSlug] : []));
+  // The catalog rows: the raw materials the engine adds locally ("gla" → Glacosite, #476) are not part of the ship family rule.
+  const hitSlugs = (): string[] =>
+    engine.options().flatMap((o) => (o.type === 'hit' && o.hit.kind !== MATERIAL_HIT_KIND ? [o.hit.classNameSlug] : []));
   const firstRow = (): HitOption | undefined => engine.options().find((o): o is HitOption => o.type === 'hit');
   const linkIds = (): string[] => (firstRow()?.variants ?? []).map((v) => v.id);
 

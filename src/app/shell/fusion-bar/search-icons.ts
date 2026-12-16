@@ -16,6 +16,7 @@ export type SearchIconKind =
   | 'ammunition'
   | 'blueprint'
   | 'manufacturer'
+  | 'material'
   | 'config'
   | 'set'
   | 'stock'
@@ -34,6 +35,8 @@ export const SEARCH_KIND_ICONS: Readonly<Record<SearchIconKind, readonly string[
   ammunition: ['M8 20V9l2-4 2 4v11z', 'M14 20V11l2-3 2 3v9z', 'M7 20h12'],
   blueprint: ['M4 4h16v16H4z', 'M4 9h16M9 4v16', 'M12 13h5M12 16h3'],
   manufacturer: ['M3 20V10l5 3V10l5 3V6h4v14z', 'M3 20h18'],
+  // ds-new: raw material (#476) — a cut ore crystal in the set's stroke style; StarUI has no material glyph yet.
+  material: ['M8 4h8l4 5-8 11L4 9z', 'M4 9h16', 'M10 4l-2 5 4 11 4-11-2-5'],
   config: ['M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z'],
   set: ['M6 3h12v18H6z', 'M12 3v18', 'M10 11v2M14 11v2'],
   stock: PATH_ICONS.inventar,

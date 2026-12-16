@@ -691,6 +691,7 @@
       "manufacturer": "Производители",
       "blueprint": "Чертежи",
       "upcoming": "Будущие",
+      "material": "Сырьё",
       "armor": "Броня"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "Боеприпасы",
       "manufacturer": "Производитель",
       "blueprint": "Чертёж",
-      "upcoming": "Анонсировано"
+      "upcoming": "Анонсировано",
+      "material": "Сырьё"
     },
     "filters": {
       "manufacturer": "Производитель",
