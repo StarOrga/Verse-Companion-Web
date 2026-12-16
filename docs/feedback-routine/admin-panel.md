@@ -342,7 +342,7 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
 The dock reads the same `admin_feedback_board_delta` RPC as the board (incl. its
-top-level `question_drafts`) and holds a 60 s poll while it is open.
+top-level `question_drafts`) and holds a 60 s poll while it is on an admin's page.
 
 A freshly `shipped` topic appearing between two polls triggers a short confetti
 burst (`celebration.service.ts`, hand-rolled Web Animations API, no
