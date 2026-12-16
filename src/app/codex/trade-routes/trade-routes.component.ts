@@ -1,5 +1,5 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild, input } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
@@ -56,6 +56,7 @@ const TRACK_DEBOUNCE_MS = 1500;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
+      [level]="headingLevel()"
       [crumbs]="crumbs"
       [eyebrow]="'codex.tradeRoutes.eyebrow' | translate"
       [title]="'codex.tradeRoutes.title' | translate"
@@ -299,6 +300,8 @@ const TRACK_DEBOUNCE_MS = 1500;
   `],
 })
 export class TradeRoutesComponent {
+  /** 2 when the tool is the lower part of /codex (admin feedback #477): the landing above owns the <h1>. */
+  readonly headingLevel = input<1 | 2>(1);
   protected readonly prices = inject(CommodityPricesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

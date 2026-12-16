@@ -1,5 +1,5 @@
 import { Location, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, input } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MiningNumberPipe } from '../../hq/mining/mining.ui';
@@ -41,6 +41,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
+      [level]="headingLevel()"
       [crumbs]="crumbs"
       [eyebrow]="'codex.commodities.eyebrow' | translate"
       [title]="'codex.commodities.title' | translate"
@@ -258,6 +259,8 @@ import {
   `],
 })
 export class CommoditiesComponent {
+  /** 2 when the tool is the lower part of /codex (admin feedback #477): the landing above owns the <h1>. */
+  readonly headingLevel = input<1 | 2>(1);
   protected readonly prices = inject(CommodityPricesService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);

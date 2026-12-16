@@ -3498,7 +3498,8 @@
     },
     "page": {
       "more": "More in Codex",
-      "moreAria": "Overview of all entries"
+      "moreAria": "Overview of all entries",
+      "waysAria": "Ways into the Codex"
     },
     "head": {
       "stripAria": "Patch and ownership",

@@ -146,7 +146,8 @@ describe('Codex landing pane', () => {
       const lastRow = Array.from(host.querySelectorAll('.new li:not(.cut)')).pop()!.getBoundingClientRect();
       expect(lastRow.bottom, 'the last row stands above the foot').toBeLessThanOrEqual(host.querySelector('.foot')!.getBoundingClientRect().top + 1);
       expect(host.querySelector('a.more')!.textContent).toContain(String(40 - shown.length));
-      expect(host.querySelector('a.keys')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(host.getBoundingClientRect().bottom + 1);
+      // #477: on a wide window the tool links moved beside "Mehr in Codex"; the pane keeps them for narrow windows only.
+      expect(getComputedStyle(host.querySelector('a.keys')!).display).toBe('none');
     });
   });
 

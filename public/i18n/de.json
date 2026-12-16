@@ -3498,7 +3498,8 @@
     },
     "page": {
       "more": "Mehr in Codex",
-      "moreAria": "Übersicht aller Einträge"
+      "moreAria": "Übersicht aller Einträge",
+      "waysAria": "Wege in den Codex"
     },
     "head": {
       "stripAria": "Patch und Besitz",
