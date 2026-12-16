@@ -1,10 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import deCatalog from '../../../../public/i18n/de.json';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { TurnItem } from '../../admin/feedback/am-ort/admin-turn.logic';
+import { FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
 import type { FeedbackRow } from '../../admin/feedback/feedback.types';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -20,6 +21,18 @@ import type { AuthorFeedbackRow } from '../user-feedback.types';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackPanelComponent } from './feedback-panel.component';
 import { boardTopics } from './panel-topics';
+import { TopicCardComponent } from './topic-card.component';
+
+/** The text box has its own spec; here only the card around it counts. */
+@Component({ selector: 'sc-feedback-composer', template: '' })
+class ComposerStubComponent {
+  readonly draftScope = input<unknown>();
+  readonly frameless = input<unknown>();
+  readonly compact = input<unknown>();
+  readonly onSubmit = input<unknown>();
+  readonly placeholder = input<unknown>();
+  readonly sendLabel = input<unknown>();
+}
 
 function row(id: string, seq: number, over: Partial<FeedbackRow> = {}): FeedbackRow {
   return {
@@ -74,6 +87,7 @@ describe('FeedbackPanelComponent', () => {
         { provide: ScConfirmService, useValue: { confirm: async () => true } },
       ],
     });
+    TestBed.overrideComponent(TopicCardComponent, { remove: { imports: [FeedbackComposerComponent] }, add: { imports: [ComposerStubComponent] } });
     const t = TestBed.inject(TranslateService);
     t.setTranslation('de', deCatalog as never);
     t.use('de');
@@ -202,6 +216,16 @@ describe('FeedbackPanelComponent', () => {
     el().querySelector<HTMLAnchorElement>('a.tile')!.click();
     expect(go).toHaveBeenCalledWith(null);
     expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
+  });
+
+  it('opens the tile without a page on its one topic', () => {
+    rows.set([row('r', 1, { status: 'open', shipped_at: null })]);
+    showBoard();
+    dock.show('pages');
+    render();
+    el().querySelector<HTMLButtonElement>('button.tile')!.click();
+    render();
+    expect([dock.shownView(), dock.detail()?.id]).toEqual(['topics', 'r']);
   });
 
   it('lets an author answer the question of the team, without the admin way to the board', () => {

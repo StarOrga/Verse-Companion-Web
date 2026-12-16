@@ -93,7 +93,7 @@ const MAX_DROPS_PHONE = 3;
                   @if (p.path && p.link; as l) {
                     <a class="tile" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></a>
                   } @else {
-                    <button type="button" class="tile" (click)="dock.openStation(p.topics[0].station)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></button>
+                    <button type="button" class="tile" (click)="openTile(p)"><ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p }" /></button>
                   }
                 </li>
               }
@@ -327,6 +327,13 @@ export class FeedbackPanelComponent {
   /** A page tile: the plain click goes there and switches to its pins. */
   protected visit(ev: MouseEvent): void {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(null);
+  }
+
+  /** The tile without a page: its one topic, or the step its newest topic is in. A stack opens on that very card. */
+  protected openTile(tile: PageTile): void {
+    const [first] = tile.topics;
+    if (tile.topics.length === 1 || first.station === 'turn') this.dock.openTopic(first.id);
+    else this.dock.openStation(first.station);
   }
 
   /** The board takes the whole page: the panel does not stay in front of it. */
