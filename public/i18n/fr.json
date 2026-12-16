@@ -691,6 +691,7 @@
       "manufacturer": "Fabricants",
       "blueprint": "Plans",
       "upcoming": "À venir",
+      "material": "Matières premières",
       "armor": "Armure"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "Munition",
       "manufacturer": "Fabricant",
       "blueprint": "Plan",
-      "upcoming": "Annoncé"
+      "upcoming": "Annoncé",
+      "material": "Matière première"
     },
     "filters": {
       "manufacturer": "Fabricant",

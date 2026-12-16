@@ -691,6 +691,7 @@
       "manufacturer": "メーカー",
       "blueprint": "ブループリント",
       "upcoming": "近日登場",
+      "material": "原材料",
       "armor": "アーマー"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "弾薬",
       "manufacturer": "メーカー",
       "blueprint": "ブループリント",
-      "upcoming": "発表済み"
+      "upcoming": "発表済み",
+      "material": "原材料"
     },
     "filters": {
       "manufacturer": "メーカー",

@@ -691,6 +691,7 @@
       "manufacturer": "Producenci",
       "blueprint": "Schematy",
       "upcoming": "Nadchodzące",
+      "material": "Surowce",
       "armor": "Pancerz"
     },
     "kindSingular": {
@@ -701,7 +702,8 @@
       "ammunition": "Amunicja",
       "manufacturer": "Producent",
       "blueprint": "Schemat",
-      "upcoming": "Zapowiedziane"
+      "upcoming": "Zapowiedziane",
+      "material": "Surowiec"
     },
     "filters": {
       "manufacturer": "Producent",

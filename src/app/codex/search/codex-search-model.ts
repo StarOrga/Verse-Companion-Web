@@ -13,6 +13,7 @@ import {
   KIND_PRIORITY,
   PolyHitKind,
   PolySearchHit,
+  MATERIAL_HIT_KIND,
   UPCOMING_HIT_KIND,
   isUpcomingHit,
   polyHitLink,
@@ -101,6 +102,8 @@ export function hitTarget(hit: PolySearchHit): SearchTarget {
 export function indexTarget(kind: PolyHitKind, term: string): SearchTarget {
   const q = term.trim();
   if (kind === UPCOMING_HIT_KIND) return { link: ['/codex/upcoming'], queryParams: q ? { q } : null };
+  // The materials are listed on the refinery reference, not in the index.
+  if (kind === MATERIAL_HIT_KIND) return { link: ['/codex/refinery'], queryParams: null };
   return { link: ['/codex/index'], queryParams: q ? { kind, q } : { kind } };
 }
 
@@ -420,9 +423,10 @@ export function isLivery(hit: PolySearchHit): boolean {
   return (hit.attachType ?? '').toLowerCase() === 'paints';
 }
 
-/** The compare-tray kind of a hit, or null — announced ships have no stats. */
-export function pinKindOf(hit: PolySearchHit): Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND> | null {
-  return isUpcomingHit(hit) ? null : (hit.kind as Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND>);
+/** The compare-tray kind of a hit, or null — announced ships and raw materials have no stats. */
+export function pinKindOf(hit: PolySearchHit): Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND | typeof MATERIAL_HIT_KIND> | null {
+  if (isUpcomingHit(hit) || hit.kind === MATERIAL_HIT_KIND) return null;
+  return hit.kind as Exclude<PolyHitKind, typeof UPCOMING_HIT_KIND | typeof MATERIAL_HIT_KIND>;
 }
 
 function pick(t: LocalizedText, lang: Lang): string {
