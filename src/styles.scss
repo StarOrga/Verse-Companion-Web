@@ -2146,10 +2146,15 @@ html[data-verse-flight='down'] .sc-enter-stagger > * {
   [data-stage-hero] > :not([data-stage-slot]) { transition: none; }
 }
 /* Phone: the route line sits fixed at the top while the bar is docked at the thumb —
-   the page keeps that strip free so its own chips never slide under it. */
+   the page keeps that strip free so its own chips never slide under it. The strip is the route
+   line's measured height (--sc-route-h, safe area included; its logo, padding and rule make it
+   taller than 48px, the account beside it is 48px at +4px), at least the old 48px before the
+   first measure; then the frame's own gap to the first content line (--sc-gap-head), which
+   this id rule would otherwise override (.sc-frame's padding-block): the page header's h1 ran
+   under the route line (feedback #489). */
 @media (max-width: 720px) {
   html[data-sc-bar]:not([data-sc-bar='stage']) #sc-main {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 48px);
+    padding-top: calc(max(calc(env(safe-area-inset-top, 0px) + 52px), var(--sc-route-h, 0px)) + var(--sc-gap-head, 0px));
   }
 }
 
