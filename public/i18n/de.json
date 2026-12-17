@@ -6116,6 +6116,8 @@
       "dismissQuestion": "Verwerfen",
       "before": "Vorher",
       "after": "Jetzt live",
+      "compare": "Vergleich Vorher / Jetzt live",
+      "compareValue": "{{n}} % Vorher",
       "imageLoading": "Bild wird geladen …",
       "noImage": "Kein Bild aufgenommen",
       "imageFailed": "Bild konnte nicht geladen werden",
