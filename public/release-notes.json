@@ -1,7 +1,27 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.318.27",
+  "current": "0.319.0",
   "releases": [
+    {
+      "version": "0.319.0",
+      "date": "2026-12-16",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): the panel is docked on the bar, exactly as wide and always the same height. Tabs Eingegangen / In Arbeit / Du bist dran / Live, a card stack with before/after for what waits on you, and \"Seiten\" as picture tiles that jump to the page and show its pins."
+            },
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): the bar has two groups, \"Melden | Zeigen\" and \"Nadeln · Themen · Seiten\"; the draft and page counters are gone."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.318.27",
       "date": "2026-12-16",
