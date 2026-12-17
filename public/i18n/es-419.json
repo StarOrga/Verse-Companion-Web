@@ -6152,7 +6152,7 @@
     "details": "Detalles"
   },
   "feedbackCapture": {
-    "hint": "Consejo para admins: Alt+clic (o Ctrl+clic fuera de los enlaces) toma como referencia el elemento en el que hiciste clic, incluso con el panel cerrado.",
+    "hint": "Consejo para admins: Alt+clic toma como referencia el elemento en el que hiciste clic, incluso con el panel cerrado.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Enlace",

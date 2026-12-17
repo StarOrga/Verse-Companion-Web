@@ -491,7 +491,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
     /* One line for both quiet readouts, pinned to the field's right edge. */
     .capture-hint { margin: 0; font-size: 11px; line-height: 1.4; color: var(--sc-accent-hot); }
     @media (pointer: coarse) { .capture-hint { font-size: 12px; } }
-    /* Alt/Ctrl+click needs a mouse and a keyboard. On a touch screen the tip
+    /* Alt+click needs a mouse and a keyboard. On a touch screen the tip
        described a move the device cannot make — three lines of admin red
        between the field and its send row, on every phone. */
     @media (hover: none) { .capture-hint { display: none; } }

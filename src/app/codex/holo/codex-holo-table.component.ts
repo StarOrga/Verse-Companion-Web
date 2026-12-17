@@ -391,7 +391,7 @@ function hullSpanOf(s: HoloSilhouette): { x0: number; x1: number } | undefined {
               [attr.data-port]="pin.portName"
               [attr.aria-label]="tagAria(pin)"
               [scTooltip]="pin.label + (pin.resolved ? '' : ' · ' + ('codex.holo.pinUnresolved' | translate))"
-              scTooltipTier="label"
+              scTooltipTier="value"
               (mouseenter)="hover(pin.portName)"
               (mouseleave)="hover(null)"
               (focus)="hover(pin.portName)"

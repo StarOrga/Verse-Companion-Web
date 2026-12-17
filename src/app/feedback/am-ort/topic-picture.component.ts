@@ -14,16 +14,16 @@ interface Size {
 /**
  * A topic's picture in the feedback panel, cut to the reported spot with the topic's drop on it
  * (or a frame around it). With a `before` picture it is the Vorher / Jetzt live comparison: both
- * lie on top of each other, the cut wipes to the side the reader points at.
+ * lie on top of each other and the reader drags the cut (or moves it with the arrow keys).
  *
- * The pictures are decoration of the card beside them, whose text says the same; only the two
- * sides of a comparison are controls.
+ * The pictures are decoration of the card beside them, whose text says the same; only the
+ * comparison's cut is a control (a slider).
  */
 @Component({
   selector: 'sc-topic-picture',
   imports: [TranslatePipe, PanelIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.is-none]': '!shown()', '[style.--cut]': "cut() + '%'" },
+  host: { '[class.is-none]': '!shown()', '[class.is-drag]': 'dragging()', '[style.--cut]': "cut() + '%'" },
   template: `
     @if (url(); as src) {
       <img [src]="src" alt="" [class.is-on]="!!fit()" [style]="box()" (load)="size.set(natural($event))" (error)="broken.set(true)" />
@@ -39,12 +39,13 @@ interface Size {
       }
       @if (beforeUrl()) {
         <span class="line"><b><sc-panel-icon name="swap" /></b></span>
-        <button type="button" class="side is-b" [attr.aria-pressed]="side() === 'before'" (click)="pick('before')" (mouseenter)="hover.set('before')" (mouseleave)="hover.set(null)">
-          <em>{{ 'adminFeedback.amOrt.before' | translate }}</em>
-        </button>
-        <button type="button" class="side is-a" [attr.aria-pressed]="side() === 'after'" (click)="pick('after')" (mouseenter)="hover.set('after')" (mouseleave)="hover.set(null)">
-          <em>{{ 'adminFeedback.amOrt.after' | translate }}</em>
-        </button>
+        <em class="tag is-b">{{ 'adminFeedback.amOrt.before' | translate }}</em>
+        <em class="tag is-a">{{ 'adminFeedback.amOrt.after' | translate }}</em>
+        <span class="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-orientation="horizontal"
+              [attr.aria-valuenow]="cut()" [attr.aria-label]="'adminFeedback.amOrt.compare' | translate"
+              [attr.aria-valuetext]="'adminFeedback.amOrt.compareValue' | translate: { n: cut() }"
+              (pointerdown)="press($event)" (pointermove)="drag($event)" (pointerup)="release($event)" (pointercancel)="release($event)"
+              (lostpointercapture)="dragging.set(false)" (keydown)="key($event)"></span>
       }
     } @else {
       <sc-panel-icon name="bubble" />
@@ -69,14 +70,16 @@ interface Size {
     .t-warning { background: var(--sc-warning); }
     .line { position: absolute; top: 0; bottom: 0; left: var(--cut); width: 2px; margin-left: -1px; background: var(--sc-fg-0); pointer-events: none; transition: left 0.42s var(--sc-dock-ease); }
     .line b { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 32px; height: 32px; margin: -16px; border-radius: 50%; background: var(--sc-fg-0); color: var(--sc-bg-0); }
-    .side { position: absolute; top: 0; bottom: 0; width: 50%; display: flex; align-items: flex-end; padding: 12px; border: 0; background: none; cursor: ew-resize; }
-    .side.is-b { left: 0; }
-    .side.is-a { right: 0; justify-content: flex-end; }
-    .side em { padding: 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-bg-0) 88%, transparent); color: var(--sc-fg-1);
-      font: 500 max(13px, var(--sc-fs-floor)) / 1.2 var(--sc-font-body); }
-    .side.is-a em { color: var(--sc-accent); }
-    .side:focus-visible { outline: none; }
-    .side:focus-visible em { box-shadow: var(--sc-focus-ring); }
+    /* The cut moves only under a pressed pointer or the arrow keys; hovering leaves it where it is (#483). */
+    .grip { position: absolute; inset: 0; cursor: ew-resize; touch-action: pan-y; }
+    .grip:focus-visible { outline: none; }
+    :host(:has(.grip:focus-visible)) .line b { box-shadow: var(--sc-focus-ring); }
+    .tag { position: absolute; bottom: 12px; padding: 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-bg-0) 88%, transparent); color: var(--sc-fg-1);
+      font: 500 max(13px, var(--sc-fs-floor)) / 1.2 var(--sc-font-body); font-style: normal; pointer-events: none; }
+    .tag.is-b { left: 12px; }
+    .tag.is-a { right: 12px; color: var(--sc-accent); }
+    /* While dragged the cut follows the pointer at once; the ease is only for the rest position and the keys. */
+    :host(.is-drag) .was, :host(.is-drag) .line { transition: none; }
     @media (prefers-reduced-motion: reduce) { img, .was, .line { transition: none; } }
   `],
 })
@@ -98,9 +101,10 @@ export class TopicPictureComponent {
   readonly beforeSize = linkedSignal<string | null, Size | null>({ source: this.before, computation: () => null });
   readonly broken = linkedSignal<string | null, boolean>({ source: this.image, computation: () => false });
   private readonly frame = signal<Size>({ w: 0, h: 0 });
-  readonly hover = signal<'before' | 'after' | null>(null);
-  private readonly picked = linkedSignal<string | null, 'before' | 'after' | null>({ source: this.image, computation: () => null });
-  readonly side = computed(() => this.hover() ?? this.picked());
+  /** Where the reader put the cut (percent from the left); null = the rest position by the spot. */
+  readonly placed = linkedSignal<string | null, number | null>({ source: this.image, computation: () => null });
+  readonly dragging = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   readonly url = computed(() => {
     const ref = this.image();
@@ -118,8 +122,8 @@ export class TopicPictureComponent {
   readonly beforeBox = computed(() => boxStyle(this.beforeFit()));
   /** Where the cut rests: just left of the spot, so the changed place shows as it is now. */
   readonly cut = computed(() => {
-    const side = this.side();
-    if (side) return side === 'before' ? 88 : 12;
+    const placed = this.placed();
+    if (placed !== null) return placed;
     const m = this.fit()?.mark;
     return m ? Math.round(Math.min(70, Math.max(20, ((m.x - 8) / this.frame().w) * 100))) : 50;
   });
@@ -130,7 +134,7 @@ export class TopicPictureComponent {
   });
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const host = this.host;
     const read = () => {
       const next = { w: host.clientWidth, h: host.clientHeight };
       if (next.w !== this.frame().w || next.h !== this.frame().h) this.frame.set(next);
@@ -148,9 +152,38 @@ export class TopicPictureComponent {
     return { w: img.naturalWidth, h: img.naturalHeight };
   }
 
-  /** Touch and keyboard: a press holds the side, a second one lets go. */
-  pick(side: 'before' | 'after'): void {
-    this.picked.update((cur) => (cur === side ? null : side));
+  /** A press puts the cut under the pointer and holds the pointer until it lets go. */
+  press(ev: PointerEvent): void {
+    if (ev.button !== 0) return;
+    (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId);
+    this.dragging.set(true);
+    this.placeAt(ev.clientX);
+    ev.preventDefault();
+  }
+
+  /** Only a held pointer moves the cut — a plain hover never does. */
+  drag(ev: PointerEvent): void {
+    if (this.dragging()) this.placeAt(ev.clientX);
+  }
+
+  release(ev: PointerEvent): void {
+    if (!this.dragging()) return;
+    this.dragging.set(false);
+    const el = ev.currentTarget as Element;
+    if (el.hasPointerCapture?.(ev.pointerId)) el.releasePointerCapture(ev.pointerId);
+  }
+
+  key(ev: KeyboardEvent): void {
+    const step = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -25, PageUp: 25 }[ev.key];
+    const next = step !== undefined ? this.cut() + step : ev.key === 'Home' ? 0 : ev.key === 'End' ? 100 : null;
+    if (next === null) return;
+    ev.preventDefault();
+    this.placed.set(clampCut(next));
+  }
+
+  private placeAt(clientX: number): void {
+    const r = this.host.getBoundingClientRect();
+    if (r.width > 0) this.placed.set(clampCut(((clientX - r.left) / r.width) * 100));
   }
 
   private fitOf(size: Size | null) {
@@ -160,4 +193,8 @@ export class TopicPictureComponent {
 
 function boxStyle(fit: { left: number; top: number; width: number; height: number } | null): string {
   return fit ? `left:${fit.left}px;top:${fit.top}px;width:${fit.width}px;height:${fit.height}px` : '';
+}
+
+function clampCut(pct: number): number {
+  return Math.round(Math.min(100, Math.max(0, pct)));
 }

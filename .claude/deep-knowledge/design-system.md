@@ -67,13 +67,17 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
    | # | Category | `scTooltipTier` | Trigger | Use when |
    |---|---|---|---|---|
    | 0 | none | — (no `[scTooltip]`) | — | The visible text already says it: a labelled button/link, a chip with text. A tooltip that echoes the label is noise. |
-   | 1 | short | `label` (500 ms) | hover, keyboard focus, touch long-press | The tooltip IS the element's only name (icon-only control, `scAction tier="tertiary"`), or it says why a control is disabled, or spells out a value that is cut off on screen. |
+   | 1 | short | `label` (500 ms; **1500 ms on an action**) | hover, keyboard focus, touch long-press | The tooltip IS the element's only name (icon-only control, `scAction tier="tertiary"`), or it says why a control is disabled, or spells out a value that is cut off on screen. |
+   | 1b | short, data mark | `value` (500 ms) | as 1 | A button/link that is a data point (star on the map, paint chip, story bar): its name is what the reader looks for. |
    | 2 | long | `info` (1500 ms) | hover, keyboard focus, touch long-press | Optional extra detail on something already labelled: an abbreviation, a stat explanation, a hint, the exact date behind a relative one. |
    | 3 | click | `help` (0 ms) | click / tap / Enter / Space only — toggles; closes on a click beside it, Escape or Tab away; never on hover | An explicit info "i" / "?" icon that exists only to explain (`<sc-hint-tip>`, the KPI band's ⓘ). |
 
    Without `scTooltipTier` the directive picks 1 when the tooltip is the host's name (its
    `aria-label` says the same, or the host shows no letter or digit — ✕, ⋯, an SVG) and 2
-   otherwise, so a new icon-only button is short without a second attribute. Category 3
+   otherwise. **An action never pops up fast:** on a button or link whose tooltip only names it
+   (FAB, ✕, ★, kebab) `label` waits the long delay, the directive decides that itself; a disabled
+   reason, a cut-off text and an "i" / "?" glyph stay short. A short tooltip that just closed does
+   not open an action's instantly, and pressing a button with `aria-expanded` drops its pending tooltip. Category 3
    is always explicit. A `help` icon is a disclosure: the directive sets `aria-expanded`,
    gives a bare `<span>` `role="button"` + `tabindex="0"`, swallows its click (an "i"
    inside a card link must not also navigate) and links the bubble via
@@ -83,12 +87,13 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
    across a card must not get a bubble thrown at them).
    Source: admin feedback #473 (2026-12-13) — "wo ist sinnvoll, welche nötig … short
    oder long time … bei expliziten Info-/Fragezeichen-Icons direkt immer, aber nur wenn
-   man draufklickt".
+   man draufklickt". Actions on the long delay: owner, 2026-12-17 — the FAB tooltips popped up too
+   fast, "das sind ja keine info / fragebuttons".
 10. **A feedback press is never a "click outside".** Every overlay that closes on a press
     outside (search panel, menu, filter panel, popover, the feedback bubble itself) first
     asks `isFeedbackPress(ev)` / `isFeedbackUi(node)` (`src/app/core/feedback-press.util.ts`):
-    the Alt/Ctrl+click capture gesture and any press inside the feedback dock/bubble/FAB
-    leave it open. The bubble closes only on a plain left press, so Alt/Ctrl+click re-aims it.
+    the Alt+click capture gesture and any press inside the feedback dock/bubble/FAB
+    leave it open. The bubble closes only on a plain left press, so Alt+click re-aims it.
     Incident: admin feedback #479 (2026-12-16) — marking the open search for feedback and
     then clicking "Neues Thema" closed the search; an Alt+click beside an open bubble
     closed it first and the re-aimed bubble started without the typed text.

@@ -73,7 +73,7 @@ export class FeedbackSpotService {
 
   /**
    * "Feedback am Ort" takes the click capture over while its dock is active:
-   * an Alt/Ctrl+click then opens a bubble at the element instead of writing a
+   * an Alt+click then opens a bubble at the element instead of writing a
    * reference line into the (hidden) old panel. The dock sets this, the
    * capture (`sc-feedback-capture`) reads it; null = the old panels own it.
    */

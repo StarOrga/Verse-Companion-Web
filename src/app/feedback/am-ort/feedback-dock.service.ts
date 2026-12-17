@@ -69,7 +69,7 @@ export interface OpenBubble {
  *
  * UNSENT TEXT IS CARRIED, NEVER A DRAFT (#480). The text bubble's composer
  * writes to one `user:pin:<uuid>` scope per bubble session. Re-aiming (the
- * crosshair, Alt/Ctrl+click, „Melden“) moves that same scope to the new spot
+ * crosshair, Alt+click, „Melden“) moves that same scope to the new spot
  * and another page docks the bubble — the text goes along. Closing the bubble
  * (✕, Escape, a click beside it, folding the dock, opening a topic or a view of
  * the panel) drops the text and offers an undo toast; only once that window
@@ -393,7 +393,7 @@ export class FeedbackDockService {
    * the picture, and the composer takes the screenshot seed whenever it arrives.
    *
    * `via`: the crosshair, „Ganze Seite“ / „Melden“ (the page as a whole), or an
-   * Alt/Ctrl+click straight on the page (the capture gesture, no crosshair
+   * Alt+click straight on the page (the capture gesture, no crosshair
    * step). `anchor`: where the bubble points; defaults to the element, „Melden“
    * passes its own button so the bubble rises out of the dock. A pick of the
    * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). An
@@ -435,7 +435,7 @@ export class FeedbackDockService {
   /**
    * „Melden“ (#463): the text box for the page as a whole, open and focused at
    * once. Pointing at a spot stays one step away: the crosshair button beside
-   * it, or Alt/Ctrl+click on the spot.
+   * it, or Alt+click on the spot.
    */
   report(label: string, anchor: Element | null): Promise<void> {
     const main = document.querySelector('main, [role="main"]') ?? document.body;

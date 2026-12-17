@@ -6152,7 +6152,7 @@
     "details": "Ayrıntılar"
   },
   "feedbackCapture": {
-    "hint": "Yönetici ipucu: Alt+tıklama (veya bağlantı dışında Ctrl+tıklama) tıklanan öğeyi referans olarak alır – panel kapalıyken bile.",
+    "hint": "Yönetici ipucu: Alt+tıklama tıklanan öğeyi referans olarak alır – panel kapalıyken bile.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Bağlantı",

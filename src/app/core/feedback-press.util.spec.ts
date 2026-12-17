@@ -41,15 +41,15 @@ describe('feedback presses (#479)', () => {
     const page = w.querySelector('.page')!;
     expect(isFeedbackPress(pressOn(w.querySelector('.new')!))).toBe(true);
     expect(isFeedbackPress(pressOn(page, { altKey: true }))).toBe(true);
-    expect(isFeedbackPress(pressOn(page, { ctrlKey: true }))).toBe(true);
     expect(isFeedbackPress(pressOn(page))).toBe(false);
-    // Ctrl+click on a link opens a tab — that is the browser's, not the capture gesture.
+    // Ctrl+click is the browser's (a new tab on a link), never the capture gesture (#482).
+    expect(isFeedbackPress(pressOn(page, { ctrlKey: true }))).toBe(false);
     expect(isFeedbackPress(pressOn(w.querySelector('.link')!, { ctrlKey: true }))).toBe(false);
     // Ctrl+Alt is AltGr on a German keyboard.
     expect(isFeedbackPress(pressOn(page, { altKey: true, ctrlKey: true }))).toBe(false);
   });
 
-  it('closesBubble: only a plain left press beside the bubble closes it, so Alt/Ctrl+click re-aims it', () => {
+  it('closesBubble: only a plain left press beside the bubble closes it, so Alt+click re-aims it', () => {
     const p = mount('<p>x</p>').querySelector('p')!;
     expect(closesBubble(pressOn(p))).toBe(true);
     expect(closesBubble(pressOn(p, { altKey: true }))).toBe(false);
