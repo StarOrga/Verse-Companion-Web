@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.5] - 2026-12-18
+
+### Added
+- Feedback am Ort (beta): the tabs Eingegangen / In Arbeit / Du bist dran / Live now also filter the Seiten view to pages with topics of that step; clicking the active tab again shows all pages.
+
 ## [0.319.4] - 2026-12-18
 
 ### Fixed
