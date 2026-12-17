@@ -10869,7 +10869,8 @@
       "hint": "Klick auf die Stelle, um die es geht",
       "wholePage": "Ganze Seite",
       "cancel": "Abbrechen",
-      "capturing": "Seiten-Bild wird aufgenommen …"
+      "capturing": "Seiten-Bild wird aufgenommen …",
+      "captureFailed": "Diesmal kein Seiten-Bild:"
     },
     "bubble": {
       "new": "Neues Thema",

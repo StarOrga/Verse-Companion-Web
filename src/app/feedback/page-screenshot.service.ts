@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { logWarn } from '../core/log';
 
 /**
  * Attribute marking a subtree that must NOT appear in a page screenshot.
@@ -15,6 +16,14 @@ export const CAPTURE_HIDE_ATTR = 'data-sc-capture-hide';
 const MAX_EDGE = 2200;
 /** Hard stop so a stuck font/image fetch can never wedge the composer. */
 const CAPTURE_TIMEOUT_MS = 20000;
+/**
+ * One remote asset (image, font) may take this long. Well under the hard stop,
+ * so one slow fetch costs its own picture, never the whole shot (#488: the
+ * library's default per-asset wait equalled the hard stop).
+ */
+const ASSET_TIMEOUT_MS = 6000;
+/** A transparent pixel: the light retry's stand-in for every remote image. */
+const BLANK_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /** Shape of the lazily imported `modern-screenshot` entry point we use. */
 type DomToCanvas = (node: Node, options: Record<string, unknown>) => Promise<HTMLCanvasElement>;
@@ -69,7 +78,16 @@ export class PageScreenshotService {
     if (this._busy()) throw new Error('capture already running');
     this._busy.set(true);
     try {
-      const canvas = await this.race(this.render(), CAPTURE_TIMEOUT_MS);
+      let canvas: HTMLCanvasElement;
+      try {
+        canvas = await this.race(this.render(false), CAPTURE_TIMEOUT_MS);
+      } catch (err) {
+        // #488: the full shot failed (timeout, an asset that broke the render). The visible page
+        // is still worth a picture: once more without remote images and web fonts, which is
+        // what can hang or throw — layout, colours and text stay.
+        logWarn('page-screenshot', 'full capture failed, retrying light', err);
+        canvas = await this.race(this.render(true), CAPTURE_TIMEOUT_MS);
+      }
       const blob = await this.toBlob(canvas);
       const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       return new File([blob], `screenshot-${stamp}.png`, { type: 'image/png' });
@@ -78,7 +96,7 @@ export class PageScreenshotService {
     }
   }
 
-  private async render(): Promise<HTMLCanvasElement> {
+  private async render(light: boolean): Promise<HTMLCanvasElement> {
     const { domToCanvas } = (await import('modern-screenshot')) as unknown as {
       domToCanvas: DomToCanvas;
     };
@@ -93,6 +111,7 @@ export class PageScreenshotService {
     // composer then throws away anyway when it re-encodes to 1600px.
     const scale = Math.min(win.devicePixelRatio || 1, MAX_EDGE / Math.max(width, height), 2);
     const slice = inputSlicer();
+    const offscreen = offscreenTest(doc, width, height);
 
     return domToCanvas(doc.body, {
       width,
@@ -109,7 +128,12 @@ export class PageScreenshotService {
         // below the fold out of its own screenshot.
         overflow: 'visible',
       },
-      filter: (node: Node) => !isHidden(node) && !isPictureSource(node),
+      filter: (node: Node) => !isHidden(node) && !isPictureSource(node) && !offscreen(node.parentElement),
+      // #488: every element's computed style carries all of the app's inherited custom properties
+      // (several hundred tokens), and the library copied each of them onto each cloned node — on
+      // /codex that was ~14 ms per element and the shot never finished in time. The standard
+      // properties already hold the resolved values, so only those are read.
+      includeStyleProperties: standardProperties(win),
       // The clone walks every element and reads its computed style — on a big
       // page that is one long task of a second or more, and the text box the
       // user is typing into froze with it (#463). The library awaits this hook
@@ -119,7 +143,8 @@ export class PageScreenshotService {
         shiftFixed(cloned, scrollX, scrollY);
         return slice();
       },
-      timeout: CAPTURE_TIMEOUT_MS,
+      timeout: ASSET_TIMEOUT_MS,
+      ...(light ? { font: false, fetch: { placeholderImage: BLANK_PIXEL }, fetchFn: async () => BLANK_PIXEL } : {}),
       // A font that will not load must not hold the shot hostage; the text
       // still renders, just in the fallback face.
       progress: null,
@@ -219,6 +244,59 @@ export function shiftFixed(cloned: Node, scrollX: number, scrollY: number): void
     style.left = `${left + scrollX}px`;
     style.right = 'auto';
   }
+}
+
+/**
+ * The standard CSS properties of this browser (no custom properties): what the
+ * clone copies per node. Computed values already have every `var()` resolved,
+ * so the hundreds of inherited `--sc-*` tokens add nothing but time (#488).
+ */
+export function standardProperties(win: Window): string[] {
+  const all = win.getComputedStyle(win.document.documentElement);
+  const names: string[] = [];
+  for (let i = 0; i < all.length; i++) {
+    const name = all.item(i);
+    if (!name.startsWith('--')) names.push(name);
+  }
+  return names;
+}
+
+/**
+ * A test for "this element lies wholly outside the capture window", for the
+ * clone filter: the CHILDREN of such an element are left out (#488), the element
+ * itself stays, so its box keeps its size (the computed height is copied) and
+ * the visible part of the page keeps its place. Kept whole: elements without a
+ * box (display: contents) and the ancestors of fixed or sticky elements, whose
+ * children can stand in view while the ancestor does not. Results are cached;
+ * the first call measures nothing until it is asked.
+ */
+export function offscreenTest(doc: Document, width: number, height: number): (el: Element | null) => boolean {
+  const cache = new WeakMap<Element, boolean>();
+  let pinned: WeakSet<Element> | null = null;
+  const pinnedAncestors = (): WeakSet<Element> => {
+    if (pinned) return pinned;
+    pinned = new WeakSet<Element>();
+    const view = doc.defaultView;
+    if (!view) return pinned;
+    for (const el of Array.from(doc.body.querySelectorAll('*'))) {
+      const pos = view.getComputedStyle(el).position;
+      if (pos !== 'fixed' && pos !== 'sticky') continue;
+      for (let up = el.parentElement; up && !pinned.has(up); up = up.parentElement) pinned.add(up);
+    }
+    return pinned;
+  };
+  return (el) => {
+    if (!el || el === doc.body || el === doc.documentElement) return false;
+    const known = cache.get(el);
+    if (known !== undefined) return known;
+    const r = el.getBoundingClientRect();
+    const out =
+      (r.width > 0 || r.height > 0) &&
+      (r.bottom < 0 || r.top > height || r.right < 0 || r.left > width) &&
+      !pinnedAncestors().has(el);
+    cache.set(el, out);
+    return out;
+  };
 }
 
 /** Hand the main thread back so pending input (keystrokes, clicks) runs first. */

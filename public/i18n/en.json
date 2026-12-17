@@ -10869,7 +10869,8 @@
       "hint": "Click the spot it is about",
       "wholePage": "Whole page",
       "cancel": "Cancel",
-      "capturing": "Capturing the page …"
+      "capturing": "Capturing the page …",
+      "captureFailed": "No page image this time:"
     },
     "bubble": {
       "new": "New topic",

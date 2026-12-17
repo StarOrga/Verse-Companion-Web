@@ -251,6 +251,25 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope)).toBe(true);
   });
 
+  it('a failed page screenshot after an Alt+click says so in the bubble, with a translated key (#488)', async () => {
+    const shots = TestBed.inject(PageScreenshotService) as unknown as { capture: () => Promise<File> };
+    shots.capture = () => Promise.reject(new Error('screenshot timed out'));
+    const el = document.createElement('button');
+    document.body.appendChild(el);
+    await svc.pick(el, 'Knopf', 'modifier_click');
+    el.remove();
+    expect(svc.capturing()).toBe(false);
+    expect(svc.captureError()).toMatch(/^errors\./);
+    expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(svc.bubble()!.scope)).toBe(false);
+    // The next pick starts clean.
+    shots.capture = () => Promise.resolve(new File(['x'], 'page.jpg'));
+    const again = document.createElement('button');
+    document.body.appendChild(again);
+    await svc.pick(again, 'Knopf', 'modifier_click');
+    again.remove();
+    expect(svc.captureError()).toBeNull();
+  });
+
   it('a modifier click picks straight from the folded dock: unfolds it and closes the panel', async () => {
     svc.show('topics');
     svc.minimize();

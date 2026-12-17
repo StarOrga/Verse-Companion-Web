@@ -5,7 +5,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RoleService } from '../../auth/role.service';
 import { AnalyticsService } from '../../core/analytics.service';
 import { BetaService } from '../../core/beta.service';
-import { logWarn } from '../../core/log';
+import { toErrorKey } from '../../core/describe-error';
 import type { ComposerPayload } from '../../admin/feedback/feedback-composer.component';
 import { FeedbackAreaService } from '../feedback-area.service';
 import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
@@ -120,6 +120,8 @@ export class FeedbackDockService {
   readonly lastTopicId = signal<string | null>(null);
   /** Taking the page screenshot for a fresh pick. */
   readonly capturing = signal(false);
+  /** The page screenshot of the last pick failed: its `errors.*` key, shown in the bubble (#488). */
+  readonly captureError = signal<string | null>(null);
 
   private readonly board = signal<TopicSource | null>(null);
   /** Text left from an earlier session was looked for (once per session). */
@@ -420,13 +422,14 @@ export class FeedbackDockService {
     this.lastTopicId.set(null);
     this.bubble.set({ pinId: `text:${scope}`, scope, spot, route, anchor, docked: via === 'page' });
     this.capturing.set(true);
+    this.captureError.set(null);
     try {
       await afterPaintIdle();
       const shot = await this.screenshots.capture();
       this.seeds.plant(scope, { body: '', files: [shot] });
     } catch (err) {
-      // The bubble stays without the picture; the composer's camera tile can still take it.
-      logWarn('feedback-dock', 'page screenshot failed', err);
+      // The bubble stays without the picture and says so (#488); the composer's camera tile can still take it.
+      this.captureError.set(toErrorKey('feedback-dock', 'page screenshot', err));
     } finally {
       this.capturing.set(false);
     }
