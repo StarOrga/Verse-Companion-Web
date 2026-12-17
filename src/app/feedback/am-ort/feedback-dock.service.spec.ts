@@ -285,7 +285,7 @@ describe('FeedbackDockService (dock state)', () => {
     await svc.pick(c, 'C');
     expect(svc.bubble()?.scope).toBe(scope);
     expect(svc.bubble()?.spot?.label).toBe('C');
-    // Alt/Ctrl+click while the bubble is open re-aims too.
+    // Alt+click while the bubble is open re-aims too.
     await svc.pick(a, 'A again', 'modifier_click');
     expect(svc.bubble()?.scope).toBe(scope);
 

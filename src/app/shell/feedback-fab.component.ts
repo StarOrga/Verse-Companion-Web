@@ -197,7 +197,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
       gap: 14px;
     }
 
-    /* Hold Ctrl/Alt: the whole launcher dissolves and passes pointer events
+    /* Hold Alt: the whole launcher dissolves and passes pointer events
        through so the page behind can be hovered and referenced (#313). Not
        display/visibility: focus and the draft stay in the composer. */
     .fab-root { transition: opacity 0.18s ease; }

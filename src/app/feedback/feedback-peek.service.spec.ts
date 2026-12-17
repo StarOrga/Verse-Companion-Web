@@ -2,7 +2,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FeedbackPeekService, PEEK_DELAY_MS } from './feedback-peek.service';
 import { FeedbackSpotService } from './feedback-spot.service';
 
-describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
+describe('FeedbackPeekService (hold Alt to dissolve the panel)', () => {
   let peek: FeedbackPeekService;
   let spots: FeedbackSpotService;
   let detachListeners: () => void;
@@ -28,15 +28,15 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     spots.setPanel('admin', null, 'admin-new');
   });
 
-  it('dissolves only after the bare modifier was held a short moment', fakeAsync(() => {
-    key('keydown', 'Control', { ctrlKey: true });
+  it('dissolves only after the bare Alt was held a short moment', fakeAsync(() => {
+    key('keydown', 'Alt', { altKey: true });
     tick(PEEK_DELAY_MS - 10);
     expect(peek.peeking()).toBe(false);
     tick(10);
     expect(peek.peeking()).toBe(true);
   }));
 
-  it('works for Alt as well, and a key repeat does not restart the wait', fakeAsync(() => {
+  it('a key repeat does not restart the wait', fakeAsync(() => {
     key('keydown', 'Alt', { altKey: true });
     tick(100);
     key('keydown', 'Alt', { altKey: true, repeat: true });
@@ -44,10 +44,17 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     expect(peek.peeking()).toBe(true);
   }));
 
-  it('is cancelled by any other key (Ctrl+V, Ctrl+A)', fakeAsync(() => {
+  it('holding Ctrl does nothing: Ctrl+click is not the capture gesture (#482)', fakeAsync(() => {
     key('keydown', 'Control', { ctrlKey: true });
+    tick(500);
+    expect(peek.peeking()).toBe(false);
+    key('keyup', 'Control');
+  }));
+
+  it('is cancelled by any other key (Alt+Tab)', fakeAsync(() => {
+    key('keydown', 'Alt', { altKey: true });
     tick(60);
-    key('keydown', 'v', { ctrlKey: true });
+    key('keydown', 'Tab', { altKey: true });
     tick(500);
     expect(peek.peeking()).toBe(false);
   }));
@@ -60,27 +67,48 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     expect(peek.peeking()).toBe(false);
   }));
 
+  it('Ctrl pressed on top of a held Alt restores and stays restored until a fresh Alt', fakeAsync(() => {
+    key('keydown', 'Alt', { altKey: true });
+    tick(PEEK_DELAY_MS);
+    expect(peek.peeking()).toBe(true);
+    key('keydown', 'Control', { ctrlKey: true, altKey: true });
+    expect(peek.peeking()).toBe(false);
+    key('keyup', 'Control', { altKey: true });
+    tick(PEEK_DELAY_MS * 3);
+    expect(peek.peeking()).toBe(false);
+    key('keyup', 'Alt');
+    key('keydown', 'Alt', { altKey: true });
+    tick(PEEK_DELAY_MS);
+    expect(peek.peeking()).toBe(true);
+  }));
+
   it('does not fire for AltGr (Ctrl+Alt while typing @ or the euro sign)', fakeAsync(() => {
     key('keydown', 'Control', { ctrlKey: true, altKey: true });
     key('keydown', 'AltGraph', { ctrlKey: true, altKey: true });
     key('keydown', '@', { ctrlKey: true, altKey: true });
+    key('keyup', 'AltGraph', { ctrlKey: true });
     tick(500);
     expect(peek.peeking()).toBe(false);
   }));
 
-  it('restores on key release, but not while the other modifier is still down', fakeAsync(() => {
-    key('keydown', 'Control', { ctrlKey: true });
+  it('a Ctrl-reported Alt press (AltGr on Windows) does not arm', fakeAsync(() => {
+    key('keydown', 'Alt', { ctrlKey: true, altKey: true });
+    tick(500);
+    expect(peek.peeking()).toBe(false);
+  }));
+
+  it('restores on key release', fakeAsync(() => {
+    key('keydown', 'Alt', { altKey: true });
     tick(PEEK_DELAY_MS);
-    key('keyup', 'Alt', { ctrlKey: true });
     expect(peek.peeking()).toBe(true);
-    key('keyup', 'Control');
+    key('keyup', 'Alt');
     expect(peek.peeking()).toBe(false);
   }));
 
   it('a release before the delay cancels the pending dissolve', fakeAsync(() => {
-    key('keydown', 'Control', { ctrlKey: true });
+    key('keydown', 'Alt', { altKey: true });
     tick(50);
-    key('keyup', 'Control');
+    key('keyup', 'Alt');
     tick(500);
     expect(peek.peeking()).toBe(false);
   }));
@@ -90,6 +118,7 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     tick(PEEK_DELAY_MS);
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }));
     expect(peek.peeking()).toBe(false);
+    key('keyup', 'Alt');
 
     key('keydown', 'Alt', { altKey: true });
     tick(PEEK_DELAY_MS);
@@ -98,23 +127,33 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     expect(peek.peeking()).toBe(false);
   }));
 
+  it('a hidden tab restores', fakeAsync(() => {
+    key('keydown', 'Alt', { altKey: true });
+    tick(PEEK_DELAY_MS);
+    expect(peek.peeking()).toBe(true);
+    const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(peek.peeking()).toBe(false);
+    vis.mockRestore();
+  }));
+
   it('stays out of it without an open composer or an open admin panel', fakeAsync(() => {
     detachComposer?.();
     detachComposer = null;
-    key('keydown', 'Control', { ctrlKey: true });
+    key('keydown', 'Alt', { altKey: true });
     tick(500);
     expect(peek.peeking()).toBe(false);
-    key('keyup', 'Control');
+    key('keyup', 'Alt');
 
     detachComposer = spots.attachTarget({ insertReferenceLine: () => undefined });
     spots.setPanel('admin', null, 'admin-new');
-    key('keydown', 'Control', { ctrlKey: true });
+    key('keydown', 'Alt', { altKey: true });
     tick(500);
     expect(peek.peeking()).toBe(false);
   }));
 
   it('restores when the composer closes while dissolved', fakeAsync(() => {
-    key('keydown', 'Control', { ctrlKey: true });
+    key('keydown', 'Alt', { altKey: true });
     tick(PEEK_DELAY_MS);
     expect(peek.peeking()).toBe(true);
     detachComposer?.();
@@ -122,14 +161,14 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     expect(peek.peeking()).toBe(false);
   }));
 
-  it('does not dissolve again from key repeats after the pick click', fakeAsync(() => {
-    key('keydown', 'Control', { ctrlKey: true });
+  it('does not dissolve again from key repeats after the pick', fakeAsync(() => {
+    key('keydown', 'Alt', { altKey: true });
     tick(PEEK_DELAY_MS);
     expect(peek.peeking()).toBe(true);
-    peek.end();
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, altKey: true }));
     expect(peek.peeking()).toBe(false);
-    key('keydown', 'Control', { ctrlKey: true, repeat: true });
-    key('keydown', 'Control', { ctrlKey: true, repeat: true });
+    key('keydown', 'Alt', { altKey: true, repeat: true });
+    key('keydown', 'Alt', { altKey: true, repeat: true });
     tick(PEEK_DELAY_MS * 3);
     expect(peek.peeking()).toBe(false);
   }));
@@ -149,113 +188,6 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
     expect(peek.peeking()).toBe(true);
   }));
 
-  describe('overlapping Ctrl and Alt (feedback #313 follow-up)', () => {
-    const click = (init: MouseEventInit) =>
-      document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, ...init }));
-
-    it('Alt down, Ctrl down, Alt up: Ctrl keeps the panel dissolved; Ctrl up restores', fakeAsync(() => {
-      key('keydown', 'Alt', { altKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      key('keydown', 'Control', { ctrlKey: true, altKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      key('keyup', 'Alt', { ctrlKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      key('keyup', 'Control');
-      expect(peek.peeking()).toBe(false);
-    }));
-
-    it('Ctrl down, Alt down, Ctrl up: Alt keeps the panel dissolved', fakeAsync(() => {
-      key('keydown', 'Control', { ctrlKey: true });
-      tick(PEEK_DELAY_MS);
-      key('keydown', 'Alt', { ctrlKey: true, altKey: true });
-      key('keyup', 'Control', { altKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      key('keyup', 'Alt');
-      expect(peek.peeking()).toBe(false);
-    }));
-
-    it('both pressed quickly before the delay still dissolve, and survive releasing one', fakeAsync(() => {
-      key('keydown', 'Alt', { altKey: true });
-      tick(20);
-      key('keydown', 'Control', { ctrlKey: true, altKey: true });
-      tick(20);
-      key('keyup', 'Alt', { ctrlKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-    }));
-
-    it('repeats of the remaining Ctrl after Alt is released do not end the dissolve', fakeAsync(() => {
-      key('keydown', 'Alt', { altKey: true });
-      tick(PEEK_DELAY_MS);
-      key('keydown', 'Control', { ctrlKey: true, altKey: true });
-      key('keyup', 'Alt', { ctrlKey: true });
-      key('keydown', 'Control', { ctrlKey: true, repeat: true });
-      key('keydown', 'Control', { ctrlKey: true, repeat: true });
-      expect(peek.peeking()).toBe(true);
-    }));
-
-    it('a Ctrl+click after the mixed sequence picks and restores; a fresh Alt dissolves again', fakeAsync(() => {
-      key('keydown', 'Alt', { altKey: true });
-      tick(PEEK_DELAY_MS);
-      key('keydown', 'Control', { ctrlKey: true, altKey: true });
-      key('keyup', 'Alt', { ctrlKey: true });
-      click({ ctrlKey: true });
-      expect(peek.peeking()).toBe(false);
-      key('keydown', 'Alt', { ctrlKey: true, altKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      click({ altKey: true, ctrlKey: true });
-      expect(peek.peeking()).toBe(false);
-    }));
-
-    it('after the pick click, releasing one of two held modifiers does not re-dissolve', fakeAsync(() => {
-      key('keydown', 'Control', { ctrlKey: true });
-      tick(PEEK_DELAY_MS);
-      key('keydown', 'Alt', { ctrlKey: true, altKey: true });
-      click({ altKey: true, ctrlKey: true });
-      key('keyup', 'Control', { altKey: true });
-      tick(PEEK_DELAY_MS * 3);
-      expect(peek.peeking()).toBe(false);
-    }));
-
-    it('a typing chord with one modifier left held does not re-dissolve on the other release', fakeAsync(() => {
-      key('keydown', 'Control', { ctrlKey: true });
-      key('keydown', 'Alt', { ctrlKey: true, altKey: true });
-      key('keydown', 'q', { ctrlKey: true, altKey: true });
-      key('keyup', 'Alt', { ctrlKey: true });
-      tick(PEEK_DELAY_MS * 3);
-      expect(peek.peeking()).toBe(false);
-    }));
-
-    it('AltGr released while Ctrl is reported down does not re-dissolve', fakeAsync(() => {
-      key('keydown', 'Control', { ctrlKey: true, altKey: true });
-      key('keydown', 'AltGraph', { ctrlKey: true, altKey: true });
-      key('keyup', 'AltGraph', { ctrlKey: true });
-      tick(PEEK_DELAY_MS * 3);
-      expect(peek.peeking()).toBe(false);
-    }));
-
-    it('blur and a hidden tab reset a mixed hold', fakeAsync(() => {
-      key('keydown', 'Alt', { altKey: true });
-      key('keydown', 'Control', { ctrlKey: true, altKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      window.dispatchEvent(new Event('blur'));
-      expect(peek.peeking()).toBe(false);
-      key('keydown', 'Alt', { altKey: true });
-      tick(PEEK_DELAY_MS);
-      expect(peek.peeking()).toBe(true);
-      const vis = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-      document.dispatchEvent(new Event('visibilitychange'));
-      expect(peek.peeking()).toBe(false);
-      vis.mockRestore();
-    }));
-  });
-
   describe('only from outside the launcher (admin feedback #327)', () => {
     beforeEach(() => {
       panel.style.cssText = 'position:fixed;left:100px;top:100px;width:200px;height:200px;';
@@ -269,10 +201,10 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
 
     it('does nothing while the pointer is over the panel', fakeAsync(() => {
       moveTo(150, 150);
-      key('keydown', 'Control', { ctrlKey: true });
+      key('keydown', 'Alt', { altKey: true });
       tick(500);
       expect(peek.peeking()).toBe(false);
-      key('keyup', 'Control');
+      key('keyup', 'Alt');
     }));
 
     it('dissolves with the pointer outside the panel', fakeAsync(() => {
@@ -285,28 +217,28 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
 
     it('a pointer moving onto the panel during the wait cancels the dissolve', fakeAsync(() => {
       moveTo(20, 20);
-      key('keydown', 'Control', { ctrlKey: true });
+      key('keydown', 'Alt', { altKey: true });
       tick(50);
       moveTo(150, 150);
       tick(500);
       expect(peek.peeking()).toBe(false);
-      key('keyup', 'Control');
+      key('keyup', 'Alt');
     }));
 
     it('keyboard only (no pointer yet): focus inside the panel keeps it, focus outside does not', fakeAsync(() => {
       const field = document.createElement('textarea');
       panel.appendChild(field);
       field.focus();
-      key('keydown', 'Control', { ctrlKey: true });
+      key('keydown', 'Alt', { altKey: true });
       tick(500);
       expect(peek.peeking()).toBe(false);
-      key('keyup', 'Control');
+      key('keyup', 'Alt');
 
       field.blur();
-      key('keydown', 'Control', { ctrlKey: true });
+      key('keydown', 'Alt', { altKey: true });
       tick(PEEK_DELAY_MS);
       expect(peek.peeking()).toBe(true);
-      key('keyup', 'Control');
+      key('keyup', 'Alt');
     }));
 
     it('with a pointer outside, the pointer decides even while typing in the panel', fakeAsync(() => {
@@ -314,10 +246,10 @@ describe('FeedbackPeekService (hold Ctrl/Alt to dissolve the panel)', () => {
       panel.appendChild(field);
       field.focus();
       moveTo(20, 20);
-      key('keydown', 'Control', { ctrlKey: true });
+      key('keydown', 'Alt', { altKey: true });
       tick(PEEK_DELAY_MS);
       expect(peek.peeking()).toBe(true);
-      key('keyup', 'Control');
+      key('keyup', 'Alt');
     }));
   });
 });

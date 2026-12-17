@@ -38,8 +38,8 @@ describe('isCaptureClick', () => {
     expect(isCaptureClick(click({ altKey: true }), inner)).toBe(true);
   });
 
-  it('Ctrl+click captures outside links and fields only', () => {
-    expect(isCaptureClick(click({ ctrlKey: true }), plain)).toBe(true);
+  it('Ctrl+click never captures, on a link or anywhere else (#482)', () => {
+    expect(isCaptureClick(click({ ctrlKey: true }), plain)).toBe(false);
     expect(isCaptureClick(click({ ctrlKey: true }), inner)).toBe(false);
     expect(isCaptureClick(click({ ctrlKey: true }), field)).toBe(false);
   });
@@ -236,14 +236,15 @@ describe('FeedbackCaptureComponent', () => {
     root.remove();
   });
 
-  it('admin: Ctrl+click on a non-link captures, on a link it is left to open a tab', () => {
+  it('admin: Ctrl+click captures nothing and reaches the page; on a link it is left to open a tab', () => {
     const { page, seeds, root } = setup(true);
-    fire(root.querySelector('#btn')!, { ctrlKey: true });
-    expect(seeds.openRequests()).toBe(1);
-    expect(page.componentInstance.fired()).toBe(0);
+    const ev = fire(root.querySelector('#btn')!, { ctrlKey: true });
+    expect(ev.defaultPrevented).toBe(false);
+    expect(seeds.openRequests()).toBe(0);
+    expect(page.componentInstance.fired()).toBe(1);
 
     fire(root.querySelector('#lnk')!, { ctrlKey: true });
-    expect(seeds.openRequests()).toBe(1);
+    expect(seeds.openRequests()).toBe(0);
     root.remove();
   });
 
@@ -265,13 +266,15 @@ describe('FeedbackCaptureComponent', () => {
     cap.detectChanges();
     TestBed.tick();
 
-    const ev = fire(root.querySelector('#btn')!, { ctrlKey: true });
+    const ev = fire(root.querySelector('#btn')!, { altKey: true });
     expect(ev.defaultPrevented).toBe(true);
     expect(page.componentInstance.fired()).toBe(0);
     expect(picked.map((el) => el.id)).toEqual(['btn']);
     expect(seeds.openRequests()).toBe(0);
 
-    // Ctrl+click on a link still opens the tab; Alt+click points at it.
+    // Ctrl+click never points (#482): on a link it opens the tab; Alt+click points at it.
+    fire(root.querySelector('#btn')!, { ctrlKey: true });
+    expect(picked.length).toBe(1);
     fire(root.querySelector('#lnk')!, { ctrlKey: true });
     expect(picked.length).toBe(1);
     fire(root.querySelector('#lnk')!, { altKey: true });
