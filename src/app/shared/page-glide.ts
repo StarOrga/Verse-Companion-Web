@@ -10,9 +10,10 @@ import { DOCK_MIN_WIDTH, scrollToSmooth, wireSnap } from '../verse/pages/briefin
  * snap areas, so a scroll gesture on the stage finishes on the lower part, an
  * upward one at the top of the lower part finishes on the stage, and a scroll
  * that stops half way (scrollbar, focus, find in page) never shows a
- * half-and-half picture. Inside the lower part the page scrolls freely (it is
- * longer than a viewport). Narrow screens and reduced motion keep the
- * browser's own scroll. The scripted rAF glide is gone.
+ * half-and-half picture. The Codex overview fills one viewport from 768px on
+ * and scrolls its lists inside (admin feedback #481); a lower part taller than
+ * a viewport lets the page scroll freely inside it. Narrow screens and reduced
+ * motion keep the browser's own scroll. The scripted rAF glide is gone.
  */
 
 export type PartState = 'top' | 'fly' | 'docked';
