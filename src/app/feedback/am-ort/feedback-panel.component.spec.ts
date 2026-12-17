@@ -245,6 +245,23 @@ describe('FeedbackPanelComponent', () => {
     expect([dock.pageStation(), caps().length]).toEqual([null, 2]);
   });
 
+  it('counts the pins of a step in one bubble on its filter chip, switched on and off (#486)', () => {
+    rows.set([1, 2, 3, 4].map((n) => row(`o${n}`, n, { status: 'open', source: 'admin', route: '/' })));
+    showBoard();
+    dock.show('pins');
+    render();
+    const chips = () => [...el().querySelectorAll<HTMLButtonElement>('.chip')];
+    expect(chips().length).toBe(1);
+    const [chip] = chips();
+    expect(chip.querySelectorAll('.drop').length).toBe(0);
+    expect(chip.querySelector('.num')!.textContent!.trim()).toBe('4');
+    expect(chip.getAttribute('aria-label')).toBe('Eingegangen, 4 Themen');
+    chip.click();
+    render();
+    expect(chips()[0].getAttribute('aria-pressed')).toBe('false');
+    expect(chips()[0].querySelector('.num')!.textContent!.trim()).toBe('4');
+  });
+
   it('opens the tile without a page on its one topic', () => {
     rows.set([row('r', 1, { status: 'open', shipped_at: null })]);
     showBoard();

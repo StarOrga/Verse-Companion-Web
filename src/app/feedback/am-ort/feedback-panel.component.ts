@@ -40,8 +40,10 @@ const MAX_DROPS_PHONE = 3;
     <nav class="head" [class.is-filter]="view === 'pins'" [attr.aria-label]="(view === 'topics' ? 'feedbackDock.panel.steps' : view === 'pages' ? 'feedbackDock.panel.pageFilter' : 'feedbackDock.panel.filter') | translate">
       @if (view === 'pins') {
         @for (c of chips(); track c.station) {
-          <button type="button" class="chip" [attr.aria-pressed]="!dock.hiddenStations().has(c.station)" (click)="dock.toggleStation(c.station)">
-            @for (tone of c.tones; track $index) { <i [class]="'drop t-' + tone"></i> }
+          <!-- One count bubble per step instead of a drop per topic (#486); the pins on the page carry no number. -->
+          <button type="button" class="chip" [attr.aria-pressed]="!dock.hiddenStations().has(c.station)" (click)="dock.toggleStation(c.station)"
+                  [attr.aria-label]="('feedbackDock.panel.tab.' + c.station | translate) + ', ' + ((c.count === 1 ? 'feedbackDock.panel.oneTopic' : 'feedbackDock.panel.topics') | translate: { count: c.count })">
+            <b [class]="'num t-' + c.tone" aria-hidden="true">{{ c.count > 99 ? '99+' : c.count }}</b>
             <span class="is-l">{{ 'feedbackDock.panel.tab.' + c.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + c.station | translate }}</span>
           </button>
         }
@@ -208,10 +210,15 @@ const MAX_DROPS_PHONE = 3;
     .is-filter .board { height: 48px; margin-top: 0; }
     .chip { display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: none;
       box-shadow: inset 0 0 0 1px var(--line); color: var(--sc-fg-2); font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; cursor: pointer; }
+    .chip { padding-left: 6px; }
     .chip span { margin-left: 4px; }
-    .chip .drop { opacity: 0.4; }
+    /* ds-new: count bubble of a filter chip, in the tone of its step's pins; switched off it stays readable but grey. Same shape as the dock's view count. */
+    .num { display: grid; place-items: center; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 4px; border-radius: 999px;
+      background: var(--sc-fg-2); color: var(--sc-bg-0); font-size: 13px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
     .chip[aria-pressed='true'] { background: color-mix(in srgb, var(--sc-accent) 10%, transparent); color: var(--sc-fg-0); }
-    .chip[aria-pressed='true'] .drop { opacity: 1; }
+    .chip[aria-pressed='true'] .num.t-accent { background: var(--sc-accent); }
+    .chip[aria-pressed='true'] .num.t-warning { background: var(--sc-warning); }
+    .chip[aria-pressed='true'] .num.t-hot { background: var(--sc-accent-hot); color: var(--sc-fg-0); }
     .chip:hover { background: color-mix(in srgb, var(--sc-accent) 20%, transparent); }
 
     .sheet { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--tab), #0f2c3e); }
@@ -311,13 +318,13 @@ export class FeedbackPanelComponent {
     const from = Math.min(Math.max(0, at - max + 2), Math.max(0, turn.length - max));
     return { shown: turn.slice(from, from + max), more: Math.max(0, turn.length - max) };
   });
-  /** The steps that have pins on this page, with a drop per topic. */
+  /** The steps that have pins on this page, each with how many (#486) and the tone of its first pin. */
   protected readonly chips = computed(() => {
     const pins = this.dock.pagePins();
-    return PANEL_STATIONS.map((station) => ({
-      station,
-      tones: pins.filter((p) => p.station === station).slice(0, 3).map((p) => pinTone(p.state)),
-    })).filter((c) => c.tones.length);
+    return PANEL_STATIONS.map((station) => {
+      const own = pins.filter((p) => p.station === station);
+      return { station, count: own.length, tone: own.length ? pinTone(own[0].state) : null };
+    }).filter((c) => c.count > 0);
   });
 
   /** Every band of the board folded, the topic on show (or opened last) picked (#474); a null topic drops out of the URL. */
