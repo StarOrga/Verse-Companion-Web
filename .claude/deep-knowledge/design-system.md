@@ -87,8 +87,8 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 10. **A feedback press is never a "click outside".** Every overlay that closes on a press
     outside (search panel, menu, filter panel, popover, the feedback bubble itself) first
     asks `isFeedbackPress(ev)` / `isFeedbackUi(node)` (`src/app/core/feedback-press.util.ts`):
-    the Alt/Ctrl+click capture gesture and any press inside the feedback dock/bubble/FAB
-    leave it open. The bubble closes only on a plain left press, so Alt/Ctrl+click re-aims it.
+    the Alt+click capture gesture and any press inside the feedback dock/bubble/FAB
+    leave it open. The bubble closes only on a plain left press, so Alt+click re-aims it.
     Incident: admin feedback #479 (2026-12-16) — marking the open search for feedback and
     then clicking "Neues Thema" closed the search; an Alt+click beside an open bubble
     closed it first and the re-aimed bubble started without the typed text.

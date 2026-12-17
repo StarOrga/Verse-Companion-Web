@@ -10,8 +10,8 @@ import { FeedbackSpotService } from './feedback-spot.service';
 export const CAPTURE_FLASH_MS = 1100;
 
 /**
- * Admin click capture (feedback #243): Alt+click — or Ctrl+click outside
- * links and fields — anywhere on the page cancels the click, describes the
+ * Admin click capture (feedback #243): Alt+click (Option+click on a Mac,
+ * never Ctrl+click, #482) anywhere on the page cancels the click, describes the
  * element ("<area> › Button „Name“") and puts that as the first line of the
  * feedback draft, opening the panel if it is shut. Nothing is armed for
  * anybody who is not an admin.

@@ -38,12 +38,16 @@ describe('FusionSearchComponent: feedback presses keep the panel open (#479)', (
     expect(s.field.value).toBe('aegis');
   });
 
-  it('the capture gesture beside the panel (Alt+click, Ctrl+click) leaves it open', () => {
+  it('the capture gesture beside the panel (Alt+click) leaves it open', () => {
     const s = openWithQuery();
     press(document.body, { altKey: true });
     expect(s.cmp.open()).toBe(true);
+  });
+
+  it('a Ctrl+press beside it is no capture gesture (#482) and closes it like any press', () => {
+    const s = openWithQuery();
     press(document.body, { ctrlKey: true });
-    expect(s.cmp.open()).toBe(true);
+    expect(s.cmp.open()).toBe(false);
   });
 
   it('an Alt+click on the panel itself leaves it open', () => {

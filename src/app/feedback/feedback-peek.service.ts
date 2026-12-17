@@ -1,26 +1,29 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { FeedbackSpotService } from './feedback-spot.service';
 
-/** A bare Ctrl/Alt must be held this long, alone, before the panel dissolves. */
+/** A bare Alt must be held this long, alone, before the panel dissolves. */
 export const PEEK_DELAY_MS = 150;
 
 /**
  * Hold-to-dissolve (feedback #313): while the admin panel is open with a
- * composer and the admin HOLDS Ctrl or Alt, the panel fades out and lets
- * pointer events through, so the page behind can be hovered and Ctrl/Alt-
- * clicked as a reference. Released key, click, blur or any other key brings it
- * back.
+ * composer and the admin HOLDS Alt (Option on a Mac), the panel fades out and
+ * lets pointer events through, so the page behind can be hovered and
+ * Alt+clicked as a reference. Released key, click, blur or any other key
+ * brings it back.
  *
- * Typing shortcuts must not flash the panel (Ctrl+V, Ctrl+A, AltGr+Q = "@"
- * which German keyboards report as Ctrl+Alt): the dissolve starts only after
- * the bare modifier has been down for `PEEK_DELAY_MS`, and any other keydown
- * cancels it. Ctrl and Alt are interchangeable and may overlap: the panel
- * stays dissolved while either one is held, whatever the press/release order.
- * The panel stays mounted (focus and draft are untouched); only
- * opacity and pointer-events change.
+ * Only Alt (admin feedback #482): Ctrl+click is no longer the capture gesture,
+ * so holding Ctrl leaves the panel alone — Ctrl+V, Ctrl+A and Ctrl+click on a
+ * link stay what they are. Pressing Ctrl while Alt is held counts as any other
+ * key (Ctrl+Alt is AltGr on a German keyboard, and a Ctrl+Alt click does not
+ * capture either).
+ *
+ * Typing shortcuts must not flash the panel (Alt+Tab, AltGr+Q = "@"): the
+ * dissolve starts only after the bare Alt has been down for `PEEK_DELAY_MS`,
+ * and any other keydown cancels it. The panel stays mounted (focus and draft
+ * are untouched); only opacity and pointer-events change.
  *
  * Only from outside (admin feedback #327): with the pointer over the
- * launcher, Ctrl/Alt do nothing — the admin is working in the panel, not
+ * launcher, Alt does nothing — the admin is working in the panel, not
  * looking past it. The last pointer position decides; before any pointer has
  * moved (keyboard-only use) focus inside the launcher keeps it in place.
  */
@@ -100,13 +103,8 @@ export class FeedbackPeekService {
   onKeyDown(e: KeyboardEvent): void {
     // AltGr (Windows reports it as Ctrl+Alt, the key itself is "AltGraph") is
     // a typing key: restore and do not re-dissolve from it until a fresh press.
-    if (e.key === 'AltGraph') {
-      this.suppressed = true;
-      this.end();
-      return;
-    }
-    const modifier = e.key === 'Control' || e.key === 'Alt';
-    if (!modifier || e.shiftKey || e.metaKey) {
+    // Ctrl (alone or on top of Alt) is not the gesture: it ends the dissolve too.
+    if (e.key !== 'Alt' || e.ctrlKey || e.shiftKey || e.metaKey) {
       this.suppressed = true;
       this.end();
       return;
@@ -114,22 +112,19 @@ export class FeedbackPeekService {
     // A held modifier keeps firing keydown (repeat): only a fresh press may arm
     // the dissolve, and a repeat must not end it either.
     if (e.repeat) return;
-    // A fresh press of Ctrl or Alt is a new intent, whatever else is held.
+    // A fresh press of Alt is a new intent.
     this.suppressed = false;
     this.arm();
   }
 
   onKeyUp(e: KeyboardEvent): void {
     if (e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'AltGraph') return;
-    // The flags on a keyup describe what is still held after this release, so
-    // the order of the presses does not matter (Alt down, Ctrl down, Alt up:
-    // Ctrl keeps the panel dissolved).
-    if (!e.ctrlKey && !e.altKey) {
-      this.suppressed = false;
-      this.end();
-      return;
-    }
-    if (!this.suppressed) this.arm();
+    // The flags on a keyup describe what is still held after this release.
+    // Alt still held (Ctrl or AltGr let go): that chord already ended the
+    // dissolve, and only a fresh Alt press brings it back.
+    if (e.altKey) return;
+    this.suppressed = false;
+    this.end();
   }
 
   /** The click that picks: restore, and stay restored until a fresh press. */
