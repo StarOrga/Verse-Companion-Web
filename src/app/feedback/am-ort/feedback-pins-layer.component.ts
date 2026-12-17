@@ -19,7 +19,6 @@ import { besideOthers, pinPoint, pinSize, pinViewport, placePin, rectOf } from '
 interface AnchoredPin {
   pin: DockPin;
   tone: DockPinTone;
-  n: number;
   el: Element;
   x: number;
   y: number;
@@ -28,7 +27,6 @@ interface AnchoredPin {
 interface TopPin {
   pin: DockPin;
   tone: DockPinTone;
-  n: number;
   reason: 'gone' | 'none';
 }
 
@@ -74,12 +72,9 @@ interface TopPin {
       }
     }
 
+    <!-- A pin carries no number (#486): the filter chips of the panel count the topics; a question keeps its „!“. -->
     <ng-template #glyph let-p>
-      @if (p.pin.state === 'waiting') {
-        !
-      } @else {
-        {{ p.n }}
-      }
+      @if (p.pin.state === 'waiting') { ! }
     </ng-template>
   `,
   styles: [`
@@ -144,19 +139,16 @@ export class FeedbackPinsLayerComponent {
     // Without the scrollbar, and at each pin's own size: nothing of a pin is cut off (#468).
     const vp = pinViewport(document);
     const big = this.pinsView();
-    // A pin keeps its number whether or not the others are shown beside it.
-    const numbers = new Map(this.dock.pagePins().map((p, i) => [p.id, i + 1]));
     this.dock.shownPins().forEach((pin) => {
       const tone = pinTone(pin.state);
-      const n = numbers.get(pin.id) ?? 0;
       const where = placePin(pin.spot, document);
       if (where.kind === 'top') {
-        top.push({ pin, tone, n, reason: where.reason });
+        top.push({ pin, tone, reason: where.reason });
         return;
       }
       const size = pinSize(big);
       const p = pinPoint(rectOf(where.el), vp, size);
-      if (p.visible) anchored.push({ pin, tone, n, el: where.el, ...besideOthers(p, size, anchored) });
+      if (p.visible) anchored.push({ pin, tone, el: where.el, ...besideOthers(p, size, anchored) });
     });
     return { anchored, top };
   });
