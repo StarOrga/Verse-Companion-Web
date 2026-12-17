@@ -1,4 +1,4 @@
-import { CAPTURE_HIDE_ATTR, inputSlicer, isHidden, isPictureSource, shiftFixed } from './page-screenshot.service';
+import { CAPTURE_HIDE_ATTR, inputSlicer, isHidden, isPictureSource, offscreenTest, shiftFixed, standardProperties } from './page-screenshot.service';
 
 /**
  * The rules that decide whether a page screenshot is usable at all (admin
@@ -136,3 +136,52 @@ describe('inputSlicer', () => {
     expect(slice()).toBeUndefined();
   });
 });
+
+describe('standardProperties (#488)', () => {
+  it('lists the standard properties and leaves the custom properties out', () => {
+    document.documentElement.style.setProperty('--cx-test-token', '4px');
+    const names = standardProperties(window);
+    document.documentElement.style.removeProperty('--cx-test-token');
+    expect(names).toContain('color');
+    expect(names).toContain('height');
+    expect(names.some((n) => n.startsWith('--'))).toBe(false);
+  });
+});
+
+describe('offscreenTest (#488)', () => {
+  const box = (top: number, style = ''): HTMLElement => {
+    const el = document.createElement('div');
+    el.style.cssText = `position: absolute; left: 0; top: ${top}px; width: 100px; height: 50px; ${style}`;
+    document.body.appendChild(el);
+    return el;
+  };
+
+  it('marks an element wholly outside the window, keeps one inside or crossing its edge', () => {
+    const inside = box(10);
+    const below = box(5000);
+    const edge = box(780);
+    const test = offscreenTest(document, 1280, 800);
+    expect(test(inside)).toBe(false);
+    expect(test(below)).toBe(true);
+    expect(test(edge)).toBe(false);
+    [inside, below, edge].forEach((e) => e.remove());
+  });
+
+  it('keeps the ancestor of a fixed element, a box-less element and the body', () => {
+    const below = box(5000);
+    const fixed = document.createElement('div');
+    fixed.style.cssText = 'position: fixed; top: 0; left: 0; width: 10px; height: 10px;';
+    below.appendChild(fixed);
+    const contents = document.createElement('div');
+    contents.style.display = 'contents';
+    document.body.appendChild(contents);
+    const test = offscreenTest(document, 1280, 800);
+    expect(test(below)).toBe(false);
+    expect(test(contents)).toBe(false);
+    expect(test(document.body)).toBe(false);
+    expect(test(null)).toBe(false);
+    below.remove();
+    contents.remove();
+  });
+});
+

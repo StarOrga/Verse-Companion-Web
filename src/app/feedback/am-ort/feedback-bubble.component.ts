@@ -116,6 +116,9 @@ export function closesBubble(e: MouseEvent): boolean {
           [onSubmit]="submitText" />
         @if (dock.capturing()) {
           <p class="note" role="status">{{ 'feedbackDock.aim.capturing' | translate }}</p>
+        } @else if (dock.captureError(); as errKey) {
+          <!-- #488: a failed page image says so; the composer's camera tile can still take one. -->
+          <p class="note" role="status">{{ 'feedbackDock.aim.captureFailed' | translate }} {{ errKey | translate }}</p>
         }
         <!-- A5: collapsed context line, expandable. -->
         <button type="button" class="ctx" [attr.aria-expanded]="ctxOpen()" (click)="ctxOpen.set(!ctxOpen())">
