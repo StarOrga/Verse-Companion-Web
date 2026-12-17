@@ -114,6 +114,18 @@ describe('pages', () => {
     expect(tiles[3].link).toBeNull();
   });
 
+  it('narrows the tiles to the topics of one step, Live included (#484)', () => {
+    const topics = ownTopics([
+      own('1', { route: '/hq' }), own('2', { route: '/hq?tab=a', user_status: 'waiting' }), own('3', { route: '/verse', user_status: 'waiting' }),
+      own('4', { route: '/settings', user_status: 'live' }),
+    ]);
+    expect(pageTiles(topics, '/codex', 'turn').map((t) => [t.path, t.topics.length])).toEqual([['/hq', 1], ['/verse', 1]]);
+    expect(pageTiles(topics, '/codex', 'in_progress').map((t) => [t.path, t.topics.map((x) => x.id)])).toEqual([['/hq', ['1']]]);
+    expect(pageTiles(topics, '/codex', 'live').map((t) => t.path)).toEqual(['/settings']);
+    expect(pageTiles(topics, '/codex', 'received')).toEqual([]);
+    expect(pageTiles(topics, '/codex', null).map((t) => [t.path, t.topics.length])).toEqual([['/hq', 2], ['/verse', 1]]);
+  });
+
   it('borrows the picture of a finished topic when no open one brings a picture of the page', () => {
     const [tile] = pageTiles(ownTopics([
       own('1', { route: '/hq' }), own('2', { route: '/hq?tab=a', user_status: 'live', body: `x ![screenshot-1.png](${SHOT})` }),

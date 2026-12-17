@@ -218,6 +218,33 @@ describe('FeedbackPanelComponent', () => {
     expect(el().querySelector('a.tile')!.getAttribute('href')).toBe('/hq');
   });
 
+  it('narrows the pages to the tab picked above them, and shows every page again from the same tab (#484)', () => {
+    items.set([review('r1', 1, { route: '/verse' })]);
+    rows.set([row('o1', 2, { status: 'open', source: 'admin', route: '/hq' }), row('o2', 3, { status: 'open', source: 'admin', route: '/hq?tab=a' })]);
+    showBoard();
+    dock.show('pages');
+    render();
+    const caps = () => [...el().querySelectorAll('.cap')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim());
+    const tab = (label: string) => [...el().querySelectorAll<HTMLButtonElement>('.go')].find((b) => b.textContent!.includes(label))!;
+    expect(caps()).toEqual(['Verse 1 Thema', 'HQ 2 Themen']);
+    tab('Du bist dran').click();
+    render();
+    expect(caps()).toEqual(['Verse 1 Thema']);
+    expect(tab('Du bist dran').getAttribute('aria-pressed')).toBe('true');
+    expect(dock.shownView()).toBe('pages');
+    tab('Live').click();
+    render();
+    expect(el().querySelectorAll('.tile').length).toBe(0);
+    expect(text()).toContain('Auf keiner Seite hängt ein Thema aus „Live“.');
+    button('Alle Seiten zeigen').click();
+    render();
+    expect(caps()).toEqual(['Verse 1 Thema', 'HQ 2 Themen']);
+    tab('Eingegangen').click();
+    tab('Eingegangen').click();
+    render();
+    expect([dock.pageStation(), caps().length]).toEqual([null, 2]);
+  });
+
   it('opens the tile without a page on its one topic', () => {
     rows.set([row('r', 1, { status: 'open', shipped_at: null })]);
     showBoard();
