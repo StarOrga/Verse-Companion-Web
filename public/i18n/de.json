@@ -10967,7 +10967,11 @@
       "noPages": "Auf keiner Seite hängt ein offenes Thema.",
       "pageFilter": "Seiten filtern",
       "allPages": "Alle Seiten zeigen",
-      "noPagesIn": "Auf keiner Seite hängt ein Thema aus „{{step}}“."
+      "noPagesIn": "Auf keiner Seite hängt ein Thema aus „{{step}}“.",
+      "by": "Von {{name}}",
+      "byYou": "Von dir",
+      "byNoAccount": "Von einem gelöschten Konto",
+      "filed": "eingereicht {{when}}"
     }
   }
 }
