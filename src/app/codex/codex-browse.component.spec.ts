@@ -241,6 +241,22 @@ describe('CodexBrowseComponent', () => {
     return { fixture, cmp: fixture.componentInstance, listByKind, silhouettes, uex };
   }
 
+  it('[fit] (#481): one page in its host, the list and the tree scroll inside, the list head stays', async () => {
+    const { fixture } = await setup();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.classList.contains('fit')).toBe(false);
+    fixture.componentRef.setInput('fit', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(host.classList.contains('fit')).toBe(true);
+    const list = host.querySelector<HTMLElement>('.list');
+    const side = host.querySelector<HTMLElement>('.side');
+    expect(list && getComputedStyle(list).overflowY).toBe('auto');
+    expect(side && getComputedStyle(side).position).toBe('static');
+    const head = host.querySelector<HTMLElement>('.list-head');
+    expect(head && getComputedStyle(head).position).toBe('sticky');
+  });
+
   it('?fresh=1 lists only what is new or updated in the last patch, and the switch lifts it', async () => {
     const { fixture, cmp, listByKind } = await setup({ query: { kind: 'component', fresh: '1' }, diff: { added: ['A', 'B'], changed: ['B', 'C'] } });
     await fixture.whenStable();

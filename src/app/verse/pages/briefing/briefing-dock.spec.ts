@@ -1,6 +1,6 @@
 import { NgZone } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { dockEase, dockProgress, dockState, footerEnd, glideTarget, labelMove, planetMove, snapStepTarget, wireSnap } from './briefing-dock';
+import { dockEase, dockProgress, dockState, footerEnd, glideTarget, inOwnScroller, labelMove, planetMove, snapStepTarget, wireSnap } from './briefing-dock';
 
 describe('snapStepTarget (a wheel step that mandatory snapping would bounce)', () => {
   // Codex: stage at 16, the tall overview from 900 (2400 px), the footer end at 3300; viewport 900.
@@ -161,6 +161,29 @@ describe('briefing-dock', () => {
       expect(footer.style.scrollSnapAlign).toBe('');
     } finally {
       host.remove();
+    }
+  });
+});
+
+describe('inOwnScroller (#481: a nested list keeps the wheel until its end)', () => {
+  it('keeps the wheel inside while the list can move, hands it on at the end it reached', () => {
+    const box = document.createElement('div');
+    box.style.cssText = 'overflow-y:auto;height:100px;';
+    const inner = document.createElement('div');
+    inner.style.height = '400px';
+    box.appendChild(inner);
+    document.body.appendChild(box);
+    try {
+      expect(inOwnScroller(inner, 1)).toBe(true);
+      expect(inOwnScroller(inner, -1)).toBe(false);
+      box.scrollTop = 150;
+      expect(inOwnScroller(inner, -1)).toBe(true);
+      expect(inOwnScroller(inner, 1)).toBe(true);
+      box.scrollTop = 300;
+      expect(inOwnScroller(inner, 1)).toBe(false);
+      expect(inOwnScroller(inner, -1)).toBe(true);
+    } finally {
+      box.remove();
     }
   });
 });
