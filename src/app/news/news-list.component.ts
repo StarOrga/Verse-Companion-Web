@@ -166,7 +166,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
               </a>
               <button type="button" class="act fav icon-only" [class.on]="isFav(item)"
                       [attr.aria-pressed]="isFav(item)"
-                      [scTooltip]="favLabel(item) | translate" scTooltipTier="label"
+                      [scTooltip]="favLabel(item) | translate" scTooltipTier="info"
                       (click)="toggleFavorite($event, item)">
                 <span class="ic" [innerHTML]="favIcon(isFav(item))"></span>
                 <span class="lbl">{{ favLabel(item) | translate }}</span>
@@ -313,13 +313,13 @@ const SAFE_SVG = new Map<string, SafeHtml>();
                     <span class="actions">
                       <button type="button" class="act fav icon-only" [class.on]="isFav(item)"
                               [attr.aria-pressed]="isFav(item)"
-                              [scTooltip]="favLabel(item) | translate" scTooltipTier="label"
+                              [scTooltip]="favLabel(item) | translate" scTooltipTier="info"
                               (click)="toggleFavorite($event, item)">
                         <span class="ic" [innerHTML]="favIcon(isFav(item))"></span>
                         <span class="lbl">{{ favLabel(item) | translate }}</span>
                       </button>
                       <button type="button" class="act share icon-only"
-                              [scTooltip]="shareLabel(item) | translate" scTooltipTier="label"
+                              [scTooltip]="shareLabel(item) | translate" scTooltipTier="info"
                               (click)="share($event, item)">
                         <span class="ic" [innerHTML]="shareIcon()"></span>
                         <span class="lbl">{{ shareLabel(item) | translate }}</span>
@@ -385,7 +385,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
             </a>
             <button type="button" scAction [class.on]="isFav(item)"
                     [attr.aria-pressed]="isFav(item)" [attr.aria-label]="favLabel(item) | translate"
-                    [scTooltip]="favLabel(item) | translate" scTooltipTier="label"
+                    [scTooltip]="favLabel(item) | translate" scTooltipTier="info"
                     (click)="toggleFavorite($event, item)">
               <span class="ic" [innerHTML]="favIcon(isFav(item))"></span>
             </button>

@@ -1,6 +1,23 @@
 {
   "version": 1,
   "aspects": {
+    ".claude/deep-knowledge/design-system.md›tooltip label tier›hover delay": [
+      {
+        "ship": "#1390",
+        "by": "Jerry",
+        "value": "500 ms"
+      },
+      {
+        "ship": "claude/project-thread-psli68",
+        "by": "JerryT2T",
+        "value": "1500 ms on actions, 500 ms otherwise",
+        "decided": true,
+        "at": "2026-12-17T22:16:55.446Z",
+        "hunks": [
+          "f46f85d59ae2"
+        ]
+      }
+    ],
     ".claude/project-map.md›.claude/›count": [
       {
         "ship": "claude/friendly-mcclintock-50ea3e",
@@ -2515,6 +2532,23 @@
         "at": "2026-11-15T05:05:26.249Z",
         "hunks": [
           "d45b14a0c427"
+        ]
+      }
+    ],
+    "docs/design/STYLEGUIDE.md›tooltip label tier›hover delay": [
+      {
+        "ship": "#1298",
+        "by": "Jerry",
+        "value": "500 ms"
+      },
+      {
+        "ship": "claude/project-thread-psli68",
+        "by": "JerryT2T",
+        "value": "1500 ms on actions, 500 ms otherwise",
+        "decided": true,
+        "at": "2026-12-17T22:16:55.446Z",
+        "hunks": [
+          "86cdb08ae6c4"
         ]
       }
     ],

@@ -492,8 +492,10 @@ gets `[scDialog]`. `check-native-ui.mjs` fails the build on `window.confirm/prom
 
 Two tiers: `info` (default; the element is understandable without it) opens after
 `SC_TOOLTIP_INFO_DELAY` 1500ms; `label` (the tooltip IS the element's name, or explains a disabled state
-or a truncated value) after `SC_TOOLTIP_LABEL_DELAY` 500ms. Once one has closed, the next opens instantly
-within 300ms (shared skip window). Hoverable (WCAG 1.4.13, 150ms grace), keyboard focus opens instantly,
+or a truncated value) after `SC_TOOLTIP_LABEL_DELAY` 500ms, but on an action (a button or link it only
+names: a FAB, ✕, ★) after the long 1500ms; `value` is always 500ms, for a button or link that is a data
+mark (star, paint chip, story bar). Once one has closed, the next opens instantly within 300ms (shared
+skip window; a short one does not do that for an action). Hoverable (WCAG 1.4.13, 150ms grace), keyboard focus opens instantly,
 touch long-press 500ms, Escape closes. Placement `above | below | caption`. Never a native `title`
 (`check-native-ui.mjs`). For explanation that would otherwise be a paragraph: `<sc-hint-tip>` (a small
 "i", sentence also in the DOM as hidden text) or `<sc-info-note>` (folds a paragraph away). Status,

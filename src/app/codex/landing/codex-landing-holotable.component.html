@@ -98,7 +98,7 @@
                   @for (p of visiblePaints(); track p.id) {
                     <button type="button" class="chip" [class.on]="preview()?.id === p.id" [attr.aria-pressed]="preview()?.id === p.id"
                             [attr.aria-label]="'codex.landing.paints.show' | translate: { name: p.name }"
-                            [scTooltip]="p.name" scTooltipTier="label" (click)="togglePaint(p)">
+                            [scTooltip]="p.name" scTooltipTier="value" (click)="togglePaint(p)">
                       <img [src]="p.imageUrl" alt="" loading="lazy" decoding="async" />
                       @if (p.isNew) { <em aria-hidden="true"></em> }
                     </button>
