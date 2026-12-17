@@ -17,10 +17,16 @@ import { DOCK_MIN_WIDTH, scrollToSmooth, wireSnap } from '../verse/pages/briefin
 
 export type PartState = 'top' | 'fly' | 'docked';
 
-/** Where the lower part starts, as a scroll position: its top edge under the docked header. */
+/**
+ * Where the lower part starts, as a scroll position: its top edge under the docked header. The
+ * browser parks a snap or an anchor at the root's scroll-padding-top plus the element's
+ * scroll-margin-top, so both count (admin feedback #481: with the margin alone the part counted
+ * as reached while its top still slid under the docked subheader).
+ */
 export function lowerStart(el: HTMLElement, scrollY = window.scrollY): number {
   const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - margin));
+  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - margin - pad));
 }
 
 /** The part the scroll position stands in, for the lower part starting at `start`. */
