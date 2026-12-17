@@ -142,10 +142,22 @@ const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
        */
       @media (min-width: 768px) {
         .more.fit {
+          --cx-foot: calc(var(--sc-footer-h, 80px) + var(--sc-safe-bottom, 0px));
           display: flex; flex-direction: column;
           min-height: 480px;
-          height: calc(100vh - var(--cx-dock-top, 96px) - var(--sc-footer-h, 80px) - var(--sc-space-3, 12px));
-          height: calc(100dvh - var(--cx-dock-top, 96px) - var(--sc-footer-h, 80px) - var(--sc-space-3, 12px));
+          height: calc(100vh - var(--cx-dock-top, 96px) - var(--cx-foot) - var(--sc-space-3, 12px));
+          height: calc(100dvh - var(--cx-dock-top, 96px) - var(--cx-foot) - var(--sc-space-3, 12px));
+        }
+        /*
+         * Admin feedback #488: the beta footer is the stage footer (.sf-stage), pulled up over the
+         * frame's end by its own height — so below the section there was only the frame's
+         * padding-block-end (--sc-space-6), the page could not scroll to the landing, and the list
+         * ran under the footer row. The section keeps the footer's height (plus the gap) free
+         * below itself: at the landing the document ends at the viewport's bottom edge and the
+         * footer row stands in that space, clear of the list.
+         */
+        :host-context(html[data-sc-layout]) .more.fit {
+          margin-bottom: max(0px, calc(var(--cx-foot) + var(--sc-space-3, 12px) - var(--sc-space-6, 32px)));
         }
         .more.fit > sc-codex-browse { flex: 1 1 auto; min-height: 0; }
       }
