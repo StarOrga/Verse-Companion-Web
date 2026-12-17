@@ -10968,7 +10968,11 @@
       "noPages": "No page has an open topic.",
       "pageFilter": "Filter pages",
       "allPages": "Show all pages",
-      "noPagesIn": "No page has a topic in “{{step}}”."
+      "noPagesIn": "No page has a topic in “{{step}}”.",
+      "by": "By {{name}}",
+      "byYou": "By you",
+      "byNoAccount": "By a deleted account",
+      "filed": "filed {{when}}"
     }
   }
 }

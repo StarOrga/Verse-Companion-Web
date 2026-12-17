@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.7] - 2026-12-18
+
+### Changed
+- Feedback am Ort (beta): each pin filter chip shows one count bubble instead of a row of dots, and the pins on the page no longer carry numbers.
+
+## [0.319.6] - 2026-12-18
+
+### Added
+- Feedback am Ort (beta): an expanded topic card shows who filed the topic and when ("Von Nova · eingereicht vor 3 Tagen").
+
 ## [0.319.5] - 2026-12-18
 
 ### Added

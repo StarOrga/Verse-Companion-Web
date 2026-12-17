@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { ComposerPayload, FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
 import { DECLINE_REASONS, DeclineReasonId, declineReasonLabelKey, declineReasonTextKey } from '../../admin/feedback/feedback.types';
+import { AuthService } from '../../auth/auth.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
@@ -18,7 +19,7 @@ import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
 import { PanelTopic, topicLink } from './panel-topics';
 import { TopicPictureComponent } from './topic-picture.component';
-import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
+import { TopicPageComponent, TopicSincePipe, topicAuthor, topicKindKey } from './topic-text';
 
 /** The open question on a topic: the newest team message flagged as a question. */
 export function openQuestion(messages: readonly AuthorFeedbackMessage[]): AuthorFeedbackMessage | null {
@@ -97,6 +98,12 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
           @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
         }
       </div>
+      @if (author(); as a) {
+        <p class="by">
+          @if (a.line) { {{ a.line | translate }} } @else { {{ 'feedbackDock.panel.by' | translate: { name: a.name || (a.nameKey! | translate) } }} }
+          · {{ 'feedbackDock.panel.filed' | translate: { when: (t.row!.created_at | topicSince) } }}
+        </p>
+      }
 
       @if (error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
 
@@ -194,6 +201,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
     .mute { color: var(--sc-fg-2); }
+    .by { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .err { color: var(--sc-danger); }
     .opts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     /* ds-ok: read-only echoes of the author's answer buttons, not controls. */
@@ -243,6 +251,7 @@ export class TopicCardComponent {
   private readonly feedback = inject(UserFeedbackService);
   private readonly confirm = inject(ScConfirmService);
   private readonly translate = inject(TranslateService);
+  private readonly auth = inject(AuthService);
 
   readonly topic = input.required<PanelTopic>();
 
@@ -259,6 +268,8 @@ export class TopicCardComponent {
   protected readonly tone = computed(() => pinTone(this.topic().state));
   protected readonly kindKey = computed(() => topicKindKey(this.topic()));
   protected readonly label = computed(() => `${this.translate.instant(this.kindKey())}: ${this.topic().title}`);
+  /** Who filed the topic (feedback #485); only board topics carry it. */
+  protected readonly author = computed(() => topicAuthor(this.topic().row, this.auth.user()?.id ?? null));
   protected readonly link = computed(() => topicLink(this.topic().route));
   protected readonly ownStatus = computed(() => (this.topic().own ? rowUserStatus(this.topic().own!) : 'received'));
   /** The team's question to the reader, who wrote this topic. */
