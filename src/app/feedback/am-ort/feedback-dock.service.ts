@@ -110,6 +110,8 @@ export class FeedbackDockService {
   readonly detailId = signal<string | null>(null);
   /** The card on show fills the screen. */
   private readonly grown = signal(false);
+  /** The step the pages view is narrowed to (#484); null = every page with open topics. */
+  readonly pageStation = signal<PanelStation | null>(null);
   /** Steps switched off in the pins view's filter line. */
   readonly hiddenStations = signal<ReadonlySet<PanelStation>>(new Set());
   /** The topic whose spot the pins view scrolls to and points out once its page shows it. */
@@ -267,6 +269,7 @@ export class FeedbackDockService {
 
   close(): void {
     this.view.set(null);
+    this.pageStation.set(null);
     this.detailId.set(null);
     this.grown.set(false);
     this.pendingSpot.set(null);
@@ -324,6 +327,13 @@ export class FeedbackDockService {
 
   toggleLarge(): void {
     this.grown.update((on) => !on);
+  }
+
+  /** A tab in the pages view: only the pages with topics of that step; the same tab again shows all. */
+  togglePageStation(station: PanelStation | null): void {
+    const next = station === this.pageStation() ? null : station;
+    this.pageStation.set(next);
+    this.analytics.track('feedback:panel_view_select', next ? { view: 'pages', station: next } : { view: 'pages' });
   }
 
   toggleStation(station: PanelStation): void {
