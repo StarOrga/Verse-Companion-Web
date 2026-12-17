@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.8] - 2026-12-18
+
+### Fixed
+- Codex: the overview below "Mehr in Codex" ends above the footer in the beta view; Feedback am Ort: the page photo after Alt+click is created again (style copy trimmed, per-resource timeout, retry without remote images), and a failure is shown in the bubble.
+
 ## [0.319.7] - 2026-12-18
 
 ### Changed
