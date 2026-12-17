@@ -6116,6 +6116,8 @@
       "dismissQuestion": "Discard",
       "before": "Before",
       "after": "Live now",
+      "compare": "Before / live now comparison",
+      "compareValue": "{{n}} % before",
       "imageLoading": "Loading image …",
       "noImage": "No image captured",
       "imageFailed": "Image could not be loaded",
