@@ -212,6 +212,7 @@ export function blueprintCategoriesForGroup(
   standalone: true,
   imports: [ScLaneDirective, ShareButtonComponent,CompareIconComponent, ItemPathComponent, NgTemplateOutlet, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexCategoryIconComponent, CodexStatusBannerComponent, ScSegmentedComponent, ScSelectComponent, ScTooltipDirective, ScActionDirective, CodexDidYouMeanComponent, PageHeaderComponent, CodexSearchTriggerComponent, ScPopupComponent, FpsRangeFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.fit]': 'fit()' },
   template: `
     <section class="browse" [class.pm-on]="enter()" [class.pm-hold]="!go()">
       <!-- Two columns that start at the top (package B, 2026-11-06): title + area tree on the
@@ -890,6 +891,19 @@ export function blueprintCategoriesForGroup(
     .err { color: var(--sc-danger); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .err .retry { margin-left: auto; }
 
+    /* #481 [fit]: one page in the host's height (the /codex lower part): only the tree and the list scroll, the
+       list head sticks inside the list, and a scroll past either end chains to the page. Phones keep the page scroll. */
+    @media (min-width: 768px) {
+      :host(.fit) { display: flex; flex-direction: column; }
+      :host(.fit) .browse { flex: 1 1 auto; min-height: 0; padding-bottom: 0; }
+      :host(.fit) .layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+      :host(.fit) :is(.col-side, .results) { min-height: 0; }
+      :host(.fit) .side { position: static; flex: 1 1 auto; min-height: 0; max-height: none; }
+      :host(.fit) .results { align-self: stretch; }
+      :host(.fit) .results > * { flex: none; }
+      :host(.fit) .results > .list { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+      :host(.fit) .list-head { position: sticky; top: 0; z-index: 2; background: var(--sc-bg-2); }
+    }
     .filter-fab { display: none; }
     .sheet-body { display: flex; flex-direction: column; gap: 14px; }
     @media (pointer: coarse) {
@@ -934,6 +948,8 @@ export class CodexBrowseComponent implements OnInit {
    * flight: one frame for all its cards was the flight's longest (concept 20261109-1752, r6).
    */
   readonly progressive = input(false);
+  /** #481: fill the host's height and scroll the tree and the list inside it (the /codex lower part, from 768px). */
+  readonly fit = input(false);
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
   /** How many rows pop in one by one; further rows (and every later load) just appear. */
   protected readonly ROW_POPS = 14;
