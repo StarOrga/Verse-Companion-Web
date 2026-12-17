@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, Pipe, PipeTransform, computed, inje
 import { TranslatePipe } from '@ngx-translate/core';
 import { relativeFromNow } from '../../admin/feedback/routine-heartbeat.service';
 import { LocaleService } from '../../core/locale/locale.service';
+import type { FeedbackRow } from '../../admin/feedback/feedback.types';
+import { senderNameKey, senderOf } from '../../admin/feedback/feedback-sender';
 import { PanelTopic, pageName } from './panel-topics';
 
 /** "vor 2 Stunden" for an ISO time. */
@@ -30,4 +32,31 @@ export class TopicPageComponent {
 /** i18n key of what a topic waits for ("Abnahme", "Freigabe", "Rückfrage") or where it stands. */
 export function topicKindKey(topic: PanelTopic): string {
   return topic.state === 'waiting' ? 'feedbackDock.panel.question' : `feedbackDock.status.${topic.state}`;
+}
+
+/**
+ * Who filed a topic, one of three: `line` = the i18n key of the whole line ("Von dir", "Von einem
+ * gelöschten Konto"), `name` = a person's name, `nameKey` = the i18n key of a sender's name (the AI,
+ * a guard) — both of these go into `feedbackDock.panel.by`.
+ */
+export interface TopicAuthor {
+  line?: string;
+  name?: string;
+  nameKey?: string;
+}
+
+/**
+ * The author line of a board topic (feedback #485), named as the board names them (`senderOf`):
+ * the reader's own topic reads "you", a person their display name or `@handle`. Null without a
+ * board row (a viewer's own topic: the panel already says whose they are).
+ */
+export function topicAuthor(row: FeedbackRow | undefined, selfId: string | null): TopicAuthor | null {
+  if (!row) return null;
+  const sender = senderOf(row.origin, row.author_id, row.source);
+  if (sender === 'none') return { line: 'feedbackDock.panel.byNoAccount' };
+  const nameKey = senderNameKey(sender);
+  if (nameKey) return { nameKey };
+  if (row.author_id === selfId) return { line: 'feedbackDock.panel.byYou' };
+  const name = row.author?.display_name?.trim() || (row.author?.username ? `@${row.author.username}` : '');
+  return name ? { name } : { line: 'feedbackDock.panel.byNoAccount' };
 }
