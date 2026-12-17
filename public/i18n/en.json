@@ -10964,7 +10964,10 @@
       "hintReceived": "Not started yet.",
       "loading": "Loading topics …",
       "empty": "Nothing here right now.",
-      "noPages": "No page has an open topic."
+      "noPages": "No page has an open topic.",
+      "pageFilter": "Filter pages",
+      "allPages": "Show all pages",
+      "noPagesIn": "No page has a topic in “{{step}}”."
     }
   }
 }

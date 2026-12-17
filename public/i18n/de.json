@@ -10964,7 +10964,10 @@
       "hintReceived": "Noch nicht angefangen.",
       "loading": "Themen werden geladen …",
       "empty": "Hier ist gerade nichts.",
-      "noPages": "Auf keiner Seite hängt ein offenes Thema."
+      "noPages": "Auf keiner Seite hängt ein offenes Thema.",
+      "pageFilter": "Seiten filtern",
+      "allPages": "Alle Seiten zeigen",
+      "noPagesIn": "Auf keiner Seite hängt ein Thema aus „{{step}}“."
     }
   }
 }

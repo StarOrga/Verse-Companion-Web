@@ -287,12 +287,13 @@ export interface PageTile {
 
 /**
  * The open topics by page: the page on screen first, then the pages that wait on this person, then
- * the fullest; topics without a page close the overview.
+ * the fullest; topics without a page close the overview. `station` narrows the tiles to the topics
+ * of one step (Live included); null = every open topic.
  */
-export function pageTiles(topics: readonly PanelTopic[], route: string): PageTile[] {
+export function pageTiles(topics: readonly PanelTopic[], route: string, station: PanelStation | null = null): PageTile[] {
   const groups = new Map<string, PanelTopic[]>();
   for (const t of topics) {
-    if (t.station === 'live') continue;
+    if (station ? t.station !== station : t.station === 'live') continue;
     const path = routePath(t.route);
     groups.set(path, [...(groups.get(path) ?? []), t]);
   }

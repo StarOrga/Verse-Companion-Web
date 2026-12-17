@@ -37,7 +37,7 @@ const MAX_DROPS_PHONE = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let view = dock.shownView();
-    <nav class="head" [class.is-filter]="view === 'pins'" [attr.aria-label]="(view === 'pins' ? 'feedbackDock.panel.filter' : 'feedbackDock.panel.steps') | translate">
+    <nav class="head" [class.is-filter]="view === 'pins'" [attr.aria-label]="(view === 'topics' ? 'feedbackDock.panel.steps' : view === 'pages' ? 'feedbackDock.panel.pageFilter' : 'feedbackDock.panel.filter') | translate">
       @if (view === 'pins') {
         @for (c of chips(); track c.station) {
           <button type="button" class="chip" [attr.aria-pressed]="!dock.hiddenStations().has(c.station)" (click)="dock.toggleStation(c.station)">
@@ -47,13 +47,21 @@ const MAX_DROPS_PHONE = 3;
         }
       } @else {
         @for (s of tabs(); track s.station) {
-          <div class="tab" [class.is-now]="view === 'topics' && dock.station() === s.station" [class.is-you]="s.station === 'turn'">
-            <button type="button" class="go" [attr.aria-current]="view === 'topics' && dock.station() === s.station ? 'true' : null" (click)="dock.openStation(s.station)"
-                    [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count">
-              <sc-panel-icon [name]="s.station" />
-              <span class="is-l">{{ 'feedbackDock.panel.tab.' + s.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + s.station | translate }}</span>
-              <b>{{ s.count }}</b>
-            </button>
+          @let now = view === 'pages' ? dock.pageStation() === s.station : view === 'topics' && dock.station() === s.station;
+          <div class="tab" [class.is-now]="now" [class.is-you]="s.station === 'turn'">
+            @if (view === 'pages') {
+              <!-- In the pages view a tab narrows the tiles to its step; the same tab again shows every page (#484). -->
+              <button type="button" class="go" [attr.aria-pressed]="now" (click)="dock.togglePageStation(s.station)"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count"
+                      [scTooltip]="now ? ('feedbackDock.panel.allPages' | translate) : ''" scTooltipTier="label">
+                <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
+              </button>
+            } @else {
+              <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="dock.openStation(s.station)"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count">
+                <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
+              </button>
+            }
             @if (s.station === 'turn' && drops().shown.length) {
               <span class="drops">
                 @for (t of drops().shown; track t.id) {
@@ -98,6 +106,10 @@ const MAX_DROPS_PHONE = 3;
                 </li>
               }
             </ul>
+          } @else if (dock.pageStation(); as st) {
+            <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPagesIn' | translate: { step: ('feedbackDock.panel.tab.' + st | translate) } }}
+              <button type="button" scAction tier="secondary" (click)="dock.togglePageStation(null)">{{ 'feedbackDock.panel.allPages' | translate }}</button>
+            </p>
           } @else {
             <p class="empty"><sc-panel-icon name="done" />{{ 'feedbackDock.panel.noPages' | translate }}</p>
           }
@@ -139,6 +151,12 @@ const MAX_DROPS_PHONE = 3;
         }
       </div>
     }
+
+    <ng-template #tabFace let-s>
+      <sc-panel-icon [name]="s.station" />
+      <span class="is-l">{{ 'feedbackDock.panel.tab.' + s.station | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.' + s.station | translate }}</span>
+      <b>{{ s.count }}</b>
+    </ng-template>
 
     <ng-template #tile let-p>
       <span class="shot">
@@ -314,7 +332,7 @@ export class FeedbackPanelComponent {
     if (station === 'received') return 'feedbackDock.panel.hintReceived';
     return station === 'in_progress' ? 'feedbackDock.path.waitDay' : null;
   });
-  protected readonly tiles = computed<PageTile[]>(() => pageTiles(this.dock.topics(), this.dock.route()));
+  protected readonly tiles = computed<PageTile[]>(() => pageTiles(this.dock.topics(), this.dock.route(), this.dock.pageStation()));
 
   protected tone(t: PanelTopic) {
     return pinTone(t.state);
