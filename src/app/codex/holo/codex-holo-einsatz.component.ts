@@ -36,7 +36,7 @@ export interface StripMission {
   template: `
     <button type="button" class="einsatz" #btn aria-haspopup="true" [attr.aria-expanded]="open()"
             [attr.aria-label]="('codex.holo.strip.einsatzPick' | translate) + ': ' + (activeLabel() | translate)"
-            [scTooltip]="open() ? null : ('codex.holo.strip.einsatzPick' | translate)" scTooltipTier="label"
+            [scTooltip]="open() ? null : ('codex.holo.strip.einsatzPick' | translate)" scTooltipTier="info"
             (click)="toggle($event)" (keydown.escape)="open() && close($event)">
       <small class="lab">{{ 'codex.holo.strip.einsatz' | translate }}</small>
       <span class="val"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="activeIcon()" /></svg><span class="vt">{{ activeLabel() | translate }}</span></span>

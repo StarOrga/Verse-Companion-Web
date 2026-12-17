@@ -4,10 +4,15 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.319.2] - 2026-12-17
+## [0.319.3] - 2026-12-17
 
 ### Changed
 - Feedback capture: only Alt+click marks an element now; Ctrl+click is left to the browser (opens links in a new tab), and every hint names Alt+click only.
+
+## [0.319.2] - 2026-12-17
+
+### Changed
+- Tooltips: a button that the tooltip only names (floating buttons, close, pin, menu) shows it after a long hover (1.5 s) instead of 0.5 s. Disabled reasons, cut-off text, info icons and data marks such as stars and paint chips stay quick.
 
 ## [0.319.1] - 2026-12-17
 

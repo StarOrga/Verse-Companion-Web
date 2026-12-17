@@ -100,9 +100,9 @@ describe('ScTooltipDirective', () => {
     expect(bubble()!.textContent).toContain('Add to hangar');
   }));
 
-  it('Label tier: opens at 500ms', fakeAsync(() => {
+  it('Label tier on an action: waits the long delay', fakeAsync(() => {
     hoverIn(btnB());
-    tick(499);
+    tick(1499);
     expect(bubble()).toBeNull();
     tick(1);
     expect(bubble()).not.toBeNull();
@@ -185,7 +185,7 @@ describe('ScTooltipDirective', () => {
     // btnB's aria-label ("Pin to compare") equals its tooltip text exactly —
     // describedby would read the name twice, so it must stay unset.
     hoverIn(btnB());
-    tick(500);
+    tick(1500);
     expect(bubble()).not.toBeNull();
     expect(btnB().hasAttribute('aria-describedby')).toBe(false);
   }));
@@ -222,7 +222,7 @@ describe('ScTooltipDirective', () => {
 
   it('follows a text change while open, and Escape closes a hover-opened tooltip from anywhere', fakeAsync(() => {
     hoverIn(btnB());
-    tick(500);
+    tick(1500);
     expect(bubble()?.textContent?.trim()).toBe('Pin to compare');
 
     fixture.componentInstance.textB.set('Pinned');
@@ -247,7 +247,7 @@ describe('ScTooltipDirective', () => {
 
   it('destroy is null-safe when the overlay was disposed from outside (route change)', fakeAsync(() => {
     hoverIn(btnB());
-    tick(500);
+    tick(1500);
     expect(bubble()).not.toBeNull();
     // Tear the overlay down underneath the directive, as a navigation does.
     const dir = (fixture.debugElement.query((d) => d.nativeElement === btnB())!.injector.get(ScTooltipDirective)) as unknown as {
@@ -422,6 +422,10 @@ describe('ScTooltipDirective with a tooltip host nested inside another', () => {
       <button type="button" class="glyph" [scTooltip]="'Close'">✕</button>
       <button type="button" class="same" aria-label="Pin" [scTooltip]="'Pin'">Pin it</button>
       <button type="button" class="disc" aria-expanded="true" aria-label="Details" [scTooltip]="'Details'">ⓘ</button>
+      <button type="button" class="fab" aria-expanded="false" aria-label="Open feedback (3)" [scTooltip]="'Open'" scTooltipTier="label">β 3</button>
+      <button type="button" class="star" aria-label="Star 1" [scTooltip]="'Star 1'" scTooltipTier="value">★</button>
+      <button type="button" class="locked" aria-disabled="true" aria-label="Save" [scTooltip]="'Sign in first'" scTooltipTier="label">💾</button>
+      <button type="button" class="cut" [scTooltip]="'Aegis Avenger Titan'" scTooltipTier="label">Aegis Aven…</button>
     </div>
   `,
 })
@@ -525,18 +529,58 @@ describe('ScTooltipDirective tiers (feedback #473)', () => {
     tick(200);
   }));
 
-  it('without a tier, a glyph-only host or one whose aria-label is the tooltip takes the short delay', fakeAsync(() => {
+  it('an action that the tooltip only names (glyph-only, or aria-label = tooltip) waits the long delay', fakeAsync(() => {
     hoverIn(q('.glyph'));
-    tick(500);
+    tick(1400);
+    expect(bubble()).toBeNull();
+    tick(100);
     expect(bubble()?.textContent).toContain('Close');
     hoverOut(q('.glyph'));
     tick(1000);
     expect(bubble()).toBeNull();
 
     hoverIn(q('.same'));
-    tick(500);
+    tick(1400);
+    expect(bubble()).toBeNull();
+    tick(100);
     expect(bubble()?.textContent).toContain('Pin');
     hoverOut(q('.same'));
+    tick(200);
+  }));
+
+  it('an info glyph, a data mark, a disabled reason and a cut-off text stay short', fakeAsync(() => {
+    for (const sel of ['.disc', '.star', '.locked', '.cut']) {
+      hoverIn(q(sel));
+      tick(499);
+      expect(bubble(), sel).toBeNull();
+      tick(1);
+      expect(bubble(), sel).not.toBeNull();
+      hoverOut(q(sel));
+      tick(1000);
+    }
+  }));
+
+  it('a short tooltip that just closed does not open an action tooltip at once', fakeAsync(() => {
+    hoverIn(q('.cut'));
+    tick(500);
+    hoverOut(q('.cut'));
+    tick(150);
+    hoverIn(q('.fab'));
+    tick(1400);
+    expect(bubble()).toBeNull();
+    tick(100);
+    expect(bubble()?.textContent).toContain('Open');
+    hoverOut(q('.fab'));
+    tick(200);
+  }));
+
+  it('pressing a button that opens something drops its pending tooltip', fakeAsync(() => {
+    hoverIn(q('.fab'));
+    tick(600);
+    q('.fab').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+    tick(3000);
+    expect(bubble()).toBeNull();
+    hoverOut(q('.fab'));
     tick(200);
   }));
 });
