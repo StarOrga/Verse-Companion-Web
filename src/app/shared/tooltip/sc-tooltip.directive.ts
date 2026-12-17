@@ -18,9 +18,14 @@ import { ScTooltipComponent } from './sc-tooltip.component';
  * The four tooltip categories (feedback #473, `.claude/deep-knowledge/design-system.md`
  * "Tooltips"):
  *  0. none    — the element's visible text already says it: no `[scTooltip]` at all.
- *  1. `label` — short delay (500 ms) on hover/keyboard focus: the tooltip IS the
- *               element's only name (icon-only control), or it explains a
- *               disabled state / spells out a truncated value.
+ *  1. `label` — the tooltip IS the element's only name, or it explains a
+ *               disabled state / spells out a truncated value. Short delay
+ *               (500 ms) on hover — except on an action (a button or link
+ *               whose tooltip only names it: a FAB, ✕, ★), which waits the
+ *               long delay so it never pops up on the way to a click.
+ *     `value` — like `label`, but always short: a button or link that is a data
+ *               mark (a star on the map, a paint chip, a story bar), where the
+ *               tooltip is what the reader is looking for.
  *  2. `info`  — long delay (1500 ms) on hover/keyboard focus: optional extra
  *               detail on an element that is already labelled (abbreviation,
  *               stat explanation, hint).
@@ -32,16 +37,17 @@ import { ScTooltipComponent } from './sc-tooltip.component';
  * its name (its `aria-label` says the same, or it shows no letter or digit —
  * ✕, ⋯, ★, an SVG) gets `label`, everything else `info`.
  */
-export type ScTooltipTier = 'label' | 'info' | 'help';
+export type ScTooltipTier = 'label' | 'value' | 'info' | 'help';
 
 /** Info tier: the element is understandable without the tooltip
  *  (descriptions, hotkey hints, tips). ui-defaults.md R1. */
 export const SC_TOOLTIP_INFO_DELAY = 1500;
-/** Label tier: the tooltip IS the element's only name, or it explains a
- *  disabled state / shows a truncated value. ui-defaults.md R1. */
+/** Label tier off an action, and value tier: the tooltip explains a disabled
+ *  state, shows a truncated value or names a data mark. ui-defaults.md R1. */
 export const SC_TOOLTIP_LABEL_DELAY = 500;
 /** Once a tooltip has closed, the next one (any instance) opens instantly if
- *  triggered within this window. Radix's `skipDelayDuration`. */
+ *  triggered within this window. Radix's `skipDelayDuration`. A short tooltip
+ *  does not open the door for a button or link with the long delay. */
 export const SC_TOOLTIP_SKIP_WINDOW = 300;
 /** Grace period between "pointer/focus left" and actually closing — lets the
  *  pointer travel from the host onto the bubble (WCAG 2.2 SC 1.4.13,
@@ -62,6 +68,8 @@ const SC_TOOLTIP_MOVE_TOLERANCE = 8;
 @Injectable({ providedIn: 'root' })
 export class ScTooltipState {
   lastCloseAt = 0;
+  /** Hover delay of the tooltip that closed last (0 = help, opened by click). */
+  lastCloseDelay = 0;
   /** Every live tooltip host, so a host can tell whether the pointer sits on
    *  a tooltip host nested inside it (a stat chip inside a slot card). */
   readonly hosts = new WeakMap<Element, ScTooltipDirective>();
@@ -101,6 +109,13 @@ function installModalityListeners(): void {
     true,
   );
 }
+
+/** Hosts whose click does something or leads somewhere. */
+const ACTION_HOST = 'button, a[href], summary, [role="button"]';
+/** Text a host shows as a word. A single letter (the β mark) or a count badge is a glyph. */
+const WORD = /\p{L}{2}/u;
+/** A host drawn as an info / question mark: there to explain, so it stays quick. */
+const INFO_GLYPH = /^[iℹⓘ?!]\uFE0F?$/u;
 
 const POSITIONS: ConnectedPosition[] = [
   // Above, centred (the default placement the contract asks for).
@@ -214,6 +229,26 @@ export class ScTooltipDirective implements OnDestroy {
     const ariaLabel = el.getAttribute('aria-label')?.trim();
     if (ariaLabel && ariaLabel === text) return 'label';
     return /[\p{L}\p{N}]/u.test(el.textContent ?? '') ? 'info' : 'label';
+  }
+
+  /** How long the pointer has to rest on the host before the tooltip opens. */
+  private hoverDelay(): number {
+    const tier = this.tier();
+    if (tier === 'help') return 0;
+    if (tier === 'info' || (tier === 'label' && this.namesAction())) return SC_TOOLTIP_INFO_DELAY;
+    return SC_TOOLTIP_LABEL_DELAY;
+  }
+
+  /** The host is an action and the tooltip merely names it — as opposed to
+   *  explaining why it is disabled or completing a cut-off text. */
+  private namesAction(): boolean {
+    const el: HTMLElement = this.host.nativeElement;
+    if (!el.matches(ACTION_HOST)) return false;
+    const shown = (el.textContent ?? '').trim();
+    if (INFO_GLYPH.test(shown)) return false;
+    if (el.getAttribute('aria-label')?.trim() === (this.scTooltip() ?? '').trim()) return true;
+    if (el.matches(':disabled, [aria-disabled="true"]')) return false;
+    return !WORD.test(shown);
   }
 
   private isHelpTier(): boolean {
@@ -351,7 +386,13 @@ export class ScTooltipDirective implements OnDestroy {
 
   @HostListener('pointerdown', ['$event'])
   onPointerDown(ev: PointerEvent): void {
-    if (ev.pointerType !== 'touch' || this.isHelpTier()) return;
+    if (this.isHelpTier()) return;
+    if (ev.pointerType !== 'touch') {
+      // Pressed before the tooltip came: a button that opens something has
+      // answered for itself, a late bubble would only cover what it opened.
+      if (this.host.nativeElement.hasAttribute('aria-expanded')) this.cancelOpenTimer();
+      return;
+    }
     this.pointerDownAt = { x: ev.clientX, y: ev.clientY };
     this.clearLongPressTimer();
     this.longPressTimer = setTimeout(() => {
@@ -407,12 +448,13 @@ export class ScTooltipDirective implements OnDestroy {
     if (this.overlayRef) return;
     this.clearOpenTimer();
     const sinceClose = Date.now() - this.state.lastCloseAt;
-    const skip = sinceClose >= 0 && sinceClose < SC_TOOLTIP_SKIP_WINDOW;
+    const delay = this.hoverDelay();
+    const earned = this.state.lastCloseDelay >= delay || !this.host.nativeElement.matches(ACTION_HOST);
+    const skip = earned && sinceClose >= 0 && sinceClose < SC_TOOLTIP_SKIP_WINDOW;
     if (skip) {
       this.openNow();
       return;
     }
-    const delay = this.tier() === 'label' ? SC_TOOLTIP_LABEL_DELAY : SC_TOOLTIP_INFO_DELAY;
     this.openTimer = setTimeout(() => this.openNow(), delay);
   }
 
@@ -493,6 +535,7 @@ export class ScTooltipDirective implements OnDestroy {
     this.disposeOverlay();
     this.removeDescribedBy();
     this.state.lastCloseAt = Date.now();
+    this.state.lastCloseDelay = this.hoverDelay();
     this.clearAllTimers();
     if (this.isTouchOpen) {
       this.isTouchOpen = false;

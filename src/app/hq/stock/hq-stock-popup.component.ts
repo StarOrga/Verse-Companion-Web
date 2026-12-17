@@ -94,7 +94,7 @@ export interface StockStart {
               </button>
             }
             @if (filter().place !== null) {
-              <button type="button" class="chip on" aria-pressed="true" [scTooltip]="'hq.stock.popup.clearPlace' | translate" scTooltipTier="label"
+              <button type="button" class="chip on" aria-pressed="true" [scTooltip]="'hq.stock.popup.clearPlace' | translate" scTooltipTier="info"
                       (click)="patch({ place: null })">
                 {{ filter().place!.trim() ? placeName(filter().place!) : ('hq.stock.free' | translate) }} ✕
               </button>

@@ -180,7 +180,7 @@
                     <button type="button" class="sbar" [class.on]="i === index()" [class.done]="i < index()" [class.first]="firstRun()"
                             [attr.aria-pressed]="i === index()"
                             [attr.aria-label]="'verse.briefing.storyAria' | translate: { n: i + 1, title: st.item.title }"
-                            [scTooltip]="st.item.title" scTooltipTier="label"
+                            [scTooltip]="st.item.title" scTooltipTier="value"
                             (click)="select(i)"><i (animationend)="barEnded(i, $event)"></i></button>
                   }
                 </div>

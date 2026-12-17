@@ -115,7 +115,7 @@ type Slide =
                   <button type="button" class="dot" [class.on]="i === index()"
                           [attr.aria-pressed]="i === index()"
                           [attr.aria-label]="'news.patch.kpi.goto' | translate:{ title: slideTitle(s) }"
-                          [scTooltip]="slideTitle(s)" scTooltipTier="label"
+                          [scTooltip]="slideTitle(s)" scTooltipTier="value"
                           (click)="show(i)">
                     @if (i === index()) {
                       <span class="dot-fill" [class.reset]="fillReset()"
