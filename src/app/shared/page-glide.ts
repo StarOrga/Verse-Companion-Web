@@ -10,17 +10,24 @@ import { DOCK_MIN_WIDTH, scrollToSmooth, wireSnap } from '../verse/pages/briefin
  * snap areas, so a scroll gesture on the stage finishes on the lower part, an
  * upward one at the top of the lower part finishes on the stage, and a scroll
  * that stops half way (scrollbar, focus, find in page) never shows a
- * half-and-half picture. Inside the lower part the page scrolls freely (it is
- * longer than a viewport). Narrow screens and reduced motion keep the
- * browser's own scroll. The scripted rAF glide is gone.
+ * half-and-half picture. The Codex overview fills one viewport from 768px on
+ * and scrolls its lists inside (admin feedback #481); a lower part taller than
+ * a viewport lets the page scroll freely inside it. Narrow screens and reduced
+ * motion keep the browser's own scroll. The scripted rAF glide is gone.
  */
 
 export type PartState = 'top' | 'fly' | 'docked';
 
-/** Where the lower part starts, as a scroll position: its top edge under the docked header. */
+/**
+ * Where the lower part starts, as a scroll position: its top edge under the docked header. The
+ * browser parks a snap or an anchor at the root's scroll-padding-top plus the element's
+ * scroll-margin-top, so both count (admin feedback #481: with the margin alone the part counted
+ * as reached while its top still slid under the docked subheader).
+ */
 export function lowerStart(el: HTMLElement, scrollY = window.scrollY): number {
   const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - margin));
+  const pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  return Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - margin - pad));
 }
 
 /** The part the scroll position stands in, for the lower part starting at `start`. */

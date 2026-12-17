@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.1] - 2026-12-17
+
+### Fixed
+- Codex: "Mehr in Codex" stops below the docked header; from tablet width the overview fits one screen, only the area tree and the list scroll, and scrolling up past the list top glides back to the Codex landing.
+
 ## [0.319.0] - 2026-12-16
 
 ### Changed

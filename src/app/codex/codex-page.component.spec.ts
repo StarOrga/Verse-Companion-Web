@@ -36,6 +36,19 @@ describe('Codex page: "Mehr in Codex" (scroll handoff like "Mehr im Verse")', ()
     el.remove();
   });
 
+  it('lowerStart counts the root scroll-padding too, where a snap really parks the part (#481)', () => {
+    const el = document.createElement('section');
+    el.style.cssText = 'position:absolute;top:900px;left:0;width:10px;height:10px;scroll-margin-top:32px;';
+    document.body.appendChild(el);
+    document.documentElement.style.scrollPaddingTop = '64px';
+    try {
+      expect(lowerStart(el, 0)).toBe(804);
+    } finally {
+      document.documentElement.style.removeProperty('scroll-padding-top');
+      el.remove();
+    }
+  });
+
   it('the address bar stays on /codex: the lower part is the anchor #more, filters ride along (#319)', () => {
     expect(codexPartUrl('more', '?kind=ship&mfr=AEGS')).toBe('/codex?kind=ship&mfr=AEGS#more');
     expect(codexPartUrl('more', '')).toBe('/codex#more');

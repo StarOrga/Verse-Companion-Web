@@ -241,12 +241,19 @@ export function snapStepTarget(y: number, dir: number, ps: readonly number[], vh
   return at - prev > vh * TALL_AREA ? null : prev;
 }
 
-/** Nested scroll containers (a list, a panel) keep their own wheel. */
-function inOwnScroller(el: Element | null): boolean {
+/**
+ * Nested scroll containers (a list, a panel) keep their own wheel while they can still move in
+ * its direction; at their end the step goes to the page (admin feedback #481: up from the top of
+ * the Codex overview's list glides back to the landing).
+ */
+export function inOwnScroller(el: Element | null, dir = 0): boolean {
   for (let n = el; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
     if (n.scrollHeight > n.clientHeight + 1) {
       const o = getComputedStyle(n).overflowY;
-      if (o === 'auto' || o === 'scroll') return true;
+      if (o !== 'auto' && o !== 'scroll') continue;
+      if (dir < 0 && n.scrollTop <= 0) continue;
+      if (dir > 0 && n.scrollTop + n.clientHeight >= n.scrollHeight - 1) continue;
+      return true;
     }
   }
   return false;
@@ -289,7 +296,7 @@ function snapStepper(marked: () => readonly HTMLElement[]): { onWheel: (e: Wheel
     if (dir) stop();
     const els = marked();
     if (els.length < 2 || !document.documentElement.style.getPropertyValue('scroll-snap-type')) return;
-    if (inOwnScroller(e.target as Element | null) || (e.target as Element | null)?.closest?.('model-viewer')) return;
+    if (inOwnScroller(e.target as Element | null, d) || (e.target as Element | null)?.closest?.('model-viewer')) return;
     const to = snapStepTarget(window.scrollY, d, snapPositions(els), window.innerHeight);
     if (to === null || Math.abs(to - window.scrollY) < 2) return;
     e.preventDefault();

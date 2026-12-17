@@ -99,14 +99,14 @@ const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
         {{ t.label | translate }}<span class="chev" aria-hidden="true"></span>
       </a>
     </ng-template>
-    <section #more [id]="anchor" class="more sc-below-stage" [attr.aria-label]="sectionLabel() | translate">
+    <section #more [id]="anchor" class="more sc-below-stage" [class.fit]="lowerReady() && view() === anchor" [attr.aria-label]="sectionLabel() | translate">
       @if (lowerReady()) {
         @switch (view()) {
           @case ('refinery') { @defer (on immediate) { <sc-refinery-reference [headingLevel]="2" /> } }
           @case ('commodities') { @defer (on immediate) { <sc-commodities [headingLevel]="2" /> } }
           @case ('trade-routes') { @defer (on immediate) { <sc-trade-routes [headingLevel]="2" /> } }
           @case ('keybinds') { @defer (on immediate) { <sc-codex-keybinds [headingLevel]="2" /> } }
-          @default { <sc-codex-browse [headingLevel]="2" [progressive]="opened === 'top'" /> }
+          @default { <sc-codex-browse [headingLevel]="2" [progressive]="opened === 'top'" [fit]="true" /> }
         }
       }
     </section>
@@ -118,6 +118,37 @@ const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
       :host { display: block; overflow-anchor: none; }
       .stage { position: relative; min-height: 100dvh; }
       .more { scroll-margin-top: calc(var(--sc-bar-h, 56px) + 16px); min-height: calc(100dvh - var(--sc-bar-h, 56px) - 16px); }
+      /*
+       * Admin feedback #481: the lower part lands below the docked header, never under it. Its top
+       * edge stands where the area tree parks (codex-browse .side --_side-top): under the docked
+       * subheader (beta) or the classic topbar. A landing puts it at the root's scroll-padding-top
+       * plus this margin (lowerStart counts both), so the margin is the rest of that distance.
+       */
+      @media (min-width: 721px) {
+        .more {
+          --cx-dock-top: max(
+            calc(var(--sc-chrome-top, 24px) + var(--sc-sub-h, 60px) + var(--sc-space-3, 12px)),
+            calc(var(--sc-imp-banner-h, 0px) + var(--sc-topbar-h, 0px) + var(--sc-space-3, 12px)));
+          --cx-snap-pad: 0px;
+          scroll-margin-top: max(0px, calc(var(--cx-dock-top) - var(--cx-snap-pad)));
+        }
+        :host-context(html[data-sc-layout]) .more { --cx-snap-pad: var(--sc-bar-h, 64px); }
+      }
+      /*
+       * #481: the overview is one page — it fills the viewport under the docked header down to the
+       * footer, and only its lists scroll inside (codex-browse [fit]). Scrolling up from the top of
+       * the list chains to the page and glides back to the landing. Phones keep the page scroll
+       * (one column, filters in the lane's sheet).
+       */
+      @media (min-width: 768px) {
+        .more.fit {
+          display: flex; flex-direction: column;
+          min-height: 480px;
+          height: calc(100vh - var(--cx-dock-top, 96px) - var(--sc-footer-h, 80px) - var(--sc-space-3, 12px));
+          height: calc(100dvh - var(--cx-dock-top, 96px) - var(--sc-footer-h, 80px) - var(--sc-space-3, 12px));
+        }
+        .more.fit > sc-codex-browse { flex: 1 1 auto; min-height: 0; }
+      }
       /*
        * "Mehr in Codex": the way down to the overview — the Verse cue to the pixel
        * (verse-briefing-planet.scss .more-cue + the chevron mixin of _briefing-worlds.scss).
