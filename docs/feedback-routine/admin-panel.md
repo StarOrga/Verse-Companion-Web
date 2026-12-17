@@ -238,9 +238,12 @@ number is assigned once, at insert, and never changes.
 ### Pointing at a part of the page (feedback #243)
 
 **Admins point by clicking** (continuation of 2026-10-26): `<sc-feedback-capture>`
-in the shell catches an admin's **Alt+click** anywhere — and **Ctrl+click
-outside links and text fields**, so Ctrl+click on a link still opens a new tab
-(the "navigations are real anchors" rule); Ctrl+Alt is AltGr and is ignored. The
+in the shell catches an admin's **Alt+click** (Option+click on a Mac) anywhere,
+links included. **Ctrl+click is not the gesture** (admin feedback #482: it opened
+links in a new tab too often to be useful) and stays the browser's — a new tab
+on a link, the "navigations are real anchors" rule; Ctrl+Alt is AltGr and is
+ignored. Holding Alt (not Ctrl) dissolves the open admin panel so the page
+behind can be hovered. The
 click's own action is cancelled, the element flashes, and
 `<section label> › <role> „<name>“` becomes the first line of the draft — with
 the panel open, minimized or shut (a shut admin panel opens with the line seeded

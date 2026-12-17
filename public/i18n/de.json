@@ -6496,8 +6496,8 @@
     "details": "Details"
   },
   "feedbackCapture": {
-    "hint": "Admin-Tipp: Alt+Klick (oder Strg+Klick außerhalb von Links) übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
-    "hintDock": "Tipp: Strg+Klick (oder Alt+Klick, auch auf Links) auf eine andere Stelle öffnet dort direkt ein neues Thema.",
+    "hint": "Admin-Tipp: Alt+Klick übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
+    "hintDock": "Tipp: Alt+Klick auf eine andere Stelle öffnet dort direkt ein neues Thema.",
     "element": "{{role}} „{{name}}“",
     "role": {
       "link": "Link",
@@ -10859,7 +10859,7 @@
     "title": "Feedback",
     "report": "Melden",
     "reportNow": "Etwas melden, ohne Stelle · Alt+Shift+F",
-    "aimSpot": "Auf eine Stelle zeigen · oder direkt Alt/Strg+Klick auf die Stelle",
+    "aimSpot": "Auf eine Stelle zeigen · oder direkt Alt+Klick auf die Stelle",
     "waiting": "{{count}} wartet auf dich",
     "adminOnly": "(nur Admin)",
     "minimize": "Feedback minimieren",

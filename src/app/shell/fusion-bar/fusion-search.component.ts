@@ -1474,7 +1474,7 @@ export class FusionSearchComponent {
   }
 
   /**
-   * A press outside closes the panel — but not a feedback press (#479): the admin Alt/Ctrl+clicks the open
+   * A press outside closes the panel — but not a feedback press (#479): the admin Alt+clicks the open
    * panel to mark it, then writes in the feedback dock; the search and its query stay open behind it.
    */
   @HostListener('document:pointerdown', ['$event'])
