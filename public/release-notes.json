@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.319.0",
+  "current": "0.319.1",
   "releases": [
+    {
+      "version": "0.319.1",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: \"Mehr in Codex\" stops below the docked header; from tablet width the overview fits one screen, only the area tree and the list scroll, and scrolling up past the list top glides back to the Codex landing."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.319.0",
       "date": "2026-12-16",
