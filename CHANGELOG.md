@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.9] - 2026-12-18
+
+### Fixed
+- Feedback am Ort (beta): after Alt+click, also on a link, the bubble's text field has focus; "In Feedback umwandeln" on the telemetry page opens the bubble at the finding with its text while the beta is on.
+
 ## [0.319.8] - 2026-12-18
 
 ### Fixed
