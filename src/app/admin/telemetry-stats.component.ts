@@ -9,6 +9,8 @@ import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { FeedbackComposerSeedService } from '../feedback/feedback-composer-seed.service';
+import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
+import { FeedbackDockService } from '../feedback/am-ort/feedback-dock.service';
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
@@ -172,7 +174,7 @@ type StatusKind = 'attention' | 'blind' | 'calm';
                         </a>
                       } @else {
                       <button scAction tier="tertiary" type="button" class="to-fb" [scTooltip]="'telemetry.toFeedback' | translate" scTooltipTier="label"
-                              [attr.aria-label]="'telemetry.toFeedback' | translate" (click)="toFeedback(fb, it.badge)">
+                              [attr.aria-label]="'telemetry.toFeedback' | translate" (click)="toFeedback(fb, it.badge, $event)">
                         <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4V5zM12 8v4M10 10h4" /></svg>
                       </button>
                       }
@@ -188,7 +190,7 @@ type StatusKind = 'attention' | 'blind' | 'calm';
 
             <div class="cta">
               @if (c.feedbackCta; as fb) {
-                <button scAction tier="secondary" type="button" class="cta-fb" (click)="toFeedback(fb)">{{ 'telemetry.quotaFeedback' | translate }}</button>
+                <button scAction tier="secondary" type="button" class="cta-fb" (click)="toFeedback(fb, undefined, $event)">{{ 'telemetry.quotaFeedback' | translate }}</button>
               }
               @if (c.upgradeUrl; as up) {
                 <a scAction tier="secondary" [href]="up" target="_blank" rel="noopener noreferrer"><span>{{ 'telemetry.upgrade' | translate }}</span></a>
@@ -275,6 +277,8 @@ export class TelemetryStatsComponent {
   private readonly translate = inject(TranslateService);
   private readonly seeds = inject(FeedbackComposerSeedService);
   private readonly fabPrefs = inject(FeedbackFabPrefsService);
+  private readonly dockGate = inject(FeedbackDockGate);
+  private readonly dock = inject(FeedbackDockService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -338,7 +342,10 @@ export class TelemetryStatsComponent {
   openTopic(event: MouseEvent, id: string): void {
     if (!isPlainLeftClick(event)) return;
     event.preventDefault();
-    if (this.fabPrefs.show()) this.seeds.requestTopic(id);
+    // "Feedback am Ort" (beta) replaces the docked panel: the topic's card comes up in its dock (#487).
+    if (this.dockGate.active() && this.dock.topics().some((t) => t.id === id)) this.dock.openTopic(id);
+    else if (this.dockGate.active()) void this.router.navigate(['/admin/feedback'], { queryParams: { topic: id } });
+    else if (this.fabPrefs.show()) this.seeds.requestTopic(id);
     else void this.router.navigate(['/admin/feedback'], { queryParams: { topic: id } });
   }
 
@@ -399,9 +406,19 @@ export class TelemetryStatsComponent {
   /**
    * "In Feedback umwandeln" / "Sparvorschlag als Feedback": plant the server's text in the admin new-topic composer
    * and open it. Nothing is sent here — the admin reads, edits and presses send.
+   *
+   * With "Feedback am Ort" on (beta) the old panel is not mounted, so a seed for it went nowhere and the button did
+   * nothing (admin feedback #487): the dock's bubble opens at the finding instead, its box holding the same text.
    */
-  toFeedback(fb: FeedbackText, badge?: string): void {
-    this.seeds.plant(draftScopes.adminNew, { body: fb.body, area: badge === 'desktop' ? 'desktop' : null, complex: false });
+  toFeedback(fb: FeedbackText, badge?: string, event?: Event): void {
+    const seed = { body: fb.body, area: badge === 'desktop' ? ('desktop' as const) : null, complex: false };
+    if (this.dockGate.active()) {
+      const btn = event?.currentTarget instanceof Element ? event.currentTarget : null;
+      const at = btn?.closest('li, .card') ?? btn ?? document.querySelector('main') ?? document.body;
+      void this.dock.pick(at, fb.title, 'finding', btn ?? at, seed);
+      return;
+    }
+    this.seeds.plant(draftScopes.adminNew, seed);
     // An admin who switched the launcher off has no docked panel: the full board's composer takes the seed.
     if (this.fabPrefs.show()) this.seeds.requestOpen();
     else void this.router.navigateByUrl('/admin/feedback');

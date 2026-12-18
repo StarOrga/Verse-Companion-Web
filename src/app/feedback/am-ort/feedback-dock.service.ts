@@ -8,7 +8,7 @@ import { BetaService } from '../../core/beta.service';
 import { toErrorKey } from '../../core/describe-error';
 import type { ComposerPayload } from '../../admin/feedback/feedback-composer.component';
 import { FeedbackAreaService } from '../feedback-area.service';
-import { FeedbackComposerSeedService } from '../feedback-composer-seed.service';
+import { ComposerSeed, FeedbackComposerSeedService } from '../feedback-composer-seed.service';
 import { FeedbackSpot, captureFeedbackContext } from '../feedback-context';
 import { DraftEntry, FeedbackDraftService } from '../feedback-draft.service';
 import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
@@ -122,6 +122,12 @@ export class FeedbackDockService {
   readonly capturing = signal(false);
   /** The page screenshot of the last pick failed: its `errors.*` key, shown in the bubble (#488). */
   readonly captureError = signal<string | null>(null);
+  /**
+   * Bumped by every pick: the bubble puts the caret in its text box — also when it was
+   * already open (a re-aim keeps the composer mounted) and also when the picked
+   * element, a link above all, pulls focus back after the Alt+click (#487).
+   */
+  readonly focusTick = signal(0);
 
   private readonly board = signal<TopicSource | null>(null);
   /** Text left from an earlier session was looked for (once per session). */
@@ -401,12 +407,17 @@ export class FeedbackDockService {
    * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). An
    * open (or parked) text bubble is RE-AIMED: its text moves to the new spot,
    * nothing is lost (#480); a new page screenshot joins its attachments.
+   *
+   * `seed`: text a page hands over with the pick (`via: 'finding'`, the telemetry
+   * page's „In Feedback umwandeln“, #487); it goes into the bubble's box, editable,
+   * and the page screenshot joins it as an attachment.
    */
   async pick(
     el: Element,
     label: string,
-    via: 'aim' | 'modifier_click' | 'page' = 'aim',
+    via: 'aim' | 'modifier_click' | 'page' | 'finding' = 'aim',
     anchor: Element | null = el,
+    seed: ComposerSeed | null = null,
   ): Promise<void> {
     this.mode.set('idle');
     const carried = this.bubble() ?? this.parked;
@@ -421,12 +432,16 @@ export class FeedbackDockService {
     this.drafts.placePin(scope, route, spot);
     this.lastTopicId.set(null);
     this.bubble.set({ pinId: `text:${scope}`, scope, spot, route, anchor, docked: via === 'page' });
+    if (seed) this.seeds.plant(scope, seed);
+    this.focusTick.update((n) => n + 1);
     this.capturing.set(true);
     this.captureError.set(null);
     try {
       await afterPaintIdle();
       const shot = await this.screenshots.capture();
-      this.seeds.plant(scope, { body: '', files: [shot] });
+      // A seed the composer has not taken yet (it mounts after the bubble) keeps its text: the picture joins it.
+      const waiting = this.seeds.take(scope);
+      this.seeds.plant(scope, { ...waiting, body: waiting?.body ?? '', files: [...(waiting?.files ?? []), shot] });
     } catch (err) {
       // The bubble stays without the picture and says so (#488); the composer's camera tile can still take it.
       this.captureError.set(toErrorKey('feedback-dock', 'page screenshot', err));

@@ -1,3 +1,4 @@
+import { Provider, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -5,6 +6,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { FeedbackFabPrefsService } from '../core/feedback-fab-prefs.service';
 import { FeedbackComposerSeedService } from '../feedback/feedback-composer-seed.service';
 import { draftScopes } from '../feedback/feedback-draft.types';
+import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
+import { FeedbackDockService } from '../feedback/am-ort/feedback-dock.service';
 import { FakeCall, FakeResult, fakeSupabase } from '../testing/fake-supabase';
 import { TelemetryStatsComponent } from './telemetry-stats.component';
 import { CLAUDE_BILLING_URL, mergeRefresh, seenAge, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
@@ -60,10 +63,10 @@ const CALM: Overview = {
 };
 
 describe('TelemetryStatsComponent', () => {
-  async function mount(answer: (call: FakeCall) => FakeResult | Promise<FakeResult>) {
+  async function mount(answer: (call: FakeCall) => FakeResult | Promise<FakeResult>, extra: Provider[] = []) {
     const fake = fakeSupabase({ answer });
     TestBed.configureTestingModule({
-      providers: [fake.provider, provideRouter([{ path: '', component: TelemetryStatsComponent }]), provideTranslateService({ fallbackLang: 'en' })],
+      providers: [...extra, fake.provider, provideRouter([{ path: '', component: TelemetryStatsComponent }]), provideTranslateService({ fallbackLang: 'en' })],
     });
     const harness = await RouterTestingHarness.create('/');
     await settle(harness);
@@ -223,6 +226,55 @@ describe('TelemetryStatsComponent', () => {
     await settle(harness);
     expect(seeds.takeTopic()).toBe('zstd-topic');
     expect(seeds.take(draftScopes.adminNew)).toBeNull();
+  });
+
+  describe('with "Feedback am Ort" (beta) on (#487)', () => {
+    function dockStub(topicIds: string[] = []) {
+      return {
+        pick: vi.fn(() => Promise.resolve()),
+        openTopic: vi.fn(),
+        topics: signal(topicIds.map((id) => ({ id }))),
+      };
+    }
+    const providersFor = (dock: ReturnType<typeof dockStub>): Provider[] => [
+      { provide: FeedbackDockGate, useValue: { active: signal(true) } },
+      { provide: FeedbackDockService, useValue: dock },
+    ];
+
+    it('opens the dock bubble at the finding with its text instead of seeding the unmounted panel', async () => {
+      const dock = dockStub();
+      const { el, harness } = await mount(answerWith(ATTENTION), providersFor(dock));
+      TestBed.inject(FeedbackFabPrefsService).setShow(true);
+      const row = el.querySelectorAll('[data-card="errors"] .list li')[2];
+      const btn = row.querySelector('button.to-fb') as HTMLButtonElement;
+      btn.click();
+      await settle(harness);
+      expect(dock.pick).toHaveBeenCalledTimes(1);
+      expect(dock.pick).toHaveBeenCalledWith(row, 'Fehler: zstd', 'finding', btn, { body: FB('Fehler: zstd').body, area: 'desktop', complex: false });
+      expect(TestBed.inject(FeedbackComposerSeedService).take(draftScopes.adminNew)).toBeNull();
+    });
+
+    it('opens the quota saving proposal in the dock bubble too', async () => {
+      const dock = dockStub();
+      const { el, harness } = await mount(answerWith(ATTENTION), providersFor(dock));
+      (el.querySelector('[data-card="quota"] .cta-fb') as HTMLButtonElement).click();
+      await settle(harness);
+      expect(dock.pick).toHaveBeenCalledWith(
+        el.querySelector('[data-card="quota"]'), 'PostHog-Kontingent: Ereignisse sparen', 'finding', expect.any(HTMLButtonElement),
+        { body: FB('PostHog-Kontingent: Ereignisse sparen').body, area: null, complex: false });
+    });
+
+    it('opens an existing topic as a card in the dock', async () => {
+      const dock = dockStub(['zstd-topic']);
+      const topics = [{ id: 'zstd-topic', seq: 358, body: FB('Fehler: zstd').body }];
+      const { el, harness } = await mount((call) =>
+        call.op === 'from' && call.target === 'admin_feedback' ? { data: topics } : answerWith(ATTENTION)(call), providersFor(dock));
+      TestBed.inject(FeedbackFabPrefsService).setShow(true);
+      (el.querySelector('[data-card="errors"] a.to-fb.done') as HTMLAnchorElement).click();
+      await settle(harness);
+      expect(dock.openTopic).toHaveBeenCalledWith('zstd-topic');
+      expect(TestBed.inject(FeedbackComposerSeedService).takeTopic()).toBeNull();
+    });
   });
 
   it('looks for linked topics again once a board wrote a new one', async () => {
