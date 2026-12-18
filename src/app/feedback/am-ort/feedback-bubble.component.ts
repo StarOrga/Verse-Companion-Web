@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   afterRenderEffect,
   computed,
   effect,
@@ -24,6 +26,7 @@ import { UserFeedbackService } from '../user-feedback.service';
 import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
+import { holdTextFocus } from './text-focus-hold';
 import { BubblePlacement, DOCK_UI, dockBubbleX, naturalHeight, placeBubble, rectOf } from './pin-placement';
 
 /** Space between the dock's top edge and a bubble standing on it (the tail's 7px fit in). */
@@ -213,6 +216,8 @@ export class FeedbackBubbleComponent {
   private readonly areas = inject(FeedbackAreaService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
+  private readonly injector = inject(Injector);
+  private releaseFocus: (() => void) | null = null;
 
   readonly bubble = this.dock.bubble;
   readonly ctxOpen = signal(false);
@@ -255,6 +260,17 @@ export class FeedbackBubbleComponent {
     };
     document.addEventListener('pointerdown', onDown, true);
 
+    // Every pick puts the caret in the text box (#487): a re-aim keeps the composer mounted, and a picked
+    // link can take focus back after the Alt+click — the hold brings it home for a moment.
+    effect(() => {
+      if (!this.dock.focusTick()) return;
+      untracked(() => afterNextRender(() => {
+        this.releaseFocus?.();
+        const box = this.box()?.nativeElement;
+        this.releaseFocus = box ? holdTextFocus(box) : null;
+      }, { injector: this.injector }));
+    });
+
     // The content grows after the first placement (the seeded page screenshot decodes, an image
     // joins, the context list opens) without a change detection run or a resize: re-place on every
     // size change of the bubble's parts, so the cap follows the content instead of scrolling (#466).
@@ -268,6 +284,7 @@ export class FeedbackBubbleComponent {
       window.removeEventListener('resize', reflow);
       window.removeEventListener('scroll', reflow, true);
       document.removeEventListener('pointerdown', onDown, true);
+      this.releaseFocus?.();
     });
 
     // A new bubble never borrows the last one's place for its first frame.
