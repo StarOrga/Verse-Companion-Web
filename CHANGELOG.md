@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
 
+## [0.319.46] - 2026-12-20
+
+### Added
+- "Was ist neu" opens with a "Diese Woche" card of the week's three biggest topics, entries about a page link to it, and Data Uploader, Starscape and extension entries carry an app tag. → /release-notes
+
 ## [0.319.45] - 2026-12-20
 
 ### Changed

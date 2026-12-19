@@ -6215,7 +6215,35 @@
       "security": "Güvenlik"
     },
     "expand": "Genişlet",
-    "collapse": "Daralt"
+    "collapse": "Daralt",
+    "openLink": "Aç",
+    "openLinkAria": "{{target}} aç",
+    "week": {
+      "eyebrow": "Bu hafta · H{{week}}",
+      "title": "Öne çıkan konular",
+      "entries": "{{count}} kayıt",
+      "entriesOne": "1 kayıt",
+      "releases": "{{count}} sürüm",
+      "releasesOne": "1 sürüm"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "Galeri",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "Arkadaşlar ve profil",
+      "feedback": "Feedback",
+      "translations": "Çeviriler",
+      "admin": "Admin",
+      "settings": "Ayarlar",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "Tarayıcı uzantısı",
+      "general": "Genel"
+    }
   },
   "extension": {
     "promo": {
