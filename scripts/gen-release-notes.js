@@ -12,7 +12,7 @@
 // so the UI can render a headline + body without any markdown/HTML injection.
 // `area` / `topic` (the entry's topic) and `link` (an in-app route it is about) come from
 // scripts/lib/release-notes-parse.mjs; the link convention for new entries
-// (a trailing `→ /route`) is rule 7 of `.claude/skills/ship/SKILL.md`.
+// (a trailing `→ /route`) is rule 14 of `.claude/skills/ship/SKILL.md`.
 
 import fs from 'node:fs';
 import path from 'node:path';

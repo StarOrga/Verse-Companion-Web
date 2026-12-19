@@ -10,7 +10,7 @@
 //     carry an app tag from it.
 //   - link: an in-app route the entry is about. Source, in this order:
 //       1. an explicit trailing marker `→ /route` on the bullet (the ship
-//          convention, `.claude/skills/ship/SKILL.md` rule 7), checked only
+//          convention, `.claude/skills/ship/SKILL.md` rule 14), checked only
 //          for a known first route segment so a typo cannot ship;
 //       2. the first path in the text that is EXACTLY a static route of the
 //          app (`/verse/news`, `/codex/fps`), minus admin/auth-only routes.
