@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "Yaklaşan Gemiler",
+      "titlePatch": "Yeni gemiler ve araçlar",
+      "patchOne": "Alpha {{patch}} ile yeni: 1 gemi veya araç",
+      "patchMany": "Alpha {{patch}} ile yeni: {{count}} gemi ve araç",
+      "patchEditions": "Ayrıca bilinen gemilerin {{count}} özel sürümü (ör. Wikelo)",
       "addedOne": "Ship matrix'te 1 yeni gemi",
       "addedMany": "Ship matrix'te {{count}} yeni gemi",
       "wishedUpdated": "İstek listendeki {{count}} geminin durumu değişti",

@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "Próximas naves",
+      "titlePatch": "Naves y vehículos nuevos",
+      "patchOne": "Nuevo en Alpha {{patch}}: 1 nave o vehículo",
+      "patchMany": "Nuevo en Alpha {{patch}}: {{count}} naves y vehículos",
+      "patchEditions": "Además, {{count}} ediciones especiales de naves conocidas (p. ej., Wikelo)",
       "addedOne": "1 nave nueva en la matriz de naves",
       "addedMany": "{{count}} naves nuevas en la matriz de naves",
       "wishedUpdated": "{{count}} naves de tu lista de deseos han cambiado de estado",

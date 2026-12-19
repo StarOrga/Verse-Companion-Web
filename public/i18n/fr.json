@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "Vaisseaux à venir",
+      "titlePatch": "Nouveaux vaisseaux et véhicules",
+      "patchOne": "Nouveau dans Alpha {{patch}} : 1 vaisseau ou véhicule",
+      "patchMany": "Nouveau dans Alpha {{patch}} : {{count}} vaisseaux et véhicules",
+      "patchEditions": "Plus {{count}} éditions spéciales de vaisseaux connus (p. ex. Wikelo)",
       "addedOne": "1 nouveau vaisseau dans la ship matrix",
       "addedMany": "{{count}} nouveaux vaisseaux dans la ship matrix",
       "wishedUpdated": "{{count}} vaisseaux de tes souhaits ont changé de statut",

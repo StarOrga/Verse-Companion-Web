@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "Nadchodzące statki",
+      "titlePatch": "Nowe statki i pojazdy",
+      "patchOne": "Nowość w Alpha {{patch}}: 1 statek lub pojazd",
+      "patchMany": "Nowości w Alpha {{patch}}: statki i pojazdy ({{count}})",
+      "patchEditions": "Do tego edycje specjalne znanych statków: {{count}} (np. Wikelo)",
       "addedOne": "1 nowy statek w ship matrix",
       "addedMany": "Nowe statki w ship matrix: {{count}}",
       "wishedUpdated": "Statki z twojej listy życzeń ze zmienionym statusem: {{count}}",

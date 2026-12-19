@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "Upcoming Ships",
+      "titlePatch": "新しい船と車両",
+      "patchOne": "Alpha {{patch}} の新登場：船・車両 1 件",
+      "patchMany": "Alpha {{patch}} の新登場：船・車両 {{count}} 件",
+      "patchEditions": "ほかに既存の船の特別版 {{count}} 件（Wikelo など）",
       "addedOne": "Ship Matrixに新しい船が1隻",
       "addedMany": "Ship Matrixに新しい船が{{count}}隻",
       "wishedUpdated": "ウィッシュリストの船{{count}}隻のステータスが変わりました",

@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "即将推出的舰船",
+      "titlePatch": "新舰船与载具",
+      "patchOne": "Alpha {{patch}} 新增：1 艘舰船或载具",
+      "patchMany": "Alpha {{patch}} 新增：{{count}} 艘舰船与载具",
+      "patchEditions": "另有 {{count}} 个已知舰船的特别版（如 Wikelo）",
       "addedOne": "舰船矩阵中新增 1 艘舰船",
       "addedMany": "舰船矩阵中新增 {{count}} 艘舰船",
       "wishedUpdated": "你愿望清单中有 {{count}} 艘舰船状态已变更",

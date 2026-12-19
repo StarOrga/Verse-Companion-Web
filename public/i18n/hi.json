@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "आने वाले शिप",
+      "titlePatch": "नए शिप और वाहन",
+      "patchOne": "Alpha {{patch}} में नया: 1 शिप या वाहन",
+      "patchMany": "Alpha {{patch}} में नया: {{count}} शिप और वाहन",
+      "patchEditions": "साथ में ज्ञात शिप के {{count}} विशेष संस्करण (जैसे Wikelo)",
       "addedOne": "शिप मैट्रिक्स पर 1 नया शिप",
       "addedMany": "शिप मैट्रिक्स पर {{count}} नए शिप",
       "wishedUpdated": "आपकी विशलिस्ट के {{count}} शिप की स्थिति बदली",

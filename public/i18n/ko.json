@@ -4050,6 +4050,10 @@
     },
     "upcomingShips": {
       "title": "출시 예정 함선",
+      "titlePatch": "새 함선 및 차량",
+      "patchOne": "Alpha {{patch}} 신규: 함선 또는 차량 1개",
+      "patchMany": "Alpha {{patch}} 신규: 함선 및 차량 {{count}}개",
+      "patchEditions": "기존 함선의 특별판 {{count}}개 추가 (예: Wikelo)",
       "addedOne": "함선 매트릭스에 새 함선 1척",
       "addedMany": "함선 매트릭스에 새 함선 {{count}}척",
       "wishedUpdated": "위시 목록의 함선 {{count}}척의 상태가 바뀌었어요",
