@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "登入以檢視你的收藏",
       "emptySammlung": "你的收藏還是空的。給圖片按個讚，它就會出現在這裡。"
     },
+    "cycle": {
+      "aria": "圖庫檢視：{{current}}。下一個：{{next}}",
+      "tip": "切換檢視：全部、最新、社群熱門、收藏。Shift+點擊或左箭頭返回。",
+      "tipSignedOut": "切換檢視：全部、最新、社群熱門。登入後即可看到你的收藏。"
+    },
     "lightboxAria": "桌布",
     "source": {
       "label": "圖片來源"

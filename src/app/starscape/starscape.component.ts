@@ -119,13 +119,14 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page" [scEntry]="'gallery'">
+      <!-- Embedded (Verse page) the Verse head carries title and views: no empty head here, or the
+           page's flex gap would add a blank band above the grid (admin feedback #491, round 2). -->
+      @if (!embedded()) {
       <header class="head ce" style="--ce: 0">
-        @if (!embedded()) {
           <div>
             <h1>{{ 'starscape.title' | translate }}</h1>
             <p class="hint">{{ 'starscape.subtitle' | translate }} {{ 'starscape.subtitleAppPre' | translate }}<a class="app-link" routerLink="/apps/starscape">{{ 'starscape.subtitleAppLink' | translate }}</a>{{ 'starscape.subtitleAppPost' | translate }}</p>
           </div>
-        }
         <!-- Desktop-only: a Windows tray app cannot be installed from a phone,
              so the menu removes itself on a touch device (feedback dccdcc82) and
              the CSS below additionally drops the column on narrow layouts
@@ -135,17 +136,16 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
              trigger that expands into an overlay with one download per ring.
              The ring is still chosen HERE, before the download: the app reads it
              off the filename and locks to it, no in-app switch. -->
-        @if (!embedded()) {
           <!-- The four views sit in the head, next to the app menu (concept
-               20261115-2122 d1-segment); embedded, the Verse head carries them. -->
+               20261115-2122 d1-segment); embedded, the Verse head carries them as a cycle button. -->
           <div class="head-acts">
             <sc-starscape-filter-segment />
             <div class="app-cta">
               <sc-app-download-menu [product]="'starscape'" [fallbackUrl]="appDownloadUrl" />
             </div>
           </div>
-        }
       </header>
+      }
 
       <!-- No filter row and no Sammlung strip any more (concept 20261115-2122,
            B1.3/B1.5): the views are a segment in the page head, and the

@@ -6691,6 +6691,11 @@
       "sammlungSignedOut": "Sign in to see your collection",
       "emptySammlung": "Your collection is still empty. Give an image a thumbs-up and it lands here."
     },
+    "cycle": {
+      "aria": "Gallery view: {{current}}. Next: {{next}}",
+      "tip": "Switches the view: All, Newest, Community top, Collection. Shift-click or the left arrow goes back.",
+      "tipSignedOut": "Switches the view: All, Newest, Community top. Your collection appears once you sign in."
+    },
     "lightboxAria": "Wallpaper",
     "source": {
       "label": "Image source"

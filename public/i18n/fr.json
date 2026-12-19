@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "Connecte-toi pour voir ta collection",
       "emptySammlung": "Ta collection est encore vide. Mets un pouce levé à une image et elle atterrit ici."
     },
+    "cycle": {
+      "aria": "Vue galerie : {{current}}. Suivante : {{next}}",
+      "tip": "Change la vue : Tous, Récents, Top de la communauté, Collection. Maj + clic ou la flèche gauche revient en arrière.",
+      "tipSignedOut": "Change la vue : Tous, Récents, Top de la communauté. Ta collection apparaît une fois connecté."
+    },
     "lightboxAria": "Fond d'écran",
     "source": {
       "label": "Source de l'image"

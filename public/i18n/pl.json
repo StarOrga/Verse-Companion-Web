@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "Zaloguj się, aby zobaczyć swoją kolekcję",
       "emptySammlung": "Twoja kolekcja jest jeszcze pusta. Daj obrazowi kciuk w górę, a trafi tutaj."
     },
+    "cycle": {
+      "aria": "Widok galerii: {{current}}. Następny: {{next}}",
+      "tip": "Zmienia widok: Wszystkie, Najnowsze, Top społeczności, Kolekcja. Shift + klik lub strzałka w lewo cofa.",
+      "tipSignedOut": "Zmienia widok: Wszystkie, Najnowsze, Top społeczności. Twoja kolekcja pojawi się po zalogowaniu."
+    },
     "lightboxAria": "Tapeta",
     "source": {
       "label": "Źródło obrazu"

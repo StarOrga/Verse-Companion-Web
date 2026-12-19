@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "登录后查看你的收藏",
       "emptySammlung": "你的收藏还是空的。给图片点个赞，它就会出现在这里。"
     },
+    "cycle": {
+      "aria": "图库视图：{{current}}。下一个：{{next}}",
+      "tip": "切换视图：全部、最新、社区热门、收藏。Shift+点击或左箭头返回。",
+      "tipSignedOut": "切换视图：全部、最新、社区热门。登录后即可看到你的收藏。"
+    },
     "lightboxAria": "壁纸",
     "source": {
       "label": "图片来源"
