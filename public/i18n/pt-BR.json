@@ -3630,7 +3630,6 @@
       "title": "Eventos no jogo",
       "upcomingTitle": "Em breve no 'verse",
       "aria": "Eventos no jogo em andamento e futuros",
-      "allPosts": "Todas as publicações de eventos",
       "runningUntil": "Em andamento · até {{date}}",
       "endsToday": "Em andamento · termina hoje",
       "startsTomorrow": "A partir de amanhã, {{date}}",

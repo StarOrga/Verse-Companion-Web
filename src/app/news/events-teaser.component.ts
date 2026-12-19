@@ -60,7 +60,6 @@ interface TeaserRow {
           <a class="ev-head" routerLink="/verse/news" [queryParams]="{ filter: 'events' }">
             <span class="ev-dot" aria-hidden="true"></span>
             <span>{{ (variant() === 'news_bottom' ? 'news.events.upcomingTitle' : 'news.events.title') | translate }}</span>
-            <span class="ev-all">{{ 'news.events.allPosts' | translate }} →</span>
           </a>
         </h2>
         <ul class="ev-list">
@@ -130,9 +129,8 @@ interface TeaserRow {
       font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor));
       letter-spacing: 0.18em; text-transform: uppercase; color: var(--sc-fg-0); text-decoration: none;
     }
-    .ev-head:hover .ev-all, .ev-head:focus-visible .ev-all { color: var(--sc-accent); }
+    .ev-head:hover { color: var(--sc-accent); }
     .ev-head:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring); border-radius: 8px; }
-    .ev-all { color: var(--sc-fg-2); letter-spacing: 0.06em; text-transform: none; font-family: inherit; }
     .ev-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-accent); box-shadow: 0 0 8px color-mix(in srgb, var(--sc-accent) 60%, transparent); }
     .ev-list {
       list-style: none; margin: 0; padding: 0;
