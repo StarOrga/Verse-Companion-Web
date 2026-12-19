@@ -6,12 +6,13 @@ import { ScSegmentOption, ScSegmentedComponent } from '../shared/segmented-contr
 import { STARSCAPE_FILTERS, StarscapeService, isStarscapeFilter } from './starscape.service';
 
 /**
- * The gallery's four views as ONE segment in the page head, right next to the
- * page's actions (batch concept 20261115-2122, screen `d1-segment`: „ok! Lass
- * uns das so machen, ja!") — no row of its own with a dropdown any more.
+ * The gallery's four views as ONE segment (batch concept 20261115-2122, screen
+ * `d1-segment`: „ok! Lass uns das so machen, ja!") — no dropdown any more.
  *
- * Self-contained on purpose: the Verse page projects it into
- * `<sc-verse-header vhActions>`, the legacy page into its own head; both read
+ * Since admin feedback #491 the Verse page sets it in a tool row of its own
+ * above the grid (in the head beside the actions it squeezed them onto two
+ * lines). Self-contained on purpose: the Verse page places it in that row,
+ * the legacy page in its own head; both read
  * and write the one root-scoped `StarscapeService.filter`, so the wall below
  * (StarscapeComponent) follows whichever head the segment sits in.
  *
