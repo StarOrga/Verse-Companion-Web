@@ -72,24 +72,26 @@ const PASS_POLL_MS = 5000;
                     </span>
                   </td>
                   <td class="num">{{ coverage(s) === null ? '—' : coverage(s) + ' %' }}</td>
-                  <td>{{ s.last_synced_at ? (s.last_synced_at | scDate: 'datetime') : ('admin.translations.sources.never' | translate) }}</td>
-                  <td class="mono">{{ s.game_folder ?? '—' }}</td>
-                  <td class="actions">
-                    <span class="tip-wrap"
-                          [scTooltip]="!canImport(s.status) ? ('admin.translations.sources.importLocked' | translate)
-                            : importing(s) ? ('admin.translations.sources.importRunning' | translate) : ''"
-                          scTooltipTier="label" [scTooltipDisabled]="canImport(s.status) && !importing(s)">
-                      <button scAction type="button" [busy]="busyKey() === 'import:' + s.id || importing(s)"
-                              [disabled]="busy() || !canImport(s.status) || importing(s)" (click)="importSeed(s)">
-                        {{ 'admin.translations.sources.import' | translate }}
+                  <td class="nowrap">{{ s.last_synced_at ? (s.last_synced_at | scDate: 'datetime') : ('admin.translations.sources.never' | translate) }}</td>
+                  <td class="mono nowrap">{{ s.game_folder ?? '—' }}</td>
+                  <td>
+                    <div class="actions">
+                      <span class="tip-wrap"
+                            [scTooltip]="!canImport(s.status) ? ('admin.translations.sources.importLocked' | translate)
+                              : importing(s) ? ('admin.translations.sources.importRunning' | translate) : ''"
+                            scTooltipTier="label" [scTooltipDisabled]="canImport(s.status) && !importing(s)">
+                        <button scAction type="button" [busy]="busyKey() === 'import:' + s.id || importing(s)"
+                                [disabled]="busy() || !canImport(s.status) || importing(s)" (click)="importSeed(s)">
+                          {{ 'admin.translations.sources.import' | translate }}
+                        </button>
+                      </span>
+                      <button scAction type="button" [busy]="busyKey() === 'learn:' + s.id" [disabled]="busy()" (click)="learn(s)">
+                        {{ 'admin.translations.sources.learn' | translate }}
                       </button>
-                    </span>
-                    <button scAction type="button" [busy]="busyKey() === 'learn:' + s.id" [disabled]="busy()" (click)="learn(s)">
-                      {{ 'admin.translations.sources.learn' | translate }}
-                    </button>
-                    <button scAction type="button" [busy]="busyKey() === 'draft:' + s.id" [disabled]="busy()" (click)="draft(s)">
-                      {{ 'admin.translations.sources.draft' | translate }}
-                    </button>
+                      <button scAction type="button" [busy]="busyKey() === 'draft:' + s.id" [disabled]="busy()" (click)="draft(s)">
+                        {{ 'admin.translations.sources.draft' | translate }}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -160,7 +162,11 @@ const PASS_POLL_MS = 5000;
       .src { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
       .src th, .src td { text-align: start; padding: var(--sc-space-2) var(--sc-space-3); border-bottom: 1px solid var(--sc-border); vertical-align: middle; }
       .src .num { text-align: end; font-variant-numeric: tabular-nums; }
+      .src .nowrap { white-space: nowrap; }
+      /* A flex box inside the cell, never on the <td>: a flex td stops being a table cell,
+         so it lost the row's height and borders and its buttons were cut off (#519). */
       .src .actions { display: flex; gap: var(--sc-space-2); flex-wrap: wrap; }
+      .src .actions > *, .src .actions .tip-wrap > * { white-space: nowrap; }
       .src .pill + .hint { margin-inline-start: var(--sc-space-2); }
     `,
   ],

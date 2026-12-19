@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.45] - 2026-12-20
+
+### Changed
+- The AI translation keeps the English letter case by default: ALL-CAPS strings stay ALL CAPS and capitalised words stay capitalised where the language allows it.
+
+## [0.319.44] - 2026-12-20
+
+### Fixed
+- The sources table under Admin › KI-Übersetzung no longer clips its action buttons, and status pills, sync date and game folder no longer break mid-word.
+
 ## [0.319.43] - 2026-12-19
 
 ### Fixed

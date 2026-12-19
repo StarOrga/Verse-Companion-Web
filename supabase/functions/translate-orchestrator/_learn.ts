@@ -617,7 +617,7 @@ const HAIKU_PER_REQUEST = 20;
 
 function haikuSystem(lang: string, glossary: GlossaryRow[]): string {
   const name = LANG_NAMES[lang] ?? lang;
-  return `You decide which ${name} term is the right translation of an English Star Citizen game term, for use everywhere in the game. Each item gives the English term, two candidate translations A and B, and example lines. Prefer the wording of CIG's official ${name} localization and consistency with the glossary below; proper names stay in English. The order A/B means nothing. Answer "tie" when both are equally right.
+  return `You decide which ${name} term is the right translation of an English Star Citizen game term, for use everywhere in the game. Each item gives the English term, two candidate translations A and B, and example lines. Prefer the wording of CIG's official ${name} localization and consistency with the glossary below; proper names stay in English. Letter case follows the English term by default (an ALL-CAPS term keeps ALL CAPS); the target grammar may override it. The order A/B means nothing. Answer "tie" when both are equally right.
 For each item return {"w":"A"|"B"|"tie","c":<confidence 0..1>,"why":"<at most 12 words>"}; output {"r":[...]}, input order.
 
 GLOSSARY (English => ${name}):
