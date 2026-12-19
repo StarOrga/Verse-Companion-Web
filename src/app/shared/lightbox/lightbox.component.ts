@@ -41,9 +41,10 @@ const WIDE_RATIO = 1.5;
  * Starscape page: the picture is the focus, every control fades in on hover /
  * keyboard focus (always visible on touch devices, which have no hover).
  *
- * - top right: open original (real anchor), full screen, close
- * - bottom left: download original, view on RSI (real anchors), then the caller's projected
- *   actions (upvote, share) in the same row
+ * - top bar (one full-width shade): title left; right the caller's `[lbTools]` actions (upvote),
+ *   open original (real anchor), full screen, close
+ * - bottom left: download original, view on RSI (real anchors), then the caller's other projected
+ *   actions (share) in the same row
  * - a plain left click on the scrim beside the picture closes it (past SC_POPUP_BESIDE_MARGIN)
  * - left / right edge: previous / next (real anchors to the routed item, they
  *   REPLACE the history entry so the stack does not grow per image); the arrow
@@ -95,24 +96,29 @@ const WIDE_RATIO = 1.5;
            [scTooltip]="'overlay.next' | translate" scTooltipTier="label"><span class="chev">›</span></a>
       }
 
-      @if (image().title) { <p class="ttl ctl">{{ image().title }}</p> }
-
-      <div class="tools ctl">
-        <a class="ib" [href]="image().sourceUrl" target="_blank" rel="noopener noreferrer"
-           [attr.aria-label]="'overlay.openOriginal' | translate" [scTooltip]="'overlay.openOriginal' | translate" scTooltipTier="label">↗</a>
-        @if (canFullscreen) {
-          <button type="button" class="ib" (click)="toggleFullscreen()"
-                  [attr.aria-label]="(fullscreen() ? 'overlay.exitFullscreen' : 'overlay.fullscreen') | translate"
-                  [scTooltip]="(fullscreen() ? 'overlay.exitFullscreen' : 'overlay.fullscreen') | translate" scTooltipTier="label">
-            {{ fullscreen() ? '⤡' : '⤢' }}
-          </button>
-        }
-        @if (overlay()) {
-          <button type="button" scAction tier="tertiary" class="lb-x" (click)="closed.emit()" [attr.aria-label]="'overlay.close' | translate"
-                  [scTooltip]="'overlay.close' | translate" scTooltipTier="label">
-            <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
-          </button>
-        }
+      <!-- ONE top bar across the full width: title left, the tool group right. Its shade spans the
+           whole row, so no dark band stops short of the buttons (#509). -->
+      <div class="top ctl">
+        <p class="ttl">{{ image().title }}</p>
+        <div class="tools">
+          <!-- The caller's own top-right actions (the upvote) lead the tool group, as in every popup's header (#509). -->
+          <ng-content select="[lbTools]" />
+          <a class="ib" [href]="image().sourceUrl" target="_blank" rel="noopener noreferrer"
+             [attr.aria-label]="'overlay.openOriginal' | translate" [scTooltip]="'overlay.openOriginal' | translate" scTooltipTier="label">↗</a>
+          @if (canFullscreen) {
+            <button type="button" class="ib" (click)="toggleFullscreen()"
+                    [attr.aria-label]="(fullscreen() ? 'overlay.exitFullscreen' : 'overlay.fullscreen') | translate"
+                    [scTooltip]="(fullscreen() ? 'overlay.exitFullscreen' : 'overlay.fullscreen') | translate" scTooltipTier="label">
+              {{ fullscreen() ? '⤡' : '⤢' }}
+            </button>
+          }
+          @if (overlay()) {
+            <button type="button" scAction tier="tertiary" class="lb-x" (click)="closed.emit()" [attr.aria-label]="'overlay.close' | translate"
+                    [scTooltip]="'overlay.close' | translate" scTooltipTier="label">
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+          }
+        </div>
       </div>
 
       <div class="acts ctl">
@@ -120,8 +126,8 @@ const WIDE_RATIO = 1.5;
         @if (image().articleUrl; as art) {
           <a class="ab" [href]="art" target="_blank" rel="noopener noreferrer">{{ 'overlay.gallery.article' | translate }} ↗</a>
         }
-        <!-- The caller's own actions (the upvote, share) ride the same row: the bottom-right corner is
-             where the phone lane and the feedback launcher float, which covered the vote (#495). -->
+        <!-- The caller's further actions (share) ride the same row: the bottom-right corner is
+             where the phone lane and the feedback launcher float (#495). -->
         <ng-content />
       </div>
     </ng-template>
@@ -164,12 +170,17 @@ const WIDE_RATIO = 1.5;
     @media (hover: none) { .ctl { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { .ctl { transition: none; } }
 
+    /* One shade for the whole top row, edge to edge (#509); taller than the row so it fades out softly. */
+    .top {
+      top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 12px; padding: 10px 10px 32px 16px;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.28) 55%, transparent);
+      pointer-events: none;
+    }
     .ttl {
-      top: 0; left: 0; right: 120px; margin: 0; padding: 14px 16px 28px; font-size: 0.95rem; font-weight: 600; color: #fff;
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), transparent); pointer-events: none;
+      flex: 1 1 auto; min-width: 0; margin: 0; font-size: 0.95rem; font-weight: 600; color: #fff;
       overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
-    .tools { top: 10px; right: 10px; display: flex; gap: 6px; }
+    .tools { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
     .ib {
       display: inline-grid; place-items: center; min-width: 36px; min-height: max(36px, var(--sc-tap-min, 0px)); border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(0, 0, 0, 0.72); color: #fff;
