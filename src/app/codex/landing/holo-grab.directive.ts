@@ -64,6 +64,8 @@ export class HoloGrabDirective {
   private isHeld = false;
 
   private wired = false;
+  /** A model-viewer inside has loaded its hull (until it is gone again). */
+  private hasModel = false;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -80,6 +82,8 @@ export class HoloGrabDirective {
         el.addEventListener('pointerup', this.onUp);
         el.addEventListener('pointercancel', this.onUp);
         el.addEventListener('lostpointercapture', this.onUp);
+        // model-viewer's load does not bubble: caught on the way down. Only a loaded hull starts the loop.
+        el.addEventListener('load', this.onLoad, true);
       });
       this.wired = true;
       this.syncLoop();
@@ -100,11 +104,18 @@ export class HoloGrabDirective {
       el.removeEventListener('pointerup', this.onUp);
       el.removeEventListener('pointercancel', this.onUp);
       el.removeEventListener('lostpointercapture', this.onUp);
+      el.removeEventListener('load', this.onLoad, true);
     });
   }
 
+  private readonly onLoad = (e: Event): void => {
+    if ((e.target as Element | null)?.localName !== 'model-viewer') return;
+    this.hasModel = true;
+    this.syncLoop();
+  };
+
   private syncLoop(): void {
-    const run = this.wired && this.enabled();
+    const run = this.wired && this.enabled() && this.hasModel;
     if (run && !this.raf) {
       this.last = 0;
       this.zone.runOutsideAngular(() => (this.raf = requestAnimationFrame(this.frame)));
@@ -112,7 +123,7 @@ export class HoloGrabDirective {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
     }
-    if (!run && this.wired && (this.hover || this.dragging)) {
+    if (!(this.wired && this.enabled()) && (this.hover || this.dragging)) {
       // The hull turned flat under the pointer: nothing is held any more.
       this.hover = this.dragging = false;
       this.dragId = null;
@@ -232,7 +243,13 @@ export class HoloGrabDirective {
       return;
     }
     const v = this.findViewer();
-    if (!v?.loaded || typeof v.resetTurntableRotation !== 'function') {
+    if (!v) {
+      // The hull is gone (a fallback to the silhouette): the loop waits for the next load.
+      this.hasModel = false;
+      this.syncLoop();
+      return;
+    }
+    if (!v.loaded || typeof v.resetTurntableRotation !== 'function') {
       this.last = 0;
       return;
     }
