@@ -1,4 +1,5 @@
 import { BODY_LOD_DOWN, BODY_LOD_STEPS, bodyLod, bodyView, onBodyView } from './body-view';
+import { FRAME_SLOW_MAX, frameEvery } from './body-gl';
 
 describe('bodyLod (backing store for a body a transform shrinks, #502)', () => {
   it('stays at full size at or above full scale and for nonsense', () => {
@@ -54,5 +55,29 @@ describe('bodyLod (backing store for a body a transform shrinks, #502)', () => {
     onBodyView(canvas, null);
     bodyView(canvas, 1);
     expect(seen).toEqual([[0.5, true], [0.2, false]]);
+  });
+});
+
+describe('frameEvery (frame rate of a body the dock flies small, #502)', () => {
+  const full = frameEvery(1);
+
+  it('draws a full-size body, and anything unknown, at the full rate', () => {
+    expect(full).toBeCloseTo(1000 / 15, 5);
+    expect(frameEvery(0)).toBe(full);
+    expect(frameEvery(Number.NaN)).toBe(full);
+    expect(frameEvery(1.2)).toBe(full);
+  });
+
+  it('keeps the on-screen step: half the size, half the frames', () => {
+    for (const lod of BODY_LOD_STEPS) {
+      // Surface pixels moved per frame, relative to a full-size body's step.
+      const step = lod * (frameEvery(lod) / full);
+      expect(step).toBeLessThanOrEqual(1 + 1e-9);
+    }
+    expect(frameEvery(0.5)).toBeCloseTo(2 * full, 5);
+  });
+
+  it('never drops below a few frames a second', () => {
+    expect(frameEvery(0.01)).toBeCloseTo(FRAME_SLOW_MAX * full, 5);
   });
 });

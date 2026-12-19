@@ -46,7 +46,8 @@ interface BodyBackend {
   add(e: Entry, cssWidth: number, dpr: number): void;
   remove(id: number): void;
   setVisible(id: number, visible: boolean): void;
-  setSize(id: number, cssWidth: number, dpr: number): void;
+  /** `lod`: the backing-store scale already in `cssWidth` (body-view), 1 at full size. */
+  setSize(id: number, cssWidth: number, dpr: number, lod: number): void;
   setPaused(paused: boolean): void;
   redraw(): void;
   dispose(): void;
@@ -141,7 +142,7 @@ export class BodyEngine {
       // Read here, where layout is clean: a resize changes the layout size, and nobody polls for it.
       e.ro = new ResizeObserver(() => {
         e.css = canvas.clientWidth;
-        if (e.added) this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio);
+        if (e.added) this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio, e.lod);
       });
       e.ro.observe(canvas);
     }
@@ -151,7 +152,7 @@ export class BodyEngine {
       const lod = bodyLod(scale, e.lod);
       if (lod !== e.lod) {
         e.lod = lod;
-        if (e.added && e.css > 0) this.backend?.setSize(e.id, e.css * lod, devicePixelRatio);
+        if (e.added && e.css > 0) this.backend?.setSize(e.id, e.css * lod, devicePixelRatio, lod);
       }
       if (shown !== e.shown) {
         e.shown = shown;
@@ -176,7 +177,7 @@ export class BodyEngine {
     for (const e of this.entries) {
       if (!e.added) continue;
       e.css = e.canvas.clientWidth;
-      this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio);
+      this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio, e.lod);
     }
     this.backend?.redraw();
   }
@@ -279,7 +280,7 @@ export class BodyEngine {
         },
         remove: (id) => stage.remove(id),
         setVisible: (id, v) => stage.setVisible(id, v),
-        setSize: (id, css, dpr) => stage.setSize(id, css, dpr),
+        setSize: (id, css, dpr, lod) => stage.setSize(id, css, dpr, lod),
         setPaused: (p) => stage.setPaused(p),
         redraw: () => stage.redraw(),
         dispose: () => stage.dispose(),
@@ -299,7 +300,7 @@ export class BodyEngine {
       },
       remove: (id) => send({ t: 'remove', id }),
       setVisible: (id, visible) => send({ t: 'visible', id, visible }),
-      setSize: (id, cssWidth, dpr) => send({ t: 'size', id, cssWidth, dpr }),
+      setSize: (id, cssWidth, dpr, lod) => send({ t: 'size', id, cssWidth, dpr, lod }),
       setPaused: (paused) => send({ t: 'paused', paused }),
       redraw: () => send({ t: 'redraw' }),
       dispose: () => undefined, // dispose() terminates the worker, and its context with it
