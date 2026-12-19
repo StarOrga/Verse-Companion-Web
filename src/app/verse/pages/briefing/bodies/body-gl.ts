@@ -91,6 +91,11 @@ interface Entry {
 }
 
 const MAX_PX = 1024;
+
+/** Edge of a body's square backing store, device px: the size it is drawn at, dpr capped at 2. */
+export function backingSize(cssWidth: number, dpr: number): number {
+  return Math.min(MAX_PX, Math.round(cssWidth * Math.min(2, dpr || 1)));
+}
 const FRAME_MS = 1000 / 15;
 const POLL_MS = 32;
 
@@ -158,10 +163,13 @@ export class BodyStage {
 
   setSize(id: number, cssWidth: number, dpr: number): void {
     const e = this.entries.find((x) => x.id === id);
-    if (e) {
-      e.cssWidth = cssWidth;
-      e.dpr = dpr;
-    }
+    if (!e) return;
+    const grows = backingSize(cssWidth, dpr) > e.canvas.width;
+    e.cssWidth = cssWidth;
+    e.dpr = dpr;
+    // A body growing on screen (the dock's flight back up, body-view) gets its sharper picture in
+    // this frame, not up to a 15 fps step later; a smaller one keeps the denser picture until then.
+    if (grows && e.ready && e.visible && !this.lost && !this.disposed) this.draw(e, this.clock);
   }
 
   /** The stage pause (`--sc-brief-play`): time stands, the last frame stays. */
@@ -305,8 +313,7 @@ export class BodyStage {
   };
 
   private draw(e: Entry, ms: number): void {
-    const dpr = Math.min(2, e.dpr || 1);
-    const size = Math.min(MAX_PX, Math.round(e.cssWidth * dpr));
+    const size = backingSize(e.cssWidth, e.dpr);
     if (size <= 0) return;
     if (e.canvas.width !== size) e.canvas.width = e.canvas.height = size;
     const gl = this.gl, g = this.glCanvas;
