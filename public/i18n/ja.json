@@ -3630,7 +3630,6 @@
       "title": "ゲーム内イベント",
       "upcomingTitle": "まもなく'verseで",
       "aria": "開催中および開催予定のゲーム内イベント",
-      "allPosts": "すべてのイベント投稿",
       "runningUntil": "開催中 · {{date}}まで",
       "endsToday": "開催中 · 本日終了",
       "startsTomorrow": "明日から、{{date}}",
@@ -9963,6 +9962,13 @@
       "owedIn": "未完了：クルー {{n}} 名からの入金。",
       "editSale": "売却額を編集",
       "soldInvalid": "aUEC を整数で入力してください（例: 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "コメント",
+      "commentPlaceholder": "ルーティンに伝えておくことは？",
+      "commentSend": "コメントを送信"
     }
   }
 }

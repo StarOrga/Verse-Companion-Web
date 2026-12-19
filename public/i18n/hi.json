@@ -3630,7 +3630,6 @@
       "title": "इन-गेम इवेंट",
       "upcomingTitle": "'verse में जल्द आने वाले",
       "aria": "चल रहे और आने वाले इन-गेम इवेंट",
-      "allPosts": "सभी इवेंट पोस्ट",
       "runningUntil": "चल रहा है · {{date}} तक",
       "endsToday": "चल रहा है · आज ख़त्म",
       "startsTomorrow": "कल से, {{date}}",
@@ -9963,6 +9962,13 @@
       "owedIn": "बाकी: क्रू के {{n}} सदस्यों से जमा।",
       "editSale": "बिक्री बदलें",
       "soldInvalid": "aUEC की एक पूर्ण संख्या दर्ज करें (जैसे 12,000,000)।"
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "टिप्पणी करें",
+      "commentPlaceholder": "रूटीन को इसके बारे में क्या जानना चाहिए?",
+      "commentSend": "टिप्पणी भेजें"
     }
   }
 }

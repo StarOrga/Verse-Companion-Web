@@ -3630,7 +3630,6 @@
       "title": "Eventi in-game",
       "upcomingTitle": "Prossimamente nel 'verse",
       "aria": "Eventi in-game in corso e in arrivo",
-      "allPosts": "Tutti i post sugli eventi",
       "runningUntil": "In corso · fino al {{date}}",
       "endsToday": "In corso · termina oggi",
       "startsTomorrow": "Da domani, {{date}}",
@@ -9963,6 +9962,13 @@
       "owedIn": "In sospeso: versamento di {{n}} dell’equipaggio.",
       "editSale": "Modifica vendita",
       "soldInvalid": "Inserisci un numero intero di aUEC (es. 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Commenta",
+      "commentPlaceholder": "Cosa deve sapere la routine al riguardo?",
+      "commentSend": "Invia commento"
     }
   }
 }

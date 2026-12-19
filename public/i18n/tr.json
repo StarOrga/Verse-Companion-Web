@@ -3630,7 +3630,6 @@
       "title": "Oyun içi etkinlikler",
       "upcomingTitle": "Yakında Verse'te",
       "aria": "Devam eden ve yaklaşan oyun içi etkinlikler",
-      "allPosts": "Tüm etkinlik gönderileri",
       "runningUntil": "Devam ediyor · {{date}} tarihine kadar",
       "endsToday": "Devam ediyor · bugün bitiyor",
       "startsTomorrow": "Yarından itibaren, {{date}}",
@@ -9963,6 +9962,13 @@
       "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor.",
       "editSale": "Satışı düzenle",
       "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Yorum yap",
+      "commentPlaceholder": "Rutin bu konuda neyi bilmeli?",
+      "commentSend": "Yorumu gönder"
     }
   }
 }

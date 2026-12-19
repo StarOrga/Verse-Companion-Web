@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.39] - 2026-12-19
+
+### Added
+- A topic under "Eingegangen" in the feedback panel gets a "Kommentieren" button, so an admin can still add a comment to a received topic without changing its status.
+
+## [0.319.38] - 2026-12-19
+
+### Changed
+- The Ingame-Events teaser on /verse/news drops its "Alle Event-Beiträge" link; the Ingame-Events filter chip below already does the same.
+
 ## [0.319.37] - 2026-12-19
 
 ### Fixed

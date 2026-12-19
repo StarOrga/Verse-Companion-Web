@@ -3630,7 +3630,6 @@
       "title": "Eventos del juego",
       "upcomingTitle": "Próximamente en el 'verse",
       "aria": "Eventos del juego en curso y próximos",
-      "allPosts": "Todas las publicaciones de eventos",
       "runningUntil": "En curso · hasta el {{date}}",
       "endsToday": "En curso · termina hoy",
       "startsTomorrow": "Desde mañana, {{date}}",
@@ -9963,6 +9962,13 @@
       "owedIn": "Pendiente: ingreso de {{n}} de la tripulación.",
       "editSale": "Editar venta",
       "soldInvalid": "Ingresa un número entero de aUEC (p. ej., 12,000,000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Comentar",
+      "commentPlaceholder": "¿Qué debe saber la rutina al respecto?",
+      "commentSend": "Enviar comentario"
     }
   }
 }

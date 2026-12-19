@@ -3630,7 +3630,6 @@
       "title": "Eventos no jogo",
       "upcomingTitle": "Em breve no 'verse",
       "aria": "Eventos no jogo em andamento e futuros",
-      "allPosts": "Todas as publicações de eventos",
       "runningUntil": "Em andamento · até {{date}}",
       "endsToday": "Em andamento · termina hoje",
       "startsTomorrow": "A partir de amanhã, {{date}}",
@@ -9963,6 +9962,13 @@
       "owedIn": "Em aberto: depósito de {{n}} da tripulação.",
       "editSale": "Editar venda",
       "soldInvalid": "Informe um número inteiro de aUEC (ex.: 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Comentar",
+      "commentPlaceholder": "O que a rotina deve saber sobre isso?",
+      "commentSend": "Enviar comentário"
     }
   }
 }

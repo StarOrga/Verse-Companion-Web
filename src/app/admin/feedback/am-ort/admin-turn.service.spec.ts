@@ -152,4 +152,16 @@ describe('AdminTurnService question flow', () => {
     await svc.reopenReview(topic, 'Abstand größer');
     expect(updates.at(-1)!.patch).not.toHaveProperty('complex');
   });
+
+  it('comments on a received topic: one human message into the thread, the status untouched (#515)', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(await svc.comment(topic, { text: '  ', images: [] })).toBe(false);
+    expect(await svc.comment(topic, { text: ' Bitte auch mobil ', images: [] })).toBe(true);
+    expect(inserts).toEqual([
+      { table: 'admin_feedback_messages', row: { feedback_id: 't1', author_id: 'admin-1', is_system: false, body: 'Bitte auch mobil' } },
+    ]);
+    expect(updates.filter((u) => u.table === 'admin_feedback')).toEqual([]);
+    expect(track).toHaveBeenCalledWith('feedback:comment_add');
+  });
 });
