@@ -349,8 +349,10 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
         <!-- "Komplex" — the admin's own estimate of the topic they just wrote,
              ticked immediately LEFT of the send button (admin feedback
              423e5130: "soll links neben dem senden button eine checkbox sein
-             für 'complex'"). It rides on the new-topic box only: it is a
-             property of the TOPIC, and a reply belongs to a topic that already
+             für 'complex'"). It rides on the new-topic box and on the reply
+             that reopens a topic for the routine (#498, starting from the
+             topic's own flag via complexStart): it is a property of the
+             TOPIC, and a plain thread reply belongs to a topic that already
              carries it.
 
              A real <input type="checkbox"> inside its <label>, so the words are
@@ -728,6 +730,12 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
    * composer rather than an unpinned lever.
    */
   readonly complexToggle = input(false);
+  /**
+   * Where the checkbox starts (admin feedback #498): a reply that reopens an existing topic shows the
+   * flag the topic already carries, so leaving it alone keeps it and unticking it clears it. A new
+   * topic starts unticked. Applied on every scope switch and after a send.
+   */
+  readonly complexStart = input(false);
   /** Paint the send button in the elevated-access red — the sheet's one CTA. Admin surfaces only. */
   readonly primaryHot = input(false);
   /**
@@ -970,7 +978,7 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
         this.area.set(null);
         // …and so does the complexity opt-in: the NEXT topic is an ordinary one
         // until its writer says otherwise.
-        this.complex.set(false);
+        this.complex.set(this.complexStart());
         // Sent: the draft has become a message and its uploads are referenced
         // by that message's body, so the row goes and the objects stay.
         const scope = this.draftScope();
@@ -1018,7 +1026,7 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     this.draft.set('');
     this.attachments.set([]);
     this.area.set(null);
-    this.complex.set(false);
+    this.complex.set(this.complexStart());
     this.draftRestored.set(false);
     this.errorMsg.set(null);
     if (next) void this.restoreDraft(next);
