@@ -220,7 +220,11 @@
 // ── Constellation ───────────────────────────────────────────────────────
 .fig { position: absolute; inset: 0; display: block; transition: filter 0.3s; }
 .fig > * { width: 100%; height: 100%; }
-.const-l:hover .fig, .const-l:focus-visible .fig { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sc-accent) 45%, transparent)); }
+// Hover / focus (#493): a two-layer accent bloom, like the sun's glow but in the star map's blue; the
+// figure itself brightens, grows and twinkles inside (briefing-sky).
+.const-l:hover .fig, .const-l:focus-visible .fig {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--sc-accent) 70%, transparent)) drop-shadow(0 0 16px color-mix(in srgb, var(--sc-accent) 40%, transparent));
+}
 
 // ── HQ outpost: a faint scan glow lights it on hover / focus ────────
 // No frame or corner brackets (#388): the outpost itself is the target; keyboard focus adds the

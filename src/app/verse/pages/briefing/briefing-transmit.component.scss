@@ -96,7 +96,7 @@
   pointer-events: auto;
   text-decoration: none;
   color: inherit;
-  transition: scale 0.25s, box-shadow 0.3s ease;
+  transition: scale 0.25s, box-shadow 0.3s ease, filter 0.3s ease;
   // The dock's scroll flight (briefing-dock) writes an inline transform from the top left.
   transform-origin: 0 0;
   // Its own compositor layer: the flight moves and scales it in every scroll frame, which otherwise
@@ -132,14 +132,45 @@
 // 2 s the door itself waits (`art`, no WebGL / maps failing).
 .pl { background-image: none; }
 :host(.art) .pl:not(:has(.pl-gl.on)) { background-image: var(--tex); }
-.pl:hover { scale: 1.06; }
+// Hover / focus (#493): the planet lights up in the sun's language (briefing-beacons .sun-l:hover -
+// grow, brighten, a wide bloom), but in its own atmosphere colour (--atm / --halo) instead of the
+// sun's warm white, and with a light ring that leaves the limb once in place of the sun's flare.
+// The scale stays 1.06: body-engine's HOVER_SCALE sizes the WebGL texture for it.
+// --pl-glow = the body mixin's own two shadows (_briefing-worlds) plus the bloom, so focus can add
+// its ring in front.
+.pl {
+  --pl-base:
+    calc(var(--s) * 0.03) calc(var(--s) * -0.03) calc(var(--s) * 0.14) calc(var(--s) * -0.02) var(--atm),
+    0 0 calc(var(--s) * 0.5) calc(var(--s) * -0.12) var(--halo);
+  --pl-glow:
+    var(--pl-base),
+    0 0 calc(var(--s) * 0.16) calc(var(--s) * 0.01) var(--atm),
+    0 0 calc(var(--s) * 0.6) calc(var(--s) * 0.06) var(--halo),
+    0 0 calc(var(--s) * 1.1) calc(var(--s) * 0.1) color-mix(in srgb, var(--sc-accent) 14%, transparent);
+}
+.pl:hover { scale: 1.06; filter: brightness(1.16) saturate(1.1); box-shadow: var(--pl-glow); }
+.pl::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  border: 1px solid var(--atm);
+  box-shadow: 0 0 10px var(--halo);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pl:is(:hover, :focus-visible)::before { animation: pl-ring 1.4s ease-out 1 both; }
+}
+@keyframes pl-ring { 0% { opacity: 0.9; transform: scale(0.82); } 100% { opacity: 0; transform: scale(1.75); } }
 // Away from the top: the relay rests (no cone, no waves, no holo), the planets only fly.
-:host(.away) .pl:hover { scale: none; }
+:host(.away) .pl:hover { scale: none; filter: none; box-shadow: var(--pl-base); }
+:host(.away) .pl::before { animation: none; }
 :host(.away) .cone { display: none; }
 :host(.away) .holo { opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 // Landed in the hub heads: the heads' own planet and word take over.
 :host(.docked) .pl { visibility: hidden; }
-.pl:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
+.pl:focus-visible { outline: 1px solid transparent; outline-offset: 0; filter: brightness(1.16) saturate(1.1); box-shadow: var(--sc-focus-ring), var(--pl-glow); }
 // Charging: the sender's atmosphere brightens (a glow, no rings).
 .pl.send { box-shadow: 0 0 calc(var(--s) * 0.32) rgba(150, 225, 255, 0.6); transition: scale 0.25s, box-shadow 0.84s ease-in; }
 // The name shows only on hover / focus, rising under the planet like the sun's label (briefing-beacons .lab) -
