@@ -134,7 +134,7 @@ describe('UpcomingShipsNoticeComponent', () => {
       const f = render();
       expect($(f, 'h2')!.textContent).toContain('news.upcomingShips.titlePatch');
       expect($(f, '.notice')!.textContent).toContain('news.upcomingShips.patchMany');
-      const links = Array.from(f.nativeElement.querySelectorAll<HTMLAnchorElement>('a.ship'));
+      const links = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a.ship'));
       expect(links.map((a) => a.textContent!.trim())).toEqual(fivePointOh.ships.map((s) => s.name));
       expect(links[4].getAttribute('href')).toBe('/codex/ship/ORIG_m60');
       expect($(f, '.line.sub')!.textContent).toContain('news.upcomingShips.patchEditions');
