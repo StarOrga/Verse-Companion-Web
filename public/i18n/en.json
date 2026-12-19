@@ -5416,6 +5416,7 @@
         "importTitle": "Import the seed of {{name}}?",
         "importText": "The {{lang}} pack is checked in the background and taken into the translation base. CIG lines stay untouched.",
         "importLocked": "Only possible once the licence is clear (licensed or permitted).",
+        "importRunning": "The import is running in the background (see \"Background runs\" below).",
         "importStarted": "{{name}}: import started. It runs in the background; see \"Background runs\" for its progress.",
         "synced": "Synced: {{checked}} checked, {{changed}} imports started, {{errors}} errors.",
         "learn": "Learn",
