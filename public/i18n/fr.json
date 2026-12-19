@@ -3647,7 +3647,11 @@
       "startsOn": "À partir du {{date}}",
       "countdownDays": "jours",
       "countdownDay": "jour",
-      "countdownAria": "Commence dans {{n}} jours"
+      "countdownAria": "Commence dans {{n}} jours",
+      "dismiss": "Masquer les événements en jeu jusqu'au prochain",
+      "subRunning": "{{n}} en cours",
+      "subUpcoming": "{{n}} à venir",
+      "progressAria": "{{pct}} % de l'événement est passé"
     },
     "favorite": {
       "save": "Collecter",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "{{count}} vaisseaux de tes souhaits ont changé de statut",
       "more": "+{{count}} de plus",
       "open": "Ouvrir les vaisseaux à venir",
-      "dismiss": "Masquer l'avis"
+      "dismiss": "Masquer l'avis",
+      "tagPatch": "Nouveau dans l'Alpha {{patch}}",
+      "tagAdded": "Nouvellement annoncé"
     },
     "stage": {
       "read": "Lire",

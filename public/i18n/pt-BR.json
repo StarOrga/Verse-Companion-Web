@@ -3647,7 +3647,11 @@
       "startsOn": "A partir de {{date}}",
       "countdownDays": "dias",
       "countdownDay": "dia",
-      "countdownAria": "Começa em {{n}} dias"
+      "countdownAria": "Começa em {{n}} dias",
+      "dismiss": "Ocultar eventos do jogo até chegar um novo",
+      "subRunning": "{{n}} em andamento",
+      "subUpcoming": "{{n}} em breve",
+      "progressAria": "{{pct}} % do evento já passou"
     },
     "favorite": {
       "save": "Coletar",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "{{count}} naves da sua lista de desejos mudaram de status",
       "more": "+{{count}} outras",
       "open": "Abrir naves em breve",
-      "dismiss": "Dispensar aviso"
+      "dismiss": "Dispensar aviso",
+      "tagPatch": "Novo na Alpha {{patch}}",
+      "tagAdded": "Recém-anunciada"
     },
     "stage": {
       "read": "Ler",

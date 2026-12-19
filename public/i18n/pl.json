@@ -3647,7 +3647,11 @@
       "startsOn": "Od {{date}}",
       "countdownDays": "dni",
       "countdownDay": "dzień",
-      "countdownAria": "Startuje za {{n}} dni"
+      "countdownAria": "Startuje za {{n}} dni",
+      "dismiss": "Ukryj wydarzenia w grze do czasu nowego",
+      "subRunning": "{{n}} trwa",
+      "subUpcoming": "{{n}} wkrótce",
+      "progressAria": "Minęło {{pct}} % wydarzenia"
     },
     "favorite": {
       "save": "Zbierz",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "Statki z twojej listy życzeń ze zmienionym statusem: {{count}}",
       "more": "+{{count}} więcej",
       "open": "Otwórz nadchodzące statki",
-      "dismiss": "Ukryj powiadomienie"
+      "dismiss": "Ukryj powiadomienie",
+      "tagPatch": "Nowość w Alpha {{patch}}",
+      "tagAdded": "Nowo ogłoszony"
     },
     "stage": {
       "read": "Czytaj",
