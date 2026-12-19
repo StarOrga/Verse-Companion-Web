@@ -143,6 +143,28 @@ describe('_qa', () => {
     assert.ok(qaCheck('Item Type:', 'Gegenstandstyp:', [], g).reasons.includes('glossary:Item Type:'));
     assert.ok(qaCheck('Item Type:', 'Gegenstand:', [], g).ok);
   });
+  it('mirrors an ALL-CAPS source in the translation, nothing else (#521)', () => {
+    assert.equal(qaCheck('ADD TO CART', 'In den Korb', []).text, 'IN DEN KORB');
+    assert.ok(qaCheck('ADD TO CART', 'In den Korb', []).ok);
+    assert.equal(qaCheck('ADD FAVORITE', 'FAVORISIEREN', []).text, 'FAVORISIEREN');
+    // Letters inside placeholders count on neither side.
+    const c = mask('DELIVER %s TO ~mission(Location|address)');
+    assert.equal(qaCheck('DELIVER %s TO ~mission(Location|address)', 'Liefere ⟦1⟧ an ⟦2⟧', c.toks).text, 'LIEFERE %s AN ~mission(Location|address)');
+    // Title Case and running text stay with the model and the target grammar.
+    assert.equal(qaCheck('Add New Contact', 'Neuer Kontakt', []).text, 'Neuer Kontakt');
+    assert.equal(qaCheck('Active Modules', 'aktive Module', []).text, 'aktive Module');
+    // Two letters (HP, OK) are abbreviations, not a style; scripts without case never count.
+    assert.equal(qaCheck('OK', 'Ok', []).text, 'Ok');
+    assert.equal(qaCheck('SAVE', '保存', []).text, '保存');
+    // An enforced label someone wrote in its own case keeps that case.
+    const g = [{ source_term: 'ADD FAVORITE', target_term: 'Favorisieren', category: 'label', origin: 'admin', locked: true }];
+    assert.equal(qaCheck('ADD FAVORITE', 'Favorisieren', [], g).text, 'Favorisieren');
+    assert.ok(qaCheck('ADD FAVORITE', 'Favorisieren', [], g).ok);
+  });
+  it('the translate prompt states the case default for every language', () => {
+    assert.match(buildSystem('de', []), /ALL CAPS/);
+    assert.match(buildSystem('xx', []), /Letter case follows the English by default/);
+  });
   it('ai glossary rows are advice only', () => {
     const g = [{ source_term: 'Scattergun', target_term: 'Schrotflinte', category: 'term', origin: 'ai' }];
     assert.ok(qaCheck('A Scattergun', 'Eine Flinte', [], g).ok);
