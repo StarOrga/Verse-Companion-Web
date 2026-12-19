@@ -8128,6 +8128,9 @@
         "topic": "パッチ",
         "hook": "{{next}}の公開時期と変更内容",
         "hookNoLine": "次のパッチの公開時期と変更内容",
+        "hookLive": "{{line}} で変わったことと次に来るもの",
+        "freshLive": "{{version}} は LIVE 中",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "新しいノート{{n}}件",
         "teaser": "次のパッチの公開時期と変更内容"
       },

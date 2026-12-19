@@ -8128,6 +8128,9 @@
         "topic": "更新檔",
         "hook": "{{next}} 何時推出，以及帶來哪些改動",
         "hookNoLine": "下一個更新檔何時推出，以及帶來哪些改動",
+        "hookLive": "{{line}} 帶來了哪些變化，接下來是什麼",
+        "freshLive": "{{version}} 已上線",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} 則新說明",
         "teaser": "下一個更新檔何時推出，以及帶來哪些改動"
       },

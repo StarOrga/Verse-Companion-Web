@@ -8128,6 +8128,9 @@
         "topic": "Yamalar",
         "hook": "{{next}} ne zaman geliyor ve neleri değiştiriyor",
         "hookNoLine": "Sonraki yama ne zaman geliyor ve neleri değiştiriyor",
+        "hookLive": "{{line}} neleri değiştirdi ve sırada ne var",
+        "freshLive": "{{version}} yayında",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} yeni not",
         "teaser": "Sonraki yama ne zaman geliyor ve neleri değiştiriyor"
       },

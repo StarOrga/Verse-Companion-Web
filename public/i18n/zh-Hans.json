@@ -8128,6 +8128,9 @@
         "topic": "补丁",
         "hook": "{{next}} 何时上线，又会带来哪些变化",
         "hookNoLine": "下一个补丁何时上线，又会带来哪些变化",
+        "hookLive": "{{line}} 带来了哪些变化，接下来是什么",
+        "freshLive": "{{version}} 已上线",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} 条新说明",
         "teaser": "下一个补丁何时上线，又会带来哪些变化"
       },
