@@ -360,7 +360,13 @@ export function wireDock(
   ], { zone, end: footerEnd });
   let offScroll = (): void => undefined;
 
-  const parts = () =>
+  interface Door {
+    readonly pl: HTMLElement | null;
+    readonly lab: HTMLElement | null;
+    readonly mini: HTMLElement | null;
+    readonly word: HTMLElement | null;
+  }
+  const parts = (): Door[] =>
     TX_DOORS.map((d) => ({
       pl: host.querySelector<HTMLElement>(`sc-briefing-transmit .pl[data-door="${d}"]`),
       lab: host.querySelector<HTMLElement>(`sc-briefing-transmit .pl[data-door="${d}"] .plab`),
@@ -368,45 +374,84 @@ export function wireDock(
       word: host.querySelector<HTMLElement>(`sc-briefing-hub .colh[data-door="${d}"] .colh-t`),
     }));
 
-  const clear = (all: ReturnType<typeof parts>) => {
+  const clear = (all: readonly Door[]) => {
     for (const p of all) {
       p.pl?.style.removeProperty('transform');
       p.lab?.style.removeProperty('transform');
     }
   };
 
+  /**
+   * The flight's geometry, kept between frames. The stage planets and their labels scroll with the
+   * document, so their untransformed boxes in document coordinates (`pl`, `lab`) hold for a whole
+   * flight: measured once (at the flight's start, when nothing is transformed yet) instead of
+   * clearing the transforms and reading twelve rects in every frame — that forced a style recalc
+   * and layout in the middle of each scroll frame, after the header had written its morph. The hub
+   * heads are never transformed: their rects are read live, in the scroll tick's read phase, before
+   * anything in the frame writes. Every frame also checks one planet against the cache (its rect
+   * with the last move divided out); a layout shift, a resize or late fonts measure again.
+   */
+  let doors: Door[] | null = null;
+  let geo: ({ pl: Box; lab: Box } | null)[] | null = null;
+  let applied: (Move | null)[] = [];
+  const invalidate = (): void => {
+    geo = null;
+    doors = null;
+  };
+  /** Every door's four parts are in the page (the hub builds in steps: until then they are looked up again). */
+  const complete = (all: readonly Door[]): boolean =>
+    all.every((x) => !!x.pl?.isConnected && !!x.lab?.isConnected && !!x.mini?.isConnected && !!x.word?.isConnected);
+
   /** Whether the doors carry a transform that has to go again. */
   let moved = false;
-  const update = (): void => {
+  // Per frame: what the read phase saw, for the write phase.
+  let y = 0;
+  let p = 0;
+  let on = false;
+  let st: DockState = 'top';
+  let moving = false;
+  let heads: ({ mini: Box; word: Box } | null)[] = [];
+
+  const docBox = (el: Element, sy: number): Box => {
+    const b = box(el);
+    return { x: b.x, y: b.y + sy, w: b.w, h: b.h };
+  };
+  /** Untransformed geometry of the stage doors in document coordinates (call with no transform on them). */
+  const measure = (all: readonly Door[], sy: number) =>
+    all.map((x) => (x.pl && x.lab ? { pl: docBox(x.pl, sy), lab: docBox(x.lab, sy) } : null));
+
+  const read = (): void => {
     frame = 0;
     const doc = document.documentElement;
     // pageScrollY: while a modal blocks the scroll, window.scrollY reads 0 and the doors would fly home (#336).
-    const p = dockProgress(pageScrollY(), doc.scrollHeight - window.innerHeight);
-    const on = active();
-    const st = dockState(p);
-    // On the one element that reads it: on the host, a new value recalculated the whole page's
-    // style in every scroll frame, about 10 ms, with 5.6 ms to spare at 179 Hz.
-    host.querySelector<HTMLElement>('.more-cue')?.style.setProperty('--dock', p.toFixed(3));
-    const moving = on && st !== 'top';
-    if (!moving && !moved) {
-      if (flying() !== on || state() !== st) zone.run(() => { flying.set(on); state.set(st); });
-      return;
+    y = pageScrollY();
+    p = dockProgress(y, doc.scrollHeight - window.innerHeight);
+    on = active();
+    st = dockState(p);
+    moving = on && st !== 'top';
+    if (!moving) return;
+    if (!doors || !complete(doors)) invalidate();
+    const all = (doors ??= parts());
+    heads = all.map((x) => (x.mini && x.word ? { mini: box(x.mini), word: box(x.word) } : null));
+    if (geo) {
+      // One planet stands for all three: its rect with the last move divided out must match the cache.
+      const i = all.findIndex((x, k) => x.pl && geo?.[k]);
+      const g = i >= 0 ? geo[i] : null;
+      const el = i >= 0 ? all[i].pl : null;
+      if (g && el) {
+        const r = box(el);
+        const m = applied[i];
+        const ux = m ? r.x - m.tx : r.x;
+        const uy = (m ? r.y - m.ty : r.y) + y;
+        const uw = m && m.k ? r.w / m.k : r.w;
+        if (Math.abs(ux - g.pl.x) > 1 || Math.abs(uy - g.pl.y) > 1 || Math.abs(uw - g.pl.w) > 1) geo = null;
+      }
     }
-    const all = parts();
-    clear(all);
-    moved = moving;
-    if (moving) {
-      const e = dockEase(p);
-      // Read everything untransformed first, then write: one style pass per frame.
-      const boxes = all.map((x) => (x.pl && x.lab && x.mini && x.word ? { pl: box(x.pl), lab: box(x.lab), mini: box(x.mini), word: box(x.word) } : null));
-      all.forEach((x, i) => {
-        const b = boxes[i];
-        if (!b || !x.pl || !x.lab) return;
-        const m = planetMove(b.pl, b.mini, e);
-        x.pl.style.transform = css(m);
-        x.lab.style.transform = css(labelMove(b.pl, b.lab, b.word, m, e));
-      });
-    }
+    // Nothing transformed yet (the flight starts): the rects are the untransformed boxes, read clean here.
+    if (!geo && !moved) geo = measure(all, y);
+  };
+
+  const publish = (): void => {
     if (flying() !== on || state() !== st) {
       zone.run(() => {
         flying.set(on);
@@ -414,17 +459,63 @@ export function wireDock(
       });
     }
   };
+
+  const write = (): void => {
+    // On the one element that reads it: on the host, a new value recalculated the whole page's
+    // style in every scroll frame, about 10 ms, with 5.6 ms to spare at 179 Hz.
+    host.querySelector<HTMLElement>('.more-cue')?.style.setProperty('--dock', p.toFixed(3));
+    if (!moving) {
+      if (moved && doors) clear(doors);
+      moved = false;
+      applied = [];
+      publish();
+      return;
+    }
+    const all = (doors ??= parts());
+    if (!geo) {
+      // A shift while the doors fly (resize, fonts, a moved slot): the slow path, once.
+      clear(all);
+      geo = measure(all, y);
+      heads = all.map((x) => (x.mini && x.word ? { mini: box(x.mini), word: box(x.word) } : null));
+    }
+    const e = dockEase(p);
+    moved = true;
+    applied = all.map((x, i) => {
+      const g = geo?.[i];
+      const h = heads[i];
+      if (!g || !h || !x.pl || !x.lab) return null;
+      const pl = { x: g.pl.x, y: g.pl.y - y, w: g.pl.w, h: g.pl.h };
+      const lab = { x: g.lab.x, y: g.lab.y - y, w: g.lab.w, h: g.lab.h };
+      const m = planetMove(pl, h.mini, e);
+      x.pl.style.transform = css(m);
+      x.lab.style.transform = css(labelMove(pl, lab, h.word, m, e));
+      return m;
+    });
+    publish();
+  };
+  const update = (): void => {
+    read();
+    write();
+  };
   const schedule = (): void => {
     if (!frame) frame = requestAnimationFrame(update);
   };
+  /** Layout may have moved: measure the flight's geometry again in the next frame. */
+  const relayout = (): void => {
+    invalidate();
+    schedule();
+  };
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
 
   zone.runOutsideAngular(() => {
-    offScroll = onScrollTick(update);
-    window.addEventListener('resize', schedule);
+    // Reads in the shared tick's read phase (before anyone writes in that frame), writes after.
+    offScroll = onScrollTick({ read, write });
+    window.addEventListener('resize', relayout);
+    fonts?.addEventListener?.('loadingdone', relayout);
   });
-  wide?.addEventListener('change', schedule);
-  reduce?.addEventListener('change', schedule);
-  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+  wide?.addEventListener('change', relayout);
+  reduce?.addEventListener('change', relayout);
+  const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(relayout);
   ro?.observe(document.body);
   schedule();
 
@@ -436,9 +527,10 @@ export function wireDock(
       if (frame) cancelAnimationFrame(frame);
       releaseSnap();
       offScroll();
-      window.removeEventListener('resize', schedule);
-      wide?.removeEventListener('change', schedule);
-      reduce?.removeEventListener('change', schedule);
+      window.removeEventListener('resize', relayout);
+      fonts?.removeEventListener?.('loadingdone', relayout);
+      wide?.removeEventListener('change', relayout);
+      reduce?.removeEventListener('change', relayout);
       ro?.disconnect();
       clear(parts());
     },

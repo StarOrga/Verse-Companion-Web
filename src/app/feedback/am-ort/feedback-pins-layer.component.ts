@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  NgZone,
   computed,
   effect,
   inject,
@@ -171,9 +172,12 @@ export class FeedbackPinsLayerComponent {
       observer?.disconnect();
       observer = null;
     };
+    const zone = inject(NgZone);
     effect(() => {
       if (!this.visible()) return stop();
-      untracked(() => {
+      // Outside the zone: the frame's signal bump re-renders the pins; a zone listener ran a
+      // whole-app change detection on every scroll event and DOM change on top of it.
+      untracked(() => zone.runOutsideAngular(() => {
         window.addEventListener('scroll', bump, { capture: true, passive: true });
         window.addEventListener('resize', bump, { passive: true });
         // A page that renders late (lazy data) brings the element back: re-place then.
@@ -181,7 +185,7 @@ export class FeedbackPinsLayerComponent {
         const main = document.querySelector('main') ?? document.body;
         observer.observe(main, { childList: true, subtree: true });
         bump();
-      });
+      }));
     });
     inject(DestroyRef).onDestroy(() => {
       stop();

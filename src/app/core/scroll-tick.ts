@@ -57,8 +57,12 @@ function call(fn: (() => void) | undefined): void {
   }
 }
 
-function flush(): void {
+/** The frame time of the flush that is running (or ran last); NaN when it was not a frame (specs, a direct flush). */
+let flushTime = Number.NaN;
+
+function flush(time?: number): void {
   frame = 0;
+  flushTime = typeof time === 'number' ? time : Number.NaN;
   const due: Entry[] = [];
   for (const e of entries) {
     if (!e.due) continue;
@@ -116,6 +120,15 @@ export function onScrollTick(task: ScrollTickTask | (() => void), opts: ScrollTi
 export function flushScrollTick(): void {
   if (frame) cancelAnimationFrame(frame);
   flush();
+}
+
+/**
+ * The animation-frame time of the current (or last) flush, NaN outside a frame. Equal to the
+ * `now` every other frame callback of that frame receives, so a reader with its own loop can
+ * tell whether it already ran in this frame.
+ */
+export function scrollTickTime(): number {
+  return flushTime;
 }
 
 /** Number of live subscribers (specs, diagnostics). */

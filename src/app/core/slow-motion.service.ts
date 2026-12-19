@@ -1,5 +1,6 @@
 import { Injectable, NgZone, inject } from '@angular/core';
 import { WindowFocusService } from './window-focus.service';
+import { scrollingNow, watchScrollActivity } from './scroll-activity';
 
 /** The background's frame rate, the same 15 Hz as the planet and the moons. */
 export const SLOW_TICK_MS = 66;
@@ -39,6 +40,7 @@ export class SlowMotionService {
 
   /** Starts the clock. Returns the function that stops it and hands every animation back. */
   start(): () => void {
+    watchScrollActivity();
     const stopFocus = this.focus.onChange((focused) => (focused ? this.run() : this.halt()));
     const onStart = (e: Event) => this.take(e.target);
     this.zone.runOutsideAngular(() => document.addEventListener('animationstart', onStart, true));
@@ -96,6 +98,11 @@ export class SlowMotionService {
     const now = Date.now();
     const step = Math.min(now - this.last, MAX_STEP_MS);
     this.last = now;
+    // While the page scrolls the background holds still: each step restyles (and repaints) every
+    // driven animation on the main thread, which cost a scroll frame in every fourth one at 15 Hz
+    // (the Verse hub's stage -> hub glide). A blink or a drift standing still for the length of a
+    // glide does not show; the clock goes on from where it stood.
+    if (scrollingNow()) return;
     // Read every state first, then write: a CSS animation's getters flush pending style, so a
     // read after a write recalculated the style again, once per driven animation.
     const steps: [Animation, number, number][] = [];
@@ -132,6 +139,8 @@ export class SlowMotionService {
    * anyway: from a timer this was a forced recalculation, once 74 ms right after a page change.
    */
   private readHolds(): void {
+    // A style read per animation: not in a scroll frame (it comes back within a second).
+    if (scrollingNow()) return;
     for (const [anim, d] of this.driven) {
       if (!(anim instanceof CSSAnimation) || !(anim.effect instanceof KeyframeEffect) || !anim.effect.target) continue;
       d.held = getComputedStyle(anim.effect.target, anim.effect.pseudoElement ?? undefined).animationPlayState.includes('paused');

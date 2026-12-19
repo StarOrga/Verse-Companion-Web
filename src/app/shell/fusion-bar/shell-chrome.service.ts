@@ -1,6 +1,7 @@
 import { Injectable, TemplateRef, computed, signal } from '@angular/core';
 import type { HqPageId } from '../../hq/hq-routes';
 import type { PageCrumb } from '../../shared/page-header/nav-origin.service';
+import { onScrollTick } from '../../core/scroll-tick';
 
 /**
  * Where the stage's own search line stands relative to the bar (cinematic hubs):
@@ -437,12 +438,10 @@ export class ShellChromeService {
     const root = document.documentElement;
     let lastY = window.scrollY;
     let acc = 0;
-    let frame = 0;
     const active = (): boolean => root.hasAttribute('data-sc-compact') && !root.classList.contains('sc-immersive');
     const pinned = (): boolean =>
       root.classList.contains('sc-popup-large-open') || header.classList.contains('menu-open') || header.contains(document.activeElement);
     const update = (): void => {
-      frame = 0;
       const y = window.scrollY;
       const dy = y - lastY;
       lastY = y;
@@ -459,16 +458,14 @@ export class ShellChromeService {
         if (-acc > 8) this.setChromeHidden(false);
       }
     };
-    const onScroll = (): void => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
     const onFocusIn = (): void => this.setChromeHidden(false);
-    window.addEventListener('scroll', onScroll, { passive: true });
+    // The app's shared scroll tick: outside the zone (a zone listener ran a whole-app change detection
+    // on every scroll event, compact or not) and in the same frame as every other scroll reader.
+    const offScroll = onScrollTick(update);
     header.addEventListener('focusin', onFocusIn);
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      offScroll();
       header.removeEventListener('focusin', onFocusIn);
-      if (frame) cancelAnimationFrame(frame);
       this.setChromeHidden(false);
     };
   }

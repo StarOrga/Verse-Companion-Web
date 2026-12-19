@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { onScrollTick } from '../../../core/scroll-tick';
+import { onScrollTick, scrollTickTime } from '../../../core/scroll-tick';
 import { logWarn } from '../../../core/log';
 import { WindowFocusService } from '../../../core/window-focus.service';
 import { PLANET_SOURCES, PlanetSources, loadBakedPlanet, nightSize } from './planet/planet-assets';
@@ -312,13 +312,25 @@ export class BriefingPlanetComponent {
       if (timer !== null) clearTimeout(timer);
       timer = null;
     };
-    const tick = (now: number) => {
-      frame = 0;
-      if (!onScreen || suspended || parked) return;
-      const v = geometry();
+    // One measure and one picture per frame. In a scroll frame the measure runs in the shared tick's
+    // read phase, before the header, the bar and the doors write their morph: read after those
+    // writes (from this loop's own frame callback), every rect forced a style recalc mid-frame.
+    // Frame callbacks of one frame share their time: the one that drew remembers it (NaN = not a frame).
+    let drawnAt = Number.NaN;
+    const step = (v: PlanetView, now: number, frameTime: number): void => {
       if (last && (v.cx !== last.cx || v.cy !== last.cy || v.r !== last.r)) followUntil = now + FOLLOW_MS;
       last = v;
       planet.tick(v, now);
+      drawnAt = frameTime;
+    };
+    let scrolled: PlanetView | null = null;
+    const scrollRead = (): void => {
+      scrolled = !reduce && onScreen && !suspended && !parked && drawnAt !== scrollTickTime() ? geometry() : null;
+    };
+    const tick = (now: number) => {
+      frame = 0;
+      if (!onScreen || suspended || parked) return;
+      if (drawnAt !== now) step(geometry(), now, now);
       if (now < followUntil) frame = requestAnimationFrame(tick);
       else timer = setTimeout(() => { timer = null; frame = requestAnimationFrame(tick); }, IDLE_TICK_MS);
     };
@@ -348,11 +360,15 @@ export class BriefingPlanetComponent {
     const onScroll = () => {
       if (reduce) planet.draw(geometry(), performance.now());
       else if (suspended) drawSuspended();
-      else follow();
+      else {
+        if (scrolled) step(scrolled, performance.now(), scrollTickTime());
+        scrolled = null;
+        follow();
+      }
     };
     // Capture: the shell may scroll an inner element instead of the window.
     addEventListener('resize', onResize);
-    const offScroll = onScrollTick(onScroll, { anyTarget: true });
+    const offScroll = onScrollTick({ read: scrollRead, write: onScroll }, { anyTarget: true });
     const io = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([e]) => {
       onScreen = e.isIntersecting;
       if (onScreen && !reduce && !suspended && !frame && timer === null) {

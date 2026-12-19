@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
+  NgZone,
   afterNextRender,
   afterRenderEffect,
   computed,
@@ -248,9 +249,15 @@ export class FeedbackBubbleComponent {
     const onMq = () => this.phone.set(!!mq?.matches);
     mq?.addEventListener('change', onMq);
 
-    const reflow = () => this.tick.update((n) => n + 1);
-    window.addEventListener('resize', reflow, { passive: true });
-    window.addEventListener('scroll', reflow, { capture: true, passive: true });
+    // Only an open bubble follows the page. Outside the zone: a scroll listener in the zone ran a
+    // whole-app change detection on every scroll event, bubble or not (Verse hub scroll jank).
+    const reflow = () => {
+      if (this.bubble()) this.tick.update((n) => n + 1);
+    };
+    inject(NgZone).runOutsideAngular(() => {
+      window.addEventListener('resize', reflow, { passive: true });
+      window.addEventListener('scroll', reflow, { capture: true, passive: true });
+    });
 
     // A click beside the bubble closes it (unsent text → undo toast, #480). Pointerdown,
     // so the click that follows still reaches what was clicked. Not the capture gesture

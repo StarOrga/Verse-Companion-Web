@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { FeedbackSpotService } from './feedback-spot.service';
 
 /** A bare Alt must be held this long, alone, before the panel dissolves. */
@@ -30,6 +30,7 @@ export const PEEK_DELAY_MS = 150;
 @Injectable({ providedIn: 'root' })
 export class FeedbackPeekService {
   private readonly spots = inject(FeedbackSpotService);
+  private readonly zone = inject(NgZone);
   private readonly _peeking = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   /** Set by a typing chord, AltGr or the pick click: a remaining held modifier must not re-dissolve. */
@@ -61,8 +62,11 @@ export class FeedbackPeekService {
     // The click that picks the element ends the dissolve (the capture
     // handler runs on the same event).
     document.addEventListener('click', pick, true);
-    document.addEventListener('pointermove', move, { capture: true, passive: true });
-    document.addEventListener('pointerdown', move, { capture: true, passive: true });
+    // Only a position is kept: outside the zone, or every pointer move ran a whole-app change detection.
+    this.zone.runOutsideAngular(() => {
+      document.addEventListener('pointermove', move, { capture: true, passive: true });
+      document.addEventListener('pointerdown', move, { capture: true, passive: true });
+    });
     window.addEventListener('blur', end);
     document.addEventListener('visibilitychange', hidden);
     return () => {

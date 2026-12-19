@@ -572,7 +572,12 @@ export class FusionBarComponent {
       untracked(() => {
         this.chrome.setStageSearch(main ? (m === 'docked' ? 'docked' : 'stage') : 'none');
         if (!hidesOnScroll(m) || pinned) this.setHidden(false);
-        this.publishHeight();
+        // A scroll-linked condense just began (stage -> docked on the first scroll frame): the new
+        // height on <html> restyles the whole document, in the very frame the morph starts (the
+        // stutter at the subheader transition). Nothing hangs off it while the cap travels; it is
+        // published the frame after the morph lands or turns back (condense).
+        if (this.condensing()) this.publishAfterCondense = true;
+        else this.publishHeight();
       });
     });
 
@@ -749,7 +754,19 @@ export class FusionBarComponent {
       // The state classes just changed the cap: measure the morph's geometry after them.
       this.condenseGeo = null;
       if (mid) this.measureCondense();
-      else if (!dockedNow) this.placeStage(true);
+      // Back on the stage from a scroll: the slot stands where it stood before the morph, so the field's
+      // place is already right; it is checked in the next frame instead of forcing a layout of the
+      // just-flipped state here. A restore (route change, reload) places it at once.
+      else if (!dockedNow) {
+        if (restoring) this.placeStage(true);
+        else this.schedulePlace();
+      }
+      if (!mid && this.publishAfterCondense) {
+        this.publishAfterCondense = false;
+        // Its reads at the start of the next frame (layout clean), its write rendered in that frame.
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => this.publishHeight());
+        else this.publishHeight();
+      }
     }
     this.chrome.setDockProgress(p);
   }
@@ -1001,6 +1018,8 @@ export class FusionBarComponent {
    * height at the top; 0 while staged, hidden or on a phone (bar at the bottom).
    */
   private publishWhenModalClosed = false;
+  /** A mode change inside a scroll-linked condense: `--sc-topbar-h` follows once the morph lands. */
+  private publishAfterCondense = false;
   private publishHeight(): void {
     if (typeof document === 'undefined') return;
     if (this.publishTimer) clearTimeout(this.publishTimer);

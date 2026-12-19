@@ -99,6 +99,9 @@
   transition: scale 0.25s, box-shadow 0.3s ease;
   // The dock's scroll flight (briefing-dock) writes an inline transform from the top left.
   transform-origin: 0 0;
+  // Its own compositor layer: the flight moves and scales it in every scroll frame, which otherwise
+  // repainted the planet (halo shadow, atmosphere) into the stage's layer each frame.
+  will-change: transform;
 }
 .pl[data-door='news'] { --s: var(--news-s); left: var(--news-x); top: var(--news-y); }
 .pl[data-door='patches'] { --s: var(--patches-s); left: var(--patches-x); top: var(--patches-y); }
