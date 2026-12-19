@@ -6,7 +6,9 @@ import { SupabaseClientProvider } from '../../../core/supabase.client';
 import { AuthService } from '../../../auth/auth.service';
 import { FeedbackLiveService } from '../feedback-live.service';
 import { BoardDelta, BoardState, FULL_RESYNC_MS, applyBoardDelta, sinceFrom } from '../feedback-delta';
+import type { ComposerPayload } from '../feedback-composer.component';
 import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
+import { buildFeedbackBody, uploadFeedbackImages } from '../../../feedback/feedback-images.util';
 import { TurnItem, buildTurnItems } from './admin-turn.logic';
 
 /** How often the rows re-read the board while a consumer holds them open. */
@@ -202,20 +204,26 @@ export class AdminTurnService {
   /**
    * "Nachbessern": the reason goes into the thread first (the routine's continuation reads it),
    * then the topic returns to the routine's queue - the order of the board's reply-reopens.
+   * The note comes from the shared composer (#498): its attachments are uploaded and linked into the
+   * body like on the board's thread replies (admins may attach any file), and a `complex` the
+   * composer sends along is written to the topic with the reopen (the `admin_feedback_update`
+   * policy lets an admin set it on any row).
    */
-  async reopenReview(row: FeedbackRow, note: string): Promise<boolean> {
-    const text = note.trim();
+  async reopenReview(row: FeedbackRow, note: string | ComposerPayload): Promise<boolean> {
+    const payload: ComposerPayload = typeof note === 'string' ? { text: note, images: [] } : note;
+    const text = payload.text.trim();
     const uid = this.auth.user()?.id ?? null;
-    if (!text || !uid) return false;
+    if ((!text && !payload.images.length) || !uid) return false;
     const ok = await this.write(row.id, 'reopen review', async () => {
+      const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, true);
+      const body = buildFeedbackBody(text, payload.images, urls);
       const { error: msgErr } = await this.sb.client
         .from('admin_feedback_messages')
-        .insert({ feedback_id: row.id, author_id: uid, is_system: false, body: text });
+        .insert({ feedback_id: row.id, author_id: uid, is_system: false, body });
       if (msgErr) return msgErr;
-      const { error } = await this.sb.client
-        .from('admin_feedback')
-        .update({ status: 'open', reviewed_at: null, processing_note: null, processed_at: null })
-        .eq('id', row.id);
+      const patch: Record<string, unknown> = { status: 'open', reviewed_at: null, processing_note: null, processed_at: null };
+      if (payload.complex !== undefined) patch['complex'] = payload.complex;
+      const { error } = await this.sb.client.from('admin_feedback').update(patch).eq('id', row.id);
       return error;
     });
     if (ok) this.analytics.track('feedback:review_reopen');

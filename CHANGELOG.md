@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Data Uploader 0.89.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
 
+## [0.319.22] - 2026-12-19
+
+### Added
+- Feedback: Nachbessern on an opened topic writes in the full composer with dictation, attachments and the Komplex toggle (#498).
+
 ## [0.319.21] - 2026-12-19
 
 ### Fixed
