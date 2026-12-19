@@ -26,6 +26,7 @@ import { CodexLandingCalloutSetService, hasLoadoutSet, valuesForSet } from './co
 import { CodexLandingSetToggleComponent } from './codex-landing-set-toggle.component';
 import { DeferErrorComponent } from '../../shared/defer-error/defer-error.component';
 import { HoloGrabDirective } from './holo-grab.directive';
+import type { HoloFitCurve } from '../holo-fit';
 
 /** How long a "no hull" answer of the viewer is doubted: its first emit precedes the skin catalog read. */
 const NO_HULL_GRACE_MS = 3000;
@@ -169,6 +170,8 @@ export class CodexLandingHolotableComponent {
   readonly paintOpen = model(false);
   /** A mouse rests on or a hand drags the 3D hull (#492) — the landing holds the rotation meanwhile. */
   readonly shipHold = model(false);
+  /** The loaded hull's fit curve (the viewer's holoFitted), tagged with its ship so a switch never borrows the last one (#499). */
+  protected readonly hullFit = signal<{ id: string; curve: HoloFitCurve | null } | null>(null);
 
   /** Ships whose viewer reported "no 3D hull": they fall back to the silhouette. */
   protected readonly no3d = signal<ReadonlySet<string>>(new Set());
