@@ -114,6 +114,7 @@ export function closesBubble(e: MouseEvent): boolean {
           [allowFiles]="roles.isAdmin()"
           [complexToggle]="roles.isAdmin()"
           [focusOnOpen]="true"
+          [busy]="dock.capturing()"
           placeholder="feedbackDock.bubble.placeholder"
           sendLabel="feedbackDock.bubble.send"
           [onSubmit]="submitText" />
@@ -172,7 +173,9 @@ export function closesBubble(e: MouseEvent): boolean {
       background: var(--sc-bg-2); border-left: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border));
       border-top: 1px solid color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); transform: rotate(45deg); }
     .bub.above:not(.sheet)::before { top: auto; bottom: -7px; transform: rotate(225deg); background: var(--sc-bg-1); }
-    .bub.unplaced { visibility: hidden; }
+    /* Unplaced for one frame: invisible but focusable — a visibility:hidden field ignores focus(),
+       which left the text box without the caret until the page screenshot arrived (#490). */
+    .bub.unplaced { opacity: 0; pointer-events: none; }
     /* The anchor fills the view: the bubble lies over its top edge, no tail to point with. */
     .bub.over { transform-origin: var(--tail-x, 40px) 0; }
     .bub.over:not(.sheet)::before { display: none; }

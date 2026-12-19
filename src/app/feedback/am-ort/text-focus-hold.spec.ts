@@ -1,4 +1,4 @@
-import { holdTextFocus } from './text-focus-hold';
+import { holdTextFocus, isTypingKey } from './text-focus-hold';
 
 describe('holdTextFocus (#487)', () => {
   let box: HTMLElement;
@@ -63,6 +63,33 @@ describe('holdTextFocus (#487)', () => {
     close.focus();
     await tick();
     expect(document.activeElement).toBe(close);
+  });
+
+  it('focuses the field once the unplaced first frame becomes visible, without waiting for the screenshot (#490)', async () => {
+    // The bubble's first frame used to be visibility:hidden: focus() there does nothing.
+    box.style.visibility = 'hidden';
+    stop = holdTextFocus(box, 400);
+    expect(document.activeElement).not.toBe(field);
+    await new Promise((r) => requestAnimationFrame(r));
+    box.style.visibility = '';
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    expect(document.activeElement).toBe(field);
+    expect(field.selectionStart).toBe(field.value.length);
+  });
+
+  it('a typed character before the caret arrived pulls it into the field (#490)', () => {
+    stop = holdTextFocus(box, 200);
+    link.focus();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true }));
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('tells typing keys from chords and navigation keys', () => {
+    expect(isTypingKey(new KeyboardEvent('keydown', { key: 'a' }))).toBe(true);
+    expect(isTypingKey(new KeyboardEvent('keydown', { key: ' ' }))).toBe(true);
+    expect(isTypingKey(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true }))).toBe(false);
+    expect(isTypingKey(new KeyboardEvent('keydown', { key: 'Tab' }))).toBe(false);
+    expect(isTypingKey(new KeyboardEvent('keydown', { key: 'Escape' }))).toBe(false);
   });
 
   it('ends on its own after the hold', async () => {
