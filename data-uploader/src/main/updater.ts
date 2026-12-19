@@ -232,6 +232,10 @@ export function initAutoUpdater(channel: ReleaseChannel = 'stable'): void {
   );
 
   checkPendingUpdate();
+  // Until the start-up check answers, report 'checking': a launch that found a
+  // new game patch holds its upload countdown back, so a new uploader version
+  // can install first (lib/launch-countdown.ts). A failed last install keeps its error.
+  if (lastEvent.type === 'not-available') lastEvent = { type: 'checking' };
 
   autoUpdater.setFeedURL({
     provider: 'generic',
