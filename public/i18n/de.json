@@ -6691,6 +6691,11 @@
       "sammlungSignedOut": "Melde dich an, um deine Sammlung zu sehen",
       "emptySammlung": "Deine Sammlung ist noch leer. Gib einem Bild den Daumen hoch, dann landet es hier."
     },
+    "cycle": {
+      "aria": "Galerie-Ansicht: {{current}}. Weiter zu: {{next}}",
+      "tip": "Wechselt die Ansicht: Alle, Neueste, Community Top, Sammlung. Umschalt-Klick oder Pfeil links geht zurück.",
+      "tipSignedOut": "Wechselt die Ansicht: Alle, Neueste, Community Top. Die Sammlung gibt es nach der Anmeldung."
+    },
     "lightboxAria": "Hintergrundbild",
     "source": {
       "label": "Bildquelle"

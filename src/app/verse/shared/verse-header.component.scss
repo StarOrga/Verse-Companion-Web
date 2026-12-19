@@ -4,25 +4,26 @@
 // every rule is scoped under the element, the dividers reach projected actions.
 sc-verse-header {
   --vh-emblem: 64px;
-  --vh-gap-below: 28px;
+  // Head -> first content line: the section gap (--sc-space-5), as on every Verse subpage.
+  --vh-gap-below: var(--sc-space-5);
   display: block;
   margin-bottom: var(--vh-gap-below);
 
-  .vh-crumbs ol { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; align-items: center; }
+  .vh-crumbs ol { list-style: none; margin: 0 0 var(--sc-space-1); padding: 0; display: flex; flex-wrap: wrap; align-items: center; }
   .vh-crumbs li { display: inline-flex; align-items: center; min-width: 0; }
   .vh-crumbs li + li::before { content: '›'; color: var(--sc-fg-2); margin: 0 8px; opacity: 0.6; }
   .vh-crumb {
     display: inline-flex; align-items: center; min-height: var(--sc-tap-min);
-    font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-decoration: none;
+    font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor)); color: var(--sc-fg-2); text-decoration: none;
   }
   .vh-crumb:hover, .vh-crumb:focus-visible { color: var(--sc-accent); }
 
   .vh-row {
     display: flex;
     align-items: center;
-    gap: 12px 18px;
+    gap: var(--sc-space-3) var(--sc-space-4);
     min-height: var(--vh-emblem);
-    padding: 20px 0 16px;
+    padding: var(--sc-space-4) 0;
     border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 14%, transparent);
   }
 
@@ -58,11 +59,13 @@ sc-verse-header {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 2px 14px;
+    gap: var(--sc-space-1) var(--sc-space-3);
   }
+  // ds-ok: the Verse head's h1 is a slim display-caps line (concept 2026-10-28-verse-unterseiten-struktur §3),
+  // deliberately smaller than sc-page-header's 2em h1; its size sits on the type scale's 16px step.
   .vh-title {
     margin: 0;
-    font: 600 max(0.94rem, var(--sc-fs-floor)) / 1.3 var(--sc-font-display);
+    font: 600 max(1rem, var(--sc-fs-floor)) / 1.3 var(--sc-font-display);
     letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--sc-fg-0);
@@ -75,14 +78,14 @@ sc-verse-header {
   .vh-sub {
     margin: 0;
     min-width: 0;
-    font-size: max(0.82rem, var(--sc-fs-floor));
+    font-size: max(0.82rem, var(--sc-fs-label-min, var(--sc-fs-ui-min)), var(--sc-fs-floor));
     color: var(--sc-fg-1);
   }
 
   // ── Actions / aside: fine dividers, no boxes ───────────────────────────
-  .vh-actions { flex: none; display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; }
+  .vh-actions { flex: none; display: flex; align-items: center; flex-wrap: wrap; row-gap: var(--sc-space-2); }
   .vh-actions:empty { display: none; }
-  .vh-actions > * { padding-inline: 14px; }
+  .vh-actions > * { padding-inline: var(--sc-space-3); }
   .vh-actions > :last-child { padding-inline-end: 0; }
   .vh-actions > * + * { border-left: 1px solid color-mix(in srgb, var(--sc-accent) 16%, transparent); }
 
@@ -100,8 +103,8 @@ sc-verse-header {
   @media (max-width: 720px) {
     // The head starts a step below the header's edge: the h1 never prints under the nav.
     padding-top: var(--sc-space-3, 12px);
-    .vh-row { flex-wrap: wrap; padding-top: 12px; }
-    .vh-line { flex-basis: calc(100% - var(--vh-emblem) - 18px); flex-direction: column; align-items: flex-start; }
+    .vh-row { flex-wrap: wrap; padding-top: var(--sc-space-3); }
+    .vh-line { flex-basis: calc(100% - var(--vh-emblem) - var(--sc-space-4)); flex-direction: column; align-items: flex-start; }
     .vh-actions { flex-basis: 100%; }
     .vh-actions > :first-child { padding-inline-start: 0; }
   }
