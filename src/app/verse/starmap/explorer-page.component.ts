@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
+import { ImpersonationService } from '../../auth/impersonation.service';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { VerseApiService } from '../data/verse-api.service';
@@ -44,6 +45,15 @@ function markCelebrated(line: string): void {
   }
 }
 
+/** A Supabase session sits in storage (`sc.auth`, see `SupabaseClientProvider`); unreadable storage counts as none. */
+export function hasStoredSession(): boolean {
+  try {
+    return localStorage.getItem('sc.auth') !== null;
+  } catch {
+    return false;
+  }
+}
+
 function isComplete(p: VerseExplorerPatch): boolean {
   return p.starCount >= STARS_PER_PATCH;
 }
@@ -80,7 +90,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
     KartographCrestComponent,
   ],
   template: `
-    @if (!signedIn()) {
+    @if (!showPage()) {
       <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
       <section class="card note">
         <p>{{ 'starmap.signedOut' | translate }}</p>
@@ -92,40 +102,48 @@ function isComplete(p: VerseExplorerPatch): boolean {
         <p>{{ (api.explorerError() ?? 'errors.generic') | translate }}</p>
         <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>
       </section>
-    } @else if (!state()) {
-      <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
-      <section class="card note" aria-busy="true"><p>{{ 'starmap.loading' | translate }}</p></section>
-    } @else if (!selected()) {
+    } @else if (state() && !selected()) {
       <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
       <section class="card note"><p>{{ 'starmap.empty' | translate }}</p></section>
     } @else {
-      @let p = selected()!;
-      @let v = view()!;
+      <!-- Head and map frame paint at their final size before session and RPC settle (LCP, #494); the data fills in place. -->
+      @let p = selected();
+      @let v = view();
       @let ranked = rankTierNo() >= 1;
-      <div #mapEl class="page" [attr.aria-label]="'starmap.stageAria' | translate: { patch: name(p.patchLine) }" role="region">
-        <sc-verse-header planet="starmap" [title]="'verse.area.starmap' | translate"
+      <div #mapEl class="page" [attr.aria-label]="p ? ('starmap.stageAria' | translate: { patch: name(p.patchLine) }) : null"
+           [attr.role]="p ? 'region' : null">
+        <sc-verse-header planet="starmap" [class.still]="!inApp" [title]="'verse.area.starmap' | translate"
                          [subtitle]="'starmap.map.subtitle' | translate: { total: total }">
-          <sc-starmap-mini vhEmblem [points]="p.constellation?.points" [tasks]="v.tasks" [next]="v.next" />
+          <sc-starmap-mini vhEmblem [points]="p?.constellation?.points" [tasks]="v?.tasks ?? []" [next]="v?.next ?? null" />
           <button vhTitle #helpBtn type="button" scAction tier="tertiary" class="help" [attr.aria-expanded]="tourOpen()"
-                  aria-controls="starmap-tour" [attr.aria-label]="'starmap.tour.open' | translate"
+                  aria-controls="starmap-tour" [attr.aria-label]="'starmap.tour.open' | translate" [disabled]="!p"
                   [scTooltip]="'starmap.tour.open' | translate" scTooltipTier="label" (click)="tourOpen.set(!tourOpen())">?</button>
-          @let tierName = (ranked ? 'starmap.rankPage.tier.' + rankKey() + '.name' : 'starmap.rankPage.unranked') | translate;
-          <a vhActions class="rank" [class.none]="!ranked" [class.news]="rankNews()" data-tour="rank" routerLink="/verse/explorer/rank"
-             [attr.aria-label]="((ranked ? 'starmap.rank.link' : 'starmap.rank.none') | translate: { name: tierName }) + (rankNews() ? ' · ' + ('starmap.rank.news' | translate) : '')"
-             [scTooltip]="(ranked ? 'starmap.rank.link' : 'starmap.rank.none') | translate: { name: tierName }" scTooltipTier="label">
-            @if (rankNews()) { <span class="news-dot" aria-hidden="true"></span> }
-            @if (ranked) {
-              <sc-kartograph-crest [tier]="rankTierNo()" [size]="40" state="current" [framed]="crestFramed()" [orbit]="crestOrbit()" />
-            } @else {
-              <svg class="rank-empty" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-                <path d="M20 4 33 9v10c0 8-5.6 14-13 17C12.6 33 7 27 7 19V9z" />
-                <path class="q" d="M20 14.5 21.6 19.2 26.5 19.3 22.6 22.2 24 26.9 20 24.1 16 26.9 17.4 22.2 13.5 19.3 18.4 19.2z" />
-              </svg>
-            }
-          </a>
+          @if (p) {
+            @let tierName = (ranked ? 'starmap.rankPage.tier.' + rankKey() + '.name' : 'starmap.rankPage.unranked') | translate;
+            <a vhActions class="rank" [class.none]="!ranked" [class.news]="rankNews()" data-tour="rank" routerLink="/verse/explorer/rank"
+               [attr.aria-label]="((ranked ? 'starmap.rank.link' : 'starmap.rank.none') | translate: { name: tierName }) + (rankNews() ? ' · ' + ('starmap.rank.news' | translate) : '')"
+               [scTooltip]="(ranked ? 'starmap.rank.link' : 'starmap.rank.none') | translate: { name: tierName }" scTooltipTier="label">
+              @if (rankNews()) { <span class="news-dot" aria-hidden="true"></span> }
+              @if (ranked) {
+                <sc-kartograph-crest [tier]="rankTierNo()" [size]="40" state="current" [framed]="crestFramed()" [orbit]="crestOrbit()" />
+              } @else {
+                <svg class="rank-empty" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+                  <path d="M20 4 33 9v10c0 8-5.6 14-13 17C12.6 33 7 27 7 19V9z" />
+                  <path class="q" d="M20 14.5 21.6 19.2 26.5 19.3 22.6 22.2 24 26.9 20 24.1 16 26.9 17.4 22.2 13.5 19.3 18.4 19.2z" />
+                </svg>
+              }
+            </a>
+          } @else {
+            <span vhActions class="rank-slot" aria-hidden="true"></span>
+          }
         </sc-verse-header>
 
-        <section class="map sc-enter-stagger">
+        @if (!p || !v) {
+          <section class="map" aria-busy="true">
+            <div class="dome-wrap"><p class="stage dome-loading">{{ 'starmap.loading' | translate }}</p></div>
+          </section>
+        } @else {
+        <section class="map" [class.sc-enter-stagger]="inApp">
           <div class="dome-wrap">
             <sc-star-dome class="stage" data-tour="stage" [points]="p.constellation?.points" [tasks]="v.tasks" [next]="v.next"
                           [patchLine]="p.patchLine" [celebrate]="celebrating() === p.patchLine" />
@@ -160,8 +178,9 @@ function isComplete(p: VerseExplorerPatch): boolean {
                             (openLine)="selectLine($event)" />
           </div>
         </section>
+        }
 
-        @if (tourOpen()) {
+        @if (tourOpen() && p) {
           <sc-starmap-tour id="starmap-tour" [root]="mapEl" [returnTo]="helpBtn" (closed)="tourOpen.set(false)" />
         }
       </div>
@@ -176,6 +195,10 @@ function isComplete(p: VerseExplorerPatch): boolean {
       .note p { margin: 0; }
 
       .page { position: relative; }
+      /* Hard load: the head and map stand at once (the entrance only plays on in-app navigation, LCP #494). */
+      sc-verse-header.still { animation: none; }
+      .rank-slot { display: inline-block; width: var(--sc-tap-min, 44px); height: var(--sc-tap-min, 44px); }
+      .dome-loading { display: grid; place-items: center; margin: 0; font-size: 0.875rem; color: var(--sc-fg-2); }
       /* The plain "?" right after the title: no frame, just the glyph. */
       .help { font: 600 1rem/1 var(--sc-font-display); color: var(--sc-fg-2); align-self: center; }
       .help:hover, .help[aria-expanded='true'] { color: var(--sc-accent); }
@@ -253,6 +276,12 @@ export class ExplorerPageComponent {
 
   readonly total = STARS_PER_PATCH;
   readonly signedIn = this.auth.isAuthenticated;
+  /** A stored session while the start-up read is still pending (not while previewing as a visitor). */
+  private readonly storedSession = hasStoredSession() && inject(ImpersonationService).viewAs() !== 'anon';
+  /** Head and map frame render for a signed-in reader and for a stored session the auth read has not confirmed yet. */
+  readonly showPage = computed(() => this.signedIn() || (this.storedSession && !this.auth.ready()));
+  /** In-app navigation plays the staged entrance; a hard load paints at once (LCP, #494). */
+  readonly inApp = inject(Router).navigated;
   readonly state = this.api.explorer;
   private readonly fallback = computed(() => {
     const st = this.state();
@@ -344,6 +373,8 @@ export class ExplorerPageComponent {
   readonly celebrating = signal<string | null>(null);
 
   constructor() {
+    // Start the RPC before the auth read settles; the client attaches (or refreshes) the stored token itself.
+    if (this.storedSession && !this.auth.ready() && this.api.explorerState() === 'idle') void this.api.loadExplorer({ storedSession: true });
     effect(() => {
       if (this.signedIn() && this.api.explorerState() === 'idle') void this.api.loadExplorer();
     });
