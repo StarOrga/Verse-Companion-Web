@@ -35,7 +35,7 @@ export const QR_QUIET = 4;
 /** CSS side of the white field (and the canvas on it). */
 export const QR_FIELD_PX = 192;
 /** The forge plays at least this long, so a fast answer still gets its assembly. */
-const MIN_FORGE_MS = 1200;
+const MIN_FORGE_MS = 1700;
 /** One "recompute" wave across the forge grid. */
 const WAVE_MS = 1500;
 /** The wave front travels one cell per this many ms. */
@@ -395,9 +395,10 @@ export class HandoffQrComponent {
         const rad = W * (0.55 + Math.random() * 0.6);
         const sx = W / 2 + Math.cos(ang) * rad;
         const sy = W / 2 + Math.sin(ang) * rad;
-        const first = pat.fixed[i] ? 0 : 180;
-        const delay = first + Math.random() * 620;
-        this.anim(i, sx, sy, this.cell * 0.5, this.hx[i], this.hy[i], target, t + delay, 620 + Math.random() * 420, Ease.Back);
+        // The structure lands first, the data pixels swarm in after it; all are home by ~1.6 s.
+        const first = pat.fixed[i] ? 0 : 160;
+        const delay = first + Math.random() * 520;
+        this.anim(i, sx, sy, this.cell * 0.5, this.hx[i], this.hy[i], target, t + delay, 560 + Math.random() * 360, Ease.Back);
         this.dx[i] = sx; this.dy[i] = sy; this.ds[i] = this.cell * 0.5;
       } else {
         this.anim(i, this.dx[i], this.dy[i], this.ds[i], this.hx[i], this.hy[i], target, t + Math.random() * 380, 640, Ease.Back);
@@ -467,7 +468,7 @@ export class HandoffQrComponent {
     this.phase.set('morph');
     const nn = FORGE_SIZE * FORGE_SIZE;
     let dark = 0;
-    for (let i = 0; i < m.dark.length; i++) dark += m.dark[i];
+    for (const v of m.dark) dark += v;
     // Lit + unlit forge pixels are FORGE_SIZE²; only a code with more dark modules needs extra ones.
     const need = Math.max(this.n, dark);
     this.ensureCapacity(need);

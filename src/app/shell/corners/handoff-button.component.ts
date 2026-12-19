@@ -102,7 +102,10 @@ import { HandoffQrComponent, qrModules } from './handoff-qr.component';
     .round:hover { border-color: var(--sc-accent); }
     .round:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     /* Position only (grows out of the round button); frame, width, head and ✕ come from <sc-popup kind="panel">. */
-    .popup { position: absolute; left: 0; bottom: calc(100% + var(--sc-space-2)); transform-origin: bottom left; }
+    .popup { position: absolute; left: 0; bottom: calc(100% + var(--sc-space-2)); transform-origin: bottom left;
+      /* It starts above the round button, so its height cap is the room above it (on a short window the body scrolls). */
+      --sc-popup-max-h: calc(100vh - var(--sc-fab-inset) - var(--sc-fab-size) - var(--sc-space-2) - var(--sc-rand, 16px));
+      --sc-popup-max-h: calc(100dvh - var(--sc-fab-inset) - var(--sc-fab-size) - var(--sc-space-2) - var(--sc-rand, 16px)); }
     .steps { list-style: none; margin: 0 0 var(--sc-space-3); padding: 0; display: flex; gap: var(--sc-space-3); }
     .steps li { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--sc-space-1);
       font-size: max(0.74rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
