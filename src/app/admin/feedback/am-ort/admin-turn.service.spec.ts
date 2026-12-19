@@ -52,11 +52,13 @@ describe('AdminTurnService question flow', () => {
   let drafts: AuthorQuestionDraft[];
   let rpcError: { code: string; message: string } | null;
   let updates: { table: string; patch: unknown; id: unknown }[];
+  let inserts: { table: string; row: unknown }[];
   let track: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     rpcCalls = [];
     updates = [];
+    inserts = [];
     drafts = [draft];
     rpcError = null;
     track = vi.fn();
@@ -71,6 +73,10 @@ describe('AdminTurnService question flow', () => {
         return Promise.resolve({ data: delta(drafts), error: null });
       },
       from: (table: string) => ({
+        insert: (row: unknown) => {
+          inserts.push({ table, row });
+          return Promise.resolve({ error: null });
+        },
         update: (patch: unknown) => ({
           eq: (_c: string, id: unknown) => {
             updates.push({ table, patch, id });
@@ -129,5 +135,21 @@ describe('AdminTurnService question flow', () => {
     expect(track).toHaveBeenCalledWith('feedback:review_accept');
     expect(await svc.reopenReview(topic, '  ')).toBe(false);
     expect(track).not.toHaveBeenCalledWith('feedback:review_reopen');
+  });
+
+  it('reopens with the composer payload: the note into the thread, the Komplex flag onto the topic (#498)', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(await svc.reopenReview(topic, { text: ' Abstand größer ', images: [], complex: true })).toBe(true);
+    expect(inserts[0]).toMatchObject({ table: 'admin_feedback_messages', row: { feedback_id: 't1', body: 'Abstand größer' } });
+    expect(updates.at(-1)).toMatchObject({ table: 'admin_feedback', id: 't1', patch: { status: 'open', complex: true } });
+    expect(track).toHaveBeenCalledWith('feedback:review_reopen');
+  });
+
+  it('leaves the Komplex flag alone when the reopen carries none', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    await svc.reopenReview(topic, 'Abstand größer');
+    expect(updates.at(-1)!.patch).not.toHaveProperty('complex');
   });
 });

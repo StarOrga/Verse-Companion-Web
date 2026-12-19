@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, input, signal } from '@angular/core';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import deCatalog from '../../../../public/i18n/de.json';
@@ -32,6 +33,11 @@ class ComposerStubComponent {
   readonly onSubmit = input<unknown>();
   readonly placeholder = input<unknown>();
   readonly sendLabel = input<unknown>();
+  readonly focusOnOpen = input<unknown>();
+  readonly allowFiles = input<unknown>();
+  readonly complexToggle = input<unknown>();
+  readonly complexStart = input<unknown>();
+  readonly busy = input<unknown>();
 }
 
 function row(id: string, seq: number, over: Partial<FeedbackRow> = {}): FeedbackRow {
@@ -157,22 +163,33 @@ describe('FeedbackPanelComponent', () => {
     expect(board.decline).toHaveBeenCalledWith(expect.objectContaining({ id: 'f1' }), expect.stringContaining('schon einmal'));
   });
 
-  it('sends the "Nachbessern" note on Ctrl or Cmd+Enter, not on Enter alone and never empty (#458)', () => {
+  it('writes "Nachbessern" in the full composer: files, Komplex from the topic, payload to the board (#498)', async () => {
+    items.set([review('r1', 1, { complex: true })]);
+    showBoard();
+    button('Nachbessern').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    expect(composer.allowFiles()).toBe(true);
+    expect(composer.complexToggle()).toBe(true);
+    expect(composer.complexStart()).toBe(true);
+    expect(composer.draftScope()).toBe('admin:thread:r1');
+    const payload = { text: 'Abstand größer', images: [], complex: false };
+    const submit = composer.onSubmit() as (p: typeof payload) => Promise<boolean>;
+    expect(await submit(payload)).toBe(true);
+    expect(board.reopenReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), payload);
+    render();
+    expect(fixture.debugElement.query(By.directive(ComposerStubComponent))).toBeNull();
+  });
+
+  it('closes the "Nachbessern" form on Escape without sending', () => {
     items.set([review('r1', 1)]);
     showBoard();
     button('Nachbessern').click();
     render();
-    const note = el().querySelector('textarea')!;
-    const press = (value: string, init: KeyboardEventInit) => {
-      note.value = value;
-      note.dispatchEvent(new Event('input'));
-      note.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }));
-    };
-    press('Abstand größer', {});
-    press('   ', { ctrlKey: true });
+    el().querySelector('sc-feedback-composer')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    render();
+    expect(el().querySelector('sc-feedback-composer')).toBeNull();
     expect(board.reopenReview).not.toHaveBeenCalled();
-    press('Abstand größer', { metaKey: true });
-    expect(board.reopenReview).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'Abstand größer');
   });
 
   it('lists the other steps as rows with a hint, and opens one as a card', () => {
