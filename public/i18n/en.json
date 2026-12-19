@@ -5355,6 +5355,7 @@
           "source": "English “{{en}}”",
           "unsure": "unsure",
           "meaning": "in German",
+          "target": "in {{lang}}",
           "meaningPending": "German meaning coming",
           "wrong": "Looks wrong",
           "ok": "Fine",
