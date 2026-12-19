@@ -19,6 +19,22 @@
       ]
     },
     {
+      "version": "0.319.27",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The beta feedback panel no longer offers „Passt“ while a topic is still being delivered: the board feed now carries the review-reply flag (migration 20261219140000)."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.319.26",
       "date": "2026-12-19",
       "sections": [
