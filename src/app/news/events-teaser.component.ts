@@ -348,7 +348,7 @@ export class EventsTeaserComponent {
   dismiss(): void {
     const sig = this.signature();
     this.dismissedSet.set(sig);
-    this.analytics.track('news:notice_dismiss', { notice: 'events', count: this.rows().length });
+    this.analytics.track('news:notice_close', { notice: 'events', count: this.rows().length });
     if (!this.consent.preferencesAllowed() || typeof localStorage === 'undefined') return;
     try {
       localStorage.setItem(EVENTS_NOTICE_DISMISSED_KEY, sig);

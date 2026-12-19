@@ -229,7 +229,7 @@ export class UpcomingShipsNoticeComponent implements OnInit {
   }
 
   dismiss(): void {
-    this.analytics.track('news:notice_dismiss', { notice: 'ships', count: this.count() });
+    this.analytics.track('news:notice_close', { notice: 'ships', count: this.count() });
     this.svc.acknowledge();
     this.patchSvc.acknowledge();
   }
