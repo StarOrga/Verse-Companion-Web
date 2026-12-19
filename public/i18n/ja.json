@@ -9963,5 +9963,12 @@
       "editSale": "売却額を編集",
       "soldInvalid": "aUEC を整数で入力してください（例: 12,000,000）。"
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "コメント",
+      "commentPlaceholder": "ルーティンに伝えておくことは？",
+      "commentSend": "コメントを送信"
+    }
   }
 }

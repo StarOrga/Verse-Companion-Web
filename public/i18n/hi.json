@@ -9963,5 +9963,12 @@
       "editSale": "बिक्री बदलें",
       "soldInvalid": "aUEC की एक पूर्ण संख्या दर्ज करें (जैसे 12,000,000)।"
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "टिप्पणी करें",
+      "commentPlaceholder": "रूटीन को इसके बारे में क्या जानना चाहिए?",
+      "commentSend": "टिप्पणी भेजें"
+    }
   }
 }

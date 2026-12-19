@@ -9963,5 +9963,12 @@
       "editSale": "Satışı düzenle",
       "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000)."
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Yorum yap",
+      "commentPlaceholder": "Rutin bu konuda neyi bilmeli?",
+      "commentSend": "Yorumu gönder"
+    }
   }
 }

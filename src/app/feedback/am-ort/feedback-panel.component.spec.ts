@@ -56,7 +56,7 @@ describe('FeedbackPanelComponent', () => {
   const own = signal<AuthorFeedbackRow[]>([]);
   const board = {
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
-    reopenReview: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
+    reopenReview: vi.fn(async () => true), comment: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
   const answerQuestion = vi.fn(async () => true);
 
@@ -205,6 +205,33 @@ describe('FeedbackPanelComponent', () => {
     button('Zur Liste').click();
     render();
     expect(el().querySelector('sc-topic-card')).toBeNull();
+  });
+
+  it('lets the admin comment on a received topic in the composer, and offers no comment elsewhere (#515)', async () => {
+    rows.set([row('o1', 1, { status: 'open', source: 'admin' }), row('o2', 2, { status: 'in_progress' })]);
+    showBoard();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    button('Kommentieren').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    expect(composer.draftScope()).toBe('admin:thread:o1');
+    expect(composer.allowFiles()).toBe(true);
+    const payload = { text: 'Bitte auch mobil', images: [] };
+    const submit = composer.onSubmit() as (p: typeof payload) => Promise<boolean>;
+    expect(await submit(payload)).toBe(true);
+    expect(board.comment).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }), payload);
+    render();
+    expect(fixture.debugElement.query(By.directive(ComposerStubComponent))).toBeNull();
+    button('Zur Liste').click();
+    render();
+    button('Arbeit').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    expect(button('Kommentieren')).toBeUndefined();
   });
 
   it('says so when nothing waits', () => {

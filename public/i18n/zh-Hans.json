@@ -9963,5 +9963,12 @@
       "editSale": "编辑售价",
       "soldInvalid": "请输入 aUEC 整数（例如 12,000,000）。"
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "评论",
+      "commentPlaceholder": "例程需要了解哪些情况？",
+      "commentSend": "发送评论"
+    }
   }
 }

@@ -361,6 +361,13 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
   "Später" brings the next card forward; a decided card leaves the stack and the
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
+A card opened from "Eingegangen" (a board topic the routine has not started yet) offers
+"Kommentieren" (#515): the shared composer (text, files, dictation) writes one human message
+into the topic's thread (`AdminTurnService.comment`, same insert as a board thread reply), the
+status stays `open`, and the routine reads the comment when it takes the topic up. It emits
+`feedback:comment_add`. A plain user's own received topic gets no comment box: the author
+channel accepts their message only while a question waits on them (`feedback_awaits_author`).
+
 The dock reads the same `admin_feedback_board_delta` RPC as the board (incl. its
 top-level `question_drafts`) and holds a 60 s poll while it is on an admin's page.
 

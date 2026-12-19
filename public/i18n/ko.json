@@ -9963,5 +9963,12 @@
       "editSale": "판매액 수정",
       "soldInvalid": "aUEC를 정수로 입력하세요(예: 12,000,000)."
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "댓글",
+      "commentPlaceholder": "루틴이 이에 대해 알아야 할 점은?",
+      "commentSend": "댓글 보내기"
+    }
   }
 }
