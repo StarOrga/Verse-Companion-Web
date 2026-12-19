@@ -62,6 +62,8 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
              a gallery where almost nothing has been voted for yet - and on touch
              there is no tooltip to fall back on. -->
         <span class="vote-count" [class.zero]="count() === 0">{{ count() }}</span>
+        <!-- Full size (lightbox row): the action is named, so it reads as a button and not a stray badge (#495). -->
+        @if (!compact()) { <span class="vote-label">{{ 'starscape.vote.short' | translate }}</span> }
       </button>
     </span>
   `,
@@ -107,7 +109,13 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 
     /* Full-size control in the lightbox caption, where it sits in a button row
        next to Share/Download rather than floating over artwork. */
-    .vote:not(.compact) { min-height: 34px; padding: 6px 14px; }
+    /* ds-ok: white on the dark glass, the same look as the lightbox row's Download / RSI buttons. */
+    .vote:not(.compact) {
+      min-height: 34px; padding: 6px 14px; color: #fff; border-color: rgba(255, 255, 255, 0.22);
+      font-size: max(0.82rem, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .vote:not(.compact).voted { color: var(--sc-accent); border-color: var(--sc-accent); }
+    .vote:not(.compact):hover:not(:disabled) { color: var(--sc-accent); border-color: var(--sc-accent); }
 
     /* Touch: 48px, matching the gallery's own coarse-pointer floor (the
        app-wide 0.994 press scale measures a 44px control as 43px). */

@@ -6707,7 +6707,8 @@
       "totalNone": "No votes yet",
       "totalOne": "1 vote in total (all users)",
       "total": "{{count}} votes in total (all users)",
-      "mine": "your vote is included"
+      "mine": "your vote is included",
+      "short": "Thumbs up"
     },
     "top": {
       "label": "Show top {{count}} only",

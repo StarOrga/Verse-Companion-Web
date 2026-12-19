@@ -3,6 +3,7 @@ import { Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { userEvent } from 'vitest/browser';
 import { LightboxComponent } from './lightbox.component';
+import { SC_POPUP_BESIDE_MARGIN } from '../popup/sc-popup.component';
 
 describe('LightboxComponent', () => {
   let fixture: ComponentFixture<LightboxComponent>;
@@ -54,13 +55,46 @@ describe('LightboxComponent', () => {
     expect(el.querySelector('a.ab:not([download])')?.getAttribute('href')).toBe('https://example.com/a');
   });
 
-  it('does not close on a click beside the picture (it has its own close button)', () => {
+  // Admin feedback #495: the scrim showed a zoom-out cursor but a click there did nothing. An info window
+  // without input closes on a plain left click beside it, past the near-miss margin, like every closeBeside popup.
+  const clickScrim = (x: number, y: number, init: MouseEventInit = {}): void => {
+    const scrim = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.root.overlay')!;
+    const opts = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, ...init };
+    scrim.dispatchEvent(new PointerEvent('pointerdown', { ...opts, pointerType: 'mouse' }));
+    scrim.dispatchEvent(new MouseEvent('click', opts));
+  };
+  const stageRect = (): DOMRect =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.stage')!.getBoundingClientRect();
+
+  it('closes on a plain left click on the scrim beside the picture', () => {
     let closed = 0;
     fixture.componentInstance.closed.subscribe(() => closed++);
-    const scrim = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.root.overlay');
-    expect(scrim).not.toBeNull();
-    scrim!.click();
+    const r = stageRect();
+    // A corner of the scrim, well past the margin above the 16:9 stage.
+    expect(r.top - SC_POPUP_BESIDE_MARGIN).toBeGreaterThan(1);
+    clickScrim(1, 1);
+    expect(closed).toBe(1);
+  });
+
+  it('stays open on a near miss, a modified click and a click on the picture', () => {
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+    const r = stageRect();
+    if (r.top > 4) clickScrim(r.left + r.width / 2, r.top - 4);
+    clickScrim(1, 1, { ctrlKey: true });
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.stage')!.click();
     expect(closed).toBe(0);
+  });
+
+  it('shows the zoom-out cursor only where a click closes', () => {
+    const scrim = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.root.overlay')!;
+    scrim.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 1, clientY: 1, pointerType: 'mouse' }));
+    fixture.detectChanges();
+    expect(getComputedStyle(scrim).cursor).toBe('zoom-out');
+    const r = stageRect();
+    scrim.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + 2, clientY: Math.max(0, r.top - 4), pointerType: 'mouse' }));
+    fixture.detectChanges();
+    expect(getComputedStyle(scrim).cursor).toBe('auto');
   });
 
   it('emits closed from the close button', () => {
