@@ -3643,7 +3643,12 @@
         "seasonal": "Festival",
         "community": "Evento de la comunidad",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Próximamente",
+      "startsOn": "Desde el {{date}}",
+      "countdownDays": "días",
+      "countdownDay": "día",
+      "countdownAria": "Empieza en {{n}} días"
     },
     "favorite": {
       "save": "Guardar",

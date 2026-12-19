@@ -3643,7 +3643,12 @@
         "seasonal": "페스티벌",
         "community": "커뮤니티 이벤트",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "곧 시작",
+      "startsOn": "{{date}}부터",
+      "countdownDays": "일",
+      "countdownDay": "일",
+      "countdownAria": "{{n}}일 후 시작"
     },
     "favorite": {
       "save": "모으기",

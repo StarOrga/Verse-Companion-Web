@@ -3643,7 +3643,12 @@
         "seasonal": "節慶",
         "community": "社群活動",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "即將開始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天後開始"
     },
     "favorite": {
       "save": "收藏",

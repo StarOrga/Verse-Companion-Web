@@ -3643,7 +3643,12 @@
         "seasonal": "フェスティバル",
         "community": "コミュニティイベント",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "近日開催",
+      "startsOn": "{{date}}から",
+      "countdownDays": "日",
+      "countdownDay": "日",
+      "countdownAria": "あと{{n}}日で開始"
     },
     "favorite": {
       "save": "収集",
