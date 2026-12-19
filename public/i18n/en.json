@@ -9118,6 +9118,9 @@
         "topic": "Patches",
         "hook": "When {{next}} lands and what it changes",
         "hookNoLine": "When the next patch lands and what it changes",
+        "hookLive": "What {{line}} changed and what comes next",
+        "freshLive": "{{version}} is live",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} new notes",
         "teaser": "When the next patch lands and what it changes"
       },
