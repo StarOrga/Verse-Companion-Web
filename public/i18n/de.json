@@ -4722,6 +4722,13 @@
         "descOff": "Der Titel „Feedback“ zeigt vier Zustände: grün bereit, blau gerade in Arbeit, gelb pausiert, rot nicht erreichbar."
       }
     },
+    "reset": {
+      "title": "Account zurücksetzen",
+      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
+      "resetBtn": "Account zurücksetzen",
+      "resetting": "Setze zurück…",
+      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
+    },
     "danger": {
       "title": "Account löschen",
       "warning": "Deinen Account endgültig löschen. Auch deine Uploads + Bundles verschwinden. Nicht rückgängig machbar.",

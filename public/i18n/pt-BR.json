@@ -4450,6 +4450,13 @@
         "descOff": "O título “Feedback” mostra quatro estados: verde pronto, azul trabalhando agora, âmbar pausado, vermelho inacessível."
       }
     },
+    "reset": {
+      "title": "Redefinir conta",
+      "warning": "Apaga seus dados: hangar, loadouts, estoque e suprimentos do HQ, operações, progresso no Verse, spots, lista de desejos e suas configurações. Seu login, nome de usuário, amigos, grupos e uploads permanecem. Não pode ser desfeito.",
+      "resetBtn": "Redefinir conta",
+      "resetting": "Redefinindo…",
+      "confirm": "Todos os dados da sua conta ({{email}}) serão apagados: hangar, loadouts, HQ, operações, progresso no Verse, spots, lista de desejos e configurações. Seu login, nome de usuário, amigos e uploads permanecem. Não pode ser desfeito. Tem certeza?"
+    },
     "danger": {
       "title": "Excluir conta",
       "warning": "Exclua sua conta permanentemente. Seus uploads + bundles também somem. Não é possível desfazer.",

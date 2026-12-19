@@ -4450,6 +4450,13 @@
         "descOff": "El título “Feedback” muestra cuatro estados: verde listo, azul trabajando ahora, ámbar en pausa, rojo inaccesible."
       }
     },
+    "reset": {
+      "title": "Restablecer cuenta",
+      "warning": "Borra tus datos: hangar, loadouts, inventario y suministros del HQ, operaciones, progreso en el Verse, spots, lista de deseos y tu configuración. Tu inicio de sesión, nombre de usuario, amigos, grupos y cargas se conservan. No se puede deshacer.",
+      "resetBtn": "Restablecer cuenta",
+      "resetting": "Restableciendo…",
+      "confirm": "Se borrarán todos los datos de tu cuenta ({{email}}): hangar, loadouts, HQ, operaciones, progreso en el Verse, spots, lista de deseos y configuración. Tu inicio de sesión, nombre de usuario, amigos y cargas se conservan. No se puede deshacer. ¿Seguro?"
+    },
     "danger": {
       "title": "Eliminar cuenta",
       "warning": "Elimina tu cuenta de forma permanente. Tus cargas y bundles también desaparecen. No se puede deshacer.",
