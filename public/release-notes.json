@@ -1,7 +1,39 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.319.20",
+  "current": "0.320.0",
   "releases": [
+    {
+      "version": "0.320.0",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.89.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.21",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Footer: the Verse · Codex · HQ triad sits exactly on the page centre at every desktop width (#497)."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.319.20",
       "date": "2026-12-19",
