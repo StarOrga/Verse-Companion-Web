@@ -9483,7 +9483,8 @@
       "yes": "Oui",
       "no": "Non",
       "friendHides": "Cet ami ne te montre pas ses valeurs de comparaison.",
-      "webNote": "La fréquence d'utilisation du site n'est pas enregistrée. « Jours actifs » est le chiffre réel le plus proche."
+      "webNote": "La fréquence d'utilisation du site n'est pas enregistrée. « Jours actifs » est le chiffre réel le plus proche.",
+      "tally": "Tu mènes sur {{me}} valeurs, {{name}} sur {{friend}}."
     },
     "friendPage": {
       "loading": "Chargement …",
@@ -9496,6 +9497,8 @@
       "nothingShared": "Rien n'a encore été partagé.",
       "fromMe": "Partagé par toi",
       "nothingSharedByMe": "Tu n'as encore rien partagé ici.",
+      "sharedTitle": "Partagé",
+      "sharedNone": "Rien n’est encore partagé entre toi et {{name}} : ni sets, ni variantes, ni missions.",
       "hangar": "Hangar",
       "flagship": "Vaisseau amiral",
       "hangarHidden": "Cet ami ne te montre pas son hangar.",

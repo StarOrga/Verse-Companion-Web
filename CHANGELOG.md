@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.27] - 2026-12-19
+
+### Fixed
+- The beta feedback panel no longer offers „Passt“ while a topic is still being delivered: the board feed now carries the review-reply flag (migration 20261219140000).
+
+## [0.319.26] - 2026-12-19
+
+### Changed
+- The friend profile is one compact dashboard: a versus board with mirrored bars and a lead tally, the hangar as ship chips that open the ship, one shared card; on desktop the page no longer scrolls.
+
 ## [0.319.25] - 2026-12-19
 
 ### Added

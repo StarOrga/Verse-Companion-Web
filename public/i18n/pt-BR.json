@@ -9483,7 +9483,8 @@
       "yes": "Sim",
       "no": "Não",
       "friendHides": "Este amigo não mostra os valores de comparação para você.",
-      "webNote": "O quanto alguém usa o site não é registrado. \"Dias ativos\" é o número real mais próximo."
+      "webNote": "O quanto alguém usa o site não é registrado. \"Dias ativos\" é o número real mais próximo.",
+      "tally": "Você lidera em {{me}} valores, {{name}} em {{friend}}."
     },
     "friendPage": {
       "loading": "Carregando …",
@@ -9496,6 +9497,8 @@
       "nothingShared": "Nada compartilhado ainda.",
       "fromMe": "Compartilhado por você",
       "nothingSharedByMe": "Você ainda não compartilhou nada aqui.",
+      "sharedTitle": "Compartilhado",
+      "sharedNone": "Ainda não há nada compartilhado entre você e {{name}} – nem sets, nem variantes, nem missões.",
       "hangar": "Hangar",
       "flagship": "Nave-capitânia",
       "hangarHidden": "Este amigo não mostra o hangar para você.",

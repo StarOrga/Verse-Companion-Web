@@ -10477,7 +10477,8 @@
       "yes": "Ja",
       "no": "Nein",
       "friendHides": "Dieser Freund zeigt dir seine Vergleichswerte nicht.",
-      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl."
+      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl.",
+      "tally": "Du liegst bei {{me}} Werten vorn, {{name}} bei {{friend}}."
     },
     "friendPage": {
       "loading": "Wird geladen …",
@@ -10490,6 +10491,8 @@
       "nothingShared": "Noch nichts geteilt.",
       "fromMe": "Von dir geteilt",
       "nothingSharedByMe": "Du hast hier noch nichts geteilt.",
+      "sharedTitle": "Geteilt",
+      "sharedNone": "Zwischen dir und {{name}} ist noch nichts geteilt – weder Sets noch Varianten oder Einsätze.",
       "hangar": "Hangar",
       "flagship": "Flaggschiff",
       "hangarHidden": "Dieser Freund zeigt dir seinen Hangar nicht.",

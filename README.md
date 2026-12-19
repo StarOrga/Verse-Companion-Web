@@ -1,6 +1,6 @@
 # Verse Companion
 
-**Version: 0.319.25**
+**Version: 0.319.27**
 
 > Verse Companion – unofficial fan tool for Star Citizen. Your terminal to the verse: Verse News, codex, hangar and loadout tools.
 > Built with Angular 22 PWA · Supabase (Auth + Postgres + Storage + Edge Functions) · Vercel.

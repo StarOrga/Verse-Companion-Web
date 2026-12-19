@@ -9483,7 +9483,8 @@
       "yes": "是",
       "no": "否",
       "friendHides": "这位好友没有向你展示其对比数据。",
-      "webNote": "网站的使用频率不会被记录。“活跃天数”是最接近的真实数据。"
+      "webNote": "网站的使用频率不会被记录。“活跃天数”是最接近的真实数据。",
+      "tally": "你在 {{me}} 项领先,{{name}} 在 {{friend}} 项领先。"
     },
     "friendPage": {
       "loading": "加载中…",
@@ -9496,6 +9497,8 @@
       "nothingShared": "暂无分享内容。",
       "fromMe": "由你分享",
       "nothingSharedByMe": "你在这里还没有分享任何内容。",
+      "sharedTitle": "共享",
+      "sharedNone": "你和 {{name}} 之间还没有任何共享内容——没有配置、变体或任务。",
       "hangar": "机库",
       "flagship": "旗舰",
       "hangarHidden": "这位好友没有向你展示其机库。",
