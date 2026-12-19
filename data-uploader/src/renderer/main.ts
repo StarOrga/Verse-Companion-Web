@@ -1141,8 +1141,8 @@ function paintConnection(): void {
   let actions = '';
   if (s?.connected) {
     actions = `
-      <button id="conn-sync" type="button" class="conn-icon-btn" data-tip="${t('sync.refresh')}" data-tip-tier="label" aria-label="${t('sync.refresh')}">${IC_REFRESH}</button>
-      <button id="conn-signout" type="button" class="conn-icon-btn" data-tip="${t('session.signOut')}" data-tip-tier="label" aria-label="${t('session.signOut')}">${IC_LOGOUT}</button>`;
+      <button id="conn-sync" type="button" class="conn-icon-btn" data-tip="${t('sync.refresh')}" aria-label="${t('sync.refresh')}">${IC_REFRESH}</button>
+      <button id="conn-signout" type="button" class="conn-icon-btn" data-tip="${t('session.signOut')}" aria-label="${t('session.signOut')}">${IC_LOGOUT}</button>`;
   }
 
   // A running sync replaces the middle with a thin labelled progress bar.
@@ -1270,7 +1270,7 @@ export function renderDiscoverUpdateBanner(): string {
     <div class="discover-update" id="discover-update">
       <span class="discover-update-text">${escapeHtml(msg)}</span>
       <button id="du-download" type="button" class="btn btn-sm">${t('update.openDownload')}</button>
-      <button id="du-dismiss" type="button" class="discover-update-close" data-tip="${t('common.dismiss')}" data-tip-tier="label" aria-label="${t('common.dismiss')}">✕</button>
+      <button id="du-dismiss" type="button" class="discover-update-close" data-tip="${t('common.dismiss')}" aria-label="${t('common.dismiss')}">✕</button>
     </div>`;
 }
 
