@@ -54,6 +54,7 @@ const PREFIXED_PREFERENCE_KEYS = [
   'verse-companion.upcoming.favorites',
   'verse-companion.upcoming.baseline',
   'verse-companion.patch-ships.seen',
+  'verse-companion.events-notice.dismissed',
 ] as const;
 
 const PREFERENCE_KEYS = [
