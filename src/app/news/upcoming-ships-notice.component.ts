@@ -4,14 +4,23 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { UpcomingShip, UpcomingShipsService } from '../codex/upcoming-ships.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { PATH_ICONS } from '../shared/item-path/path-icons';
+import { PatchNewShipsService } from './patch-new-ships.service';
+import { isPatchShip } from './patch-new-ships';
 
 /** How many ship names the notice spells out before collapsing into "+N more". */
 const NAME_LIMIT = 6;
 
 /**
- * Verse News notice for the Codex "Upcoming Ships" list (feedback d3fbc023):
- * which ships appeared since the user last looked, plus favorites whose RSI
- * production status moved (e.g. in-concept → flight-ready).
+ * Verse News notice for new ships, in two parts:
+ *
+ *  1. the ships and ground vehicles the LIVE patch brought into the game data
+ *     (admin feedback #510, `PatchNewShipsService`) — chips link to their Codex
+ *     page; dismissed per patch;
+ *  2. the Codex "Upcoming Ships" list delta (feedback d3fbc023): which ships
+ *     appeared on RSI's ship matrix since the user last looked, plus favorites
+ *     whose RSI production status moved (e.g. in-concept → flight-ready).
+ *     A ship of part 1 is never repeated here (the matrix feed is cached for
+ *     hours and still lists a hull right after the patch brought it).
  *
  * The baseline lives in `UpcomingShipsService` (localStorage, preference
  * category). A device that has never loaded the list is seeded silently, so the
@@ -25,14 +34,29 @@ const NAME_LIMIT = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (count() > 0) {
-      <section class="notice sc-card" [attr.aria-label]="'news.upcomingShips.title' | translate">
+      <section class="notice sc-card" [attr.aria-label]="titleKey() | translate">
         <div class="head">
           <span class="icon" aria-hidden="true">🚀</span>
-          <h2>{{ 'news.upcomingShips.title' | translate }}</h2>
+          <h2>{{ titleKey() | translate }}</h2>
           <button type="button" class="dismiss" (click)="dismiss()"
                   [attr.aria-label]="'news.upcomingShips.dismiss' | translate"
                   [scTooltip]="'news.upcomingShips.dismiss' | translate">×</button>
         </div>
+
+        @if (patch(); as p) {
+          <p class="line">
+            <strong>{{ (p.ships.length === 1 ? 'news.upcomingShips.patchOne' : 'news.upcomingShips.patchMany')
+              | translate: { count: p.ships.length, patch: p.patch } }}</strong>
+          </p>
+          <ul class="ships">
+            @for (ship of p.ships; track ship.className) {
+              <li><a class="ship link" [routerLink]="['/codex/ship', ship.className]"><span class="nm">{{ ship.name }}</span></a></li>
+            }
+          </ul>
+          @if (p.editions > 0) {
+            <p class="line sub">{{ 'news.upcomingShips.patchEditions' | translate: { count: p.editions } }}</p>
+          }
+        }
 
         @if (added().length > 0) {
           <p class="line">
@@ -82,6 +106,9 @@ const NAME_LIMIT = 6;
       background: transparent; color: var(--sc-fg-2); font-size: 1.1rem; line-height: 1; cursor: pointer; }
     .dismiss:hover { color: var(--sc-fg-0); background: var(--sc-bg-2); }
     .line { margin: 0; font-size: 0.82rem; color: var(--sc-fg-1); }
+    .line.sub { color: var(--sc-fg-2); }
+    .ship.link { color: var(--sc-fg-0); text-decoration: none; }
+    .ship.link:hover { border-color: var(--sc-accent); color: var(--sc-accent); }
     .ships { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
     .ship { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
       border: 1px solid var(--sc-border); background: var(--sc-bg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
@@ -97,11 +124,21 @@ const NAME_LIMIT = 6;
 })
 export class UpcomingShipsNoticeComponent implements OnInit {
   private readonly svc = inject(UpcomingShipsService);
+  private readonly patchSvc = inject(PatchNewShipsService);
 
-  readonly added = computed(() => this.svc.diff().added);
+  /** The LIVE patch's new ships and vehicles, null once dismissed for this patch. */
+  readonly patch = this.patchSvc.unseen;
+  /** Matrix delta minus the ships the patch itself brought (#510: no double report). */
+  readonly added = computed(() => {
+    const own = this.patch()?.ships ?? this.patchSvc.data()?.ships ?? [];
+    const added = this.svc.diff().added;
+    return own.length ? added.filter((s) => !isPatchShip(s.name, own)) : added;
+  });
   readonly wishedUpdates = computed(() => this.svc.diff().wishedUpdates);
   protected readonly wishPath = PATH_ICONS.wish;
-  readonly count = this.svc.notificationCount;
+  readonly count = computed(() => (this.patch()?.ships.length ?? 0) + this.added().length + this.wishedUpdates().length);
+  /** "New ships & vehicles" while the patch part shows; the upcoming list's name otherwise. */
+  readonly titleKey = computed(() => (this.patch() ? 'news.upcomingShips.titlePatch' : 'news.upcomingShips.title'));
 
   readonly addedShown = computed(() => this.added().slice(0, NAME_LIMIT));
   readonly addedRest = computed(() => Math.max(0, this.added().length - NAME_LIMIT));
@@ -109,6 +146,7 @@ export class UpcomingShipsNoticeComponent implements OnInit {
   ngOnInit(): void {
     // Silent: the notice is a side dish on the news page, never a spinner.
     if (!this.svc.feed()) void this.svc.refresh(true);
+    void this.patchSvc.ensureLoaded();
   }
 
   isWished(ship: UpcomingShip): boolean {
@@ -117,6 +155,7 @@ export class UpcomingShipsNoticeComponent implements OnInit {
 
   dismiss(): void {
     this.svc.acknowledge();
+    this.patchSvc.acknowledge();
   }
 
   statusLabel(ship: UpcomingShip): string {

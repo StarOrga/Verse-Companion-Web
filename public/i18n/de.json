@@ -4307,6 +4307,10 @@
     },
     "upcomingShips": {
       "title": "Kommende Schiffe",
+      "titlePatch": "Neue Schiffe & Fahrzeuge",
+      "patchOne": "Neu mit Alpha {{patch}}: 1 Schiff oder Fahrzeug",
+      "patchMany": "Neu mit Alpha {{patch}}: {{count}} Schiffe & Fahrzeuge",
+      "patchEditions": "Dazu {{count}} Sondereditionen bekannter Schiffe (z. B. Wikelo)",
       "addedOne": "1 neues Schiff in der Schiffsmatrix",
       "addedMany": "{{count}} neue Schiffe in der Schiffsmatrix",
       "wishedUpdated": "{{count}} Schiffe bei deinen Wünschen haben einen neuen Status",

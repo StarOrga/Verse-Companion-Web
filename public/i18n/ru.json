@@ -4045,6 +4045,10 @@
     },
     "upcomingShips": {
       "title": "Будущие корабли",
+      "titlePatch": "Новые корабли и техника",
+      "patchOne": "Новое в Alpha {{patch}}: 1 корабль или машина",
+      "patchMany": "Новое в Alpha {{patch}}: кораблей и техники — {{count}}",
+      "patchEditions": "Плюс особых изданий известных кораблей: {{count}} (напр. Wikelo)",
       "addedOne": "1 новый корабль в ship matrix",
       "addedMany": "Новых кораблей в ship matrix: {{count}}",
       "wishedUpdated": "У кораблей из твоих желаний сменился статус: {{count}}",

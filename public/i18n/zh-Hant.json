@@ -4045,6 +4045,10 @@
     },
     "upcomingShips": {
       "title": "即將推出的艦船",
+      "titlePatch": "新艦船與載具",
+      "patchOne": "Alpha {{patch}} 新增：1 艘艦船或載具",
+      "patchMany": "Alpha {{patch}} 新增：{{count}} 艘艦船與載具",
+      "patchEditions": "另有 {{count}} 個已知艦船的特別版（如 Wikelo）",
       "addedOne": "艦船矩陣新增 1 艘艦船",
       "addedMany": "艦船矩陣新增 {{count}} 艘艦船",
       "wishedUpdated": "你願望清單中有 {{count}} 艘艦船狀態改變",

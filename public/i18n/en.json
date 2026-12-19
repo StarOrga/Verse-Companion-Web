@@ -4307,6 +4307,10 @@
     },
     "upcomingShips": {
       "title": "Upcoming Ships",
+      "titlePatch": "New ships & vehicles",
+      "patchOne": "New in Alpha {{patch}}: 1 ship or vehicle",
+      "patchMany": "New in Alpha {{patch}}: {{count}} ships & vehicles",
+      "patchEditions": "Plus {{count}} special editions of known ships (e.g. Wikelo)",
       "addedOne": "1 new ship on the ship matrix",
       "addedMany": "{{count}} new ships on the ship matrix",
       "wishedUpdated": "{{count}} ships among your wishes changed status",

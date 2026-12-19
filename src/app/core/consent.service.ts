@@ -53,6 +53,7 @@ const PREFIXED_PREFERENCE_KEYS = [
   'verse-companion.news.watched',
   'verse-companion.upcoming.favorites',
   'verse-companion.upcoming.baseline',
+  'verse-companion.patch-ships.seen',
 ] as const;
 
 const PREFERENCE_KEYS = [
