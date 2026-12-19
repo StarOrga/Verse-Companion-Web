@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withPreloading } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { FullscreenOverlayContainer, OverlayContainer } from '@angular/cdk/overlay';
 import { REMOVE_STYLES_ON_COMPONENT_DESTROY } from '@angular/platform-browser';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -47,6 +48,10 @@ export const appConfig: ApplicationConfig = {
     // App-wide, not behind the shell beta: it only loads what the click would load anyway.
     provideRoutePrefetch(VERSE_HUB_WARMER, ...CODEX_WARMERS),
     provideAnimationsAsync(),
+    // Tooltips, menus and confirms (the CDK overlay container) go into an element in full screen
+    // while it is up, or they would open invisibly behind it — the feedback dock follows the
+    // gallery lightbox into full screen, its tooltips and confirms with it (admin feedback #496).
+    { provide: OverlayContainer, useClass: FullscreenOverlayContainer },
     // Keep a component's <style> in the document once it has been added, instead
     // of reference-counting it away when the last instance of that component is
     // destroyed (Angular's default since v16).

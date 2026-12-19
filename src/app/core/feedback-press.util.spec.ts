@@ -40,7 +40,9 @@ describe('feedback presses (#479)', () => {
     const w = mount('<sc-feedback-dock data-sc-capture-hide><button class="new"></button></sc-feedback-dock><p class="page">x</p><a class="link" href="/x">l</a>');
     const page = w.querySelector('.page')!;
     expect(isFeedbackPress(pressOn(w.querySelector('.new')!))).toBe(true);
-    expect(isFeedbackPress(pressOn(page, { altKey: true }))).toBe(true);
+    expect(isFeedbackPress(pressOn(page, { shiftKey: true }))).toBe(true);
+    // Alt+click is no longer the gesture (#496): on a link it is the browser's download.
+    expect(isFeedbackPress(pressOn(page, { altKey: true }))).toBe(false);
     expect(isFeedbackPress(pressOn(page))).toBe(false);
     // Ctrl+click is the browser's (a new tab on a link), never the capture gesture (#482).
     expect(isFeedbackPress(pressOn(page, { ctrlKey: true }))).toBe(false);
@@ -49,10 +51,10 @@ describe('feedback presses (#479)', () => {
     expect(isFeedbackPress(pressOn(page, { altKey: true, ctrlKey: true }))).toBe(false);
   });
 
-  it('closesBubble: only a plain left press beside the bubble closes it, so Alt+click re-aims it', () => {
+  it('closesBubble: only a plain left press beside the bubble closes it, so Shift+click re-aims it', () => {
     const p = mount('<p>x</p>').querySelector('p')!;
     expect(closesBubble(pressOn(p))).toBe(true);
-    expect(closesBubble(pressOn(p, { altKey: true }))).toBe(false);
+    expect(closesBubble(pressOn(p, { shiftKey: true }))).toBe(false);
     expect(closesBubble(pressOn(p, { ctrlKey: true }))).toBe(false);
     expect(closesBubble(pressOn(p, { metaKey: true }))).toBe(false);
     expect(closesBubble(pressOn(p, { button: 2 }))).toBe(false);

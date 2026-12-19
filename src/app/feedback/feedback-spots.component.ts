@@ -192,7 +192,7 @@ export class FeedbackSpotsComponent {
 
   readonly placed = computed<PlacedSpot<FeedbackSpot>[]>(() => {
     this.tick();
-    // Admins point with Alt+click (sc-feedback-capture); the spots stay for the user panel.
+    // Admins point with Shift+click (sc-feedback-capture); the spots stay for the user panel.
     if (this.spots.owner() !== 'user' || this.spots.captureActive() || typeof window === 'undefined') return [];
     if (window.matchMedia?.(PHONE_QUERY).matches) return [];
     const items = this.spots.spots().map((spot) => ({ spot, rect: spot.el.getBoundingClientRect() }));

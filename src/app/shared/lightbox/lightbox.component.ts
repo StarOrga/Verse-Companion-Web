@@ -19,6 +19,7 @@ import { ScActionDirective } from '../action/sc-action.directive';
 import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
 import { isBesideFrame } from '../popup/sc-popup.component';
 import { isPlainLeftClick } from '../../core/modified-click.util';
+import { isFeedbackUi } from '../../core/feedback-press.util';
 
 /** What the lightbox shows - the same shape for the routed item and the starscape wall. */
 export interface LightboxImage {
@@ -293,6 +294,8 @@ export class LightboxComponent implements OnDestroy {
     if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
     const t = ev.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    // The feedback dock stays usable over the picture (#496): its own arrow keys never flip the image.
+    if (isFeedbackUi(t)) return;
     const n = ev.key === 'ArrowLeft' ? this.prev() : ev.key === 'ArrowRight' ? this.next() : null;
     if (!n) return;
     ev.preventDefault();
