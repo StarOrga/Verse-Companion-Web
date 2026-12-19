@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, NgZone, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { environment } from '../../../environments/environment';
@@ -96,6 +96,7 @@ export class PwaInstallService {
   private armed: { trigger: InstallTrigger; since: number } | null = null;
   private poll: ReturnType<typeof setInterval> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly zone = inject(NgZone);
 
   readonly canInstall = signal(false);
   readonly installed = signal(false);
@@ -141,7 +142,11 @@ export class PwaInstallService {
     window.addEventListener('beforeinstallprompt', onBip);
     window.addEventListener('appinstalled', onInstalled);
     const activity = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'] as const;
-    for (const t of activity) window.addEventListener(t, onActivity, { capture: true, passive: true });
+    // Outside the zone: these fire on every scroll and wheel frame and only stamp a time, so they must not
+    // run the app's change detection each time (it made scrolling the start page stutter).
+    this.zone.runOutsideAngular(() => {
+      for (const t of activity) window.addEventListener(t, onActivity, { capture: true, passive: true });
+    });
     const off = onTrackedEvent((name) => {
       if (isSuccessEvent(name)) this.arm('success');
     });

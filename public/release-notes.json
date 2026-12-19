@@ -1,7 +1,231 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.319.1",
+  "current": "0.319.15",
   "releases": [
+    {
+      "version": "0.319.15",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse: planets light up on hover like the sun, in their own atmosphere colour; the star map hover no longer drops out for a moment and glows stronger."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.14",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex Holotisch: hovering the ship stops its spin, click-drag turns it, and on leaving it eases back to its rest pose while the spin resumes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.13",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Galerie: the view filter is one cycle button in the page head (current view plus step dots), no extra row above the grid; the Verse page head spacing follows the spacing tokens."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.12",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Sternkarte \"Erkennen\": your own ship pick is marked in amber (frame, full icon, pointer) and never dims, other picks stay readable; Feedback am Ort (beta): after Alt+click the text field takes typing at once, only sending waits for the page photo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.11",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Galerie: the page header keeps title and subtitle with two clean actions (Starscape status on one line, \"Galerie teilen\" as a secondary action); the filter segment sits in its own row above the grid."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.10",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Phone: page content starts below the fixed shell header (its measured height plus the frame gap), so titles such as \"Feedback-Board\" no longer slide under it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.9",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): after Alt+click, also on a link, the bubble's text field has focus; \"In Feedback umwandeln\" on the telemetry page opens the bubble at the finding with its text while the beta is on."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.8",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the overview below \"Mehr in Codex\" ends above the footer in the beta view; Feedback am Ort: the page photo after Alt+click is created again (style copy trimmed, per-resource timeout, retry without remote images), and a failure is shown in the bubble."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.7",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): each pin filter chip shows one count bubble instead of a row of dots, and the pins on the page no longer carry numbers."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.6",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): an expanded topic card shows who filed the topic and when (\"Von Nova · eingereicht vor 3 Tagen\")."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.5",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): the tabs Eingegangen / In Arbeit / Du bist dran / Live now also filter the Seiten view to pages with topics of that step; clicking the active tab again shows all pages."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.4",
+      "date": "2026-12-18",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback am Ort (beta): the before/after comparison no longer jumps while hovering; the divider moves only when dragged or with the arrow keys."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.3",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback capture: only Alt+click marks an element now; Ctrl+click is left to the browser (opens links in a new tab), and every hint names Alt+click only."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.2",
+      "date": "2026-12-17",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Tooltips: a button that the tooltip only names (floating buttons, close, pin, menu) shows it after a long hover (1.5 s) instead of 0.5 s. Disabled reasons, cut-off text, info icons and data marks such as stars and paint chips stay quick."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.319.1",
       "date": "2026-12-17",

@@ -15,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { AppNoticeComponent } from '../../desktop/app-notice.component';
+import { SCROLL_QUIET_MS, scrollingNow } from '../../core/scroll-activity';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { SceneCameraService } from '../../shell/scene/scene-camera.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -1019,7 +1020,27 @@ export class VerseBriefingComponent {
     afterRenderEffect(() => {
       this.stands();
       this.buildStep();
-      measure();
+      // The dock state is read untracked: back at the top its change lands in the scroll's last
+      // frame, and measuring there forced a layout of that frame (`scrollY`, the rects). It is
+      // measured once the scroll has come to rest instead (below).
+      untracked(measure);
+    });
+    let rest: ReturnType<typeof setTimeout> | null = null;
+    const measureAtRest = (): void => {
+      if (rest) clearTimeout(rest);
+      rest = zone.runOutsideAngular(() =>
+        setTimeout(() => {
+          rest = null;
+          if (scrollingNow()) measureAtRest();
+          else measure();
+        }, SCROLL_QUIET_MS),
+      );
+    };
+    effect(() => {
+      if (this.dock() === 'top') untracked(measureAtRest);
+    });
+    this.destroyRef.onDestroy(() => {
+      if (rest) clearTimeout(rest);
     });
     afterNextRender(() => {
       const timers = [600, 2400, 6000].map((ms) => zone.runOutsideAngular(() => setTimeout(measure, ms)));

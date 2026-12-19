@@ -1,4 +1,5 @@
 import { logWarn } from '../../../../core/log';
+import { scrollingNow } from '../../../../core/scroll-activity';
 import { afterNextPaint } from '../after-paint';
 import { BodyKind, BodyStage } from './body-gl';
 import { loadBakedMap } from './body-maps';
@@ -276,6 +277,8 @@ export class BodyEngine {
   private checkPause(): void {
     const live = this.entries.filter((e) => e.added && e.visible);
     if (!live.length) return;
+    // A computed-style read from a timer recalculates the page's style: never mid-scroll, ask again later.
+    if (scrollingNow()) return this.armPauseCheck();
     const paused = live.some((e) => getComputedStyle(e.canvas).getPropertyValue('--sc-brief-play').trim() === 'paused');
     if (paused !== this.paused) {
       this.paused = paused;

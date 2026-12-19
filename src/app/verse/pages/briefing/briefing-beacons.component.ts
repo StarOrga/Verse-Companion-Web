@@ -164,7 +164,8 @@ export class BriefingBeaconsComponent {
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const destroyRef = inject(DestroyRef);
     const hq = inject(BriefingHqLineService);
-    const artTimer = inject(NgZone).runOutsideAngular(() => setTimeout(() => this.art.set(true), TX_ART_MS));
+    const zone = inject(NgZone);
+    const artTimer = zone.runOutsideAngular(() => setTimeout(() => this.art.set(true), TX_ART_MS));
     destroyRef.onDestroy(() => clearTimeout(artTimer));
     afterNextRender(() => hq.watch(destroyRef));
     // The outpost is drawn by the fixed background scene, which never scrolls; the stage does. The HQ
@@ -173,16 +174,25 @@ export class BriefingBeaconsComponent {
     const host = inject(ElementRef<HTMLElement>).nativeElement as HTMLElement;
     afterNextRender(() => {
       let y = 0;
+      let shown = '';
+      // On the anchor itself, and only while it shows: on the host, the new value in every scroll frame
+      // restyled the whole beacon layer (sun, labels, station) - a few hundred elements per frame.
+      const apply = (): void => {
+        const away = y > window.innerHeight * HQ_FOLLOW_MAX;
+        host.classList.toggle('hq-away', away);
+        const v = `${Math.round(y)}px`;
+        if (away || v === shown) return;
+        const a = host.querySelector<HTMLElement>('.hq-l');
+        if (!a) return;
+        a.style.setProperty('--hq-follow', v);
+        shown = v;
+      };
       const off = onScrollTick({
         read: () => { y = pageScrollY(); },
-        write: () => {
-          host.style.setProperty('--hq-follow', `${Math.round(y)}px`);
-          host.classList.toggle('hq-away', y > window.innerHeight * HQ_FOLLOW_MAX);
-        },
+        write: apply,
       });
       y = pageScrollY();
-      host.style.setProperty('--hq-follow', `${Math.round(y)}px`);
-      host.classList.toggle('hq-away', y > window.innerHeight * HQ_FOLLOW_MAX);
+      apply();
       destroyRef.onDestroy(off);
     });
     if (reduced) return;
@@ -207,9 +217,14 @@ export class BriefingBeaconsComponent {
         if (timer) clearTimeout(timer);
         timer = setTimeout(fire, IDLE_HINT_MS);
       }
-      for (const e of events) window.addEventListener(e, arm, { capture: true, passive: true });
-      window.addEventListener('focus', arm);
-      arm();
+      // Outside the zone: until the hint fired, every scroll, wheel and pointer move re-armed it inside
+      // the zone, which ran a whole-app change detection per event (Verse hub scroll jank). The signal
+      // writes in fire() still render.
+      zone.runOutsideAngular(() => {
+        for (const e of events) window.addEventListener(e, arm, { capture: true, passive: true });
+        window.addEventListener('focus', arm);
+        arm();
+      });
       destroyRef.onDestroy(() => {
         detach();
         if (timer) clearTimeout(timer);
