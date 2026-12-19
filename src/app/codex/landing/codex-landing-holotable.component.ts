@@ -25,6 +25,7 @@ import type { HardpointPortRef } from '../hardpoint-port-ref';
 import { CodexLandingCalloutSetService, hasLoadoutSet, valuesForSet } from './codex-landing-callout-set.service';
 import { CodexLandingSetToggleComponent } from './codex-landing-set-toggle.component';
 import { DeferErrorComponent } from '../../shared/defer-error/defer-error.component';
+import { HoloGrabDirective } from './holo-grab.directive';
 
 /** How long a "no hull" answer of the viewer is doubted: its first emit precedes the skin catalog read. */
 const NO_HULL_GRACE_MS = 3000;
@@ -141,6 +142,7 @@ interface CalloutView {
     ShipSkinViewerComponent,
     CodexCategoryIconComponent,
     CodexLandingSetToggleComponent,
+    HoloGrabDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.still]': 'still()', '[class.paused]': 'paused()', '[class.lit]': '!!item()' },
@@ -165,6 +167,8 @@ export class CodexLandingHolotableComponent {
   readonly cycleMs = input(24000);
   /** A paint preview is open — the landing holds the rotation meanwhile. */
   readonly paintOpen = model(false);
+  /** A mouse rests on or a hand drags the 3D hull (#492) — the landing holds the rotation meanwhile. */
+  readonly shipHold = model(false);
 
   /** Ships whose viewer reported "no 3D hull": they fall back to the silhouette. */
   protected readonly no3d = signal<ReadonlySet<string>>(new Set());
@@ -376,6 +380,8 @@ export class CodexLandingHolotableComponent {
       untracked(() => {
         this.allPaints.set(false);
         this.closePreview();
+        // The new piece's hull starts unheld; the old one leaves without its pointer.
+        this.shipHold.set(false);
       });
     });
     inject(DestroyRef).onDestroy(() => this.noHullTimers.forEach((t) => clearTimeout(t)));

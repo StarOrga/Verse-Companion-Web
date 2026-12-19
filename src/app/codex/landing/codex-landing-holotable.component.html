@@ -6,12 +6,12 @@
     @for (k of [key()]; track k) {
       <div class="piece" [class.boot]="boot()" [animate.leave]="still() ? 'cut' : 'leaving'"
            [style.--t0.s]="start()" [attr.data-k]="k">
-        <div class="holo">
+        <div class="holo" [scHoloGrab]="!flat()" [scHoloGrabStill]="still()" (scHoloGrabHeld)="shipHold.set($event)">
           <span class="form">
             @if (!flat()) {
               @defer (on immediate) {
                 <sc-ship-skin-viewer class="viewer" [shipId]="it.className" [embedded]="true" [holo]="true" [holoZoom]="holoZoom()"
-                                     [still]="still()" [hardpointPorts]="anchorRefs()" [anchorsOnly]="true" [fallbackPositions]="it.anchorPositions ?? null"
+                                     [still]="still()" [hostSpin]="true" [hardpointPorts]="anchorRefs()" [anchorsOnly]="true" [fallbackPositions]="it.anchorPositions ?? null"
                                      (locatable)="onLocated($event)"
                                      (available)="onAvailable(it.className, $event)" />
               } @placeholder {

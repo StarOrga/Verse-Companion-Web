@@ -70,7 +70,7 @@
     }
     <sc-codex-landing-holotable class="holotable" scPauseOffscreen [item]="current()" [paints]="paints()" [paused]="paused()"
                                 [still]="still()" [loading]="loading()" [switchNo]="switchNo()" [cycle]="cycle()"
-                                [cycleMs]="rotationMs" [(paintOpen)]="paintOpen" />
+                                [cycleMs]="rotationMs" [(paintOpen)]="paintOpen" [(shipHold)]="shipHold" />
     <sc-codex-landing-codex-pane class="codex" [codex]="codex()" [items]="items()" [active]="category()"
                                  [current]="current()" [held]="held()" [paused]="paused()" [still]="still()"
                                  [cycle]="cycle()" [cycleMs]="rotationMs" [switchNo]="switchNo()" (pick)="pick($event)" (pickEntry)="pickEntry($event.category, $event.entry)" />
