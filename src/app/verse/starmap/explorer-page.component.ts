@@ -118,8 +118,8 @@ function isComplete(p: VerseExplorerPatch): boolean {
           <button vhTitle #helpBtn type="button" scAction tier="tertiary" class="help" [attr.aria-expanded]="tourOpen()"
                   aria-controls="starmap-tour" [attr.aria-label]="'starmap.tour.open' | translate" [disabled]="!p"
                   [scTooltip]="'starmap.tour.open' | translate" scTooltipTier="label" (click)="tourOpen.set(!tourOpen())">?</button>
+          @let tierName = (ranked ? 'starmap.rankPage.tier.' + rankKey() + '.name' : 'starmap.rankPage.unranked') | translate;
           @if (p) {
-            @let tierName = (ranked ? 'starmap.rankPage.tier.' + rankKey() + '.name' : 'starmap.rankPage.unranked') | translate;
             <a vhActions class="rank" [class.none]="!ranked" [class.news]="rankNews()" data-tour="rank" routerLink="/verse/explorer/rank"
                [attr.aria-label]="((ranked ? 'starmap.rank.link' : 'starmap.rank.none') | translate: { name: tierName }) + (rankNews() ? ' · ' + ('starmap.rank.news' | translate) : '')"
                [scTooltip]="(ranked ? 'starmap.rank.link' : 'starmap.rank.none') | translate: { name: tierName }" scTooltipTier="label">
