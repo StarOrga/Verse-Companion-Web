@@ -111,7 +111,7 @@ function bodyHtml(s: PublicSettings, rings: Array<'alpha' | 'beta' | 'stable'>):
   return `
       <div class="sc-settings-head">
         <h2 class="sc-modal-title" id="sc-settings-title">${t('settings.title')}</h2>
-        <button type="button" class="sc-icon-btn" id="set-close" data-focus="close" data-tip="${t('common.dismiss')}" data-tip-key="Esc" data-tip-tier="label" aria-label="${t('common.dismiss')}">✕</button>
+        <button type="button" class="sc-icon-btn" id="set-close" data-focus="close" data-tip="${t('common.dismiss')}" data-tip-key="Esc" aria-label="${t('common.dismiss')}">✕</button>
       </div>
 
       <section class="settings-section">
