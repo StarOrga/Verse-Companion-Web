@@ -1,6 +1,6 @@
 // QA gates for one translated string (contract § QA gates).
 
-import { maskedOutputOk, unmask } from './_mask.ts';
+import { mask, maskedOutputOk, unmask } from './_mask.ts';
 
 export interface QaGlossaryRow {
   source_term: string;
@@ -111,16 +111,40 @@ export function glossaryFailures(en: string, out: string, glossary: QaGlossaryRo
   return hits.sort((a, b) => a.at - b.at).map((h) => h.code);
 }
 
+/** At least three letters, all of them upper case (scripts without case never count). */
+export function isShouting(s: string): boolean {
+  const l = s.replace(/[^\p{L}]/gu, '');
+  return l.length >= 3 && l === l.toUpperCase() && l !== l.toLowerCase();
+}
+
+/**
+ * Letter case follows the source by default (admin feedback #521): an ALL-CAPS English string
+ * ("ADD TO CART") gets an ALL-CAPS translation, so a model output with lower-case letters is
+ * upper-cased here instead of failing (a failure would drop the string after post-edit). Letters
+ * inside placeholders never count, on either side. The one exception is a decision someone made:
+ * an enforced label row for the whole string whose target is not in capitals keeps its own case.
+ * Title Case and single capitalised words stay a prompt rule only: the target grammar decides
+ * there (German capitalises every noun, French and Spanish almost none).
+ */
+export function mirrorCaps(en: string, outMasked: string, idx?: QaIndex): string {
+  if (!isShouting(mask(en).m) || outMasked === outMasked.toUpperCase()) return outMasked;
+  const label = idx?.labels.get(en.trim().toLowerCase());
+  if (label?.some(({ g }) => !isShouting(g.target_term))) return outMasked;
+  return outMasked.toUpperCase();
+}
+
 /**
  * Checks a model output (still masked) against its source. `toks` are the source's
  * original tokens; `en` is the unmasked English. Pass a `qaIndex` when many strings are checked.
  */
 export function qaCheck(en: string, outMasked: string, toks: string[], glossary: QaGlossaryRow[] | QaIndex = []): QaResult {
   const reasons: string[] = [];
-  const text = unmask(outMasked, toks);
-  if (!outMasked.trim()) reasons.push('empty');
-  if (/[\r\n]/.test(outMasked)) reasons.push('newline');
-  if (!maskedOutputOk(outMasked.replace(/[\r\n]/g, ''), toks)) reasons.push('tokens');
+  const idx = Array.isArray(glossary) ? qaIndex(glossary) : glossary;
+  const out = mirrorCaps(en, outMasked, idx);
+  const text = unmask(out, toks);
+  if (!out.trim()) reasons.push('empty');
+  if (/[\r\n]/.test(out)) reasons.push('newline');
+  if (!maskedOutputOk(out.replace(/[\r\n]/g, ''), toks)) reasons.push('tokens');
   if (en.length <= SHORT_MAX && text.length > Math.max(en.length * RATIO_MAX, SHORT_FLOOR) && text.length - en.length >= 3) reasons.push('too_long');
   const srcUrls = new Set((en.match(URL_RE) ?? []).map((u) => u.toLowerCase()));
   for (const u of text.match(URL_RE) ?? []) {
@@ -129,7 +153,7 @@ export function qaCheck(en: string, outMasked: string, toks: string[], glossary:
       break;
     }
   }
-  if (!reasons.includes('empty')) reasons.push(...glossaryFailures(en, text, glossary));
+  if (!reasons.includes('empty')) reasons.push(...glossaryFailures(en, text, idx));
   return { ok: reasons.length === 0, text, reasons };
 }
 

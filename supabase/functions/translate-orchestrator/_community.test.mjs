@@ -233,6 +233,8 @@ describe('_seed', () => {
     assert.match(STYLE.de, /never exceed 1\.4 times/);
     assert.match(pairSystem('de', [], null), /Short UI texts/);
     assert.doesNotMatch(pairSystem('xx', [], null), /House style/);
+    assert.match(pairSystem('de', [], null), /Letter case follows the English by default/);
+    assert.match(pairSystem('xx', [], null), /Letter case follows the English by default/);
   });
 
   it('helpers', () => {
