@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.33] - 2026-12-19
+
+### Changed
+- Scrolling /verse is smoother: the flying planets render only at the size they are shown, redraw less often while shrunk and stop drawing once they have landed.
+
 ## [0.319.32] - 2026-12-19
 
 ### Changed
