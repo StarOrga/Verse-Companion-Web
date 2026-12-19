@@ -238,17 +238,35 @@ number is assigned once, at insert, and never changes.
 ### Pointing at a part of the page (feedback #243)
 
 **Admins point by clicking** (continuation of 2026-10-26): `<sc-feedback-capture>`
-in the shell catches an admin's **Alt+click** (Option+click on a Mac) anywhere,
-links included. **Ctrl+click is not the gesture** (admin feedback #482: it opened
-links in a new tab too often to be useful) and stays the browser's — a new tab
-on a link, the "navigations are real anchors" rule; Ctrl+Alt is AltGr and is
-ignored. Holding Alt (not Ctrl) dissolves the open admin panel so the page
-behind can be hovered. The
+in the shell catches an admin's **Shift+click** anywhere, links included
+(admin feedback #496: it was Alt+click, but on a link the browser's own
+Alt+click downloads the page as an HTML file). The capture cancels the
+mousedown and the click, so the browser's Shift+click — a link in a new window,
+extending a text selection — never runs along with it. **Ctrl+click is not the
+gesture** (admin feedback #482: it opened links in a new tab too often to be
+useful) and stays the browser's — a new tab on a link, the "navigations are
+real anchors" rule; a chord with Ctrl, Alt or ⌘ is ignored. For an admin with
+the capture armed, a page's own Shift+click (the gallery view switch steps back
+with it) gives way to the gesture; such a control keeps a keyboard path.
+Holding Shift alone for 400 ms (a capital letter is quicker) dissolves the open
+admin panel so the page behind can be hovered. The
 click's own action is cancelled, the element flashes, and
 `<section label> › <role> „<name>“` becomes the first line of the draft — with
 the panel open, minimized or shut (a shut admin panel opens with the line seeded
 into its new-topic box). The admin composer shows the gesture as an "Admin-Tipp".
 Code: `src/app/feedback/feedback-capture.{component,util}.ts`.
+
+**Over a popup, a lightbox and in full screen** (admin feedback #496): a modal
+(`[scDialog]` with `aria-modal`) makes the rest of the page inert, but the
+feedback tool — `FEEDBACK_TOOL_UI` in `src/app/core/feedback-press.util.ts`: the
+"Feedback am Ort" dock, the old admin panel, the capture flash — is skipped
+(`ModalInertService`), so the admin can Shift+click into the open gallery image
+and write about it; the dock layers sit above every popup. A modal the
+feedback tool opened itself (a confirm from a topic card) still makes the tool
+inert. In full screen (the Fullscreen API shows only the fullscreen element)
+the dock and the capture flash move into the fullscreen element and back when
+it ends (`src/app/core/fullscreen-follow.ts`), and the CDK overlay container
+(tooltips, confirms) follows too (`FullscreenOverlayContainer`, `app.config.ts`).
 
 While a **user's own** feedback panel is open, the page's main sections show a
 small round **reference spot** in their top-right corner (admins no longer get

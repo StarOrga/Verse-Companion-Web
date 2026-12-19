@@ -33,9 +33,9 @@ describe('isCaptureClick', () => {
   const plain = document.createElement('div');
   const field = document.createElement('input');
 
-  it('Alt+click captures anywhere, links included', () => {
-    expect(isCaptureClick(click({ altKey: true }), plain)).toBe(true);
-    expect(isCaptureClick(click({ altKey: true }), inner)).toBe(true);
+  it('Shift+click captures anywhere, links included (#496)', () => {
+    expect(isCaptureClick(click({ shiftKey: true }), plain)).toBe(true);
+    expect(isCaptureClick(click({ shiftKey: true }), inner)).toBe(true);
   });
 
   it('Ctrl+click never captures, on a link or anywhere else (#482)', () => {
@@ -44,19 +44,26 @@ describe('isCaptureClick', () => {
     expect(isCaptureClick(click({ ctrlKey: true }), field)).toBe(false);
   });
 
-  it('leaves plain, AltGr (Ctrl+Alt), Cmd, Shift and non-left clicks alone', () => {
+  it('Alt+click no longer captures (#496): on a link it is the browser download', () => {
+    expect(isCaptureClick(click({ altKey: true }), plain)).toBe(false);
+    expect(isCaptureClick(click({ altKey: true }), inner)).toBe(false);
+  });
+
+  it('leaves plain, chorded (Ctrl/Alt/Cmd + Shift) and non-left clicks alone', () => {
     expect(isCaptureClick(click({}), plain)).toBe(false);
     expect(isCaptureClick(click({ ctrlKey: true, altKey: true }), plain)).toBe(false);
     expect(isCaptureClick(click({ metaKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ altKey: true, shiftKey: true }), plain)).toBe(false);
-    expect(isCaptureClick(click({ altKey: true, button: 1 }), plain)).toBe(false);
+    expect(isCaptureClick(click({ shiftKey: true, ctrlKey: true }), inner)).toBe(false);
+    expect(isCaptureClick(click({ shiftKey: true, altKey: true }), plain)).toBe(false);
+    expect(isCaptureClick(click({ shiftKey: true, metaKey: true }), plain)).toBe(false);
+    expect(isCaptureClick(click({ shiftKey: true, button: 1 }), plain)).toBe(false);
   });
 
   it('never captures the feedback UI itself', () => {
     const fab = document.createElement('sc-feedback-fab');
     const btn = document.createElement('button');
     fab.append(btn);
-    expect(isCaptureClick(click({ altKey: true }), btn)).toBe(false);
+    expect(isCaptureClick(click({ shiftKey: true }), btn)).toBe(false);
   });
 });
 
@@ -143,7 +150,7 @@ describe('capture of the shell header (feedback #342)', () => {
 
   const q = (id: string) => root.querySelector(`#${id}`)!;
 
-  it('an Alt+click on the avatar image names the account button, not a nameless image', () => {
+  it('a Shift+click on the avatar image names the account button, not a nameless image', () => {
     const el = meaningfulElement(q('pic'));
     expect(el.id).toBe('avatar');
     expect(roleOf(el)).toBe('button');
@@ -224,9 +231,9 @@ describe('FeedbackCaptureComponent', () => {
     return ev;
   }
 
-  it('admin: Alt+click captures the element, cancels its action and seeds the draft', () => {
+  it('admin: Shift+click captures the element, cancels its action and seeds the draft', () => {
     const { page, seeds, root } = setup(true);
-    const ev = fire(root.querySelector('#btn')!, { altKey: true });
+    const ev = fire(root.querySelector('#btn')!, { shiftKey: true });
     expect(ev.defaultPrevented).toBe(true);
     expect(page.componentInstance.fired()).toBe(0);
     const body = seeds.take('admin:new')?.body ?? '';
@@ -250,7 +257,7 @@ describe('FeedbackCaptureComponent', () => {
 
   it('non-admin: nothing is captured and the click reaches the page', () => {
     const { page, seeds, root } = setup(false);
-    const ev = fire(root.querySelector('#btn')!, { altKey: true });
+    const ev = fire(root.querySelector('#btn')!, { shiftKey: true });
     fire(root.querySelector('#btn')!, { ctrlKey: true });
     expect(ev.defaultPrevented).toBe(false);
     expect(page.componentInstance.fired()).toBe(2);
@@ -266,18 +273,23 @@ describe('FeedbackCaptureComponent', () => {
     cap.detectChanges();
     TestBed.tick();
 
-    const ev = fire(root.querySelector('#btn')!, { altKey: true });
+    const ev = fire(root.querySelector('#btn')!, { shiftKey: true });
     expect(ev.defaultPrevented).toBe(true);
     expect(page.componentInstance.fired()).toBe(0);
     expect(picked.map((el) => el.id)).toEqual(['btn']);
     expect(seeds.openRequests()).toBe(0);
 
-    // Ctrl+click never points (#482): on a link it opens the tab; Alt+click points at it.
+    // Ctrl+click never points (#482): on a link it opens the tab; Shift+click points at it (#496).
     fire(root.querySelector('#btn')!, { ctrlKey: true });
     expect(picked.length).toBe(1);
     fire(root.querySelector('#lnk')!, { ctrlKey: true });
     expect(picked.length).toBe(1);
-    fire(root.querySelector('#lnk')!, { altKey: true });
+    // Alt+click no longer points (#496) — on a link it is the browser's download.
+    fire(root.querySelector('#btn')!, { altKey: true });
+    expect(picked.length).toBe(1);
+    // The Shift+click on the link is cancelled, so the browser opens no new window.
+    const onLink = fire(root.querySelector('#lnk')!, { shiftKey: true });
+    expect(onLink.defaultPrevented).toBe(true);
     expect(picked.map((el) => el.id)).toEqual(['btn', 'lnk']);
     root.remove();
   });

@@ -35,7 +35,7 @@ interface OpenPanel {
 }
 
 /**
- * Reference lines (feedback #243): an admin's Alt+click anywhere on the page
+ * Reference lines (feedback #243): an admin's Shift+click anywhere on the page
  * puts "<where> › <element>" as the first line of the text being written,
  * with the panel open or shut. Pages name their sections with
  * `[scFeedbackSpot]`; the click capture (`sc-feedback-capture`) reads them.
@@ -73,7 +73,7 @@ export class FeedbackSpotService {
 
   /**
    * "Feedback am Ort" takes the click capture over while its dock is active:
-   * an Alt+click then opens a bubble at the element instead of writing a
+   * a Shift+click then opens a bubble at the element instead of writing a
    * reference line into the (hidden) old panel. The dock sets this, the
    * capture (`sc-feedback-capture`) reads it; null = the old panels own it.
    */

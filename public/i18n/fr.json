@@ -6152,7 +6152,7 @@
     "details": "Détails"
   },
   "feedbackCapture": {
-    "hint": "Astuce admin : Alt+clic prend l'élément cliqué comme référence – même quand le panneau est fermé.",
+    "hint": "Astuce admin : Shift+clic prend l'élément cliqué comme référence – même quand le panneau est fermé.",
     "element": "{{role}} « {{name}} »",
     "role": {
       "link": "Lien",
