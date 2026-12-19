@@ -5422,6 +5422,7 @@
         "importTitle": "Seed von {{name}} importieren?",
         "importText": "Das Paket für {{lang}} wird im Hintergrund geprüft und in die Übersetzungsbasis übernommen. CIG-Zeilen bleiben unberührt.",
         "importLocked": "Erst möglich, wenn die Lizenz geklärt ist (lizenziert oder erlaubt).",
+        "importRunning": "Der Import läuft gerade im Hintergrund (Stand unter „Hintergrundläufe“).",
         "importStarted": "{{name}}: Import gestartet. Er läuft im Hintergrund, der Stand steht unter „Hintergrundläufe“.",
         "synced": "Abgeglichen: {{checked}} geprüft, {{changed}} Importe gestartet, {{errors}} Fehler.",
         "learn": "Lernen",
