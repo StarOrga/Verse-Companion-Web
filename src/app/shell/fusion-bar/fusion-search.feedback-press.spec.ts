@@ -1,7 +1,7 @@
 import { fakeEngine, fxGroup, fxHit, setupFusionSearch } from './fusion-search.testing';
 
 /**
- * Admin feedback #479: the admin opens the search, types, Alt+clicks the panel to mark it
+ * Admin feedback #479: the admin opens the search, types, Shift+clicks the panel to mark it
  * for feedback and then clicks into the "Feedback am Ort" dock ("Neues Thema", the
  * composer). None of these presses is a "click outside": the search and its query stay.
  */
@@ -38,9 +38,9 @@ describe('FusionSearchComponent: feedback presses keep the panel open (#479)', (
     expect(s.field.value).toBe('aegis');
   });
 
-  it('the capture gesture beside the panel (Alt+click) leaves it open', () => {
+  it('the capture gesture beside the panel (Shift+click) leaves it open', () => {
     const s = openWithQuery();
-    press(document.body, { altKey: true });
+    press(document.body, { shiftKey: true });
     expect(s.cmp.open()).toBe(true);
   });
 
@@ -50,9 +50,9 @@ describe('FusionSearchComponent: feedback presses keep the panel open (#479)', (
     expect(s.cmp.open()).toBe(false);
   });
 
-  it('an Alt+click on the panel itself leaves it open', () => {
+  it('a Shift+click on the panel itself leaves it open', () => {
     const s = openWithQuery();
-    press(s.field, { altKey: true });
+    press(s.field, { shiftKey: true });
     expect(s.cmp.open()).toBe(true);
   });
 
