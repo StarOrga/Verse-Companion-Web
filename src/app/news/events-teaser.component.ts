@@ -219,7 +219,7 @@ interface TeaserRow {
       border: 1px dashed color-mix(in srgb, var(--sc-accent) 30%, transparent); border-radius: 50%;
     }
     .ev-art-orbit::after {
-      content: ''; position: absolute; top: 15%; left: 14%; width: 8px; height: 8px; border-radius: 50%;
+      content: ''; position: absolute; top: 3%; left: 33%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%);
       background: var(--sc-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--sc-accent) 70%, transparent);
     }
     .ev-count { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; }
