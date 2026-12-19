@@ -7,26 +7,25 @@
 //   POST   /v1/tokens        -> { plaintext, token: { ... } }   (plaintext shown ONCE)
 //   GET    /v1/tokens        -> { data: [{ ...meta only }] }
 //   DELETE /v1/tokens/:id    -> { ok: true }                    (soft-delete via revoked_at)
+//
+// Bearer-authed (any valid API token, no scope):
+//   GET    /v1/whoami        -> { data: { name, prefix, scopes, ... } }  (introspection)
 
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import type { Context } from '../_router.ts';
 import { dbFailureMessage, json } from '../_router.ts';
 import { sha256Hex } from '../_auth.ts';
-
-const VALID_SCOPES = new Set([
-  'news:read',
-  'patch:read',
-  'ships:read',
-  'components:read',
-  'keybinds:read',
-  '*:read',
-  'admin:tokens',
-]);
+import { ISSUABLE_SCOPES, resolveExpiry } from '../_scopes.ts';
 
 interface CreateTokenBody {
   name?: string;
   scopes?: string[];
+  /** One of EXPIRY_DAYS, `null` for no expiry; absent = DEFAULT_EXPIRY_DAYS. */
+  expires_in_days?: number | null;
 }
+
+/** Columns a client may ever see — never token_hash. */
+const PUBLIC_COLUMNS = 'id, name, prefix, scopes, created_at, last_used_at, expires_at, revoked_at';
 
 /**
  * Generate a fresh API token in the `scc_live_<32 base62-ish>` format.
@@ -98,9 +97,14 @@ export async function create(ctx: Context): Promise<Response> {
   } catch {
     return json({ error: { code: 'invalid_body', message: 'JSON body required.' } }, 400, ctx.responseHeaders);
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ error: { code: 'invalid_body', message: 'JSON object required.' } }, 400, ctx.responseHeaders);
+  }
 
-  const name = (body.name ?? '').trim();
-  const scopes = Array.isArray(body.scopes) ? body.scopes.filter((s) => typeof s === 'string') : [];
+  const name = (typeof body.name === 'string' ? body.name : '').trim();
+  const scopes = Array.isArray(body.scopes)
+    ? [...new Set(body.scopes.filter((s): s is string => typeof s === 'string'))]
+    : [];
 
   if (!name || name.length > 80) {
     return json(
@@ -116,10 +120,18 @@ export async function create(ctx: Context): Promise<Response> {
       ctx.responseHeaders,
     );
   }
-  const unknown = scopes.filter((s) => !VALID_SCOPES.has(s));
+  const unknown = scopes.filter((s) => !ISSUABLE_SCOPES.has(s));
   if (unknown.length) {
     return json(
       { error: { code: 'invalid_scopes', message: `Unknown scopes: ${unknown.join(', ')}` } },
+      400,
+      ctx.responseHeaders,
+    );
+  }
+  const expiry = resolveExpiry(body as Record<string, unknown>);
+  if (!expiry.ok) {
+    return json(
+      { error: { code: 'invalid_expiry', message: 'expires_in_days must be 7, 30, 90, 365 or null.' } },
       400,
       ctx.responseHeaders,
     );
@@ -140,8 +152,9 @@ export async function create(ctx: Context): Promise<Response> {
       prefix,
       token_hash: tokenHash,
       scopes,
+      expires_at: expiry.expiresAt,
     })
-    .select('id, name, prefix, scopes, created_at, last_used_at, revoked_at')
+    .select(PUBLIC_COLUMNS)
     .single();
 
   if (error) {
@@ -170,7 +183,7 @@ export async function list(ctx: Context): Promise<Response> {
 
   const { data, error } = await ctx.supabase
     .from('api_tokens')
-    .select('id, name, prefix, scopes, created_at, last_used_at, revoked_at')
+    .select(PUBLIC_COLUMNS)
     .eq('owner_user_id', session.userId)
     .is('revoked_at', null)
     .order('created_at', { ascending: false });
@@ -223,4 +236,30 @@ export async function revoke(ctx: Context): Promise<Response> {
     );
   }
   return json({ ok: true }, 200, ctx.responseHeaders);
+}
+
+/**
+ * GET /v1/whoami — what the calling API token is: name, prefix, scopes and
+ * lifetime. Needs a valid token but no scope, so a client can check its grant
+ * (and an approaching expiry) before it calls anything else. authMiddleware
+ * already resolved the token; nothing is read again.
+ */
+export function whoami(ctx: Context): Response {
+  const t = ctx.token;
+  if (!t) {
+    return json({ error: { code: 'unauthorized', message: 'Missing Bearer token.' } }, 401, ctx.responseHeaders);
+  }
+  return json(
+    {
+      data: {
+        name: t.name,
+        prefix: t.prefix,
+        scopes: t.scopes,
+        created_at: t.created_at,
+        expires_at: t.expires_at,
+      },
+    },
+    200,
+    ctx.responseHeaders,
+  );
 }
