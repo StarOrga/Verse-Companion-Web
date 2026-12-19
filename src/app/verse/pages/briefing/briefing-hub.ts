@@ -1,5 +1,6 @@
 import { isVotableChannel } from '../../../news/channel-build-votes.service';
-import type { PatchLineGroup } from '../../../news/patch-notes';
+import { compareVersionsDesc, patchLineOf, versionSegments, type PatchLineGroup } from '../../../news/patch-notes';
+import { currentPatchName } from '../../data/patch-alias';
 import { channelStability } from '../../../news/patch-stability';
 import type { ChannelBuildSample, StabilityVerdict } from '../../../news/patch-stability';
 import { chipFromVerdict, type StabilityChipData } from '../../../news/stability-chip.component';
@@ -188,16 +189,69 @@ export function hubChannels(
   return HUB_CHANNELS.map((k) => hubChannel(k, channels, known, verdictFor, channelInfo, now));
 }
 
+/** "Alpha 5.0" / "Patch 4.10.1" in a news title: only an anchored version names a patch (a launcher's "2.19.3" does not). */
+const NAMED_PATCH = /\b(?:alpha|patch)\s+v?(\d{1,2}(?:\.\d{1,2}){1,2})(?![\d.])/i;
+
+/** The patch line a news title names ("5.0" for "Alpha 5.0 will be moving to LIVE …"), '' when none. */
+export function namedPatchLine(title: string): string {
+  const v = NAMED_PATCH.exec(title)?.[1];
+  return v ? currentPatchName(patchLineOf(v)) : '';
+}
+
+/** The picture a feed item leads with (the server puts the page's og:image first). */
+function itemImage(item: Pick<VerseNewsItem, 'thumbnail' | 'images'>): string | null {
+  return item.thumbnail ?? item.images?.[0] ?? null;
+}
+
 /**
- * The Patches feature image: the RSI header of the LIVE patch's notes; most
- * hotfixes carry none, so the previous patch's image stands in.
+ * The Patches feature image as a fallback chain, best first (feedback #501), so a
+ * picture that fails to load hands over to the next one:
+ * 1. the LIVE line's own notes — its Patch-Notes comm-link carries the patch's key
+ *    art (og:image first, then the channel thumbnail; fetch-verse-news);
+ * 2. a news post that names the line ("Alpha 5.0 will be moving to LIVE …",
+ *    "Behind the Ships … in Alpha 5.0"): a LIVE post first, an article before a
+ *    video, newest first;
+ * 3. the earlier lines' art — a hotfix line usually carries none of its own.
+ * `liveLine` is the line the hub shows as LIVE; without it the newest line that
+ * reached LIVE in the notes stands in.
  */
-export function patchImage(groups: readonly PatchLineGroup[]): string | null {
-  const live = groups.findIndex((g) => g.isCurrentLive);
-  for (const g of groups.slice(Math.max(live, 0))) {
-    for (const e of g.entries) if (e.item.thumbnail) return e.item.thumbnail;
+export function patchImages(
+  groups: readonly PatchLineGroup[],
+  news: readonly VerseNewsItem[] = [],
+  liveLine: string | null = null,
+): string[] {
+  const wanted = liveLine ? currentPatchName(liveLine) : null;
+  const at = groups.findIndex((g) => (wanted ? g.line === wanted : g.isCurrentLive));
+  const live = at >= 0 ? groups[at] : null;
+  const line = wanted ?? live?.line ?? '';
+  const out: string[] = [];
+  const add = (url: string | null): void => {
+    if (url && !out.includes(url)) out.push(url);
+  };
+  for (const e of live?.entries ?? []) add(itemImage(e.item));
+  if (line) {
+    const rank = (n: VerseNewsItem): number => (/\blive\b/i.test(n.title) ? 0 : 2) + (n.channel === 'youtube' ? 1 : 0);
+    news
+      .filter((n) => n.channel !== 'patch' && !!itemImage(n) && namedPatchLine(n.title) === line)
+      .sort((a, b) => rank(a) - rank(b) || Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+      .forEach((n) => add(itemImage(n)));
   }
-  return null;
+  // The previous behaviour stays the last resort: the lines below the LIVE one, newest first
+  // (never a newer test line's art, also when the notes do not know the LIVE line yet).
+  const below = live
+    ? groups.slice(at + 1)
+    : wanted
+      ? groups.filter((g) => g.line && compareVersionsDesc(g.segments, versionSegments(wanted)) > 0)
+      : groups;
+  for (const g of below) {
+    for (const e of g.entries) add(itemImage(e.item));
+  }
+  return out;
+}
+
+/** The first link of `patchImages` — the picture the hub shows while every candidate loads. */
+export function patchImage(groups: readonly PatchLineGroup[], news: readonly VerseNewsItem[] = [], liveLine: string | null = null): string | null {
+  return patchImages(groups, news, liveLine)[0] ?? null;
 }
 
 /** Gallery previews: digest gallery items that carry an image, rank order (newest feature first). */
