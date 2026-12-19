@@ -53,7 +53,8 @@ export class BriefingHubComponent {
   readonly newsError = input<string | null>(null);
   readonly live = input<HubChannel | null>(null);
   readonly liveDays = input<number | null>(null);
-  readonly patchImage = input<string | null>(null);
+  /** The Patches feature image's fallback chain, best first (briefing-hub.ts `patchImages`, feedback #501). */
+  readonly patchImages = input<readonly string[]>([]);
   readonly channels = input<readonly HubChannel[]>([]);
   readonly gallery = input<readonly VerseDigestItem[]>([]);
   /** The stage planets are still on their way into the heads (briefing-dock): the heads' own planet and word wait. */
@@ -71,6 +72,8 @@ export class BriefingHubComponent {
   private readonly broken = signal<ReadonlySet<string>>(new Set());
   /** More candidates than slots (see HUB_GALLERY): every shown tile is a real, linkable, loading picture. */
   private readonly candidates = computed(() => this.gallery().filter((g) => !this.broken().has(g.image ?? '') && !!verseItemLink(g.url)));
+  /** The first candidate that has not failed to load: a broken link hands over to the next one. */
+  readonly patchImage = computed(() => this.patchImages().find((u) => !this.broken().has(u)) ?? null);
   readonly galleryMain = computed(() => this.candidates()[0] ?? null);
   /** Only filled slots; fewer pictures → fewer tiles (the grid adapts via data-n), never an empty one. */
   readonly mosaic = computed(() =>
