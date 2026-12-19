@@ -7,6 +7,9 @@ import { BetaService } from '../core/beta.service';
 import { ScSkeletonComponent } from '../shared/skeleton/skeleton.component';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
+import { ReleaseWeekComponent } from './release-week.component';
+import { ReleaseLinkPipe } from './release-link.pipe';
+import { weekSummary } from './release-week';
 
 /** Releases rendered per batch; the next batch loads when the end scrolls near. */
 const BATCH = 5;
@@ -17,6 +20,9 @@ const OPEN_BY_DEFAULT = 3;
 const KNOWN_CATEGORIES = ['added', 'changed', 'fixed', 'removed', 'deprecated', 'security'] as const;
 type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
 
+/** Generator areas that are their own app of this repo: their entries carry an app tag. */
+const APP_AREAS: ReadonlySet<string> = new Set(['uploader', 'starscape', 'extension']);
+
 /**
  * "What's New" — the in-app release notes, rendered from the build-time
  * `/release-notes.json` (generated from CHANGELOG.md). Viewer-accessible.
@@ -24,11 +30,16 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
  * Long history, short attention span: five releases render first, an end
  * sentinel loads the next five as the reader nears the bottom, the newest
  * three are open and older ones fold to their section headlines.
+ *
+ * Above the timeline a "Diese Woche" notice ranks the current calendar week's
+ * biggest topics (none when the week is empty). Every app of the repo writes
+ * into the one CHANGELOG; entries of the Data Uploader, Starscape and the
+ * browser extension carry an app tag, and an entry about a page links to it.
  */
 @Component({
   selector: 'sc-release-notes',
   standalone: true,
-  imports: [ScDatePipe, TranslatePipe, ScSkeletonComponent, ScActionDirective, PageHeaderComponent, RouterLink],
+  imports: [ScDatePipe, TranslatePipe, ScSkeletonComponent, ScActionDirective, PageHeaderComponent, RouterLink, ReleaseWeekComponent, ReleaseLinkPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -46,6 +57,9 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
           <button type="button" scAction tier="secondary" (click)="retry()">{{ 'errors.retry' | translate }}</button>
         </div>
       } @else if (releases().length) {
+        @if (week(); as w) {
+          <sc-release-week class="week" [summary]="w" />
+        }
         <ol class="timeline">
           @for (r of visibleReleases(); track r.version; let i = $index) {
             <li class="release" [id]="'v' + r.version">
@@ -74,8 +88,15 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
                       <ul class="items">
                         @for (it of s.items; track $index) {
                           <li>
+                            @if (it.area && isApp(it.area)) {
+                              <span class="app-tag">{{ 'releaseNotes.area.' + it.area | translate }}</span>
+                            }
                             @if (it.title) { <strong>{{ it.title }}</strong> }
                             {{ it.text }}
+                            @if (it.link; as link) {
+                              <a class="item-link" [routerLink]="link | rnLink"
+                                 [attr.aria-label]="'releaseNotes.openLinkAria' | translate: { target: link }">{{ 'releaseNotes.openLink' | translate }} <span aria-hidden="true">→</span></a>
+                            }
                           </li>
                         }
                       </ul>
@@ -117,6 +138,7 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
        cannot push it (layout shift). */
     :host { display: block; min-height: 100vh; min-height: 100dvh; }
     sc-page-header { margin-bottom: 1.5rem; }
+    .week { margin-bottom: var(--sc-space-5); }
     .state { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
     .state-text { margin: 0; color: var(--sc-fg-1); }
     .release { content-visibility: auto; contain-intrinsic-size: auto 160px; }
@@ -200,6 +222,15 @@ type KnownCategory = (typeof KNOWN_CATEGORIES)[number];
     .items li { color: var(--sc-fg-2); line-height: 1.5; font-size: 0.9rem; break-inside: avoid; overflow-wrap: anywhere; }
     .items li + li { margin-top: 0.4rem; }
     .items li strong { color: var(--sc-fg-1); font-weight: 600; }
+    /* ds-new: app tag on a changelog line (Data Uploader / Starscape / extension) — no catalog chip for it yet */
+    .app-tag {
+      display: inline-block; margin-right: var(--sc-space-1); padding: 0 var(--sc-space-2);
+      border-radius: 4px; border: 1px solid var(--sc-border);
+      color: var(--sc-fg-1); font-size: 0.8125rem; line-height: 1.5; vertical-align: baseline;
+    }
+    .item-link { color: var(--sc-accent); text-decoration: none; white-space: nowrap; border-radius: 4px; }
+    .item-link:hover { text-decoration: underline; }
+    .item-link:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
     .mono { font-family: ui-monospace, monospace; }
 
     @media (max-width: 560px) {
@@ -226,6 +257,10 @@ export class ReleaseNotesComponent implements OnInit {
   private readonly toggled = signal<Readonly<Record<string, boolean>>>({});
 
   readonly visibleReleases = computed(() => this.releases().slice(0, this.shown()));
+  /** This calendar week's top topics; null (no notice) when the week has no entries. */
+  readonly week = computed(() => weekSummary(this.releases(), this.today()));
+  /** Injectable "now" for the week notice (tests pin it). */
+  readonly today = signal(new Date());
   readonly hiddenCount = computed(() => Math.max(0, this.releases().length - this.shown()));
 
   constructor() {
@@ -296,6 +331,10 @@ export class ReleaseNotesComponent implements OnInit {
   kind(category: string): KnownCategory | null {
     const first = category.trim().split(/[\s/]+/)[0]?.toLowerCase() ?? '';
     return (KNOWN_CATEGORIES as readonly string[]).includes(first) ? (first as KnownCategory) : null;
+  }
+
+  isApp(area: string): boolean {
+    return APP_AREAS.has(area);
   }
 
   /** CHANGELOG dates are ISO (YYYY-MM-DD); parse for the ScDatePipe. */

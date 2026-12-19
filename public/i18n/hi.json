@@ -6215,7 +6215,35 @@
       "security": "सुरक्षा"
     },
     "expand": "विस्तार करें",
-    "collapse": "संक्षिप्त करें"
+    "collapse": "संक्षिप्त करें",
+    "openLink": "देखें",
+    "openLinkAria": "{{target}} खोलें",
+    "week": {
+      "eyebrow": "इस सप्ताह · सप्ताह {{week}}",
+      "title": "मुख्य विषय",
+      "entries": "{{count}} प्रविष्टियाँ",
+      "entriesOne": "1 प्रविष्टि",
+      "releases": "{{count}} रिलीज़",
+      "releasesOne": "1 रिलीज़"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "गैलरी",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "मित्र और प्रोफ़ाइल",
+      "feedback": "Feedback",
+      "translations": "अनुवाद",
+      "admin": "Admin",
+      "settings": "सेटिंग्स",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "ब्राउज़र एक्सटेंशन",
+      "general": "सामान्य"
+    }
   },
   "extension": {
     "promo": {
