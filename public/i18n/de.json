@@ -6751,7 +6751,6 @@
       "dismiss": "Nicht mehr anzeigen"
     },
     "stage": {
-      "new": "Neu",
       "sammlung": "Sammlung"
     }
   },
@@ -9120,6 +9119,9 @@
         "topic": "Patches",
         "hook": "Wann {{next}} kommt und was es ändert",
         "hookNoLine": "Wann der nächste Patch kommt und was er ändert",
+        "hookLive": "Was {{line}} geändert hat und was als Nächstes kommt",
+        "freshLive": "{{version}} ist live",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} neue Notes",
         "teaser": "Wann der nächste Patch kommt und was er ändert"
       },
@@ -9236,6 +9238,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, Videos und Spectrum – das Neueste aus dem Verse"
+    },
+    "reveal": {
+      "gallery": "Neu in der Galerie",
+      "news": "Neu in den News",
+      "patches": "Neu bei den Patches",
+      "count": "{{count}} neu"
     }
   },
   "starmap": {
@@ -10476,7 +10484,8 @@
       "yes": "Ja",
       "no": "Nein",
       "friendHides": "Dieser Freund zeigt dir seine Vergleichswerte nicht.",
-      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl."
+      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl.",
+      "tally": "Du liegst bei {{me}} Werten vorn, {{name}} bei {{friend}}."
     },
     "friendPage": {
       "loading": "Wird geladen …",
@@ -10489,6 +10498,8 @@
       "nothingShared": "Noch nichts geteilt.",
       "fromMe": "Von dir geteilt",
       "nothingSharedByMe": "Du hast hier noch nichts geteilt.",
+      "sharedTitle": "Geteilt",
+      "sharedNone": "Zwischen dir und {{name}} ist noch nichts geteilt – weder Sets noch Varianten oder Einsätze.",
       "hangar": "Hangar",
       "flagship": "Flaggschiff",
       "hangarHidden": "Dieser Freund zeigt dir seinen Hangar nicht.",

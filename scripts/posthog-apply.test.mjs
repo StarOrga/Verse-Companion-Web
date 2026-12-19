@@ -15,6 +15,7 @@ const BUILT_IN_AND_SERVER = new Set([
   '$pageview', '$pageleave', '$exception', '$web_vitals', '$ai_generation',
   'server:cron_run_finish', 'server:api',
   'desktop:usage_metric', 'desktop:extract_abort', 'desktop:job_diagnostics_report',
+  'desktop:uploader_phase', 'desktop:uploader_run',
 ]);
 
 const flowsFile = path.join(ROOT, 'posthog', 'flows.json');

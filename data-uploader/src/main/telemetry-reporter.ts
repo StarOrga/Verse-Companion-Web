@@ -15,6 +15,7 @@ import { release, arch } from 'node:os';
 import log from 'electron-log';
 import {
   signCrashRequest,
+  signUsageRequest,
   normaliseOs,
   toCrashInput,
   buildExtractAbort,
@@ -22,6 +23,8 @@ import {
   type ExtractAbortContext,
   type ExtractAbortReason,
   type TelemetryMeta,
+  type UsageInput,
+  type SignedRequest,
 } from '../lib/telemetry.js';
 import {
   buildJobDiagnostics,
@@ -64,18 +67,26 @@ function buildMeta(): TelemetryMeta {
  * false on any error/opt-out. Never rejects.
  */
 export async function reportCrash(crash: CrashInput): Promise<boolean> {
-  try {
-    if (!isTelemetryEnabled()) return false;
+  if (!isTelemetryEnabled()) return false;
+  return send(() =>
+    signCrashRequest(API_BASE, TELEMETRY_HMAC_KEY, TOOL_VERSION, hmacHex, Date.now(), buildMeta(), [crash]),
+  );
+}
 
-    const req = signCrashRequest(
-      API_BASE,
-      TELEMETRY_HMAC_KEY,
-      TOOL_VERSION,
-      hmacHex,
-      Date.now(),
-      buildMeta(),
-      [crash],
-    );
+/**
+ * Send usage metrics (run / phase timing, see lib/run-metrics.ts). Same signed
+ * endpoint and opt-out as crashes; best-effort, never rejects.
+ */
+export async function reportUsage(metrics: UsageInput[]): Promise<boolean> {
+  if (metrics.length === 0 || !isTelemetryEnabled()) return false;
+  return send(() =>
+    signUsageRequest(API_BASE, TELEMETRY_HMAC_KEY, TOOL_VERSION, hmacHex, Date.now(), buildMeta(), metrics),
+  );
+}
+
+async function send(sign: () => SignedRequest): Promise<boolean> {
+  try {
+    const req = sign();
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);

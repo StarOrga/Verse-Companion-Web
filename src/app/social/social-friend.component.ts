@@ -108,49 +108,69 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
               </p>
             }
 
-            <div class="cols">
-              <div class="sc-card section">
-                <h2>{{ 'social.friendPage.fromFriend' | translate: { name: displayName() } }}</h2>
-                @if (isEmpty(d.from_friend)) {
-                  <p class="empty-inline">{{ 'social.friendPage.nothingShared' | translate }}</p>
-                } @else {
-                  <ng-container [ngTemplateOutlet]="sharedList" [ngTemplateOutletContext]="{ s: d.from_friend }" />
-                }
-              </div>
-              <div class="sc-card section">
-                <h2>{{ 'social.friendPage.fromMe' | translate }}</h2>
-                @if (isEmpty(d.from_me)) {
-                  <p class="empty-inline">{{ 'social.friendPage.nothingSharedByMe' | translate }}</p>
-                } @else {
-                  <ng-container [ngTemplateOutlet]="sharedList" [ngTemplateOutletContext]="{ s: d.from_me }" />
-                }
-              </div>
-            </div>
+            <!-- #505: one dashboard that fits a desktop viewport — versus board left, hangar + shares right. -->
+            <div class="dash">
+              <sc-social-compare class="vs-panel" [fixed]="{ me: d.compare.me, friend: d.compare.friend, name: displayName() }" />
 
-            <div class="sc-card section">
-              <h2>{{ 'social.friendPage.hangar' | translate }}</h2>
-              @if (d.friend.flagship_ship_class) {
-                <p class="flagship">{{ 'social.friendPage.flagship' | translate }}: <strong>{{ pretty(d.friend.flagship_ship_class) }}</strong></p>
-              }
-              @if (d.hangar === null) {
-                <p class="empty-inline">{{ 'social.friendPage.hangarHidden' | translate }}</p>
-              } @else if (d.hangar.length === 0) {
-                <p class="empty-inline">{{ 'social.friendPage.hangarEmpty' | translate }}</p>
-              } @else {
-                <ul class="ships">
-                  @for (s of d.hangar; track $index) {
-                    <li>
-                      <span>{{ s.custom_name || pretty(s.ship_class_name) }}</span>
-                      @if (s.custom_name) { <span class="hint">{{ pretty(s.ship_class_name) }}</span> }
-                      @if (s.status === 'wishlist') { <span class="tag">{{ 'social.friendPage.wishlist' | translate }}</span> }
-                      <sc-item-path class="path" kind="ship" [className]="s.ship_class_name" [name]="pretty(s.ship_class_name)" />
-                    </li>
+              <div class="side">
+                <div class="sc-card section">
+                  <div class="card-head">
+                    <h2>{{ 'social.friendPage.hangar' | translate }}</h2>
+                    @if (d.hangar?.length; as n) { <span class="count">{{ n }}</span> }
+                  </div>
+                  @if (d.friend.flagship_ship_class; as flag) {
+                    <a class="flagship" [routerLink]="['/codex', 'ship', flag]">
+                      <span class="kind">{{ 'social.friendPage.flagship' | translate }}</span>
+                      <strong>{{ pretty(flag) }}</strong>
+                    </a>
                   }
-                </ul>
-              }
-            </div>
+                  @if (d.hangar === null) {
+                    <p class="empty-inline">{{ 'social.friendPage.hangarHidden' | translate }}</p>
+                  } @else if (d.hangar.length === 0) {
+                    <p class="empty-inline">{{ 'social.friendPage.hangarEmpty' | translate }}</p>
+                  } @else {
+                    <ul class="ships">
+                      @for (s of d.hangar; track $index) {
+                        <li class="ship-chip" [class.wish]="s.status === 'wishlist'">
+                          <a class="ship-link" [routerLink]="['/codex', 'ship', s.ship_class_name]">
+                            <span class="ship-name">{{ s.custom_name || pretty(s.ship_class_name) }}</span>
+                            @if (s.custom_name) { <span class="ship-sub">{{ pretty(s.ship_class_name) }}</span> }
+                          </a>
+                          @if (s.status === 'wishlist') { <span class="tag">{{ 'social.friendPage.wishlist' | translate }}</span> }
+                          <sc-item-path class="path" kind="ship" [className]="s.ship_class_name" [name]="pretty(s.ship_class_name)" />
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
 
-            <sc-social-compare [fixed]="{ me: d.compare.me, friend: d.compare.friend, name: displayName() }" />
+                <div class="sc-card section">
+                  <h2>{{ 'social.friendPage.sharedTitle' | translate }}</h2>
+                  @if (isEmpty(d.from_friend) && isEmpty(d.from_me)) {
+                    <p class="empty-inline">{{ 'social.friendPage.sharedNone' | translate: { name: displayName() } }}</p>
+                  } @else {
+                    <div class="shared-cols">
+                      <div>
+                        <h3>{{ 'social.friendPage.fromFriend' | translate: { name: displayName() } }}</h3>
+                        @if (isEmpty(d.from_friend)) {
+                          <p class="empty-inline">{{ 'social.friendPage.nothingShared' | translate }}</p>
+                        } @else {
+                          <ng-container [ngTemplateOutlet]="sharedList" [ngTemplateOutletContext]="{ s: d.from_friend }" />
+                        }
+                      </div>
+                      <div>
+                        <h3>{{ 'social.friendPage.fromMe' | translate }}</h3>
+                        @if (isEmpty(d.from_me)) {
+                          <p class="empty-inline">{{ 'social.friendPage.nothingSharedByMe' | translate }}</p>
+                        } @else {
+                          <ng-container [ngTemplateOutlet]="sharedList" [ngTemplateOutletContext]="{ s: d.from_me }" />
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
           }
         }
       }
@@ -165,7 +185,7 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
     </ng-template>
   `,
   styles: [`
-    .page { display: flex; flex-direction: column; gap: 20px; }
+    .page { display: flex; flex-direction: column; gap: 16px; }
     .report-card { border-color: var(--sc-danger); display: grid; gap: 12px; }
     .report-field { display: grid; gap: 4px; }
     .report-reason { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: max(16px, 1em); color: var(--sc-fg-0); background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 6px); }
@@ -179,17 +199,49 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
     }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .online-dot { display: inline-block; width: 10px; height: 10px; margin-left: 10px; border-radius: 50%; background: var(--sc-success); }
-    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-    @media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
-    .shared, .ships { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-    .shared li, .ships li { padding: 8px 0; border-bottom: 1px solid var(--sc-border); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
-    .shared li:last-child, .ships li:last-child { border-bottom: 0; }
+    /* #505: desktop fits the viewport — two columns, each card compact; phones stack and scroll. */
+    .dash { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+    .side { display: flex; flex-direction: column; gap: 16px; min-inline-size: 0; }
+    @media (max-width: 960px) { .dash { grid-template-columns: minmax(0, 1fr); } }
+    .card-head { display: flex; align-items: baseline; gap: 8px; }
+    .count {
+      color: var(--sc-accent); font-family: var(--sc-font-display); font-variant-numeric: tabular-nums;
+      font-size: max(0.85rem, var(--sc-fs-floor));
+    }
+    h3 {
+      margin: 0 0 4px; color: var(--sc-fg-2); font-family: var(--sc-font-display); font-weight: 400;
+      font-size: max(0.8rem, var(--sc-fs-floor)); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere;
+    }
+    .shared-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 560px) { .shared-cols { grid-template-columns: minmax(0, 1fr); } }
+    .shared { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    .shared li { padding: 4px 0; border-bottom: 1px solid var(--sc-border); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; overflow-wrap: anywhere; }
+    .shared li:last-child { border-bottom: 0; }
     .kind, .tag {
       color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); letter-spacing: 0.06em; text-transform: uppercase; font-family: var(--sc-font-display);
     }
     .tag { color: var(--sc-warning); }
     .path { margin-inline-start: auto; }
-    .flagship { margin: 0 0 6px; }
+    .flagship {
+      display: inline-flex; align-items: baseline; gap: 8px; margin: 0 0 8px; color: var(--sc-fg-0); text-decoration: none;
+    }
+    .flagship:hover strong { color: var(--sc-accent); }
+    /* A long hangar scrolls inside its card on desktop, so the page itself stays still (#505). */
+    .ships {
+      list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px;
+      max-block-size: 232px; overflow-y: auto;
+    }
+    @media (max-width: 960px) { .ships { max-block-size: none; } }
+    .ship-chip {
+      display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; max-inline-size: 100%;
+      padding: 4px 4px 4px 12px; border: 1px solid var(--sc-border); border-radius: 999px; background: var(--sc-bg-1);
+    }
+    .ship-chip.wish { border-style: dashed; }
+    .ship-chip:hover { border-color: var(--sc-accent); }
+    .ship-link { display: inline-flex; align-items: baseline; gap: 8px; min-inline-size: 0; color: var(--sc-fg-0); text-decoration: none; }
+    .ship-name { font-weight: 600; overflow-wrap: anywhere; }
+    .ship-sub { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
+    .ship-chip .path { margin-inline-start: 0; }
   `],
 })
 export class SocialFriendComponent {

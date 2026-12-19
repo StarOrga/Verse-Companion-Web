@@ -6402,7 +6402,6 @@
       "dismiss": "Não mostrar novamente"
     },
     "stage": {
-      "new": "Novo",
       "sammlung": "Coleção"
     }
   },
@@ -8128,6 +8127,9 @@
         "topic": "Patches",
         "hook": "Quando o {{next}} chega e o que ele muda",
         "hookNoLine": "Quando o próximo patch chega e o que ele muda",
+        "hookLive": "O que {{line}} mudou e o que vem a seguir",
+        "freshLive": "{{version}} está no ar",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} novas notas",
         "teaser": "Quando o próximo patch chega e o que ele muda"
       },
@@ -8244,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, vídeos e Spectrum – as novidades do Verse"
+    },
+    "reveal": {
+      "gallery": "Novo na galeria",
+      "news": "Novo nas notícias",
+      "patches": "Novo nos patches",
+      "count": "{{count}} novos"
     }
   },
   "starmap": {
@@ -9480,7 +9488,8 @@
       "yes": "Sim",
       "no": "Não",
       "friendHides": "Este amigo não mostra os valores de comparação para você.",
-      "webNote": "O quanto alguém usa o site não é registrado. \"Dias ativos\" é o número real mais próximo."
+      "webNote": "O quanto alguém usa o site não é registrado. \"Dias ativos\" é o número real mais próximo.",
+      "tally": "Você lidera em {{me}} valores, {{name}} em {{friend}}."
     },
     "friendPage": {
       "loading": "Carregando …",
@@ -9493,6 +9502,8 @@
       "nothingShared": "Nada compartilhado ainda.",
       "fromMe": "Compartilhado por você",
       "nothingSharedByMe": "Você ainda não compartilhou nada aqui.",
+      "sharedTitle": "Compartilhado",
+      "sharedNone": "Ainda não há nada compartilhado entre você e {{name}} – nem sets, nem variantes, nem missões.",
       "hangar": "Hangar",
       "flagship": "Nave-capitânia",
       "hangarHidden": "Este amigo não mostra o hangar para você.",
