@@ -7,7 +7,7 @@ export type BodyCommand =
   | { readonly t: 'add'; readonly id: number; readonly canvas: OffscreenCanvas; readonly kind: BodyKind; readonly cssWidth: number; readonly dpr: number; readonly visible: boolean; readonly mapWidth: number }
   | { readonly t: 'remove'; readonly id: number }
   | { readonly t: 'visible'; readonly id: number; readonly visible: boolean }
-  | { readonly t: 'size'; readonly id: number; readonly cssWidth: number; readonly dpr: number }
+  | { readonly t: 'size'; readonly id: number; readonly cssWidth: number; readonly dpr: number; readonly lod?: number }
   | { readonly t: 'paused'; readonly paused: boolean }
   | { readonly t: 'redraw' }
   | { readonly t: 'map'; readonly name: string; readonly bitmap: ImageBitmap | null };
@@ -73,7 +73,7 @@ export function runBodyWorker(scope: BodyWorkerScope): void {
         stage?.setVisible(m.id, m.visible);
         break;
       case 'size':
-        stage?.setSize(m.id, m.cssWidth, m.dpr);
+        stage?.setSize(m.id, m.cssWidth, m.dpr, m.lod);
         break;
       case 'paused':
         stage?.setPaused(m.paused);
