@@ -161,6 +161,9 @@ export const EVENTS = {
   'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events oder Gesammelt).'),
   'news:event_open': ev<{ surface: 'news_top' | 'news_bottom' | 'hub'; phase: 'running' | 'upcoming'; target?: 'post' | 'image' }>('news', 'Ein Ingame-Event aus einem Event-Teaser wurde geöffnet (Verse News oben/unten oder Verse-Hub); target = RSI-Beitrag oder das offizielle Event-Bild in voller Größe.'),
 
+  'news:notice_dismiss': ev<{ notice: 'events' | 'ships'; count: number }>('news', 'Ein Hinweis über dem Verse-News-Stream wurde weggeklickt (Ingame-Events oder neue/kommende Schiffe); count = wie viele Einträge er zeigte.'),
+  'news:notice_ship_open': ev<{ source: 'patch' | 'added' | 'wished' }>('news', 'Ein Schiff aus dem Schiffe-Hinweis in Verse News wurde geöffnet (neu im Patch, neu in der Schiffsmatrix oder Wunsch mit neuem Status).'),
+
   // --- social ------------------------------------------------------------
   'social:invite_create': ev('social', 'Ein persönlicher Freundes-Einladungslink wurde erzeugt (nie der Token).'),
   'social:invite_view': ev('social', 'Eine Einladungsseite wurde über einen Link geöffnet (nie der Token).'),

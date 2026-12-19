@@ -7,7 +7,10 @@ import { AnalyticsService } from '../core/analytics.service';
 import { AuthService } from '../auth/auth.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
-import { daysUntil, eventPhase, type VerseEvent } from './news-events';
+import { daysUntil, eventPhase, eventProgress, eventSetSignature, topEvents, type VerseEvent } from './news-events';
+import { NewsNoticeComponent } from './news-notice.component';
+import { ConsentService } from '../core/consent.service';
+import { readMigrated } from '../core/storage-keys';
 import { VerseEventsService } from './verse-events.service';
 import type { VerseNewsItem } from './news.service';
 import { eventReward, type RewardKind } from './news-rewards';
@@ -27,12 +30,19 @@ interface TeaserRow {
   readonly days: number | null;
   /** Free items the event hands out (feedback #461), null when none is known. */
   readonly reward: RewardKind | null;
+  /** Running: share of the event already behind it (0..1); null while upcoming. */
+  readonly progress: number | null;
 }
+
+/** The event set (ids + phase) the reader clicked away on the news notice (admin feedback #513). */
+export const EVENTS_NOTICE_DISMISSED_KEY = 'verse-companion.events-notice.dismissed';
 
 /**
  * In-game events teaser (feedback #389), one component for three places:
  *
- * - `news_top`    above the Verse News stream: what runs now, plus the next one;
+ * - `news_top`    above the Verse News stream: what runs now, plus what is due soon, as a
+ *                 dismissible notice (admin feedback #513) — dismissed per event set
+ *                 ({@link eventSetSignature}), so a new or starting event brings it back;
  * - `news_bottom` below the stream: the upcoming calendar;
  * - `hub`         in the Verse hub under the three columns: now + next.
  *
@@ -45,7 +55,7 @@ interface TeaserRow {
 @Component({
   selector: 'sc-events-teaser',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, NgTemplateOutlet, RewardBadgeComponent],
+  imports: [RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, NgTemplateOutlet, RewardBadgeComponent, NewsNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-variant]': 'variant()', '[class.empty]': '!visible()' },
   template: `
@@ -54,6 +64,16 @@ interface TeaserRow {
         <span>{{ 'news.events.error' | translate }}</span>
         <button type="button" scAction tier="secondary" [busy]="svc.loading()" (click)="retry()">{{ 'errors.retry' | translate }}</button>
       </div>
+    } @else if (variant() === 'news_top') {
+      @if (shown()) {
+        <!-- Admin feedback #513: above the stream the events are a notice the reader can click away, like the
+             ships one; the Events filter of the stream stays their permanent home. -->
+        <sc-news-notice kind="events" [heading]="'news.events.title' | translate" [sub]="noticeSub()"
+                        [link]="'/verse/news'" [query]="{ filter: 'events' }"
+                        [dismissLabel]="'news.events.dismiss' | translate" (dismissed)="dismiss()">
+          <ng-container [ngTemplateOutlet]="list" />
+        </sc-news-notice>
+      }
     } @else if (rows().length) {
       <section class="ev" [attr.aria-label]="'news.events.aria' | translate">
         <h2 class="ev-h">
@@ -62,6 +82,11 @@ interface TeaserRow {
             <span>{{ (variant() === 'news_bottom' ? 'news.events.upcomingTitle' : 'news.events.title') | translate }}</span>
           </a>
         </h2>
+        <ng-container [ngTemplateOutlet]="list" />
+      </section>
+    }
+
+    <ng-template #list>
         <ul class="ev-list">
           @for (r of rows(); track r.event.id) {
             <li class="ev-i" [attr.data-phase]="r.phase" [class.reward]="!!r.reward" [class.with-img]="!!r.event.image" [class.with-media]="!!r.event.image || r.phase === 'upcoming'" [attr.data-img]="r.event.image?.kind ?? null">
@@ -101,8 +126,7 @@ interface TeaserRow {
             </li>
           }
         </ul>
-      </section>
-    }
+    </ng-template>
 
     <ng-template #body let-r>
       <span class="ev-when">
@@ -116,7 +140,13 @@ interface TeaserRow {
         {{ r.kindKey | translate }}
         @if (r.event.freeFly && r.event.kind !== 'free-fly') { · {{ 'news.events.kind.free-fly' | translate }} }
       </span>
-      @if (variant() === 'news_bottom' && summaryOf(r.event); as s) { <span class="ev-sum">{{ s }}</span> }
+      @if (variant() !== 'hub' && summaryOf(r.event); as s) { <span class="ev-sum">{{ s }}</span> }
+      @if (r.progress !== null) {
+        <!-- ds-new: how far a running event is through, so "läuft bis" reads as time left at a glance. -->
+        <span class="ev-prog" role="img" [attr.aria-label]="'news.events.progressAria' | translate: { pct: pct(r.progress) }">
+          <i [style.width.%]="pct(r.progress)"></i>
+        </span>
+      }
     </ng-template>
   `,
   styles: [`
@@ -164,6 +194,14 @@ interface TeaserRow {
     .ev-sum {
       font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-1); line-height: 1.45;
     }
+    .ev-prog {
+      display: block; height: 4px; margin-top: 4px; border-radius: 999px; overflow: hidden;
+      background: color-mix(in srgb, var(--sc-accent) 14%, var(--sc-bg-2));
+    }
+    .ev-prog i { display: block; height: 100%; border-radius: inherit; background: var(--sc-accent); }
+    /* Inside the notice frame the cards sit on its tint: a touch more contrast. */
+    :host([data-variant='news_top']) .ev-a, :host([data-variant='news_top']) .ev-i.with-media { background: color-mix(in srgb, var(--sc-bg-1) 85%, transparent); }
+    :host([data-variant='news_top']) .ev-i.with-media .ev-a { background: transparent; }
     /* An event with its official RSI picture: picture and text share one frame, the frame carries the border. */
     .ev-i.with-media {
       position: relative;
@@ -277,14 +315,49 @@ export class EventsTeaserComponent {
   readonly rows = computed<readonly TeaserRow[]>(() => {
     const now = this.clock();
     this.lang();
-    const { running, upcoming } = this.svc.teaser(now);
-    const picked: VerseEvent[] =
-      this.variant() === 'news_bottom' ? [...upcoming] : [...running.slice(0, 3), ...upcoming.slice(0, 1)];
+    const teaser = this.svc.teaser(now);
     const feed = this.news();
+    // A free item or a free fly is the event not to miss: it leads the running ones (#513).
+    const picked: VerseEvent[] =
+      this.variant() === 'news_bottom' ? [...teaser.upcoming] : topEvents(teaser, now, (e) => e.freeFly || !!eventReward(e, feed));
     return picked.map((e) => ({ ...this.row(e, now), reward: eventReward(e, feed) }));
   });
 
-  readonly visible = computed(() => this.rows().length > 0 || (!!this.svc.error() && !this.svc.loaded() && !!this.auth.user()));
+  private readonly consent = inject(ConsentService);
+  /** Signature of the event set last dismissed on the news notice. */
+  private readonly dismissedSet = signal<string | null>(readMigrated(EVENTS_NOTICE_DISMISSED_KEY));
+  private readonly signature = computed(() => eventSetSignature(this.rows().map((r) => r.event), this.clock()));
+  /** The news notice: rows to show and not clicked away for exactly this set. */
+  readonly shown = computed(() => this.rows().length > 0 && (this.variant() !== 'news_top' || this.dismissedSet() !== this.signature()));
+
+  readonly visible = computed(() => this.shown() || (!!this.svc.error() && !this.svc.loaded() && !!this.auth.user()));
+
+  /** "1 läuft · 2 demnächst" beside the notice head. */
+  readonly noticeSub = computed(() => {
+    this.lang();
+    const rows = this.rows();
+    const running = rows.filter((r) => r.phase === 'running').length;
+    const upcoming = rows.length - running;
+    const parts: string[] = [];
+    if (running) parts.push(this.translate.instant('news.events.subRunning', { n: running }));
+    if (upcoming) parts.push(this.translate.instant('news.events.subUpcoming', { n: upcoming }));
+    return parts.join(' · ');
+  });
+
+  /** The reader clicked the notice away: hidden until the set of shown events changes. */
+  dismiss(): void {
+    const sig = this.signature();
+    this.dismissedSet.set(sig);
+    this.analytics.track('news:notice_dismiss', { notice: 'events', count: this.rows().length });
+    if (!this.consent.preferencesAllowed() || typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(EVENTS_NOTICE_DISMISSED_KEY, sig);
+    } catch { /* quota / private mode */ }
+  }
+
+  pct(p: number): number {
+    return Math.round(p * 100);
+  }
 
   retry(): void {
     void this.svc.load(true);
@@ -304,14 +377,15 @@ export class EventsTeaserComponent {
     const kindKey = `news.events.kind.${e.kind}`;
     if (phase === 'running') {
       const left = daysUntil(e.end, now);
+      const progress = eventProgress(e, now);
       return left <= 0
-        ? { event: e, phase, whenKey: 'news.events.endsToday', whenParams: {}, kindKey, days: null }
-        : { event: e, phase, whenKey: 'news.events.runningUntil', whenParams: { date: this.day(e.end) }, kindKey, days: null };
+        ? { event: e, phase, whenKey: 'news.events.endsToday', whenParams: {}, kindKey, days: null, progress }
+        : { event: e, phase, whenKey: 'news.events.runningUntil', whenParams: { date: this.day(e.end) }, kindKey, days: null, progress };
     }
     const n = daysUntil(e.start, now);
     // With the countdown on the card (art or tag) the line keeps the date; a picture card has no art, so it keeps "in n days".
     const whenKey = n === 1 ? 'news.events.startsTomorrow' : e.image ? 'news.events.startsIn' : 'news.events.startsOn';
-    return { event: e, phase, whenKey, whenParams: { date: this.day(e.start), n }, kindKey, days: Math.max(n, 0) };
+    return { event: e, phase, whenKey, whenParams: { date: this.day(e.start), n }, kindKey, days: Math.max(n, 0), progress: null };
   }
 
   private day(iso: string): string {
