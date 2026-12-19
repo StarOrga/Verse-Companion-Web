@@ -8128,6 +8128,9 @@
         "topic": "패치",
         "hook": "{{next}} 출시 시기와 변경 내용",
         "hookNoLine": "다음 패치 출시 시기와 변경 내용",
+        "hookLive": "{{line}}에서 바뀐 점과 다음에 올 것",
+        "freshLive": "{{version}} 라이브 중",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "새 노트 {{n}}개",
         "teaser": "다음 패치 출시 시기와 변경 내용"
       },

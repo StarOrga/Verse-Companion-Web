@@ -8128,6 +8128,9 @@
         "topic": "Parches",
         "hook": "Cuándo llega {{next}} y qué cambia",
         "hookNoLine": "Cuándo llega el próximo parche y qué cambia",
+        "hookLive": "Qué cambió {{line}} y qué viene después",
+        "freshLive": "{{version}} ya está en vivo",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} notas nuevas",
         "teaser": "Cuándo llega el próximo parche y qué cambia"
       },

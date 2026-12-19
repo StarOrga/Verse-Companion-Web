@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.28] - 2026-12-19
+
+### Fixed
+- The Verse Patches tile no longer presents the live patch as the next one: a line that LIVE notes, the roadmap or the digest report as live reads „5.0 ist live“, and „next“ is only a higher line running on PTU, EPTU or Evocati.
+
 ## [0.319.27] - 2026-12-19
 
 ### Fixed
