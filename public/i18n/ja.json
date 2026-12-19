@@ -6402,7 +6402,6 @@
       "dismiss": "今後は表示しない"
     },
     "stage": {
-      "new": "新着",
       "sammlung": "コレクション"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、動画、Spectrum – Verseの最新情報"
+    },
+    "reveal": {
+      "gallery": "ギャラリーの新着",
+      "news": "ニュースの新着",
+      "patches": "パッチの新着",
+      "count": "新着 {{count}} 件"
     }
   },
   "starmap": {

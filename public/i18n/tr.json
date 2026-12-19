@@ -6402,7 +6402,6 @@
       "dismiss": "Bir daha gösterme"
     },
     "stage": {
-      "new": "Yeni",
       "sammlung": "Koleksiyon"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link'ler, videolar ve Spectrum – Verse'ten en yeniler"
+    },
+    "reveal": {
+      "gallery": "Galeride yeni",
+      "news": "Haberlerde yeni",
+      "patches": "Yamalarda yeni",
+      "count": "{{count}} yeni"
     }
   },
   "starmap": {
