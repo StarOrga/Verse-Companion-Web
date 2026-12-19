@@ -440,8 +440,16 @@ export class VerseApiService {
   }
 
   /** Loads stars, suns, streak and unlocks; clears when signed out. */
-  async loadExplorer(): Promise<void> {
-    if (!this.auth.isAuthenticated()) {
+  /**
+   * `storedSession`: a session sits in storage but the start-up read has not
+   * settled yet. The RPC then starts right away (the client attaches or
+   * refreshes the stored token itself) instead of waiting for the auth signal,
+   * so the star map paints its data one round trip earlier (LCP, #494). A 401
+   * retries once after the read has settled; no session by then → idle.
+   */
+  async loadExplorer(opts?: { storedSession?: boolean }): Promise<void> {
+    const eager = !!opts?.storedSession && !this.auth.ready();
+    if (!eager && !this.auth.isAuthenticated()) {
       this._explorer.set(null);
       this._explorerState.set('idle');
       return;
@@ -450,7 +458,20 @@ export class VerseApiService {
     this._explorerError.set(null);
     try {
       await this.fillConstellations();
-      const { data, error } = await this.sb.client.rpc('verse_explorer_state', {}, { get: true });
+      const fetchState = () => this.sb.client.rpc('verse_explorer_state', {}, { get: true });
+      let { data, error, status } = await fetchState();
+      if (error && eager && status === 401) {
+        await this.auth.whenReady();
+        if (!this.auth.isAuthenticated()) {
+          this.constellationsFill = null;
+          this._explorer.set(null);
+          this._explorerState.set('idle');
+          return;
+        }
+        this.constellationsFill = null;
+        await this.fillConstellations();
+        ({ data, error, status } = await fetchState());
+      }
       if (error) throw error;
       this._explorer.set(mapExplorer(data));
       this._explorerState.set('ready');

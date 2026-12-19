@@ -251,6 +251,18 @@ describe('star map components', () => {
     expect(f.nativeElement.querySelector('.ladder')).toBeNull();
   });
 
+  it('explorer page: while loading, the head and the map frame already stand (LCP, #494)', () => {
+    explorerState.set('loading');
+    explorer.set(null);
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('sc-verse-header h1')).not.toBeNull();
+    expect(el.querySelector('section.map[aria-busy=true]')).not.toBeNull();
+    expect(el.querySelector('.card.note')).toBeNull();
+    expect(el.querySelector('a.rank')).toBeNull();
+  });
+
   it('head: a placeholder symbol stands in for the rank until one is earned', () => {
     explorer.set({ ...STATE, kartograph: { unlocked: false, rank: 0, stars: 0 } });
     const f = TestBed.createComponent(ExplorerPageComponent);

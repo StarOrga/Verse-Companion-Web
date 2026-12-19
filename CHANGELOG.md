@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.19] - 2026-12-19
+
+### Changed
+- Star map explorer: the head and the map frame paint at once on a hard load, the data request starts before the session check, and the LCP guard alarms only on at least 20 samples from 3 users (#494).
+
 ## [0.319.18] - 2026-12-19
 
 ### Fixed
