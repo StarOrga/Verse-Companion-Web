@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import { HandoffQrComponent, qrModules } from './handoff-qr.component';
 
 /**
  * "Auf dem Handy weitermachen" (spec §11): round button bottom-left, hidden on
@@ -20,7 +21,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 @Component({
   selector: 'sc-handoff-button',
   standalone: true,
-  imports: [TranslatePipe, ScPopupComponent, ScActionDirective, ScTooltipDirective],
+  imports: [TranslatePipe, ScPopupComponent, ScActionDirective, ScTooltipDirective, HandoffQrComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="wrap">
@@ -48,32 +49,34 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
             @if (errorKey(); as key) {
               <p class="err" role="alert">{{ key | translate }}</p>
               <button type="button" scAction (click)="start()">{{ 'handoff.retry' | translate }}</button>
-            } @else if (svc.status() === 'connected') {
+            } @else if (svc.status() === 'connected' && !creating()) {
               <p class="ok">{{ 'handoff.connected' | translate }}@if (svc.device(); as d) { <span class="dev">· {{ d }}</span>}</p>
               <p class="hint">{{ 'handoff.revokeNote' | translate }}</p>
               <button type="button" scAction (click)="revoke(null)">{{ 'handoff.revoke' | translate }}</button>
-            } @else if (svc.status() === 'pending' && qr(); as src) {
-              <img class="qr" [src]="src" [alt]="'handoff.qrAlt' | translate" width="160" height="160" />
-              <p class="hint">{{ 'handoff.expires' | translate }}</p>
-            } @else if (svc.status() === 'expired' || svc.status() === 'revoked') {
+            } @else if ((svc.status() === 'expired' || svc.status() === 'revoked') && !creating()) {
               <p class="hint">{{ (svc.status() === 'expired' ? 'handoff.expired' : 'handoff.revoked') | translate }}</p>
               <button type="button" scAction (click)="start()">{{ 'handoff.retry' | translate }}</button>
             } @else {
-              <p class="hint">{{ 'handoff.loading' | translate }}</p>
+              <!-- The QR field stands from the first frame: the forge animation while the code is made, then the code. -->
+              <sc-handoff-qr [modules]="creating() || svc.status() !== 'pending' ? null : qr()" />
+              <p class="hint">{{ 'handoff.expires' | translate }}</p>
             }
             @if (doneNote()) { <p class="hint">{{ 'handoff.revokeDone' | translate }}</p> }
           </div>
-          @if (phones().length) {
-            <div class="phones">
-              <p class="sub">{{ 'handoff.devices' | translate }}</p>
+          <!-- Always there with a fixed height, so the popout never jumps when the list arrives. -->
+          <div class="phones">
+            <p class="sub">{{ 'handoff.devices' | translate }}</p>
+            <div class="phone-list">
               @for (ph of phones(); track ph.id) {
                 <div class="phone">
                   <span>{{ ph.device ?? ('handoff.noDevice' | translate) }}</span>
-                  <button type="button" scAction class="small" (click)="revoke(ph.id)">{{ 'handoff.revoke' | translate }}</button>
+                  <button type="button" scAction (click)="revoke(ph.id)">{{ 'handoff.revoke' | translate }}</button>
                 </div>
+              } @empty {
+                @if (phonesLoaded()) { <p class="hint">{{ 'handoff.noDevices' | translate }}</p> }
               }
             </div>
-          }
+          </div>
           </sc-popup>
         </div>
       }
@@ -107,16 +110,21 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
     .num { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
       border: 1px solid var(--sc-border); font-size: max(0.7rem, var(--sc-fs-floor)); }
     .current .num { border-color: var(--sc-accent); color: var(--sc-accent); }
-    .status { min-height: 120px; display: grid; place-items: center; text-align: center;
-      border: 1px dashed var(--sc-border); border-radius: 10px; padding: var(--sc-space-3);
+    /* One size for every state (admin feedback #504): the QR field (192) + two hint lines + padding.
+       A min, not a fixed height, so a larger text size still grows it instead of clipping. */
+    .status { min-block-size: 264px; box-sizing: border-box; display: grid; place-items: center; text-align: center;
+      border: 1px dashed var(--sc-border); border-radius: 8px; padding: var(--sc-space-3);
       color: var(--sc-fg-2); font-size: max(0.78rem, var(--sc-fs-floor)); }
-    .qr { width: 160px; height: 160px; background: #fff; border-radius: 8px; }
     .status { gap: var(--sc-space-2); align-content: center; justify-items: center; }
+    .status .hint { min-block-size: 2lh; }
     .status p { margin: 0; }
     .ok { color: var(--sc-accent); font-weight: 600; }
     .err { color: var(--sc-danger); }
     .hint, .dev { color: var(--sc-fg-2); }
     .phones { margin-top: var(--sc-space-3); }
+    /* Two rows of room; a third phone scrolls inside the list instead of growing the popout. */
+    .phone-list { block-size: 80px; overflow-y: auto; display: grid; align-content: start; gap: var(--sc-space-1); }
+    .phone-list > .hint { margin: 0; font-size: max(0.78rem, var(--sc-fs-floor)); }
     .sub { margin: 0 0 var(--sc-space-1); color: var(--sc-fg-2); font-size: max(0.72rem, var(--sc-fs-floor)); }
     .phone { display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-3);
       font-size: max(0.78rem, var(--sc-fs-floor)); }
@@ -136,16 +144,19 @@ export class HandoffButtonComponent implements OnDestroy {
   protected readonly errorKey = signal<string | null>(null);
   protected readonly phones = signal<HandoffConnection[]>([]);
   protected readonly doneNote = signal(false);
+  /** A code is being asked for: the QR field shows the forge, never the previous code. */
+  protected readonly creating = signal(false);
+  protected readonly phonesLoaded = signal(false);
   /** 1 scan, 2 confirm (happens on the phone, not observable), 3 connected. */
   protected readonly step = computed(() => (this.svc.status() === 'connected' ? 3 : 1));
-  /** The QR is the current code's URL as an SVG data URL (the code lives in the fragment). */
+  /** The current code's URL as QR modules (the code lives in the fragment); `<sc-handoff-qr>` draws them. */
   protected readonly qr = computed(() => {
     const cur = this.svc.current();
     if (!cur) return null;
     const q = qrcode(0, 'M');
     q.addData(cur.url);
     q.make();
-    return `data:image/svg+xml;utf8,${encodeURIComponent(q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }))}`;
+    return qrModules(q);
   });
 
   protected toggle(): void {
@@ -165,10 +176,13 @@ export class HandoffButtonComponent implements OnDestroy {
     this.errorKey.set(null);
     this.doneNote.set(false);
     void this.refreshPhones();
+    this.creating.set(true);
     try {
       await this.svc.create(handoffTargetPath(this.router.url));
     } catch (err) {
       this.errorKey.set(await this.svc.errorKey('create', err));
+    } finally {
+      this.creating.set(false);
     }
   }
 
@@ -189,6 +203,7 @@ export class HandoffButtonComponent implements OnDestroy {
     } catch {
       this.phones.set([]);
     }
+    this.phonesLoaded.set(true);
   }
 
   ngOnDestroy(): void {
