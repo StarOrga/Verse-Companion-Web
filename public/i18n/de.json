@@ -5354,6 +5354,7 @@
           "source": "Englisch „{{en}}“",
           "unsure": "unsicher",
           "meaning": "auf Deutsch",
+          "target": "auf {{lang}}",
           "meaningPending": "Deutsche Bedeutung folgt",
           "wrong": "Sieht falsch aus",
           "ok": "Passt",
