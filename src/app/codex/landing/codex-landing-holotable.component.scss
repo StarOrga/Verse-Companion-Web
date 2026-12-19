@@ -122,6 +122,10 @@
   clip-path: inset(100% -25% -6% -25%);
   animation: build 1.5s cubic-bezier(0.42, 0.05, 0.58, 0.95) var(--t0) both, flicker 8s steps(1) calc(var(--t0) + 2s) infinite;
 }
+// The 3D hull turns by hand (#492, HoloGrabDirective): grab cursor, a sideways
+// swipe turns it while a vertical one still scrolls the page.
+.holo.sc-grab { cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.holo.sc-grabbing { cursor: grabbing; }
 .leaving .form { animation: erase 0.9s cubic-bezier(0.42, 0.05, 0.58, 0.95) both; }
 // The viewer's host carries the class `holo` itself (ShipSkinViewer's host
 // binding), so the `.holo` box rule above matches it too and would size it to

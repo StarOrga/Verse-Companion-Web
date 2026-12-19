@@ -177,7 +177,7 @@ const GLB_HEAD_TIMEOUT_MS = 10_000;
                   [class.materialised]="!modelLoading()"
                   [attr.src]="modelUrl()"
                   camera-controls
-                  [attr.auto-rotate]="still() || (hotspots().length && activePorts().length) ? null : ''"
+                  [attr.auto-rotate]="still() || hostSpin() || (hotspots().length && activePorts().length) ? null : ''"
                   [attr.auto-rotate-delay]="holo() ? 2200 : null"
                   [attr.rotation-per-second]="holo() ? '14deg' : null"
                   [attr.interpolation-decay]="holo() ? 140 : null"
@@ -911,6 +911,12 @@ export class ShipSkinViewerComponent {
   readonly holo = input(false);
   /** Reduced motion: no turntable, no scan loops, the model simply appears. */
   readonly still = input(false);
+  /**
+   * The host turns the hull itself (model-viewer's `resetTurntableRotation`),
+   * so model-viewer's own auto-rotate stays off — the landing holotable's
+   * hold / drag / spring-home turntable (admin feedback #492).
+   */
+  readonly hostSpin = input(false);
   /**
    * Hologram size factor (holo only): 1 frames the hull's bounding sphere; the
    * landing holotable passes more, because a flat, long hull fills only a

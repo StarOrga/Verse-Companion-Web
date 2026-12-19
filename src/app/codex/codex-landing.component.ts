@@ -40,8 +40,8 @@ export const ROTATION_MS = 24000;
  * Nothing personal.
  *
  * The rotation advances every {@link ROTATION_MS}; it holds while a category
- * is held, a paint preview is open, the hero is hovered/focused, the tab is
- * hidden, or the reader prefers reduced motion.
+ * is held, a paint preview is open, the hero is hovered/focused, the 3D hull
+ * is hovered or dragged (#492), the tab is hidden, or the reader prefers reduced motion.
  */
 @Component({
   selector: 'sc-codex-landing',
@@ -84,6 +84,8 @@ export class CodexLandingComponent {
   readonly paintOpen = signal(false);
   /** Pointer over / focus inside the hero: claims and rotation stand still (WCAG 2.2.2). */
   readonly heroHold = signal(false);
+  /** Pointer on / hand dragging the 3D hull of the holotable (#492): the rotation holds meanwhile. */
+  readonly shipHold = signal(false);
   readonly cycle = signal(0);
   readonly hidden = signal(typeof document !== 'undefined' && document.visibilityState === 'hidden');
   readonly still = signal(
@@ -113,7 +115,13 @@ export class CodexLandingComponent {
   });
   readonly paused = computed(
     () =>
-      this.held() || this.paintOpen() || this.heroHold() || this.hidden() || this.still() || this.items().length < 2,
+      this.held() ||
+      this.paintOpen() ||
+      this.heroHold() ||
+      this.shipHold() ||
+      this.hidden() ||
+      this.still() ||
+      this.items().length < 2,
   );
   /**
    * Claims advance every {@link CLAIM_MS} whether the rotation runs or stands
