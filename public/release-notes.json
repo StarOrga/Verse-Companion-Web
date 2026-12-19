@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.319.15",
+  "current": "0.319.16",
   "releases": [
+    {
+      "version": "0.319.16",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Start page (Verse): scrolling and the morph into the subheader run noticeably smoother, especially on slower machines (fewer dropped frames, no visual change)."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.319.15",
       "date": "2026-12-19",

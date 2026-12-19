@@ -13,12 +13,14 @@
  *                           fixed-width tip. The caller pads values to a fixed
  *                           width, so {@link refreshTooltip} can rewrite them in
  *                           place while the tip is open without it jumping.
- *   data-tip-tier="label"   only when the tip is the element's only name
- *                           (icon-only control), shows truncated content, or
- *                           says why a control is disabled. Default: info.
+ *   data-tip-tier="label"   only when the tip shows truncated content, names a
+ *                           status mark, or says why a control is disabled.
+ *                           Default: info, also for an icon-only button, so
+ *                           its name never pops up on the way to a click.
  *
  * Behaviour: info opens after 1500 ms, label after 500 ms; within 300 ms of a
- * tip closing the next one opens at once; keyboard focus opens instantly; the
+ * tip closing the next one opens at once (a label tip does not do that for an
+ * info tip); keyboard focus opens instantly; the
  * pointer may move onto the tip without closing it; Escape closes it.
  *
  * One delegated listener set on `document`, so views that re-render their
@@ -36,6 +38,7 @@ let owner: HTMLElement | null = null;
 let openTimer = 0;
 let closeTimer = 0;
 let lastClose = 0;
+let lastCloseDelay = 0;
 let viaKeyboard = false;
 
 function trigger(node: EventTarget | null): HTMLElement | null {
@@ -136,9 +139,14 @@ export function hideTooltip(): void {
   window.clearTimeout(closeTimer);
   if (!owner || !tipEl) return;
   if (owner.getAttribute('aria-describedby') === 'sc-tooltip') owner.removeAttribute('aria-describedby');
+  lastCloseDelay = delayOf(owner);
   owner = null;
   tipEl.hidden = true;
   lastClose = Date.now();
+}
+
+function delayOf(el: HTMLElement): number {
+  return el.dataset.tipTier === 'label' ? DELAY.label : DELAY.info;
 }
 
 function schedule(el: HTMLElement, immediate: boolean): void {
@@ -146,8 +154,9 @@ function schedule(el: HTMLElement, immediate: boolean): void {
   window.clearTimeout(closeTimer);
   if (owner === el) return;
   if (owner) hideTooltip();
-  const tier = el.dataset.tipTier === 'label' ? 'label' : 'info';
-  const wait = immediate || Date.now() - lastClose < SKIP_MS ? 0 : DELAY[tier];
+  const delay = delayOf(el);
+  const skip = Date.now() - lastClose < SKIP_MS && lastCloseDelay >= delay;
+  const wait = immediate || skip ? 0 : delay;
   openTimer = window.setTimeout(() => {
     // The element may have been re-rendered away while we waited.
     if (el.isConnected) show(el);
