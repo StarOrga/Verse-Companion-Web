@@ -15,20 +15,31 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
+import { ApiTokenRow, ApiTokensService, CreatedToken } from './api-tokens.service';
 import {
+  API_SCOPE_CATEGORIES,
+  API_TOKEN_DEFAULT_EXPIRY_DAYS,
+  API_TOKEN_EXPIRY_DAYS,
   API_TOKEN_SCOPES,
-  ApiTokenRow,
+  API_TOKEN_TEMPLATES,
+  ApiScopeCategory,
+  ApiTokenExpiry,
   ApiTokenScope,
-  ApiTokensService,
-  CreatedToken,
-} from './api-tokens.service';
+  ApiTokenTemplate,
+  isTokenExpired,
+  matchingTemplate,
+} from './api-token-scopes';
 import { useAutoRefresh } from '../../core/auto-refresh';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
+import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
 
 interface FlashMessage {
   kind: 'success' | 'error';
   text: string;
 }
+
+/** sc-select value for "no expiry" (an option value is a string). */
+const NEVER = 'never';
 
 /** Public API documentation (readme.io). One-line change if the host moves. */
 const README_IO_URL = 'https://star-citizen-companion.readme.io';
@@ -36,7 +47,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
 @Component({
   selector: 'sc-api-tokens',
   standalone: true,
-  imports: [ScDatePipe, TranslatePipe, ScPopupComponent, ScActionDirective, PageHeaderComponent],
+  imports: [ScDatePipe, TranslatePipe, ScPopupComponent, ScActionDirective, PageHeaderComponent, ScSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page">
@@ -71,6 +82,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
           <div>
             <h2 class="block-title">{{ 'admin.tokens.sectionTitle' | translate }}</h2>
             <p class="hint">{{ 'admin.tokens.sectionHint' | translate }}</p>
+            <p class="hint">{{ 'admin.tokens.thirdPartyHint' | translate }}</p>
             <a class="docs-link" [href]="readmeUrl" target="_blank" rel="noopener noreferrer">
               {{ 'admin.tokens.docsLink' | translate }}
             </a>
@@ -112,6 +124,7 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
               <th>{{ 'admin.tokens.col.prefix' | translate }}</th>
               <th>{{ 'admin.tokens.col.scopes' | translate }}</th>
               <th>{{ 'admin.tokens.col.lastUsed' | translate }}</th>
+              <th>{{ 'admin.tokens.col.expires' | translate }}</th>
               <th>{{ 'admin.tokens.col.created' | translate }}</th>
               <th>{{ 'admin.tokens.col.actions' | translate }}</th>
             </tr>
@@ -130,6 +143,15 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
                 </td>
                 <td>
                   {{ t.last_used_at ? (t.last_used_at | scDate: 'datetime') : ('admin.tokens.neverUsed' | translate) }}
+                </td>
+                <td class="expires">
+                  @if (expired(t)) {
+                    <span class="status-pill expired">{{ 'admin.tokens.expired' | translate }}</span>
+                  } @else if (t.expires_at) {
+                    {{ t.expires_at | scDate: 'date' }}
+                  } @else {
+                    {{ 'admin.tokens.expiry.never' | translate }}
+                  }
                 </td>
                 <td>{{ t.created_at | scDate: 'datetime' }}</td>
                 <td>
@@ -171,20 +193,70 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
             <span class="sc-float-label">{{ 'admin.tokens.dialog.nameLabel' | translate }}</span>
           </label>
 
-          <fieldset class="field scopes-field">
-            <legend>{{ 'admin.tokens.dialog.scopesLabel' | translate }}</legend>
-            @for (scope of allScopes; track scope) {
-              <label class="scope-row">
+          <div class="field" role="group" aria-labelledby="tok-tpl-label">
+            <span class="field-label" id="tok-tpl-label">{{ 'admin.tokens.dialog.templatesLabel' | translate }}</span>
+            <!-- ds-ok: template picker — a choice between prefills (aria-pressed), not an action, so no scAction -->
+            <div class="templates">
+              @for (tpl of templates; track tpl.id) {
+                <button type="button" class="tpl" [attr.data-template]="tpl.id"
+                        [class.active]="activeTemplate()?.id === tpl.id"
+                        [attr.aria-pressed]="activeTemplate()?.id === tpl.id"
+                        [disabled]="creating()"
+                        (click)="applyTemplate(tpl)">
+                  <span class="tpl-title">{{ ('admin.tokens.template.' + tpl.id + '.title') | translate }}</span>
+                  <span class="tpl-desc">{{ ('admin.tokens.template.' + tpl.id + '.desc') | translate }}</span>
+                </button>
+              }
+            </div>
+            @if (selectedScopes().length > 0 && !activeTemplate()) {
+              <span class="hint tpl-custom">{{ 'admin.tokens.dialog.templateCustom' | translate }}</span>
+            }
+          </div>
+
+          <p class="hint least">{{ 'admin.tokens.dialog.leastPrivilege' | translate }}</p>
+
+          @for (cat of categories; track cat.id) {
+            <fieldset class="field scopes-field" [attr.data-category]="cat.id">
+              <legend>{{ ('admin.tokens.category.' + cat.id + '.title') | translate }}</legend>
+              <label class="scope-row cat-row">
                 <input
                   type="checkbox"
-                  [checked]="selectedScopes().includes(scope)"
-                  (change)="toggleScope(scope, asChecked($event))"
+                  class="cat-toggle"
+                  [checked]="categoryFull(cat)"
+                  (change)="toggleCategory(cat, asChecked($event))"
                   [disabled]="creating()">
-                <span class="scope-code">{{ scope }}</span>
-                <span class="scope-desc">{{ ('admin.tokens.scopeDescriptions.' + scope) | translate }}</span>
+                <span class="scope-desc">{{ ('admin.tokens.category.' + cat.id + '.desc') | translate }}</span>
               </label>
+              @for (scope of cat.scopes; track scope) {
+                <label class="scope-row">
+                  <input
+                    type="checkbox"
+                    class="scope-toggle"
+                    [attr.data-scope]="scope"
+                    [checked]="selectedScopes().includes(scope)"
+                    (change)="toggleScope(scope, asChecked($event))"
+                    [disabled]="creating()">
+                  <span class="scope-code">{{ scope }}</span>
+                  <span class="scope-desc">{{ ('admin.tokens.scopeDescriptions.' + scope) | translate }}</span>
+                </label>
+              }
+            </fieldset>
+          }
+
+          <div class="field">
+            <span class="field-label" id="tok-exp-label">{{ 'admin.tokens.dialog.expiryLabel' | translate }}</span>
+            <sc-select
+              class="expiry-select"
+              [options]="expiryOptions"
+              [allowEmpty]="false"
+              [value]="expiryValue()"
+              (valueChange)="setExpiry($event)"
+              [ariaLabel]="'admin.tokens.dialog.expiryLabel' | translate"
+              [disabled]="creating()" />
+            @if (expiry() === null) {
+              <span class="hint never-warn">{{ 'admin.tokens.dialog.neverWarning' | translate }}</span>
             }
-          </fieldset>
+          </div>
 
           @if (createError(); as e) {
             <div class="err">
@@ -223,6 +295,14 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
             </button>
           </div>
         </div>
+
+        <p class="hint reveal-meta">
+          @if (r.token.expires_at) {
+            {{ 'admin.tokens.reveal.validUntil' | translate: { date: (r.token.expires_at | scDate: 'date') } }}
+          } @else {
+            {{ 'admin.tokens.reveal.noExpiry' | translate }}
+          }
+        </p>
 
         <ng-container popupActions>
           <button type="button" scAction tier="primary" (click)="acknowledgeReveal()">
@@ -373,6 +453,46 @@ const README_IO_URL = 'https://star-citizen-companion.readme.io';
       font-family: var(--sc-font-display);
     }
 
+    /* ds-ok: template cards — local picker look on StarUI tokens (radius 8, 4px steps) */
+    .templates {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+    }
+    .tpl {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px;
+      text-align: left;
+      background: var(--sc-bg-1);
+      border: 1px solid var(--sc-border);
+      border-radius: 8px;
+      color: var(--sc-fg-1);
+      font: inherit;
+      cursor: pointer;
+    }
+    .tpl:hover:not(:disabled) { border-color: var(--sc-accent); }
+    .tpl:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    .tpl.active {
+      border-color: var(--sc-accent);
+      background: color-mix(in srgb, var(--sc-accent) 10%, var(--sc-bg-1));
+    }
+    .tpl:disabled { cursor: default; opacity: 0.6; }
+    .tpl-title { font-weight: 600; color: var(--sc-fg-0); font-size: 0.88rem; }
+    .tpl-desc { color: var(--sc-fg-2); font-size: max(0.82rem, var(--sc-fs-floor)); }
+    .tpl-custom, .never-warn { margin: 0; font-size: max(0.82rem, var(--sc-fs-floor)); }
+    .never-warn { color: var(--sc-warning); }
+    .least { margin-top: 12px; font-size: max(0.82rem, var(--sc-fs-floor)); }
+    .cat-row { grid-template-columns: auto 1fr; }
+    .reveal-meta { margin-top: 12px; }
+    .status-pill.expired {
+      background: color-mix(in srgb, var(--sc-warning) 14%, transparent);
+      border: 1px solid var(--sc-warning);
+      color: var(--sc-warning);
+    }
+
     .scopes-field {
       border: 1px solid var(--sc-border);
       border-radius: 6px;
@@ -473,8 +593,17 @@ export class ApiTokensComponent implements OnInit {
 
   private copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
-  readonly allScopes = API_TOKEN_SCOPES;
+  readonly categories = API_SCOPE_CATEGORIES;
+  readonly templates = API_TOKEN_TEMPLATES;
   readonly readmeUrl = README_IO_URL;
+  readonly expiryOptions: readonly ScSelectOption[] = [
+    ...API_TOKEN_EXPIRY_DAYS.map((days) => ({
+      value: String(days),
+      labelKey: 'admin.tokens.expiry.days',
+      labelParams: { days },
+    })),
+    { value: NEVER, labelKey: 'admin.tokens.expiry.never' },
+  ];
 
   readonly tokens = signal<ApiTokenRow[]>([]);
   readonly busy = signal(false);
@@ -486,6 +615,10 @@ export class ApiTokensComponent implements OnInit {
   readonly dialogOpen = signal(false);
   readonly newName = signal('');
   readonly selectedScopes = signal<ApiTokenScope[]>([]);
+  readonly expiry = signal<ApiTokenExpiry>(API_TOKEN_DEFAULT_EXPIRY_DAYS);
+  readonly expiryValue = computed(() => (this.expiry() === null ? NEVER : String(this.expiry())));
+  /** The template the current selection equals, or null for a custom pick. */
+  readonly activeTemplate = computed(() => matchingTemplate(this.selectedScopes()));
   readonly creating = signal(false);
   /** i18n key, never raw text. */
   readonly createError = signal<string | null>(null);
@@ -525,7 +658,9 @@ export class ApiTokensComponent implements OnInit {
 
   openCreateDialog() {
     this.newName.set('');
+    // Least privilege: nothing is pre-ticked; a template or a scope is a deliberate pick.
     this.selectedScopes.set([]);
+    this.expiry.set(API_TOKEN_DEFAULT_EXPIRY_DAYS);
     this.createError.set(null);
     this.dialogOpen.set(true);
   }
@@ -552,12 +687,45 @@ export class ApiTokensComponent implements OnInit {
   }
 
   toggleScope(scope: ApiTokenScope, on: boolean) {
-    const current = this.selectedScopes();
-    if (on && !current.includes(scope)) {
-      this.selectedScopes.set([...current, scope]);
-    } else if (!on) {
-      this.selectedScopes.set(current.filter((s) => s !== scope));
+    const next = new Set(this.selectedScopes());
+    if (on) next.add(scope);
+    else next.delete(scope);
+    this.selectedScopes.set(ordered(next));
+  }
+
+  categoryFull(cat: ApiScopeCategory): boolean {
+    const sel = this.selectedScopes();
+    return cat.scopes.every((s) => sel.includes(s));
+  }
+
+  toggleCategory(cat: ApiScopeCategory, on: boolean) {
+    const next = new Set(this.selectedScopes());
+    for (const s of cat.scopes) {
+      if (on) next.add(s);
+      else next.delete(s);
     }
+    this.selectedScopes.set(ordered(next));
+  }
+
+  /** Prefill scopes and lifetime; the name only when the field is still empty. */
+  applyTemplate(tpl: ApiTokenTemplate) {
+    this.selectedScopes.set(ordered(new Set(tpl.scopes)));
+    this.expiry.set(tpl.expiryDays);
+    if (!this.newName().trim()) this.newName.set(tpl.name);
+  }
+
+  setExpiry(value: string | null) {
+    if (value === NEVER) {
+      this.expiry.set(null);
+      return;
+    }
+    const days = Number(value);
+    const known = API_TOKEN_EXPIRY_DAYS.find((d) => d === days);
+    if (known !== undefined) this.expiry.set(known);
+  }
+
+  expired(t: ApiTokenRow): boolean {
+    return isTokenExpired(t.expires_at);
   }
 
   async onCreateSubmit(e: Event) {
@@ -566,7 +734,7 @@ export class ApiTokensComponent implements OnInit {
     this.creating.set(true);
     this.createError.set(null);
     try {
-      const created = await this.svc.create(this.newName().trim(), this.selectedScopes());
+      const created = await this.svc.create(this.newName().trim(), this.selectedScopes(), this.expiry());
       this.dialogOpen.set(false);
       this.revealedToken.set(created);
       this.copied.set(false);
@@ -633,4 +801,9 @@ export class ApiTokensComponent implements OnInit {
     this.copied.set(false);
     this.tokenCopied.set(false);
   }
+}
+
+/** Scopes in catalogue order, so the request and the table never depend on click order. */
+function ordered(set: ReadonlySet<ApiTokenScope>): ApiTokenScope[] {
+  return API_TOKEN_SCOPES.filter((s) => set.has(s));
 }

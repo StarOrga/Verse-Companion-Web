@@ -4573,7 +4573,8 @@
         "scopes": "Scopes",
         "lastUsed": "Último uso",
         "created": "Creado",
-        "actions": "Acciones"
+        "actions": "Acciones",
+        "expires": "Caduca"
       },
       "neverUsed": "nunca",
       "revoke": "Revocar",
@@ -4588,7 +4589,12 @@
         "scopesLabel": "Scopes",
         "create": "Crear token",
         "creating": "Creando…",
-        "errorTitle": "No se pudo crear el token"
+        "errorTitle": "No se pudo crear el token",
+        "templatesLabel": "Plantilla",
+        "templateCustom": "Selección propia",
+        "leastPrivilege": "Concede solo lo que el cliente necesita. Un token nunca gana scopes después; crea uno nuevo.",
+        "expiryLabel": "Caduca",
+        "neverWarning": "Un token sin caducidad sigue siendo válido hasta que lo revoques. Mejor elige una duración y rótalo."
       },
       "scopeDescriptions": {
         "news:read": "Lee /v1/news",
@@ -4605,10 +4611,42 @@
         "copy": "Copiar",
         "copied": "Copiado",
         "ack": "Ya lo he guardado",
-        "tokenLabel": "Token en texto plano"
+        "tokenLabel": "Token en texto plano",
+        "validUntil": "Válido hasta {{date}}.",
+        "noExpiry": "Este token nunca caduca; revócalo cuando ya no lo necesites."
       },
       "revokeTitle": "¿Revocar token?",
-      "eyebrow": "Tokens de API"
+      "eyebrow": "Tokens de API",
+      "thirdPartyHint": "La API solo ofrece datos propios de Verse Companion. Precios, rutas comerciales y otros datos de la comunidad vienen directamente de sus fuentes (UEX y otras); consulta la documentación de la API.",
+      "expired": "Caducado",
+      "expiry": {
+        "days": "En {{days}} días",
+        "never": "Nunca"
+      },
+      "template": {
+        "codex": {
+          "title": "Solo datos públicos del Códice",
+          "desc": "Naves, componentes y asignaciones de teclas, solo lectura."
+        },
+        "patchWatch": {
+          "title": "Monitor de parches y noticias",
+          "desc": "Versiones de parche y noticias, p. ej. para un bot de Discord."
+        },
+        "readAll": {
+          "title": "Leer todo",
+          "desc": "Todos los scopes de lectura que ofrece hoy la API, 30 días."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Datos del juego (Códice)",
+          "desc": "Datos extraídos de los archivos del juego."
+        },
+        "verse": {
+          "title": "Verse y parches",
+          "desc": "Canales de parche y noticias agregadas."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Busca nombre, usuario o correo…",
