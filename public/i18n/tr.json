@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "Koleksiyonunu görmek için giriş yap",
       "emptySammlung": "Koleksiyonun henüz boş. Bir görsele beğeni ver, burada yer alsın."
     },
+    "cycle": {
+      "aria": "Galeri görünümü: {{current}}. Sonraki: {{next}}",
+      "tip": "Görünümü değiştirir: Tümü, En yeni, Topluluk zirvesi, Koleksiyon. Shift + tık veya sol ok geri gider.",
+      "tipSignedOut": "Görünümü değiştirir: Tümü, En yeni, Topluluk zirvesi. Koleksiyonun giriş yaptıktan sonra görünür."
+    },
     "lightboxAria": "Duvar kağıdı",
     "source": {
       "label": "Görsel kaynağı"

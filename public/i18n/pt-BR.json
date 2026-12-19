@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "Entre para ver sua coleção",
       "emptySammlung": "Sua coleção ainda está vazia. Dê um joinha em uma imagem e ela vem para cá."
     },
+    "cycle": {
+      "aria": "Visualização da galeria: {{current}}. Próxima: {{next}}",
+      "tip": "Alterna a visualização: Todos, Recentes, Top da comunidade, Coleção. Shift + clique ou a seta esquerda volta.",
+      "tipSignedOut": "Alterna a visualização: Todos, Recentes, Top da comunidade. Sua coleção aparece depois que você entra."
+    },
     "lightboxAria": "Papel de parede",
     "source": {
       "label": "Fonte da imagem"
