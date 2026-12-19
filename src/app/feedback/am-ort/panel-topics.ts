@@ -397,22 +397,27 @@ const SHAPE_TOLERANCE = 0.03;
  * Lay a picture into a frame so the reported spot is in the middle, as close up as `zoom` allows,
  * and never past the picture's edge. Only a shot of the author's whole view can be cut that way:
  * the picture's shape tells (a cropped or foreign picture just fills the frame from its top).
+ *
+ * `room` is the height of the frame's top part that stays in view (#516: the picture fills the whole
+ * card, the text darkens the rest): the spot is centred and sized in that part, the picture still
+ * covers the whole frame.
  */
-export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number): PictureFit | null {
+export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number, room = frame.h): PictureFit | null {
   if (!(image.w > 0 && image.h > 0 && frame.w > 0 && frame.h > 0)) return null;
+  const seen = Math.min(frame.h, room > 0 ? room : frame.h);
   const cover = Math.max(frame.w / image.w, frame.h / image.h);
   const at = spotShare(image, spot);
   if (!at) {
     const width = image.w * cover;
     return { left: (frame.w - width) / 2, top: 0, width, height: image.h * cover, mark: null };
   }
-  const close = 0.8 * Math.min(frame.w / (at.w * image.w), frame.h / (at.h * image.h));
+  const close = 0.8 * Math.min(frame.w / (at.w * image.w), seen / (at.h * image.h));
   const scale = Math.min(Math.max(close, cover), cover * zoom);
   const width = image.w * scale;
   const height = image.h * scale;
-  const pull = (centre: number, size: number, room: number) => Math.min(0, Math.max(room - size, room / 2 - centre * size));
-  const left = pull(at.x + at.w / 2, width, frame.w);
-  const top = pull(at.y + at.h / 2, height, frame.h);
+  const pull = (centre: number, size: number, edge: number, view: number) => Math.min(0, Math.max(edge - size, view / 2 - centre * size));
+  const left = pull(at.x + at.w / 2, width, frame.w, frame.w);
+  const top = pull(at.y + at.h / 2, height, frame.h, seen);
   return { left, top, width, height, mark: { x: left + at.x * width, y: top + at.y * height, w: at.w * width, h: at.h * height } };
 }
 
