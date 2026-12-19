@@ -351,7 +351,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
              423e5130: "soll links neben dem senden button eine checkbox sein
              für 'complex'"). It rides on the new-topic box and on the reply
              that reopens a topic for the routine (#498, starting from the
-             topic's own flag via `complexStart`): it is a property of the
+             topic's own flag via complexStart): it is a property of the
              TOPIC, and a plain thread reply belongs to a topic that already
              carries it.
 

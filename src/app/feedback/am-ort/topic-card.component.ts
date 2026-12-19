@@ -120,8 +120,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       } @else if (form() === 'reopen') {
         <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
              files, and the topic's "Komplex" flag starting from what it carries now. -->
-        <div class="form" (keydown.escape)="closeForm($event)">
-          <sc-feedback-composer [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+        <div class="form">
+          <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
                                 [allowFiles]="true" [complexToggle]="true" [complexStart]="!!t.row?.complex" [busy]="busy()"
                                 [onSubmit]="submitReopen" placeholder="adminFeedback.amOrt.reopenPlaceholder"
                                 sendLabel="adminFeedback.amOrt.reopenSend" />
