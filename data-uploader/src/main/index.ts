@@ -3,13 +3,15 @@ import './dev-user-data.js';
 import { app, BrowserWindow, Menu, ipcMain, dialog, shell, clipboard, powerMonitor } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { existsSync, promises as fsp } from 'node:fs';
+import { existsSync, statSync, promises as fsp } from 'node:fs';
 import { exec } from 'node:child_process';
 import log from 'electron-log';
 import { initLogging, logFromRenderer } from './logging.js';
 import { getSettings, setTelemetryEnabled, patchSettings, syncAutoStartWithOs } from './settings.js';
 import { reportCrash, reportError, reportExtractAbort, reportJobDiagnostics } from './telemetry-reporter.js';
 import { safeSend } from '../lib/safe-send.js';
+import * as runs from './run-tracker.js';
+import { outcomeOf, sumCounts, type MetricOutcome } from '../lib/run-metrics.js';
 import { collectDiagnostic, newJobDiagnostics, type JobDiagnostics, type JobOutcome } from '../lib/job-diagnostics.js';
 import { classifyExtractAbort, classifyUploadFailure, type ExtractAbortReason } from '../lib/telemetry.js';
 import { discoverAll, discoverManual, setRememberedInstall } from '../lib/discovery.js';
@@ -655,11 +657,24 @@ ipcMain.on(
 );
 
 ipcMain.handle('sc:discover', async () => {
-  return discoverAll();
+  const timer = runs.startPhase('install');
+  try {
+    const found = await discoverAll();
+    timer.finish(found.length > 0 ? 'ok' : 'skipped', { items: found.length, manual: false });
+    return found;
+  } catch (err) {
+    timer.finish('error', { manual: false });
+    throw err;
+  }
 });
 
 ipcMain.handle('sc:discoverManual', async (_e, folderPath: string) => {
-  const found = await discoverManual(folderPath);
+  const timer = runs.startPhase('install');
+  const found = await discoverManual(folderPath).catch((err: unknown) => {
+    timer.finish('error', { manual: true });
+    throw err;
+  });
+  timer.finish(found ? 'ok' : 'skipped', { items: found ? 1 : 0, manual: true });
   // A folder the operator had to pick by hand is remembered (settings.json in
   // userData survives updates) — the next launch finds it without asking.
   if (found) rememberInstall(found.installPath);
@@ -784,9 +799,14 @@ ipcMain.handle('sc:upload:job', () => uploadJob.view());
 // it one rebuilt from the durable job + manifest (or say why that is impossible).
 ipcMain.handle('sc:upload:rehydrate', () => uploadJob.rehydrate());
 
-ipcMain.handle('sc:upload:begin', (_e, outDir: string, nat: { channel: string; patchVersion: string; buildNumber: string }) =>
-  uploadJob.begin(outDir, nat),
-);
+ipcMain.handle('sc:upload:begin', (_e, outDir: string, nat: { channel: string; patchVersion: string; buildNumber: string }) => {
+  const startedAt = Date.now();
+  const state = uploadJob.begin(outDir, nat);
+  runs.setIdentity({ gameChannel: nat?.channel, patchVersion: nat?.patchVersion, buildNumber: nat?.buildNumber });
+  // An adopted job (created before this call) is a continuation of an earlier run.
+  runs.startRun('upload', { jobId: state.jobId, resumed: state.createdAt < startedAt - 1000 });
+  return state;
+});
 
 /**
  * Stop local sidecar work that a cooperative checkpoint can never reach.
@@ -821,6 +841,7 @@ function interruptLocalSkinBuild(): boolean {
 
 ipcMain.handle('sc:upload:pause', () => {
   hub.setPaused(true);
+  runs.pauseUpload();
   const view = uploadJob.pause();
   // Do this AFTER the job flipped to `paused`: the renderer reads the job view
   // to tell "operator paused me" apart from "the build crashed".
@@ -829,6 +850,7 @@ ipcMain.handle('sc:upload:pause', () => {
 });
 ipcMain.handle('sc:upload:resume', () => {
   hub.setPaused(false);
+  runs.resumeUpload();
   return uploadJob.resume();
 });
 // NOTE: deliberately NO telemetry here. A cancelled upload loses nothing — the
@@ -837,6 +859,7 @@ ipcMain.handle('sc:upload:resume', () => {
 ipcMain.handle('sc:upload:cancel', () => {
   hub.setPaused(false);
   hub.finish('upload', 'error');
+  runs.endRun('upload', 'cancelled');
   const view = uploadJob.cancel();
   interruptLocalSkinBuild();
   return view;
@@ -849,12 +872,14 @@ ipcMain.handle('sc:upload:fail', (_e, error: string) => {
   uploadJob.fail(String(error ?? 'unknown'));
   hub.setPaused(false);
   hub.finish('upload', 'error');
+  runs.endRun('upload', 'error');
   return uploadJob.view();
 });
 ipcMain.handle('sc:upload:finish', () => {
   uploadJob.finish();
   hub.setPaused(false);
   hub.finish('upload', 'done');
+  runs.endRun('upload', 'ok');
   return { ok: true };
 });
 
@@ -870,12 +895,21 @@ ipcMain.handle('sc:upload', async (_e, payload: UploadPayload) => {
   uploadJob.update((s) => ({ ...s, bundle: { ...s.bundle, status: 'running', attempted: true } }));
   hub.start('upload');
   hub.update('upload', 'bundle', null);
+  const timer = runs.startPhase('bundle');
   // Refresh the token right before the POST — a resume can fire this long after
   // the renderer captured its token.
   const result = await uploadBundle(API_BASE, {
     ...payload,
     accessToken: await freshToken(payload.accessToken),
+  }).catch((err: unknown) => {
+    timer.finish('error', undefined, 'exception');
+    throw err;
   });
+  timer.finish(
+    result.ok ? 'ok' : result.error === 'duplicate' ? 'skipped' : 'error',
+    { items: sumCounts(payload.entityCounts), duplicate: result.error === 'duplicate' },
+    result.ok || result.error === 'duplicate' ? null : classifyUploadFailure(result),
+  );
   // `duplicate` = the server already holds this channel/patch/build from an
   // equal or newer uploader — the bundle stage's goal is met. Record it as done
   // so a resume (or the documented "discard and re-extract" recovery) moves on
@@ -1157,6 +1191,9 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
   }
 
   hub.start('extract');
+  runs.setIdentity({ gameChannel: req.channel, patchVersion: req.patchVersion, buildNumber: req.buildNumber });
+  runs.startRun('extract');
+  const timer = runs.startPhase('extract');
   const job = newActiveJob('extract', req.outDir);
   const stall = watchJobStall('extract', jobId);
   const handle = startExtraction(req, (ev: PythonExtractEvent) => {
@@ -1175,7 +1212,10 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
     if (typeof e.phase === 'string' || typeof e.pct === 'number') {
       // Remember the last position too: if the run is aborted, this is the only
       // clue the telemetry row has about HOW FAR it got.
-      if (typeof e.phase === 'string') job.lastPhase = e.phase;
+      if (typeof e.phase === 'string') {
+        job.lastPhase = e.phase;
+        timer.mark(e.phase);
+      }
       if (typeof e.pct === 'number') job.lastPct = e.pct;
       hub.update('extract', e.phase ?? null, typeof e.pct === 'number' ? e.pct : null);
     }
@@ -1190,6 +1230,7 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
   try {
     const final = await handle.promise;
     hub.finish('extract', final.ok ? 'done' : 'error');
+    finishExtractTiming(timer, job, final, req.p4kPath);
     // Covers what the old 'extract-failed' report could not: the bridge RESOLVES
     // (never throws) for a dead sidecar, a non-zero exit, or a missing 'done'
     // event, so those failures used to reach telemetry not at all.
@@ -1198,6 +1239,7 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
     return final;
   } catch (err) {
     hub.finish('extract', 'error');
+    finishExtractTiming(timer, job, { ok: false }, req.p4kPath);
     const message = err instanceof Error ? err.message : String(err);
     reportExtractOutcome(jobId, job, { ok: false, error: message });
     reportJobLog('extract', jobId, job, { ok: false, error: message }, { channel: req.channel, patchVersion: req.patchVersion });
@@ -1211,17 +1253,46 @@ ipcMain.handle('sc:extract:start', async (event, req: ExtractRequest): Promise<E
   }
 });
 
+/** Close the extraction's phase and run timers (lib/run-metrics.ts). */
+function finishExtractTiming(
+  timer: runs.PhaseTimer,
+  job: ActiveJob,
+  final: ExtractFinal,
+  p4kPath: string,
+): void {
+  const outcome: MetricOutcome = final.ok
+    ? 'ok'
+    : job.abortReason === 'cancelled' || job.abortReason === 'quit' ? 'cancelled' : 'error';
+  let p4kBytes: number | null = null;
+  try {
+    p4kBytes = statSync(p4kPath).size;
+  } catch {
+    /* size unknown — the metric just goes without it */
+  }
+  const counts = {
+    items: sumCounts(final.result?.entity_counts),
+    quality_score: final.result?.quality_score ?? null,
+    p4k_bytes: p4kBytes,
+    abort_reason: job.abortReason,
+  };
+  timer.finish(outcome, counts);
+  runs.endRun('extract', outcome, { p4k_bytes: p4kBytes });
+}
+
 // ============= Ship-skin IPC =============
 
 // Ensure the cgf-converter build tool is present (downloads on first use,
 // streaming progress to the renderer). Returns its on-disk path.
 ipcMain.handle('sc:skin:ensureTools', async (event) => {
+  const timer = runs.startPhase('skin_tools');
   try {
     const path = await ensureConverter((pct) =>
       safeSend(event.sender, 'sc:skin:toolProgress', { pct }),
     );
+    timer.finish('ok');
     return { ok: true, path };
   } catch (err) {
+    timer.finish('error');
     void reportError('skin-tools-failed', err);
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
@@ -1245,6 +1316,7 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
     armor: pk.pkgArmor,
   };
   const stall = watchJobStall('skin', jobId);
+  const timer = runs.startPhase('skin_build');
   const job = newActiveJob('skin', req.outDir);
   const handle = startSkinExport(req, (ev) => {
     petJobStall(stall, ev);
@@ -1262,6 +1334,12 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
     // and a real crash. Only the job signal can tell them apart, so translate
     // here rather than letting the renderer paint a red "build failed" over an
     // interruption the operator asked for.
+    timer.finish(outcomeOf(final, final.ok ? null : uploadJob.view().signal), {
+      items: final.ships?.length ?? null,
+      fps: req.fps === true,
+      items_pkg: req.items === true,
+      armor: req.armor === true,
+    });
     if (!final.ok && final.error === 'cancelled') {
       const signal = uploadJob.view().signal;
       if (signal !== 'running') return { ok: false, error: signal };
@@ -1269,6 +1347,7 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
     reportJobLog('skin', jobId, job, final);
     return final;
   } catch (err) {
+    timer.finish('error');
     void reportError('skin-failed', err, { jobId });
     reportJobLog('skin', jobId, job, { ok: false });
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
@@ -1289,6 +1368,7 @@ ipcMain.handle('sc:skin:cancel', (_e, jobId: string) => {
 ipcMain.handle(
   'sc:skin:upload',
   async (event, accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadResult[]> => {
+    const timer = runs.startPhase('skin_upload');
     try {
       const results = await uploadSkins(
         // Getter, not a static token: multi-GB ships take long enough that the
@@ -1334,6 +1414,15 @@ ipcMain.handle(
       uploadJob.update((s) => ({ ...s, skins: { ...s.skins, status: 'done' } }));
       // Same tally the renderer paints, so main.log and the card agree.
       const tally = tallySkinUpload(results, ships.length);
+      timer.finish(tally.failed > 0 || tally.gate ? 'error' : 'ok', {
+        items: tally.total,
+        live: tally.live,
+        fresh: tally.fresh,
+        cached: tally.cached,
+        empty: tally.empty,
+        failed: tally.failed,
+        files: results.reduce((n, r) => n + (typeof r.uploaded === 'number' ? r.uploaded : 0), 0),
+      }, tally.gate ?? null);
       if (tally.gate) {
         log.warn(
           `[skin-upload] stopped by the R2 cost gate (${tally.gate}) — ${tally.notAttempted} ship(s) not attempted`,
@@ -1349,6 +1438,7 @@ ipcMain.handle(
       }
       return results;
     } catch (err) {
+      timer.finish(isInterrupt(err) ? (err instanceof PausedError ? 'paused' : 'cancelled') : 'error');
       if (isInterrupt(err)) {
         // Paused/cancelled between ships — the renderer reads the job view to
         // learn that, so an empty result here is not an error.
@@ -1377,6 +1467,7 @@ ipcMain.handle(
     const live = resources.openLiveLimits(jobId, 'silhouette');
     req = { ...req, workers: live.workers, maxWorkers: live.maxWorkers, liveLimitsPath: live.path };
     const job = newActiveJob('silhouette', req.outDir);
+    const timer = runs.startPhase('silhouette_build');
     const handle = startSilhouetteBuild(req, (ev) => {
       petJobStall(stall, ev);
       collectDiagnostic(job.diagnostics, ev, Date.now() - job.startedAt);
@@ -1388,6 +1479,12 @@ ipcMain.handle(
     startJobStall(stall);
     try {
       const final = await handle.promise;
+      timer.finish(outcomeOf(final, final.ok ? null : uploadJob.view().signal), {
+        items: final.result ? final.result.written + final.result.skipped + final.result.cached : null,
+        written: final.result?.written ?? null,
+        skipped: final.result?.skipped ?? null,
+        cached: final.result?.cached ?? null,
+      });
       // Same pause/cancel-vs-crash disambiguation as `sc:skin:start` — a
       // deliberate stop must not paint as a red "build failed".
       if (!final.ok && final.error === 'cancelled') {
@@ -1397,6 +1494,7 @@ ipcMain.handle(
       reportJobLog('silhouette', jobId, job, final);
       return final;
     } catch (err) {
+      timer.finish('error');
       void reportError('silhouette-failed', err, { jobId });
       reportJobLog('silhouette', jobId, job, { ok: false });
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
@@ -1429,11 +1527,14 @@ ipcMain.handle(
     skipPhases: string[] = [],
     p4kPath: string | null = null,
   ): Promise<CatalogUploadResult> => {
+    let timer: runs.PhaseTimer | null = null;
     try {
       // Phases of subthemes the server already holds for this build (see
       // lib/subthemes.ts) count as done: sent nothing, cleared nothing.
       const hooks = uploadJob.hooksForCatalog();
       const skip = Array.isArray(skipPhases) ? skipPhases.filter((x) => typeof x === 'string') : [];
+      const phaseTimer = runs.startPhase('catalog');
+      timer = phaseTimer;
       const result = await uploadCatalog(
         // Getter, not a static token: the catalog stage runs for hours, so each
         // chunk request re-reads a fresh (auto-refreshed) JWT.
@@ -1447,6 +1548,7 @@ ipcMain.handle(
               ? ((p.phaseIndex - 1 + (p.total > 0 ? p.current / p.total : 0)) / p.phaseTotal) * 100
               : null;
           hub.update('upload', p.phase, pct);
+          phaseTimer.mark(p.phase);
           safeSend(event.sender, 'sc:catalog:event', p);
         },
         {
@@ -1456,8 +1558,10 @@ ipcMain.handle(
         },
       );
       if (result.ok) uploadJob.update((s) => ({ ...s, catalog: { ...s.catalog, status: 'done' } }));
+      phaseTimer.finish(outcomeOf(result), { ...catalogCounts(result), skipped_phases: skip.length }, result.errorCode ?? null);
       return result;
     } catch (err) {
+      timer?.finish(isInterrupt(err) ? (err instanceof PausedError ? 'paused' : 'cancelled') : 'error');
       if (isInterrupt(err)) {
         safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
         return { ok: false, error: err instanceof PausedError ? 'paused' : 'cancelled' };
@@ -1473,12 +1577,14 @@ ipcMain.handle(
 ipcMain.handle(
   'sc:catalog:silhouettes',
   async (event, accessToken: string, outDir: string, buildId?: string | null): Promise<CatalogUploadResult> => {
+    const timer = runs.startPhase('silhouette_upload');
     try {
       const result = await uploadCatalog(
         () => freshToken(accessToken),
         outDir,
         (p) => {
           hub.update('upload', p.phase, p.total > 0 ? (p.current / p.total) * 100 : null);
+          timer.mark(p.phase);
           safeSend(event.sender, 'sc:catalog:event', p);
         },
         {
@@ -1490,8 +1596,10 @@ ipcMain.handle(
         },
       );
       if (result.ok) uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done' } }));
+      timer.finish(outcomeOf(result), catalogCounts(result), result.errorCode ?? null);
       return result;
     } catch (err) {
+      timer.finish(isInterrupt(err) ? (err instanceof PausedError ? 'paused' : 'cancelled') : 'error');
       if (isInterrupt(err)) {
         safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
         return { ok: false, error: err instanceof PausedError ? 'paused' : 'cancelled' };
@@ -1500,6 +1608,25 @@ ipcMain.handle(
     }
   },
 );
+
+/** Rows a catalogue / outline upload handled — `items` plus the carry split (sent / kept / copied). */
+function catalogCounts(result: CatalogUploadResult): Record<string, number | string | null> {
+  let sent = 0;
+  let kept = 0;
+  let copied = 0;
+  for (const t of Object.values(result.transfer ?? {})) {
+    sent += t.sent;
+    kept += t.kept;
+    copied += t.copied;
+  }
+  return {
+    items: sumCounts(result.counts),
+    sent,
+    kept,
+    copied,
+    error_phase: result.errorPhase ?? null,
+  };
+}
 
 /** The published codex build of this identity (silhouettes-only continuation); null = none. */
 ipcMain.handle('sc:catalog:currentBuild', async (_e, key: LedgerKey): Promise<string | null> => {

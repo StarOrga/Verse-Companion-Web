@@ -12,7 +12,71 @@
           "items": [
             {
               "title": "",
-              "text": "Data Uploader 0.89.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload."
+              "text": "Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.25",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.89.0 reports how long each step (install, extraction, bundle, Codex catalogue, outlines, 3D models) and each whole run took, per game patch and build, with the performance preset and a coarse machine profile, to PostHog. „Läuft es?“ shows the times per patch."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.24",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: a Jump Point magazine issue no longer carries the in-game + account reward badge (#500)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.23",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the landing hologram gets more vertical room and zooms out smoothly when a manual tilt would clip the hull (#499)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.22",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: Nachbessern on an opened topic writes in the full composer with dictation, attachments and the Komplex toggle (#498)."
             }
           ]
         }

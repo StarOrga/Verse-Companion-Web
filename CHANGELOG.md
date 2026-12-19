@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.320.0] - 2026-12-19
 
 ### Added
-- Data Uploader 0.89.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
+- Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
+
+## [0.319.25] - 2026-12-19
+
+### Added
+- Data Uploader 0.89.0 reports how long each step (install, extraction, bundle, Codex catalogue, outlines, 3D models) and each whole run took, per game patch and build, with the performance preset and a coarse machine profile, to PostHog. „Läuft es?“ shows the times per patch.
+
+## [0.319.24] - 2026-12-19
+
+### Fixed
+- News: a Jump Point magazine issue no longer carries the in-game + account reward badge (#500).
 
 ## [0.319.23] - 2026-12-19
 

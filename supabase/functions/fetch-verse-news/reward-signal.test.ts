@@ -63,3 +63,11 @@ test('rewardOfPost joins the text with what a known reward title always carries'
   assert.equal(rewardOfPost('Luminalia 2956 Contest Winners', ''), null);
   assert.equal(rewardOfPost('Day of the Vara 2956', ''), null);
 });
+
+test('the Jump Point magazine is never a reward, even when its cover names Luminalia (feedback #500)', () => {
+  const jp = 'Jump Point Now Available! - ISSUE: 14 06 - It’s Beginning to Look Like Luminalia';
+  assert.equal(rewardOfPost(jp, 'Subscribers, the latest issue of Jump Point is now available. Collect free presents in game.'), null);
+  assert.equal(rewardOfPost('Jump Point Now Available!', ''), null);
+  // The event itself stays a true positive.
+  assert.equal(rewardOfPost('Luminalia 2956 - Glow & Behold', ''), 'both');
+});
