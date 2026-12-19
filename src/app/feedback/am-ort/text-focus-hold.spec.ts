@@ -35,17 +35,17 @@ describe('holdTextFocus (#487)', () => {
     expect(field.selectionStart).toBe(field.value.length);
   });
 
-  it('brings focus back when the picked link takes it after the Alt+click', async () => {
+  it('brings focus back when the picked link takes it after the Shift+click', async () => {
     stop = holdTextFocus(box, 200);
     link.focus();
     await tick();
     expect(document.activeElement).toBe(field);
   });
 
-  it('gives the caret back to the field when Alt is let go', () => {
+  it('gives the caret back to the field when Shift is let go', () => {
     stop = holdTextFocus(box, 200);
     link.focus();
-    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', bubbles: true }));
     expect(document.activeElement).toBe(field);
   });
 

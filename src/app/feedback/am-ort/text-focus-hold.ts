@@ -11,9 +11,10 @@ export function isTypingKey(e: KeyboardEvent): boolean {
  * moment (admin feedback #487, #490).
  *
  * WHY
- *   Alt+click on a link opened the bubble without a focused text box: the
- *   composer focuses its field once on first render, but a link (the element
- *   just picked) or the browser's own handling of the Alt release could take
+ *   Alt+click (the capture gesture then, Shift+click since #496) on a link opened
+ *   the bubble without a focused text box: the composer focuses its field once on
+ *   first render, but a link (the element just picked) or the browser's own
+ *   handling of the modifier release could take
  *   focus back right after, and a re-aim — the bubble already open — never
  *   focused the field at all. For `ms` after the pick, focus that lands outside
  *   the bubble on its own goes back into the field; a press or a key of the
@@ -60,11 +61,12 @@ export function holdTextFocus(box: HTMLElement, ms = TEXT_FOCUS_HOLD_MS, doc: Do
     setTimeout(() => { if (!done) settle(); }, 0);
   };
   const onKeyUp = (e: KeyboardEvent): void => {
-    // Letting go of Alt after the Alt+click: the field keeps (or gets back) the caret.
-    if (e.key === 'Alt' && !box.contains(doc.activeElement)) settle();
+    // Letting go of Shift after the Shift+click: the field keeps (or gets back) the caret.
+    if (e.key === 'Shift' && !box.contains(doc.activeElement)) settle();
   };
   const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Alt') return;
+    // The capture gesture's modifier, still held or pressed again, is no deliberate move.
+    if (e.key === 'Shift') return;
     // Typing before the caret arrived: focus moved during keydown takes the character along.
     // Still not focusable: the hold goes on, so the next character lands in the field.
     if (isTypingKey(e) && !box.contains(doc.activeElement) && !toField()) return;

@@ -10,8 +10,9 @@ import { FeedbackSpotService } from './feedback-spot.service';
 export const CAPTURE_FLASH_MS = 1100;
 
 /**
- * Admin click capture (feedback #243): Alt+click (Option+click on a Mac,
- * never Ctrl+click, #482) anywhere on the page cancels the click, describes the
+ * Admin click capture (feedback #243): Shift+click (#496; it was Alt+click,
+ * which on a link let the browser download the page; never Ctrl+click, #482)
+ * anywhere on the page cancels the click, describes the
  * element ("<area> › Button „Name“") and puts that as the first line of the
  * feedback draft, opening the panel if it is shut. Nothing is armed for
  * anybody who is not an admin.
@@ -79,7 +80,8 @@ export class FeedbackCaptureComponent {
       if ((!this.roles.isAdmin() && !this.spots.captureSink()) || typeof document === 'undefined') return;
       this.spots.captureActive.set(true);
       const onClick = (ev: MouseEvent) => this.onClick(ev);
-      // Alt+mousedown would start a text selection / focus change on the way.
+      // Shift+mousedown would extend the text selection / move focus on the way; the cancelled
+      // click below keeps the browser's own Shift+click (a link in a new window) from running.
       const onDown = (ev: MouseEvent) => {
         if (isCaptureClick(ev, this.targetOf(ev))) ev.preventDefault();
       };
