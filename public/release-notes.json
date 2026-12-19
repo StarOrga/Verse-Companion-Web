@@ -19,6 +19,22 @@
       ]
     },
     {
+      "version": "0.319.26",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The friend profile is one compact dashboard: a versus board with mirrored bars and a lead tally, the hangar as ship chips that open the ship, one shared card; on desktop the page no longer scrolls."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.319.25",
       "date": "2026-12-19",
       "sections": [

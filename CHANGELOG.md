@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
 
+## [0.319.26] - 2026-12-19
+
+### Changed
+- The friend profile is one compact dashboard: a versus board with mirrored bars and a lead tally, the hangar as ship chips that open the ship, one shared card; on desktop the page no longer scrolls.
+
 ## [0.319.25] - 2026-12-19
 
 ### Added
