@@ -58,5 +58,7 @@ describe('isPatchShip', () => {
     expect(isPatchShip('RAPTOR', ships)).toBe(true);
     expect(isPatchShip('Arrastra', ships)).toBe(false);
     expect(isPatchShip('M6', ships)).toBe(false);
+    expect(isPatchShip('60', ships)).toBe(false);
+    expect(isPatchShip('Origin M60', ships)).toBe(true);
   });
 });

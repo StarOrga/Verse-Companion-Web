@@ -82,7 +82,11 @@ export function isPatchShip(upcomingName: string, patchShips: readonly PatchNewS
   const norm = normalizeShipName(upcomingName);
   if (norm.length < 2) return false;
   return patchShips.some((s) => {
-    const game = normalizeShipName(s.name);
-    return game === norm || game.endsWith(norm);
+    // Whole trailing words only: "M60" matches "Origin M60", "M6" or "60" does not.
+    const words = s.name.split(/\s+/).map(normalizeShipName).filter(Boolean);
+    for (let i = 0; i < words.length; i++) {
+      if (words.slice(i).join('') === norm) return true;
+    }
+    return false;
   });
 }
