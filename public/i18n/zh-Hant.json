@@ -3630,7 +3630,6 @@
       "title": "遊戲內活動",
       "upcomingTitle": "即將在 'verse 登場",
       "aria": "進行中與即將舉行的遊戲內活動",
-      "allPosts": "所有活動貼文",
       "runningUntil": "進行中 · 至 {{date}}",
       "endsToday": "進行中 · 今天結束",
       "startsTomorrow": "明天起，{{date}}",

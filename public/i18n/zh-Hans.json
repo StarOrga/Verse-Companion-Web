@@ -3630,7 +3630,6 @@
       "title": "游戏内活动",
       "upcomingTitle": "即将登陆 Verse",
       "aria": "进行中和即将到来的游戏内活动",
-      "allPosts": "所有活动帖子",
       "runningUntil": "进行中 · 截至 {{date}}",
       "endsToday": "进行中 · 今天结束",
       "startsTomorrow": "明天起，{{date}}",
