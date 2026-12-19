@@ -9964,5 +9964,12 @@
       "editSale": "Editar venta",
       "soldInvalid": "Introduce un número entero de aUEC (p. ej., 12.000.000)."
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Comentar",
+      "commentPlaceholder": "¿Qué debe saber la rutina al respecto?",
+      "commentSend": "Enviar comentario"
+    }
   }
 }

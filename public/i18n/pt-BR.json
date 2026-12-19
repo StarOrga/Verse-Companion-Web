@@ -9964,5 +9964,12 @@
       "editSale": "Editar venda",
       "soldInvalid": "Informe um número inteiro de aUEC (ex.: 12.000.000)."
     }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Comentar",
+      "commentPlaceholder": "O que a rotina deve saber sobre isso?",
+      "commentSend": "Enviar comentário"
+    }
   }
 }
