@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.42] - 2026-12-19
+
+### Changed
+- A topic card in the feedback panel puts its picture behind the whole card with a scrim under the text; the author line moves into the top line and "Zur Liste" becomes a compact back button there.
+
+## [0.319.41] - 2026-12-19
+
+### Changed
+- The Ingame-Events and upcoming-ships notices on /verse/news share one dismissible frame; ships show as Codex-style tiles, and the selection drops duplicate events and far-off estimates.
+
 ## [0.319.40] - 2026-12-19
 
 ### Changed

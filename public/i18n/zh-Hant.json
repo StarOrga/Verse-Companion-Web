@@ -3647,7 +3647,11 @@
       "startsOn": "{{date}}起",
       "countdownDays": "天",
       "countdownDay": "天",
-      "countdownAria": "{{n}}天後開始"
+      "countdownAria": "{{n}}天後開始",
+      "dismiss": "在新活動出現前隱藏遊戲內活動",
+      "subRunning": "{{n}} 個進行中",
+      "subUpcoming": "{{n}} 個即將開始",
+      "progressAria": "活動已過去 {{pct}} %"
     },
     "favorite": {
       "save": "收藏",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "你願望清單中有 {{count}} 艘艦船狀態改變",
       "more": "另外 {{count}} 項",
       "open": "開啟即將推出的艦船",
-      "dismiss": "關閉通知"
+      "dismiss": "關閉通知",
+      "tagPatch": "Alpha {{patch}} 新增",
+      "tagAdded": "新近公布"
     },
     "stage": {
       "read": "閱讀",

@@ -178,6 +178,17 @@ describe('pictures', () => {
     expect([corner.left, corner.top].map(Math.abs)).toEqual([0, 0]);
   });
 
+  it('centres the spot in the part above the text when the picture fills the card (#516)', () => {
+    const full = fitPicture({ w: 2400, h: 1600 }, { w: 300, h: 300 }, SPOT, 2)!;
+    const top = fitPicture({ w: 2400, h: 1600 }, { w: 300, h: 300 }, SPOT, 2, 100)!;
+    // Still covers the whole frame ...
+    expect(top.top + top.height).toBeGreaterThanOrEqual(300);
+    expect(top.width).toBeGreaterThanOrEqual(300);
+    // ... but the spot sits in the visible top band, not behind the text.
+    expect(top.mark!.y + top.mark!.h / 2).toBeLessThan(100);
+    expect(full.mark!.y + full.mark!.h / 2).toBeGreaterThan(100);
+  });
+
   it('shows the whole picture when it is no shot of the view, or the spot is the page', () => {
     expect(fitPicture({ w: 500, h: 800 }, { w: 300, h: 100 }, SPOT, 2)).toMatchObject({ width: 300, top: 0, mark: null });
     expect(fitPicture({ w: 1200, h: 800 }, { w: 300, h: 100 }, { ...SPOT, rect: { x: 0, y: -90, w: 1200, h: 4900 } }, 2)!.mark).toBeNull();

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
@@ -51,13 +53,15 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     role: 'article',
     '[attr.aria-label]': 'label()',
     '[class.is-large]': 'dock.large()',
+    '[class.is-backdrop]': 'backdrop()',
     '[class.is-ask]': "topic().state === 'waiting'",
     '[class.is-writing]': '!!form() || !!question()',
   },
   template: `
     @let t = topic();
-    <div class="pic">
+    <div class="pic" #pic>
       <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
+                        [room]="backdrop() ? picHeight() : null"
                         [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
       @if (t.image || dock.large()) {
         <button type="button" class="grow" (click)="dock.toggleLarge()"
@@ -69,9 +73,21 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     </div>
     <div class="body">
       <div class="meta">
+        <!-- #516: the way back sits in the meta line, it no longer takes a row of its own below the text. -->
+        @if (t.station !== 'turn') {
+          @let back = 'feedbackDock.panel.toList' | translate;
+          <button type="button" scAction tier="tertiary" class="back" (click)="dock.detailId.set(null)"
+                  [attr.aria-label]="back" [scTooltip]="back" scTooltipTier="label"><sc-panel-icon name="prev" /></button>
+        }
         <b [class]="'t-' + tone()">{{ kindKey() | translate }}</b>
         @if (t.number) { <span>#{{ t.number }}</span> }
         <span class="when">{{ t.at | topicSince }}</span>
+        @if (author(); as a) {
+          <span class="by">
+            @if (a.line) { {{ a.line | translate }} } @else { {{ 'feedbackDock.panel.by' | translate: { name: a.name || (a.nameKey! | translate) } }} }
+            @if (filedApart()) { · {{ 'feedbackDock.panel.filed' | translate: { when: (t.row!.created_at | topicSince) } }} }
+          </span>
+        }
         @if (link(); as l) {
           <a class="page" [routerLink]="l.path" [queryParams]="l.query" (click)="visit($event)"
              [scTooltip]="'feedbackDock.panel.toSpot' | translate">
@@ -98,13 +114,6 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
           @if (t.own; as own) { <sc-feedback-status-path [status]="ownStatus()" variant="short" /> }
         }
       </div>
-      @if (author(); as a) {
-        <p class="by">
-          @if (a.line) { {{ a.line | translate }} } @else { {{ 'feedbackDock.panel.by' | translate: { name: a.name || (a.nameKey! | translate) } }} }
-          · {{ 'feedbackDock.panel.filed' | translate: { when: (t.row!.created_at | topicSince) } }}
-        </p>
-      }
-
       @if (error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
 
       @if (question(); as q) {
@@ -191,9 +200,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
               }
             }
           }
-          @if (t.station !== 'turn') {
-            <button type="button" class="quiet is-back" (click)="dock.detailId.set(null)"><sc-panel-icon name="prev" />{{ 'feedbackDock.panel.toList' | translate }}</button>
-          } @else if (dock.behind().length) {
+          @if (t.station === 'turn' && dock.behind().length) {
             <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
           }
         </div>
@@ -211,7 +218,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       background: color-mix(in srgb, var(--sc-bg-0) 88%, transparent); color: var(--sc-fg-0); cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
     .grow:hover { background: var(--sc-accent); color: var(--sc-bg-0); }
     .body { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 16px; }
-    .meta { flex: none; display: flex; align-items: center; gap: 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    .meta { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); white-space: nowrap; }
+    /* ds-ok: the tertiary back control overhangs the 20px meta line, so the line keeps its height. */
+    .back { flex: none; margin: -6px 0 -6px -8px; --icon: 18px; }
     .meta b { font-weight: 600; }
     .when { overflow: hidden; text-overflow: ellipsis; }
     .t-accent { color: var(--sc-accent); } .t-hot { color: var(--sc-accent-hot); } .t-warning { color: var(--sc-warning); } .t-muted { color: var(--sc-fg-1); }
@@ -226,18 +235,17 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
     .mute { color: var(--sc-fg-2); }
-    .by { flex: none; font-size: max(13px, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .err { color: var(--sc-danger); }
     .opts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     /* ds-ok: read-only echoes of the author's answer buttons, not controls. */
     .opts li { padding: 4px 12px; border: 1px solid var(--sc-dock-line); border-radius: 999px; }
     .acts { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+    .acts:empty { display: none; }
     /* ds-ok: the primary sits level with the 36px pill beside it, 40px read as too large on this small card (concept round 3). */
     .go.sc-action--primary { min-height: 36px; padding: 4px 12px; gap: 8px; --icon: 16px; --icon-stroke: 2.2; }
-    /* ds-ok: "Später" and "Zur Liste" step through the cards like a stepper, they are no action on the topic. */
+    /* ds-ok: "Später" steps through the cards like a stepper, it is no action on the topic. */
     .quiet { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-left: auto; padding: 0 4px 0 8px; border: 0; border-radius: 4px; background: none;
       color: var(--sc-fg-1); font: inherit; cursor: pointer; --icon: 16px; }
-    .quiet.is-back { order: -1; margin: 0 auto 0 -8px; padding: 0 8px 0 4px; }
     .quiet:hover { color: var(--sc-accent); }
     .form { flex: none; display: flex; flex-direction: column; gap: 8px; }
     .reasons { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -248,6 +256,15 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       font: inherit; font-size: max(14px, var(--sc-fs-input, 0px)); resize: none; }
     textarea:focus { outline: none; border-color: var(--sc-accent); }
     :is(.grow, .page, .quiet, .reasons button, textarea):focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+    /* ds-new: picture card (#516) — the topic's picture fills the whole card, a scrim of the canvas colour under the text
+       darkens it so the text stays readable (92% canvas keeps --sc-fg-2 above 4.5:1 even over a white shot). StarUI candidate "picture card". */
+    :host(.is-backdrop) { position: relative; --card-scrim: color-mix(in srgb, var(--sc-bg-0) 92%, transparent); }
+    :host(.is-backdrop) .pic { position: static; }
+    :host(.is-backdrop) .pic sc-topic-picture { z-index: 0; }
+    :host(.is-backdrop) .grow { z-index: 2; }
+    :host(.is-backdrop) .body { position: relative; z-index: 1; background: var(--card-scrim); }
+    :host(.is-backdrop) .body::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 48px; pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--card-scrim)); }
     /* Large: the picture takes the stage, the text stands beside it. */
     :host(.is-large) { flex-direction: row; }
     :host(.is-large) .body { flex: 0 0 336px; box-sizing: border-box; padding: 20px; border-left: 1px solid var(--sc-dock-line); }
@@ -259,6 +276,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       .acts .sc-action { min-height: 44px; padding: 4px 8px; letter-spacing: 0; }
       .go sc-panel-icon { display: none; }
       .quiet { min-height: 44px; }
+      .back { margin-left: -4px; }
       /* The link keeps its full-size target without spreading the line. */
       .page { margin-block: calc((var(--sc-tap-min) - 24px) / -2); }
       /* One swipeable line, so the text box and its button stay in view. */
@@ -268,6 +286,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
       :host(.is-large) { flex-direction: column; }
       :host(.is-large) .body { flex: 0 1 auto; padding: 16px; border-left: 0; border-top: 1px solid var(--sc-dock-line); }
     }
+    @media (pointer: coarse) { .back { margin-block: -14px; } }
   `],
 })
 export class TopicCardComponent {
@@ -297,6 +316,22 @@ export class TopicCardComponent {
   /** Who filed the topic (feedback #485); only board topics carry it. */
   protected readonly author = computed(() => topicAuthor(this.topic().row, this.auth.user()?.id ?? null));
   protected readonly link = computed(() => topicLink(this.topic().route));
+  /** "eingereicht vor …" only when the line's time is another moment than the filing (#516). */
+  protected readonly filedApart = computed(() => {
+    const t = this.topic();
+    return !!t.row && t.row.created_at !== t.at;
+  });
+  /**
+   * The picture fills the whole card behind the text (#516). Not for a Vorher / Jetzt comparison (its
+   * cut and tags need the open picture) and not in the large view, where picture and text stand side by side.
+   */
+  readonly backdrop = computed(() => {
+    const t = this.topic();
+    return !!t.image && !t.before && !this.dock.large();
+  });
+  /** Height of the picture band above the text: the spot is centred there. */
+  protected readonly picHeight = signal(0);
+  private readonly picBox = viewChild.required<ElementRef<HTMLElement>>('pic');
   protected readonly ownStatus = computed(() => (this.topic().own ? rowUserStatus(this.topic().own!) : 'received'));
   /** The team's question to the reader, who wrote this topic. */
   readonly question = computed(() => {
@@ -329,6 +364,13 @@ export class TopicCardComponent {
   constructor() {
     // A form that opens is there to be written in.
     effect(() => this.noteBox()?.nativeElement.focus({ preventScroll: true }));
+    const read = () => this.picHeight.set(this.picBox().nativeElement.clientHeight);
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(read) : null;
+    afterNextRender(() => {
+      read();
+      watch?.observe(this.picBox().nativeElement);
+    });
+    inject(DestroyRef).onDestroy(() => watch?.disconnect());
   }
 
   /** A plain click goes to the page and points the spot out there; every other click is the browser's. */

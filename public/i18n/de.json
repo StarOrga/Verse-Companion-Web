@@ -3906,6 +3906,10 @@
         "free-fly": "Free Fly"
       },
       "soon": "Demnächst",
+      "dismiss": "Ingame-Events ausblenden, bis ein neues kommt",
+      "subRunning": "{{n}} läuft",
+      "subUpcoming": "{{n}} demnächst",
+      "progressAria": "{{pct}} % des Events vorbei",
       "startsOn": "Ab {{date}}",
       "countdownDays": "Tage",
       "countdownDay": "Tag",
@@ -4320,6 +4324,8 @@
       "wishedUpdated": "{{count}} Schiffe bei deinen Wünschen haben einen neuen Status",
       "more": "+{{count}} weitere",
       "open": "Kommende Schiffe öffnen",
+      "tagPatch": "Neu in Alpha {{patch}}",
+      "tagAdded": "Neu angekündigt",
       "dismiss": "Hinweis ausblenden"
     },
     "stage": {

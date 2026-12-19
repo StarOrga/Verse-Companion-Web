@@ -3647,7 +3647,11 @@
       "startsOn": "С {{date}}",
       "countdownDays": "дн.",
       "countdownDay": "день",
-      "countdownAria": "Начнётся через {{n}} дн."
+      "countdownAria": "Начнётся через {{n}} дн.",
+      "dismiss": "Скрыть внутриигровые события до появления нового",
+      "subRunning": "{{n}} идёт",
+      "subUpcoming": "{{n}} скоро",
+      "progressAria": "Прошло {{pct}} % события"
     },
     "favorite": {
       "save": "Собрать",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "У кораблей из твоих желаний сменился статус: {{count}}",
       "more": "+ещё {{count}}",
       "open": "Открыть будущие корабли",
-      "dismiss": "Скрыть уведомление"
+      "dismiss": "Скрыть уведомление",
+      "tagPatch": "Новое в Alpha {{patch}}",
+      "tagAdded": "Недавно анонсирован"
     },
     "stage": {
       "read": "Читать",

@@ -3647,7 +3647,11 @@
       "startsOn": "{{date}}から",
       "countdownDays": "日",
       "countdownDay": "日",
-      "countdownAria": "あと{{n}}日で開始"
+      "countdownAria": "あと{{n}}日で開始",
+      "dismiss": "新しいイベントが来るまでゲーム内イベントを非表示",
+      "subRunning": "開催中 {{n}}",
+      "subUpcoming": "近日 {{n}}",
+      "progressAria": "イベントの {{pct}} % が経過"
     },
     "favorite": {
       "save": "収集",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "ウィッシュリストの船{{count}}隻のステータスが変わりました",
       "more": "他{{count}}件",
       "open": "Upcoming Shipsを開く",
-      "dismiss": "通知を閉じる"
+      "dismiss": "通知を閉じる",
+      "tagPatch": "Alpha {{patch}} の新登場",
+      "tagAdded": "新たに発表"
     },
     "stage": {
       "read": "読む",
