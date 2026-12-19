@@ -282,6 +282,32 @@ export function restoreOperatorLimits(): ResourceView {
   return changed(true);
 }
 
+/**
+ * What run telemetry reports about the performance setting and the machine
+ * (lib/run-metrics.ts `RunEnv`). Cheap — no GPU or disk probe.
+ */
+export function metricsSnapshot(): {
+  preset: PresetId | null;
+  cpuPct: number;
+  ramBudgetMb: number;
+  gpuPct: number;
+  cores: number;
+  totalRamMb: number;
+  disk: string;
+  autoRun: boolean;
+} {
+  return {
+    preset,
+    cpuPct: limits.cpuPct,
+    ramBudgetMb: limits.ramMb,
+    gpuPct: limits.gpuPct,
+    cores: machine.cores,
+    totalRamMb: machine.totalRamMb,
+    disk: machine.disk.kind,
+    autoRun: operatorStored !== null,
+  };
+}
+
 /** Worker counts for an extract starting NOW; silhouettes and 3D use {@link openLiveLimits}. */
 export function workers(): { dump: number; memCapMb: number } {
   return {

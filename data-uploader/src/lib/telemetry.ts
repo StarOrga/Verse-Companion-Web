@@ -226,6 +226,38 @@ export function buildCrashBody(meta: TelemetryMeta, crashes: CrashInput[]): stri
 /** Hex HMAC-SHA256 over `${timestamp}.${body}` — matches the edge function. */
 export type HmacHex = (key: string, msg: string) => string;
 
+/** One usage metric: what the server forwards as a `desktop:*` PostHog event. */
+export interface UsageInput {
+  /** Metric name, e.g. 'uploader_phase' (the server maps known names to their own event). */
+  metric: string;
+  /** The metric's headline number (a duration in ms for the uploader metrics). */
+  value: number | null;
+  /** Small structured context — scalars only for the uploader metrics. */
+  detail?: Record<string, unknown> | null;
+}
+
+/** The same envelope as {@link buildCrashBody}, as a `usage` batch. */
+export function buildUsageBody(meta: TelemetryMeta, metrics: UsageInput[]): string {
+  return JSON.stringify({
+    type: 'usage',
+    product: PRODUCT,
+    role: ROLE,
+    appVersion: meta.appVersion,
+    buildId: meta.buildId,
+    channel: meta.channel,
+    os: meta.os,
+    osRelease: meta.osRelease,
+    arch: meta.arch,
+    installId: meta.installId,
+    sessionId: meta.sessionId,
+    events: metrics.map((m) => ({
+      metric: clamp(m.metric, 80),
+      value: typeof m.value === 'number' && Number.isFinite(m.value) ? m.value : null,
+      detail: m.detail ?? null,
+    })),
+  });
+}
+
 /**
  * Produce the signed request (url + body + headers). Deterministic given
  * `nowMs`, so a test can pin the timestamp and assert the signature.
@@ -239,7 +271,30 @@ export function signCrashRequest(
   meta: TelemetryMeta,
   crashes: CrashInput[],
 ): SignedRequest {
-  const body = buildCrashBody(meta, crashes);
+  return signBody(apiBase, hmacKey, toolVersion, hmacHex, nowMs, buildCrashBody(meta, crashes));
+}
+
+/** {@link signCrashRequest} for a `usage` batch — same endpoint, same signature scheme. */
+export function signUsageRequest(
+  apiBase: string,
+  hmacKey: string,
+  toolVersion: string,
+  hmacHex: HmacHex,
+  nowMs: number,
+  meta: TelemetryMeta,
+  metrics: UsageInput[],
+): SignedRequest {
+  return signBody(apiBase, hmacKey, toolVersion, hmacHex, nowMs, buildUsageBody(meta, metrics));
+}
+
+function signBody(
+  apiBase: string,
+  hmacKey: string,
+  toolVersion: string,
+  hmacHex: HmacHex,
+  nowMs: number,
+  body: string,
+): SignedRequest {
   const ts = String(nowMs);
   const signature = hmacHex(hmacKey, `${ts}.${body}`);
   return {
