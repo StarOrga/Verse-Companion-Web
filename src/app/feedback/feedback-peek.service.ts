@@ -1,32 +1,38 @@
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { FeedbackSpotService } from './feedback-spot.service';
 
-/** A bare Alt must be held this long, alone, before the panel dissolves. */
-export const PEEK_DELAY_MS = 150;
+/**
+ * A bare Shift must be held this long, alone, before the panel dissolves. Longer than the
+ * 150 ms the Alt gesture had (#496): Shift is a typing key, and a capital letter holds it
+ * for a moment before the letter arrives — that must not flash the panel.
+ */
+export const PEEK_DELAY_MS = 400;
 
 /**
  * Hold-to-dissolve (feedback #313): while the admin panel is open with a
- * composer and the admin HOLDS Alt (Option on a Mac), the panel fades out and
- * lets pointer events through, so the page behind can be hovered and
- * Alt+clicked as a reference. Released key, click, blur or any other key
- * brings it back.
+ * composer and the admin HOLDS Shift, the panel fades out and lets pointer
+ * events through, so the page behind can be hovered and Shift+clicked as a
+ * reference. Released key, click, blur or any other key brings it back.
  *
- * Only Alt (admin feedback #482): Ctrl+click is no longer the capture gesture,
- * so holding Ctrl leaves the panel alone — Ctrl+V, Ctrl+A and Ctrl+click on a
- * link stay what they are. Pressing Ctrl while Alt is held counts as any other
- * key (Ctrl+Alt is AltGr on a German keyboard, and a Ctrl+Alt click does not
+ * Only Shift, the capture gesture's key (admin feedback #496; it was Alt until
+ * then, and Ctrl before #482): holding Ctrl or Alt leaves the panel alone —
+ * Ctrl+V, Ctrl+click on a link, AltGr stay what they are. Pressing Ctrl, Alt
+ * or ⌘ while Shift is held counts as any other key (a chorded click does not
  * capture either).
  *
- * Typing shortcuts must not flash the panel (Alt+Tab, AltGr+Q = "@"): the
- * dissolve starts only after the bare Alt has been down for `PEEK_DELAY_MS`,
- * and any other keydown cancels it. The panel stays mounted (focus and draft
+ * Typing must not flash the panel (a capital letter, Shift+Tab, Shift+Enter):
+ * the dissolve starts only after the bare Shift has been down for
+ * `PEEK_DELAY_MS`, and any other keydown cancels it. The panel stays mounted (focus and draft
  * are untouched); only opacity and pointer-events change.
  *
  * Only from outside (admin feedback #327): with the pointer over the
- * launcher, Alt does nothing — the admin is working in the panel, not
+ * launcher, Shift does nothing — the admin is working in the panel, not
  * looking past it. The last pointer position decides; before any pointer has
  * moved (keyboard-only use) focus inside the launcher keeps it in place.
  */
+/** Keys whose release may end the dissolve. */
+const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta']);
+
 @Injectable({ providedIn: 'root' })
 export class FeedbackPeekService {
   private readonly spots = inject(FeedbackSpotService);
@@ -105,10 +111,9 @@ export class FeedbackPeekService {
   }
 
   onKeyDown(e: KeyboardEvent): void {
-    // AltGr (Windows reports it as Ctrl+Alt, the key itself is "AltGraph") is
-    // a typing key: restore and do not re-dissolve from it until a fresh press.
-    // Ctrl (alone or on top of Alt) is not the gesture: it ends the dissolve too.
-    if (e.key !== 'Alt' || e.ctrlKey || e.shiftKey || e.metaKey) {
+    // Any other key — a letter, AltGr, Ctrl or Alt alone or on top of Shift — is
+    // not the gesture: restore and do not re-dissolve until a fresh Shift press.
+    if (e.key !== 'Shift' || e.ctrlKey || e.altKey || e.metaKey) {
       this.suppressed = true;
       this.end();
       return;
@@ -116,17 +121,17 @@ export class FeedbackPeekService {
     // A held modifier keeps firing keydown (repeat): only a fresh press may arm
     // the dissolve, and a repeat must not end it either.
     if (e.repeat) return;
-    // A fresh press of Alt is a new intent.
+    // A fresh press of Shift is a new intent.
     this.suppressed = false;
     this.arm();
   }
 
   onKeyUp(e: KeyboardEvent): void {
-    if (e.key !== 'Control' && e.key !== 'Alt' && e.key !== 'AltGraph') return;
+    if (!MODIFIER_KEYS.has(e.key)) return;
     // The flags on a keyup describe what is still held after this release.
-    // Alt still held (Ctrl or AltGr let go): that chord already ended the
-    // dissolve, and only a fresh Alt press brings it back.
-    if (e.altKey) return;
+    // Shift still held (Ctrl, Alt or AltGr let go): that chord already ended the
+    // dissolve, and only a fresh Shift press brings it back.
+    if (e.shiftKey) return;
     this.suppressed = false;
     this.end();
   }

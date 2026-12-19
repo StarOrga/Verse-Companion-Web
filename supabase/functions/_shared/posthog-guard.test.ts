@@ -44,6 +44,16 @@ test('lcp signal fires at +25 %', () => {
   assert.equal(lcpSignal([{ day: '2026-11-15', value: 9999 }], '2026-11-15'), null);
 });
 
+test('lcp signal needs 20 samples from 3 users, today and on the comparison days (#494)', () => {
+  const rows = [1, 2, 3, 4].map((d) => ({ day: `2026-11-0${d}`, value: 2000, samples: 50, users: 10 }));
+  const T = '2026-11-15';
+  assert.notEqual(lcpSignal([...rows, { day: T, value: 6372, samples: 20, users: 3 }], T), null);
+  assert.equal(lcpSignal([...rows, { day: T, value: 6372, samples: 19, users: 10 }], T), null);
+  assert.equal(lcpSignal([...rows, { day: T, value: 6372, samples: 200, users: 2 }], T), null);
+  const thin = rows.map((r, i) => (i < 2 ? { ...r, samples: 5 } : r));
+  assert.equal(lcpSignal([...thin, { day: T, value: 6372, samples: 50, users: 10 }], T), null);
+});
+
 test('funnel signal fires on a drop above 10 points', () => {
   const rows = [1, 2, 3, 4].map((d) => ({ day: `2026-11-0${d}`, started: 100, done: 80 }));
   assert.equal(funnelSignal([...rows, { day: 'T', started: 100, done: 71 }], 'T'), null);

@@ -8,6 +8,11 @@
  * plain left click must instead stay in the app (detail overlay, lightbox), the
  * handler has to bow out for every other kind of activation.
  *
+ * For an admin or collaborator with the feedback capture armed, Shift+click is the
+ * "point at this" gesture (`isCaptureClick`, admin feedback #496): the capture listener
+ * runs first in the capture phase and cancels that click, so a handler here never sees it
+ * and the browser opens no new window.
+ *
  * Note: browsers dispatch `auxclick`, not `click`, for the middle button, so a
  * `(click)` handler normally never sees one. The button check is a guard for
  * synthetic events and for browsers that still emit a middle `click`.

@@ -25,7 +25,7 @@ const MEANINGFUL =
   '[role], [aria-label], [data-testid], [data-feedback-name]';
 
 /**
- * Controls that swallow what is inside them: an Alt+click on the avatar image
+ * Controls that swallow what is inside them: a Shift+click on the avatar image
  * inside the account button points at the button, not at a nameless "Bild"
  * (feedback #342).
  */
