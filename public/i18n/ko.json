@@ -3647,7 +3647,11 @@
       "startsOn": "{{date}}부터",
       "countdownDays": "일",
       "countdownDay": "일",
-      "countdownAria": "{{n}}일 후 시작"
+      "countdownAria": "{{n}}일 후 시작",
+      "dismiss": "새 이벤트가 올 때까지 게임 내 이벤트 숨기기",
+      "subRunning": "{{n}}개 진행 중",
+      "subUpcoming": "{{n}}개 예정",
+      "progressAria": "이벤트의 {{pct}} % 경과"
     },
     "favorite": {
       "save": "모으기",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "위시 목록의 함선 {{count}}척의 상태가 바뀌었어요",
       "more": "+{{count}}개 더",
       "open": "출시 예정 함선 열기",
-      "dismiss": "알림 닫기"
+      "dismiss": "알림 닫기",
+      "tagPatch": "Alpha {{patch}} 신규",
+      "tagAdded": "새로 발표됨"
     },
     "stage": {
       "read": "읽기",

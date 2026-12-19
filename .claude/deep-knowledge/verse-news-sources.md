@@ -381,9 +381,16 @@ No new upstream: both halves come from data the app already has.
   the timeline with its year stripped (so a hand-curated event finds its
   posts). Roadmap Roundups, Monthly Reports and patch notes never count.
 - **The teasers** (`sc-events-teaser`) read `public.sc_events` directly
-  (`VerseEventsService`, hidden and cancelled rows excluded): `news_top` above
-  the stream (running now + the next one), `news_bottom` under it (the
-  upcoming calendar, 120-day horizon), `hub` under the three hub columns.
+  (`VerseEventsService`, hidden and cancelled rows excluded; duplicate rows of
+  one edition folded by `dedupeEvents`): `news_top` above the stream,
+  `news_bottom` under it (the upcoming calendar, 120-day horizon), `hub` under
+  the three hub columns. `news_top` and `hub` pick by `topEvents` (running
+  first, a free-item / free-fly event leading; then what starts within 30
+  days; else only the next *confirmed* event). Since #513 `news_top` is a
+  dismissible notice in the shared `sc-news-notice` frame (with the ships
+  notice); the dismissal is stored per event set + phase
+  (`eventSetSignature`, key `verse-companion.events-notice.dismissed`), so a
+  new or starting event brings it back.
   The table is readable for signed-in users only (RLS), so the teaser loads
   only with a user and renders nothing signed out. A row links to its RSI
   comm-link when the timeline knows one; the head links to

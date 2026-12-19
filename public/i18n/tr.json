@@ -3647,7 +3647,11 @@
       "startsOn": "{{date}} itibarıyla",
       "countdownDays": "gün",
       "countdownDay": "gün",
-      "countdownAria": "{{n}} gün içinde başlıyor"
+      "countdownAria": "{{n}} gün içinde başlıyor",
+      "dismiss": "Yeni bir etkinlik gelene kadar oyun içi etkinlikleri gizle",
+      "subRunning": "{{n}} devam ediyor",
+      "subUpcoming": "{{n}} yakında",
+      "progressAria": "Etkinliğin % {{pct}} kadarı geçti"
     },
     "favorite": {
       "save": "Koleksiyona ekle",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "İstek listendeki {{count}} geminin durumu değişti",
       "more": "+{{count}} daha",
       "open": "Yaklaşan gemileri aç",
-      "dismiss": "Bildirimi kapat"
+      "dismiss": "Bildirimi kapat",
+      "tagPatch": "Alpha {{patch}} ile yeni",
+      "tagAdded": "Yeni duyuruldu"
     },
     "stage": {
       "read": "Oku",

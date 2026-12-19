@@ -3647,7 +3647,11 @@
       "startsOn": "{{date}} से",
       "countdownDays": "दिन",
       "countdownDay": "दिन",
-      "countdownAria": "{{n}} दिनों में शुरू"
+      "countdownAria": "{{n}} दिनों में शुरू",
+      "dismiss": "नया इवेंट आने तक इन-गेम इवेंट छिपाएँ",
+      "subRunning": "{{n}} चल रहा है",
+      "subUpcoming": "{{n}} जल्द आ रहा है",
+      "progressAria": "इवेंट का {{pct}} % बीत चुका है"
     },
     "favorite": {
       "save": "कलेक्ट करें",
@@ -4058,7 +4062,9 @@
       "wishedUpdated": "आपकी विशलिस्ट के {{count}} शिप की स्थिति बदली",
       "more": "+{{count}} और",
       "open": "आने वाले शिप खोलें",
-      "dismiss": "सूचना हटाएँ"
+      "dismiss": "सूचना हटाएँ",
+      "tagPatch": "Alpha {{patch}} में नया",
+      "tagAdded": "नई घोषणा"
     },
     "stage": {
       "read": "पढ़ें",
