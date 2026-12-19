@@ -262,7 +262,11 @@
     "manual": "Neue Version v{{version}} verfügbar — der Portable-Build kann sich nicht selbst updaten, bitte manuell laden.",
     "openDownload": "Download-Seite öffnen",
     "errorTitle": "Update nicht möglich.",
-    "downloadLatest": "Neueste Version laden"
+    "downloadLatest": "Neueste Version laden",
+    "countdownAria": "Neue Uploader-Version",
+    "countdownText": "Neue Uploader-Version {{version}} — installiert sich automatisch in",
+    "countdownNow": "Jetzt installieren",
+    "countdownCancel": "Abbrechen"
   },
   "session": {
     "title": "Web-Verbindung",
