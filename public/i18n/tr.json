@@ -6402,7 +6402,6 @@
       "dismiss": "Bir daha gösterme"
     },
     "stage": {
-      "new": "Yeni",
       "sammlung": "Koleksiyon"
     }
   },
@@ -8128,6 +8127,9 @@
         "topic": "Yamalar",
         "hook": "{{next}} ne zaman geliyor ve neleri değiştiriyor",
         "hookNoLine": "Sonraki yama ne zaman geliyor ve neleri değiştiriyor",
+        "hookLive": "{{line}} neleri değiştirdi ve sırada ne var",
+        "freshLive": "{{version}} yayında",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} yeni not",
         "teaser": "Sonraki yama ne zaman geliyor ve neleri değiştiriyor"
       },
@@ -8244,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link'ler, videolar ve Spectrum – Verse'ten en yeniler"
+    },
+    "reveal": {
+      "gallery": "Galeride yeni",
+      "news": "Haberlerde yeni",
+      "patches": "Yamalarda yeni",
+      "count": "{{count}} yeni"
     }
   },
   "starmap": {
@@ -9480,7 +9488,8 @@
       "yes": "Evet",
       "no": "Hayır",
       "friendHides": "Bu arkadaş karşılaştırma değerlerini sana göstermiyor.",
-      "webNote": "Birinin web sitesini ne sıklıkla kullandığı kaydedilmez. \"Aktif günler\" gerçeğe en yakın sayıdır."
+      "webNote": "Birinin web sitesini ne sıklıkla kullandığı kaydedilmez. \"Aktif günler\" gerçeğe en yakın sayıdır.",
+      "tally": "{{me}} değerde sen öndesin, {{name}} {{friend}} değerde."
     },
     "friendPage": {
       "loading": "Yükleniyor …",
@@ -9493,6 +9502,8 @@
       "nothingShared": "Henüz hiçbir şey paylaşılmadı.",
       "fromMe": "Senin paylaştıkların",
       "nothingSharedByMe": "Burada henüz hiçbir şey paylaşmadın.",
+      "sharedTitle": "Paylaşılan",
+      "sharedNone": "Seninle {{name}} arasında henüz hiçbir şey paylaşılmadı – ne set, ne varyant, ne görev.",
       "hangar": "Hangar",
       "flagship": "Amiral gemisi",
       "hangarHidden": "Bu arkadaş hangarını sana göstermiyor.",

@@ -6,6 +6,8 @@
 //   crash / extract-aborted     -> `desktop:extract_abort`     (not a crash, as before)
 //   crash / job-diagnostics     -> `desktop:job_diagnostics_report` (+ log_url / log_bytes)
 //   usage                       -> `desktop:usage_metric`
+//   usage / uploader_phase|run  -> `desktop:uploader_phase` / `desktop:uploader_run`
+//                                  (data-uploader only; detail flattened into properties)
 //
 // distinct_id is the install hash the function already derives (salted SHA-256
 // of the raw install id, never the raw value) or, without an install id, the
@@ -73,6 +75,52 @@ function commonProps(ctx: WireContext): Record<string, unknown> {
   };
 }
 
+// Run / phase timing of the Data Uploader (data-uploader/src/lib/run-metrics.ts).
+// Its own events, with the detail as top-level properties, so an insight can
+// break down by `patch_version` or chart `duration_ms` without a JSON path.
+export const UPLOADER_METRICS: ReadonlySet<string> = new Set(['uploader_phase', 'uploader_run']);
+
+const FLAT_KEY = /^[a-z][a-z0-9_]{0,47}$/;
+const MAX_FLAT_KEYS = 60;
+
+/**
+ * Scalars of `detail` as properties: well-formed keys only, strings cut to 60
+ * chars, never a key the common properties already set. One nested map is
+ * kept: `subphases` (name -> ms, numbers only).
+ */
+export function flattenDetail(detail: unknown, reserved: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!detail || typeof detail !== 'object' || Array.isArray(detail)) return out;
+  let n = 0;
+  for (const [k, v] of Object.entries(detail as Record<string, unknown>)) {
+    if (n >= MAX_FLAT_KEYS) break;
+    if (!FLAT_KEY.test(k) || k in reserved) continue;
+    if (k === 'subphases') {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const subs: Record<string, number> = {};
+        for (const [sk, sv] of Object.entries(v as Record<string, unknown>)) {
+          if (typeof sv === 'number' && Number.isFinite(sv)) subs[String(sk).slice(0, 48)] = sv;
+        }
+        out.subphases = subs;
+        n++;
+      }
+      continue;
+    }
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) continue;
+      out[k] = v;
+    } else if (typeof v === 'boolean' || v === null) {
+      out[k] = v;
+    } else if (typeof v === 'string') {
+      out[k] = v.slice(0, 60);
+    } else {
+      continue;
+    }
+    n++;
+  }
+  return out;
+}
+
 export function mapEvent(ctx: WireContext, ev: Record<string, unknown>, log?: StoredLogRef | null): BatchEvent {
   const base = commonProps(ctx);
   const distinct_id = distinctIdOf(ctx);
@@ -80,6 +128,19 @@ export function mapEvent(ctx: WireContext, ev: Record<string, unknown>, log?: St
   const detail = capDetail((ctx.type === 'crash' ? ev.extra : ev.detail) ?? null);
 
   if (ctx.type === 'usage') {
+    const metric = clamp(ev.metric, 80);
+    if (ctx.product === 'data-uploader' && metric && UPLOADER_METRICS.has(metric)) {
+      return {
+        event: `desktop:${metric}`,
+        distinct_id,
+        timestamp,
+        properties: {
+          ...flattenDetail(detail, base),
+          ...base,
+          metric_value: typeof ev.value === 'number' && Number.isFinite(ev.value) ? ev.value : null,
+        },
+      };
+    }
     return {
       event: 'desktop:usage_metric',
       distinct_id,

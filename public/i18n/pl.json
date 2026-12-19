@@ -6402,7 +6402,6 @@
       "dismiss": "Nie pokazuj ponownie"
     },
     "stage": {
-      "new": "Nowe",
       "sammlung": "Kolekcja"
     }
   },
@@ -8128,6 +8127,9 @@
         "topic": "Patche",
         "hook": "Kiedy pojawi się {{next}} i co zmienia",
         "hookNoLine": "Kiedy pojawi się następny patch i co zmienia",
+        "hookLive": "Co zmienił {{line}} i co będzie dalej",
+        "freshLive": "{{version}} jest na LIVE",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "Nowe notatki: {{n}}",
         "teaser": "Kiedy pojawi się następny patch i co zmienia"
       },
@@ -8244,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Linki, filmy i Spectrum – najnowsze wieści z Verse"
+    },
+    "reveal": {
+      "gallery": "Nowe w galerii",
+      "news": "Nowe w wiadomościach",
+      "patches": "Nowe w patchach",
+      "count": "Nowe: {{count}}"
     }
   },
   "starmap": {
@@ -9480,7 +9488,8 @@
       "yes": "Tak",
       "no": "Nie",
       "friendHides": "Ten znajomy nie pokazuje ci swoich wartości porównawczych.",
-      "webNote": "Częstotliwość korzystania ze strony nie jest rejestrowana. „Dni aktywności” to najbliższa rzeczywista wartość."
+      "webNote": "Częstotliwość korzystania ze strony nie jest rejestrowana. „Dni aktywności” to najbliższa rzeczywista wartość.",
+      "tally": "Prowadzisz w {{me}} wartościach, {{name}} w {{friend}}."
     },
     "friendPage": {
       "loading": "Wczytywanie …",
@@ -9493,6 +9502,8 @@
       "nothingShared": "Nic jeszcze nie udostępniono.",
       "fromMe": "Udostępnione przez ciebie",
       "nothingSharedByMe": "Nic tu jeszcze nie udostępniłeś.",
+      "sharedTitle": "Udostępnione",
+      "sharedNone": "Między tobą a {{name}} nic jeszcze nie jest udostępnione – żadnych zestawów, wariantów ani misji.",
       "hangar": "Hangar",
       "flagship": "Okręt flagowy",
       "hangarHidden": "Ten znajomy nie pokazuje ci swojego hangaru.",

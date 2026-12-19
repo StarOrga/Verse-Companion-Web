@@ -6402,7 +6402,6 @@
       "dismiss": "今後は表示しない"
     },
     "stage": {
-      "new": "新着",
       "sammlung": "コレクション"
     }
   },
@@ -8128,6 +8127,9 @@
         "topic": "パッチ",
         "hook": "{{next}}の公開時期と変更内容",
         "hookNoLine": "次のパッチの公開時期と変更内容",
+        "hookLive": "{{line}} で変わったことと次に来るもの",
+        "freshLive": "{{version}} は LIVE 中",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "新しいノート{{n}}件",
         "teaser": "次のパッチの公開時期と変更内容"
       },
@@ -8244,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、動画、Spectrum – Verseの最新情報"
+    },
+    "reveal": {
+      "gallery": "ギャラリーの新着",
+      "news": "ニュースの新着",
+      "patches": "パッチの新着",
+      "count": "新着 {{count}} 件"
     }
   },
   "starmap": {
@@ -9480,7 +9488,8 @@
       "yes": "はい",
       "no": "いいえ",
       "friendHides": "このフレンドは比較用の数値を公開していません。",
-      "webNote": "ウェブサイトの利用頻度は記録されません。「アクティブ日数」が最も実態に近い数値です。"
+      "webNote": "ウェブサイトの利用頻度は記録されません。「アクティブ日数」が最も実態に近い数値です。",
+      "tally": "あなたは{{me}}項目でリード、{{name}}は{{friend}}項目でリードしています。"
     },
     "friendPage": {
       "loading": "読み込み中…",
@@ -9493,6 +9502,8 @@
       "nothingShared": "まだ何も共有されていません。",
       "fromMe": "あなたが共有",
       "nothingSharedByMe": "ここではまだ何も共有していません。",
+      "sharedTitle": "共有",
+      "sharedNone": "あなたと{{name}}の間にはまだ何も共有されていません(セット、バリアント、ミッションのいずれも)。",
       "hangar": "ハンガー",
       "flagship": "旗艦",
       "hangarHidden": "このフレンドはハンガーを公開していません。",

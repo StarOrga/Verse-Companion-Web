@@ -6402,7 +6402,6 @@
       "dismiss": "다시 표시 안 함"
     },
     "stage": {
-      "new": "신규",
       "sammlung": "컬렉션"
     }
   },
@@ -8128,6 +8127,9 @@
         "topic": "패치",
         "hook": "{{next}} 출시 시기와 변경 내용",
         "hookNoLine": "다음 패치 출시 시기와 변경 내용",
+        "hookLive": "{{line}}에서 바뀐 점과 다음에 올 것",
+        "freshLive": "{{version}} 라이브 중",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "새 노트 {{n}}개",
         "teaser": "다음 패치 출시 시기와 변경 내용"
       },
@@ -8244,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link, 영상, Spectrum – Verse의 최신 소식"
+    },
+    "reveal": {
+      "gallery": "갤러리 새 소식",
+      "news": "뉴스 새 소식",
+      "patches": "패치 새 소식",
+      "count": "새 항목 {{count}}개"
     }
   },
   "starmap": {
@@ -9480,7 +9488,8 @@
       "yes": "예",
       "no": "아니요",
       "friendHides": "이 친구는 비교 수치를 공개하지 않아요.",
-      "webNote": "웹사이트를 얼마나 자주 사용하는지는 기록되지 않아요. \"활동일\"이 가장 근접한 실제 수치예요."
+      "webNote": "웹사이트를 얼마나 자주 사용하는지는 기록되지 않아요. \"활동일\"이 가장 근접한 실제 수치예요.",
+      "tally": "내가 {{me}}개 항목에서 앞서고, {{name}}님이 {{friend}}개 항목에서 앞섭니다."
     },
     "friendPage": {
       "loading": "불러오는 중 …",
@@ -9493,6 +9502,8 @@
       "nothingShared": "아직 공유한 항목이 없어요.",
       "fromMe": "내가 공유함",
       "nothingSharedByMe": "아직 여기에 공유한 항목이 없어요.",
+      "sharedTitle": "공유",
+      "sharedNone": "아직 {{name}}님과 공유한 것이 없습니다 – 세트, 변형, 미션 모두 없음.",
       "hangar": "격납고",
       "flagship": "주력함",
       "hangarHidden": "이 친구는 격납고를 공개하지 않아요.",
