@@ -26,6 +26,7 @@ import {
 import { HOLO_FALLBACK_ACCENT, HoloMaterial, applyHologram, parseRgbToken } from './ship-hologram';
 // three is already in this chunk through model-viewer (peer dependency, one copy).
 import * as THREE from 'three';
+import { HOLO_FIT_BASE, HOLO_POLAR_DEG, HoloFitCurve, fitZoomAt, holoFitCurve, holoFitZooms, orbitRadius } from './holo-fit';
 import { HoloLook, countTriangles } from './holo-look';
 import { workerEdgeCompute } from './holo-edges-link';
 import { manufacturerAccent } from './holo-manufacturer';
@@ -857,7 +858,7 @@ export class ShipSkinViewerComponent {
    * The zoom never exceeds what the loaded hull allows (holoFit), so a tall hull
    * is never cut at the canvas edge (admin feedback #392).
    */
-  protected readonly holoStartOrbit = computed(() => `215deg ${HOLO_POLAR_DEG}deg ${orbitRadius(105, this.zoom())}%`);
+  protected readonly holoStartOrbit = computed(() => `215deg ${HOLO_POLAR_DEG}deg ${orbitRadius(HOLO_FIT_BASE, this.zoom())}%`);
   protected readonly holoMinOrbit = computed(() => `auto 15deg ${orbitRadius(70, this.zoom())}%`);
   /** Largest zoom at which the loaded, turning hull keeps its full height on the canvas (Infinity until it loaded). */
   private readonly holoFit = signal(Number.POSITIVE_INFINITY);
@@ -931,6 +932,12 @@ export class ShipSkinViewerComponent {
   readonly available = output<boolean>();
   /** The hull is on screen (model loaded) or will not come (load error): a host holding its previous view lets go. */
   readonly drawn = output<void>();
+  /**
+   * Holo only: the loaded hull's fit zoom per camera polar angle (null when
+   * unreadable), for a host that tilts the camera itself and must back off so
+   * the hull stays whole (the landing turntable, admin feedback #499).
+   */
+  readonly holoFitted = output<HoloFitCurve | null>();
 
   // Persist the collapsed/expanded state of the whole viewer (#137 part 2).
   // Default when the user never toggled it: expanded on desktop, collapsed on
@@ -1133,7 +1140,12 @@ export class ShipSkinViewerComponent {
     this.modelLoading.set(false);
     this.modelError.set(false);
     const target = event?.target ?? null;
-    if (this.holo()) this.holoFit.set(holoFitFromScene(modelViewerScene(target)));
+    if (this.holo()) {
+      // Only a host that tilts the camera itself needs every polar angle; the others the start view's.
+      const curve = holoFitFromScene(modelViewerScene(target), this.hostSpin());
+      this.holoFit.set(curve ? fitZoomAt(curve, HOLO_POLAR_DEG) : Number.POSITIVE_INFINITY);
+      this.holoFitted.emit(curve);
+    }
     // Holo stage: the concept-hologram look on model-viewer's own three scene.
     // Anywhere else, or when the scene is not reachable, the PBR hologram tint.
     if (this.holo() && this.dressModel(target)) {
@@ -1254,27 +1266,18 @@ export class ShipSkinViewerComponent {
   }
 }
 
-/** Orbit radius in % for a base radius and a zoom factor (zoom ≤ 0 or NaN counts as 1). */
-export function orbitRadius(base: number, zoom: number): number {
-  const z = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
-  return Math.round((base / z) * 10) / 10;
-}
-
-/** Camera polar angle of the landing hologram's start view (15 deg above the horizon). */
-const HOLO_POLAR_DEG = 75;
-
-/** The hologram zoom cap for the loaded hull in model-viewer's framing; Infinity when the framing is unreadable. */
-function holoFitFromScene(scene: ModelViewerScene | null): number {
+/** The loaded hull's fit curve in model-viewer's framing (#392, #499); null when the framing is unreadable. */
+function holoFitFromScene(scene: ModelViewerScene | null, allPolars: boolean): HoloFitCurve | null {
   const sphere = scene?.boundingSphere;
   const fov = scene?.framedFoVDeg;
-  if (!scene || !sphere || !(sphere.radius > 0) || !(fov && fov > 0)) return Number.POSITIVE_INFINITY;
+  if (!scene || !sphere || !(sphere.radius > 0) || !(fov && fov > 0)) return null;
   // Vertices in the target's own frame, the one model-viewer measured the sphere in.
   scene.target.updateWorldMatrix(true, true);
   const toTarget = new THREE.Matrix4().copy(scene.target.matrixWorld).invert();
   const m = new THREE.Matrix4();
   const v = new THREE.Vector3();
   const c = sphere.center;
-  return holoFitZoom(
+  return holoFitCurve(
     (visit) => {
       scene.target.traverse((o) => {
         const pos = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry?.getAttribute('position') : undefined;
@@ -1288,46 +1291,23 @@ function holoFitFromScene(scene: ModelViewerScene | null): number {
     },
     sphere.radius,
     fov,
+    allPolars ? undefined : [HOLO_POLAR_DEG],
   );
 }
 
 /**
  * Largest hologram zoom at which a hull keeps its full height on the canvas
- * while the turntable turns it once (admin feedback #392): the landing zooms
- * by the box's aspect, which suits a long, flat hull, but cut a tall one at the
- * canvas bottom. `points` hands every vertex over as its distance from the
- * turn axis (`rho`) and its height (`y`), both relative to the orbit target;
- * `radius` is model-viewer's framing sphere, `fovDeg` its framed vertical field
- * of view (a narrow canvas only widens it, so the cap stays safe). Perspective
- * counts: a vertex nearer the camera stands taller. `margin` is the share of
- * the canvas half-height the hull may take. Never below 1: model-viewer's own
- * framing already holds the whole hull.
+ * while the turntable turns it once (admin feedback #392), for one camera
+ * polar angle — see {@link holoFitZooms}. `margin` is the share of the canvas
+ * half-height the hull may take.
  */
 export function holoFitZoom(
   points: (visit: (rho: number, y: number) => void) => void,
   radius: number,
   fovDeg: number,
   polarDeg = HOLO_POLAR_DEG,
-  base = 105,
+  base = HOLO_FIT_BASE,
   margin = 0.94,
 ): number {
-  const half = (fovDeg / 2) * (Math.PI / 180);
-  if (!(radius > 0) || !(half > 0) || !(margin > 0)) return Number.POSITIVE_INFINITY;
-  const k = 1 / (margin * Math.tan(half));
-  const phi = polarDeg * (Math.PI / 180);
-  const sp = Math.sin(phi);
-  const cp = Math.cos(phi);
-  // A vertex turning at radius rho: its depth towards the camera is sp·rho·cos + cp·y and its
-  // screen height -cp·rho·cos + sp·y; the camera distance it needs is depth + |height| / (margin·tan),
-  // piecewise linear in cos, so the turn's extremes (cos = ±1) bound it.
-  let need = 0;
-  points((rho, y) => {
-    for (const r of [rho, -rho]) {
-      const n = sp * r + cp * y + Math.abs(sp * y - cp * r) * k;
-      if (n > need) need = n;
-    }
-  });
-  if (!(need > 0)) return Number.POSITIVE_INFINITY;
-  const distance = ((base / 100) * radius) / Math.sin(half);
-  return Math.max(1, Math.floor((distance / need) * 100) / 100);
+  return holoFitZooms(points, radius, fovDeg, [polarDeg], base, margin)[0];
 }

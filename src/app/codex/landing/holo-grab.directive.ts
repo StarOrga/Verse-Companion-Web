@@ -1,6 +1,7 @@
 import { DestroyRef, Directive, ElementRef, NgZone, afterNextRender, effect, inject, input, output, untracked } from '@angular/core';
 import { OFFSCREEN_ATTR } from '../../shared/pause-offscreen.directive';
 import { HoloSpinState, createSpin, dragSpin, releaseSpin, spinYaw, stepSpin } from './holo-spin';
+import { HOLO_FIT_BASE, HoloFitCurve, fitZoomAt, orbitRadius } from '../holo-fit';
 
 /** The part of model-viewer this directive drives. */
 interface TurntableViewer extends HTMLElement {
@@ -36,6 +37,12 @@ export class HoloGrabDirective {
   readonly enabled = input(false, { alias: 'scHoloGrab' });
   /** Reduced motion: no axis turn, a drag still turns, and the release goes home at once. */
   readonly still = input(false, { alias: 'scHoloGrabStill' });
+  /**
+   * The hull's fit zoom per camera polar angle (the viewer's `holoFitted`): a
+   * tilt that would push the hull past the canvas edge backs the camera off
+   * just as far, and comes closer again on the way home (admin feedback #499).
+   */
+  readonly fit = input<HoloFitCurve | null>(null, { alias: 'scHoloGrabFit' });
   readonly held = output<boolean>({ alias: 'scHoloGrabHeld' });
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -53,6 +60,8 @@ export class HoloGrabDirective {
   private restTheta = '';
   private restPhi = 0;
   private restRadius = '';
+  /** The rest radius as a number when it is a percentage (NaN otherwise: the fit then leaves it alone). */
+  private restRadiusPct = Number.NaN;
 
   private hover = false;
   private dragId: number | null = null;
@@ -222,6 +231,21 @@ export class HoloGrabDirective {
     this.restTheta = parts[0];
     this.restPhi = phi;
     this.restRadius = parts[2];
+    this.restRadiusPct = /%$/.test(parts[2]) ? parseFloat(parts[2]) : Number.NaN;
+  }
+
+  /**
+   * Orbit radius for a tilt to `phiDeg`: the rest radius, or further out when
+   * the hull's fit at that angle needs it. Continuous in the tilt, so the zoom
+   * moves as gently as the tilt (and model-viewer's interpolation-decay eases
+   * it on top); with reduced motion the tilt snaps home and so does the zoom.
+   */
+  private radiusFor(phiDeg: number): string {
+    const rest = this.restRadiusPct;
+    const fit = this.fit();
+    if (!fit || !Number.isFinite(rest)) return this.restRadius;
+    const need = orbitRadius(HOLO_FIT_BASE, fitZoomAt(fit, phiDeg));
+    return need > rest ? `${need.toFixed(1)}%` : this.restRadius;
   }
 
   private findViewer(): TurntableViewer | null {
@@ -265,7 +289,11 @@ export class HoloGrabDirective {
     this.writePitch(v);
   };
 
-  /** Tilt through the camera's polar angle; only while it differs from the rest orbit, so a steady turn writes nothing. */
+  /**
+   * Tilt through the camera's polar angle, backing the camera off where the
+   * tilted hull would leave the canvas; only while the tilt differs from the
+   * rest orbit, so a steady turn writes nothing.
+   */
   private writePitch(v: TurntableViewer): void {
     const pitch = this.state.pitch;
     if (pitch === this.shownPitch) return;
@@ -279,6 +307,6 @@ export class HoloGrabDirective {
     }
     if (!this.restTheta) return;
     const phi = this.restPhi - (pitch * 180) / Math.PI;
-    v.cameraOrbit = `${this.restTheta} ${phi.toFixed(2)}deg ${this.restRadius}`;
+    v.cameraOrbit = `${this.restTheta} ${phi.toFixed(2)}deg ${this.radiusFor(phi)}`;
   }
 }
