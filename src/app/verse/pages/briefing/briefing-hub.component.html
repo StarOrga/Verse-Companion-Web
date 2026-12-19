@@ -65,7 +65,7 @@
       @if (live(); as lv) {
         <a class="feat" [routerLink]="['/verse/patches', lv.line]">
           @if (patchImage(); as img) {
-            <img class="feat-img" [src]="img" alt="" loading="lazy" decoding="async" />
+            <img class="feat-img" [src]="img" alt="" loading="lazy" decoding="async" (error)="imgFailed(img)" />
           } @else {
             <span class="feat-img blank" aria-hidden="true"></span>
           }

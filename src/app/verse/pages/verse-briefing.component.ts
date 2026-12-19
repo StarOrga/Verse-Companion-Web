@@ -59,7 +59,7 @@ import {
   splitChars,
   uniqueStories,
 } from './briefing/briefing.model';
-import { HUB_NEWS, hubChannel, hubChannels, fillGallery, holoBody, holoTitle, kickerVersion, patchImage } from './briefing/briefing-hub';
+import { HUB_NEWS, hubChannel, hubChannels, fillGallery, holoBody, holoTitle, kickerVersion, patchImages } from './briefing/briefing-hub';
 import { DockState, wireDock } from './briefing/briefing-dock';
 import { channelBuildItems, plannedPatchItem, patchTitleParts, withLiveVersion } from './briefing/briefing-patch-title';
 import { PatchTeaserService } from './briefing/briefing-patch-teaser.service';
@@ -488,7 +488,8 @@ export class VerseBriefingComponent {
   readonly hubChannels = computed(() =>
     hubChannels(this.channelMap(), this.knownLines(), (l) => this.stability.verdictFor(l), this.api.digest()?.patch?.channelInfo ?? null),
   );
-  readonly hubPatchImage = computed(() => patchImage(this.news.patchLines()));
+  /** The LIVE patch's own art first, then a post naming it, then the earlier lines' (feedback #501). */
+  readonly hubPatchImages = computed(() => patchImages(this.news.patchLines(), this.news.feed()?.news ?? [], this.hubLive()?.line ?? null));
   private readonly galleryFill = inject(BriefingGalleryFillService);
   private readonly teasers = inject(PatchTeaserService);
   private readonly roadmap = inject(RoadmapService);
