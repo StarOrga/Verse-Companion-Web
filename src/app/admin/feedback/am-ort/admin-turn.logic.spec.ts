@@ -100,6 +100,40 @@ describe('splitRoute', () => {
   });
 });
 
+// #494: the panel offers "Passt" only for a review item - never while the routine still owes work.
+describe('buildTurnItems sign-off gating', () => {
+  const say = (id: string, isSystem: boolean, at: string): FeedbackMessage => ({
+    id, feedback_id: 't', author_id: isSystem ? null : 'a', is_system: isSystem, body: id, created_at: at, author: null,
+  });
+  const reviews = (rows: FeedbackRow[], threads = new Map<string, FeedbackMessage[]>()) =>
+    buildTurnItems(rows, threads, []).filter((i) => i.kind === 'review').map((i) => i.row.id);
+  const shipped = (id: string, extra: Partial<FeedbackRow> = {}) =>
+    row(id, 'shipped', { reviewed_at: null, shipped_at: '2026-12-19T13:02:00Z', ...extra });
+
+  it('offers no sign-off while the topic is open or in progress', () => {
+    expect(reviews([row('o', 'open', { reviewed_at: null }), row('p', 'in_progress', { reviewed_at: null })])).toEqual([]);
+  });
+
+  it('offers no sign-off while the merge is still being delivered (review_reply_pending)', () => {
+    const merged = say('🔀 Gemerged, Deploy läuft', true, '2026-12-19T13:02:30Z');
+    expect(reviews([shipped('d', { review_reply_pending: true })], new Map([['d', [merged]]]))).toEqual([]);
+  });
+
+  it('offers no sign-off while a human message is newer than the last system reply', () => {
+    const thread = [say('✅ live', true, '2026-12-19T13:54:00Z'), say('noch nicht ganz', false, '2026-12-19T14:00:00Z')];
+    expect(reviews([shipped('h', { review_reply_pending: false })], new Map([['h', thread]]))).toEqual([]);
+  });
+
+  it('offers no sign-off once it is signed off', () => {
+    expect(reviews([shipped('s', { review_reply_pending: false, reviewed_at: '2026-12-19T15:00:00Z' })])).toEqual([]);
+  });
+
+  it('offers the sign-off once the routine has replied and nothing is left to do', () => {
+    const thread = [say('noch was?', false, '2026-12-19T13:04:00Z'), say('✅ live', true, '2026-12-19T13:54:00Z')];
+    expect(reviews([shipped('ok', { review_reply_pending: false })], new Map([['ok', thread]]))).toEqual(['ok']);
+  });
+});
+
 describe('shipChange', () => {
   const msg = (id: string, body: string, isSystem: boolean, at: string): FeedbackMessage => ({
     id,

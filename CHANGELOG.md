@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
 
+## [0.319.27] - 2026-12-19
+
+### Fixed
+- The beta feedback panel no longer offers „Passt“ while a topic is still being delivered: the board feed now carries the review-reply flag (migration 20261219140000).
+
 ## [0.319.26] - 2026-12-19
 
 ### Changed
