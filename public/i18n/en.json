@@ -10474,7 +10474,8 @@
       "yes": "Yes",
       "no": "No",
       "friendHides": "This friend does not show you their comparison numbers.",
-      "webNote": "How often someone uses the website is not recorded. \"Active days\" is the closest real number."
+      "webNote": "How often someone uses the website is not recorded. \"Active days\" is the closest real number.",
+      "tally": "You lead in {{me}} values, {{name}} in {{friend}}."
     },
     "friendPage": {
       "loading": "Loading …",
@@ -10487,6 +10488,8 @@
       "nothingShared": "Nothing shared yet.",
       "fromMe": "Shared by you",
       "nothingSharedByMe": "You have not shared anything here yet.",
+      "sharedTitle": "Shared",
+      "sharedNone": "Nothing is shared between you and {{name}} yet – no sets, variants or missions.",
       "hangar": "Hangar",
       "flagship": "Flagship",
       "hangarHidden": "This friend does not show you their hangar.",

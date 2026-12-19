@@ -9480,7 +9480,8 @@
       "yes": "Evet",
       "no": "Hayır",
       "friendHides": "Bu arkadaş karşılaştırma değerlerini sana göstermiyor.",
-      "webNote": "Birinin web sitesini ne sıklıkla kullandığı kaydedilmez. \"Aktif günler\" gerçeğe en yakın sayıdır."
+      "webNote": "Birinin web sitesini ne sıklıkla kullandığı kaydedilmez. \"Aktif günler\" gerçeğe en yakın sayıdır.",
+      "tally": "{{me}} değerde sen öndesin, {{name}} {{friend}} değerde."
     },
     "friendPage": {
       "loading": "Yükleniyor …",
@@ -9493,6 +9494,8 @@
       "nothingShared": "Henüz hiçbir şey paylaşılmadı.",
       "fromMe": "Senin paylaştıkların",
       "nothingSharedByMe": "Burada henüz hiçbir şey paylaşmadın.",
+      "sharedTitle": "Paylaşılan",
+      "sharedNone": "Seninle {{name}} arasında henüz hiçbir şey paylaşılmadı – ne set, ne varyant, ne görev.",
       "hangar": "Hangar",
       "flagship": "Amiral gemisi",
       "hangarHidden": "Bu arkadaş hangarını sana göstermiyor.",
