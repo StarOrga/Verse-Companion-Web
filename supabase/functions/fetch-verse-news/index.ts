@@ -50,7 +50,7 @@ import { cleanXml } from './xml-text.ts';
 import { toNewsCacheRows } from './news-cache.ts';
 import { rewardOfPost, type RewardKind } from './reward-signal.ts';
 import { dropSpectrumDuplicates } from './spectrum-dedupe.ts';
-import { articleDescription, hubSupplement, knownCommLinkIds } from './rsi-hub.ts';
+import { articleDescription, hubSupplement, knownCommLinkIds, patchNotesSupplement } from './rsi-hub.ts';
 import { loadVariantThumbs, loadVariantWindow, type VariantRow } from './variant-window.ts';
 import { articleBodyUrl, bodyText, parseHubItems, type HubItem } from '../sc-events-sync/rsi-pages.ts';
 
@@ -131,12 +131,15 @@ function normalizeRsiUrl(raw: string | undefined, fallbackPath = ''): string {
 //   images: [{ rsi_url: string }] (only when ?include=images),
 //   translations: { en_EN?: string, de_DE?: string, ... } — newline-joined body text.
 async function fetchCommLinks(): Promise<VerseNewsItem[]> {
-  const [wiki, hub] = await Promise.all([fetchWikiCommLinks(), fetchRsiHub()]);
+  const [wiki, hub, patchPage] = await Promise.all([fetchWikiCommLinks(), fetchRsiHub(), fetchRsiPatchNotesPage()]);
   // RSI's own list fills what the wiki mirror has not caught up with yet (rsi-hub.ts).
   const supplement = hubSupplement(hub, knownCommLinkIds(wiki));
   const rewards = await hubRewards(supplement);
   const extra = supplement.map((h, i) => ({ ...h, reward: rewards[i] }));
-  const articles = [...wiki, ...extra];
+  // A fresh patch's own comm-link (its key art) from RSI's Patch-Notes page (feedback #501).
+  const patchArt = patchNotesSupplement(patchPage, knownCommLinkIds([...wiki, ...extra]));
+  // Its og:image (the 2048×1024 hero) is promoted in front of the channel thumbnail below.
+  const articles = [...wiki, ...extra, ...patchArt];
   await resolveHeroImages(articles);
   return articles;
 }
@@ -198,6 +201,27 @@ async function fetchRsiHub(): Promise<HubItem[]> {
     return pages.flat();
   } catch (err) {
     console.error('fetchRsiHub failed:', err);
+    return [];
+  }
+}
+
+const RSI_PATCH_NOTES_PAGE = `${RSI_BASE}/en/patch-notes`;
+
+/**
+ * RSI's Patch-Notes channel page, newest first ([] on any failure: the patch hub
+ * image then falls back to the client's chain, briefing-hub.ts `patchImages`).
+ * The hub API leaves this channel out; the page is ~50 KB of server-rendered list.
+ */
+async function fetchRsiPatchNotesPage(): Promise<HubItem[]> {
+  try {
+    const res = await fetch(RSI_PATCH_NOTES_PAGE, {
+      headers: { 'Accept': 'text/html', 'User-Agent': 'VerseCompanion/0.3 (+news-hub)' },
+      signal: AbortSignal.timeout(UPSTREAM_FETCH_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`rsi patch-notes HTTP ${res.status}`);
+    return parseHubItems(await res.text(), Date.now());
+  } catch (err) {
+    console.error('fetchRsiPatchNotesPage failed:', err);
     return [];
   }
 }

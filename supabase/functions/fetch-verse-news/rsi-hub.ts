@@ -88,3 +88,60 @@ export function articleDescription(pageHtml: string): string {
   const text = m ? bodyText(m[1]) : '';
   return GENERIC_DESCRIPTION.test(text) ? '' : text;
 }
+
+// ------------------ RSI patch-notes page supplement (feedback #501) ------------------
+// A patch's own key art lives on its Patch-Notes comm-link ("Star Citizen Alpha 5.0",
+// /comm-link/Patch-Notes/21486-…): og:image 2048×1024 plus the channel thumbnail.
+// The general hub list leaves the Patch-Notes channel out, and the wiki mirror lagged
+// six weeks on 2026-12-19, so on the day 5.0 went LIVE its line had only Spectrum
+// threads (which carry no image) and the Verse hub fell back to 4.10.1's art.
+// RSI's own channel page (/en/patch-notes) lists those comm-links with the same
+// content-block2 markup the hub answers with, so `parseHubItems` reads it unchanged.
+
+/** A Patch-Notes comm-link as a feed item of the patch channel. */
+export interface PatchNotesNewsItem {
+  id: string;
+  title: string;
+  url: string;
+  publishedAt: string;
+  channel: 'patch';
+  category: string;
+  thumbnail?: string;
+  images?: string[];
+  source: 'patch-notes';
+}
+
+/** Only the newest few: older patch lines would otherwise open groups the patch board never showed. */
+export const PATCH_NOTES_PAGE_MAX = 3;
+
+/**
+ * The newest Patch-Notes comm-links the feed does not carry yet (`known` = RSI ids
+ * already delivered by the wiki or the hub). Only `/comm-link/Patch-Notes/` permalinks
+ * count; the list is taken in page order (newest first) and capped before the
+ * filter, so a wiki that has caught up never pulls older articles in.
+ */
+export function patchNotesSupplement(
+  page: readonly HubItem[],
+  known: ReadonlySet<number>,
+  max = PATCH_NOTES_PAGE_MAX,
+): PatchNotesNewsItem[] {
+  const out: PatchNotesNewsItem[] = [];
+  const seen = new Set<number>();
+  for (const h of page.filter((p) => /\/comm-link\/patch-notes\//i.test(p.url)).slice(0, max)) {
+    if (known.has(h.id) || seen.has(h.id)) continue;
+    seen.add(h.id);
+    out.push({
+      id: String(h.id),
+      title: h.title,
+      url: h.url,
+      publishedAt: h.publishedAt,
+      channel: 'patch',
+      // The wiki files these comm-links under the series "Release Info"; the twin reads the same.
+      category: 'Release Info',
+      thumbnail: h.thumb || undefined,
+      images: h.thumb ? [h.thumb] : undefined,
+      source: 'patch-notes',
+    });
+  }
+  return out;
+}
