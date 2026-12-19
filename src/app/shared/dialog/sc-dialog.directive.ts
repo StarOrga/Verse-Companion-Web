@@ -110,7 +110,7 @@ export class ScDialogDirective implements OnDestroy {
       }
       const inert = this.scDialogInert() ?? this.host.getAttribute('aria-modal') === 'true';
       if (inert && this.scDialogModal()) {
-        this.inertService.register(this.host);
+        this.inertService.register(this.host, this.opener);
         this.inertRegistered = true;
       }
     });
