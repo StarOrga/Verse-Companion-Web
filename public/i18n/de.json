@@ -3905,7 +3905,12 @@
         "seasonal": "Fest",
         "community": "Community-Event",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Demnächst",
+      "startsOn": "Ab {{date}}",
+      "countdownDays": "Tage",
+      "countdownDay": "Tag",
+      "countdownAria": "Beginnt in {{n}} Tagen"
     },
     "favorite": {
       "save": "Sammeln",
