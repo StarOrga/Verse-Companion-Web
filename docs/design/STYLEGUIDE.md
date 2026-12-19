@@ -535,6 +535,11 @@ telemetry time-range picker so there is one "pick exactly one" look instead of a
   map shape, verb, label, state, optional undo).
 - **Class chip** — [`<sc-class-chip>`](../../src/app/shared/class-chip/class-chip.component.ts): technical
   class name as a small mono chip; `[copyable]="false"` inside a card that is itself a link.
+- **Cycle button** — [`<sc-starscape-view-cycle>`](../../src/app/starscape/starscape-view-cycle.component.ts)
+  (`ds-new`): one pill in a head's action area that steps through a short set of views (press = next,
+  Shift + press / ArrowLeft = back) and shows only the current one plus a step dot per view; the pick
+  loads after 400 ms without a further press. For three to five views where a segment row costs too
+  much room (gallery, admin feedback #491). Not `scAction` — it filters.
 - **Info note / hint tip** — see 10.5.
 
 ### 10.9 Section rail
