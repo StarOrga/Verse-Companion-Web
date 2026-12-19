@@ -6222,7 +6222,35 @@
       "security": "Безопасность"
     },
     "expand": "Развернуть",
-    "collapse": "Свернуть"
+    "collapse": "Свернуть",
+    "openLink": "Открыть",
+    "openLinkAria": "Открыть {{target}}",
+    "week": {
+      "eyebrow": "Эта неделя · Нед. {{week}}",
+      "title": "Главные темы",
+      "entries": "Записей: {{count}}",
+      "entriesOne": "1 запись",
+      "releases": "Версий: {{count}}",
+      "releasesOne": "1 версия"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "Галерея",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "Друзья и профиль",
+      "feedback": "Feedback",
+      "translations": "Переводы",
+      "admin": "Admin",
+      "settings": "Настройки",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "Расширение браузера",
+      "general": "Общее"
+    }
   },
   "extension": {
     "promo": {

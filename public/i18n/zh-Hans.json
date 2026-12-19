@@ -6222,7 +6222,35 @@
       "security": "安全"
     },
     "expand": "展开",
-    "collapse": "收起"
+    "collapse": "收起",
+    "openLink": "打开",
+    "openLinkAria": "打开 {{target}}",
+    "week": {
+      "eyebrow": "本周 · 第 {{week}} 周",
+      "title": "热门主题",
+      "entries": "{{count}} 条",
+      "entriesOne": "1 条",
+      "releases": "{{count}} 个版本",
+      "releasesOne": "1 个版本"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "画廊",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "好友与个人资料",
+      "feedback": "Feedback",
+      "translations": "翻译",
+      "admin": "Admin",
+      "settings": "设置",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "浏览器扩展",
+      "general": "通用"
+    }
   },
   "extension": {
     "promo": {

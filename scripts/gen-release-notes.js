@@ -6,19 +6,28 @@
 //
 // Output shape:
 //   { generatedFrom, current, releases: [ { version, date,
-//       sections: [ { type, items: [ { title, text } ] } ] } ] }
+//       sections: [ { category, label, items: [ { title, text, area? | topic?, link? } ] } ] } ] }
 //
 // Each item's leading bold run (`**Headline.** rest…`) becomes { title, text }
 // so the UI can render a headline + body without any markdown/HTML injection.
+// `area` / `topic` (the entry's topic) and `link` (an in-app route it is about) come from
+// scripts/lib/release-notes-parse.mjs; the link convention for new entries
+// (a trailing `→ /route`) is rule 14 of `.claude/skills/ship/SKILL.md`.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { classify, collectRoutes, detectLink, takeMarker, validMarker } from './lib/release-notes-parse.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'CHANGELOG.md');
 const OUT = path.join(ROOT, 'public', 'release-notes.json');
+const readOr = (p) => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
+const ROUTES = collectRoutes(
+  readOr(path.join(ROOT, 'src', 'app', 'app.routes.ts')),
+  readOr(path.join(ROOT, 'src', 'app', 'verse', 'verse.routes.ts')),
+);
 
 /** Reduce the dev-facing markdown of a changelog line to clean reader text. */
 function normalize(s) {
@@ -30,12 +39,20 @@ function normalize(s) {
     .trim();
 }
 
-/** Split a changelog bullet into an optional bold headline + the remaining text. */
+/** Split a changelog bullet into an optional bold headline + the remaining text, its topic and link. */
 function splitItem(raw) {
-  const collapsed = raw.replace(/\s+/g, ' ').trim();
-  const bold = collapsed.match(/^\*\*(.+?)\*\*\s*(.*)$/);
-  if (bold) return { title: normalize(bold[1]), text: normalize(bold[2]) };
-  return { title: '', text: normalize(collapsed) };
+  const { rest, marker } = takeMarker(raw.replace(/\s+/g, ' ').trim());
+  const bold = rest.match(/^\*\*(.+?)\*\*\s*(.*)$/);
+  const item = bold ? { title: normalize(bold[1]), text: normalize(bold[2]) } : { title: '', text: normalize(rest) };
+  let link = null;
+  if (marker) {
+    if (validMarker(marker, ROUTES)) link = marker;
+    else console.warn(`[gen-release-notes] ignored link marker "${marker}" (unknown route) in: ${item.text.slice(0, 80)}`);
+  }
+  link ??= detectLink(`${item.title} ${item.text}`, ROUTES);
+  Object.assign(item, classify(item.title, item.text, link));
+  if (link) item.link = link;
+  return item;
 }
 
 function parseChangelog(md) {
