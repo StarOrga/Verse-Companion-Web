@@ -1,7 +1,59 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.319.43",
+  "current": "0.319.46",
   "releases": [
+    {
+      "version": "0.319.46",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "\"Was ist neu\" opens with a \"Diese Woche\" card of the week's three biggest topics, entries about a page link to it, and Data Uploader, Starscape and extension entries carry an app tag.",
+              "area": "uploader",
+              "link": "/release-notes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.45",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The AI translation keeps the English letter case by default: ALL-CAPS strings stay ALL CAPS and capitalised words stay capitalised where the language allows it.",
+              "area": "translations"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.44",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The sources table under Admin › KI-Übersetzung no longer clips its action buttons, and status pills, sync date and game folder no longer break mid-word.",
+              "area": "admin"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.319.43",
       "date": "2026-12-19",
