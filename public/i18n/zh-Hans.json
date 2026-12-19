@@ -43,12 +43,14 @@
     "step3": "手机打开此页面",
     "qrAlt": "用于在手机上打开此页面的二维码",
     "loading": "正在生成二维码…",
+    "ready": "就绪",
     "expires": "二维码有效期为一分钟，且只能使用一次。",
     "retry": "生成新二维码",
     "connected": "手机已连接",
     "connectedDevice": "已连接：{{device}}",
     "devices": "已连接的手机",
     "noDevice": "未知设备",
+    "noDevices": "尚未连接手机。",
     "expired": "二维码已过期。",
     "revoked": "交接已结束。"
   },
@@ -3628,7 +3630,6 @@
       "title": "游戏内活动",
       "upcomingTitle": "即将登陆 Verse",
       "aria": "进行中和即将到来的游戏内活动",
-      "allPosts": "所有活动帖子",
       "runningUntil": "进行中 · 截至 {{date}}",
       "endsToday": "进行中 · 今天结束",
       "startsTomorrow": "明天起，{{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "节日",
         "community": "社区活动",
         "free-fly": "免费试玩"
-      }
+      },
+      "soon": "即将开始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天后开始",
+      "dismiss": "在新活动出现前隐藏游戏内活动",
+      "subRunning": "{{n}} 个进行中",
+      "subUpcoming": "{{n}} 个即将开始",
+      "progressAria": "活动已过去 {{pct}} %"
     },
     "favorite": {
       "save": "收藏",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "即将推出的舰船",
+      "titlePatch": "新舰船与载具",
+      "patchOne": "Alpha {{patch}} 新增：1 艘舰船或载具",
+      "patchMany": "Alpha {{patch}} 新增：{{count}} 艘舰船与载具",
+      "patchEditions": "另有 {{count}} 个已知舰船的特别版（如 Wikelo）",
       "addedOne": "舰船矩阵中新增 1 艘舰船",
       "addedMany": "舰船矩阵中新增 {{count}} 艘舰船",
       "wishedUpdated": "你愿望清单中有 {{count}} 艘舰船状态已变更",
       "more": "还有 {{count}} 个",
       "open": "打开即将推出的舰船",
-      "dismiss": "忽略通知"
+      "dismiss": "忽略通知",
+      "tagPatch": "Alpha {{patch}} 新增",
+      "tagAdded": "新近公布"
     },
     "stage": {
       "read": "阅读",
@@ -6402,7 +6418,6 @@
       "dismiss": "不再显示"
     },
     "stage": {
-      "new": "新",
       "sammlung": "收藏"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "补丁",
         "hook": "{{next}} 何时上线，又会带来哪些变化",
         "hookNoLine": "下一个补丁何时上线，又会带来哪些变化",
+        "hookLive": "{{line}} 带来了哪些变化，接下来是什么",
+        "freshLive": "{{version}} 已上线",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} 条新说明",
         "teaser": "下一个补丁何时上线，又会带来哪些变化"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、视频和 Spectrum——Verse 的最新动态"
+    },
+    "reveal": {
+      "gallery": "画廊新内容",
+      "news": "新闻新内容",
+      "patches": "补丁新内容",
+      "count": "{{count}} 条新内容"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "未结：船员中 {{n}} 人待缴入。",
       "editSale": "编辑售价",
       "soldInvalid": "请输入 aUEC 整数（例如 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "评论",
+      "commentPlaceholder": "例程需要了解哪些情况？",
+      "commentSend": "发送评论"
     }
   }
 }

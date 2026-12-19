@@ -29,6 +29,14 @@ export interface PatchTitleParts {
 
 const isVersion = (v: string | undefined, line: string): v is string => !!v && (v === line || v.startsWith(`${line}.`));
 
+/** "5.0" at or below "5.0" / "5.1": both parse as a main line and `a` is not the higher one. */
+function atOrBelow(a: string, b: string): boolean {
+  const x = /^(\d{1,2})\.(\d{1,2})/.exec(a);
+  const y = /^(\d{1,2})\.(\d{1,2})/.exec(b);
+  if (!x || !y) return false;
+  return Number(x[1]) - Number(y[1]) < 0 || (x[1] === y[1] && Number(x[2]) <= Number(y[2]));
+}
+
 /**
  * What a patch item in the hero is about: its channel and the most complete
  * version the digest knows. `patch:<line>` is the LIVE line (its full version
@@ -61,15 +69,21 @@ export function patchTitleParts(
   return { channel, version, teaser: teaser && teaser.length <= TEASER_MAX ? teaser : null };
 }
 
-/** The roadmap's next release as a hero candidate; null when it is already running in a channel. */
+/**
+ * The roadmap's next release as a hero candidate; null when it is already
+ * running in a channel, or when it is at or below `liveLine` (a roadmap that
+ * still lists 5.0 as "next" while 5.0 is LIVE, #503).
+ */
 export function plannedPatchItem(
   next: { readonly patchLine: string; readonly name: string } | null | undefined,
   channels: Readonly<Record<string, string>> | null | undefined,
+  liveLine?: string | null,
 ): VerseDigestItem | null {
   const line = (next?.patchLine || next?.name || '').trim();
   if (!line) return null;
   const running = Object.values(channels ?? {}).some((v) => v === line || v.startsWith(`${line}.`));
   if (running) return null;
+  if (liveLine && atOrBelow(line, liveLine)) return null;
   return {
     key: `plan:${line}`, kind: 'patch', title: line, url: `/verse/patches?planned=${encodeURIComponent(line)}`,
     summary: null, image: null, at: null, pinned: false, score: 0, rank: Number.MAX_SAFE_INTEGER,

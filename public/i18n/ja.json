@@ -43,12 +43,14 @@
     "step3": "スマートフォンでこのページを開く",
     "qrAlt": "スマートフォンでこのページを開くためのQRコード",
     "loading": "コードを作成中…",
+    "ready": "準備完了",
     "expires": "コードの有効期間は1分で、1回のみ使えます。",
     "retry": "新しいコードを作成",
     "connected": "スマートフォンが接続されました",
     "connectedDevice": "接続済み：{{device}}",
     "devices": "接続済みのスマートフォン",
     "noDevice": "不明なデバイス",
+    "noDevices": "まだスマートフォンが接続されていません。",
     "expired": "コードの有効期限が切れました。",
     "revoked": "引き継ぎは終了しました。"
   },
@@ -3628,7 +3630,6 @@
       "title": "ゲーム内イベント",
       "upcomingTitle": "まもなく'verseで",
       "aria": "開催中および開催予定のゲーム内イベント",
-      "allPosts": "すべてのイベント投稿",
       "runningUntil": "開催中 · {{date}}まで",
       "endsToday": "開催中 · 本日終了",
       "startsTomorrow": "明日から、{{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "フェスティバル",
         "community": "コミュニティイベント",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "近日開催",
+      "startsOn": "{{date}}から",
+      "countdownDays": "日",
+      "countdownDay": "日",
+      "countdownAria": "あと{{n}}日で開始",
+      "dismiss": "新しいイベントが来るまでゲーム内イベントを非表示",
+      "subRunning": "開催中 {{n}}",
+      "subUpcoming": "近日 {{n}}",
+      "progressAria": "イベントの {{pct}} % が経過"
     },
     "favorite": {
       "save": "収集",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "Upcoming Ships",
+      "titlePatch": "新しい船と車両",
+      "patchOne": "Alpha {{patch}} の新登場：船・車両 1 件",
+      "patchMany": "Alpha {{patch}} の新登場：船・車両 {{count}} 件",
+      "patchEditions": "ほかに既存の船の特別版 {{count}} 件（Wikelo など）",
       "addedOne": "Ship Matrixに新しい船が1隻",
       "addedMany": "Ship Matrixに新しい船が{{count}}隻",
       "wishedUpdated": "ウィッシュリストの船{{count}}隻のステータスが変わりました",
       "more": "他{{count}}件",
       "open": "Upcoming Shipsを開く",
-      "dismiss": "通知を閉じる"
+      "dismiss": "通知を閉じる",
+      "tagPatch": "Alpha {{patch}} の新登場",
+      "tagAdded": "新たに発表"
     },
     "stage": {
       "read": "読む",
@@ -6402,7 +6418,6 @@
       "dismiss": "今後は表示しない"
     },
     "stage": {
-      "new": "新着",
       "sammlung": "コレクション"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "パッチ",
         "hook": "{{next}}の公開時期と変更内容",
         "hookNoLine": "次のパッチの公開時期と変更内容",
+        "hookLive": "{{line}} で変わったことと次に来るもの",
+        "freshLive": "{{version}} は LIVE 中",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "新しいノート{{n}}件",
         "teaser": "次のパッチの公開時期と変更内容"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、動画、Spectrum – Verseの最新情報"
+    },
+    "reveal": {
+      "gallery": "ギャラリーの新着",
+      "news": "ニュースの新着",
+      "patches": "パッチの新着",
+      "count": "新着 {{count}} 件"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "未完了：クルー {{n}} 名からの入金。",
       "editSale": "売却額を編集",
       "soldInvalid": "aUEC を整数で入力してください（例: 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "コメント",
+      "commentPlaceholder": "ルーティンに伝えておくことは？",
+      "commentSend": "コメントを送信"
     }
   }
 }

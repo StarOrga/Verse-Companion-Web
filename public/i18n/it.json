@@ -43,12 +43,14 @@
     "step3": "Il telefono apre questa pagina",
     "qrAlt": "Codice QR per aprire questa pagina sul telefono",
     "loading": "Creazione del codice…",
+    "ready": "Pronto",
     "expires": "Il codice è valido per un minuto e funziona una sola volta.",
     "retry": "Crea un nuovo codice",
     "connected": "Telefono connesso",
     "connectedDevice": "Connesso: {{device}}",
     "devices": "Telefoni connessi",
     "noDevice": "Dispositivo sconosciuto",
+    "noDevices": "Nessun telefono ancora collegato.",
     "expired": "Il codice è scaduto.",
     "revoked": "Il passaggio è stato terminato."
   },
@@ -3628,7 +3630,6 @@
       "title": "Eventi in-game",
       "upcomingTitle": "Prossimamente nel 'verse",
       "aria": "Eventi in-game in corso e in arrivo",
-      "allPosts": "Tutti i post sugli eventi",
       "runningUntil": "In corso · fino al {{date}}",
       "endsToday": "In corso · termina oggi",
       "startsTomorrow": "Da domani, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "Festival",
         "community": "Evento della community",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "In arrivo",
+      "startsOn": "Dal {{date}}",
+      "countdownDays": "giorni",
+      "countdownDay": "giorno",
+      "countdownAria": "Inizia tra {{n}} giorni",
+      "dismiss": "Nascondi gli eventi di gioco finché non ne arriva uno nuovo",
+      "subRunning": "{{n}} in corso",
+      "subUpcoming": "{{n}} in arrivo",
+      "progressAria": "{{pct}} % dell'evento è trascorso"
     },
     "favorite": {
       "save": "Salva",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "Navi in arrivo",
+      "titlePatch": "Nuove navi e veicoli",
+      "patchOne": "Novità in Alpha {{patch}}: 1 nave o veicolo",
+      "patchMany": "Novità in Alpha {{patch}}: {{count}} navi e veicoli",
+      "patchEditions": "In più {{count}} edizioni speciali di navi note (es. Wikelo)",
       "addedOne": "1 nuova nave nella ship matrix",
       "addedMany": "{{count}} nuove navi nella ship matrix",
       "wishedUpdated": "{{count}} navi tra i tuoi desideri hanno cambiato stato",
       "more": "+{{count}} altre",
       "open": "Apri le navi in arrivo",
-      "dismiss": "Nascondi avviso"
+      "dismiss": "Nascondi avviso",
+      "tagPatch": "Novità in Alpha {{patch}}",
+      "tagAdded": "Appena annunciata"
     },
     "stage": {
       "read": "Leggi",
@@ -6402,7 +6418,6 @@
       "dismiss": "Non mostrare più"
     },
     "stage": {
-      "new": "Nuovo",
       "sammlung": "Collezione"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "Patch",
         "hook": "Quando arriva {{next}} e cosa cambia",
         "hookNoLine": "Quando arriva la prossima patch e cosa cambia",
+        "hookLive": "Cosa ha cambiato {{line}} e cosa arriva dopo",
+        "freshLive": "{{version}} è live",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} nuove note",
         "teaser": "Quando arriva la prossima patch e cosa cambia"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link, video e Spectrum: le ultime novità dal Verse"
+    },
+    "reveal": {
+      "gallery": "Novità nella galleria",
+      "news": "Novità nelle news",
+      "patches": "Novità nelle patch",
+      "count": "{{count}} novità"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "In sospeso: versamento di {{n}} dell’equipaggio.",
       "editSale": "Modifica vendita",
       "soldInvalid": "Inserisci un numero intero di aUEC (es. 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Commenta",
+      "commentPlaceholder": "Cosa deve sapere la routine al riguardo?",
+      "commentSend": "Invia commento"
     }
   }
 }

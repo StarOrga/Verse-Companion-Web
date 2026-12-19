@@ -43,12 +43,14 @@
     "step3": "फ़ोन यह पेज खोलता है",
     "qrAlt": "इस पेज को अपने फ़ोन पर खोलने के लिए QR कोड",
     "loading": "कोड बनाया जा रहा है …",
+    "ready": "तैयार",
     "expires": "यह कोड एक मिनट तक मान्य है और एक ही बार काम करता है।",
     "retry": "नया कोड बनाएँ",
     "connected": "फ़ोन कनेक्टेड",
     "connectedDevice": "कनेक्टेड: {{device}}",
     "devices": "कनेक्टेड फ़ोन",
     "noDevice": "अज्ञात डिवाइस",
+    "noDevices": "अभी तक कोई फ़ोन कनेक्ट नहीं है।",
     "expired": "कोड समाप्त हो चुका है।",
     "revoked": "हैंड-ऑफ़ समाप्त कर दिया गया।"
   },
@@ -3628,7 +3630,6 @@
       "title": "इन-गेम इवेंट",
       "upcomingTitle": "'verse में जल्द आने वाले",
       "aria": "चल रहे और आने वाले इन-गेम इवेंट",
-      "allPosts": "सभी इवेंट पोस्ट",
       "runningUntil": "चल रहा है · {{date}} तक",
       "endsToday": "चल रहा है · आज ख़त्म",
       "startsTomorrow": "कल से, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "फ़ेस्टिवल",
         "community": "कम्युनिटी इवेंट",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "जल्द आ रहा है",
+      "startsOn": "{{date}} से",
+      "countdownDays": "दिन",
+      "countdownDay": "दिन",
+      "countdownAria": "{{n}} दिनों में शुरू",
+      "dismiss": "नया इवेंट आने तक इन-गेम इवेंट छिपाएँ",
+      "subRunning": "{{n}} चल रहा है",
+      "subUpcoming": "{{n}} जल्द आ रहा है",
+      "progressAria": "इवेंट का {{pct}} % बीत चुका है"
     },
     "favorite": {
       "save": "कलेक्ट करें",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "आने वाले शिप",
+      "titlePatch": "नए शिप और वाहन",
+      "patchOne": "Alpha {{patch}} में नया: 1 शिप या वाहन",
+      "patchMany": "Alpha {{patch}} में नया: {{count}} शिप और वाहन",
+      "patchEditions": "साथ में ज्ञात शिप के {{count}} विशेष संस्करण (जैसे Wikelo)",
       "addedOne": "शिप मैट्रिक्स पर 1 नया शिप",
       "addedMany": "शिप मैट्रिक्स पर {{count}} नए शिप",
       "wishedUpdated": "आपकी विशलिस्ट के {{count}} शिप की स्थिति बदली",
       "more": "+{{count}} और",
       "open": "आने वाले शिप खोलें",
-      "dismiss": "सूचना हटाएँ"
+      "dismiss": "सूचना हटाएँ",
+      "tagPatch": "Alpha {{patch}} में नया",
+      "tagAdded": "नई घोषणा"
     },
     "stage": {
       "read": "पढ़ें",
@@ -6402,7 +6418,6 @@
       "dismiss": "फिर न दिखाएँ"
     },
     "stage": {
-      "new": "नया",
       "sammlung": "कलेक्शन"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "पैच",
         "hook": "{{next}} कब आएगा और क्या बदलेगा",
         "hookNoLine": "अगला पैच कब आएगा और क्या बदलेगा",
+        "hookLive": "{{line}} ने क्या बदला और आगे क्या आएगा",
+        "freshLive": "{{version}} लाइव है",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} नए नोट्स",
         "teaser": "अगला पैच कब आएगा और क्या बदलेगा"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, वीडियो और Spectrum – Verse की ताज़ा खबरें"
+    },
+    "reveal": {
+      "gallery": "गैलरी में नया",
+      "news": "समाचार में नया",
+      "patches": "पैच में नया",
+      "count": "{{count}} नए"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "बाकी: क्रू के {{n}} सदस्यों से जमा।",
       "editSale": "बिक्री बदलें",
       "soldInvalid": "aUEC की एक पूर्ण संख्या दर्ज करें (जैसे 12,000,000)।"
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "टिप्पणी करें",
+      "commentPlaceholder": "रूटीन को इसके बारे में क्या जानना चाहिए?",
+      "commentSend": "टिप्पणी भेजें"
     }
   }
 }

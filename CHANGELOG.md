@@ -9,6 +9,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
 
+## [0.319.45] - 2026-12-20
+
+### Changed
+- The AI translation keeps the English letter case by default: ALL-CAPS strings stay ALL CAPS and capitalised words stay capitalised where the language allows it.
+
+## [0.319.44] - 2026-12-20
+
+### Fixed
+- The sources table under Admin › KI-Übersetzung no longer clips its action buttons, and status pills, sync date and game folder no longer break mid-word.
+
+## [0.319.43] - 2026-12-19
+
+### Fixed
+- "Seed importieren" under Admin › KI-Übersetzung › Quellen shows busy and stays disabled while that source's import runs in the background, also after a reload.
+
+## [0.319.42] - 2026-12-19
+
+### Changed
+- A topic card in the feedback panel puts its picture behind the whole card with a scrim under the text; the author line moves into the top line and "Zur Liste" becomes a compact back button there.
+
+## [0.319.41] - 2026-12-19
+
+### Changed
+- The Ingame-Events and upcoming-ships notices on /verse/news share one dismissible frame; ships show as Codex-style tiles, and the selection drops duplicate events and far-off estimates.
+
+## [0.319.40] - 2026-12-19
+
+### Changed
+- The AI review card under Admin › KI-Übersetzung names the language of the translation it shows, e.g. "auf Italienisch".
+
+## [0.319.39] - 2026-12-19
+
+### Added
+- A topic under "Eingegangen" in the feedback panel gets a "Kommentieren" button, so an admin can still add a comment to a received topic without changing its status.
+
+## [0.319.38] - 2026-12-19
+
+### Changed
+- The Ingame-Events teaser on /verse/news drops its "Alle Event-Beiträge" link; the Ingame-Events filter chip below already does the same.
+
+## [0.319.37] - 2026-12-19
+
+### Fixed
+- The upcoming-ships notice on /verse/news reads the ships the live patch added, so Alpha 5.0 lists all five new ships and vehicles instead of two.
+
+## [0.319.36] - 2026-12-19
+
+### Fixed
+- The feedback panel's Seiten view puts every topic of one page on one tile (a gallery image goes on Galerie) and names admin sub-pages distinctly, e.g. „Admin · Benutzer“.
+
+## [0.319.35] - 2026-12-19
+
+### Changed
+- Upcoming in-game events on /verse/news carry a "Demnächst" tag and, without an official picture, a large day countdown in the same 16:9 format as the running event card.
+
+## [0.319.34] - 2026-12-19
+
+### Fixed
+- The image lightbox's top bar now carries one full-width shade, and the upvote sits top right next to open original, full screen and close.
+
+## [0.319.33] - 2026-12-19
+
+### Changed
+- Scrolling /verse is smoother: the flying planets render only at the size they are shown, redraw less often while shrunk and stop drawing once they have landed.
+
+## [0.319.32] - 2026-12-19
+
+### Changed
+- The patches tile on /verse shows the key art of the live patch from RSI's patch notes, falling back to a news image that names the patch and then to the earlier patch image.
+
+## [0.319.31] - 2026-12-19
+
+### Changed
+- The hand-off QR popout keeps one fixed size while the code is created and builds the code with its own forge animation before it shows the real one.
+
+## [0.319.30] - 2026-12-19
+
+### Changed
+- One shared, more cinematic „new since your last visit“ reveal: the gallery says „Neu in der Galerie“ for images not seen yet, and the patch news overview and the news list open with the same reveal.
+
+## [0.319.29] - 2026-12-19
+
+### Fixed
+- On desktop the admin page no longer scrolls as a whole: the people list scrolls inside its card with sticky column headings, and the footer stays in place.
+
+## [0.319.28] - 2026-12-19
+
+### Fixed
+- The Verse Patches tile no longer presents the live patch as the next one: a line that LIVE notes, the roadmap or the digest report as live reads „5.0 ist live“, and „next“ is only a higher line running on PTU, EPTU or Evocati.
+
 ## [0.319.27] - 2026-12-19
 
 ### Fixed

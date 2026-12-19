@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, OnInit, computed, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { toErrorKey } from '../../core/describe-error';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
@@ -72,22 +72,26 @@ const PASS_POLL_MS = 5000;
                     </span>
                   </td>
                   <td class="num">{{ coverage(s) === null ? '—' : coverage(s) + ' %' }}</td>
-                  <td>{{ s.last_synced_at ? (s.last_synced_at | scDate: 'datetime') : ('admin.translations.sources.never' | translate) }}</td>
-                  <td class="mono">{{ s.game_folder ?? '—' }}</td>
-                  <td class="actions">
-                    <span class="tip-wrap" [scTooltip]="canImport(s.status) ? '' : ('admin.translations.sources.importLocked' | translate)"
-                          scTooltipTier="label" [scTooltipDisabled]="canImport(s.status)">
-                      <button scAction type="button" [busy]="busyKey() === 'import:' + s.id"
-                              [disabled]="busy() || !canImport(s.status)" (click)="importSeed(s)">
-                        {{ 'admin.translations.sources.import' | translate }}
+                  <td class="nowrap">{{ s.last_synced_at ? (s.last_synced_at | scDate: 'datetime') : ('admin.translations.sources.never' | translate) }}</td>
+                  <td class="mono nowrap">{{ s.game_folder ?? '—' }}</td>
+                  <td>
+                    <div class="actions">
+                      <span class="tip-wrap"
+                            [scTooltip]="!canImport(s.status) ? ('admin.translations.sources.importLocked' | translate)
+                              : importing(s) ? ('admin.translations.sources.importRunning' | translate) : ''"
+                            scTooltipTier="label" [scTooltipDisabled]="canImport(s.status) && !importing(s)">
+                        <button scAction type="button" [busy]="busyKey() === 'import:' + s.id || importing(s)"
+                                [disabled]="busy() || !canImport(s.status) || importing(s)" (click)="importSeed(s)">
+                          {{ 'admin.translations.sources.import' | translate }}
+                        </button>
+                      </span>
+                      <button scAction type="button" [busy]="busyKey() === 'learn:' + s.id" [disabled]="busy()" (click)="learn(s)">
+                        {{ 'admin.translations.sources.learn' | translate }}
                       </button>
-                    </span>
-                    <button scAction type="button" [busy]="busyKey() === 'learn:' + s.id" [disabled]="busy()" (click)="learn(s)">
-                      {{ 'admin.translations.sources.learn' | translate }}
-                    </button>
-                    <button scAction type="button" [busy]="busyKey() === 'draft:' + s.id" [disabled]="busy()" (click)="draft(s)">
-                      {{ 'admin.translations.sources.draft' | translate }}
-                    </button>
+                      <button scAction type="button" [busy]="busyKey() === 'draft:' + s.id" [disabled]="busy()" (click)="draft(s)">
+                        {{ 'admin.translations.sources.draft' | translate }}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               }
@@ -158,7 +162,11 @@ const PASS_POLL_MS = 5000;
       .src { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
       .src th, .src td { text-align: start; padding: var(--sc-space-2) var(--sc-space-3); border-bottom: 1px solid var(--sc-border); vertical-align: middle; }
       .src .num { text-align: end; font-variant-numeric: tabular-nums; }
+      .src .nowrap { white-space: nowrap; }
+      /* A flex box inside the cell, never on the <td>: a flex td stops being a table cell,
+         so it lost the row's height and borders and its buttons were cut off (#519). */
       .src .actions { display: flex; gap: var(--sc-space-2); flex-wrap: wrap; }
+      .src .actions > *, .src .actions .tip-wrap > * { white-space: nowrap; }
       .src .pill + .hint { margin-inline-start: var(--sc-space-2); }
     `,
   ],
@@ -175,6 +183,12 @@ export class TranslationSourcesComponent implements OnInit {
   readonly passError = signal<string | null>(null);
   readonly busyKey = signal<string | null>(null);
   readonly flash = signal<{ key: string; params?: Record<string, unknown>; err: boolean } | null>(null);
+
+  /** Sources with a seed pass that is still open: their import button stays busy until the pass ends, also after a reload. */
+  private readonly importingIds = computed(
+    () => new Set(this.passes().filter((p) => p.kind === 'seed' && p.status === 'open' && p.source_id).map((p) => p.source_id!)),
+  );
+  readonly importing = (s: TranslationSource) => this.importingIds().has(s.id);
 
   readonly canImport = canImportSource;
   readonly coverage = (s: TranslationSource) => coverageText(s.coverage);
@@ -241,11 +255,11 @@ export class TranslationSourcesComponent implements OnInit {
     this.timer = null;
   }
 
-  private async run<T>(busyKey: string, op: string, fn: () => Promise<T>, done: (r: T) => void): Promise<void> {
+  private async run<T>(busyKey: string, op: string, fn: () => Promise<T>, done: (r: T) => void | Promise<void>): Promise<void> {
     this.busyKey.set(busyKey);
     this.flash.set(null);
     try {
-      done(await fn());
+      await done(await fn());
     } catch (e) {
       const code = (e as { code?: string })?.code;
       const key = code?.startsWith('translate.') ? jobErrorKey(code) : null;
@@ -256,7 +270,7 @@ export class TranslationSourcesComponent implements OnInit {
   }
 
   async importSeed(s: TranslationSource): Promise<void> {
-    if (!canImportSource(s.status)) return;
+    if (!canImportSource(s.status) || this.importing(s)) return;
     const ok = await this.confirmSvc.confirm({
       titleKey: 'admin.translations.sources.importTitle',
       messageKey: 'admin.translations.sources.importText',
@@ -270,7 +284,8 @@ export class TranslationSourcesComponent implements OnInit {
       () => this.svc.importSeed(s.id),
       () => {
         this.flash.set({ key: 'admin.translations.sources.importStarted', params: { name: s.name }, err: false });
-        void this.loadPasses();
+        // Awaited: the button stays busy until the new pass is read, so it never flickers clickable in between.
+        return this.loadPasses();
       },
     );
   }

@@ -110,6 +110,66 @@ describe('TranslationSourcesComponent', () => {
     expect(cmp.flash()).toEqual({ key: 'admin.translations.sources.importStarted', params: { name: 'rjcncpt' }, err: false });
   });
 
+  it('keeps the import button busy and disabled while the seed pass of that source runs, also after a reload', async () => {
+    // A reload: the pass is already open when the tab opens; only the background state knows it.
+    passRows = [pass('p1', { status: 'open', phase: 'scan', pos: 8, total: 24 })];
+    const { fake } = setup(answer);
+    vi.useFakeTimers();
+    try {
+      const fixture = TestBed.createComponent(TranslationSourcesComponent);
+      fixture.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      const importBtn = () =>
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('table.src tbody tr .tip-wrap button')!;
+      expect(importBtn().disabled).toBe(true);
+      expect(importBtn().getAttribute('aria-busy')).toBe('true');
+
+      const cmp = fixture.componentInstance;
+      await cmp.importSeed(cmp.sources()[0]);
+      expect(fake.calls.some((c) => c.op === 'invoke')).toBe(false);
+
+      // The pass ends: the next read frees the button again.
+      passRows = [pass('p1', { status: 'failed', error: 'translate.worker_limit' })];
+      await vi.advanceTimersByTimeAsync(5000);
+      fixture.detectChanges();
+      expect(importBtn().disabled).toBe(false);
+      expect(importBtn().getAttribute('aria-busy')).toBeNull();
+      fixture.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a started import keeps its button busy until the new pass has been read', async () => {
+    const { fake } = setup(answer);
+    const fixture = TestBed.createComponent(TranslationSourcesComponent);
+    fixture.detectChanges();
+    await settle(fixture);
+    const cmp = fixture.componentInstance;
+    const readsBefore = fake.calls.filter((c) => c.target === 'translation_passes').length;
+    passRows = [pass('p1', { status: 'open', phase: 'fetch' })];
+    await cmp.importSeed(cmp.sources()[0]);
+    expect(fake.calls.filter((c) => c.target === 'translation_passes').length).toBe(readsBefore + 1);
+    expect(cmp.importing(cmp.sources()[0])).toBe(true);
+    fixture.destroy();
+  });
+
+  it('keeps the actions cell a table cell and status pills, dates and folders on one line (#519)', async () => {
+    setup(answer);
+    const fixture = TestBed.createComponent(TranslationSourcesComponent);
+    fixture.detectChanges();
+    await settle(fixture);
+    const row = (fixture.nativeElement as HTMLElement).querySelector('table.src tbody tr')!;
+    const actions = row.querySelector('.actions')!;
+    const cell = actions.closest('td')!;
+    expect(getComputedStyle(cell).display).toBe('table-cell');
+    expect(getComputedStyle(actions).display).toBe('flex');
+    expect(getComputedStyle(row.querySelector('.pill')!).whiteSpace).toBe('nowrap');
+    expect(getComputedStyle(row.querySelector('td.mono')!).whiteSpace).toBe('nowrap');
+    fixture.destroy();
+  });
+
   it('shows running and failed background passes and stops reading them when none runs any more', async () => {
     passRows = [
       pass('p1', { status: 'open', phase: 'scan', pos: 8, total: 24 }),

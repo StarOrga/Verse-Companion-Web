@@ -4,7 +4,7 @@ import { TurnItem, splitRoute } from '../../admin/feedback/am-ort/admin-turn.log
 import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
 import { AuthorFeedbackRow, rowUserStatus } from '../user-feedback.types';
-import { DockPin, DockPinState, isOpenPinState, routePath, sameRoutePath, titleOf } from './dock-pins';
+import { DockPin, DockPinState, isOpenPinState, routePath, titleOf } from './dock-pins';
 
 /**
  * Pure model of the feedback panel ("Kartei", concept 20261215-2258): every topic this person can
@@ -217,48 +217,97 @@ export interface PageName {
   key: string | null;
   /** The thing on a detail page ("Freelancer Max"), or the bare path when the page has no name. */
   detail: string | null;
+  /** i18n key of the area a sub-page belongs to ("Admin" in "Admin · Benutzer"); absent for a page of its own. */
+  parent?: string;
 }
 
+/**
+ * A named page: `path` and every path under it, unless `exact`. `parent` marks a real sub-page of an
+ * area, so two of them never read the same in the panel (feedback #514).
+ */
+interface PageEntry {
+  path: string;
+  key: string;
+  parent?: string;
+  exact?: boolean;
+}
+
+const ADMIN = 'nav.adminMenu';
+
 /** Page names by path prefix, most specific first. */
-const PAGE_KEYS: readonly (readonly [string, string])[] = [
-  ['/verse/news', 'fusionBar.place.news'],
-  ['/verse/patches', 'fusionBar.place.patches'],
-  ['/verse/gallery', 'fusionBar.place.gallery'],
-  ['/verse/explorer', 'verse.area.starmap'],
-  ['/verse', 'nav.verse'],
-  ['/codex/refinery', 'fusionBar.place.refinery'],
-  ['/codex/commodities', 'fusionBar.place.commodities'],
-  ['/codex/trade-routes', 'fusionBar.place.tradeRoutes'],
-  ['/codex/upcoming', 'fusionBar.place.upcoming'],
-  ['/codex/keybinds', 'fusionBar.place.keybinds'],
-  ['/codex/fps', 'fusionBar.kinds.fps'],
-  ['/codex', 'nav.codex'],
-  ['/hq/hangar', 'hq.tabs.hangar'],
-  ['/hq/locker', 'hq.tabs.locker'],
-  ['/hq/ops', 'hq.tabs.ops'],
-  ['/hq/spots', 'hq.tabs.spots'],
-  ['/hq', 'nav.hq'],
-  ['/apps/extension', 'fusionBar.place.extension'],
-  ['/apps', 'fusionBar.place.download'],
-  ['/settings', 'fusionBar.place.settings'],
-  ['/social', 'fusionBar.place.social'],
-  ['/release-notes', 'fusionBar.place.releaseNotes'],
-  [BOARD_PATH, 'adminFeedback.title'],
-  ['/admin', 'nav.adminMenu'],
+const PAGE_KEYS: readonly PageEntry[] = [
+  { path: '/verse/news', key: 'fusionBar.place.news' },
+  { path: '/verse/patches', key: 'fusionBar.place.patches' },
+  { path: '/verse/gallery', key: 'fusionBar.place.gallery' },
+  { path: '/verse/explorer', key: 'verse.area.starmap' },
+  { path: '/verse', key: 'nav.verse' },
+  { path: '/codex/refinery', key: 'fusionBar.place.refinery' },
+  { path: '/codex/commodities', key: 'fusionBar.place.commodities' },
+  { path: '/codex/trade-routes', key: 'fusionBar.place.tradeRoutes' },
+  { path: '/codex/upcoming', key: 'fusionBar.place.upcoming' },
+  { path: '/codex/keybinds', key: 'fusionBar.place.keybinds' },
+  { path: '/codex/fps', key: 'fusionBar.kinds.fps' },
+  { path: '/codex', key: 'nav.codex' },
+  { path: '/hq/hangar', key: 'hq.tabs.hangar' },
+  { path: '/hq/locker', key: 'hq.tabs.locker' },
+  { path: '/hq/ops', key: 'hq.tabs.ops' },
+  { path: '/hq/spots', key: 'hq.tabs.spots' },
+  { path: '/hq', key: 'nav.hq' },
+  { path: '/apps/extension', key: 'fusionBar.place.extension' },
+  { path: '/apps', key: 'fusionBar.place.download' },
+  { path: '/settings', key: 'fusionBar.place.settings' },
+  { path: '/social', key: 'fusionBar.place.social' },
+  { path: '/release-notes', key: 'fusionBar.place.releaseNotes' },
+  { path: BOARD_PATH, key: 'adminFeedback.title' },
+  // The admin pages carry the names of their hub tiles.
+  { path: '/admin/hub', key: 'adminHub.title', parent: ADMIN },
+  { path: '/admin/api-tokens', key: 'adminHub.tiles.integrations.title', parent: ADMIN },
+  { path: '/admin/integrations', key: 'adminHub.tiles.integrations.title', parent: ADMIN },
+  { path: '/admin/telemetry', key: 'adminHub.tiles.telemetry.title', parent: ADMIN },
+  { path: '/admin/translations', key: 'adminHub.tiles.translations.title', parent: ADMIN },
+  { path: '/admin/events', key: 'adminHub.tiles.events.title', parent: ADMIN },
+  { path: '/admin', key: 'adminHub.tiles.users.title', parent: ADMIN, exact: true },
+  { path: '/admin', key: ADMIN },
 ];
 const CODEX_KINDS: readonly string[] = ['ship', 'weapon', 'component', 'item', 'ammunition', 'manufacturer', 'blueprint', 'armor'];
+
+function pageEntry(path: string): PageEntry | undefined {
+  return PAGE_KEYS.find((e) => path === e.path || (!e.exact && path.startsWith(`${e.path}/`)));
+}
+
+function codexKind(route: string | null | undefined): string {
+  const kind = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '').get('kind') ?? '';
+  return CODEX_KINDS.includes(kind) ? kind : '';
+}
 
 /** What a page is called in the panel; a detail page carries its thing's name. */
 export function pageName(route: string | null | undefined): PageName {
   const path = routePath(route);
   const seg = path.split('/').filter(Boolean);
   if (seg[0] === 'codex' && seg.length === 2 && seg[1] === 'index') {
-    const kind = new URLSearchParams((route ?? '').split('#')[0].split('?')[1] ?? '').get('kind') ?? '';
-    return { key: CODEX_KINDS.includes(kind) ? `codex.kinds.${kind}` : 'nav.codex', detail: null };
+    const kind = codexKind(route);
+    return { key: kind ? `codex.kinds.${kind}` : 'nav.codex', detail: null };
   }
   if (seg[0] === 'codex' && seg.length === 3 && CODEX_KINDS.includes(seg[1])) return { key: null, detail: spell(seg[2], seg[1] === 'ship') };
-  const hit = PAGE_KEYS.find(([p]) => path === p || path.startsWith(`${p}/`));
-  return hit ? { key: hit[1], detail: null } : { key: null, detail: path || null };
+  const hit = pageEntry(path);
+  if (!hit) return { key: null, detail: path || null };
+  return hit.parent ? { key: hit.key, detail: null, parent: hit.parent } : { key: hit.key, detail: null };
+}
+
+/**
+ * The page a route's topics are counted under: the named page it lies on, so a detail
+ * (`/verse/gallery/<id>`) joins its page; a codex entry stays its own (it carries its thing's name)
+ * and a codex list splits by kind. A route on no named page stays its path.
+ */
+export function pageGroup(route: string | null | undefined): string {
+  const path = routePath(route);
+  if (path === '/codex/index') {
+    const kind = codexKind(route);
+    return kind ? `${path}?kind=${kind}` : path;
+  }
+  const seg = path.split('/').filter(Boolean);
+  if (seg[0] === 'codex' && seg.length === 3 && CODEX_KINDS.includes(seg[1])) return path;
+  return pageEntry(path)?.path ?? path;
 }
 
 /** A class name as words: "misc_freelancer_max" reads "Freelancer Max" (a ship drops its maker's code). */
@@ -275,7 +324,7 @@ function spell(slug: string, ship: boolean): string {
 }
 
 export interface PageTile {
-  /** The path all its topics share; '' = topics without a page. */
+  /** The page all its topics lie on (`pageGroup`); '' = topics without a page. */
   path: string;
   /** The route its name comes from (path and query). */
   route: string | null;
@@ -294,26 +343,27 @@ export function pageTiles(topics: readonly PanelTopic[], route: string, station:
   const groups = new Map<string, PanelTopic[]>();
   for (const t of topics) {
     if (station ? t.station !== station : t.station === 'live') continue;
-    const path = routePath(t.route);
-    groups.set(path, [...(groups.get(path) ?? []), t]);
+    const page = pageGroup(t.route);
+    groups.set(page, [...(groups.get(page) ?? []), t]);
   }
   // A finished topic still shows what its page looks like.
   const pictures = new Map<string, string>();
   for (const t of [...topics].sort(newestFirst)) {
-    const path = routePath(t.route);
-    if (t.image && path && !pictures.has(path)) pictures.set(path, t.image);
+    const page = pageGroup(t.route);
+    if (t.image && page && !pictures.has(page)) pictures.set(page, t.image);
   }
   const tiles = [...groups].map(([path, list]): PageTile => {
     const newest = [...list].sort(newestFirst);
     const first = newest.find((t) => t.route) ?? newest[0];
-    const link = topicLink(first.route);
+    // One topic leads to its very spot; several lead to the page they share, without one topic's filters.
+    const single = list.length === 1;
+    const link = topicLink(single ? first.route : path);
     return {
       path,
       route: first.route,
-      // The page, not one topic's filters: several topics share the tile.
-      link: link && { path: link.path, query: list.length === 1 ? link.query : {} },
+      link: link && { path: link.path, query: single ? link.query : path.includes('?') ? link.query : {} },
       topics: list,
-      here: !!path && sameRoutePath(path, route),
+      here: !!path && pageGroup(route) === path,
       image: newest.find((t) => t.image)?.image ?? pictures.get(path) ?? null,
     };
   });
@@ -347,22 +397,27 @@ const SHAPE_TOLERANCE = 0.03;
  * Lay a picture into a frame so the reported spot is in the middle, as close up as `zoom` allows,
  * and never past the picture's edge. Only a shot of the author's whole view can be cut that way:
  * the picture's shape tells (a cropped or foreign picture just fills the frame from its top).
+ *
+ * `room` is the height of the frame's top part that stays in view (#516: the picture fills the whole
+ * card, the text darkens the rest): the spot is centred and sized in that part, the picture still
+ * covers the whole frame.
  */
-export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number): PictureFit | null {
+export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number, room = frame.h): PictureFit | null {
   if (!(image.w > 0 && image.h > 0 && frame.w > 0 && frame.h > 0)) return null;
+  const seen = Math.min(frame.h, room > 0 ? room : frame.h);
   const cover = Math.max(frame.w / image.w, frame.h / image.h);
   const at = spotShare(image, spot);
   if (!at) {
     const width = image.w * cover;
     return { left: (frame.w - width) / 2, top: 0, width, height: image.h * cover, mark: null };
   }
-  const close = 0.8 * Math.min(frame.w / (at.w * image.w), frame.h / (at.h * image.h));
+  const close = 0.8 * Math.min(frame.w / (at.w * image.w), seen / (at.h * image.h));
   const scale = Math.min(Math.max(close, cover), cover * zoom);
   const width = image.w * scale;
   const height = image.h * scale;
-  const pull = (centre: number, size: number, room: number) => Math.min(0, Math.max(room - size, room / 2 - centre * size));
-  const left = pull(at.x + at.w / 2, width, frame.w);
-  const top = pull(at.y + at.h / 2, height, frame.h);
+  const pull = (centre: number, size: number, edge: number, view: number) => Math.min(0, Math.max(edge - size, view / 2 - centre * size));
+  const left = pull(at.x + at.w / 2, width, frame.w, frame.w);
+  const top = pull(at.y + at.h / 2, height, frame.h, seen);
   return { left, top, width, height, mark: { x: left + at.x * width, y: top + at.y * height, w: at.w * width, h: at.h * height } };
 }
 

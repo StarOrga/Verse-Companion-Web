@@ -56,7 +56,7 @@ describe('FeedbackPanelComponent', () => {
   const own = signal<AuthorFeedbackRow[]>([]);
   const board = {
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
-    reopenReview: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
+    reopenReview: vi.fn(async () => true), comment: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
   const answerQuestion = vi.fn(async () => true);
 
@@ -202,9 +202,60 @@ describe('FeedbackPanelComponent', () => {
     (el().querySelector('.row') as HTMLElement).click();
     render();
     expect(el().querySelector('sc-topic-card h4')!.textContent).toBe('Titel 1');
-    button('Zur Liste').click();
+    // #516: the way back is an icon control in the meta line, not a row of its own below the text.
+    const back = el().querySelector<HTMLButtonElement>('sc-topic-card .meta button.back')!;
+    expect(back.getAttribute('aria-label')).toBe('Zur Liste');
+    expect(el().querySelector('sc-topic-card .acts')?.textContent ?? '').not.toContain('Zur Liste');
+    back.click();
     render();
     expect(el().querySelector('sc-topic-card')).toBeNull();
+  });
+
+  it('names the author in the meta line and lays the picture behind the whole card (#516)', () => {
+    const shot = '![screenshot.png](https://x/object/public/feedback-images/u/screenshot.png)';
+    rows.set([row('o1', 1, { status: 'open', source: 'admin', author_id: 'someone', author: { display_name: 'Ada' } as FeedbackRow['author'], body: `Text ${shot}` })]);
+    showBoard();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    const card = el().querySelector<HTMLElement>('sc-topic-card')!;
+    const meta = card.querySelector('.meta')!.textContent!.replace(/\s+/g, ' ');
+    expect(meta).toContain('Von Ada');
+    // Filed and shown at the same moment: the time stands once.
+    expect(meta).not.toContain('eingereicht');
+    expect(card.querySelector('p.by')).toBeNull();
+    expect(card.classList).toContain('is-backdrop');
+    dock.toggleLarge();
+    render();
+    expect(card.classList).not.toContain('is-backdrop');
+  });
+
+  it('lets the admin comment on a received topic in the composer, and offers no comment elsewhere (#515)', async () => {
+    rows.set([row('o1', 1, { status: 'open', source: 'admin' }), row('o2', 2, { status: 'in_progress' })]);
+    showBoard();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    button('Kommentieren').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    expect(composer.draftScope()).toBe('admin:thread:o1');
+    expect(composer.allowFiles()).toBe(true);
+    const payload = { text: 'Bitte auch mobil', images: [] };
+    const submit = composer.onSubmit() as (p: typeof payload) => Promise<boolean>;
+    expect(await submit(payload)).toBe(true);
+    expect(board.comment).toHaveBeenCalledWith(expect.objectContaining({ id: 'o1' }), payload);
+    render();
+    expect(fixture.debugElement.query(By.directive(ComposerStubComponent))).toBeNull();
+    el().querySelector<HTMLButtonElement>('sc-topic-card button.back')!.click();
+    render();
+    button('Arbeit').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    expect(button('Kommentieren')).toBeUndefined();
   });
 
   it('says so when nothing waits', () => {

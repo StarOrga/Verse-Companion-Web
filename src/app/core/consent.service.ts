@@ -14,7 +14,8 @@ import { legacyStorageKey } from './storage-keys';
  *    deliberately chosen keyboard mapping or UI version break.
  *  - `preferences`: convenience state (news channel filter, saved articles,
  *    favorited upcoming ships and their seen-baseline, admin UI defaults, the
- *    recently opened pages of the search).
+ *    recently opened pages of the search, the "what's new" reveal's last-seen
+ *    mark per area).
  *    Opt-in: nothing in this category is written until the user allows it;
  *    declining purges what exists. Composer drafts used to live here and no
  *    longer do — unsent text is the user's own content, so it is stored on the
@@ -52,6 +53,8 @@ const PREFIXED_PREFERENCE_KEYS = [
   'verse-companion.news.watched',
   'verse-companion.upcoming.favorites',
   'verse-companion.upcoming.baseline',
+  'verse-companion.patch-ships.seen',
+  'verse-companion.events-notice.dismissed',
 ] as const;
 
 const PREFERENCE_KEYS = [
@@ -72,6 +75,10 @@ const PREFERENCE_KEYS = [
   // What the reader opened: search ranking and "Zuletzt geöffnet" (search-signals, search-recent-rows).
   'sc.search.recentOpened',
   'sc.search.recentRows',
+  // The "what's new" reveal's last-seen mark per area (shared/new-reveal/new-seen.store.ts, #508).
+  'sc.reveal.seen.gallery',
+  'sc.reveal.seen.patches',
+  'sc.reveal.seen.news',
 ] as const;
 
 // PostHog namespaces its localStorage entries `ph_<projectKey>_*`, so the exact

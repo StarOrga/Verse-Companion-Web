@@ -59,9 +59,10 @@ import {
   splitChars,
   uniqueStories,
 } from './briefing/briefing.model';
-import { HUB_NEWS, hubChannel, hubChannels, fillGallery, holoBody, holoTitle, kickerVersion, patchImage } from './briefing/briefing-hub';
+import { HUB_NEWS, hubChannel, hubChannels, fillGallery, holoBody, holoTitle, kickerVersion, patchImages } from './briefing/briefing-hub';
 import { DockState, wireDock } from './briefing/briefing-dock';
 import { channelBuildItems, plannedPatchItem, patchTitleParts, withLiveVersion } from './briefing/briefing-patch-title';
+import { patchFresh, patchLineState, patchesHook, type MoonCopy, type PatchFresh } from './briefing/briefing-patch-state';
 import { PatchTeaserService } from './briefing/briefing-patch-teaser.service';
 import { RoadmapService } from '../../news/roadmap.service';
 import { VerseItemLink, verseItemLink } from './verse-item-link';
@@ -325,7 +326,7 @@ export class VerseBriefingComponent {
     // The top list first; the rest of the digest (rank order) fills what the dedupe removed.
     const rest = [...(this.api.digest()?.items ?? [])].sort((x, y) => x.rank - y.rank);
     const channels = withLiveVersion(this.api.digest()?.patch?.channels, this.roadmap.roadmap()?.liveVersion, this.teasers.liveVersion());
-    const planned = plannedPatchItem(this.roadmap.roadmap()?.next, channels);
+    const planned = plannedPatchItem(this.roadmap.roadmap()?.next, channels, this.patchState().live);
     const have = new Set(rest.map((i) => i.key));
     const builds = channelBuildItems(this.api.digest()?.patch?.channelInfo, have);
     const candidates = themesFirst([...this.top(), ...rest, ...builds, ...(planned ? [planned] : []), ...this.feedNews()]);
@@ -374,8 +375,22 @@ export class VerseBriefingComponent {
     return c ? { item: c.item, link: c.link } : null;
   });
 
+  /**
+   * LIVE and next line from every source the hub holds (feed, digest, roadmap,
+   * LIVE notes slug, LIVE release-notes titles), so no surface presents a line
+   * that is already live as the coming one (#503).
+   */
+  readonly patchState = computed(() =>
+    patchLineState({
+      groups: this.news.patchLines(),
+      digest: this.api.digest()?.patch ?? null,
+      liveHints: [this.roadmap.roadmap()?.liveVersion, this.teasers.liveVersion()],
+      titles: [...(this.api.digest()?.items ?? []), ...this.top()].map((i) => i.title).concat((this.news.feed()?.news ?? []).map((n) => n.title)),
+    }),
+  );
+
   readonly status = computed<BriefingStatus | null>(() =>
-    briefingStatus(this.news.patchLines(), this.api.digest()?.patch ?? null, Date.now()),
+    briefingStatus(this.news.patchLines(), this.api.digest()?.patch ?? null, Date.now(), this.patchState().live),
   );
 
   /** The current patch (the map's default), never a tipped line still in testing. */
@@ -404,8 +419,15 @@ export class VerseBriefingComponent {
   readonly litSet = computed(() => explorerLit(this.patch()));
   /** The constellation's patch, in the star map's wording ("Sternbild von Patch 4.4"). */
   readonly starPatch = computed(() => this.patch()?.patchLine ?? null);
-  /** The next line for the Patches hook ("Wann 4.11 kommt …"). */
-  readonly nextLine = computed(() => this.status()?.next?.line ?? null);
+  /** The next line for the Patches hook ("Wann 4.11 kommt …"); never a line that is already live. */
+  readonly nextLine = computed(() => this.patchState().next);
+  /** The Patches hook: the next line, else what the live line changed, else the generic line. */
+  readonly patchHook = computed<MoonCopy>(() => patchesHook(this.patchState()));
+  /** The Patches moon's item as live or as a coming test build; null = no item, or a stale build. */
+  readonly patchMoonFresh = computed<PatchFresh | null>(() => {
+    const ch = withLiveVersion(this.api.digest()?.patch?.channels, this.roadmap.roadmap()?.liveVersion, this.teasers.liveVersion());
+    return patchFresh(this.moonItems().patches, this.patchState(), ch['live']);
+  });
 
   /** News count from the digest; the live feed fills in while news_cache is empty or behind. */
   readonly gates = computed<Gate[]>(() => {
@@ -488,7 +510,8 @@ export class VerseBriefingComponent {
   readonly hubChannels = computed(() =>
     hubChannels(this.channelMap(), this.knownLines(), (l) => this.stability.verdictFor(l), this.api.digest()?.patch?.channelInfo ?? null),
   );
-  readonly hubPatchImage = computed(() => patchImage(this.news.patchLines()));
+  /** The LIVE patch's own art first, then a post naming it, then the earlier lines' (feedback #501). */
+  readonly hubPatchImages = computed(() => patchImages(this.news.patchLines(), this.news.feed()?.news ?? [], this.hubLive()?.line ?? null));
   private readonly galleryFill = inject(BriefingGalleryFillService);
   private readonly teasers = inject(PatchTeaserService);
   private readonly roadmap = inject(RoadmapService);
@@ -520,11 +543,17 @@ export class VerseBriefingComponent {
     } else if (dn) {
       out.push(this.txItem(dn, 'news', t('verse.gates.news.hook')));
     }
-    const next = this.nextLine();
-    const pHook = next ? t('verse.gates.patches.hook', { next }) : t('verse.gates.patches.hookNoLine');
+    const hook = this.patchHook();
+    const pHook = t(hook.key, hook.params);
     const p = newestFor('patches', digest, none);
     const lv = this.hubLive();
-    if (p) out.push(this.txItem(p, 'patches', pHook));
+    if (p) {
+      const pf = patchFresh(p, this.patchState(), withLiveVersion(this.api.digest()?.patch?.channels, this.roadmap.roadmap()?.liveVersion, this.teasers.liveVersion())['live']);
+      const title = pf?.kind === 'live' ? t('verse.gates.patches.freshLive', { version: pf.version })
+        : pf ? t('verse.gates.patches.freshBuild', { channel: t(`verse.briefing.patchChannel.${pf.channel}`), version: pf.version })
+        : p.title;
+      out.push(this.txItem({ ...p, title }, 'patches', pHook));
+    }
     else if (lv) {
       out.push({
         key: `patch:${lv.version}`, door: 'patches', title: holoTitle(t('verse.hub.patchTitle', { v: lv.version })), body: holoBody(pHook),

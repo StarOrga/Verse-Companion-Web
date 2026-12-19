@@ -3,6 +3,7 @@ import { scrollingNow } from '../../../../core/scroll-activity';
 import { afterNextPaint } from '../after-paint';
 import { BodyKind, BodyStage } from './body-gl';
 import { loadBakedMap } from './body-maps';
+import { bodyLod, onBodyView } from './body-view';
 import type { BodyCommand, BodyEvent } from './body-worker-core';
 
 export { PLANETS, SUN_DIR, SUN_DISC, turnAt } from './body-gl';
@@ -27,7 +28,14 @@ interface Entry {
   readonly kind: BodyKind;
   readonly onReady?: () => void;
   readonly onLost?: () => void;
+  /** In the viewport (IntersectionObserver). */
   visible: boolean;
+  /** Not hidden by its page while still laid out (body-view `bodyView`). */
+  shown: boolean;
+  /** Layout width, CSS px: read where layout is clean (attach, ResizeObserver, resize), never per frame. */
+  css: number;
+  /** Backing-store scale for the on-screen size (body-view `bodyLod`): 1 unless a transform shrinks the body. */
+  lod: number;
   added: boolean;
   io?: IntersectionObserver;
   ro?: ResizeObserver;
@@ -38,7 +46,8 @@ interface BodyBackend {
   add(e: Entry, cssWidth: number, dpr: number): void;
   remove(id: number): void;
   setVisible(id: number, visible: boolean): void;
-  setSize(id: number, cssWidth: number, dpr: number): void;
+  /** `lod`: the backing-store scale already in `cssWidth` (body-view), 1 at full size. */
+  setSize(id: number, cssWidth: number, dpr: number, lod: number): void;
   setPaused(paused: boolean): void;
   redraw(): void;
   dispose(): void;
@@ -61,6 +70,9 @@ export function bodyMapWidth(cssWidth: number, dpr: number): 512 | 1024 {
   if (cssWidth <= 0) return 1024; // not laid out yet: the safe side
   return Math.PI * cssWidth * Math.min(2, dpr || 1) * HOVER_SCALE <= 512 ? 512 : 1024;
 }
+
+/** Whether a body is to be drawn: in the viewport and not hidden by its page. */
+const live = (e: Entry): boolean => e.visible && e.shown;
 
 /** The bodies' worker, where a worker can own a WebGL canvas. */
 function spawnBodyWorker(): Worker | null {
@@ -117,27 +129,43 @@ export class BodyEngine {
    */
   attach(canvas: HTMLCanvasElement, kind: BodyKind, onReady?: () => void, onLost?: () => void): () => void {
     if (this.disposed) return () => undefined;
-    const e: Entry = { id: this.nextId++, canvas, kind, onReady, onLost, visible: true, added: false };
+    const e: Entry = { id: this.nextId++, canvas, kind, onReady, onLost, visible: true, shown: true, css: 0, lod: 1, added: false };
     if ('IntersectionObserver' in window) {
       e.io = new IntersectionObserver((xs) => {
         e.visible = xs.some((x) => x.isIntersecting);
-        if (e.added) this.backend?.setVisible(e.id, e.visible);
+        if (e.added) this.backend?.setVisible(e.id, live(e));
         this.armPauseCheck();
       });
       e.io.observe(canvas);
     }
     if ('ResizeObserver' in window) {
-      // Read here, where layout is clean: a body in flight changes size, and nobody polls for it.
+      // Read here, where layout is clean: a resize changes the layout size, and nobody polls for it.
       e.ro = new ResizeObserver(() => {
-        if (e.added) this.backend?.setSize(e.id, canvas.clientWidth, devicePixelRatio);
+        e.css = canvas.clientWidth;
+        if (e.added) this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio, e.lod);
       });
       e.ro.observe(canvas);
     }
+    // A transform the layout does not see (the dock's flight, admin feedback #502): the backing
+    // store follows the on-screen size in steps, and a landed, hidden planet stops drawing.
+    onBodyView(canvas, (scale, shown) => {
+      const lod = bodyLod(scale, e.lod);
+      if (lod !== e.lod) {
+        e.lod = lod;
+        if (e.added && e.css > 0) this.backend?.setSize(e.id, e.css * lod, devicePixelRatio, lod);
+      }
+      if (shown !== e.shown) {
+        e.shown = shown;
+        if (e.added) this.backend?.setVisible(e.id, live(e));
+        this.armPauseCheck();
+      }
+    });
     this.entries.push(e);
     this.add(e);
     return () => {
       e.io?.disconnect();
       e.ro?.disconnect();
+      onBodyView(canvas, null);
       const i = this.entries.indexOf(e);
       if (i >= 0) this.entries.splice(i, 1);
       if (e.added) this.backend?.remove(e.id);
@@ -146,7 +174,11 @@ export class BodyEngine {
 
   /** Redraws every ready body once (resize, reduced motion). */
   redraw(): void {
-    for (const e of this.entries) if (e.added) this.backend?.setSize(e.id, e.canvas.clientWidth, devicePixelRatio);
+    for (const e of this.entries) {
+      if (!e.added) continue;
+      e.css = e.canvas.clientWidth;
+      this.backend?.setSize(e.id, e.css * e.lod, devicePixelRatio, e.lod);
+    }
     this.backend?.redraw();
   }
 
@@ -158,6 +190,7 @@ export class BodyEngine {
     for (const e of this.entries) {
       e.io?.disconnect();
       e.ro?.disconnect();
+      onBodyView(e.canvas, null);
     }
     this.entries.length = 0;
     this.backend?.dispose();
@@ -169,7 +202,8 @@ export class BodyEngine {
   private add(e: Entry): void {
     if (!this.backend || e.added) return;
     e.added = true;
-    this.backend.add(e, e.canvas.clientWidth, devicePixelRatio);
+    e.css = e.canvas.clientWidth;
+    this.backend.add(e, e.css * e.lod, devicePixelRatio);
     // Not read here: this runs while a new page renders, where it forced one more style pass per body.
     this.armPauseCheck();
   }
@@ -242,11 +276,11 @@ export class BodyEngine {
       });
       this.backend = {
         add: (e, css, dpr) => {
-          stage.add(e.id, e.canvas, e.kind, css, dpr, e.visible, this.mapWidthOf(e));
+          stage.add(e.id, e.canvas, e.kind, css, dpr, live(e), this.mapWidthOf(e));
         },
         remove: (id) => stage.remove(id),
         setVisible: (id, v) => stage.setVisible(id, v),
-        setSize: (id, css, dpr) => stage.setSize(id, css, dpr),
+        setSize: (id, css, dpr, lod) => stage.setSize(id, css, dpr, lod),
         setPaused: (p) => stage.setPaused(p),
         redraw: () => stage.redraw(),
         dispose: () => stage.dispose(),
@@ -262,11 +296,11 @@ export class BodyEngine {
     return {
       add: (e, cssWidth, dpr) => {
         const canvas = e.canvas.transferControlToOffscreen();
-        send({ t: 'add', id: e.id, canvas, kind: e.kind, cssWidth, dpr, visible: e.visible, mapWidth: this.mapWidthOf(e) }, [canvas]);
+        send({ t: 'add', id: e.id, canvas, kind: e.kind, cssWidth, dpr, visible: live(e), mapWidth: this.mapWidthOf(e) }, [canvas]);
       },
       remove: (id) => send({ t: 'remove', id }),
       setVisible: (id, visible) => send({ t: 'visible', id, visible }),
-      setSize: (id, cssWidth, dpr) => send({ t: 'size', id, cssWidth, dpr }),
+      setSize: (id, cssWidth, dpr, lod) => send({ t: 'size', id, cssWidth, dpr, lod }),
       setPaused: (paused) => send({ t: 'paused', paused }),
       redraw: () => send({ t: 'redraw' }),
       dispose: () => undefined, // dispose() terminates the worker, and its context with it
@@ -275,11 +309,11 @@ export class BodyEngine {
 
   /** The stage pause lives in CSS, so it is read here, twice a second while a body is on screen. */
   private checkPause(): void {
-    const live = this.entries.filter((e) => e.added && e.visible);
-    if (!live.length) return;
+    const on = this.entries.filter((e) => e.added && live(e));
+    if (!on.length) return;
     // A computed-style read from a timer recalculates the page's style: never mid-scroll, ask again later.
     if (scrollingNow()) return this.armPauseCheck();
-    const paused = live.some((e) => getComputedStyle(e.canvas).getPropertyValue('--sc-brief-play').trim() === 'paused');
+    const paused = on.some((e) => getComputedStyle(e.canvas).getPropertyValue('--sc-brief-play').trim() === 'paused');
     if (paused !== this.paused) {
       this.paused = paused;
       this.backend?.setPaused(paused);
@@ -289,7 +323,7 @@ export class BodyEngine {
 
   private armPauseCheck(): void {
     if (this.opts.still || this.disposed || this.pauseTimer !== null) return;
-    if (!this.entries.some((e) => e.added && e.visible)) return;
+    if (!this.entries.some((e) => e.added && live(e))) return;
     this.pauseTimer = setTimeout(() => {
       this.pauseTimer = null;
       this.checkPause();

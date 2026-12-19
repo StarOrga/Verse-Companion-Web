@@ -8,6 +8,7 @@ import { PatchMonitorComponent } from './patch-monitor.component';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { ConsentService } from '../core/consent.service';
 import { UpcomingShipsService } from '../codex/upcoming-ships.service';
+import { PatchNewShipsService } from './patch-new-ships.service';
 import { groupPatchNotes } from './patch-notes';
 import { buildPatchStack } from './patch-stack';
 import { buildPatchCycle } from './patch-cycle';
@@ -136,6 +137,7 @@ describe('Next main patch — one estimate, two surfaces (feedback ae9f8cba)', (
         NewsService,
         { provide: HttpClient, useValue: { get: () => of(feed(news)) } },
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
+        { provide: PatchNewShipsService, useValue: { data: () => null, unseen: () => null, ensureLoaded: async () => undefined, acknowledge: () => undefined } },
         {
           provide: UpcomingShipsService,
           useValue: {

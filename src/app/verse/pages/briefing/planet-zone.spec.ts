@@ -26,7 +26,7 @@ import { BriefingGalleryFillService } from './briefing-gallery-fill.service';
 import { VERSE_STAGED_BUILD } from './staged-build';
 import { SceneCameraService } from '../../../shell/scene/scene-camera.service';
 import {
-  holoBody, holoTitle, hubChannel, hubChannels, hubGallery, kickerVersion, lineOf, patchImage, previousLine,
+  holoBody, holoTitle, hubChannel, hubChannels, hubGallery, kickerVersion, lineOf, namedPatchLine, patchImage, patchImages, previousLine,
 } from './briefing-hub';
 import {
   TX_BUILD_MS, TX_CHARGE_MS, TX_GAP_MS, TX_HOLD_MS, TX_PULL_MS, TX_START_MS, TX_UNBUILD_MS, TX_UNCHARGE_MS, TX_UNWRITE_MS, TX_WRITE_MS,
@@ -72,6 +72,27 @@ describe('Verse hub — verdict + patch grid model', () => {
     expect(lineOf('4.3.1')).toBe('4.3');
     expect(previousLine('4.3', known)).toBe('4.2');
     expect(previousLine('4.2', [])).toBe('4.1');
+  });
+
+  it('chains the LIVE patch art: its own notes, then a post naming the patch, then the earlier lines (#501)', () => {
+    const post = (title: string, thumbnail: string | undefined, channel: VerseNewsItem['channel'] = 'spectrum', publishedAt = '2026-12-17T20:00:00Z') =>
+      ({ id: title, title, url: 'https://robertsspaceindustries.com/x', publishedAt, channel, source: channel === 'youtube' ? 'youtube' : 'spectrum', thumbnail }) as VerseNewsItem;
+    const groups = [group('5.0', true, true, [note(null), note('50-key-art.jpg')]), group('4.10', false, true, [note('4101.jpg')])];
+    const news = [
+      post('Behind the Ships - Ground Vehicles in Alpha 5.0', 'ground.jpg', 'comm-link', '2026-12-05T14:00:00Z'),
+      post('Star Citizen | Behind the Ships: Ground Vehicles in Alpha 5.0', 'yt.jpg', 'youtube', '2026-12-06T14:00:00Z'),
+      post('Alpha 5.0 will be moving to LIVE today, Friday, December 18', 'live-move.png'),
+      post('RSI Launcher 2.19.3 Release Notes', 'launcher.png'),
+      post('Alpha 4.10 recap', undefined),
+    ];
+    expect(patchImages(groups, news, '5.0')).toEqual(['50-key-art.jpg', 'live-move.png', 'ground.jpg', 'yt.jpg', '4101.jpg']);
+    const noArt = [group('5.0', true, true, [note(null)]), group('4.10', false, true, [note('4101.jpg')])];
+    expect(patchImage(noArt, news, '5.0'), 'no own art → the post that names the patch going LIVE').toBe('live-move.png');
+    expect(patchImage(noArt, [], '5.0'), 'nothing names it → the previous line, as before').toBe('4101.jpg');
+    const ptuAbove = [group('5.1', false, false, [note('51-ptu.jpg')]), group('4.10', false, true, [note('4101.jpg')])];
+    expect(patchImages(ptuAbove, [], '5.0'), 'notes without the LIVE line never borrow a newer test line').toEqual(['4101.jpg']);
+    expect(namedPatchLine('RSI Launcher 2.19.3 Release Notes')).toBe('');
+    expect(namedPatchLine('Patch 4.10.1 is live')).toBe('4.10');
   });
 
   it('takes the LIVE patch image and falls back to the previous patch; gallery 1 + 6 slots from 14 candidates; kicker prefers the full version', () => {

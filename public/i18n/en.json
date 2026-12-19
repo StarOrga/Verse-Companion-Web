@@ -43,12 +43,14 @@
     "step3": "Phone opens this page",
     "qrAlt": "QR code to open this page on your phone",
     "loading": "Creating code …",
+    "ready": "Ready",
     "expires": "The code is valid for one minute and works once.",
     "retry": "Create a new code",
     "connected": "Phone connected",
     "connectedDevice": "Connected: {{device}}",
     "devices": "Connected phones",
     "noDevice": "Unknown device",
+    "noDevices": "No phone connected yet.",
     "expired": "The code has expired.",
     "revoked": "The hand-off was ended."
   },
@@ -3889,7 +3891,6 @@
       "title": "In-game events",
       "upcomingTitle": "Coming up in the 'verse",
       "aria": "Running and upcoming in-game events",
-      "allPosts": "All event posts",
       "imageOpen": "Open the official picture of {{name}} full size",
       "runningUntil": "Running · until {{date}}",
       "endsToday": "Running · ends today",
@@ -3903,7 +3904,16 @@
         "seasonal": "Festival",
         "community": "Community event",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Coming soon",
+      "dismiss": "Hide in-game events until a new one comes",
+      "subRunning": "{{n}} running",
+      "subUpcoming": "{{n}} coming up",
+      "progressAria": "{{pct}} % of the event is over",
+      "startsOn": "From {{date}}",
+      "countdownDays": "days",
+      "countdownDay": "day",
+      "countdownAria": "Starts in {{n}} days"
     },
     "favorite": {
       "save": "Collect",
@@ -4305,11 +4315,17 @@
     },
     "upcomingShips": {
       "title": "Upcoming Ships",
+      "titlePatch": "New ships & vehicles",
+      "patchOne": "New in Alpha {{patch}}: 1 ship or vehicle",
+      "patchMany": "New in Alpha {{patch}}: {{count}} ships & vehicles",
+      "patchEditions": "Plus {{count}} special editions of known ships (e.g. Wikelo)",
       "addedOne": "1 new ship on the ship matrix",
       "addedMany": "{{count}} new ships on the ship matrix",
       "wishedUpdated": "{{count}} ships among your wishes changed status",
       "more": "+{{count}} more",
       "open": "Open upcoming ships",
+      "tagPatch": "New in Alpha {{patch}}",
+      "tagAdded": "Newly announced",
       "dismiss": "Dismiss notice"
     },
     "stage": {
@@ -5344,6 +5360,7 @@
           "source": "English “{{en}}”",
           "unsure": "unsure",
           "meaning": "in German",
+          "target": "in {{lang}}",
           "meaningPending": "German meaning coming",
           "wrong": "Looks wrong",
           "ok": "Fine",
@@ -5405,6 +5422,7 @@
         "importTitle": "Import the seed of {{name}}?",
         "importText": "The {{lang}} pack is checked in the background and taken into the translation base. CIG lines stay untouched.",
         "importLocked": "Only possible once the licence is clear (licensed or permitted).",
+        "importRunning": "The import is running in the background (see \"Background runs\" below).",
         "importStarted": "{{name}}: import started. It runs in the background; see \"Background runs\" for its progress.",
         "synced": "Synced: {{checked}} checked, {{changed}} imports started, {{errors}} errors.",
         "learn": "Learn",
@@ -6749,7 +6767,6 @@
       "dismiss": "Don't show again"
     },
     "stage": {
-      "new": "New",
       "sammlung": "Collection"
     }
   },
@@ -9118,6 +9135,9 @@
         "topic": "Patches",
         "hook": "When {{next}} lands and what it changes",
         "hookNoLine": "When the next patch lands and what it changes",
+        "hookLive": "What {{line}} changed and what comes next",
+        "freshLive": "{{version}} is live",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} new notes",
         "teaser": "When the next patch lands and what it changes"
       },
@@ -9234,6 +9254,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, videos and Spectrum – the latest from the Verse"
+    },
+    "reveal": {
+      "gallery": "New in the gallery",
+      "news": "New in the news",
+      "patches": "New in patch news",
+      "count": "{{count}} new"
     }
   },
   "starmap": {
@@ -10962,6 +10988,9 @@
       "accept": "Looks good",
       "reopen": "Rework",
       "later": "Later",
+      "comment": "Comment",
+      "commentPlaceholder": "What should the routine know about it?",
+      "commentSend": "Send comment",
       "toList": "Back to list",
       "withdraw": "Withdraw",
       "grow": "Enlarge card",

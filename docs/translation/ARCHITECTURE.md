@@ -73,7 +73,9 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
   multiset match required (`~word(...)`, `<EMn>`, `<…>`, `%s/%ls/%d/%i/%f/%S`, literal
   `\n`, `[...]`); no real CR/LF in a value; glossary adherence; length ratio flag per
   prefix (short strings > 1.4× and longer than 12 characters → post-edit with a "shorter" hint); no URL/markup the
-  source lacks; a 5 % sample through an LLM judge (Opus 5.5) with back-translation.
+  source lacks; letter case follows the English by default (prompt rule for every language; an
+  ALL-CAPS source with at least three letters is upper-cased deterministically, unless an enforced
+  label row for the whole string sets its own case); a 5 % sample through an LLM judge (Opus 5.5) with back-translation.
   CIG's own value wins only when it is a real translation of the **current** English
   (skip `! … TRANSLATION NOT FOUND` markers and values identical to English).
 - **Delivery = overlay, never CIG text.** We publish only our translations as

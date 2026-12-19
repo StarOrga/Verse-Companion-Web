@@ -43,12 +43,14 @@
     "step3": "Le téléphone ouvre cette page",
     "qrAlt": "Code QR pour ouvrir cette page sur ton téléphone",
     "loading": "Création du code…",
+    "ready": "Prêt",
     "expires": "Le code est valable une minute et ne fonctionne qu'une fois.",
     "retry": "Générer un nouveau code",
     "connected": "Téléphone connecté",
     "connectedDevice": "Connecté : {{device}}",
     "devices": "Téléphones connectés",
     "noDevice": "Appareil inconnu",
+    "noDevices": "Aucun téléphone connecté pour l’instant.",
     "expired": "Le code a expiré.",
     "revoked": "Le transfert a été terminé."
   },
@@ -3628,7 +3630,6 @@
       "title": "Événements en jeu",
       "upcomingTitle": "Bientôt dans le 'verse",
       "aria": "Événements en jeu en cours et à venir",
-      "allPosts": "Tous les articles d'événements",
       "runningUntil": "En cours · jusqu'au {{date}}",
       "endsToday": "En cours · se termine aujourd'hui",
       "startsTomorrow": "À partir de demain, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "Festival",
         "community": "Événement communautaire",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Bientôt",
+      "startsOn": "À partir du {{date}}",
+      "countdownDays": "jours",
+      "countdownDay": "jour",
+      "countdownAria": "Commence dans {{n}} jours",
+      "dismiss": "Masquer les événements en jeu jusqu'au prochain",
+      "subRunning": "{{n}} en cours",
+      "subUpcoming": "{{n}} à venir",
+      "progressAria": "{{pct}} % de l'événement est passé"
     },
     "favorite": {
       "save": "Collecter",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "Vaisseaux à venir",
+      "titlePatch": "Nouveaux vaisseaux et véhicules",
+      "patchOne": "Nouveau dans Alpha {{patch}} : 1 vaisseau ou véhicule",
+      "patchMany": "Nouveau dans Alpha {{patch}} : {{count}} vaisseaux et véhicules",
+      "patchEditions": "Plus {{count}} éditions spéciales de vaisseaux connus (p. ex. Wikelo)",
       "addedOne": "1 nouveau vaisseau dans la ship matrix",
       "addedMany": "{{count}} nouveaux vaisseaux dans la ship matrix",
       "wishedUpdated": "{{count}} vaisseaux de tes souhaits ont changé de statut",
       "more": "+{{count}} de plus",
       "open": "Ouvrir les vaisseaux à venir",
-      "dismiss": "Masquer l'avis"
+      "dismiss": "Masquer l'avis",
+      "tagPatch": "Nouveau dans l'Alpha {{patch}}",
+      "tagAdded": "Nouvellement annoncé"
     },
     "stage": {
       "read": "Lire",
@@ -6402,7 +6418,6 @@
       "dismiss": "Ne plus afficher"
     },
     "stage": {
-      "new": "Nouveau",
       "sammlung": "Collection"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "Patchs",
         "hook": "Quand {{next}} arrive et ce que ça change",
         "hookNoLine": "Quand le prochain patch arrive et ce qu'il change",
+        "hookLive": "Ce que {{line}} a changé et ce qui arrive ensuite",
+        "freshLive": "{{version}} est en ligne",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} nouvelles notes",
         "teaser": "Quand le prochain patch arrive et ce qu'il change"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, vidéos et Spectrum – les dernières nouvelles du Verse"
+    },
+    "reveal": {
+      "gallery": "Nouveau dans la galerie",
+      "news": "Nouveau dans les actus",
+      "patches": "Nouveau dans les patchs",
+      "count": "{{count}} nouveautés"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "En attente : versement de {{n}} membres de l’équipage.",
       "editSale": "Modifier la vente",
       "soldInvalid": "Saisis un nombre entier d’aUEC (ex. 12 000 000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Commenter",
+      "commentPlaceholder": "Que doit savoir la routine à ce sujet ?",
+      "commentSend": "Envoyer le commentaire"
     }
   }
 }

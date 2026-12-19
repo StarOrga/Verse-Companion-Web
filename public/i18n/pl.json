@@ -43,12 +43,14 @@
     "step3": "Telefon otwiera tę stronę",
     "qrAlt": "Kod QR do otwarcia tej strony na telefonie",
     "loading": "Tworzenie kodu…",
+    "ready": "Gotowe",
     "expires": "Kod jest ważny przez minutę i działa tylko raz.",
     "retry": "Utwórz nowy kod",
     "connected": "Telefon połączony",
     "connectedDevice": "Połączono: {{device}}",
     "devices": "Połączone telefony",
     "noDevice": "Nieznane urządzenie",
+    "noDevices": "Żaden telefon nie jest jeszcze połączony.",
     "expired": "Kod wygasł.",
     "revoked": "Przekazanie zostało zakończone."
   },
@@ -3628,7 +3630,6 @@
       "title": "Wydarzenia w grze",
       "upcomingTitle": "Wkrótce w 'verse",
       "aria": "Trwające i nadchodzące wydarzenia w grze",
-      "allPosts": "Wszystkie wpisy o wydarzeniach",
       "runningUntil": "Trwa · do {{date}}",
       "endsToday": "Trwa · kończy się dziś",
       "startsTomorrow": "Od jutra, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "Festiwal",
         "community": "Wydarzenie społeczności",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Wkrótce",
+      "startsOn": "Od {{date}}",
+      "countdownDays": "dni",
+      "countdownDay": "dzień",
+      "countdownAria": "Startuje za {{n}} dni",
+      "dismiss": "Ukryj wydarzenia w grze do czasu nowego",
+      "subRunning": "{{n}} trwa",
+      "subUpcoming": "{{n}} wkrótce",
+      "progressAria": "Minęło {{pct}} % wydarzenia"
     },
     "favorite": {
       "save": "Zbierz",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "Nadchodzące statki",
+      "titlePatch": "Nowe statki i pojazdy",
+      "patchOne": "Nowość w Alpha {{patch}}: 1 statek lub pojazd",
+      "patchMany": "Nowości w Alpha {{patch}}: statki i pojazdy ({{count}})",
+      "patchEditions": "Do tego edycje specjalne znanych statków: {{count}} (np. Wikelo)",
       "addedOne": "1 nowy statek w ship matrix",
       "addedMany": "Nowe statki w ship matrix: {{count}}",
       "wishedUpdated": "Statki z twojej listy życzeń ze zmienionym statusem: {{count}}",
       "more": "+{{count}} więcej",
       "open": "Otwórz nadchodzące statki",
-      "dismiss": "Ukryj powiadomienie"
+      "dismiss": "Ukryj powiadomienie",
+      "tagPatch": "Nowość w Alpha {{patch}}",
+      "tagAdded": "Nowo ogłoszony"
     },
     "stage": {
       "read": "Czytaj",
@@ -6402,7 +6418,6 @@
       "dismiss": "Nie pokazuj ponownie"
     },
     "stage": {
-      "new": "Nowe",
       "sammlung": "Kolekcja"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "Patche",
         "hook": "Kiedy pojawi się {{next}} i co zmienia",
         "hookNoLine": "Kiedy pojawi się następny patch i co zmienia",
+        "hookLive": "Co zmienił {{line}} i co będzie dalej",
+        "freshLive": "{{version}} jest na LIVE",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "Nowe notatki: {{n}}",
         "teaser": "Kiedy pojawi się następny patch i co zmienia"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Linki, filmy i Spectrum – najnowsze wieści z Verse"
+    },
+    "reveal": {
+      "gallery": "Nowe w galerii",
+      "news": "Nowe w wiadomościach",
+      "patches": "Nowe w patchach",
+      "count": "Nowe: {{count}}"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "Do rozliczenia: wpłata od {{n}} z załogi.",
       "editSale": "Edytuj sprzedaż",
       "soldInvalid": "Podaj liczbę całkowitą aUEC (np. 12 000 000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Skomentuj",
+      "commentPlaceholder": "Co rutyna powinna o tym wiedzieć?",
+      "commentSend": "Wyślij komentarz"
     }
   }
 }

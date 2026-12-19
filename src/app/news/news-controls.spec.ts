@@ -7,6 +7,7 @@ import { NewsListComponent } from './news-list.component';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { ConsentService } from '../core/consent.service';
 import { UpcomingShipsService } from '../codex/upcoming-ships.service';
+import { PatchNewShipsService } from './patch-new-ships.service';
 import { AuthService } from '../auth/auth.service';
 import { SammlungService } from '../hq/nachschub/sammlung.service';
 import { signal } from '@angular/core';
@@ -82,6 +83,7 @@ describe('Verse News — harmonised controls', () => {
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: SammlungService, useValue: fakeSammlung() },
+        { provide: PatchNewShipsService, useValue: { data: () => null, unseen: () => null, ensureLoaded: async () => undefined, acknowledge: () => undefined } },
         {
           provide: UpcomingShipsService,
           useValue: {

@@ -43,12 +43,14 @@
     "step3": "Telefon bu sayfayı açıyor",
     "qrAlt": "Bu sayfayı telefonda açmak için QR kodu",
     "loading": "Kod oluşturuluyor …",
+    "ready": "Hazır",
     "expires": "Kod bir dakika geçerlidir ve yalnızca bir kez çalışır.",
     "retry": "Yeni kod oluştur",
     "connected": "Telefon bağlandı",
     "connectedDevice": "Bağlandı: {{device}}",
     "devices": "Bağlı telefonlar",
     "noDevice": "Bilinmeyen cihaz",
+    "noDevices": "Henüz bağlı telefon yok.",
     "expired": "Kodun süresi doldu.",
     "revoked": "Devir işlemi sonlandırıldı."
   },
@@ -3628,7 +3630,6 @@
       "title": "Oyun içi etkinlikler",
       "upcomingTitle": "Yakında Verse'te",
       "aria": "Devam eden ve yaklaşan oyun içi etkinlikler",
-      "allPosts": "Tüm etkinlik gönderileri",
       "runningUntil": "Devam ediyor · {{date}} tarihine kadar",
       "endsToday": "Devam ediyor · bugün bitiyor",
       "startsTomorrow": "Yarından itibaren, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "Festival",
         "community": "Topluluk etkinliği",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Yakında",
+      "startsOn": "{{date}} itibarıyla",
+      "countdownDays": "gün",
+      "countdownDay": "gün",
+      "countdownAria": "{{n}} gün içinde başlıyor",
+      "dismiss": "Yeni bir etkinlik gelene kadar oyun içi etkinlikleri gizle",
+      "subRunning": "{{n}} devam ediyor",
+      "subUpcoming": "{{n}} yakında",
+      "progressAria": "Etkinliğin % {{pct}} kadarı geçti"
     },
     "favorite": {
       "save": "Koleksiyona ekle",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "Yaklaşan Gemiler",
+      "titlePatch": "Yeni gemiler ve araçlar",
+      "patchOne": "Alpha {{patch}} ile yeni: 1 gemi veya araç",
+      "patchMany": "Alpha {{patch}} ile yeni: {{count}} gemi ve araç",
+      "patchEditions": "Ayrıca bilinen gemilerin {{count}} özel sürümü (ör. Wikelo)",
       "addedOne": "Ship matrix'te 1 yeni gemi",
       "addedMany": "Ship matrix'te {{count}} yeni gemi",
       "wishedUpdated": "İstek listendeki {{count}} geminin durumu değişti",
       "more": "+{{count}} daha",
       "open": "Yaklaşan gemileri aç",
-      "dismiss": "Bildirimi kapat"
+      "dismiss": "Bildirimi kapat",
+      "tagPatch": "Alpha {{patch}} ile yeni",
+      "tagAdded": "Yeni duyuruldu"
     },
     "stage": {
       "read": "Oku",
@@ -6402,7 +6418,6 @@
       "dismiss": "Bir daha gösterme"
     },
     "stage": {
-      "new": "Yeni",
       "sammlung": "Koleksiyon"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "Yamalar",
         "hook": "{{next}} ne zaman geliyor ve neleri değiştiriyor",
         "hookNoLine": "Sonraki yama ne zaman geliyor ve neleri değiştiriyor",
+        "hookLive": "{{line}} neleri değiştirdi ve sırada ne var",
+        "freshLive": "{{version}} yayında",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} yeni not",
         "teaser": "Sonraki yama ne zaman geliyor ve neleri değiştiriyor"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link'ler, videolar ve Spectrum – Verse'ten en yeniler"
+    },
+    "reveal": {
+      "gallery": "Galeride yeni",
+      "news": "Haberlerde yeni",
+      "patches": "Yamalarda yeni",
+      "count": "{{count}} yeni"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "Açık: mürettebattan {{n}} kişinin yatırması gerekiyor.",
       "editSale": "Satışı düzenle",
       "soldInvalid": "Tam sayı olarak aUEC gir (ör. 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Yorum yap",
+      "commentPlaceholder": "Rutin bu konuda neyi bilmeli?",
+      "commentSend": "Yorumu gönder"
     }
   }
 }

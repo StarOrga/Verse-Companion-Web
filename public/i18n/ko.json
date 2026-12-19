@@ -43,12 +43,14 @@
     "step3": "휴대폰에서 이 페이지 열기",
     "qrAlt": "휴대폰에서 이 페이지를 여는 QR 코드",
     "loading": "코드 생성 중 …",
+    "ready": "준비 완료",
     "expires": "코드는 1분 동안 유효하며 한 번만 사용할 수 있어요.",
     "retry": "새 코드 생성",
     "connected": "휴대폰 연결됨",
     "connectedDevice": "연결됨: {{device}}",
     "devices": "연결된 휴대폰",
     "noDevice": "알 수 없는 기기",
+    "noDevices": "아직 연결된 휴대폰이 없습니다.",
     "expired": "코드가 만료되었어요.",
     "revoked": "연결이 종료되었어요."
   },
@@ -3628,7 +3630,6 @@
       "title": "인게임 이벤트",
       "upcomingTitle": "Verse에서 곧 열리는 이벤트",
       "aria": "진행 중이거나 예정된 인게임 이벤트",
-      "allPosts": "모든 이벤트 게시물",
       "runningUntil": "진행 중 · {{date}}까지",
       "endsToday": "진행 중 · 오늘 종료",
       "startsTomorrow": "내일부터, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "페스티벌",
         "community": "커뮤니티 이벤트",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "곧 시작",
+      "startsOn": "{{date}}부터",
+      "countdownDays": "일",
+      "countdownDay": "일",
+      "countdownAria": "{{n}}일 후 시작",
+      "dismiss": "새 이벤트가 올 때까지 게임 내 이벤트 숨기기",
+      "subRunning": "{{n}}개 진행 중",
+      "subUpcoming": "{{n}}개 예정",
+      "progressAria": "이벤트의 {{pct}} % 경과"
     },
     "favorite": {
       "save": "모으기",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "출시 예정 함선",
+      "titlePatch": "새 함선 및 차량",
+      "patchOne": "Alpha {{patch}} 신규: 함선 또는 차량 1개",
+      "patchMany": "Alpha {{patch}} 신규: 함선 및 차량 {{count}}개",
+      "patchEditions": "기존 함선의 특별판 {{count}}개 추가 (예: Wikelo)",
       "addedOne": "함선 매트릭스에 새 함선 1척",
       "addedMany": "함선 매트릭스에 새 함선 {{count}}척",
       "wishedUpdated": "위시 목록의 함선 {{count}}척의 상태가 바뀌었어요",
       "more": "+{{count}}개 더",
       "open": "출시 예정 함선 열기",
-      "dismiss": "알림 닫기"
+      "dismiss": "알림 닫기",
+      "tagPatch": "Alpha {{patch}} 신규",
+      "tagAdded": "새로 발표됨"
     },
     "stage": {
       "read": "읽기",
@@ -6402,7 +6418,6 @@
       "dismiss": "다시 표시 안 함"
     },
     "stage": {
-      "new": "신규",
       "sammlung": "컬렉션"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "패치",
         "hook": "{{next}} 출시 시기와 변경 내용",
         "hookNoLine": "다음 패치 출시 시기와 변경 내용",
+        "hookLive": "{{line}}에서 바뀐 점과 다음에 올 것",
+        "freshLive": "{{version}} 라이브 중",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "새 노트 {{n}}개",
         "teaser": "다음 패치 출시 시기와 변경 내용"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link, 영상, Spectrum – Verse의 최신 소식"
+    },
+    "reveal": {
+      "gallery": "갤러리 새 소식",
+      "news": "뉴스 새 소식",
+      "patches": "패치 새 소식",
+      "count": "새 항목 {{count}}개"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "미완료: 크루 {{n}}명의 납입.",
       "editSale": "판매액 수정",
       "soldInvalid": "aUEC를 정수로 입력하세요(예: 12,000,000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "댓글",
+      "commentPlaceholder": "루틴이 이에 대해 알아야 할 점은?",
+      "commentSend": "댓글 보내기"
     }
   }
 }

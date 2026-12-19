@@ -43,12 +43,14 @@
     "step3": "O celular abre esta página",
     "qrAlt": "QR code para abrir esta página no celular",
     "loading": "Criando código …",
+    "ready": "Pronto",
     "expires": "O código vale por um minuto e só funciona uma vez.",
     "retry": "Criar novo código",
     "connected": "Celular conectado",
     "connectedDevice": "Conectado: {{device}}",
     "devices": "Celulares conectados",
     "noDevice": "Dispositivo desconhecido",
+    "noDevices": "Nenhum celular conectado ainda.",
     "expired": "O código expirou.",
     "revoked": "A transferência foi encerrada."
   },
@@ -3628,7 +3630,6 @@
       "title": "Eventos no jogo",
       "upcomingTitle": "Em breve no 'verse",
       "aria": "Eventos no jogo em andamento e futuros",
-      "allPosts": "Todas as publicações de eventos",
       "runningUntil": "Em andamento · até {{date}}",
       "endsToday": "Em andamento · termina hoje",
       "startsTomorrow": "A partir de amanhã, {{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "Festival",
         "community": "Evento da comunidade",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Em breve",
+      "startsOn": "A partir de {{date}}",
+      "countdownDays": "dias",
+      "countdownDay": "dia",
+      "countdownAria": "Começa em {{n}} dias",
+      "dismiss": "Ocultar eventos do jogo até chegar um novo",
+      "subRunning": "{{n}} em andamento",
+      "subUpcoming": "{{n}} em breve",
+      "progressAria": "{{pct}} % do evento já passou"
     },
     "favorite": {
       "save": "Coletar",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "Naves em breve",
+      "titlePatch": "Novas naves e veículos",
+      "patchOne": "Novo no Alpha {{patch}}: 1 nave ou veículo",
+      "patchMany": "Novo no Alpha {{patch}}: {{count}} naves e veículos",
+      "patchEditions": "Mais {{count}} edições especiais de naves conhecidas (ex.: Wikelo)",
       "addedOne": "1 nova nave na ship matrix",
       "addedMany": "{{count}} novas naves na ship matrix",
       "wishedUpdated": "{{count}} naves da sua lista de desejos mudaram de status",
       "more": "+{{count}} outras",
       "open": "Abrir naves em breve",
-      "dismiss": "Dispensar aviso"
+      "dismiss": "Dispensar aviso",
+      "tagPatch": "Novo na Alpha {{patch}}",
+      "tagAdded": "Recém-anunciada"
     },
     "stage": {
       "read": "Ler",
@@ -6402,7 +6418,6 @@
       "dismiss": "Não mostrar novamente"
     },
     "stage": {
-      "new": "Novo",
       "sammlung": "Coleção"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "Patches",
         "hook": "Quando o {{next}} chega e o que ele muda",
         "hookNoLine": "Quando o próximo patch chega e o que ele muda",
+        "hookLive": "O que {{line}} mudou e o que vem a seguir",
+        "freshLive": "{{version}} está no ar",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} novas notas",
         "teaser": "Quando o próximo patch chega e o que ele muda"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, vídeos e Spectrum – as novidades do Verse"
+    },
+    "reveal": {
+      "gallery": "Novo na galeria",
+      "news": "Novo nas notícias",
+      "patches": "Novo nos patches",
+      "count": "{{count}} novos"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "Em aberto: depósito de {{n}} da tripulação.",
       "editSale": "Editar venda",
       "soldInvalid": "Informe um número inteiro de aUEC (ex.: 12.000.000)."
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "Comentar",
+      "commentPlaceholder": "O que a rotina deve saber sobre isso?",
+      "commentSend": "Enviar comentário"
     }
   }
 }

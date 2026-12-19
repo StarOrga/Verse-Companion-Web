@@ -40,6 +40,13 @@ const STYLE_DEFAULT = `- Address the player the way CIG's own localization of th
 - Use the number formatting of the target language (decimal separator, thousands separator, space before % and units).
 - Sci-fi, terse, natural phrasing; mission briefings keep the in-world voice of the sender.`;
 
+/**
+ * Letter case mirrors the source by default, for every language (admin feedback #521): a default,
+ * not a rigid rule — the target grammar and the glossary may override it. `qaCheck` enforces only
+ * the ALL-CAPS half (`mirrorCaps`).
+ */
+export const CASE_RULE = `- Letter case follows the English by default: a string in ALL CAPS ("ADD TO CART") is translated in ALL CAPS ("IN DEN KORB"); a word capitalised in the English (Title Case labels, names, emphasis) stays capitalised where the target language allows it. The grammar of the target language (e.g. German noun capitalisation, French and Spanish sentence case) and the glossary win where they disagree.`;
+
 const SOURCE_RANK: Record<string, number> = { admin: 0, cig: 1, mined: 2, community: 3, ai: 4 };
 const GLOSSARY_CHAR_CAP = 40_000;
 
@@ -92,7 +99,8 @@ export function buildSystem(lang: string, glossary: GlossaryRow[], extras?: Syst
   const name = LANG_NAMES[lang] ?? lang;
   return `You are a senior game localizer translating Star Citizen (CIG) UI and lore strings from English into ${name}.
 House style, taken from CIG's official ${name} localization:
-${STYLE[lang] ?? STYLE_DEFAULT}${extrasBlock(glossary, extras)}
+${STYLE[lang] ?? STYLE_DEFAULT}
+${CASE_RULE}${extrasBlock(glossary, extras)}
 - Field labels (e.g. "Item Type:", "HEI", weapon classes) must follow CIG's own wording from the glossary and the reference pairs, even where a more literal translation exists.
 - Tokens like ⟦1⟧ are placeholders. Copy every token exactly once, unchanged; move them only where the target word order requires it. Never add line breaks.
 - Use the glossary below whenever a term occurs. Entries marked [keep as is] stay untranslated. Do not translate text inside tokens.

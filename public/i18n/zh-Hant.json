@@ -43,12 +43,14 @@
     "step3": "手機開啟此頁面",
     "qrAlt": "用於在手機上開啟此頁面的 QR 碼",
     "loading": "正在建立代碼…",
+    "ready": "就緒",
     "expires": "代碼有效時間為一分鐘，且只能使用一次。",
     "retry": "建立新代碼",
     "connected": "手機已連線",
     "connectedDevice": "已連線：{{device}}",
     "devices": "已連線的手機",
     "noDevice": "未知裝置",
+    "noDevices": "尚未連接手機。",
     "expired": "代碼已過期。",
     "revoked": "交接已結束。"
   },
@@ -3628,7 +3630,6 @@
       "title": "遊戲內活動",
       "upcomingTitle": "即將在 'verse 登場",
       "aria": "進行中與即將舉行的遊戲內活動",
-      "allPosts": "所有活動貼文",
       "runningUntil": "進行中 · 至 {{date}}",
       "endsToday": "進行中 · 今天結束",
       "startsTomorrow": "明天起，{{date}}",
@@ -3641,7 +3642,16 @@
         "seasonal": "節慶",
         "community": "社群活動",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "即將開始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天後開始",
+      "dismiss": "在新活動出現前隱藏遊戲內活動",
+      "subRunning": "{{n}} 個進行中",
+      "subUpcoming": "{{n}} 個即將開始",
+      "progressAria": "活動已過去 {{pct}} %"
     },
     "favorite": {
       "save": "收藏",
@@ -4043,12 +4053,18 @@
     },
     "upcomingShips": {
       "title": "即將推出的艦船",
+      "titlePatch": "新艦船與載具",
+      "patchOne": "Alpha {{patch}} 新增：1 艘艦船或載具",
+      "patchMany": "Alpha {{patch}} 新增：{{count}} 艘艦船與載具",
+      "patchEditions": "另有 {{count}} 個已知艦船的特別版（如 Wikelo）",
       "addedOne": "艦船矩陣新增 1 艘艦船",
       "addedMany": "艦船矩陣新增 {{count}} 艘艦船",
       "wishedUpdated": "你願望清單中有 {{count}} 艘艦船狀態改變",
       "more": "另外 {{count}} 項",
       "open": "開啟即將推出的艦船",
-      "dismiss": "關閉通知"
+      "dismiss": "關閉通知",
+      "tagPatch": "Alpha {{patch}} 新增",
+      "tagAdded": "新近公布"
     },
     "stage": {
       "read": "閱讀",
@@ -6402,7 +6418,6 @@
       "dismiss": "不再顯示"
     },
     "stage": {
-      "new": "新",
       "sammlung": "收藏"
     }
   },
@@ -8128,6 +8143,9 @@
         "topic": "更新檔",
         "hook": "{{next}} 何時推出，以及帶來哪些改動",
         "hookNoLine": "下一個更新檔何時推出，以及帶來哪些改動",
+        "hookLive": "{{line}} 帶來了哪些變化，接下來是什麼",
+        "freshLive": "{{version}} 已上線",
+        "freshBuild": "{{channel}} · {{version}}",
         "stat": "{{n}} 則新說明",
         "teaser": "下一個更新檔何時推出，以及帶來哪些改動"
       },
@@ -8244,6 +8262,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、影片與 Spectrum——Verse 的最新消息"
+    },
+    "reveal": {
+      "gallery": "畫廊新內容",
+      "news": "新聞新內容",
+      "patches": "補丁新內容",
+      "count": "{{count}} 則新內容"
     }
   },
   "starmap": {
@@ -9944,6 +9968,13 @@
       "owedIn": "未結：船員中 {{n}} 人待繳入。",
       "editSale": "編輯售價",
       "soldInvalid": "請輸入 aUEC 整數（例如 12,000,000）。"
+    }
+  },
+  "feedbackDock": {
+    "panel": {
+      "comment": "評論",
+      "commentPlaceholder": "例程需要了解哪些情況？",
+      "commentSend": "傳送評論"
     }
   }
 }
