@@ -9490,6 +9490,7 @@
       "ruleAria": "Recognition rules",
       "rule": "The star map's shape comes from the patch's newest ship. One of the 7 ships is right. You get one try: a click on a ship places your guess, and for a few seconds you can still undo it. Guess right and a star lights up and the name appears in the star map.",
       "optionAria": "Guess: {{name}}",
+      "mineAria": "Your guess: {{name}}",
       "state": {
         "open": "open",
         "correct": "recognised",

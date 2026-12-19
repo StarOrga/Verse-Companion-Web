@@ -9490,6 +9490,7 @@
       "ruleAria": "Regeln zum Erkennen",
       "rule": "Die Form der Sternkarte kommt vom neuesten Schiff des Patches. Eines der 7 Schiffe ist richtig. Du hast einen Versuch: Ein Klick auf ein Schiff gibt deinen Tipp ab – ein paar Sekunden lang kannst du ihn noch rückgängig machen. Richtig erkannt, leuchtet ein Stern und der Name erscheint in der Sternkarte.",
       "optionAria": "Tipp abgeben: {{name}}",
+      "mineAria": "Dein Tipp: {{name}}",
       "state": {
         "open": "offen",
         "correct": "erkannt",

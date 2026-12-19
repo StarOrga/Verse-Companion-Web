@@ -51,14 +51,18 @@ export function shortShipName(name: string): string {
       <p class="none" role="status">{{ 'starmap.guess.foot.unavailable' | translate }}</p>
     } @else {
       <div class="rail" [style.--k]="rimK + 'px'" [style.--rim]="curve.height + 'px'" [attr.aria-busy]="options().length === 0">
+        @let mine = g.guessedClass ?? pending();
         @for (o of options(); track o.className; let i = $index) {
+          @let isMine = o.className === mine;
+          <!-- #490: the own pick is unmistakable at rest — the comet track's own-tip look
+               (amber frame and fill) plus a pointer above it; it never dims with the rest. -->
           <button type="button" class="tok ship" [style.--i]="options().length - 1 - i"
                   [class.answer]="g.state !== 'open' && o.className === g.answerClass"
-                  [class.mine]="o.className === (g.guessedClass ?? pending())"
-                  [class.dim]="g.state !== 'open' && o.className !== g.answerClass"
+                  [class.mine]="isMine"
+                  [class.dim]="g.state !== 'open' && o.className !== g.answerClass && !isMine"
                   [disabled]="g.state !== 'open' || busy() || answered() || pending() !== null"
-                  [attr.aria-label]="'starmap.guess.optionAria' | translate: { name: o.name }"
-                  [scTooltip]="o.name" scTooltipTier="label"
+                  [attr.aria-label]="(isMine ? 'starmap.guess.mineAria' : 'starmap.guess.optionAria') | translate: { name: o.name }"
+                  [scTooltip]="isMine ? ('starmap.guess.mineAria' | translate: { name: o.name }) : o.name" scTooltipTier="label"
                   (click)="pick(o)">
             <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 3L18.5 12L28 20L28 23L19 21L18 27L14 27L13 21L4 23L4 20L13.5 12Z" /></svg>
             <small>{{ short(o.name) }}</small>
@@ -107,7 +111,20 @@ export function shortShipName(name: string): string {
       .tok.ship.answer { color: #eaf9ff; box-shadow: inset 0 -2px 0 var(--sc-accent), 0 0 14px color-mix(in srgb, var(--sc-accent) 30%, transparent); }
       .tok.ship.answer svg { opacity: 1; }
       .tok.ship.answer small { color: var(--sc-fg-0); }
-      .tok.ship.mine:not(.answer) small { text-decoration: underline dotted; text-underline-offset: 2px; }
+      /* #490: the own pick reads at a glance — the comet track's own-tip language (.tok.on). */
+      .tok.ship.mine { color: color-mix(in srgb, var(--sc-warning) 55%, #fff);
+        background: linear-gradient(0deg, color-mix(in srgb, var(--sc-warning) 26%, transparent), color-mix(in srgb, var(--sc-warning) 6%, transparent) 80%);
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-warning) 70%, #fff); }
+      .tok.ship.mine.answer { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-warning) 70%, #fff), inset 0 -3px 0 var(--sc-accent),
+          0 0 14px color-mix(in srgb, var(--sc-accent) 30%, transparent); }
+      .tok.ship.mine svg { opacity: 1; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sc-warning) 55%, transparent)); }
+      .tok.ship.mine small { color: var(--sc-fg-0); font-weight: 600; }
+      /* ds-ok: non-text pointer mark above the own pick (8px), the guess twin of the comet over the tipped day. */
+      .tok.ship.mine::after { content: ''; position: absolute; left: 50%; top: -10px; width: 8px; height: 6px; margin-left: -4px;
+        background: var(--sc-warning); clip-path: polygon(0 0, 100% 0, 50% 100%);
+        filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sc-warning) 60%, transparent)); }
+      /* The others stay legible after the answer is out; the answer and the own pick lead. */
+      .tok.ship.dim { opacity: 0.6; }
       .tok.ship.ghost { opacity: 0.35; cursor: default; }
       .none { margin: 0; padding: var(--sc-space-3, 12px) 0; color: var(--sc-fg-2); font-size: max(0.85rem, var(--sc-fs-floor)); line-height: 1.45; max-width: var(--sc-measure, 60ch); }
       @media (max-width: 760px) { .tok.ship { flex: 0 0 64px; } }

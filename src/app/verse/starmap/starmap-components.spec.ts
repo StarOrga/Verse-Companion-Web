@@ -464,6 +464,23 @@ describe('star map components', () => {
     expect(track.querySelector('.none')?.textContent).toContain('starmap.guess.foot.unavailable');
   });
 
+  it('a wrong guess keeps the own pick marked and undimmed beside the answer (#490)', async () => {
+    const wrong = { state: 'wrong', guessedClass: 'AEGS_Gladius', answerClass: 'RSI_Zeus', answerName: 'RSI Zeus Mk II' } as const;
+    explorer.set({ ...STATE, patches: [patch('4.4', 2, { guess: wrong }), ...STATE.patches.slice(1)] });
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    f.detectChanges();
+    await f.whenStable();
+    f.detectChanges();
+    const toks = [...f.nativeElement.querySelectorAll('sc-guess-track .tok.ship')] as HTMLButtonElement[];
+    expect(toks.length).toBe(2);
+    const [zeus, gladius] = toks;
+    expect(zeus.classList).toContain('answer');
+    expect(zeus.classList).not.toContain('mine');
+    expect(gladius.classList).toContain('mine');
+    expect(gladius.classList).not.toContain('dim');
+    expect(gladius.getAttribute('aria-label')).toContain('starmap.guess.mineAria');
+  });
+
   it('a map without an open guess leads to the map whose ship can still be guessed (#455)', async () => {
     const open = { state: 'open', guessedClass: null, answerClass: null, answerName: null } as const;
     explorer.set({

@@ -399,6 +399,9 @@ export class FeedbackDockService {
    * (`PageScreenshotService`), so typing keeps going while it runs. The bubble
    * is a child of the dock host, whose `data-sc-capture-hide` keeps it out of
    * the picture, and the composer takes the screenshot seed whenever it arrives.
+   * Only sending waits for the picture (the bubble binds `capturing` to the
+   * composer's `busy`); the field is focused and typeable from the first frame
+   * (#490, design-system.md rule 11).
    *
    * `via`: the crosshair, „Ganze Seite“ / „Melden“ (the page as a whole), or an
    * Alt+click straight on the page (the capture gesture, no crosshair

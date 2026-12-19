@@ -97,6 +97,15 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
     Incident: admin feedback #479 (2026-12-16) — marking the open search for feedback and
     then clicking "Neues Thema" closed the search; an Alt+click beside an open bubble
     closed it first and the re-aimed bubble started without the typed text.
+11. **Typing after a feedback pick never waits for the screenshot; only sending does.** After an
+    Alt+click (or crosshair, „Melden“) the bubble's text field takes focus and keystrokes at once;
+    the page screenshot runs behind it and only the send button stays busy (`[busy]="dock.capturing()"`).
+    A first frame that is hidden until placed uses `opacity: 0`, never `visibility: hidden` — a
+    `visibility: hidden` field ignores `focus()` silently — and every focus call checks that focus
+    landed and retries (`holdTextFocus`, `src/app/feedback/am-ort/text-focus-hold.ts`).
+    Incident: admin feedback #490 (2026-12-19) — after Alt+click the box was typeable only once the
+    screenshot was done: both focus calls hit the hidden first frame, and the only later one came
+    with the screenshot seed (`applySeed`). #487 added the hold but never checked that focus landed.
 
 ## Checks
 
