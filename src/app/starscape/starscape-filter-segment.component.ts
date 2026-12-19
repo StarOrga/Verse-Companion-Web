@@ -9,12 +9,12 @@ import { STARSCAPE_FILTERS, StarscapeService, isStarscapeFilter } from './starsc
  * The gallery's four views as ONE segment (batch concept 20261115-2122, screen
  * `d1-segment`: „ok! Lass uns das so machen, ja!") — no dropdown any more.
  *
- * Since admin feedback #491 the Verse page sets it in a tool row of its own
- * above the grid (in the head beside the actions it squeezed them onto two
- * lines). Self-contained on purpose: the Verse page places it in that row,
- * the legacy page in its own head; both read
- * and write the one root-scoped `StarscapeService.filter`, so the wall below
- * (StarscapeComponent) follows whichever head the segment sits in.
+ * Only the legacy page (β off) still shows it, in its own head. The Verse page
+ * took the views into its head as one cycle button
+ * (`<sc-starscape-view-cycle>`, admin feedback #491 round 2: the segment's row
+ * took too much room). Both read and write the one root-scoped
+ * `StarscapeService.filter`, so the wall below (StarscapeComponent) follows
+ * whichever control is on screen.
  *
  * The fourth view is the reader's Sammlung (= the wallpapers they up-voted). It
  * needs an account, so signed out it stays visible but not pickable, with the
