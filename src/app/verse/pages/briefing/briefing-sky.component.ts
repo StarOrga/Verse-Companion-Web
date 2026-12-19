@@ -70,21 +70,29 @@ export const SKY_STEP_S = 0.16;
       @keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
       @keyframes line-in { from { opacity: 0; } }
       @keyframes glow { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.58; } }
-      /* Hub hover (the surrounding star-map link): the lines draw themselves again
-         (0.9 s, 0.18 s apart), the stars twinkle — in the star map's own white/blue. */
+      /* Hub hover (the surrounding star-map link, #493): it only ADDS - the stars twinkle, the lines
+         brighten, the figure grows and glows - in the star map's own white/blue. It never swaps the
+         build-up animations of .in / .ln: a new animation-name on hover (and the build-up's return on
+         leave or when the idle hint ends) replays from its hidden first frame (stars at opacity 0,
+         lines undrawn, each on its own delay), so the figure blinked out for a moment. */
+      svg { transition: scale 0.3s ease, filter 0.3s ease; }
+      .ln { transition: stroke 0.3s ease, stroke-width 0.3s ease; }
+      .spk { transform-box: fill-box; transform-origin: center; }
+      :host-context(.const-l:hover) svg, :host-context(.const-l:focus-visible) svg { scale: 1.06; filter: brightness(1.3); }
       :host-context(.const-l:hover) .ln.lit, :host-context(.const-l:focus-visible) .ln.lit {
-        animation: line-draw 0.9s ease-out calc(var(--i) * 0.18s) both; }
+        stroke: color-mix(in srgb, var(--sky-a) 55%, #fff); stroke-width: 2; }
       :host-context(.const-l:hover) .ln.open, :host-context(.const-l:focus-visible) .ln.open {
-        animation: line-in 0.9s ease-out calc(var(--i) * 0.18s) both; }
-      :host-context(.const-l:hover) .st .in, :host-context(.const-l:focus-visible) .st .in {
+        stroke: color-mix(in srgb, var(--sky-a) 80%, transparent); }
+      :host-context(.const-l:hover) .lit .spk, :host-context(.const-l:focus-visible) .lit .spk {
         animation: twinkle 1.6s ease-in-out calc(var(--si) * 0.23s) infinite; }
-      /* Idle hint: the lines glimmer once. */
-      :host-context(.const-l.idle) .ln { animation: glim 2.4s ease-in-out 0.4s 1 both; }
-      @keyframes twinkle { 0%, 100% { opacity: 1; transform: none; } 50% { opacity: 0.6; transform: scale(1.35); } }
-      @keyframes glim { 50% { stroke: color-mix(in srgb, var(--sky-a) 50%, #fff); filter: drop-shadow(0 0 3px var(--sky-a)); } }
+      /* Idle hint: the figure glimmers once (on the svg, so the build-up stays untouched). */
+      :host-context(.const-l.idle) svg { animation: glim 2.4s ease-in-out 0.4s 1; }
+      @keyframes twinkle { 0%, 100% { opacity: 0.85; transform: none; } 50% { opacity: 1; transform: scale(1.5); } }
+      @keyframes glim { 50% { filter: brightness(1.4) drop-shadow(0 0 3px var(--sky-a)); } }
       @media (prefers-reduced-motion: reduce) {
         .lit .h, .in, .ln { animation: none; }
-        :host-context(.const-l) .ln, :host-context(.const-l) .st .in { animation: none !important; }
+        svg, .ln { transition: none; }
+        :host-context(.const-l) svg, :host-context(.const-l) .spk { animation: none !important; }
       }
     `,
   ],

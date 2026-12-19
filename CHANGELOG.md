@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.15] - 2026-12-19
+
+### Changed
+- Verse: planets light up on hover like the sun, in their own atmosphere colour; the star map hover no longer drops out for a moment and glows stronger.
+
 ## [0.319.14] - 2026-12-19
 
 ### Added
