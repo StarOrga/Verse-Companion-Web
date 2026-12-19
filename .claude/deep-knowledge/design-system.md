@@ -92,13 +92,16 @@ The web and the uploader keep their own look. StarUI shares the system, not one 
 10. **A feedback press is never a "click outside".** Every overlay that closes on a press
     outside (search panel, menu, filter panel, popover, the feedback bubble itself) first
     asks `isFeedbackPress(ev)` / `isFeedbackUi(node)` (`src/app/core/feedback-press.util.ts`):
-    the Alt+click capture gesture and any press inside the feedback dock/bubble/FAB
-    leave it open. The bubble closes only on a plain left press, so Alt+click re-aims it.
+    the Shift+click capture gesture (Alt+click until #496) and any press inside the feedback
+    dock/bubble/FAB leave it open. The bubble closes only on a plain left press, so Shift+click
+    re-aims it. A modal popup or lightbox leaves the feedback tool live (`FEEDBACK_TOOL_UI` is
+    skipped by `ModalInertService`), and in full screen the dock moves into the fullscreen
+    element (`followFullscreen`, `src/app/core/fullscreen-follow.ts`) — admin feedback #496.
     Incident: admin feedback #479 (2026-12-16) — marking the open search for feedback and
-    then clicking "Neues Thema" closed the search; an Alt+click beside an open bubble
+    then clicking "Neues Thema" closed the search; an Alt+click (then the gesture) beside an open bubble
     closed it first and the re-aimed bubble started without the typed text.
 11. **Typing after a feedback pick never waits for the screenshot; only sending does.** After an
-    Alt+click (or crosshair, „Melden“) the bubble's text field takes focus and keystrokes at once;
+    Shift+click (or crosshair, „Melden“) the bubble's text field takes focus and keystrokes at once;
     the page screenshot runs behind it and only the send button stays busy (`[busy]="dock.capturing()"`).
     A first frame that is hidden until placed uses `opacity: 0`, never `visibility: hidden` — a
     `visibility: hidden` field ignores `focus()` silently — and every focus call checks that focus

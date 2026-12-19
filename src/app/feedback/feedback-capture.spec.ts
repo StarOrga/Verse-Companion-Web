@@ -44,7 +44,7 @@ describe('isCaptureClick', () => {
     expect(isCaptureClick(click({ ctrlKey: true }), field)).toBe(false);
   });
 
-  it('Alt+click no longer captures (#496): on a link it is the browser's download', () => {
+  it('Alt+click no longer captures (#496): on a link it is the browser download', () => {
     expect(isCaptureClick(click({ altKey: true }), plain)).toBe(false);
     expect(isCaptureClick(click({ altKey: true }), inner)).toBe(false);
   });
