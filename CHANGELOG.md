@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.36] - 2026-12-19
+
+### Fixed
+- The feedback panel's Seiten view puts every topic of one page on one tile (a gallery image goes on Galerie) and names admin sub-pages distinctly, e.g. „Admin · Benutzer“.
+
+## [0.319.35] - 2026-12-19
+
+### Changed
+- Upcoming in-game events on /verse/news carry a "Demnächst" tag and, without an official picture, a large day countdown in the same 16:9 format as the running event card.
+
 ## [0.319.34] - 2026-12-19
 
 ### Fixed

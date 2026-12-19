@@ -3643,7 +3643,12 @@
         "seasonal": "节日",
         "community": "社区活动",
         "free-fly": "免费试玩"
-      }
+      },
+      "soon": "即将开始",
+      "startsOn": "{{date}}起",
+      "countdownDays": "天",
+      "countdownDay": "天",
+      "countdownAria": "{{n}}天后开始"
     },
     "favorite": {
       "save": "收藏",

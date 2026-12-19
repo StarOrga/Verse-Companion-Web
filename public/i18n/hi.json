@@ -3643,7 +3643,12 @@
         "seasonal": "फ़ेस्टिवल",
         "community": "कम्युनिटी इवेंट",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "जल्द आ रहा है",
+      "startsOn": "{{date}} से",
+      "countdownDays": "दिन",
+      "countdownDay": "दिन",
+      "countdownAria": "{{n}} दिनों में शुरू"
     },
     "favorite": {
       "save": "कलेक्ट करें",

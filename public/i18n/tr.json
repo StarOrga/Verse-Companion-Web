@@ -3643,7 +3643,12 @@
         "seasonal": "Festival",
         "community": "Topluluk etkinliği",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Yakında",
+      "startsOn": "{{date}} itibarıyla",
+      "countdownDays": "gün",
+      "countdownDay": "gün",
+      "countdownAria": "{{n}} gün içinde başlıyor"
     },
     "favorite": {
       "save": "Koleksiyona ekle",

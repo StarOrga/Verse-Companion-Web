@@ -2,7 +2,7 @@ import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback
 import { buildTurnItems } from '../../admin/feedback/am-ort/admin-turn.logic';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import {
-  boardTopics, fitPicture, ownTopics, pageName, pagePicture, pageTiles, panelPins, stackOf, stationCount, stationTopics, topicLink, withOwnQuestions,
+  boardTopics, fitPicture, ownTopics, pageGroup, pageName, pagePicture, pageTiles, panelPins, stackOf, stationCount, stationTopics, topicLink, withOwnQuestions,
 } from './panel-topics';
 
 const SPOT = { selector: '#x', label: 'X', rect: { x: 600, y: 400, w: 100, h: 50 }, viewport: { w: 1200, h: 800 } };
@@ -94,6 +94,36 @@ describe('pages', () => {
     expect(pageName('/codex/index?kind=ship')).toEqual({ key: 'codex.kinds.ship', detail: null });
     expect(pageName('/codex/ship/misc_freelancer_max')).toEqual({ key: null, detail: 'Freelancer Max' });
     expect(pageName('/somewhere/new')).toEqual({ key: null, detail: '/somewhere/new' });
+  });
+
+  it('names each admin page as a sub-page of Admin, never two the same (#514)', () => {
+    expect(pageName('/admin')).toEqual({ key: 'adminHub.tiles.users.title', detail: null, parent: 'nav.adminMenu' });
+    expect(pageName('/admin/translations?lang=de')).toEqual({ key: 'adminHub.tiles.translations.title', detail: null, parent: 'nav.adminMenu' });
+    expect(pageName('/admin/api-tokens')).toEqual({ key: 'adminHub.tiles.integrations.title', detail: null, parent: 'nav.adminMenu' });
+    expect(pageName('/admin/unknown')).toEqual({ key: 'nav.adminMenu', detail: null });
+    expect(pageName('/admin/feedback')).toEqual({ key: 'adminFeedback.title', detail: null });
+  });
+
+  it('counts a detail route under its page, a codex entry and a codex list kind on their own (#514)', () => {
+    expect(pageGroup('/verse/gallery/abc?x=1')).toBe('/verse/gallery');
+    expect(pageGroup('/verse/gallery')).toBe('/verse/gallery');
+    expect(pageGroup('/admin/translations')).toBe('/admin/translations');
+    expect(pageGroup('/admin')).toBe('/admin');
+    expect(pageGroup('/codex/ship/misc_freelancer_max')).toBe('/codex/ship/misc_freelancer_max');
+    expect(pageGroup('/codex/index?kind=ship&q=c')).toBe('/codex/index?kind=ship');
+    expect(pageGroup('/somewhere/new?x')).toBe('/somewhere/new');
+    expect(pageGroup(null)).toBe('');
+  });
+
+  it('merges the topics of one page into one tile and keeps sub-pages apart (#514)', () => {
+    const tiles = pageTiles(ownTopics([
+      own('1', { route: '/verse/gallery' }), own('2', { route: '/verse/gallery/abc' }),
+      own('3', { route: '/admin' }), own('4', { route: '/admin/translations' }),
+    ]), '/verse/gallery/xyz');
+    expect(tiles.map((t) => [t.path, t.topics.length, t.here])).toEqual([
+      ['/verse/gallery', 2, true], ['/admin', 1, false], ['/admin/translations', 1, false],
+    ]);
+    expect(tiles[0].link).toEqual({ path: '/verse/gallery', query: {} });
   });
 
   it('links into the app only, and to the board page without its query', () => {

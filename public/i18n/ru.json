@@ -3643,7 +3643,12 @@
         "seasonal": "Фестиваль",
         "community": "Событие сообщества",
         "free-fly": "Free Fly"
-      }
+      },
+      "soon": "Скоро",
+      "startsOn": "С {{date}}",
+      "countdownDays": "дн.",
+      "countdownDay": "день",
+      "countdownAria": "Начнётся через {{n}} дн."
     },
     "favorite": {
       "save": "Собрать",
