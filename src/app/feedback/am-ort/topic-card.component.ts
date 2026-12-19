@@ -117,6 +117,18 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         }
         <sc-feedback-composer [draftScope]="replyScope()" [frameless]="true" [compact]="true" [onSubmit]="submitAnswer"
                               placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+      } @else if (form() === 'reopen') {
+        <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
+             files, and the topic's "Komplex" flag starting from what it carries now. -->
+        <div class="form" (keydown.escape)="closeForm($event)">
+          <sc-feedback-composer [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+                                [allowFiles]="true" [complexToggle]="true" [complexStart]="!!t.row?.complex" [busy]="busy()"
+                                [onSubmit]="submitReopen" placeholder="adminFeedback.amOrt.reopenPlaceholder"
+                                sendLabel="adminFeedback.amOrt.reopenSend" />
+          <div class="acts">
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+          </div>
+        </div>
       } @else if (form(); as f) {
         <div class="form">
           @if (f === 'decline') {
@@ -126,13 +138,13 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
               }
             </div>
           }
-          @let hint = (f === 'decline' ? 'adminFeedback.decline.placeholder' : 'adminFeedback.amOrt.reopenPlaceholder') | translate;
+          @let hint = 'adminFeedback.decline.placeholder' | translate;
           <textarea rows="3" #note [value]="text()" (input)="text.set(note.value)" (keydown)="onNoteKey($event)"
                     [attr.aria-label]="hint" [attr.placeholder]="hint"></textarea>
           <div class="acts">
-            <button type="button" scAction tier="primary" class="go" [tone]="f === 'decline' ? 'danger' : 'default'" [busy]="busy()"
+            <button type="button" scAction tier="primary" class="go" tone="danger" [busy]="busy()"
                     [disabled]="!text().trim()" (click)="sendNote()">
-              {{ (f === 'decline' ? 'adminFeedback.decline.confirm' : 'adminFeedback.amOrt.reopenSend') | translate }}
+              {{ 'adminFeedback.decline.confirm' | translate }}
             </button>
             <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
           </div>
@@ -264,6 +276,7 @@ export class TopicCardComponent {
   protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
   protected readonly answering = signal<string | null>(null);
   private readonly replyScopes = new Map<string, string>();
+  private readonly reopenScopes = new Map<string, string>();
 
   protected readonly tone = computed(() => pinTone(this.topic().state));
   protected readonly kindKey = computed(() => topicKindKey(this.topic()));
@@ -287,6 +300,8 @@ export class TopicCardComponent {
     return err ? feedbackErrorKey(err) : null;
   });
   protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));
+  /** "Nachbessern" writes into the admin <-> routine thread, the board's reply scope for that thread. */
+  protected readonly reopenScope = computed(() => memoScope(this.reopenScopes, this.topicId(), draftScopes.adminThread));
 
   private readonly noteBox = viewChild<ElementRef<HTMLTextAreaElement>>('note');
 
@@ -323,12 +338,28 @@ export class TopicCardComponent {
     }
   }
 
+  /** Escape closes the form, as the note box does; the composer keeps the text as a draft. */
+  protected closeForm(ev: Event): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.form.set(null);
+  }
+
   protected async sendNote(): Promise<void> {
     const { row, id } = this.topic();
     if (!row || !this.text().trim() || this.busy()) return;
-    const ok = this.form() === 'decline' ? await this.board.decline(row, this.text()) : await this.board.reopenReview(row, this.text());
+    const ok = await this.board.decline(row, this.text());
     if (ok && this.topicId() === id) this.form.set(null);
   }
+
+  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498). */
+  protected readonly submitReopen = async (payload: ComposerPayload): Promise<boolean> => {
+    const { row, id } = this.topic();
+    if (!row) return false;
+    const ok = await this.board.reopenReview(row, payload);
+    if (ok && this.topicId() === id) this.form.set(null);
+    return ok;
+  };
 
   protected async answer(option: string): Promise<void> {
     this.answering.set(option);
