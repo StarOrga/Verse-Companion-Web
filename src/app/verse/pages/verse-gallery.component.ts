@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { OverlayOriginService } from '../../shared/overlay-frame/overlay-origin.service';
 import { ChildRouteService } from '../../shared/overlay-frame/child-route.service';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +12,8 @@ import { VerseHeaderComponent } from '../shared/verse-header.component';
 import { DOCK_HOST_CLASS, DOCK_WIDTH_STYLE } from '../shared/dock-width';
 
 /**
- * `/verse/gallery` — the Starscape gallery under the shared subpage head. The
+ * `/verse/gallery` — the Starscape gallery under the shared subpage head (the
+ * page actions in it, the four views in a tool row above the grid). The
  * app download lives in the header apps menu only (no notice or promo here).
  * Every image carries a share button. β off:
  * the bare legacy gallery.
@@ -21,25 +23,36 @@ import { DOCK_HOST_CLASS, DOCK_WIDTH_STYLE } from '../shared/dock-width';
   // Subpages sit in the page frame; only the hub runs edge to edge (concept 2026-10-28).
   host: { class: DOCK_HOST_CLASS },
   standalone: true,
-  imports: [RouterLink, RouterOutlet, TranslatePipe, VerseHeaderComponent, StarscapeComponent, StarscapeFilterSegmentComponent],
+  imports: [RouterLink, RouterOutlet, TranslatePipe, ScActionDirective, VerseHeaderComponent, StarscapeComponent, StarscapeFilterSegmentComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div [hidden]="hideList()">
     @if (enabled()) {
+      <!-- The Verse head as on News and Patches; only the page actions sit in it, each behind the
+           head's fine divider. Nothing wraps (admin feedback #491). -->
       <sc-verse-header planet="gallery" [title]="'verse.area.gallery' | translate" [subtitle]="'starscape.subtitle' | translate">
         <span vhSub> {{ 'starscape.subtitleAppPre' | translate }}<a class="app-link" routerLink="/apps/starscape">{{ 'starscape.subtitleAppLink' | translate }}</a>{{ 'starscape.subtitleAppPost' | translate }}</span>
         @if (connected()) {
-          <ng-container vhActions>
-            <span class="pill"><span class="dot" aria-hidden="true"></span>{{ 'verse.gallery.connected' | translate }}</span>
-            <button type="button" class="sub-link" (click)="shareGallery()">{{ 'verse.gallery.share' | translate }}</button>
-          </ng-container>
+          <span vhActions class="conn"><span class="dot" aria-hidden="true"></span>{{ 'verse.gallery.connected' | translate }}</span>
+          <span vhActions class="share">
+            <button type="button" scAction tier="secondary" (click)="shareGallery()">
+              <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+              </svg>
+              <span>{{ 'verse.gallery.share' | translate }}</span>
+            </button>
+          </span>
         }
-        <!-- The four views as one segment in the head (concept 20261115-2122 d1-segment); no star-map
-             link here any more (note #1) - the star map is reached through the Verse. -->
-        <sc-starscape-filter-segment vhActions />
       </sc-verse-header>
 
-      @if (hint(); as h) { <p class="hint sc-enter" role="status">{{ h | translate }}</p> }
+      <!-- The four views pick what the grid shows, so they sit with the grid, in a tool row of their
+           own above it, at the segment's standard size (admin feedback #491: crammed into the head
+           next to the actions they squeezed the subtitle, the status and the share label onto two lines). -->
+      <div class="tools sc-enter" style="--sc-enter-i: 1">
+        <sc-starscape-filter-segment />
+        @if (hint(); as h) { <p class="hint" role="status">{{ h | translate }}</p> }
+      </div>
 
       <sc-starscape class="sc-enter" style="--sc-enter-i: 2" [embedded]="true" />
     } @else {
@@ -51,18 +64,16 @@ import { DOCK_HOST_CLASS, DOCK_WIDTH_STYLE } from '../shared/dock-width';
   styles: [`
     /* Reserved height: the late grid cannot push the footer up into view (layout shift). */
     :host { display: block; min-height: 100vh; min-height: 100dvh; }
-    .sub-link {
-      display: inline-flex; align-items: center; min-height: var(--sc-tap-min); padding: 0 12px;
-      border-radius: 999px; border: 1px solid var(--sc-border); color: var(--sc-fg-1); text-decoration: none;
+    /* The connection status: one quiet line, a dot and the words, never broken. */
+    .conn {
+      display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+      font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-1);
     }
-    .sub-link:hover, .sub-link:focus-visible { border-color: var(--sc-accent); color: var(--sc-accent); text-decoration: none; }
-    .pill {
-      display: inline-flex; align-items: center; gap: 8px; font-size: max(0.82rem, var(--sc-fs-floor)); color: var(--sc-fg-1);
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc-success); }
-    button.sub-link { background: none; font: inherit; cursor: pointer; }
+    .dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--sc-success); }
+    .share { display: inline-flex; }
     .app-link { color: var(--sc-accent); }
-    .hint { margin: 0 0 12px; color: var(--sc-fg-2); font-size: max(0.82rem, var(--sc-fs-floor)); }
+    .tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+    .hint { margin: 0; color: var(--sc-fg-2); font-size: max(0.82rem, var(--sc-fs-floor)); }
   `, DOCK_WIDTH_STYLE],
 })
 export class VerseGalleryComponent {
