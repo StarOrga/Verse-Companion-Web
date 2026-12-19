@@ -60,8 +60,12 @@ const INGAME_PATTERNS: readonly RegExp[] = [
 /** A post about buying is not a reward, whatever it hands out on the side. */
 const SALE_ONLY = /\b(?:store bundle|ship sale|warbond|concept sale|on sale|pledge store|limited sale|subscriber store|subscriber promotions?)\b/i;
 
-/** Titles that name rewards in passing but are lists of everything (they would flag every week). */
-const NOT_A_REWARD_POST = /\b(?:monthly report|roadmap roundup|patch notes?|this week in star citizen|inside star citizen|star citizen live)\b/i;
+/**
+ * Titles that name rewards in passing but are lists of everything (they would flag every week),
+ * and the subscriber magazine: "Jump Point Now Available! - ISSUE: 14 06 - It's Beginning to Look
+ * Like Luminalia" names the event in its cover line and hands out nothing (feedback #500).
+ */
+const NOT_A_REWARD_POST = /\b(?:monthly report|roadmap roundup|patch notes?|this week in star citizen|inside star citizen|star citizen live|jump point (?:now available|issue)|issue:? ?\d{1,2}[ .-]?\d{2})\b/i;
 
 const anyMatch = (patterns: readonly RegExp[], text: string) => patterns.some((p) => p.test(text));
 
@@ -124,6 +128,8 @@ export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'chan
   if (item.channel === 'patch' || item.channel === 'status') return null;
   // A Spectrum thread is the discussion over an article; the reward badge belongs to the comm-link (feedback #464).
   if (item.channel === 'spectrum') return null;
+  // A round-up or magazine title vetoes a verdict an older edge function cached (feedback #500).
+  if (NOT_A_REWARD_POST.test(item.title ?? '')) return null;
   // The server read the whole body; the mirror on title + teaser only ever adds a half the server's
   // older rules missed (Luminalia was 'ingame' before #462) and fills a cached feed without the field.
   return joinKinds(item.reward ?? null, rewardOfPost(item.title, item.summary ?? ''));

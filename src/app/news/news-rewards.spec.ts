@@ -20,6 +20,13 @@ describe('news rewards (feedback #461)', () => {
     expect(itemReward(item('Twitch Drops', { channel: 'patch' }))).toBeNull();
   });
 
+  it('never marks the Jump Point magazine, even with a cached server verdict (feedback #500)', () => {
+    const jp = item('Jump Point Now Available! - ISSUE: 14 06 - It’s Beginning to Look Like Luminalia', { reward: 'both' });
+    expect(itemReward(jp)).toBeNull();
+    expect(newsMarker(jp)).toBeNull();
+    expect(itemReward(item('Luminalia 2956 - Glow & Behold'))).toBe('both');
+  });
+
   it('never marks a Spectrum thread, even one titled after a reward event (feedback #464)', () => {
     const thread = item('Luminalia 2956: Celebrate the Glow Festival With Us!', { channel: 'spectrum', source: 'spectrum', reward: 'both' });
     expect(itemReward(thread)).toBeNull();
