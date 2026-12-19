@@ -77,13 +77,24 @@ export function buildSummaryBody(day: string, lines: string[]): string {
 
 // ---------------------------------------------------------------- signals (H1 trends)
 
-export interface DayValue { day: string; value: number }
+/** `samples` / `users`: the day's measurement count and distinct users (unchecked when absent). */
+export interface DayValue { day: string; value: number; samples?: number; users?: number }
 
-/** LCP p75 of today vs the mean of the other days: +25 % or more → signal. */
-export function lcpSignal(rows: DayValue[], today: string, threshold = 0.25): { today: number; mean: number; deltaPct: number } | null {
-  const t = rows.find((r) => r.day === today)?.value;
-  const rest = rows.filter((r) => r.day !== today && Number.isFinite(r.value));
-  if (t == null || !Number.isFinite(t) || rest.length < 3) return null;
+/** Below these a day's p75 is noise (one slow device on a quiet day once read +208 %, #494). */
+export const LCP_MIN_SAMPLES = 20;
+export const LCP_MIN_USERS = 3;
+
+/**
+ * LCP p75 of today vs the mean of the other days: +25 % or more → signal.
+ * Today and every comparison day need {@link LCP_MIN_SAMPLES} samples from
+ * {@link LCP_MIN_USERS} users (like `minStarts` of the funnel).
+ */
+export function lcpSignal(rows: DayValue[], today: string, threshold = 0.25, minSamples = LCP_MIN_SAMPLES, minUsers = LCP_MIN_USERS): { today: number; mean: number; deltaPct: number } | null {
+  const enough = (r: DayValue) => (r.samples ?? minSamples) >= minSamples && (r.users ?? minUsers) >= minUsers;
+  const tr = rows.find((r) => r.day === today);
+  const t = tr?.value;
+  const rest = rows.filter((r) => r.day !== today && Number.isFinite(r.value) && enough(r));
+  if (!tr || t == null || !Number.isFinite(t) || !enough(tr) || rest.length < 3) return null;
   const mean = rest.reduce((s, r) => s + r.value, 0) / rest.length;
   if (mean <= 0) return null;
   const deltaPct = ((t - mean) / mean) * 100;

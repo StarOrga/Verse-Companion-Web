@@ -49,9 +49,9 @@ async function trends(db: Db): Promise<Response> {
   const today = utcDay(new Date());
   const out: Record<string, unknown> = {};
 
-  const lcp = await hogql(`select toString(toDate(timestamp)) d, quantile(0.75)(toFloat(properties.$web_vitals_LCP_value)) v from events
+  const lcp = await hogql(`select toString(toDate(timestamp)) d, quantile(0.75)(toFloat(properties.$web_vitals_LCP_value)) v, count() n, uniq(distinct_id) u from events
     where event = '$web_vitals' and properties.$web_vitals_LCP_value is not null and timestamp >= now() - interval 8 day group by d order by d`, 'guard-lcp');
-  const lcpS = lcp ? lcpSignal(lcp.map((r) => ({ day: String(r[0]), value: Number(r[1]) })), today) : null;
+  const lcpS = lcp ? lcpSignal(lcp.map((r) => ({ day: String(r[0]), value: Number(r[1]), samples: Number(r[2]), users: Number(r[3]) })), today) : null;
   out.lcp = lcp == null ? 'unreachable' : lcpS ? 'signal' : 'ok';
   if (lcpS) {
     const url = await link('/web-analytics/web-vitals');
