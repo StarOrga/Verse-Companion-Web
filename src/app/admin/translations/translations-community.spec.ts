@@ -155,6 +155,21 @@ describe('TranslationSourcesComponent', () => {
     fixture.destroy();
   });
 
+  it('keeps the actions cell a table cell and status pills, dates and folders on one line (#519)', async () => {
+    setup(answer);
+    const fixture = TestBed.createComponent(TranslationSourcesComponent);
+    fixture.detectChanges();
+    await settle(fixture);
+    const row = (fixture.nativeElement as HTMLElement).querySelector('table.src tbody tr')!;
+    const actions = row.querySelector('.actions')!;
+    const cell = actions.closest('td')!;
+    expect(getComputedStyle(cell).display).toBe('table-cell');
+    expect(getComputedStyle(actions).display).toBe('flex');
+    expect(getComputedStyle(row.querySelector('.pill')!).whiteSpace).toBe('nowrap');
+    expect(getComputedStyle(row.querySelector('td.mono')!).whiteSpace).toBe('nowrap');
+    fixture.destroy();
+  });
+
   it('shows running and failed background passes and stops reading them when none runs any more', async () => {
     passRows = [
       pass('p1', { status: 'open', phase: 'scan', pos: 8, total: 24 }),
