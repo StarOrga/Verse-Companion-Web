@@ -23,6 +23,8 @@ interface TeaserRow {
   readonly whenKey: string;
   readonly whenParams: Record<string, string | number>;
   readonly kindKey: string;
+  /** Upcoming: whole days until the start (the card's countdown), null while running. */
+  readonly days: number | null;
   /** Free items the event hands out (feedback #461), null when none is known. */
   readonly reward: RewardKind | null;
 }
@@ -63,7 +65,11 @@ interface TeaserRow {
         </h2>
         <ul class="ev-list">
           @for (r of rows(); track r.event.id) {
-            <li class="ev-i" [attr.data-phase]="r.phase" [class.reward]="!!r.reward" [class.with-img]="!!r.event.image" [attr.data-img]="r.event.image?.kind ?? null">
+            <li class="ev-i" [attr.data-phase]="r.phase" [class.reward]="!!r.reward" [class.with-img]="!!r.event.image" [class.with-media]="!!r.event.image || r.phase === 'upcoming'" [attr.data-img]="r.event.image?.kind ?? null">
+              @if (r.phase === 'upcoming') {
+                <!-- ds-new: "coming soon" marker for an event that has not started; the running card has its pulsing dot. -->
+                <span class="ev-soon" aria-hidden="true"><i class="ev-soon-ico"></i>{{ 'news.events.soon' | translate }}</span>
+              }
               @if (r.event.image; as img) {
                 <!-- The official RSI picture opens full size in its own tab: a schedule is read up close, not in a tile. -->
                 <a class="ev-img" [href]="img.url" target="_blank" rel="noopener noreferrer"
@@ -72,6 +78,16 @@ interface TeaserRow {
                    (click)="opened(r, 'image')" (auxclick)="opened(r, 'image')">
                   <img [src]="img.url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                 </a>
+              } @else if (r.phase === 'upcoming' && r.days !== null) {
+                <!-- ds-new: placeholder art for an upcoming event without an official picture: a countdown over an orbit, the same 16:9 as a picture so the row stays even. -->
+                <div class="ev-art" role="img"
+                     [attr.aria-label]="(r.days === 1 ? 'news.events.startsTomorrow' : 'news.events.countdownAria') | translate: { n: r.days, date: r.whenParams['date'] }">
+                  <span class="ev-art-orbit" aria-hidden="true"></span>
+                  <span class="ev-count" aria-hidden="true">
+                    <b class="ev-count-n">{{ r.days }}</b>
+                    <span class="ev-count-u">{{ (r.days === 1 ? 'news.events.countdownDay' : 'news.events.countdownDays') | translate }}</span>
+                  </span>
+                </div>
               }
               @if (r.event.url) {
                 <a class="ev-a" [href]="r.event.url" target="_blank" rel="noopener noreferrer"
@@ -145,23 +161,24 @@ interface TeaserRow {
     .ev-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
     .ev-reward { display: flex; }
     /* An event that hands out free items is the one not to miss: its frame takes the reward colour (ds-new: reward marker). */
-    .ev-i.reward:not(.with-img) .ev-a, .ev-i.reward.with-img { border-color: color-mix(in srgb, var(--sc-success) 45%, var(--sc-border)); }
+    .ev-i.reward:not(.with-media) .ev-a, .ev-i.reward.with-media { border-color: color-mix(in srgb, var(--sc-success) 45%, var(--sc-border)); }
     .ev-kind { font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .ev-sum {
       font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-1); line-height: 1.45;
     }
     /* An event with its official RSI picture: picture and text share one frame, the frame carries the border. */
-    .ev-i.with-img {
+    .ev-i.with-media {
+      position: relative;
       display: flex; flex-direction: column; overflow: hidden;
       border: 1px solid var(--sc-border); border-radius: 8px;
       background: color-mix(in srgb, var(--sc-bg-1) 55%, transparent);
       transition: border-color 0.18s;
     }
-    .ev-i.with-img[data-phase='running'] { border-color: color-mix(in srgb, var(--sc-accent) 40%, var(--sc-border)); }
-    .ev-i.with-img:has(a:hover) { border-color: color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); }
-    .ev-i.with-img .ev-a { border: 0; border-radius: 0; background: transparent; flex: 1 1 auto; }
+    .ev-i.with-media[data-phase='running'] { border-color: color-mix(in srgb, var(--sc-accent) 40%, var(--sc-border)); }
+    .ev-i.with-media:has(a:hover) { border-color: color-mix(in srgb, var(--sc-accent) 55%, var(--sc-border)); }
+    .ev-i.with-media .ev-a { border: 0; border-radius: 0; background: transparent; flex: 1 1 auto; }
     .ev-img { display: block; line-height: 0; background: var(--sc-bg-0); }
-    .ev-img:focus-visible, .ev-i.with-img a.ev-a:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring-inset); }
+    .ev-img:focus-visible, .ev-i.with-media a.ev-a:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring-inset); }
     .ev-img img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
     /* A schedule is a dated plan: shown whole, across the full row, so its dates stay legible. */
     .ev-i[data-img='schedule'] { grid-column: 1 / -1; }
@@ -170,6 +187,52 @@ interface TeaserRow {
       .ev-i[data-img='schedule'] { flex-direction: row; }
       .ev-i[data-img='schedule'] .ev-img { flex: 0 0 min(62%, 760px); }
     }
+    /* Upcoming: a "coming soon" tag over the picture / art, so the card reads as future at a glance. */
+    .ev-soon {
+      position: absolute; top: 8px; left: 8px; z-index: 1; pointer-events: none;
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+      border: 1px solid color-mix(in srgb, var(--sc-accent) 55%, transparent); border-radius: 999px;
+      background: color-mix(in srgb, var(--sc-bg-0) 78%, transparent);
+      font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor));
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-accent);
+      backdrop-filter: blur(4px);
+    }
+    /* A small clock face drawn in CSS (ds-ok: decorative glyph, no icon font here). */
+    .ev-soon-ico {
+      position: relative; width: 8px; height: 8px; border: 1px solid currentColor; border-radius: 50%;
+    }
+    .ev-soon-ico::after {
+      content: ''; position: absolute; left: 50%; top: 1px; width: 1px; height: 3px; background: currentColor;
+    }
+    .ev-art {
+      position: relative; overflow: hidden; aspect-ratio: 16 / 9;
+      display: grid; place-items: center;
+      background:
+        radial-gradient(120% 90% at 85% 115%, color-mix(in srgb, var(--sc-accent) 22%, transparent), transparent 60%),
+        radial-gradient(60% 60% at 15% 10%, color-mix(in srgb, var(--sc-accent) 10%, transparent), transparent 70%),
+        linear-gradient(180deg, var(--sc-bg-0), color-mix(in srgb, var(--sc-bg-1) 70%, var(--sc-bg-0)));
+      border-bottom: 1px solid color-mix(in srgb, var(--sc-accent) 18%, var(--sc-border));
+    }
+    /* A dashed orbit with a marker on it: the event is still on its way round. */
+    .ev-art-orbit {
+      position: absolute; width: 150%; aspect-ratio: 1; left: -25%; top: 38%;
+      border: 1px dashed color-mix(in srgb, var(--sc-accent) 30%, transparent); border-radius: 50%;
+    }
+    .ev-art-orbit::after {
+      content: ''; position: absolute; top: 3%; left: 33%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%);
+      background: var(--sc-accent); box-shadow: 0 0 12px color-mix(in srgb, var(--sc-accent) 70%, transparent);
+    }
+    .ev-count { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1; }
+    /* ds-ok: display numeral of the countdown, deliberately above the text scale. */
+    .ev-count-n {
+      font-family: var(--sc-font-display); font-weight: 600; font-size: clamp(2.4rem, 5vw, 3.2rem);
+      color: var(--sc-fg-0); text-shadow: 0 0 18px color-mix(in srgb, var(--sc-accent) 45%, transparent);
+    }
+    .ev-count-u {
+      font-family: var(--sc-font-display); font-size: max(0.72rem, var(--sc-fs-floor));
+      letter-spacing: 0.18em; text-transform: uppercase; color: var(--sc-fg-1);
+    }
+    .ev-i[data-phase='upcoming'] .ev-when { color: var(--sc-fg-1); }
     .ev-state { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--sc-fg-1); font-size: max(0.8rem, var(--sc-fs-floor)); }
     @keyframes ev-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @media (prefers-reduced-motion: reduce) { .ev-live { animation: none; } }
@@ -244,12 +307,13 @@ export class EventsTeaserComponent {
     if (phase === 'running') {
       const left = daysUntil(e.end, now);
       return left <= 0
-        ? { event: e, phase, whenKey: 'news.events.endsToday', whenParams: {}, kindKey }
-        : { event: e, phase, whenKey: 'news.events.runningUntil', whenParams: { date: this.day(e.end) }, kindKey };
+        ? { event: e, phase, whenKey: 'news.events.endsToday', whenParams: {}, kindKey, days: null }
+        : { event: e, phase, whenKey: 'news.events.runningUntil', whenParams: { date: this.day(e.end) }, kindKey, days: null };
     }
     const n = daysUntil(e.start, now);
-    const whenKey = n === 1 ? 'news.events.startsTomorrow' : 'news.events.startsIn';
-    return { event: e, phase, whenKey, whenParams: { date: this.day(e.start), n }, kindKey };
+    // With the countdown on the card (art or tag) the line keeps the date; a picture card has no art, so it keeps "in n days".
+    const whenKey = n === 1 ? 'news.events.startsTomorrow' : e.image ? 'news.events.startsIn' : 'news.events.startsOn';
+    return { event: e, phase, whenKey, whenParams: { date: this.day(e.start), n }, kindKey, days: Math.max(n, 0) };
   }
 
   private day(iso: string): string {
