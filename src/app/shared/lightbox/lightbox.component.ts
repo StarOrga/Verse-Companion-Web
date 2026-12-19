@@ -17,6 +17,8 @@ import { ScDialogDirective } from '../dialog/sc-dialog.directive';
 import { OverlayNeighbour } from '../overlay-frame/overlay-frame.component';
 import { ScActionDirective } from '../action/sc-action.directive';
 import { ScTooltipDirective } from '../tooltip/sc-tooltip.directive';
+import { isBesideFrame } from '../popup/sc-popup.component';
+import { isPlainLeftClick } from '../../core/modified-click.util';
 
 /** What the lightbox shows - the same shape for the routed item and the starscape wall. */
 export interface LightboxImage {
@@ -39,7 +41,9 @@ const WIDE_RATIO = 1.5;
  * keyboard focus (always visible on touch devices, which have no hover).
  *
  * - top right: open original (real anchor), full screen, close
- * - bottom left: download original, view on RSI (real anchors)
+ * - bottom left: download original, view on RSI (real anchors), then the caller's projected
+ *   actions (upvote, share) in the same row
+ * - a plain left click on the scrim beside the picture closes it (past SC_POPUP_BESIDE_MARGIN)
  * - left / right edge: previous / next (real anchors to the routed item, they
  *   REPLACE the history entry so the stack does not grow per image); the arrow
  *   keys do the same, in full screen too
@@ -57,8 +61,12 @@ const WIDE_RATIO = 1.5;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (overlay()) {
-      <!-- No close on a click beside the picture: the lightbox has its own ✕ (CLAUDE.md, popup-aufbau). -->
-      <div class="root overlay" #root>
+      <!-- An info window without input: a plain left click beside the picture closes it, past the
+           SC_POPUP_BESIDE_MARGIN near-miss margin, as on every closeBeside popup (admin feedback #495).
+           The zoom-out cursor shows only where that click closes. -->
+      <div class="root overlay" #root [class.beside]="beside()"
+           (pointermove)="onScrimMove($event)" (pointerleave)="beside.set(false)"
+           (pointerdown)="onScrimDown($event)" (click)="onScrimClick($event)">
         <div class="stage" role="dialog" aria-modal="true" scDialog scDialogInitialFocus="container"
              (scDialogEscape)="closed.emit()" [attr.aria-label]="image().title || ('overlay.gallery.image' | translate)">
           <ng-container *ngTemplateOutlet="inner" />
@@ -111,17 +119,20 @@ const WIDE_RATIO = 1.5;
         @if (image().articleUrl; as art) {
           <a class="ab" [href]="art" target="_blank" rel="noopener noreferrer">{{ 'overlay.gallery.article' | translate }} ↗</a>
         }
+        <!-- The caller's own actions (the upvote, share) ride the same row: the bottom-right corner is
+             where the phone lane and the feedback launcher float, which covered the vote (#495). -->
+        <ng-content />
       </div>
-      <div class="extra ctl"><ng-content /></div>
     </ng-template>
   `,
   styles: [`
     :host { display: block; }
     .root.overlay {
-      position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; cursor: zoom-out;
+      position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center;
       padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       background: var(--sc-scrim); /* Sonderform: scrim + ✕ are the popup scaffold's */
     }
+    .root.overlay.beside { cursor: zoom-out; }
     .lb-x { color: var(--sc-fg-0); background: rgba(0, 0, 0, 0.55); }
     .stage {
       position: relative; overflow: hidden; cursor: default; isolation: isolate;
@@ -164,13 +175,11 @@ const WIDE_RATIO = 1.5;
       font: inherit; font-size: 1rem; line-height: 1; text-decoration: none; cursor: pointer;
     }
     .ib:hover, .ib:focus-visible, .ab:hover, .ab:focus-visible { border-color: var(--sc-accent); color: var(--sc-accent); text-decoration: none; }
-    .acts { left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100% - 24px); }
+    .acts { left: 12px; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100% - 24px); }
     .ab {
       padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(0, 0, 0, 0.75);
       color: #fff; font-size: max(0.82rem, var(--sc-fs-floor, 0px)); text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em;
     }
-    .extra { right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; }
-    .extra:empty { display: none; }
 
     /* A full-height strip is the click target, the chevron only its visible part. */
     .edge {
@@ -200,10 +209,37 @@ export class LightboxComponent implements OnDestroy {
 
   protected readonly wide = signal(false);
   protected readonly fullscreen = signal(false);
+  /** The pointer is on the scrim past the near-miss margin: a click there closes (zoom-out cursor). */
+  protected readonly beside = signal(false);
+  /** The press of the current click landed beside the picture: only then may its click close. */
+  private pressedBeside = false;
   protected readonly canFullscreen = typeof document !== 'undefined' && !!document.fullscreenEnabled;
   private readonly root = viewChild<ElementRef<HTMLElement>>('root');
   private gutterReleased = false;
 
+
+  protected onScrimMove(ev: PointerEvent): void {
+    const on = ev.pointerType === 'mouse' && this.isBeside(ev);
+    if (on !== this.beside()) this.beside.set(on);
+  }
+
+  protected onScrimDown(ev: PointerEvent): void {
+    this.pressedBeside = isPlainLeftClick(ev) && this.isBeside(ev);
+  }
+
+  protected onScrimClick(ev: MouseEvent): void {
+    const pressed = this.pressedBeside;
+    this.pressedBeside = false;
+    if (pressed && isPlainLeftClick(ev) && this.isBeside(ev)) this.closed.emit();
+  }
+
+  /** On the scrim itself (never the stage or a nested layer), past SC_POPUP_BESIDE_MARGIN; never in full screen. */
+  private isBeside(ev: MouseEvent): boolean {
+    const root = this.root()?.nativeElement;
+    if (!root || ev.target !== root || this.fullscreen()) return false;
+    const stage = root.querySelector<HTMLElement>(':scope > .stage');
+    return !!stage && isBesideFrame(stage.getBoundingClientRect(), ev.clientX, ev.clientY);
+  }
 
   protected onLoad(ev: Event): void {
     const img = ev.target as HTMLImageElement;

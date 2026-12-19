@@ -6707,7 +6707,8 @@
       "totalNone": "Noch keine Stimmen",
       "totalOne": "1 Stimme insgesamt (alle Nutzer)",
       "total": "{{count}} Stimmen insgesamt (alle Nutzer)",
-      "mine": "deine Stimme ist dabei"
+      "mine": "deine Stimme ist dabei",
+      "short": "Daumen hoch"
     },
     "top": {
       "label": "Nur Top {{count}} anzeigen",
