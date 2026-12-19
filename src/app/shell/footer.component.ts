@@ -135,19 +135,27 @@ import { BRAND_NAME } from '../core/brand';
        left, feedback right). Its centre sits on their centre line and both ends
        keep the same --sc-space-4 from the launcher lanes, whether a launcher is
        shown or not. --sc-footer-h is the launcher plus its inset (styles.scss),
-       so the row (the launcher's height) centres on it. The emblem button's own
-       start padding is taken off, so emblem and last link sit equally far out. */
+       so the row (the launcher's height) centres on it.
+       Verse / Codex / HQ sit on the viewport's centre line (admin feedback #497):
+       a 1fr auto 1fr grid with the same padding on both sides, so the two side
+       columns are always equally wide whatever the badge and the links hold.
+       Every asymmetry lives inside a side column instead of in the padding: the
+       emblem button's own start padding is pulled out (margin), so emblem and
+       last link sit equally far out, and the share dock's extra room is the
+       links column's own end padding. */
     @media (min-width: 721px) {
       .sf {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         min-height: calc(var(--sc-footer-h) + var(--sc-safe-bottom, 0px));
         padding-block: 0 calc(var(--sc-fab-inset) + var(--sc-safe-bottom, 0px));
-        padding-inline-start: calc(var(--sc-fab-lane) + var(--sc-space-4) - var(--sc-space-2));
-        padding-inline-end: calc(var(--sc-fab-lane) + var(--sc-space-4));
+        padding-inline: calc(var(--sc-fab-lane) + var(--sc-space-4));
       }
+      .sf-badge { justify-self: start; margin-inline-start: calc(-1 * var(--sc-space-2)); }
+      .sf-links { justify-self: stretch; }
       /* A detail page's share button sits beside the feedback launcher: the
          links then end the same distance before it. */
-      :host-context(html[data-sc-share-dock]) .sf {
-        padding-inline-end: calc(var(--sc-fab-clear-inline) + max(44px, var(--sc-tap-min)) + var(--sc-space-4));
+      :host-context(html[data-sc-share-dock]) .sf-links {
+        padding-inline-end: max(0px, calc(var(--sc-fab-clear-inline) + max(44px, var(--sc-tap-min)) - var(--sc-fab-lane)));
       }
     }
     .sf-stage { margin-top: calc(-1 * var(--sc-footer-h)); pointer-events: none; z-index: 2; }
@@ -191,8 +199,8 @@ import { BRAND_NAME } from '../core/brand';
     }
     .sf-bubble p { margin: 0; font-size: max(0.78rem, var(--sc-fs-floor)); line-height: 1.45; }
     .sf-bubble .sf-tm { margin-top: var(--sc-space-2); opacity: 0.8; font-size: max(0.7rem, var(--sc-fs-floor)); }
-    /* Verse / Codex / HQ again at the bottom (the header carries the same three). Badge and
-       links share the width equally so this nav sits on the footer's centre line. */
+    /* Verse / Codex / HQ again at the bottom (the header carries the same three). On
+       desktop the grid above keeps this nav on the footer's (= the viewport's) centre line. */
     .sf-areas {
       display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sc-space-2) var(--sc-space-4);
       font-family: var(--sc-font-display); letter-spacing: 0.1em; text-transform: uppercase;
@@ -204,7 +212,6 @@ import { BRAND_NAME } from '../core/brand';
     }
     .sf-areas a:hover, .sf-areas a[aria-current] { color: var(--sc-accent); }
     .sf-areas a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 3px; }
-    @media (min-width: 721px) { .sf-badge, .sf-links { flex: 1 1 0; min-width: 0; } }
     .sf-links {
       display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sc-space-2);
       font-size: max(0.72rem, var(--sc-fs-floor)); color: var(--sc-fg-2);
