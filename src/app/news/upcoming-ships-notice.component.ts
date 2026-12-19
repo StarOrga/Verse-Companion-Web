@@ -131,10 +131,10 @@ export class UpcomingShipsNoticeComponent implements OnInit {
   /** Matrix delta minus the ships the patch itself brought (#510: no double report). */
   readonly added = computed(() => {
     const own = this.patch()?.ships ?? this.patchSvc.data()?.ships ?? [];
-    const added = this.svc.diff().added;
+    const added = this.svc.diff().added ?? [];
     return own.length ? added.filter((s) => !isPatchShip(s.name, own)) : added;
   });
-  readonly wishedUpdates = computed(() => this.svc.diff().wishedUpdates);
+  readonly wishedUpdates = computed(() => this.svc.diff().wishedUpdates ?? []);
   protected readonly wishPath = PATH_ICONS.wish;
   readonly count = computed(() => (this.patch()?.ships.length ?? 0) + this.added().length + this.wishedUpdates().length);
   /** "New ships & vehicles" while the patch part shows; the upcoming list's name otherwise. */
