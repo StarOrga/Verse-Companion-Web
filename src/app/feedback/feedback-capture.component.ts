@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../auth/role.service';
+import { followFullscreen } from '../core/fullscreen-follow';
 import { FeedbackAreaService } from './feedback-area.service';
 import { captureLine, inPage, isCaptureClick, meaningfulElement, nameOf, regionsFor, roleOf, spotFor } from './feedback-capture.util';
 import { FeedbackPeekService } from './feedback-peek.service';
@@ -95,7 +96,14 @@ export class FeedbackCaptureComponent {
         this.spots.captureActive.set(false);
       });
     });
-    this.destroyRef.onDestroy(() => clearTimeout(this.timer));
+    // The flash must show over an element in full screen too (the gallery lightbox, #496).
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let unfollow: (() => void) | null = null;
+    afterNextRender(() => (unfollow = followFullscreen(host)));
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.timer);
+      unfollow?.();
+    });
   }
 
   private targetOf(ev: Event): Element | null {

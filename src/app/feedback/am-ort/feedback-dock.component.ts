@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../../auth/role.service';
+import { followFullscreen } from '../../core/fullscreen-follow';
 import { ImpersonationService } from '../../auth/impersonation.service';
 import { ScDialogDirective } from '../../shared/dialog/sc-dialog.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
@@ -264,6 +265,12 @@ export class FeedbackDockComponent {
       });
     });
     inject(DestroyRef).onDestroy(() => release?.());
+
+    // An element in full screen (the gallery lightbox) hides the shell: the dock goes in with it (#496).
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let unfollow: (() => void) | null = null;
+    afterNextRender(() => (unfollow = followFullscreen(host)));
+    inject(DestroyRef).onDestroy(() => unfollow?.());
 
     // Gate off (beta switched off, role lost): leave nothing open behind.
     effect(() => {

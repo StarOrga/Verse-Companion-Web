@@ -149,6 +149,8 @@ describe('modal background inert: the feedback tool stays live (#496)', () => {
   let wrap: HTMLElement;
   let svc: ModalInertService;
   const q = (sel: string) => wrap.querySelector(sel) as HTMLElement;
+  /** Inert itself or under an inert ancestor. */
+  const dead = (sel: string) => !!q(sel).closest('[inert]');
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
@@ -171,12 +173,12 @@ describe('modal background inert: the feedback tool stays live (#496)', () => {
 
   it('a lightbox opened from the page leaves the dock and the capture flash live; the rest goes inert', () => {
     svc.register(q('.lightbox'), q('.nav'));
-    expect(q('sc-feedback-dock').hasAttribute('inert')).toBe(false);
-    expect(q('sc-feedback-capture').hasAttribute('inert')).toBe(false);
-    expect(q('.shell').hasAttribute('inert')).toBe(false);
-    expect(q('.nav').hasAttribute('inert')).toBe(true);
+    expect(dead('sc-feedback-dock')).toBe(false);
+    expect(dead('sc-feedback-capture')).toBe(false);
+    expect(dead('.shell')).toBe(false);
+    expect(dead('.nav')).toBe(true);
     // The viewers' launcher is not the admin tool: it stays behind the modal.
-    expect(q('sc-user-feedback-fab').hasAttribute('inert')).toBe(true);
+    expect(dead('sc-user-feedback-fab')).toBe(true);
     svc.unregister(q('.lightbox'));
     expect(wrap.querySelectorAll('[inert]').length).toBe(0);
   });
@@ -184,10 +186,10 @@ describe('modal background inert: the feedback tool stays live (#496)', () => {
   it('a modal the feedback tool opened itself (a confirm from its card) leaves the dock inert too', () => {
     svc.register(q('.lightbox'), q('.nav'));
     svc.register(q('.confirm'), q('sc-feedback-dock .new'));
-    expect(q('sc-feedback-dock').hasAttribute('inert')).toBe(true);
-    expect(q('.lightbox').hasAttribute('inert')).toBe(true);
+    expect(dead('sc-feedback-dock')).toBe(true);
+    expect(dead('.lightbox')).toBe(true);
     svc.unregister(q('.confirm'));
-    expect(q('sc-feedback-dock').hasAttribute('inert')).toBe(false);
-    expect(q('.lightbox').hasAttribute('inert')).toBe(false);
+    expect(dead('sc-feedback-dock')).toBe(false);
+    expect(dead('.lightbox')).toBe(false);
   });
 });
