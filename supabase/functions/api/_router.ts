@@ -21,6 +21,8 @@ export interface ApiTokenRow {
   scopes: string[];
   created_at: string;
   last_used_at: string | null;
+  /** Null = no expiry. Checked by authMiddleware on every request. */
+  expires_at: string | null;
   revoked_at: string | null;
 }
 

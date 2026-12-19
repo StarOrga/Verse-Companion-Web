@@ -32,7 +32,8 @@ export const SPEC = {
         bearerFormat: 'scc_live_<32 chars>',
         description:
           'API token created in the admin UI. Send as `Authorization: Bearer scc_live_...`. ' +
-          'Each token has scopes (see below). Tokens are sha256-hashed at rest; the plaintext is shown ONCE at creation.',
+          'Each token has scopes (see below) and an expiry (7/30/90/365 days, default 90, or none). ' +
+          'Tokens are sha256-hashed at rest; the plaintext is shown ONCE at creation.',
       },
     },
     parameters: {
@@ -238,6 +239,41 @@ export const SPEC = {
         },
       },
     },
+    '/v1/whoami': {
+      get: {
+        summary: 'Introspect the calling token',
+        description: 'Name, prefix, scopes and lifetime of the token in the Authorization header. ' +
+          'Any valid token may call it — no scope required. Use it to check a grant or an approaching expiry.',
+        tags: ['Read'],
+        security: [{ BearerAuth: [] }],
+        responses: {
+          '200': {
+            description: 'The calling token (never the secret or its hash)',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  properties: {
+                    data: {
+                      type: 'object',
+                      properties: {
+                        name: { type: 'string' },
+                        prefix: { type: 'string' },
+                        scopes: { type: 'array', items: { type: 'string' } },
+                        created_at: { type: 'string', format: 'date-time' },
+                        expires_at: { type: ['string', 'null'], format: 'date-time' },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          '401': errorRef('Unauthorized or expired (token_expired)'),
+          '429': errorRef('Rate-limited'),
+        },
+      },
+    },
     '/v1/patch': {
       get: {
         summary: 'Current LIVE / PTU / EPTU patch versions',
@@ -365,7 +401,13 @@ export const SPEC = {
                   name: { type: 'string', minLength: 1, maxLength: 80 },
                   scopes: {
                     type: 'array',
-                    items: { type: 'string', enum: ['news:read', 'patch:read', 'ships:read', 'components:read', 'keybinds:read', '*:read', 'admin:tokens'] },
+                    minItems: 1,
+                    items: { type: 'string', enum: ['ships:read', 'components:read', 'keybinds:read', 'patch:read', 'news:read'] },
+                  },
+                  expires_in_days: {
+                    type: ['integer', 'null'],
+                    enum: [7, 30, 90, 365, null],
+                    description: 'Token lifetime. Omit for the default of 90 days; `null` = no expiry.',
                   },
                 },
               },
@@ -424,13 +466,16 @@ export const SPEC = {
     { name: 'Meta', description: 'Public meta endpoints — spec + docs.' },
   ],
   'x-scopes': {
-    'news:read': 'Read /v1/news',
-    'patch:read': 'Read /v1/patch',
-    'ships:read': 'Read /v1/ships*',
-    'components:read': 'Read /v1/components*',
-    'keybinds:read': 'Read /v1/keybinds',
-    '*:read': 'Shortcut: all read endpoints',
-    'admin:tokens': 'Manage API tokens via /v1/tokens (admin role still required)',
+    'ships:read': 'Game data — read /v1/ships*',
+    'components:read': 'Game data — read /v1/components*',
+    'keybinds:read': 'Game data — read /v1/keybinds',
+    'patch:read': 'Verse & patches — read /v1/patch',
+    'news:read': 'Verse & patches — read /v1/news',
+    '*:read': 'Legacy wildcard: still honoured on old tokens, no longer issued',
+  },
+  'x-scope-categories': {
+    game: ['ships:read', 'components:read', 'keybinds:read'],
+    verse: ['patch:read', 'news:read'],
   },
 };
 

@@ -11,6 +11,7 @@
 //     GET    /v1/ships       scope: ships:read
 //     GET    /v1/components  scope: components:read
 //     GET    /v1/keybinds    scope: keybinds:read
+//     GET    /v1/whoami      any valid token (introspection)
 //   Session-auth (admin JWT):
 //     POST   /v1/tokens
 //     GET    /v1/tokens
@@ -47,6 +48,7 @@ const router = new Router()
   .get('/v1/ships', ships.list, { scope: 'ships:read' })
   .get('/v1/components', components.list, { scope: 'components:read' })
   .get('/v1/keybinds', keybinds.list, { scope: 'keybinds:read' })
+  .get('/v1/whoami', tokens.whoami)
   // ---- Token mgmt (session JWT + admin role, see handler) ----
   .post('/v1/tokens', tokens.create)
   .get('/v1/tokens', tokens.list)

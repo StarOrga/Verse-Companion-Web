@@ -4573,7 +4573,8 @@
         "scopes": "Scopes",
         "lastUsed": "最後使用",
         "created": "建立時間",
-        "actions": "操作"
+        "actions": "操作",
+        "expires": "到期"
       },
       "neverUsed": "從未",
       "revoke": "撤銷",
@@ -4588,7 +4589,12 @@
         "scopesLabel": "Scopes",
         "create": "建立權杖",
         "creating": "建立中…",
-        "errorTitle": "無法建立權杖"
+        "errorTitle": "無法建立權杖",
+        "templatesLabel": "範本",
+        "templateCustom": "自訂選擇",
+        "leastPrivilege": "只授予用戶端所需的權限。權杖之後不會增加範圍——請新建一個。",
+        "expiryLabel": "到期",
+        "neverWarning": "無到期的權杖在你撤銷前一直有效。建議設定有效期並定期輪換。"
       },
       "scopeDescriptions": {
         "news:read": "讀取 /v1/news",
@@ -4605,10 +4611,42 @@
         "copy": "複製",
         "copied": "已複製",
         "ack": "我已儲存",
-        "tokenLabel": "明文權杖"
+        "tokenLabel": "明文權杖",
+        "validUntil": "有效期至 {{date}}。",
+        "noExpiry": "此權杖永不過期——不再需要時請撤銷。"
       },
       "revokeTitle": "要撤銷權杖嗎？",
-      "eyebrow": "API 權杖"
+      "eyebrow": "API 權杖",
+      "thirdPartyHint": "API 只提供 Verse Companion 自有的資料。價格、貿易路線等社群資料請直接從其來源（UEX 等）取得——參見 API 文件。",
+      "expired": "已過期",
+      "expiry": {
+        "days": "{{days}} 天後",
+        "never": "永不"
+      },
+      "template": {
+        "codex": {
+          "title": "僅公開 Codex 資料",
+          "desc": "艦船、元件和按鍵綁定——唯讀。"
+        },
+        "patchWatch": {
+          "title": "修補與新聞監控",
+          "desc": "修補版本和新聞，例如用於 Discord 機器人。"
+        },
+        "readAll": {
+          "title": "讀取全部",
+          "desc": "API 目前提供的所有讀取範圍，30 天。"
+        }
+      },
+      "category": {
+        "game": {
+          "title": "遊戲資料（Codex）",
+          "desc": "從遊戲檔案中擷取的資料。"
+        },
+        "verse": {
+          "title": "Verse 與修補",
+          "desc": "修補頻道和彙整新聞。"
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "搜尋名稱、使用者名稱或電子郵件…",

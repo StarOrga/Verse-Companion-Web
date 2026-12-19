@@ -13,6 +13,7 @@ All routes are relative to
 | `GET` | `/v1/ships` | API token | `ships:read` | stub — ingestion pending |
 | `GET` | `/v1/components` | API token | `components:read` | stub — ingestion pending |
 | `GET` | `/v1/keybinds` | API token | `keybinds:read` | live — input actions + curated categories |
+| `GET` | `/v1/whoami` | API token | — | live — the calling token's scopes and expiry |
 | `POST` | `/v1/tokens` | session JWT (admin) | — | live |
 | `GET` | `/v1/tokens` | session JWT (admin) | — | live |
 | `DELETE` | `/v1/tokens/:id` | session JWT (admin) | — | live |
@@ -167,8 +168,27 @@ rate limiter. See [Authentication](doc:authentication) for the full lifecycle.
 Request body for `POST`:
 
 ```json
-{ "name": "fleetview-bot", "scopes": ["news:read", "patch:read"] }
+{ "name": "fleetview-bot", "scopes": ["news:read", "patch:read"], "expires_in_days": 90 }
 ```
+
+`expires_in_days`: `7`, `30`, `90`, `365` or `null` (no expiry); omitted = 90.
+Token rows carry `expires_at` (`null` = no expiry).
+
+---
+
+## GET /v1/whoami
+
+The calling token's name, prefix, scopes, `created_at` and `expires_at`. Any
+valid token may call it; no scope is needed. See
+[Authentication](doc:authentication).
+
+---
+
+## What is not here
+
+The API serves only data Verse Companion produces itself. Commodity prices,
+trade routes, refinery data and other community datasets are not re-served —
+use their own APIs, listed in [Data Sources & Community APIs](doc:data-sources).
 
 ---
 
