@@ -6402,7 +6402,6 @@
       "dismiss": "Больше не показывать"
     },
     "stage": {
-      "new": "Новое",
       "sammlung": "Коллекция"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, видео и Spectrum – последние новости из Verse"
+    },
+    "reveal": {
+      "gallery": "Новое в галерее",
+      "news": "Новое в новостях",
+      "patches": "Новое в патчах",
+      "count": "Новых: {{count}}"
     }
   },
   "starmap": {

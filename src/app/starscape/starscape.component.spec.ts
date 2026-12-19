@@ -544,7 +544,7 @@ describe('StarscapeComponent', () => {
     f.destroy();
   });
 
-  it('stages a cold first load: announced Neu, announced Sammlung, then the rest', () => {
+  it('stages a cold first load: announced Neu in der Galerie, announced Sammlung, then the rest', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     try {
       const svc = serviceStub([]);
@@ -557,21 +557,21 @@ describe('StarscapeComponent', () => {
       svc.loading.set(false);
       f.detectChanges();
       expect(host.querySelector('.wall-stage')!.classList).toContain('stg');
-      const words = Array.from(host.querySelectorAll('.stg-veil .stg-word')).map((w) => w.textContent?.trim());
-      expect(words).toEqual(['starscape.stage.new', 'starscape.stage.sammlung']);
+      const words = Array.from(host.querySelectorAll('.sc-nr-veil .sc-nr-word')).map((w) => w.textContent?.trim());
+      expect(words).toEqual(['verse.reveal.gallery', 'starscape.stage.sammlung']);
       const wraps = Array.from(host.querySelectorAll<HTMLElement>('.tile-wrap'));
-      const delay = (el: HTMLElement) => parseFloat(el.style.getPropertyValue('--stg-d'));
-      expect(wraps.every((w) => w.classList.contains('stg-tile'))).toBe(true);
-      expect(wraps[0].classList).toContain('stg-mark');
-      expect(wraps[1].classList).toContain('stg-mark');
-      expect(wraps[2].classList).not.toContain('stg-mark');
+      const delay = (el: HTMLElement) => parseFloat(el.style.getPropertyValue('--sc-nr-d'));
+      expect(wraps.every((w) => w.classList.contains('sc-nr-item'))).toBe(true);
+      expect(wraps[0].classList).toContain('sc-nr-mark');
+      expect(wraps[1].classList).toContain('sc-nr-mark');
+      expect(wraps[2].classList).not.toContain('sc-nr-mark');
       expect(delay(wraps[0])).toBeLessThan(delay(wraps[1]));
       expect(delay(wraps[1])).toBeLessThan(delay(wraps[2]));
       // One-shot: the staging class is gone once the timeline has played.
       vi.advanceTimersByTime(5000);
       f.detectChanges();
       expect(host.querySelector('.wall-stage')!.classList).not.toContain('stg');
-      expect(host.querySelector('.stg-veil')).toBeNull();
+      expect(host.querySelector('.sc-nr-veil')).toBeNull();
       f.destroy();
     } finally {
       vi.useRealTimers();

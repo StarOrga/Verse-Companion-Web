@@ -6749,7 +6749,6 @@
       "dismiss": "Don't show again"
     },
     "stage": {
-      "new": "New",
       "sammlung": "Collection"
     }
   },
@@ -9237,6 +9236,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, videos and Spectrum – the latest from the Verse"
+    },
+    "reveal": {
+      "gallery": "New in the gallery",
+      "news": "New in the news",
+      "patches": "New in patch news",
+      "count": "{{count}} new"
     }
   },
   "starmap": {

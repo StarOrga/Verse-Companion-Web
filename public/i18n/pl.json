@@ -6402,7 +6402,6 @@
       "dismiss": "Nie pokazuj ponownie"
     },
     "stage": {
-      "new": "Nowe",
       "sammlung": "Kolekcja"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Linki, filmy i Spectrum – najnowsze wieści z Verse"
+    },
+    "reveal": {
+      "gallery": "Nowe w galerii",
+      "news": "Nowe w wiadomościach",
+      "patches": "Nowe w patchach",
+      "count": "Nowe: {{count}}"
     }
   },
   "starmap": {

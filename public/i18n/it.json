@@ -6402,7 +6402,6 @@
       "dismiss": "Non mostrare più"
     },
     "stage": {
-      "new": "Nuovo",
       "sammlung": "Collezione"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link, video e Spectrum: le ultime novità dal Verse"
+    },
+    "reveal": {
+      "gallery": "Novità nella galleria",
+      "news": "Novità nelle news",
+      "patches": "Novità nelle patch",
+      "count": "{{count}} novità"
     }
   },
   "starmap": {

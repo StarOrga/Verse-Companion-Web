@@ -36,6 +36,9 @@ import { NeuroFieldDirective } from '../core/neuro-field.directive';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { StarscapeFilterSegmentComponent } from './starscape-filter-segment.component';
 import { StagePlan, planStage, prefersReducedMotion } from './starscape-stage';
+import { NewRevealComponent, RevealItemDirective } from '../shared/new-reveal/new-reveal.component';
+import { NewSeenStore } from '../shared/new-reveal/new-seen.store';
+import { newestAt } from '../shared/new-reveal/new-reveal';
 
 // Believable, varied masonry-tile shapes for the loading skeletons. The gallery
 // rows carry no dimension metadata, so a fixed cycle of plausible shapes gives
@@ -107,6 +110,8 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
   standalone: true,
   imports: [ScActionDirective, NeuroFieldDirective, RouterLink,
     TranslatePipe,
+    NewRevealComponent,
+    RevealItemDirective,
     ImgReadyDirective,
     AppDownloadMenuComponent,
     StarscapeAppPromoComponent,
@@ -207,17 +212,12 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
            the wall is re-entered with every page the visitor had loaded, and
            building all of them between two frames is what made coming back from
            another tab stutter (admin feedback 2bf4ab11). -->
-      <!-- Staged first load (B1.7, motion spec in the concept's parity.md): an
-           announced Neu phase, an announced Sammlung phase, then the rest. The
-           veil is decoration only; the tiles stay clickable throughout. -->
+      <!-- Staged first load (B1.7, motion spec in the concept's parity.md) on the
+           shared "what's new" reveal (#508): an announced "Neu in der Galerie"
+           phase for tiles not seen yet, an announced Sammlung phase, then the rest.
+           The veil is decoration only; the tiles stay clickable throughout. -->
       <div class="wall-stage ce" style="--ce: 3" [class.stg]="stage() !== null" [class.stg-wait]="stagePending()">
-        @if (stage(); as st) {
-          @for (wd of st.words; track wd.key) {
-            <div class="stg-veil" aria-hidden="true" [style.--stg-at.ms]="wd.at">
-              <span class="stg-word">{{ wd.key | translate }}</span>
-            </div>
-          }
-        }
+        <sc-new-reveal [plan]="stage()" />
       @for (k of [wallKey()]; track k) {
       <div class="wall" [class.switching]="held().length > 0" [class.arrive]="k > 0"
            [attr.aria-busy]="held().length > 0 ? 'true' : null">
@@ -225,8 +225,7 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
         <!-- The wrapper exists so the thumbs-up can be a SIBLING of the tile
              link: a <button> nested inside an <a> is invalid HTML and would eat
              the anchor's middle-click / "open in new tab" behaviour. -->
-        <div class="tile-wrap" [class.stg-tile]="stageDelay(w.imageId) !== null"
-             [class.stg-mark]="stageMarked(w.imageId)" [style.--stg-d.ms]="stageDelay(w.imageId)">
+        <div class="tile-wrap" [scRevealItem]="w.imageId" [revealPlan]="stage()">
           <!-- A tile is a link to the full-res source (d2171662): middle click,
                Ctrl/⌘+click and "open image in new tab" go straight to the CDN
                original; a plain left click keeps the in-page lightbox. -->
@@ -395,48 +394,16 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
     /* B1.7 - staged first load. One-shot CSS only; the class goes when it ends. */
     .wall-stage { position: relative; }
     .wall-stage.stg-wait .wall { opacity: 0; }
-    .stg .stg-tile { animation: sc-stg-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--stg-d, 0ms); }
-    .stg .stg-tile.stg-mark > .tile {
-      animation: sc-stg-mark 900ms ease-out both; animation-delay: var(--stg-d, 0ms); }
-    .stg-veil {
-      position: absolute; z-index: 5; left: 0; right: 0; top: 0; height: min(100%, 70vh);
-      display: grid; place-items: center; pointer-events: none; border-radius: 12px; overflow: hidden;
-      background: radial-gradient(ellipse at 50% 45%, rgba(2, 7, 13, 0.55), rgba(2, 7, 13, 0.2) 60%, transparent 85%);
-      opacity: 0; animation: sc-stg-veil 1100ms linear both; animation-delay: var(--stg-at, 0ms);
-    }
-    .stg-veil::after {
-      content: ''; position: absolute; left: 8%; right: 8%; top: 58%; height: 1px;
-      background: linear-gradient(90deg, transparent, var(--sc-accent), transparent); opacity: 0.7;
-    }
-    .stg-word {
-      font-family: var(--sc-font-display); text-transform: uppercase; color: var(--sc-accent);
-      font-size: clamp(1.6rem, 5vw, 3.2rem); letter-spacing: 0.32em; padding-left: 0.32em;
-      text-shadow: 0 0 24px color-mix(in srgb, var(--sc-accent) 55%, transparent);
-      animation: sc-stg-word 1100ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--stg-at, 0ms);
-    }
-    @keyframes sc-stg-in { 0% { opacity: 0; transform: scale(0.96); filter: blur(6px); } 100% { opacity: 1; transform: none; filter: none; } }
-    @keyframes sc-stg-mark {
-      0% { box-shadow: 0 0 0 0 transparent; }
-      30% { box-shadow: 0 0 0 1px var(--sc-accent), 0 0 22px color-mix(in srgb, var(--sc-accent) 45%, transparent); }
-      100% { box-shadow: 0 0 0 0 transparent; }
-    }
-    @keyframes sc-stg-veil { 0% { opacity: 0; } 20% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
-    @keyframes sc-stg-word {
-      0% { opacity: 0; letter-spacing: 0.6em; transform: translateY(8px); }
-      25% { opacity: 1; letter-spacing: 0.32em; transform: none; }
-      75% { opacity: 1; letter-spacing: 0.32em; }
-      100% { opacity: 0; letter-spacing: 0.32em; }
-    }
+    /* The tile's entrance is the shared reveal's (styles.scss "NEW REVEAL"); the
+       accent glow sits on the framed tile, not on its wrapper. */
+    .tile-wrap.sc-nr-mark > .tile { animation: sc-nr-glow 1200ms ease-out both; animation-delay: var(--sc-nr-d, 0ms); }
     @media (pointer: coarse) {
       .wall.arrive { animation-name: sc-wall-arrive-flat; }
-      .stg .stg-tile { animation-name: sc-stg-in-flat; }
     }
     @keyframes sc-wall-arrive-flat { 0% { opacity: 0; } 100% { opacity: 1; } }
-    @keyframes sc-stg-in-flat { 0% { opacity: 0; transform: scale(0.96); } 100% { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: reduce) {
       .wall { transition: none; }
-      .wall.arrive, .stg .stg-tile, .stg .stg-tile.stg-mark > .tile { animation: none; }
-      .stg-veil { display: none; }
+      .wall.arrive, .tile-wrap.sc-nr-mark > .tile { animation: none; }
       .wall-stage.stg-wait .wall { opacity: 1; }
     }
 
@@ -725,6 +692,9 @@ export class StarscapeComponent implements OnInit {
 
   /** The reader's Sammlung (up-voted wallpapers) - what the staged load's second phase lights up. */
   private readonly sammlung = inject(SammlungService);
+  /** The gallery's last-seen mark (#508), read once at mount so this mount's own mark never hides its batch. */
+  private readonly seenStore = inject(NewSeenStore);
+  private readonly seenAt = this.seenStore.seenAt('gallery');
 
   /**
    * B1.6: the tiles of the view being LEFT, kept on screen (dimmed) while the
@@ -832,6 +802,12 @@ export class StarscapeComponent implements OnInit {
       const rows = this.svc.wallpapers();
       if (!this.stageArmed || rows.length === 0) return;
       untracked(() => this.startStage());
+    });
+    // #508 - what the full wall has shown counts as seen: the next visit only announces newer tiles.
+    effect(() => {
+      const rows = this.svc.wallpapers();
+      if (rows.length === 0 || this.svc.filter() !== 'all') return;
+      untracked(() => this.seenStore.markSeen('gallery', newestAt(rows.map((w) => w.publishedAt))));
     });
     // Arm the stall watch as soon as there are rows to draw.
     effect(() => {
@@ -956,7 +932,7 @@ export class StarscapeComponent implements OnInit {
 
   private runStage(): void {
     if (this.svc.filter() !== 'all') return;
-    const plan = planStage(this.visibleTiles(), this.sammlung.gallery(), Date.now());
+    const plan = planStage(this.visibleTiles(), this.sammlung.gallery(), Date.now(), this.seenAt);
     if (!plan) return;
     this.stage.set(plan);
     this.stageTimer = setTimeout(() => {
@@ -972,16 +948,6 @@ export class StarscapeComponent implements OnInit {
     this.stageTimer = this.stageWaitTimer = null;
     this.stage.set(null);
     this.stagePending.set(false);
-  }
-
-  /** The tile's entrance delay while the staged load plays, else null. */
-  stageDelay(id: string): number | null {
-    return this.stage()?.delays.get(id) ?? null;
-  }
-
-  /** Whether the tile belongs to an announced phase (Neu / Sammlung) and gets the accent mark. */
-  stageMarked(id: string): boolean {
-    return this.stage()?.marked.has(id) ?? false;
   }
 
   /** Start (or restart) the "no picture has arrived yet" deadline. */

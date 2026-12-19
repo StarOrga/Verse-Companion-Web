@@ -6402,7 +6402,6 @@
       "dismiss": "不再显示"
     },
     "stage": {
-      "new": "新",
       "sammlung": "收藏"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Link、视频和 Spectrum——Verse 的最新动态"
+    },
+    "reveal": {
+      "gallery": "画廊新内容",
+      "news": "新闻新内容",
+      "patches": "补丁新内容",
+      "count": "{{count}} 条新内容"
     }
   },
   "starmap": {

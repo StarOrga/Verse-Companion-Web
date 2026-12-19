@@ -6402,7 +6402,6 @@
       "dismiss": "फिर न दिखाएँ"
     },
     "stage": {
-      "new": "नया",
       "sammlung": "कलेक्शन"
     }
   },
@@ -8247,6 +8246,12 @@
     },
     "frame": {
       "newsSub": "Comm-Links, वीडियो और Spectrum – Verse की ताज़ा खबरें"
+    },
+    "reveal": {
+      "gallery": "गैलरी में नया",
+      "news": "समाचार में नया",
+      "patches": "पैच में नया",
+      "count": "{{count}} नए"
     }
   },
   "starmap": {
