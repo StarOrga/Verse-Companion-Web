@@ -1,6 +1,6 @@
 {
   "name": "verse-companion",
-  "version": "0.319.26",
+  "version": "0.319.27",
   "description": "Star Citizen companion — auth, Verse News, P4K upload analyzer.",
   "private": true,
   "type": "module",
