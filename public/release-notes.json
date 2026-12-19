@@ -1,7 +1,71 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.319.16",
+  "current": "0.319.20",
   "releases": [
+    {
+      "version": "0.319.20",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: the pin gesture is Shift+click instead of Alt+click everywhere, and the feedback tool stays usable over an open popup, lightbox or full screen (#496)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.19",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Star map explorer: the head and the map frame paint at once on a hard load, the data request starts before the session check, and the LCP guard alarms only on at least 20 samples from 3 users (#494)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.18",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Gallery: the upvote sits labelled in the focused image (popup, page, fullscreen), and a click beside the popup closes it like the other info windows (#495)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.319.17",
+      "date": "2026-12-19",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.88.1: tooltips on icon buttons wait for a long hover instead of popping up on the way to a click."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.319.16",
       "date": "2026-12-19",
