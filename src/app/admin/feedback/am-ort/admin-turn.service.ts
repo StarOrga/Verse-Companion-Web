@@ -9,6 +9,7 @@ import { BoardDelta, BoardState, FULL_RESYNC_MS, applyBoardDelta, sinceFrom } fr
 import type { ComposerPayload } from '../feedback-composer.component';
 import { AuthorQuestionDraft, FeedbackRow } from '../feedback.types';
 import { buildFeedbackBody, uploadFeedbackImages } from '../../../feedback/feedback-images.util';
+import { withViewMarker } from '../../../feedback/feedback-area.types';
 import { TurnItem, buildTurnItems } from './admin-turn.logic';
 
 /** How often the rows re-read the board while a consumer holds them open. */
@@ -227,6 +228,27 @@ export class AdminTurnService {
       return error;
     });
     if (ok) this.analytics.track('feedback:review_reopen');
+    return ok;
+  }
+
+  /**
+   * "Kommentieren" on a received topic (#515): an ordinary human message into its thread, the same
+   * insert as the board's thread reply. The status stays as it is - the routine reads the comment
+   * when it takes the topic up (an `open` row is outside the reopen-on-reply trigger's statuses).
+   */
+  async comment(row: FeedbackRow, payload: ComposerPayload): Promise<boolean> {
+    const text = payload.text.trim();
+    const uid = this.auth.user()?.id ?? null;
+    if ((!text && !payload.images.length) || !uid) return false;
+    const ok = await this.write(row.id, 'comment', async () => {
+      const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, true);
+      const body = withViewMarker(buildFeedbackBody(text, payload.images, urls), payload.view);
+      const { error } = await this.sb.client
+        .from('admin_feedback_messages')
+        .insert({ feedback_id: row.id, author_id: uid, is_system: false, body });
+      return error;
+    });
+    if (ok) this.analytics.track('feedback:comment_add');
     return ok;
   }
 

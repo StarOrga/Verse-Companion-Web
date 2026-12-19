@@ -129,6 +129,16 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
           </div>
         </div>
+      } @else if (form() === 'comment') {
+        <!-- #515: a received topic takes a comment into its thread before the routine starts on it. -->
+        <div class="form">
+          <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+                                [allowFiles]="true" [busy]="busy()" [onSubmit]="submitComment"
+                                placeholder="feedbackDock.panel.commentPlaceholder" sendLabel="feedbackDock.panel.commentSend" />
+          <div class="acts">
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
+          </div>
+        </div>
       } @else if (form(); as f) {
         <div class="form">
           @if (f === 'decline') {
@@ -173,6 +183,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
               </button>
             }
             @default {
+              @if (canComment()) {
+                <button type="button" scAction tier="secondary" (click)="open('comment')">{{ 'feedbackDock.panel.comment' | translate }}</button>
+              }
               @if (t.own?.can_delete) {
                 <button type="button" scAction tier="secondary" tone="danger" (click)="withdraw()">{{ 'feedbackDock.panel.withdraw' | translate }}</button>
               }
@@ -271,7 +284,7 @@ export class TopicCardComponent {
   protected readonly reasonKey = declineReasonLabelKey;
   private readonly topicId = computed(() => this.topic().id);
   /** The open note form; another topic starts without one. */
-  readonly form = linkedSignal<string, 'decline' | 'reopen' | null>({ source: this.topicId, computation: () => null });
+  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | null>({ source: this.topicId, computation: () => null });
   protected readonly text = linkedSignal({ source: this.topicId, computation: () => '' });
   protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
   protected readonly answering = signal<string | null>(null);
@@ -299,8 +312,16 @@ export class TopicCardComponent {
     const err = this.topic().own && !this.dock.error() ? this.feedback.error() : null;
     return err ? feedbackErrorKey(err) : null;
   });
+  /**
+   * A received board topic takes a comment (#515). Only the admin's board rows: the author channel
+   * accepts a non-admin's message only while a question waits on them (`feedback_awaits_author`).
+   */
+  readonly canComment = computed(() => {
+    const t = this.topic();
+    return !!t.row && !t.item && t.station === 'received';
+  });
   protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));
-  /** "Nachbessern" writes into the admin <-> routine thread, the board's reply scope for that thread. */
+  /** "Nachbessern" and "Kommentieren" write into the admin <-> routine thread, the board's reply scope for that thread. */
   protected readonly reopenScope = computed(() => memoScope(this.reopenScopes, this.topicId(), draftScopes.adminThread));
 
   private readonly noteBox = viewChild<ElementRef<HTMLTextAreaElement>>('note');
@@ -315,7 +336,7 @@ export class TopicCardComponent {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
   }
 
-  protected open(form: 'decline' | 'reopen'): void {
+  protected open(form: 'decline' | 'reopen' | 'comment'): void {
     this.text.set('');
     this.reason.set(null);
     this.form.set(form);
@@ -357,6 +378,15 @@ export class TopicCardComponent {
     const { row, id } = this.topic();
     if (!row) return false;
     const ok = await this.board.reopenReview(row, payload);
+    if (ok && this.topicId() === id) this.form.set(null);
+    return ok;
+  };
+
+  /** "Kommentieren" on a received topic: the message lands in its thread, the status stays (#515). */
+  protected readonly submitComment = async (payload: ComposerPayload): Promise<boolean> => {
+    const { row, id } = this.topic();
+    if (!row) return false;
+    const ok = await this.board.comment(row, payload);
     if (ok && this.topicId() === id) this.form.set(null);
     return ok;
   };

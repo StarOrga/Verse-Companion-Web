@@ -179,6 +179,7 @@ export const EVENTS = {
   'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
   'feedback:review_accept': ev('feedback', 'Eine Abnahme wurde bestätigt („Passt“).'),
   'feedback:review_reopen': ev('feedback', 'Eine Abnahme wurde zur Nachbesserung zurückgegeben.'),
+  'feedback:comment_add': ev('feedback', 'Zu einem eingegangenen Thema wurde im Feedback-Panel ein Kommentar geschrieben (nie der Text).'),
   'feedback:reply_view': ev('feedback', 'Eine Antwort auf das eigene Feedback wurde gelesen.'),
   'feedback:dictation_start': ev<{ via: 'button' | 'hotkey' }>('feedback', 'Im Feedback-Eingabefeld wurde das Diktieren per Mikrofon gestartet (Knopf oder Tastenkürzel; nie der Text).'),
 
