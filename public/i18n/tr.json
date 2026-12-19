@@ -3630,7 +3630,6 @@
       "title": "Oyun içi etkinlikler",
       "upcomingTitle": "Yakında Verse'te",
       "aria": "Devam eden ve yaklaşan oyun içi etkinlikler",
-      "allPosts": "Tüm etkinlik gönderileri",
       "runningUntil": "Devam ediyor · {{date}} tarihine kadar",
       "endsToday": "Devam ediyor · bugün bitiyor",
       "startsTomorrow": "Yarından itibaren, {{date}}",

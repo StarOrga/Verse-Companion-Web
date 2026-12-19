@@ -3630,7 +3630,6 @@
       "title": "Wydarzenia w grze",
       "upcomingTitle": "Wkrótce w 'verse",
       "aria": "Trwające i nadchodzące wydarzenia w grze",
-      "allPosts": "Wszystkie wpisy o wydarzeniach",
       "runningUntil": "Trwa · do {{date}}",
       "endsToday": "Trwa · kończy się dziś",
       "startsTomorrow": "Od jutra, {{date}}",

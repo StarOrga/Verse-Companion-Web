@@ -3630,7 +3630,6 @@
       "title": "인게임 이벤트",
       "upcomingTitle": "Verse에서 곧 열리는 이벤트",
       "aria": "진행 중이거나 예정된 인게임 이벤트",
-      "allPosts": "모든 이벤트 게시물",
       "runningUntil": "진행 중 · {{date}}까지",
       "endsToday": "진행 중 · 오늘 종료",
       "startsTomorrow": "내일부터, {{date}}",

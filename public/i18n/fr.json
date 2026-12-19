@@ -3630,7 +3630,6 @@
       "title": "Événements en jeu",
       "upcomingTitle": "Bientôt dans le 'verse",
       "aria": "Événements en jeu en cours et à venir",
-      "allPosts": "Tous les articles d'événements",
       "runningUntil": "En cours · jusqu'au {{date}}",
       "endsToday": "En cours · se termine aujourd'hui",
       "startsTomorrow": "À partir de demain, {{date}}",

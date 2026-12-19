@@ -3630,7 +3630,6 @@
       "title": "ゲーム内イベント",
       "upcomingTitle": "まもなく'verseで",
       "aria": "開催中および開催予定のゲーム内イベント",
-      "allPosts": "すべてのイベント投稿",
       "runningUntil": "開催中 · {{date}}まで",
       "endsToday": "開催中 · 本日終了",
       "startsTomorrow": "明日から、{{date}}",
