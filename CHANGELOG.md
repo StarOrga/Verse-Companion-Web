@@ -4,6 +4,36 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.30] - 2026-12-19
+
+### Changed
+- One shared, more cinematic „new since your last visit“ reveal: the gallery says „Neu in der Galerie“ for images not seen yet, and the patch news overview and the news list open with the same reveal.
+
+## [0.319.29] - 2026-12-19
+
+### Fixed
+- On desktop the admin page no longer scrolls as a whole: the people list scrolls inside its card with sticky column headings, and the footer stays in place.
+
+## [0.319.28] - 2026-12-19
+
+### Fixed
+- The Verse Patches tile no longer presents the live patch as the next one: a line that LIVE notes, the roadmap or the digest report as live reads „5.0 ist live“, and „next“ is only a higher line running on PTU, EPTU or Evocati.
+
+## [0.319.27] - 2026-12-19
+
+### Fixed
+- The beta feedback panel no longer offers „Passt“ while a topic is still being delivered: the board feed now carries the review-reply flag (migration 20261219140000).
+
+## [0.319.26] - 2026-12-19
+
+### Changed
+- The friend profile is one compact dashboard: a versus board with mirrored bars and a lead tally, the hangar as ship chips that open the ship, one shared card; on desktop the page no longer scrolls.
+
+## [0.319.25] - 2026-12-19
+
+### Added
+- Data Uploader 0.89.0 reports how long each step (install, extraction, bundle, Codex catalogue, outlines, 3D models) and each whole run took, per game patch and build, with the performance preset and a coarse machine profile, to PostHog. „Läuft es?“ shows the times per patch.
+
 ## [0.319.24] - 2026-12-19
 
 ### Fixed

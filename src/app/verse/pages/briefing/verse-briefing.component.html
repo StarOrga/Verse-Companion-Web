@@ -206,14 +206,19 @@
           @for (g of gates(); track g.door; let i = $index) {
             @let item = moonItems()[g.door];
             @let t = timings()[i];
+            @let pf = g.door === 'patches' ? patchMoonFresh() : null;
+            @let countLine = g.count > 0 ? (('verse.gates.' + g.door + '.stat') | translate: { n: g.count }) : null;
             <sc-briefing-moon class="moon-slot" [attr.data-door]="g.door" [style.--start]="t.start" [style.--cycle]="t.cycle"
               [door]="g.door" [link]="g.link"
               [topic]="('verse.gates.' + g.door + '.topic') | translate"
               [hook]="g.door === 'patches'
-                ? (nextLine() ? ('verse.gates.patches.hook' | translate: { next: nextLine() }) : ('verse.gates.patches.hookNoLine' | translate))
+                ? (patchHook().key | translate: patchHook().params)
                 : (('verse.gates.' + g.door + '.hook') | translate)"
               [neu]="'verse.gates.neu' | translate"
-              [fresh]="item ? item.title : g.count > 0 ? (('verse.gates.' + g.door + '.stat') | translate: { n: g.count }) : null"
+              [fresh]="g.door !== 'patches' ? (item ? item.title : countLine)
+                : pf?.kind === 'live' ? ('verse.gates.patches.freshLive' | translate: { version: pf.version })
+                : pf ? ('verse.gates.patches.freshBuild' | translate: { channel: ('verse.briefing.patchChannel.' + pf.channel | translate), version: pf.version })
+                : item && item.kind !== 'patch' ? item.title : countLine"
               (opened)="openDoor(g.door)" />
           }
         </nav>

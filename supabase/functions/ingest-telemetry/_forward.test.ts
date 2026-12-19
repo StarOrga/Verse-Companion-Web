@@ -105,3 +105,46 @@ test('log cap cuts at the byte limit and reports the original size', () => {
   assert.equal(big.bytes, MAX_LOG_BYTES * 2);
   assert.ok(new TextEncoder().encode(big.text).length <= MAX_LOG_BYTES + 12);
 });
+
+test('uploader phase metric becomes its own event with the detail as properties', () => {
+  const e = mapEvent(ctx({ type: 'usage', product: 'data-uploader', channel: 'stable' }), {
+    metric: 'uploader_phase',
+    value: 61000,
+    detail: {
+      phase: 'catalog', outcome: 'ok', duration_ms: 61000, game_channel: 'LIVE', patch_version: '5.0.0',
+      build_number: '13468618', perf_preset: 'balanced', cores: 16, gpu: true, error_code: null,
+      subphases: { codex_ships: 40000, finalize: 'x', 'codex_items': 21000 },
+      channel: 'hijack', 'Bad Key': 1, nested: { a: 1 },
+    },
+  });
+  assert.equal(e.event, 'desktop:uploader_phase');
+  assert.equal(e.properties.phase, 'catalog');
+  assert.equal(e.properties.duration_ms, 61000);
+  assert.equal(e.properties.metric_value, 61000);
+  assert.equal(e.properties.patch_version, '5.0.0');
+  assert.equal(e.properties.build_number, '13468618');
+  assert.equal(e.properties.game_channel, 'LIVE');
+  assert.equal(e.properties.gpu, true);
+  assert.equal(e.properties.error_code, null);
+  // the app channel stays the envelope's, a detail key never overrides a common property
+  assert.equal(e.properties.channel, 'stable');
+  assert.equal(e.properties.product, 'data-uploader');
+  assert.equal(e.properties.$process_person_profile, false);
+  assert.deepEqual(e.properties.subphases, { codex_ships: 40000, codex_items: 21000 });
+  assert.ok(!('Bad Key' in e.properties));
+  assert.ok(!('nested' in e.properties));
+});
+
+test('uploader run metric maps to desktop:uploader_run', () => {
+  const e = mapEvent(ctx({ type: 'usage', product: 'data-uploader' }), {
+    metric: 'uploader_run', value: 5, detail: { kind: 'upload', catalog_ms: 3 },
+  });
+  assert.equal(e.event, 'desktop:uploader_run');
+  assert.equal(e.properties.kind, 'upload');
+  assert.equal(e.properties.catalog_ms, 3);
+});
+
+test('uploader metric names from another product stay a plain usage metric', () => {
+  const e = mapEvent(ctx({ type: 'usage', product: 'starscape' }), { metric: 'uploader_run', value: 1, detail: {} });
+  assert.equal(e.event, 'desktop:usage_metric');
+});

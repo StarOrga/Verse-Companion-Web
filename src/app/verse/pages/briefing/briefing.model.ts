@@ -8,6 +8,7 @@ import {
   nextLineInTesting,
   nextPatchDistance,
 } from '../../../news/patch-stats';
+import { compareLines } from './briefing-patch-state';
 import type {
   VerseDigestItem,
   VerseDoor,
@@ -36,19 +37,28 @@ export function briefingStatus(
   groups: readonly PatchLineGroup[],
   digest: VersePatchStatus | null,
   now: number,
+  /**
+   * The LIVE line every source agrees on at least (`patchLineState().live`).
+   * A feed that lags behind it (still on 4.x, 5.0 not yet marked LIVE) must
+   * neither name the old line as live nor call the live one "due" (#503).
+   */
+  liveLine: string | null = null,
 ): BriefingStatus | null {
   const live = groups.find((g) => g.line && g.isCurrentLive) ?? null;
-  if (live) {
+  // True when the line sits below `liveLine`: that source has not caught up yet.
+  const behind = (line: string) => !!liveLine && compareLines(line, liveLine) < 0;
+  if (live && !behind(live.line)) {
     const liveAt = liveReleaseAt(live);
     const est = computeNextPatch(groups);
     const nextLine = nextLineInTesting(groups)?.line ?? null; // never LIVE + 1: only a line CIG has put into testing
     const dist = est ? nextPatchDistance(daysUntilNextPatch(est, now)) : null;
+    const coming = nextLine && !(liveLine && compareLines(nextLine, liveLine) <= 0) ? nextLine : null;
     return {
       live: { line: live.line, days: liveAt !== null ? Math.max(0, Math.floor((now - liveAt) / DAY_MS)) : null },
-      next: dist && nextLine ? { line: nextLine, ...dist } : null,
+      next: dist && coming ? { line: coming, ...dist } : null,
     };
   }
-  if (!digest) return null;
+  if (!digest || behind(digest.line)) return liveLine ? { live: { line: liveLine, days: null }, next: null } : null;
   const liveAt = digest.liveAt ? Date.parse(digest.liveAt) : NaN;
   return {
     live: { line: digest.line, days: Number.isFinite(liveAt) ? Math.max(0, Math.floor((now - liveAt) / DAY_MS)) : null },

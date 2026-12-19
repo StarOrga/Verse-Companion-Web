@@ -233,6 +233,27 @@ describe('SocialFriendComponent', () => {
     expect(el.querySelectorAll('.shared sc-item-path').length).toBeGreaterThan(0);
   });
 
+  it('shows the comparison as a versus board with a tally, the weaker side as a warning, never danger', async () => {
+    setup({ friend_overview: () => overview }, [route('pilot_a')]);
+    const { el } = await mount(SocialFriendComponent);
+    const board = el.querySelector('#social-compare.vs-card') as HTMLElement;
+    expect(board).not.toBeNull();
+    const scores = Array.from(board.querySelectorAll('.tally .score')).map((s) => s.textContent?.trim());
+    expect(scores).toEqual(['0', '1']);
+    const first = board.querySelector('tbody tr') as HTMLElement;
+    expect(first.querySelector('.val.me')?.classList).toContain('behind');
+    expect(first.querySelector('.val.fr')?.classList).toContain('ahead');
+    expect(board.querySelector('.danger')).toBeNull();
+    expect(el.querySelector('.ships a.ship-link')?.getAttribute('href')).toBe('/codex/ship/ANVL_Carrack');
+  });
+
+  it('one shared card with a single empty state when nothing is shared either way', async () => {
+    setup({ friend_overview: () => ({ ...overview, from_friend: { loadouts: [], einsaetze: [], ship_configs: [] } }) }, [route('pilot_a')]);
+    const { el } = await mount(SocialFriendComponent);
+    expect(el.textContent).toContain('social.friendPage.sharedNone');
+    expect(el.textContent).not.toContain('social.friendPage.nothingSharedByMe');
+  });
+
   it('a hidden hangar is said to be hidden, not empty', async () => {
     setup({ friend_overview: () => ({ ...overview, hangar: null }) }, [route('pilot_a')]);
     const { el } = await mount(SocialFriendComponent);
