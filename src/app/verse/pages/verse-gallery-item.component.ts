@@ -24,8 +24,8 @@ import { StarscapeVotesService } from '../../starscape/starscape-votes.service';
   template: `
     @if (wallpaper(); as w) {
       <sc-lightbox [image]="w" [prev]="prev()" [next]="next()" [overlay]="overlaid()" (closed)="close()">
-        <!-- The same upvote as on the list tile (one component, one service); rides the lightbox's bottom-right slot, in page, overlay and fullscreen. -->
-        <sc-vote-button [imageId]="w.imageId" />
+        <!-- The same upvote as on the list tile (one component, one service); leads the lightbox's top-right tool group, in page, overlay and fullscreen (#509). -->
+        <sc-vote-button lbTools [imageId]="w.imageId" />
       </sc-lightbox>
       <!-- The takeover covers the floating share button; it belongs to the page mode. -->
       @if (!overlaid()) { <sc-share-button [shareTitle]="w.title ?? 'Starscape'" /> }

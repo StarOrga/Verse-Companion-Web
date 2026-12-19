@@ -364,8 +364,8 @@ const STAGE_SAMMLUNG_WAIT_MS = 600;
            the 1140w cover (previewFor) instead of the multi-MB original; the
            download and the "open" anchor keep the original (admin feedback 4e54ad2c). -->
       <sc-lightbox [image]="lightboxImage(w)" (closed)="close()">
-        <!-- A phone views images here, so the vote and the share stay reachable. -->
-        <sc-vote-button [imageId]="w.imageId" />
+        <!-- A phone views images here, so the vote (top right, #509) and the share stay reachable. -->
+        <sc-vote-button lbTools [imageId]="w.imageId" />
         <button type="button" scAction tier="secondary" class="lb-share" (click)="share(w)">{{ 'starscape.share.label' | translate }}</button>
         @if (shareHint(); as hint) {
           <p class="lb-hint" role="status" aria-live="polite">{{ hint | translate }}</p>
