@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Data Uploader 0.89.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
 
+## [0.319.21] - 2026-12-19
+
+### Fixed
+- Footer: the Verse · Codex · HQ triad sits exactly on the page centre at every desktop width (#497).
+
 ## [0.319.20] - 2026-12-19
 
 ### Changed
