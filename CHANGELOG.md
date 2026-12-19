@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.319.13] - 2026-12-19
+
+### Changed
+- Galerie: the view filter is one cycle button in the page head (current view plus step dots), no extra row above the grid; the Verse page head spacing follows the spacing tokens.
+
 ## [0.319.12] - 2026-12-19
 
 ### Fixed

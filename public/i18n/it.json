@@ -6345,6 +6345,11 @@
       "sammlungSignedOut": "Accedi per vedere la tua collezione",
       "emptySammlung": "La tua collezione è ancora vuota. Metti un pollice in su a un'immagine e finirà qui."
     },
+    "cycle": {
+      "aria": "Vista galleria: {{current}}. Successiva: {{next}}",
+      "tip": "Cambia la vista: Tutti, Recenti, Top della community, Collezione. Maiusc + clic o la freccia sinistra torna indietro.",
+      "tipSignedOut": "Cambia la vista: Tutti, Recenti, Top della community. La tua collezione compare dopo l’accesso."
+    },
     "lightboxAria": "Sfondo",
     "source": {
       "label": "Fonte dell'immagine"
