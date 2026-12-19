@@ -5142,7 +5142,6 @@
           "license": "Licencja",
           "status": "Status",
           "coverage": "Pokrycie",
-          "synced": "Ostatnia synchronizacja",
           "folder": "Folder gry"
         },
         "kinds": {

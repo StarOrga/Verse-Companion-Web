@@ -5437,10 +5437,10 @@
           "lang": "Language",
           "name": "Source",
           "license": "Licence",
-          "status": "Status",
+          "status": "Licence status",
           "coverage": "Coverage",
-          "synced": "Last sync",
-          "folder": "Game folder"
+          "folder": "Game folder",
+          "seed": "Seed status"
         },
         "kinds": {
           "permissive": "permissive",
@@ -5452,6 +5452,35 @@
           "awaiting_permission": "Awaiting permission",
           "permitted": "Permitted",
           "refused": "Refused"
+        },
+        "seed": {
+          "summary": "{{current}} of {{total}} sources current",
+          "importedAt": "imported {{when}}",
+          "neverImported": "never imported",
+          "state": {
+            "current": "Current",
+            "running": "Importing",
+            "failed": "Import failed",
+            "never": "Never imported",
+            "manual": "Not synced",
+            "locked": "Locked"
+          },
+          "count": {
+            "current": "{{n}} current",
+            "running": "{{n}} importing",
+            "failed": "{{n}} failed",
+            "never": "{{n}} never imported",
+            "manual": "{{n}} not synced",
+            "locked": "{{n}} locked"
+          },
+          "hint": {
+            "current": "Imported, with no failure since. The daily sync checks the source for a new version and then starts an import on its own.",
+            "running": "An import is running in the background; see \"Background runs\" for its progress.",
+            "failed": "The last import failed; see \"Background runs\" for the reason. The last successful state stays in use.",
+            "never": "The licence allows the import, but it has never been run.",
+            "manual": "Imported, but the daily sync does not check this source (disabled or licence no longer cleared). New versions do not arrive on their own.",
+            "locked": "Never imported because the licence is not cleared."
+          }
         }
       },
       "passes": {

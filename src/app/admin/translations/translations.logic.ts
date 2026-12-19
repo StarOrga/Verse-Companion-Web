@@ -198,6 +198,44 @@ export function canImportSource(status: string): boolean {
   return status === 'licensed' || status === 'permitted';
 }
 
+/**
+ * Where a source's seed stands (#520). The client never sees the upstream marker, so "current"
+ * means: imported, nothing failed since, and the daily `sync_sources` check watches it (it starts a
+ * new import as soon as the upstream marker changes - that import then shows as `running`).
+ * - running: a seed pass for it is open
+ * - failed:  its newest seed pass failed after the last successful import
+ * - locked:  licence not cleared and never imported
+ * - never:   importable but never imported
+ * - manual:  imported, but the daily check skips it (disabled or licence withdrawn)
+ * - current: imported and watched by the daily check
+ */
+export type SeedState = 'running' | 'failed' | 'locked' | 'never' | 'manual' | 'current';
+
+export const SEED_STATES: readonly SeedState[] = ['current', 'running', 'failed', 'never', 'manual', 'locked'];
+
+export function seedState(
+  src: { id: string; status: string; enabled: boolean; last_synced_at: string | null },
+  passes: readonly { kind: string; source_id: string | null; status: string; created_at: string; updated_at: string }[],
+): SeedState {
+  const own = passes
+    .filter((p) => p.kind === 'seed' && p.source_id === src.id)
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (own.some((p) => p.status === 'open')) return 'running';
+  const imported = src.last_synced_at ? Date.parse(src.last_synced_at) : null;
+  const latest = own[0];
+  if (latest?.status === 'failed' && (imported === null || Date.parse(latest.updated_at) > imported)) return 'failed';
+  const watched = src.enabled && canImportSource(src.status);
+  if (imported === null) return canImportSource(src.status) ? 'never' : 'locked';
+  return watched ? 'current' : 'manual';
+}
+
+/** Count per seed state, for the summary line above the table. */
+export function seedStateCounts(states: readonly SeedState[]): Record<SeedState, number> {
+  const out = Object.fromEntries(SEED_STATES.map((s) => [s, 0])) as Record<SeedState, number>;
+  for (const s of states) out[s]++;
+  return out;
+}
+
 /** Text coverage (%) stored in a source's `coverage` jsonb, or null when unknown. */
 export function coverageText(coverage: Record<string, unknown> | null | undefined): number | null {
   const v = coverage?.['text_pct'];

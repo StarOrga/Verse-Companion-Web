@@ -5142,7 +5142,6 @@
           "license": "许可",
           "status": "状态",
           "coverage": "覆盖率",
-          "synced": "上次同步",
           "folder": "游戏文件夹"
         },
         "kinds": {

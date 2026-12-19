@@ -5142,7 +5142,6 @@
           "license": "ライセンス",
           "status": "ステータス",
           "coverage": "カバー率",
-          "synced": "最終同期",
           "folder": "ゲームフォルダ"
         },
         "kinds": {

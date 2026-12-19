@@ -5142,7 +5142,6 @@
           "license": "Licence",
           "status": "Statut",
           "coverage": "Couverture",
-          "synced": "Dernière synchro",
           "folder": "Dossier du jeu"
         },
         "kinds": {
