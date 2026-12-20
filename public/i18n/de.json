@@ -11069,6 +11069,7 @@
       "question": "Rückfrage",
       "accept": "Passt",
       "reopen": "Nachbessern",
+      "reopenTopic": "Wieder öffnen",
       "later": "Später",
       "comment": "Kommentieren",
       "commentPlaceholder": "Was soll die Routine dazu wissen?",
