@@ -3,10 +3,11 @@
 // end-to-end runs against in-memory fakes (no network).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { arbitrate, bothOrders, hardFailures, ruleVerdict, sameModuloPunct } from './_arbiter.ts';
+import { arbitrate, bothOrders, hardFailures, hasWholeTerm, relevantGlossary, ruleVerdict, sameModuloPunct } from './_arbiter.ts';
 import { applyAnsweredCards, compareCards, notesKey, reachOf, termCard, tmCard } from './_cards.ts';
 import { sha256Hex } from './_diff.ts';
 import { extractJudgeTerms } from './_glossary.ts';
+import { containsTerm, qaIndex } from './_qa.ts';
 import { assessCandidate, dntFromNames, findMisaligned, isShortTerm, mineCandidates, planGlossary, termHit } from './_learn.ts';
 import { runLearning } from './_learn_pass.ts';
 import { releaseBudget, shouldReplace } from './_revise.ts';
@@ -44,6 +45,12 @@ describe('ruleVerdict (B2 rules)', () => {
     const v = ruleVerdict({ en: e, incumbent: ai('Dein Quantenantrieb ist bereit'), challenger: com('Dein Quantum Drive ist bereit'), glossary });
     assert.deepEqual(v, { winner: 'incumbent', reason: 'glossary' });
     assert.equal(ruleVerdict({ en: e, incumbent: ai('A'), challenger: com('B'), decided: 'B' }).winner, 'challenger');
+  });
+  it('takes the glossary as an index built once, with the same verdict as the bare list', () => {
+    const glossary = [{ source_term: 'Quantum Drive', target_term: 'Quantenantrieb', category: 'term', origin: 'cig' }];
+    const e = 'Your Quantum Drive is ready';
+    const v = ruleVerdict({ en: e, incumbent: ai('Dein Quantenantrieb ist bereit'), challenger: com('Dein Quantum Drive ist bereit'), glossary: qaIndex(glossary) });
+    assert.deepEqual(v, { winner: 'incumbent', reason: 'glossary' });
   });
   it('undecidable pairs go to the LLM', () => {
     assert.deepEqual(ruleVerdict({ en: 'Open the door', incumbent: ai('Öffne die Tür'), challenger: com('Tür öffnen') }), { winner: null, reason: 'llm' });
@@ -463,3 +470,42 @@ describe('few-shot over the whole TM (C4)', () => {
 });
 
 void tmIndexKey;
+
+describe('relevantGlossary (#527: the import died in arbitrate on its CPU)', () => {
+  const row = (source_term) => ({ source_term, target_term: `T ${source_term}`, category: 'term', origin: 'ai' });
+  it('hasWholeTerm is containsTerm on lower-cased text', () => {
+    const cases = [
+      ['your quantum drive is ready', 'quantum drive', true],
+      ['quantum drives', 'quantum drive', false],
+      ['subquantum drive', 'quantum drive', false],
+      ['(quantum drive)', 'quantum drive', true],
+      ['the quantum drive.', 'quantum drive', true],
+      ['ärger mit der tür', 'tür', true],
+      ['türen', 'tür', false],
+      ['c-12 ready', 'c-12', true],
+      ['xc-12 ready', 'c-12', false],
+      ['quantumquantum drive quantum drive', 'quantum drive', true],
+      ['', 'x', false],
+      ['abc', '', false],
+    ];
+    for (const [text, term, want] of cases) {
+      assert.equal(hasWholeTerm(text, term), want, `${term} in ${text}`);
+      if (term) assert.equal(containsTerm(text, term), want, `containsTerm agrees: ${term} in ${text}`);
+    }
+  });
+  it('keeps the rows containsTerm keeps, in glossary order', () => {
+    const glossary = ['Quantum Drive', 'Port Olisar', 'Drive', 'the', 'Olisar', '10 SCU', '(Bonus)', 'Missing Term', ''].map(row);
+    const ens = ['Your QUANTUM DRIVE is ready at Port Olisar', 'Earn 10 SCU (Bonus) now'];
+    const want = glossary.filter((g) => g.source_term && ens.some((e) => containsTerm(e, g.source_term)));
+    assert.deepEqual(relevantGlossary(glossary, ens).map((g) => g.source_term), want.map((g) => g.source_term));
+  });
+  it('stays cheap with a glossary of thousands of rows (the old filter took 11 s for 25 items)', () => {
+    const glossary = Array.from({ length: 2500 }, (_, i) => row(`Term${i} Part${i % 7}`));
+    const ens = Array.from({ length: 200 }, (_, i) => `Equip the item ${i} with Term${i * 3} Part${(i * 3) % 7} at the station`);
+    const t = performance.now();
+    let hits = 0;
+    for (let g = 0; g < 8; g++) hits += relevantGlossary(glossary, ens.slice(g * 25, g * 25 + 25)).length;
+    assert.equal(hits, 200);
+    assert.ok(performance.now() - t < 2000, `took ${Math.round(performance.now() - t)} ms`);
+  });
+});

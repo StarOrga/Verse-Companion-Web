@@ -17,7 +17,8 @@ import { priceOf } from './_cost.ts';
 import { sameMultiset, tokensOf } from './_mask.ts';
 import { CASE_RULE, glossaryBlock, LANG_NAMES, STYLE } from './_prompt.ts';
 import type { GlossaryRow } from './_prompt.ts';
-import { containsTerm, glossaryFailures } from './_qa.ts';
+import { glossaryFailures, qaIndex } from './_qa.ts';
+import type { QaIndex } from './_qa.ts';
 import { reviseStateFor, shouldReplace } from './_revise.ts';
 import type { ReviseState } from './_revise.ts';
 import { styleBlock } from './_style.ts';
@@ -36,7 +37,11 @@ export interface RuleInput {
   en: string;
   incumbent: TmEntry;
   challenger: TmEntry;
-  glossary?: GlossaryRow[];
+  /**
+   * The glossary, best as a `qaIndex` built once per call of `arbitrate`: a bare list is indexed again
+   * for every check, two per conflict (a regular expression per enforced row each time).
+   */
+  glossary?: GlossaryRow[] | QaIndex;
   /** The side's text belongs to an older English (its hash is stale). */
   staleIncumbent?: boolean;
   staleChallenger?: boolean;
@@ -68,6 +73,8 @@ export function hardFailures(en: string, t: string): string[] {
  * Pure rules in the B2 order. null = the rules cannot decide, the pair goes to the LLM.
  * CIG never reaches the arbiter (the caller skips keys with a valid CIG value); guarded anyway.
  */
+const EMPTY_QA: QaIndex = qaIndex([]);
+
 export function ruleVerdict(i: RuleInput): RuleVerdict {
   const inc = i.incumbent;
   const ch = i.challenger;
@@ -83,7 +90,7 @@ export function ruleVerdict(i: RuleInput): RuleVerdict {
   if (fi !== fc) return { winner: fi ? 'challenger' : 'incumbent', reason: 'qa' };
   if (fi && fc) return { winner: 'incumbent', reason: 'both_fail' };
   if (!!i.staleIncumbent !== !!i.staleChallenger) return { winner: i.staleIncumbent ? 'challenger' : 'incumbent', reason: 'stale' };
-  const g = i.glossary ?? [];
+  const g = i.glossary ?? EMPTY_QA;
   const gi = glossaryFailures(i.en, inc.t, g).length;
   const gc = glossaryFailures(i.en, ch.t, g).length;
   if (gi !== gc && (gi === 0 || gc === 0)) return { winner: gi ? 'challenger' : 'incumbent', reason: 'glossary' };
@@ -177,9 +184,61 @@ export interface PairItem {
 
 export const PAIR_ITEMS_PER_REQUEST = 25;
 
-/** Glossary rows that occur in any of the items (keeps the prompt small). */
+const WORD_RE = /[\p{L}\p{N}]+/gu;
+/** First word of each row's source term (lower case), per glossary list: computed once per list. */
+const firstWords = new WeakMap<GlossaryRow[], (string | null)[]>();
+
+function firstWordsOf(glossary: GlossaryRow[]): (string | null)[] {
+  let words = firstWords.get(glossary);
+  if (!words) {
+    words = glossary.map((g) => g.source_term?.toLowerCase().match(WORD_RE)?.[0] ?? null);
+    firstWords.set(glossary, words);
+  }
+  return words;
+}
+
+const WORD_START = /^[\p{L}\p{N}]/u;
+const WORD_END = /[\p{L}\p{N}]$/u;
+
+/**
+ * `containsTerm` (_qa.ts) for lower-cased text and term, without a regular expression per term: the
+ * term as a whole, no letter or digit right before or after it. Compiling the unicode, case-insensitive
+ * expression costs about a millisecond each, and the prompt of one group would compile dozens.
+ */
+export function hasWholeTerm(text: string, term: string): boolean {
+  if (!term) return false;
+  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) {
+    const end = at + term.length;
+    if (!WORD_END.test(text.slice(Math.max(0, at - 2), at)) && !WORD_START.test(text.slice(end, end + 2))) return true;
+  }
+  return false;
+}
+
+/**
+ * Glossary rows that occur in any of the items (keeps the prompt small).
+ *
+ * A term that matches as a whole has its first word as a whole word of the text (the `qaIndex` idea,
+ * _qa.ts), so only rows whose first word is among the words of the items are looked for at all.
+ * Testing every row against every item with `containsTerm` compiled a unicode, case-insensitive
+ * expression per pair:
+ * 25 items against the 2 468 German rows took 11 s of CPU (measured 2026-12-20), five times what a
+ * request has, and every community import of de and it died in `arbitrate` (#527).
+ */
 export function relevantGlossary(glossary: GlossaryRow[], ens: string[]): GlossaryRow[] {
-  return glossary.filter((g) => g.source_term && ens.some((e) => containsTerm(e, g.source_term))).slice(0, 400);
+  const lower = ens.map((e) => e.toLowerCase());
+  const words = new Set<string>();
+  for (const e of lower) for (const w of e.match(WORD_RE) ?? []) words.add(w);
+  const first = firstWordsOf(glossary);
+  const out: GlossaryRow[] = [];
+  for (let i = 0; i < glossary.length && out.length < 400; i++) {
+    const g = glossary[i];
+    if (!g.source_term) continue;
+    const w = first[i];
+    if (w !== null && !words.has(w)) continue;
+    const term = g.source_term.toLowerCase();
+    if (lower.some((e) => hasWholeTerm(e, term))) out.push(g);
+  }
+  return out;
 }
 
 // ── arbitrate ────────────────────────────────────────────────────────────────
@@ -220,6 +279,8 @@ export async function arbitrate(deps: Deps, lang: string, conflicts: Conflict[])
   const settings = await d.learn.getLearnSettings();
   const state = ((await d.store.getJson(arbiterKey(lang))) as ArbiterState | null) ?? { v: 1, queue: [], batch: null };
   const glossary = await d.learn.listGlossary(lang);
+  // Indexed once: the rules below check two texts per conflict against it.
+  const qa = qaIndex(glossary);
   const decided = ((await d.store.getJson(decidedKey(lang))) ?? {}) as Record<string, string>;
   const buildId = await d.learn.currentBuildId();
   let revise = reviseStateFor((await d.store.getJson(reviseKey(lang))) as ReviseState | null, buildId);
@@ -255,7 +316,7 @@ export async function arbitrate(deps: Deps, lang: string, conflicts: Conflict[])
   const inFlight = new Set((state.batch?.items ?? []).map((c) => c.h));
   for (const c of conflicts) {
     if (inFlight.has(c.h)) continue;
-    const v = ruleVerdict({ en: c.en, incumbent: c.incumbent, challenger: c.challenger, glossary, decided: decided[c.h] ?? null });
+    const v = ruleVerdict({ en: c.en, incumbent: c.incumbent, challenger: c.challenger, glossary: qa, decided: decided[c.h] ?? null });
     if (v.winner === 'challenger') {
       sum.ruled++;
       replaceWith(c, true, true, true);

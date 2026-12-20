@@ -94,7 +94,9 @@ it again, so a job that waits a day for a batch does not end on five network err
 `translate.english_missing` means the build has no English table in R2 (`codex-locale/<build>/en/index.json`).
 Since this fix the locale publish after a finalize runs as a chain of requests, one language each
 (`ingest-catalog/_locale-chain.ts`); before, it ran on the spent finalize worker and died for 4.10.3 LIVE
-(2026-11-21) without a trace but a log line. Remedy: `ingest-catalog` `{"op":"locale_publish","build_id":"<uuid>"}`
+(2026-11-21) without a trace but a log line. The chain's first read (`codex_locale_langs`) is tried three
+times on a statement timeout since 5.0.0 LIVE (2026-12-19), where one timeout right after the finalize left
+the build without any table (#527). Remedy: `ingest-catalog` `{"op":"locale_publish","build_id":"<uuid>"}`
 (no `lang`: all languages, and it opens the delta jobs). `start_full` refuses such a build at once now.
 An `error` that is no `translate.*` key was written by hand (SQL); the admin list shows it as "ended by hand".
 
@@ -410,6 +412,11 @@ walks are the two of "A job runs in slices": `rows` by key, then one hash digit 
   counts it, and three kills in a row without progress give up with `translate.worker_limit`. A pass that
   gives up goes through phase `abort`, which deletes its work files (150 per slice), and then is `failed`
   with its error.
+- **The arbiter must stay cheap per slice.** Its glossary checks run on a `qaIndex` built once per call, and
+  the glossary of a pair prompt is picked by the first word of each term, never with a regular expression
+  per row and text: that filter took 11 s of CPU for 25 conflicts against the 2 468 German rows, so every
+  `de` and `it` import died in `arbitrate` with `translate.worker_limit` from 2026-11-30 to 2026-12-19
+  (#527; ja, pt-BR, ru, with under 750 rows, got through).
 - **A request that hits a transient fault answers 503.** A broken connection to PostgREST, a statement
   timeout or a gateway error page (`_transient.ts`) answers `503 translate.transient` with `retry-after`
   and reaches PostHog as `server:translate_transient` (op, code, message), not as an `$exception`: the next
