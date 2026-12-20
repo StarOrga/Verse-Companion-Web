@@ -128,7 +128,8 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
                               placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
       } @else if (form() === 'reopen') {
         <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
-             files, and the topic's "Komplex" flag starting from what it carries now. -->
+             files, and the topic's "Komplex" flag starting from what it carries now. "Wieder öffnen" on a
+             finished Live topic (#525) uses the same form. -->
         <div class="form">
           <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
                                 [allowFiles]="true" [complexToggle]="true" [complexStart]="!!t.row?.complex" [busy]="busy()"
@@ -194,6 +195,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             @default {
               @if (canComment()) {
                 <button type="button" scAction tier="secondary" (click)="open('comment')">{{ 'feedbackDock.panel.comment' | translate }}</button>
+              }
+              @if (canReopen()) {
+                <button type="button" scAction tier="secondary" (click)="open('reopen')">{{ 'feedbackDock.panel.reopenTopic' | translate }}</button>
               }
               @if (t.own?.can_delete) {
                 <button type="button" scAction tier="secondary" tone="danger" (click)="withdraw()">{{ 'feedbackDock.panel.withdraw' | translate }}</button>
@@ -355,6 +359,15 @@ export class TopicCardComponent {
     const t = this.topic();
     return !!t.row && !t.item && t.station === 'received';
   });
+  /**
+   * A finished board topic in the Live list (shipped and signed off, issue created, declined) can be
+   * reopened by the admin (#525): the same note-then-`open` as "Nachbessern" and the board's reply
+   * into an archived topic.
+   */
+  readonly canReopen = computed(() => {
+    const t = this.topic();
+    return !!t.row && !t.item && t.station === 'live';
+  });
   protected readonly replyScope = computed(() => memoScope(this.replyScopes, this.topicId(), draftScopes.userReply));
   /** "Nachbessern" and "Kommentieren" write into the admin <-> routine thread, the board's reply scope for that thread. */
   protected readonly reopenScope = computed(() => memoScope(this.reopenScopes, this.topicId(), draftScopes.adminThread));
@@ -415,11 +428,11 @@ export class TopicCardComponent {
     if (ok && this.topicId() === id) this.form.set(null);
   }
 
-  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498). */
+  /** The composer's "Zurück an die Routine": text, attachments and the Komplex flag in one go (#498); a Live topic reopens (#525). */
   protected readonly submitReopen = async (payload: ComposerPayload): Promise<boolean> => {
     const { row, id } = this.topic();
     if (!row) return false;
-    const ok = await this.board.reopenReview(row, payload);
+    const ok = this.topic().item?.kind === 'review' ? await this.board.reopenReview(row, payload) : await this.board.reopenTopic(row, payload);
     if (ok && this.topicId() === id) this.form.set(null);
     return ok;
   };

@@ -211,11 +211,29 @@ export class AdminTurnService {
    * policy lets an admin set it on any row).
    */
   async reopenReview(row: FeedbackRow, note: string | ComposerPayload): Promise<boolean> {
+    return this.reopen(row, note, 'reopen review', 'feedback:review_reopen');
+  }
+
+  /**
+   * "Wieder öffnen" on a finished topic in the Live list (#525): shipped and signed off, issue created
+   * or declined. The same two writes as "Nachbessern" and as the board's reply into an archived topic -
+   * the reason into the thread first, then `status = 'open'` - so the routine picks it up again.
+   */
+  async reopenTopic(row: FeedbackRow, note: string | ComposerPayload): Promise<boolean> {
+    return this.reopen(row, note, 'reopen topic', 'feedback:topic_reopen');
+  }
+
+  private async reopen(
+    row: FeedbackRow,
+    note: string | ComposerPayload,
+    op: string,
+    event: 'feedback:review_reopen' | 'feedback:topic_reopen',
+  ): Promise<boolean> {
     const payload: ComposerPayload = typeof note === 'string' ? { text: note, images: [] } : note;
     const text = payload.text.trim();
     const uid = this.auth.user()?.id ?? null;
     if ((!text && !payload.images.length) || !uid) return false;
-    const ok = await this.write(row.id, 'reopen review', async () => {
+    const ok = await this.write(row.id, op, async () => {
       const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, true);
       const body = buildFeedbackBody(text, payload.images, urls);
       const { error: msgErr } = await this.sb.client
@@ -227,7 +245,7 @@ export class AdminTurnService {
       const { error } = await this.sb.client.from('admin_feedback').update(patch).eq('id', row.id);
       return error;
     });
-    if (ok) this.analytics.track('feedback:review_reopen');
+    if (ok) this.analytics.track(event);
     return ok;
   }
 
