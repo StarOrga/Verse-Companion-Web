@@ -56,7 +56,7 @@ describe('FeedbackPanelComponent', () => {
   const own = signal<AuthorFeedbackRow[]>([]);
   const board = {
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
-    reopenReview: vi.fn(async () => true), comment: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
+    reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
   const answerQuestion = vi.fn(async () => true);
 
@@ -256,6 +256,36 @@ describe('FeedbackPanelComponent', () => {
     (el().querySelector('.row') as HTMLElement).click();
     render();
     expect(button('Kommentieren')).toBeUndefined();
+  });
+
+  it('lets the admin reopen a finished Live topic in the composer, and offers it on no other step (#525)', async () => {
+    rows.set([
+      row('l1', 1, { reviewed_at: '2026-11-25T10:00:00Z', shipped_at: '2026-11-24T10:00:00Z' }),
+      row('o1', 2, { status: 'open', source: 'admin' }),
+    ]);
+    showBoard();
+    button('Live').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    button('Wieder öffnen').click();
+    render();
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    expect(composer.draftScope()).toBe('admin:thread:l1');
+    const payload = { text: 'Bitte nochmal ansehen', images: [] };
+    const submit = composer.onSubmit() as (p: typeof payload) => Promise<boolean>;
+    expect(await submit(payload)).toBe(true);
+    expect(board.reopenTopic).toHaveBeenCalledWith(expect.objectContaining({ id: 'l1' }), payload);
+    expect(board.reopenReview).not.toHaveBeenCalled();
+    render();
+    expect(fixture.debugElement.query(By.directive(ComposerStubComponent))).toBeNull();
+    el().querySelector<HTMLButtonElement>('sc-topic-card button.back')!.click();
+    render();
+    button('Eingegangen').click();
+    render();
+    (el().querySelector('.row') as HTMLElement).click();
+    render();
+    expect(button('Wieder öffnen')).toBeUndefined();
   });
 
   it('says so when nothing waits', () => {

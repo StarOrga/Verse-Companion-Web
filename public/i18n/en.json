@@ -11069,6 +11069,7 @@
       "question": "Question",
       "accept": "Looks good",
       "reopen": "Rework",
+      "reopenTopic": "Reopen",
       "later": "Later",
       "comment": "Comment",
       "commentPlaceholder": "What should the routine know about it?",
