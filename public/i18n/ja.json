@@ -6262,6 +6262,24 @@
       "releases": "{{count}} リリース",
       "releasesOne": "1 リリース"
     },
+    "stats": {
+      "aria": "リリースの集計",
+      "total": "これまでのリリース",
+      "web": "Web",
+      "cadence": "リズム",
+      "major": "メジャー",
+      "minor": "マイナー",
+      "patch": "パッチ",
+      "everyHour": "毎時",
+      "everyHours": "{{value}} 時間ごと",
+      "everyDay": "毎日",
+      "everyDays": "{{value}} 日ごと",
+      "noMajor": "まだなし（バージョン {{major}}.x）",
+      "none": "まだなし",
+      "cadenceNote": "Web アプリ、{{date}} 以降の平均",
+      "record": "最多の日",
+      "recordNote": "{{date}} のリリース"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",

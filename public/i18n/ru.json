@@ -6262,6 +6262,24 @@
       "releases": "Версий: {{count}}",
       "releasesOne": "1 версия"
     },
+    "stats": {
+      "aria": "Итоги версий",
+      "total": "Версий на сегодня",
+      "web": "Веб",
+      "cadence": "Ритм",
+      "major": "Мажорные",
+      "minor": "Минорные",
+      "patch": "Патчи",
+      "everyHour": "каждый час",
+      "everyHours": "каждые {{value}} ч",
+      "everyDay": "ежедневно",
+      "everyDays": "каждые {{value}} дн.",
+      "noMajor": "пока нет (версия {{major}}.x)",
+      "none": "пока нет",
+      "cadenceNote": "Веб-приложение, в среднем с {{date}}",
+      "record": "Рекордный день",
+      "recordNote": "версий {{date}}"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",

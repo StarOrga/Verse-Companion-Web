@@ -6262,6 +6262,24 @@
       "releases": "{{count}} versions",
       "releasesOne": "1 version"
     },
+    "stats": {
+      "aria": "Bilan des versions",
+      "total": "Versions à ce jour",
+      "web": "Web",
+      "cadence": "Rythme",
+      "major": "Majeure",
+      "minor": "Mineure",
+      "patch": "Correctif",
+      "everyHour": "toutes les heures",
+      "everyHours": "toutes les {{value}} h",
+      "everyDay": "chaque jour",
+      "everyDays": "tous les {{value}} jours",
+      "noMajor": "aucune pour l'instant (version {{major}}.x)",
+      "none": "aucune pour l'instant",
+      "cadenceNote": "App web, moyenne depuis le {{date}}",
+      "record": "Jour record",
+      "recordNote": "versions le {{date}}"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",
