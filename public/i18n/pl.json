@@ -4450,6 +4450,13 @@
         "descOff": "Tytuł „Opinie” pokazuje cztery stany: zielony gotowy, niebieski w trakcie pracy, bursztynowy wstrzymany, czerwony niedostępny."
       }
     },
+    "reset": {
+      "title": "Zresetuj konto",
+      "warning": "Usuwa twoje dane: hangar, loadouty, magazyn i zaopatrzenie HQ, operacje, postęp w Verse, spoty, listę życzeń i ustawienia. Logowanie, nazwa użytkownika, znajomi, grupy i przesłane pliki zostają. Tego nie da się cofnąć.",
+      "resetBtn": "Zresetuj konto",
+      "resetting": "Resetowanie…",
+      "confirm": "Wszystkie dane twojego konta ({{email}}) zostaną usunięte: hangar, loadouty, HQ, operacje, postęp w Verse, spoty, lista życzeń i ustawienia. Logowanie, nazwa użytkownika, znajomi i przesłane pliki zostają. Tego nie da się cofnąć. Na pewno?"
+    },
     "danger": {
       "title": "Usuń konto",
       "warning": "Trwale usuń swoje konto. Twoje uploady i bundle też znikną. Tej operacji nie można cofnąć.",

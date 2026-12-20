@@ -4450,6 +4450,13 @@
         "descOff": "Le titre « Feedback » affiche quatre états : vert prêt, bleu en cours de traitement, orange en pause, rouge injoignable."
       }
     },
+    "reset": {
+      "title": "Réinitialiser le compte",
+      "warning": "Supprime tes données : hangar, loadouts, stock et ravitaillement du QG, opérations, progression dans le Verse, spots, liste de souhaits et tes réglages. Ta connexion, ton nom d’utilisateur, tes amis, tes groupes et tes envois restent. Action irréversible.",
+      "resetBtn": "Réinitialiser le compte",
+      "resetting": "Réinitialisation…",
+      "confirm": "Toutes les données de ton compte ({{email}}) seront supprimées : hangar, loadouts, QG, opérations, progression dans le Verse, spots, liste de souhaits et réglages. Ta connexion, ton nom d’utilisateur, tes amis et tes envois restent. Action irréversible. Continuer ?"
+    },
     "danger": {
       "title": "Supprimer le compte",
       "warning": "Supprimer définitivement ton compte. Tes uploads et bundles disparaissent aussi. Action irréversible.",
