@@ -6244,7 +6244,35 @@
       "security": "セキュリティ"
     },
     "expand": "展開",
-    "collapse": "折りたたむ"
+    "collapse": "折りたたむ",
+    "openLink": "開く",
+    "openLinkAria": "{{target}} を開く",
+    "week": {
+      "eyebrow": "今週 · 第{{week}}週",
+      "title": "主なトピック",
+      "entries": "{{count}} 件",
+      "entriesOne": "1 件",
+      "releases": "{{count}} リリース",
+      "releasesOne": "1 リリース"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "ギャラリー",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "フレンドとプロフィール",
+      "feedback": "Feedback",
+      "translations": "翻訳",
+      "admin": "Admin",
+      "settings": "設定",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "ブラウザー拡張機能",
+      "general": "全般"
+    }
   },
   "extension": {
     "promo": {

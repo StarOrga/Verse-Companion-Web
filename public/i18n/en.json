@@ -6591,7 +6591,35 @@
       "security": "Security"
     },
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "openLink": "Open",
+    "openLinkAria": "Open {{target}}",
+    "week": {
+      "eyebrow": "This week · CW {{week}}",
+      "title": "Top topics",
+      "entries": "{{count}} entries",
+      "entriesOne": "1 entry",
+      "releases": "{{count}} releases",
+      "releasesOne": "1 release"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "Gallery",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "Friends & profile",
+      "feedback": "Feedback",
+      "translations": "Translations",
+      "admin": "Admin",
+      "settings": "Settings",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "Browser extension",
+      "general": "General"
+    }
   },
   "extension": {
     "promo": {

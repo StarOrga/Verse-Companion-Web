@@ -6244,7 +6244,35 @@
       "security": "보안"
     },
     "expand": "펼치기",
-    "collapse": "접기"
+    "collapse": "접기",
+    "openLink": "열기",
+    "openLinkAria": "{{target}} 열기",
+    "week": {
+      "eyebrow": "이번 주 · {{week}}주차",
+      "title": "주요 주제",
+      "entries": "{{count}}개 항목",
+      "entriesOne": "1개 항목",
+      "releases": "{{count}}개 릴리스",
+      "releasesOne": "1개 릴리스"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "갤러리",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "친구 및 프로필",
+      "feedback": "Feedback",
+      "translations": "번역",
+      "admin": "Admin",
+      "settings": "설정",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "브라우저 확장 프로그램",
+      "general": "일반"
+    }
   },
   "extension": {
     "promo": {

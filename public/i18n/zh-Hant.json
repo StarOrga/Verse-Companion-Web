@@ -6244,7 +6244,35 @@
       "security": "安全性"
     },
     "expand": "展開",
-    "collapse": "收合"
+    "collapse": "收合",
+    "openLink": "開啟",
+    "openLinkAria": "開啟 {{target}}",
+    "week": {
+      "eyebrow": "本週 · 第 {{week}} 週",
+      "title": "熱門主題",
+      "entries": "{{count}} 則",
+      "entriesOne": "1 則",
+      "releases": "{{count}} 個版本",
+      "releasesOne": "1 個版本"
+    },
+    "area": {
+      "news": "News",
+      "codex": "Codex",
+      "verse": "Verse",
+      "patches": "Patches",
+      "gallery": "藝廊",
+      "hangar": "Hangar",
+      "mining": "Mining",
+      "social": "好友與個人檔案",
+      "feedback": "Feedback",
+      "translations": "翻譯",
+      "admin": "Admin",
+      "settings": "設定",
+      "uploader": "Data Uploader",
+      "starscape": "Starscape",
+      "extension": "瀏覽器擴充功能",
+      "general": "一般"
+    }
   },
   "extension": {
     "promo": {
