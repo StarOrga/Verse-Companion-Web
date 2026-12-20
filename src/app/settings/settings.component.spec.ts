@@ -54,6 +54,7 @@ describe('SettingsComponent layout', () => {
     isAdmin?: boolean;
     invoke?: Mock;
     confirm?: Mock;
+    rpc?: Mock;
   }
 
   function configure(
@@ -62,6 +63,7 @@ describe('SettingsComponent layout', () => {
       isAdmin = true,
       invoke = vi.fn().mockName('invoke').mockResolvedValue({ data: {}, error: null }),
       confirm = vi.fn().mockName('confirm').mockResolvedValue(true),
+      rpc = vi.fn().mockName('rpc').mockResolvedValue({ error: null }),
     }: ConfigureOpts = {},
   ) {
     TestBed.configureTestingModule({
@@ -129,7 +131,7 @@ describe('SettingsComponent layout', () => {
           provide: SupabaseClientProvider,
           useValue: {
             client: {
-              rpc: () => Promise.resolve({ error: null }),
+              rpc,
               functions: { invoke },
             },
           },
@@ -494,7 +496,7 @@ describe('SettingsComponent layout', () => {
 
   describe('danger zone (account deletion)', () => {
     const zone = (fixture: { nativeElement: HTMLElement }) =>
-      fixture.nativeElement.querySelector('.danger-zone') as HTMLElement;
+      fixture.nativeElement.querySelector('[data-testid="settings-delete"]') as HTMLElement;
 
     it('shows a viewer the imprint route instead of a delete button', () => {
       const fixture = setup(makeUser(), '1100px', { isAdmin: false });
@@ -544,6 +546,58 @@ describe('SettingsComponent layout', () => {
       await fixture.componentInstance.deleteAccount();
       fixture.detectChanges();
       expect(zone(fixture).querySelector('.flash.error')?.textContent?.trim()).toBe('settings.danger.failed');
+    });
+  });
+
+  describe('danger zone (account reset)', () => {
+    const card = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector('[data-testid="settings-reset"]') as HTMLElement;
+
+    it('sits above the delete card and is offered to a viewer too', () => {
+      const fixture = setup(makeUser(), '1100px', { isAdmin: false });
+      const cards = [...fixture.nativeElement.querySelectorAll('.danger-zone')] as HTMLElement[];
+      expect(cards[0].dataset['testid']).toBe('settings-reset');
+      expect(cards[1].dataset['testid']).toBe('settings-delete');
+      expect(card(fixture).querySelector('.danger-btn')).toBeTruthy();
+    });
+
+    it('asks in the app dialog and stops on cancel', async () => {
+      const rpc = vi.fn().mockName('rpc').mockResolvedValue({ error: null });
+      const confirm = vi.fn().mockName('confirm').mockResolvedValue(false);
+      const fixture = setup(makeUser(), '1100px', { rpc, confirm });
+      rpc.mockClear();
+      card(fixture).querySelector<HTMLButtonElement>('.danger-btn')!.click();
+      await fixture.whenStable();
+      expect(confirm).toHaveBeenCalledWith(
+        expect.objectContaining({ titleKey: 'settings.reset.title', tone: 'danger' }),
+      );
+      expect(rpc).not.toHaveBeenCalledWith('reset_my_account');
+    });
+
+    it('calls reset_my_account, clears the user caches and reloads', async () => {
+      const rpc = vi.fn().mockName('rpc').mockResolvedValue({ error: null });
+      const fixture = setup(makeUser(), '1100px', { rpc });
+      const uid = makeUser().id;
+      localStorage.setItem(`sc.hq.supplies.sync.${uid}`, '{}');
+      localStorage.setItem('sc.unrelated.key', '1');
+      const reload = vi.spyOn(fixture.componentInstance as unknown as { reload(): void }, 'reload').mockImplementation(() => undefined);
+      await fixture.componentInstance.resetAccount();
+      expect(rpc).toHaveBeenCalledWith('reset_my_account');
+      expect(localStorage.getItem(`sc.hq.supplies.sync.${uid}`)).toBeNull();
+      expect(localStorage.getItem('sc.unrelated.key')).toBe('1');
+      expect(reload).toHaveBeenCalled();
+      localStorage.removeItem('sc.unrelated.key');
+    });
+
+    it('shows a translated error and does not reload when the reset fails', async () => {
+      const rpc = vi.fn().mockName('rpc').mockResolvedValue({ error: { message: 'boom', code: 'XX000' } });
+      const fixture = setup(makeUser(), '1100px', { rpc });
+      const reload = vi.spyOn(fixture.componentInstance as unknown as { reload(): void }, 'reload').mockImplementation(() => undefined);
+      await fixture.componentInstance.resetAccount();
+      fixture.detectChanges();
+      expect(card(fixture).querySelector('.flash.error')?.textContent?.trim()).toMatch(/^errors\./);
+      expect(reload).not.toHaveBeenCalled();
+      expect(fixture.componentInstance.resetting()).toBe(false);
     });
   });
 });

@@ -34,6 +34,7 @@ import { APP_LANGUAGES, type AppLanguage, type RegionCode } from '../core/locale
 import { PICKER_REGIONS } from '../core/locale/region.data';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { readEdgeErrorCode } from '../core/edge-error';
+import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -80,6 +81,22 @@ interface SettingsGroup {
  * itself is measured, never assumed — see {@link SettingsComponent.readingLine}.
  */
 const SPY_CLEARANCE_PX = 24;
+
+/** Drops every localStorage entry scoped to this user (the HQ supplies / Einsatz offline caches and their kin carry
+ *  the uid in the key), so a reload after an account reset cannot re-push the old rows. */
+export function clearUserCaches(uid: string, storage: Storage | undefined = globalThis.localStorage): void {
+  if (!storage || !uid) return;
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const k = storage.key(i);
+      if (k && k.includes(uid)) keys.push(k);
+    }
+    for (const k of keys) storage.removeItem(k);
+  } catch {
+    // private mode / blocked storage — nothing cached to clear.
+  }
+}
 
 /** delete-user error codes → the settings page's own sentences. Anything
  *  unmapped falls back to settings.danger.failed — never the raw code. */
@@ -471,7 +488,27 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
           <section class="group" id="settings-danger" tabindex="-1">
             <h2 class="group-title danger-title">{{ 'settings.groups.danger.title' | translate }}</h2>
             <div class="grid">
-              <div class="sc-card danger-zone wide">
+              <!-- Reset sits above delete: it keeps the login and the profile, so it is the milder of the two. Every
+                   signed-in user may reset; reset_my_account() only ever touches the caller's own rows. -->
+              <div class="sc-card danger-zone wide" data-testid="settings-reset">
+                <h3>{{ 'settings.reset.title' | translate }}</h3>
+                <p class="hint">{{ 'settings.reset.warning' | translate }}</p>
+                @if (resetError(); as e) {
+                  <div class="flash error">{{ e | translate }}</div>
+                }
+                <button
+                  type="button"
+                  scAction
+                  tier="secondary"
+                  tone="danger"
+                  class="danger-btn"
+                  [busy]="resetting()"
+                  [disabled]="resetting()"
+                  (click)="resetAccount()">
+                  {{ (resetting() ? 'settings.reset.resetting' : 'settings.reset.resetBtn') | translate }}
+                </button>
+              </div>
+              <div class="sc-card danger-zone wide" data-testid="settings-delete">
                 <h3>{{ 'settings.danger.title' | translate }}</h3>
                 <!-- delete-user is admin-only (the privacy policy says so);
                      a viewer gets the honest route instead of a button that
@@ -933,6 +970,8 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   // Danger zone
   readonly deleting = signal(false);
   readonly deleteError = signal<string | null>(null);
+  readonly resetting = signal(false);
+  readonly resetError = signal<string | null>(null);
 
   /**
    * Every sign-in method actually linked to the account.
@@ -1297,6 +1336,41 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   private translated(key: string, fallback: string): string {
     const value = this.translate.instant(key);
     return !value || value === key ? fallback : value;
+  }
+
+  /**
+   * Wipes the caller's game data and preferences (reset_my_account), keeps the login and the profile identity.
+   * Afterwards the per-user offline caches (keys carrying the uid) are dropped and the page reloads, so no service
+   * keeps or re-pushes the old rows from memory or localStorage.
+   */
+  async resetAccount() {
+    if (this.resetting()) return;
+    const user = this.auth.user();
+    if (!user) return;
+    const ok = await this.dialog.confirm({
+      titleKey: 'settings.reset.title',
+      messageKey: 'settings.reset.confirm',
+      params: { email: user.email },
+      confirmKey: 'settings.reset.resetBtn',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    this.resetting.set(true);
+    this.resetError.set(null);
+    const { error } = await this.sb.client.rpc('reset_my_account');
+    if (error) {
+      this.resetError.set(toErrorKey('settings', 'reset account', error));
+      this.resetting.set(false);
+      return;
+    }
+    this.analytics.track('settings:account_data_remove');
+    clearUserCaches(user.id);
+    this.reload();
+  }
+
+  /** Seam for tests: a real reload would tear the test runner down. */
+  protected reload(): void {
+    window.location.reload();
   }
 
   async deleteAccount() {

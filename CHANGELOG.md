@@ -4,10 +4,15 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.320.0] - 2026-12-19
+## [0.321.0] - 2026-12-20
 
 ### Added
 - Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.
+
+## [0.320.0] - 2026-12-20
+
+### Added
+- Settings: "Account zurücksetzen" in the danger zone wipes your game data and preferences (hangar, loadouts, HQ, Einsätze, Verse progress, spots, wishlist) while keeping your login, profile, friends and uploads.
 
 ## [0.319.46] - 2026-12-20
 

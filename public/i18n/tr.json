@@ -4450,6 +4450,13 @@
         "descOff": "“Geri bildirim” başlığı dört durum gösterir: yeşil hazır, mavi şu an çalışıyor, sarı duraklatıldı, kırmızı ulaşılamıyor."
       }
     },
+    "reset": {
+      "title": "Hesabı sıfırla",
+      "warning": "Verilerini siler: hangar, loadout’lar, HQ stok ve ikmali, operasyonlar, Verse ilerlemesi, spotlar, istek listesi ve ayarların. Girişin, kullanıcı adın, arkadaşların, grupların ve yüklemelerin kalır. Geri alınamaz.",
+      "resetBtn": "Hesabı sıfırla",
+      "resetting": "Sıfırlanıyor…",
+      "confirm": "Hesabının ({{email}}) tüm verileri silinecek: hangar, loadout’lar, HQ, operasyonlar, Verse ilerlemesi, spotlar, istek listesi ve ayarlar. Girişin, kullanıcı adın, arkadaşların ve yüklemelerin kalır. Geri alınamaz. Emin misin?"
+    },
     "danger": {
       "title": "Hesabı sil",
       "warning": "Hesabını kalıcı olarak sil. Yüklemelerin ve bundle'ların da silinir. Bu işlem geri alınamaz.",
