@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.321.1] - 2026-12-20
+
+### Added
+- "Was ist neu" opens with three animated counters: versions so far across all Verse Companion apps, the release rhythm (major, minor, patch) and the record day. → /release-notes
+
 ## [0.321.0] - 2026-12-20
 
 ### Added
