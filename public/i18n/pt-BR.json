@@ -5149,8 +5149,8 @@
           "license": "Licença",
           "status": "Status",
           "coverage": "Cobertura",
-          "synced": "Última sincronização",
-          "folder": "Pasta do jogo"
+          "folder": "Pasta do jogo",
+          "seed": "Status do seed"
         },
         "kinds": {
           "permissive": "permissiva",
@@ -5162,6 +5162,35 @@
           "awaiting_permission": "Aguardando permissão",
           "permitted": "Permitida",
           "refused": "Recusada"
+        },
+        "seed": {
+          "summary": "{{current}} de {{total}} fontes atualizadas",
+          "importedAt": "importado {{when}}",
+          "neverImported": "nunca importado",
+          "state": {
+            "current": "Atualizado",
+            "running": "Importando",
+            "failed": "Importação falhou",
+            "never": "Nunca importado",
+            "manual": "Sem sincronização",
+            "locked": "Bloqueado"
+          },
+          "count": {
+            "current": "{{n}} atualizadas",
+            "running": "{{n}} importando",
+            "failed": "{{n}} com falha",
+            "never": "{{n}} nunca importadas",
+            "manual": "{{n}} sem sincronização",
+            "locked": "{{n}} bloqueadas"
+          },
+          "hint": {
+            "current": "Importado e sem falhas desde então. A sincronização diária verifica se a fonte tem uma nova versão e então inicia uma importação sozinha.",
+            "running": "Uma importação está em andamento em segundo plano; o progresso aparece em \"Execuções em segundo plano\".",
+            "failed": "A última importação falhou; o motivo aparece em \"Execuções em segundo plano\". O último estado bem-sucedido continua em uso.",
+            "never": "A licença permite a importação, mas ela nunca foi executada.",
+            "manual": "Importado, mas a sincronização diária não verifica esta fonte (desativada ou licença não mais esclarecida). Novas versões não chegam sozinhas.",
+            "locked": "Nunca importado porque a licença não está esclarecida."
+          }
         }
       },
       "passes": {
