@@ -4855,7 +4855,10 @@
         "nothing_to_do": "Não havia nada para traduzir.",
         "phase_unknown": "O job está em uma etapa desconhecida.",
         "job_cleanup_pending": "O job anterior ainda está sendo limpo. Tente novamente em um minuto.",
-        "resubmit_limit": "A criação de um batch ficou sem resposta várias vezes. O job foi interrompido para que nenhum batch seja pago duas vezes. Verifique no Anthropic Console se há batches órfãos."
+        "resubmit_limit": "A criação de um batch ficou sem resposta várias vezes. O job foi interrompido para que nenhum batch seja pago duas vezes. Verifique no Anthropic Console se há batches órfãos.",
+        "disabled": "A tradução pela API do Claude está desligada.",
+        "month_cap": "O limite mensal foi atingido: a execução parou.",
+        "bad_params": "A solicitação não era válida."
       },
       "glossary": {
         "title": "Glossário",
@@ -5297,6 +5300,35 @@
       "rail": {
         "label": "Tradução por IA: seções",
         "goto": "Ir para {{page}}"
+      },
+      "apps": {
+        "subtitle": "Tradução com Claude dos nossos próprios apps: cobertura por idioma, execuções de IA e exportação. Mesmo limite mensal dos textos do jogo.",
+        "switchLabel": "Produto",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Extensão do navegador",
+          "starscape": "Starscape"
+        },
+        "noTable": "O Starscape ainda não tem tabela de textos: o menu da bandeja está compilado no app ({{ path }}). Quando tiver uma, poderá ser traduzido aqui como os outros apps.",
+        "source": "{{ count }} textos em inglês · {{ path }}",
+        "spendShared": "Gasto deste mês (UTC, todos os produtos)",
+        "disabled": "A tradução pela API do Claude está desligada (visão Ingame). As execuções de IA começam quando ela estiver ligada.",
+        "coverageDetail": "{{ shipped }} publicados, {{ pending }} traduzidos por IA aguardando exportação, {{ missing }} faltando, de {{ total }}.",
+        "pending": "{{ count }} aguardando exportação",
+        "running": "Traduzindo … {{ done }} / {{ total }}",
+        "run": "Execução de IA ({{ count }})",
+        "export": "Exportar",
+        "exportHint": "Baixa o arquivo de idioma com as traduções de IA incorporadas. Ele substitui {{ path }} no repositório.",
+        "runTitle": "Iniciar execução de IA?",
+        "runText": "Traduzir {{ count }} textos faltantes para {{ lang }} com o Claude? O gasto conta no limite mensal compartilhado; a execução para quando ele é atingido.",
+        "runConfirm": "Traduzir",
+        "runDone": "{{ accepted }} textos traduzidos, {{ rejected }} descartados (marcadores não mantidos).",
+        "ingameOnly": "Esta seção trata só dos textos do jogo: fontes da comunidade, CIG e cartões de tradução não existem para nossos apps.",
+        "toIngame": "Abrir para Ingame",
+        "glossaryShared": "O glossário vale para todos os produtos: os termos do jogo são os mesmos no jogo e nos nossos apps."
       }
     }
   },

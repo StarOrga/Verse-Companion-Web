@@ -4855,7 +4855,10 @@
         "nothing_to_do": "번역할 내용이 없었어요.",
         "phase_unknown": "작업이 알 수 없는 단계에 있어요.",
         "job_cleanup_pending": "이전 작업을 아직 정리하는 중이에요. 잠시 후 다시 시도해 주세요.",
-        "resubmit_limit": "배치 생성 요청이 여러 번 응답 없이 끝났어요. 배치 요금이 이중으로 청구되지 않도록 작업을 중단했어요. Anthropic 콘솔에서 고아 배치가 있는지 확인해 주세요."
+        "resubmit_limit": "배치 생성 요청이 여러 번 응답 없이 끝났어요. 배치 요금이 이중으로 청구되지 않도록 작업을 중단했어요. Anthropic 콘솔에서 고아 배치가 있는지 확인해 주세요.",
+        "disabled": "Claude API 번역이 꺼져 있습니다.",
+        "month_cap": "월 한도에 도달해 실행이 멈췄습니다.",
+        "bad_params": "요청이 올바르지 않습니다."
       },
       "glossary": {
         "title": "용어집",
@@ -5297,6 +5300,35 @@
       "rail": {
         "label": "AI 번역: 섹션",
         "goto": "{{page}}(으)로 이동"
+      },
+      "apps": {
+        "subtitle": "자체 앱의 Claude 번역: 언어별 커버리지, AI 실행, 내보내기. 게임 텍스트와 같은 월 한도.",
+        "switchLabel": "제품",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "브라우저 확장 프로그램",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape에는 아직 문자열 테이블이 없습니다. 트레이 메뉴가 앱에 컴파일되어 있습니다({{ path }}). 테이블이 생기면 다른 앱처럼 여기서 번역할 수 있습니다.",
+        "source": "영어 텍스트 {{ count }}개 · {{ path }}",
+        "spendShared": "이번 달 지출(UTC, 모든 제품)",
+        "disabled": "Claude API 번역이 꺼져 있습니다(Ingame 개요). 켜지면 AI 실행이 시작됩니다.",
+        "coverageDetail": "{{ total }}개 중 {{ shipped }}개 배포됨, {{ pending }}개 AI 번역 후 내보내기 대기, {{ missing }}개 누락.",
+        "pending": "{{ count }}개 내보내기 대기",
+        "running": "번역 중 … {{ done }} / {{ total }}",
+        "run": "AI 실행({{ count }})",
+        "export": "내보내기",
+        "exportHint": "AI 번역을 반영한 언어 파일을 다운로드합니다. 저장소의 {{ path }}를 대체합니다.",
+        "runTitle": "AI 실행을 시작할까요?",
+        "runText": "누락된 텍스트 {{ count }}개를 Claude로 {{ lang }}로 번역할까요? 지출은 공유 월 한도에 포함되며, 한도에 도달하면 실행이 멈춥니다.",
+        "runConfirm": "번역",
+        "runDone": "{{ accepted }}개 번역됨, {{ rejected }}개 거부됨(자리표시자가 유지되지 않음).",
+        "ingameOnly": "이 섹션은 게임 텍스트 전용입니다. 커뮤니티 소스, CIG, 번역 카드는 자체 앱에는 없습니다.",
+        "toIngame": "Ingame에서 열기",
+        "glossaryShared": "용어집은 모든 제품에 적용됩니다. 게임 용어는 게임과 자체 앱에서 동일합니다."
       }
     }
   },

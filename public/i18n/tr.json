@@ -4855,7 +4855,10 @@
         "nothing_to_do": "Çevrilecek bir şey yoktu.",
         "phase_unknown": "Görev bilinmeyen bir adımda.",
         "job_cleanup_pending": "Önceki görev hâlâ temizleniyor. Lütfen bir dakika sonra tekrar dene.",
-        "resubmit_limit": "Batch oluşturma birkaç kez yanıtsız kaldı. Hiçbir batch'in iki kez ücretlendirilmemesi için görev durduruldu. Lütfen Anthropic Console'da sahipsiz batch'leri kontrol et."
+        "resubmit_limit": "Batch oluşturma birkaç kez yanıtsız kaldı. Hiçbir batch'in iki kez ücretlendirilmemesi için görev durduruldu. Lütfen Anthropic Console'da sahipsiz batch'leri kontrol et.",
+        "disabled": "Claude API çevirisi kapalı.",
+        "month_cap": "Aylık sınıra ulaşıldı: çalıştırma durdu.",
+        "bad_params": "İstek geçerli değildi."
       },
       "glossary": {
         "title": "Sözlük",
@@ -5297,6 +5300,35 @@
       "rail": {
         "label": "Yapay zekâ çevirisi: bölümler",
         "goto": "{{page}} bölümüne git"
+      },
+      "apps": {
+        "subtitle": "Kendi uygulamalarımızın Claude çevirisi: dil başına kapsam, yapay zekâ çalıştırmaları ve dışa aktarma. Oyun metinleriyle aynı aylık sınır.",
+        "switchLabel": "Ürün",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Tarayıcı eklentisi",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape'in henüz metin tablosu yok: tepsi menüsü uygulamaya derlenmiş durumda ({{ path }}). Bir tablosu olduğunda diğer uygulamalar gibi burada çevrilebilir.",
+        "source": "{{ count }} İngilizce metin · {{ path }}",
+        "spendShared": "Bu ayki harcama (UTC, tüm ürünler)",
+        "disabled": "Claude API çevirisi kapalı (Ingame genel bakışı). Açıldığında yapay zekâ çalıştırmaları başlar.",
+        "coverageDetail": "{{ total }} metinden {{ shipped }} yayımlandı, {{ pending }} yapay zekâ ile çevrildi ve dışa aktarılmayı bekliyor, {{ missing }} eksik.",
+        "pending": "{{ count }} dışa aktarılmayı bekliyor",
+        "running": "Çevriliyor … {{ done }} / {{ total }}",
+        "run": "Yapay zekâ çalıştırması ({{ count }})",
+        "export": "Dışa aktar",
+        "exportHint": "Yapay zekâ çevirileri eklenmiş dil dosyasını indirir. Depodaki {{ path }} dosyasının yerini alır.",
+        "runTitle": "Yapay zekâ çalıştırması başlatılsın mı?",
+        "runText": "Eksik {{ count }} metin Claude ile {{ lang }} diline çevrilsin mi? Harcama ortak aylık sınıra sayılır; sınıra ulaşılınca çalıştırma durur.",
+        "runConfirm": "Çevir",
+        "runDone": "{{ accepted }} metin çevrildi, {{ rejected }} reddedildi (yer tutucular korunmadı).",
+        "ingameOnly": "Bu bölüm yalnızca oyun metinleri içindir: topluluk kaynakları, CIG ve çeviri kartları kendi uygulamalarımız için yoktur.",
+        "toIngame": "Ingame için aç",
+        "glossaryShared": "Sözlük tüm ürünler için geçerlidir: oyun terimleri oyunda ve uygulamalarımızda aynıdır."
       }
     }
   },

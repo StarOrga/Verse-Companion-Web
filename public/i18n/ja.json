@@ -4855,7 +4855,10 @@
         "nothing_to_do": "翻訳対象がありませんでした。",
         "phase_unknown": "ジョブが不明なステップにあります。",
         "job_cleanup_pending": "前のジョブをまだクリーンアップ中です。1分後にもう一度お試しください。",
-        "resubmit_limit": "バッチの作成が複数回応答なしでした。バッチが二重に課金されないよう、ジョブを停止しました。Anthropicコンソールで孤立したバッチがないか確認してください。"
+        "resubmit_limit": "バッチの作成が複数回応答なしでした。バッチが二重に課金されないよう、ジョブを停止しました。Anthropicコンソールで孤立したバッチがないか確認してください。",
+        "disabled": "Claude API 翻訳はオフです。",
+        "month_cap": "月間上限に達したため、実行を停止しました。",
+        "bad_params": "リクエストが無効でした。"
       },
       "glossary": {
         "title": "用語集",
@@ -5297,6 +5300,35 @@
       "rail": {
         "label": "AI翻訳：セクション",
         "goto": "{{page}} へ移動"
+      },
+      "apps": {
+        "subtitle": "自社アプリの Claude 翻訳：言語ごとのカバー率、AI 実行、エクスポート。ゲームテキストと同じ月間上限。",
+        "switchLabel": "プロダクト",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "ブラウザー拡張機能",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape にはまだ文字列テーブルがありません。トレイメニューはアプリに組み込まれています（{{ path }}）。テーブルができれば、他のアプリと同様にここで翻訳できます。",
+        "source": "英語テキスト {{ count }} 件 · {{ path }}",
+        "spendShared": "今月の支出（UTC、全プロダクト）",
+        "disabled": "Claude API 翻訳はオフです（Ingame の概要）。オンになると AI 実行が始まります。",
+        "coverageDetail": "{{ total }} 件中 {{ shipped }} 件が配信済み、{{ pending }} 件が AI 翻訳済みでエクスポート待ち、{{ missing }} 件が未翻訳。",
+        "pending": "{{ count }} 件がエクスポート待ち",
+        "running": "翻訳中 … {{ done }} / {{ total }}",
+        "run": "AI 実行（{{ count }}）",
+        "export": "エクスポート",
+        "exportHint": "AI 翻訳を反映した言語ファイルをダウンロードします。リポジトリの {{ path }} を置き換えます。",
+        "runTitle": "AI 実行を開始しますか？",
+        "runText": "未翻訳の {{ count }} 件を Claude で {{ lang }} に翻訳しますか？支出は共有の月間上限に含まれ、上限に達すると実行は停止します。",
+        "runConfirm": "翻訳する",
+        "runDone": "{{ accepted }} 件を翻訳、{{ rejected }} 件を破棄（プレースホルダーが保持されませんでした）。",
+        "ingameOnly": "このセクションはゲームテキスト専用です。コミュニティのソース、CIG、翻訳カードは自社アプリにはありません。",
+        "toIngame": "Ingame で開く",
+        "glossaryShared": "用語集は全プロダクト共通です。ゲーム用語はゲームでも自社アプリでも同じ表記です。"
       }
     }
   },

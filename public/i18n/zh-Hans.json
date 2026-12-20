@@ -4855,7 +4855,10 @@
         "nothing_to_do": "没有需要翻译的内容。",
         "phase_unknown": "该任务处于未知步骤。",
         "job_cleanup_pending": "上一个任务仍在清理中，请一分钟后重试。",
-        "resubmit_limit": "创建批次多次未收到响应。任务已停止，以免同一批次被重复计费。请在 Anthropic 控制台中检查是否有孤立的批次。"
+        "resubmit_limit": "创建批次多次未收到响应。任务已停止，以免同一批次被重复计费。请在 Anthropic 控制台中检查是否有孤立的批次。",
+        "disabled": "Claude API 翻译已关闭。",
+        "month_cap": "已达到月度上限：运行已停止。",
+        "bad_params": "请求无效。"
       },
       "glossary": {
         "title": "术语表",
@@ -5297,6 +5300,35 @@
       "rail": {
         "label": "AI 翻译：分区",
         "goto": "前往 {{page}}"
+      },
+      "apps": {
+        "subtitle": "我们自有应用的 Claude 翻译：各语言覆盖率、AI 运行与导出。与游戏文本共用同一月度上限。",
+        "switchLabel": "产品",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "浏览器扩展",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape 还没有字符串表：其托盘菜单编译在应用中（{{ path }}）。有了字符串表后，即可像其他应用一样在此翻译。",
+        "source": "{{ count }} 条英文文本 · {{ path }}",
+        "spendShared": "本月支出（UTC，所有产品）",
+        "disabled": "Claude API 翻译已关闭（Ingame 概览）。开启后 AI 运行才会开始。",
+        "coverageDetail": "共 {{ total }} 条：已发布 {{ shipped }} 条，AI 已翻译待导出 {{ pending }} 条，缺失 {{ missing }} 条。",
+        "pending": "{{ count }} 条待导出",
+        "running": "正在翻译 … {{ done }} / {{ total }}",
+        "run": "AI 运行（{{ count }}）",
+        "export": "导出",
+        "exportHint": "下载已并入 AI 译文的语言文件，用于替换仓库中的 {{ path }}。",
+        "runTitle": "开始 AI 运行？",
+        "runText": "使用 Claude 将 {{ count }} 条缺失文本翻译为 {{ lang }}？支出计入共享的月度上限；达到上限时运行将停止。",
+        "runConfirm": "翻译",
+        "runDone": "已翻译 {{ accepted }} 条，舍弃 {{ rejected }} 条（占位符未保留）。",
+        "ingameOnly": "此部分仅适用于游戏文本：社区来源、CIG 和翻译卡片不适用于我们的自有应用。",
+        "toIngame": "在 Ingame 中打开",
+        "glossaryShared": "术语表适用于所有产品：游戏术语在游戏和我们的应用中保持一致。"
       }
     }
   },
