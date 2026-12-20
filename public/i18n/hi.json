@@ -6233,6 +6233,24 @@
       "releases": "{{count}} रिलीज़",
       "releasesOne": "1 रिलीज़"
     },
+    "stats": {
+      "aria": "रिलीज़ का लेखा-जोखा",
+      "total": "अब तक की रिलीज़",
+      "web": "वेब",
+      "cadence": "लय",
+      "major": "मेजर",
+      "minor": "माइनर",
+      "patch": "पैच",
+      "everyHour": "हर घंटे",
+      "everyHours": "हर {{value}} घंटे",
+      "everyDay": "रोज़",
+      "everyDays": "हर {{value}} दिन",
+      "noMajor": "अभी कोई नहीं (संस्करण {{major}}.x)",
+      "none": "अभी कोई नहीं",
+      "cadenceNote": "वेब ऐप, {{date}} से औसत",
+      "record": "रिकॉर्ड दिन",
+      "recordNote": "{{date}} को रिलीज़"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",

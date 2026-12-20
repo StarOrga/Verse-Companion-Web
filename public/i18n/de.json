@@ -6581,8 +6581,8 @@
       "releasesOne": "1 Version"
     },
     "stats": {
-      "aria": "Release-Bilanz",
-      "total": "Releases bisher",
+      "aria": "Bilanz der Versionen",
+      "total": "Versionen bisher",
       "web": "Web",
       "cadence": "Rhythmus",
       "major": "Major",
@@ -6596,7 +6596,7 @@
       "none": "noch keins",
       "cadenceNote": "Web-App, im Schnitt seit {{date}}",
       "record": "Rekordtag",
-      "recordNote": "Releases am {{date}}"
+      "recordNote": "Versionen am {{date}}"
     },
     "area": {
       "news": "News",

@@ -6233,6 +6233,24 @@
       "releases": "{{count}}개 릴리스",
       "releasesOne": "1개 릴리스"
     },
+    "stats": {
+      "aria": "릴리스 집계",
+      "total": "지금까지의 릴리스",
+      "web": "웹",
+      "cadence": "주기",
+      "major": "메이저",
+      "minor": "마이너",
+      "patch": "패치",
+      "everyHour": "매시간",
+      "everyHours": "{{value}}시간마다",
+      "everyDay": "매일",
+      "everyDays": "{{value}}일마다",
+      "noMajor": "아직 없음 (버전 {{major}}.x)",
+      "none": "아직 없음",
+      "cadenceNote": "웹 앱, {{date}} 이후 평균",
+      "record": "최다 릴리스일",
+      "recordNote": "{{date}}의 릴리스"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",

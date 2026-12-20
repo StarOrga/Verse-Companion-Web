@@ -6233,6 +6233,24 @@
       "releases": "{{count}} 个版本",
       "releasesOne": "1 个版本"
     },
+    "stats": {
+      "aria": "版本统计",
+      "total": "迄今版本",
+      "web": "网页",
+      "cadence": "节奏",
+      "major": "主版本",
+      "minor": "次版本",
+      "patch": "补丁",
+      "everyHour": "每小时",
+      "everyHours": "每 {{value}} 小时",
+      "everyDay": "每天",
+      "everyDays": "每 {{value}} 天",
+      "noMajor": "暂无（版本 {{major}}.x）",
+      "none": "暂无",
+      "cadenceNote": "网页应用，自 {{date}} 起的平均值",
+      "record": "纪录日",
+      "recordNote": "{{date}} 的版本数"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",

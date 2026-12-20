@@ -28,17 +28,17 @@ const EVERY_KEY: Readonly<Record<Interval['unit'], string>> = { hour: 'everyHour
     @let s = stats();
     <section class="stats" [attr.aria-label]="'releaseNotes.stats.aria' | translate">
       <ul class="tiles sc-enter-stagger">
-        <li class="tile">
+        <li class="tile tile-total">
           <span class="label">{{ 'releaseNotes.stats.total' | translate }}</span>
           <span class="big">{{ num('total', s.total) }}</span>
-          <span class="note">
+          <span class="note apps">
             @for (a of s.apps; track a.app; let last = $last) {
               <span class="app">{{ (a.app === 'web' ? 'releaseNotes.stats.web' : 'releaseNotes.area.' + a.app) | translate }} {{ num('app-' + a.app, a.count) }}</span>
               @if (!last) { <span class="sep" aria-hidden="true">·</span> }
             }
           </span>
         </li>
-        <li class="tile">
+        <li class="tile tile-rhythm">
           <span class="label">{{ 'releaseNotes.stats.cadence' | translate }}</span>
           <dl class="rhythm">
             @for (k of kinds; track k) {
@@ -60,7 +60,7 @@ const EVERY_KEY: Readonly<Record<Interval['unit'], string>> = { hour: 'everyHour
           <span class="note">{{ 'releaseNotes.stats.cadenceNote' | translate: { date: (day(s.since) | scDate) } }}</span>
         </li>
         @if (s.record; as r) {
-          <li class="tile">
+          <li class="tile tile-record">
             <span class="label">{{ 'releaseNotes.stats.record' | translate }}</span>
             <span class="big">{{ num('record', r.count) }}</span>
             <span class="note">{{ 'releaseNotes.stats.recordNote' | translate: { date: (day(r.date) | scDate) } }}</span>
@@ -99,18 +99,22 @@ const EVERY_KEY: Readonly<Record<Interval['unit'], string>> = { hour: 'everyHour
       letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
     }
     .note { color: var(--sc-fg-2); font-size: 0.8125rem; line-height: 1.5; }
+    .apps { display: flex; flex-wrap: wrap; gap: 0 var(--sc-space-1); }
     .app { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .sep { margin: 0 var(--sc-space-1); }
-    .rhythm { margin: 0; display: flex; flex-direction: column; gap: var(--sc-space-1); }
-    .row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sc-space-3); }
+    /* Label column sized by the longest kind, values start in one line beside it. */
+    .rhythm { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--sc-space-1) var(--sc-space-4); align-items: baseline; }
+    .row { display: contents; }
     .row dt { color: var(--sc-fg-2); font-size: 0.875rem; }
     .row dd {
       margin: 0; color: var(--sc-fg-1); font-family: var(--sc-font-display); font-size: 1.05rem;
-      letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-align: right;
+      letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
     }
-    .row .none { color: var(--sc-fg-2); font-family: inherit; font-size: 0.8125rem; letter-spacing: 0; }
+    .row .none { color: var(--sc-fg-2); font-family: var(--sc-font-body); font-size: 0.8125rem; letter-spacing: 0; }
 
+    /* Phones: the two single numbers share a row, the rhythm runs below them. */
     @media (max-width: 560px) {
+      .tiles { grid-template-columns: 1fr 1fr; gap: var(--sc-space-4); }
+      .tile-rhythm { grid-column: 1 / -1; order: 1; }
       .big { font-size: 1.75rem; }
     }
     @media (prefers-reduced-motion: reduce) {

@@ -6233,6 +6233,24 @@
       "releases": "{{count}} sürüm",
       "releasesOne": "1 sürüm"
     },
+    "stats": {
+      "aria": "Sürüm özeti",
+      "total": "Şimdiye kadarki sürümler",
+      "web": "Web",
+      "cadence": "Ritim",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Yama",
+      "everyHour": "her saat",
+      "everyHours": "her {{value}} saatte",
+      "everyDay": "her gün",
+      "everyDays": "her {{value}} günde",
+      "noMajor": "henüz yok (sürüm {{major}}.x)",
+      "none": "henüz yok",
+      "cadenceNote": "Web uygulaması, {{date}} tarihinden beri ortalama",
+      "record": "Rekor gün",
+      "recordNote": "{{date}} tarihindeki sürümler"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",
