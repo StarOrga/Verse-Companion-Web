@@ -5142,7 +5142,8 @@
           "license": "授權",
           "status": "狀態",
           "coverage": "涵蓋率",
-          "folder": "遊戲資料夾"
+          "folder": "遊戲資料夾",
+          "seed": "種子狀態"
         },
         "kinds": {
           "permissive": "寬鬆授權",
@@ -5154,6 +5155,35 @@
           "awaiting_permission": "待取得許可",
           "permitted": "已許可",
           "refused": "已拒絕"
+        },
+        "seed": {
+          "summary": "{{total}} 個來源中 {{current}} 個為最新",
+          "importedAt": "匯入於 {{when}}",
+          "neverImported": "從未匯入",
+          "state": {
+            "current": "最新",
+            "running": "匯入中",
+            "failed": "匯入失敗",
+            "never": "從未匯入",
+            "manual": "未同步",
+            "locked": "已鎖定"
+          },
+          "count": {
+            "current": "最新 {{n}}",
+            "running": "匯入中 {{n}}",
+            "failed": "失敗 {{n}}",
+            "never": "從未匯入 {{n}}",
+            "manual": "未同步 {{n}}",
+            "locked": "已鎖定 {{n}}"
+          },
+          "hint": {
+            "current": "已匯入，此後沒有失敗。每日同步會檢查來源是否有新版本，有則自動開始匯入。",
+            "running": "一個匯入正在背景執行；進度見「背景執行」。",
+            "failed": "上次匯入失敗；原因見「背景執行」。仍使用上一次成功的狀態。",
+            "never": "授權允許匯入，但從未執行過。",
+            "manual": "已匯入，但每日同步不檢查此來源（已停用或授權不再明確）。新版本不會自動到來。",
+            "locked": "因授權未明確，從未匯入。"
+          }
         }
       },
       "passes": {

@@ -5142,7 +5142,8 @@
           "license": "Licenza",
           "status": "Stato",
           "coverage": "Copertura",
-          "folder": "Cartella di gioco"
+          "folder": "Cartella di gioco",
+          "seed": "Stato seed"
         },
         "kinds": {
           "permissive": "permissiva",
@@ -5154,6 +5155,35 @@
           "awaiting_permission": "Permesso in sospeso",
           "permitted": "Consentito",
           "refused": "Rifiutato"
+        },
+        "seed": {
+          "summary": "{{current}} di {{total}} fonti aggiornate",
+          "importedAt": "importato {{when}}",
+          "neverImported": "mai importato",
+          "state": {
+            "current": "Aggiornato",
+            "running": "Import in corso",
+            "failed": "Import fallito",
+            "never": "Mai importato",
+            "manual": "Non sincronizzato",
+            "locked": "Bloccato"
+          },
+          "count": {
+            "current": "{{n}} aggiornate",
+            "running": "{{n}} in corso",
+            "failed": "{{n}} fallite",
+            "never": "{{n}} mai importate",
+            "manual": "{{n}} non sincronizzate",
+            "locked": "{{n}} bloccate"
+          },
+          "hint": {
+            "current": "Importato e da allora senza errori. La sincronizzazione giornaliera controlla se la fonte ha una nuova versione e allora avvia da sola un import.",
+            "running": "Un import è in corso in background; l’avanzamento è in «Esecuzioni in background».",
+            "failed": "L’ultimo import è fallito; il motivo è in «Esecuzioni in background». Resta in uso l’ultimo stato riuscito.",
+            "never": "La licenza consente l’import, ma non è mai stato eseguito.",
+            "manual": "Importato, ma la sincronizzazione giornaliera non controlla questa fonte (disattivata o licenza non più chiarita). Le nuove versioni non arrivano da sole.",
+            "locked": "Mai importato perché la licenza non è chiarita."
+          }
         }
       },
       "passes": {

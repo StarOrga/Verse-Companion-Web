@@ -5142,7 +5142,8 @@
           "license": "Licencia",
           "status": "Estado",
           "coverage": "Cobertura",
-          "folder": "Carpeta del juego"
+          "folder": "Carpeta del juego",
+          "seed": "Estado del seed"
         },
         "kinds": {
           "permissive": "permisiva",
@@ -5154,6 +5155,35 @@
           "awaiting_permission": "Permiso pendiente",
           "permitted": "Permitido",
           "refused": "Rechazado"
+        },
+        "seed": {
+          "summary": "{{current}} de {{total}} fuentes al día",
+          "importedAt": "importado {{when}}",
+          "neverImported": "nunca importado",
+          "state": {
+            "current": "Al día",
+            "running": "Importando",
+            "failed": "Importación fallida",
+            "never": "Nunca importado",
+            "manual": "Sin sincronizar",
+            "locked": "Bloqueado"
+          },
+          "count": {
+            "current": "{{n}} al día",
+            "running": "{{n}} importando",
+            "failed": "{{n}} fallidas",
+            "never": "{{n}} nunca importadas",
+            "manual": "{{n}} sin sincronizar",
+            "locked": "{{n}} bloqueadas"
+          },
+          "hint": {
+            "current": "Importado y sin errores desde entonces. La sincronización diaria comprueba si la fuente tiene una versión nueva y entonces inicia una importación por sí sola.",
+            "running": "Hay una importación en segundo plano; el progreso aparece en «Procesos en segundo plano».",
+            "failed": "La última importación falló; el motivo aparece en «Procesos en segundo plano». Se sigue usando el último estado correcto.",
+            "never": "La licencia permite la importación, pero nunca se ha ejecutado.",
+            "manual": "Importado, pero la sincronización diaria no comprueba esta fuente (desactivada o licencia ya no aclarada). Las versiones nuevas no llegan solas.",
+            "locked": "Nunca importado porque la licencia no está aclarada."
+          }
         }
       },
       "passes": {
