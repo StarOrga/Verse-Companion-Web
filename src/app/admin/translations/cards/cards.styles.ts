@@ -38,7 +38,7 @@ export const CARD_STYLES = `
   .name {
     --tc-name-max: 1.375rem; --tc-name-cap: 28px;
     min-width: 0; color: var(--sc-fg-0); overflow-wrap: anywhere;
-    font: 700 clamp(0.8125rem, calc((100cqi - var(--tc-name-cap)) / var(--tc-word-em, 1)), var(--tc-name-max))/1.2 var(--sc-font-body, inherit);
+    font: 700 clamp(13px, calc((100cqi - var(--tc-name-cap)) / var(--tc-word-em, 1)), var(--tc-name-max))/1.2 var(--sc-font-body, inherit);
   }
   .cnt { flex: none; align-self: baseline; margin-top: 6px; font-size: 0.75rem; color: var(--sc-fg-2); white-space: nowrap; }
   /* One grid for the three examples, so the code column takes the widest code („PT-BR“) and the texts line up. */

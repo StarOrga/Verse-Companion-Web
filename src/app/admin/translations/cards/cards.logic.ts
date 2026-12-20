@@ -229,7 +229,7 @@ export function chosenText(c: TranslationCard, choice: 'a' | 'b' | 'own', own?: 
  */
 export function longestWordEm(text: string): number {
   let longest = 0;
-  const breaks = /[\s\-‐-―/\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]+/u;
+  const breaks = /[\s/\p{Pd}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/u;
   for (const word of text.split(breaks)) {
     let em = 0;
     for (const ch of word) em += glyphEm(ch);
@@ -239,11 +239,11 @@ export function longestWordEm(text: string): number {
 }
 
 function glyphEm(ch: string): number {
-  if ('fijlrtI!.,:;\'’|'.includes(ch)) return 0.38;
-  if ('mwMWÆŒæœ'.includes(ch)) return 1;
+  if ('fijlrtI!.,:;\'’|'.includes(ch)) return 0.32;
+  if ('mwMWÆŒæœШЩЖЮМшщжюм'.includes(ch)) return 1;
   const lower = ch.toLowerCase();
   const upper = ch.toUpperCase();
-  if (lower !== upper) return ch === upper ? 0.8 : 0.64; // Latin, Greek, Cyrillic letters
+  if (lower !== upper) return ch === upper ? 0.72 : 0.6; // Latin, Greek, Cyrillic letters
   if (/\p{Nd}/u.test(ch)) return 0.66;
   return 0.8;
 }
