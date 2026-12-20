@@ -31,7 +31,11 @@ eine Sitzung besteht — einen Schalter dafür gibt es nicht. Beim Windows-Start
 (`--hidden`) sofort, ist nichts Neues da, beendet er sich gleich wieder (außer
 „bleibt danach offen“); öffnest du ihn selbst, zeigt ein eigenes Banner
 (`#patch-banner`, nicht das Update-Banner) 120 s Countdown mit „Jetzt
-hochladen“ / „Abbrechen“ (gilt bis zum nächsten Start). ⚙ (Ctrl+,) ist ein Satz
+hochladen“ / „Abbrechen“ (gilt bis zum nächsten Start). Liegt eine neue
+Uploader-Version bereit, kommt sie zuerst: dasselbe Banner zählt 120 s bis zur
+Installation („Jetzt installieren“ / „Abbrechen“), die neue Version startet von
+selbst und zählt dann zum Upload; solange ein Update gesucht oder geladen wird,
+wartet der Upload (`lib/launch-countdown.ts`). ⚙ (Ctrl+,) ist ein Satz
 mit drei Lücken: Start (mit Windows — Default bei Neuinstallation / nur, wenn
 du ihn öffnest), Leistung für selbst gestartete Läufe (Start-Preset, Default
 „Ausgewogen“, nie über die Dock-Grenzen gespeichert) und „danach“ (offen /
@@ -88,7 +92,7 @@ src/
 │   ├── resource-dock.ts   # Performance-Dock: Tachos für CPU / RAM / Disk / GPU (Taste T)
 │   ├── when-done-chip.ts  # ⏻ Wenn fertig
 │   ├── settings-dialog.ts # ⚙ als Satz (Start · Leistung · danach) + App-Chips (Sprache, Tray, Fehlerberichte, Ring)
-│   ├── patch-countdown.ts # Spiel-Patch-Banner: 120 s bis zum Upload beim selbst Öffnen
+│   ├── countdown-banner.ts # Start-Countdown-Banner: 120 s bis zum Uploader-Update, dann bis zum Upload
 │   ├── connection-popover.ts · log-drawer.ts · keymap.ts
 │   ├── progress.ts        # Progress-Karte (unverändert)
 │   └── styles.css

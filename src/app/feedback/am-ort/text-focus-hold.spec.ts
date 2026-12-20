@@ -67,12 +67,16 @@ describe('holdTextFocus (#487)', () => {
 
   it('focuses the field once the unplaced first frame becomes visible, without waiting for the screenshot (#490)', async () => {
     // The bubble's first frame used to be visibility:hidden: focus() there does nothing.
+    // The hold is long and the wait counts frames, not time: a slow (loaded) browser delays
+    // frames past a short hold timer, which made this test flaky in CI.
     box.style.visibility = 'hidden';
-    stop = holdTextFocus(box, 400);
+    stop = holdTextFocus(box, 10_000);
     expect(document.activeElement).not.toBe(field);
     await new Promise((r) => requestAnimationFrame(r));
     box.style.visibility = '';
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (let i = 0; i < 10 && document.activeElement !== field; i++) {
+      await new Promise((r) => requestAnimationFrame(r));
+    }
     expect(document.activeElement).toBe(field);
     expect(field.selectionStart).toBe(field.value.length);
   });

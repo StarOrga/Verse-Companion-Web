@@ -262,7 +262,11 @@
     "manual": "New version v{{version}} available — the portable build can't self-update, please download it manually.",
     "openDownload": "Open download page",
     "errorTitle": "Update not possible.",
-    "downloadLatest": "Get the latest version"
+    "downloadLatest": "Get the latest version",
+    "countdownAria": "New uploader version",
+    "countdownText": "New uploader version {{version}} — installs automatically in",
+    "countdownNow": "Install now",
+    "countdownCancel": "Cancel"
   },
   "session": {
     "title": "Web connection",
