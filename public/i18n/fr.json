@@ -5149,8 +5149,8 @@
           "license": "Licence",
           "status": "Statut",
           "coverage": "Couverture",
-          "synced": "Dernière synchro",
-          "folder": "Dossier du jeu"
+          "folder": "Dossier du jeu",
+          "seed": "État du seed"
         },
         "kinds": {
           "permissive": "permissive",
@@ -5162,6 +5162,35 @@
           "awaiting_permission": "Autorisation en attente",
           "permitted": "Autorisé",
           "refused": "Refusé"
+        },
+        "seed": {
+          "summary": "{{current}} sur {{total}} sources à jour",
+          "importedAt": "importé {{when}}",
+          "neverImported": "jamais importé",
+          "state": {
+            "current": "À jour",
+            "running": "Import en cours",
+            "failed": "Échec de l’import",
+            "never": "Jamais importé",
+            "manual": "Non synchronisé",
+            "locked": "Verrouillé"
+          },
+          "count": {
+            "current": "{{n}} à jour",
+            "running": "{{n}} en cours",
+            "failed": "{{n}} en échec",
+            "never": "{{n}} jamais importées",
+            "manual": "{{n}} non synchronisées",
+            "locked": "{{n}} verrouillées"
+          },
+          "hint": {
+            "current": "Importé, sans échec depuis. La synchronisation quotidienne vérifie si la source a une nouvelle version et lance alors un import d’elle-même.",
+            "running": "Un import tourne en arrière-plan ; l’avancement figure sous « Exécutions en arrière-plan ».",
+            "failed": "Le dernier import a échoué ; la raison figure sous « Exécutions en arrière-plan ». Le dernier état réussi reste utilisé.",
+            "never": "La licence autorise l’import, mais il n’a jamais été lancé.",
+            "manual": "Importé, mais la synchronisation quotidienne ne vérifie pas cette source (désactivée ou licence plus clarifiée). Les nouvelles versions n’arrivent pas d’elles-mêmes.",
+            "locked": "Jamais importé, car la licence n’est pas clarifiée."
+          }
         }
       },
       "passes": {

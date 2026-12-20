@@ -5149,8 +5149,8 @@
           "license": "Licencja",
           "status": "Status",
           "coverage": "Pokrycie",
-          "synced": "Ostatnia synchronizacja",
-          "folder": "Folder gry"
+          "folder": "Folder gry",
+          "seed": "Stan seeda"
         },
         "kinds": {
           "permissive": "liberalna",
@@ -5162,6 +5162,35 @@
           "awaiting_permission": "Zgoda oczekuje",
           "permitted": "Zezwolone",
           "refused": "Odmowa"
+        },
+        "seed": {
+          "summary": "{{current}} z {{total}} źródeł aktualnych",
+          "importedAt": "zaimportowano {{when}}",
+          "neverImported": "nigdy nie importowano",
+          "state": {
+            "current": "Aktualne",
+            "running": "Import trwa",
+            "failed": "Import nieudany",
+            "never": "Nigdy nie importowano",
+            "manual": "Bez synchronizacji",
+            "locked": "Zablokowane"
+          },
+          "count": {
+            "current": "aktualne: {{n}}",
+            "running": "import trwa: {{n}}",
+            "failed": "nieudane: {{n}}",
+            "never": "nigdy nie importowane: {{n}}",
+            "manual": "bez synchronizacji: {{n}}",
+            "locked": "zablokowane: {{n}}"
+          },
+          "hint": {
+            "current": "Zaimportowano i od tego czasu bez błędów. Codzienna synchronizacja sprawdza, czy źródło ma nową wersję, i wtedy sama uruchamia import.",
+            "running": "Import trwa w tle; postęp widać w „Zadania w tle”.",
+            "failed": "Ostatni import się nie powiódł; powód widać w „Zadania w tle”. Nadal używany jest ostatni udany stan.",
+            "never": "Licencja pozwala na import, ale nigdy go nie uruchomiono.",
+            "manual": "Zaimportowano, ale codzienna synchronizacja nie sprawdza tego źródła (wyłączone lub licencja już niewyjaśniona). Nowe wersje nie przychodzą same.",
+            "locked": "Nigdy nie importowano, bo licencja nie jest wyjaśniona."
+          }
         }
       },
       "passes": {

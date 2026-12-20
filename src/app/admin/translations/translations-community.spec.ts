@@ -170,6 +170,27 @@ describe('TranslationSourcesComponent', () => {
     fixture.destroy();
   });
 
+  it('shows the seed state per source and how many are current (#520)', async () => {
+    passRows = [pass('p1', { status: 'open', phase: 'scan', pos: 8, total: 24 })];
+    setup(answer);
+    const fixture = TestBed.createComponent(TranslationSourcesComponent);
+    fixture.detectChanges();
+    await settle(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+    const cells = Array.from(el.querySelectorAll('table.src tbody td.seed')).slice(0, 2);
+    expect(cells.map((c) => c.getAttribute('data-seed'))).toEqual(['running', 'locked']);
+    expect(cells[0].querySelector('.pill')?.classList.contains('ok')).toBe(true);
+    expect(cells[0].textContent).toContain('33 %');
+    expect(cells[1].querySelector('.pill')?.classList.contains('muted')).toBe(true);
+    expect(cells[1].textContent).toContain('admin.translations.sources.seed.neverImported');
+    const summary = el.querySelector('[data-test=seed-summary]')!;
+    expect(summary.textContent).toContain('admin.translations.sources.seed.summary');
+    expect(summary.textContent).toContain('admin.translations.sources.seed.count.running');
+    expect(summary.textContent).toContain('admin.translations.sources.seed.count.locked');
+    expect(summary.textContent).not.toContain('admin.translations.sources.seed.count.failed');
+    fixture.destroy();
+  });
+
   it('shows running and failed background passes and stops reading them when none runs any more', async () => {
     passRows = [
       pass('p1', { status: 'open', phase: 'scan', pos: 8, total: 24 }),
