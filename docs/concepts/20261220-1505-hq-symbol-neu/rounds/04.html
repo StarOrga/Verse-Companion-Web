@@ -1,0 +1,294 @@
+<section data-iteration="4" data-iteration-template="design" data-design-set="alternatives" data-design-axis="Woraus das HQ besteht (gerendertes Objekt oder Licht) und wie groß es steht" data-fidelity="live" data-fidelity-note="Verse-Seite 1:1 aus live: Screenshots von versecompanion-alpha mit Testkonto, die neuen Entwürfe direkt in die echte Szene eingesetzt · alle Aufnahmen in Originalgröße, nichts vergrößert">
+<style>
+
+[data-design] .r4-root { font-family: Inter, system-ui, sans-serif; color: #e8ebed; width: 100%; max-width: 1200px; margin: 0 auto; }
+[data-design] .r4-root .r4-shot { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(82,193,230,0.18); }
+[data-design] .r4-root .r4-grid { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 300px); gap: 16px; justify-content: center; align-items: start; }
+[data-design] .r4-root .r4-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; align-items: center; }
+[data-design] .r4-root .r4-tag { font: 600 13px Orbitron, Inter, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #9fb3c8; text-align: center; }
+[data-design] .r4-root .r4-tag.new { color: #cfefff; }
+[data-design] .r4-root .r4-note { font-size: 13px; color: #9fb3c8; text-align: center; margin: 12px 0 0; }
+[data-design] .r4-root .r4-chips { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+[data-design] .r4-root .r4-chip { font: 500 13px Inter, system-ui, sans-serif; color: #cfefff; background: #123246; border: 1px solid rgba(82,193,230,0.35); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+[data-design] .r4-root .r4-chip:hover { background: #164664; }
+[data-design] .r4-root .r4-stage { position: relative; border-radius: 8px; border: 1px solid rgba(82,193,230,0.18); background: radial-gradient(ellipse 90% 100% at 70% 0%, #0f2a3c, #030a10 78%); overflow: hidden; }
+[data-design] .r4-root .r4-stage.img { padding: 4% 4% 0; }
+[data-design] .r4-root .r4-stage.img::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(transparent, #02060a); }
+[data-design] .r4-root .r4-art { position: relative; }
+[data-design] .r4-root .r4-art > img { display: block; width: 100%; height: auto; }
+[data-design] .r4-root .r4-hot { position: absolute; width: 9%; aspect-ratio: 1; translate: -50% -50%; }
+[data-design] .r4-root .r4-stage.svg { aspect-ratio: 2 / 1; padding: 6% 8% 0; }
+[data-design] .r4-root .r4-stage.svg::after { content: ""; position: absolute; left: 50%; width: 3600px; margin-left: -1800px; top: calc(6% + 88% * 0.82); height: 1200px; border-radius: 50% 50% 0 0 / 36px 36px 0 0; background: linear-gradient(#0a1c27, #03080c 6%); border-top: 1px solid rgba(82,193,230,0.4); box-shadow: 0 -6px 18px rgba(82,193,230,0.12); }
+[data-design] .r4-root .r4-stage.svg .r4-box { position: relative; z-index: 1; width: 100%; height: 82%; }
+[data-design] .r4-root .r4-stage.svg .r4-mark { rotate: none; font-size: 26px; }
+[data-design] .r4-root .r4-stage.svg .r4-mark .pip { width: 12px; }
+
+
+[data-design] .r4-root .r4-lights { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+[data-design] .r4-root .r4-lights .p.a { fill: #ffc27a; } [data-design] .r4-root .r4-lights .p.w { fill: #fff3dc; } [data-design] .r4-root .r4-lights .p.c { fill: #7fd4f4; }
+[data-design] .r4-root .r4-lights .roads path { fill: none; stroke: #ffb86b; stroke-width: 1.5; opacity: .38; stroke-linecap: round; }
+[data-design] .r4-root .r4-lights .roads.fine path { stroke-width: .45; opacity: .5; stroke: #ffd9a8; }
+[data-design] .r4-root .r4-lights .gate { fill: #eaf7ff; }
+[data-design] .r4-root .r4-lights .pad { fill: none; stroke: #7fd4f4; stroke-width: .9; }
+[data-design] .r4-root .r4-lights .beam { animation: r4-beam 4.5s ease-in-out infinite; }
+[data-design] .r4-root .r4-lights.under .beam, [data-design] .r4-root .r4-lights.under .gate, [data-design] .r4-root .r4-lights.under .pad { display: none; }
+[data-design] .r4-root .r4-lights.under { opacity: .9; }
+[data-design] .r4-root .r4-render { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; }
+[data-design] .r4-root .r4-blink { position: absolute; width: max(3px, .22vw); aspect-ratio: 1; border-radius: 50%; translate: -50% 50%; background: #ff6a55; box-shadow: 0 0 .5vw .12vw rgba(255, 106, 85, .75); animation: r4-blink 2.4s steps(1, end) infinite; }
+[data-design] .r4-root .r4-mark { position: absolute; left: 56.3%; bottom: 68%; translate: -50% 0; rotate: -17.5deg; transform-origin: 50% 100%; display: grid; justify-items: center; gap: 3px;
+  font: 600 max(13px, .92vw)/1 Orbitron, 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; color: #cfefff; text-shadow: 0 0 .7vw rgba(82, 193, 230, .7); white-space: nowrap; }
+[data-design] .r4-root .r4-mark b { font-weight: 600; padding-left: .14em; order: -1; }
+[data-design] .r4-root .r4-mark .pip { width: max(5px, .42vw); aspect-ratio: 1; rotate: 45deg; border: 1px solid #52c1e6; background: rgba(82, 193, 230, .25); box-shadow: 0 0 .5vw rgba(82, 193, 230, .8); }
+@keyframes r4-beam { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes r4-blink { 0% { opacity: 1; } 18% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { [data-design] .r4-root .r4-lights .beam, [data-design] .r4-root .r4-blink { animation: none; } }
+
+</style>
+  <svg class="r4-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs><radialGradient id="r4lbig-haze" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc98a" stop-opacity=".5"/><stop offset=".45" stop-color="#ffb86b" stop-opacity=".16"/><stop offset="1" stop-color="#ffb86b" stop-opacity="0"/></radialGradient>
+<radialGradient id="r4lbig-core" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#eaf7ff" stop-opacity=".95"/><stop offset=".3" stop-color="#7fd4f4" stop-opacity=".5"/><stop offset="1" stop-color="#52c1e6" stop-opacity="0"/></radialGradient>
+<linearGradient id="r4lbig-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#cfefff" stop-opacity=".9"/><stop offset=".25" stop-color="#52c1e6" stop-opacity=".55"/><stop offset="1" stop-color="#52c1e6" stop-opacity="0"/></linearGradient>
+<filter id="r4lbig-soft" x="-50%" y="-200%" width="200%" height="500%"><feGaussianBlur stdDeviation="1.6"/></filter>
+<filter id="r4lbig-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="0.9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
+  <header class="iteration-intro">
+    <h2>{{iteration.tab}} 4 · Kompletter Neuansatz</h2>
+    <p>Deine Rückmeldung: „also rethink das nochmal komplett und mit fable hoch machen ! Das geht noch gar nicht :/“ Vor dieser Runde habe ich untersucht, warum drei Runden danebenlagen. Ergebnis: Alle drei waren <strong>gezeichnete Mini-Gebäude</strong>, nur in wechselndem Stil. Bei 143 Pixel Breite kann eine Zeichnung höchstens ein sauberes Icon werden, nie „real“. Alles andere in deiner Szene (Planeten, Sonne) ist gerendert, deshalb fällt eine Zeichnung daneben sofort ab.</p>
+    <p>Diese Runde wechselt deshalb <strong>das Medium</strong>: Ich habe einen eigenen Außenposten als <strong>3D-Modell</strong> gebaut (Hangar mit Schiff, Landepad, Wohnmodule, Tanks, Funkturm, Flutlicht), mit echtem Licht und Schatten gerendert und als Bild in die Seite gesetzt, einmal größer, einmal in heutiger Größe. Der dritte Weg verzichtet ganz auf ein Gebäude und zeigt das HQ als <strong>Licht</strong>. Nichts stammt aus dem Spiel, alles ist selbst gebaut. Alle Aufnahmen zeigen die echte Seite in Originalgröße. Was sonst noch aus der Untersuchung folgt (die treppige Planetenkante, die Größe am Handy, Bewegung), steht unter <strong>Analyse</strong>.</p>
+  </header>
+
+  <section data-design="c" data-nav-label="Außenposten groß" data-design-active="true" data-design-favourite="true" data-design-motto="Gerenderte Basis, die man erkennt" data-design-traits="Echtes 3D-Modell als Bild, eineinhalbmal so groß wie heute|Hangar mit Schiff, Landepad, Funkturm, Flutlicht|Siedlungslichter laufen an der Planetenkante aus" data-design-icon="cube" data-design-color="#52c1e6" data-design-improved="Neues Medium statt Zeichnung, in Originalgröße in der echten Seite" data-ov-demo=".r4-ovd">
+    <section id="r4d1-s1" data-nav-label="In der Seite" data-screen data-screen-active="true">
+      <div class="r4-root">
+        <div class="r4-grid">
+          <div class="r4-col"><div class="r4-tag new">Desktop · Außenposten groß</div><div class="r4-ovd" style="max-width:520px"><img class="r4-shot" style="display:block;width:100%;height:auto" src="{{slug}}/assets/04/desk-c-near.jpg" alt="HQ Außenposten groß in der Verse-Seite, Desktop" width="1040" height="720"></div></div>
+          <div class="r4-col"><div class="r4-tag new">Handy · Außenposten groß</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/04/phone-c-near.jpg" alt="HQ Außenposten groß in der Verse-Seite, Handy" width="900" height="660"></div>
+          <div class="r4-col"><div class="r4-tag">Desktop · heute</div><img class="r4-shot" style="width:520px" src="{{slug}}/assets/04/desk-cur-near.jpg" alt="Heutiges HQ-Symbol, Desktop" width="1040" height="720"></div>
+          <div class="r4-col"><div class="r4-tag">Handy · heute</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/04/phone-cur-near.jpg" alt="Heutiges HQ-Symbol, Handy" width="900" height="660"></div>
+        </div>
+        <p class="r4-note">Ausschnitte aus der Live-Seite in Originalgröße: so groß, wie es auf dem Bildschirm steht. Nichts ist vergrößert.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d1-s2">Ganze Seite ▸</button><button class="r4-chip" type="button" data-screen-link="r4d1-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r4d1-s2" data-nav-label="Ganze Seite" data-screen hidden>
+      <div class="r4-root">
+        <img class="r4-shot" style="width:100%" src="{{slug}}/assets/04/desk-c-full.jpg" alt="Verse-Seite live mit dem HQ Außenposten groß" width="2000" height="1250">
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d1-s1">◂ In der Seite</button><button class="r4-chip" type="button" data-screen-link="r4d1-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r4d1-s3" data-nav-label="Das Bild selbst" data-screen hidden>
+      <div class="r4-root">
+        <div class="r4-stage img r4-new"><div class="r4-art"><img src="{{slug}}/assets/04/render.webp" alt="Der gerenderte Außenposten, groß" width="1292" height="615"><i class="r4-hot pt-gate" style="left:54.1%;top:77.7%"></i><i class="r4-hot pt-pad" style="left:24.6%;top:79.4%"></i><i class="r4-hot pt-tower" style="left:63.0%;top:23.4%"></i></div></div>
+        <p class="r4-note">Das gerenderte Bild in voller Auflösung, ohne die Seite drumherum. In der Seite steht es leicht schräg auf der Planetenkante.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d1-s1">◂ In der Seite</button></div>
+      </div>
+      <div class="anno-layer" data-anno-layer>
+<div class="anno" data-anno="r4d1-s3-a1" data-anno-side="left" data-anno-target=".r4-new .pt-gate" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d1-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4d1-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+<div class="anno-bubble" id="anno-bubble-r4d1-s3-a1" data-anno-bubble="r4d1-s3-a1" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d1-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4d1-s3-a1"><span class="anno-bubble-question">Das offene Tor mit dem Schiff ist der hellste Punkt. Passt das als Blickfang?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d1-s3-a1" data-annotation="r4d1-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d1-s3-a1"></div></div>
+</div></div>
+<div class="anno" data-anno="r4d1-s3-a2" data-anno-side="top" data-anno-target=".r4-new .pt-pad" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d1-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r4d1-s3-a2" aria-label="{{anno.pin_label}}">2</button>
+<div class="anno-bubble" id="anno-bubble-r4d1-s3-a2" data-anno-bubble="r4d1-s3-a2" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d1-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r4d1-s3-a2"><span class="anno-bubble-question">Landepad links mit kleinem Schiff: behalten oder weglassen?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d1-s3-a2" data-annotation="r4d1-s3-a2" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d1-s3-a2"></div></div>
+</div></div>
+<div class="anno" data-anno="r4d1-s3-a3" data-anno-side="right" data-anno-target=".r4-new .pt-tower" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d1-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r4d1-s3-a3" aria-label="{{anno.pin_label}}">3</button>
+<div class="anno-bubble" id="anno-bubble-r4d1-s3-a3" data-anno-bubble="r4d1-s3-a3" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d1-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r4d1-s3-a3"><span class="anno-bubble-question">Der Funkturm mit rotem Blinklicht macht die Silhouette. Höher, niedriger, so lassen?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d1-s3-a3" data-annotation="r4d1-s3-a3" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d1-s3-a3"></div></div>
+</div></div>
+      </div>
+    </section>
+  </section>
+  <section data-design="b" data-nav-label="Außenposten" data-design-motto="Dieselbe Basis in heutiger Größe" data-design-traits="Dasselbe gerenderte Bild|So breit wie das heutige Symbol|Wirkt als kleines, echtes Objekt am Horizont" data-design-icon="home" data-design-color="#f0c27b" data-design-improved="Neues Medium statt Zeichnung, in Originalgröße in der echten Seite" data-ov-demo=".r4-ovd">
+    <section id="r4d2-s1" data-nav-label="In der Seite" data-screen data-screen-active="true">
+      <div class="r4-root">
+        <div class="r4-grid">
+          <div class="r4-col"><div class="r4-tag new">Desktop · Außenposten</div><div class="r4-ovd" style="max-width:520px"><img class="r4-shot" style="display:block;width:100%;height:auto" src="{{slug}}/assets/04/desk-b-near.jpg" alt="HQ Außenposten in der Verse-Seite, Desktop" width="1040" height="720"></div></div>
+          <div class="r4-col"><div class="r4-tag new">Handy · Außenposten</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/04/phone-b-near.jpg" alt="HQ Außenposten in der Verse-Seite, Handy" width="900" height="660"></div>
+          <div class="r4-col"><div class="r4-tag">Desktop · heute</div><img class="r4-shot" style="width:520px" src="{{slug}}/assets/04/desk-cur-near.jpg" alt="Heutiges HQ-Symbol, Desktop" width="1040" height="720"></div>
+          <div class="r4-col"><div class="r4-tag">Handy · heute</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/04/phone-cur-near.jpg" alt="Heutiges HQ-Symbol, Handy" width="900" height="660"></div>
+        </div>
+        <p class="r4-note">Ausschnitte aus der Live-Seite in Originalgröße: so groß, wie es auf dem Bildschirm steht. Nichts ist vergrößert.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d2-s2">Ganze Seite ▸</button><button class="r4-chip" type="button" data-screen-link="r4d2-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r4d2-s2" data-nav-label="Ganze Seite" data-screen hidden>
+      <div class="r4-root">
+        <img class="r4-shot" style="width:100%" src="{{slug}}/assets/04/desk-b-full.jpg" alt="Verse-Seite live mit dem HQ Außenposten" width="2000" height="1250">
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d2-s1">◂ In der Seite</button><button class="r4-chip" type="button" data-screen-link="r4d2-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r4d2-s3" data-nav-label="Das Bild selbst" data-screen hidden>
+      <div class="r4-root">
+        <div class="r4-stage img r4-new"><div class="r4-art"><img src="{{slug}}/assets/04/render.webp" alt="Der gerenderte Außenposten, groß" width="1292" height="615"><i class="r4-hot pt-gate" style="left:54.1%;top:77.7%"></i><i class="r4-hot pt-pad" style="left:24.6%;top:79.4%"></i><i class="r4-hot pt-tower" style="left:63.0%;top:23.4%"></i></div></div>
+        <p class="r4-note">Das gerenderte Bild in voller Auflösung, ohne die Seite drumherum. In der Seite steht es leicht schräg auf der Planetenkante.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d2-s1">◂ In der Seite</button></div>
+      </div>
+      <div class="anno-layer" data-anno-layer>
+<div class="anno" data-anno="r4d2-s3-a1" data-anno-side="left" data-anno-target=".r4-new .pt-gate" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d2-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4d2-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+<div class="anno-bubble" id="anno-bubble-r4d2-s3-a1" data-anno-bubble="r4d2-s3-a1" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d2-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4d2-s3-a1"><span class="anno-bubble-question">In dieser Größe bleibt vom Tor vor allem das Licht. Reicht dir das?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d2-s3-a1" data-annotation="r4d2-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d2-s3-a1"></div></div>
+</div></div>
+<div class="anno" data-anno="r4d2-s3-a2" data-anno-side="top" data-anno-target=".r4-new .pt-pad" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d2-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r4d2-s3-a2" aria-label="{{anno.pin_label}}">2</button>
+<div class="anno-bubble" id="anno-bubble-r4d2-s3-a2" data-anno-bubble="r4d2-s3-a2" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d2-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r4d2-s3-a2"><span class="anno-bubble-question">Das Landepad ist hier nur noch ein Lichtring. Stört das?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d2-s3-a2" data-annotation="r4d2-s3-a2" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d2-s3-a2"></div></div>
+</div></div>
+<div class="anno" data-anno="r4d2-s3-a3" data-anno-side="right" data-anno-target=".r4-new .pt-tower" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d2-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r4d2-s3-a3" aria-label="{{anno.pin_label}}">3</button>
+<div class="anno-bubble" id="anno-bubble-r4d2-s3-a3" data-anno-bubble="r4d2-s3-a3" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d2-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r4d2-s3-a3"><span class="anno-bubble-question">Der Turm ist in dieser Größe dünn. Soll er kräftiger werden?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d2-s3-a3" data-annotation="r4d2-s3-a3" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d2-s3-a3"></div></div>
+</div></div>
+      </div>
+    </section>
+  </section>
+  <section data-design="a" data-nav-label="Lichter" data-design-motto="Das HQ als Licht statt als Gebäude" data-design-traits="Siedlungslichter auf der Planetenkante, wie aus dem Orbit|Ein schmaler Lichtstrahl als Leuchtfeuer|Aufrechte Beschriftung HQ wie eine Zielmarke" data-design-icon="sparkles" data-design-color="#5fd698" data-design-improved="Neues Medium statt Zeichnung, in Originalgröße in der echten Seite" data-ov-demo=".r4-ovd">
+    <section id="r4d3-s1" data-nav-label="In der Seite" data-screen data-screen-active="true">
+      <div class="r4-root">
+        <div class="r4-grid">
+          <div class="r4-col"><div class="r4-tag new">Desktop · Lichter</div><div class="r4-ovd" style="max-width:520px"><img class="r4-shot" style="display:block;width:100%;height:auto" src="{{slug}}/assets/04/desk-a-near.jpg" alt="HQ Lichter in der Verse-Seite, Desktop" width="1040" height="720"></div></div>
+          <div class="r4-col"><div class="r4-tag new">Handy · Lichter</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/04/phone-a-near.jpg" alt="HQ Lichter in der Verse-Seite, Handy" width="900" height="660"></div>
+          <div class="r4-col"><div class="r4-tag">Desktop · heute</div><img class="r4-shot" style="width:520px" src="{{slug}}/assets/04/desk-cur-near.jpg" alt="Heutiges HQ-Symbol, Desktop" width="1040" height="720"></div>
+          <div class="r4-col"><div class="r4-tag">Handy · heute</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/04/phone-cur-near.jpg" alt="Heutiges HQ-Symbol, Handy" width="900" height="660"></div>
+        </div>
+        <p class="r4-note">Ausschnitte aus der Live-Seite in Originalgröße: so groß, wie es auf dem Bildschirm steht. Nichts ist vergrößert.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d3-s2">Ganze Seite ▸</button><button class="r4-chip" type="button" data-screen-link="r4d3-s3">Groß ▸</button></div>
+      </div>
+    </section>
+    <section id="r4d3-s2" data-nav-label="Ganze Seite" data-screen hidden>
+      <div class="r4-root">
+        <img class="r4-shot" style="width:100%" src="{{slug}}/assets/04/desk-a-full.jpg" alt="Verse-Seite live mit dem HQ Lichter" width="2000" height="1250">
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d3-s1">◂ In der Seite</button><button class="r4-chip" type="button" data-screen-link="r4d3-s3">Groß ▸</button></div>
+      </div>
+    </section>
+    <section id="r4d3-s3" data-nav-label="Groß" data-screen hidden>
+      <div class="r4-root">
+        <div class="r4-stage svg r4-new"><div class="r4-box"><svg class="r4-lights" viewBox="0 0 200 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  
+  <ellipse cx="100" cy="92" rx="96.80000000000001" ry="15" fill="url(#r4lbig-haze)"/>
+  <g class="roads" filter="url(#r4lbig-soft)"><path d="M100 90.4 Q69 94.125 38 95"/><path d="M100 90.4 Q81 96.375 62 98"/><path d="M100 90.4 Q93 97.5 86 99.5"/><path d="M100 90.4 Q108 97.125 116 99"/><path d="M100 90.4 Q122 95.625 144 97"/><path d="M100 90.4 Q133 93.375 166 94"/><path d="M100 90.4 Q74 91.65 48 91.7"/><path d="M100 90.4 Q128 91.5 156 91.5"/></g>
+  <g class="roads fine pt-city"><path d="M100 90.4 Q69 94.125 38 95"/><path d="M100 90.4 Q81 96.375 62 98"/><path d="M100 90.4 Q93 97.5 86 99.5"/><path d="M100 90.4 Q108 97.125 116 99"/><path d="M100 90.4 Q122 95.625 144 97"/><path d="M100 90.4 Q133 93.375 166 94"/><path d="M100 90.4 Q74 91.65 48 91.7"/><path d="M100 90.4 Q128 91.5 156 91.5"/></g>
+  <g filter="url(#r4lbig-glow)"><circle class="p w" cx="50.0" cy="90.6" r="1.00" opacity="0.70"/><circle class="p a" cx="92.6" cy="91.4" r="1.55" opacity="0.96"/><circle class="p a" cx="92.4" cy="91.5" r="0.68" opacity="0.95"/><circle class="p w" cx="107.9" cy="89.8" r="1.64" opacity="0.95"/><circle class="p c" cx="127.0" cy="91.4" r="1.29" opacity="0.84"/><circle class="p a" cx="142.2" cy="90.2" r="1.26" opacity="0.75"/><circle class="p w" cx="132.8" cy="91.1" r="0.65" opacity="0.80"/><circle class="p w" cx="89.6" cy="92.5" r="1.31" opacity="0.94"/><circle class="p w" cx="154.9" cy="91.0" r="0.82" opacity="0.67"/><circle class="p a" cx="124.6" cy="90.0" r="1.54" opacity="0.85"/><circle class="p a" cx="71.7" cy="92.2" r="0.98" opacity="0.83"/><circle class="p a" cx="42.0" cy="89.8" r="1.44" opacity="0.65"/><circle class="p a" cx="81.8" cy="90.2" r="0.98" opacity="0.89"/><circle class="p a" cx="102.5" cy="89.9" r="0.81" opacity="0.99"/><circle class="p w" cx="101.0" cy="91.7" r="0.98" opacity="0.99"/><circle class="p a" cx="120.2" cy="90.1" r="0.64" opacity="0.88"/><circle class="p a" cx="96.0" cy="92.3" r="0.98" opacity="0.98"/><circle class="p c" cx="129.0" cy="90.9" r="0.94" opacity="0.83"/><circle class="p a" cx="113.8" cy="92.1" r="1.07" opacity="0.92"/><circle class="p a" cx="87.2" cy="89.9" r="1.68" opacity="0.92"/><circle class="p w" cx="95.4" cy="89.7" r="1.10" opacity="0.97"/><circle class="p a" cx="115.9" cy="92.4" r="1.69" opacity="0.91"/><circle class="p w" cx="123.0" cy="89.7" r="1.67" opacity="0.86"/><circle class="p w" cx="59.4" cy="90.2" r="0.77" opacity="0.76"/><circle class="p w" cx="111.2" cy="90.1" r="1.22" opacity="0.93"/><circle class="p c" cx="110.2" cy="91.4" r="0.81" opacity="0.94"/><circle class="p a" cx="100.8" cy="89.8" r="1.60" opacity="1.00"/><circle class="p a" cx="103.5" cy="90.9" r="1.13" opacity="0.98"/><circle class="p a" cx="111.8" cy="91.2" r="1.21" opacity="0.93"/><circle class="p a" cx="106.4" cy="90.8" r="1.26" opacity="0.96"/><circle class="p c" cx="131.6" cy="91.3" r="0.88" opacity="0.81"/><circle class="p c" cx="104.6" cy="89.7" r="1.15" opacity="0.97"/><circle class="p a" cx="84.6" cy="90.4" r="1.41" opacity="0.91"/><circle class="p a" cx="99.8" cy="96.4" r="1.85" opacity="1.00"/><circle class="p w" cx="96.6" cy="91.8" r="1.67" opacity="0.98"/><circle class="p a" cx="96.9" cy="90.6" r="1.66" opacity="0.98"/><circle class="p a" cx="79.8" cy="92.3" r="1.05" opacity="0.88"/><circle class="p a" cx="102.5" cy="89.7" r="0.81" opacity="0.98"/><circle class="p c" cx="114.5" cy="91.7" r="0.94" opacity="0.91"/><circle class="p a" cx="118.0" cy="90.8" r="1.38" opacity="0.89"/><circle class="p a" cx="88.5" cy="93.3" r="1.21" opacity="0.93"/><circle class="p w" cx="99.6" cy="90.0" r="1.30" opacity="1.00"/><circle class="p a" cx="141.8" cy="92.9" r="1.22" opacity="0.75"/><circle class="p a" cx="64.8" cy="91.1" r="1.38" opacity="0.79"/><circle class="p a" cx="74.6" cy="90.0" r="0.92" opacity="0.85"/><circle class="p w" cx="83.0" cy="90.5" r="1.14" opacity="0.90"/><circle class="p a" cx="96.3" cy="89.8" r="1.32" opacity="0.98"/><circle class="p a" cx="85.5" cy="90.1" r="1.34" opacity="0.91"/><circle class="p w" cx="134.7" cy="90.2" r="0.86" opacity="0.79"/><circle class="p w" cx="122.1" cy="91.9" r="0.80" opacity="0.87"/><circle class="p a" cx="119.1" cy="90.2" r="0.95" opacity="0.89"/><circle class="p a" cx="114.3" cy="91.1" r="0.86" opacity="0.91"/><circle class="p c" cx="120.1" cy="91.9" r="1.64" opacity="0.88"/><circle class="p a" cx="89.6" cy="89.7" r="1.37" opacity="0.94"/><circle class="p a" cx="127.5" cy="90.6" r="0.80" opacity="0.84"/><circle class="p w" cx="130.4" cy="91.5" r="0.84" opacity="0.82"/><circle class="p w" cx="137.1" cy="89.9" r="1.16" opacity="0.78"/><circle class="p a" cx="120.4" cy="90.0" r="0.69" opacity="0.88"/><circle class="p w" cx="139.2" cy="89.7" r="1.23" opacity="0.77"/><circle class="p a" cx="98.7" cy="91.1" r="0.73" opacity="0.99"/><circle class="p c" cx="89.9" cy="91.3" r="1.16" opacity="0.94"/><circle class="p a" cx="76.0" cy="90.4" r="1.11" opacity="0.86"/><circle class="p a" cx="104.9" cy="91.0" r="0.95" opacity="0.97"/><circle class="p c" cx="93.1" cy="91.9" r="1.05" opacity="0.96"/><circle class="p a" cx="97.5" cy="91.3" r="1.04" opacity="0.98"/><circle class="p w" cx="82.5" cy="90.4" r="1.44" opacity="0.90"/><circle class="p a" cx="85.3" cy="90.9" r="1.42" opacity="0.91"/><circle class="p a" cx="100.5" cy="90.8" r="1.09" opacity="1.00"/><circle class="p w" cx="91.8" cy="89.8" r="1.74" opacity="0.95"/><circle class="p a" cx="50.8" cy="91.6" r="1.11" opacity="0.71"/><circle class="p a" cx="81.8" cy="90.0" r="1.37" opacity="0.89"/><circle class="p a" cx="80.9" cy="90.3" r="1.53" opacity="0.89"/><circle class="p a" cx="87.4" cy="90.5" r="1.43" opacity="0.92"/><circle class="p c" cx="115.8" cy="90.4" r="1.20" opacity="0.91"/><circle class="p a" cx="109.7" cy="90.0" r="0.95" opacity="0.94"/><circle class="p a" cx="93.2" cy="94.2" r="1.87" opacity="0.96"/><circle class="p w" cx="83.9" cy="93.2" r="1.41" opacity="0.90"/><circle class="p a" cx="69.2" cy="91.4" r="1.27" opacity="0.82"/><circle class="p a" cx="158.2" cy="92.3" r="0.97" opacity="0.65"/><circle class="p a" cx="66.9" cy="91.1" r="1.11" opacity="0.80"/><circle class="p c" cx="55.3" cy="90.9" r="1.32" opacity="0.73"/><circle class="p c" cx="107.0" cy="91.2" r="1.08" opacity="0.96"/><circle class="p w" cx="67.7" cy="93.3" r="0.75" opacity="0.81"/><circle class="p c" cx="104.5" cy="90.4" r="1.44" opacity="0.97"/><circle class="p w" cx="91.7" cy="90.9" r="1.84" opacity="0.95"/><circle class="p a" cx="79.1" cy="92.5" r="1.27" opacity="0.88"/></g>
+  <!-- the base itself: hangar mouth, pad ring, two floodlights -->
+  <ellipse cx="100" cy="90.6" rx="26" ry="7" fill="url(#r4lbig-core)"/>
+  <g filter="url(#r4lbig-glow)">
+    <rect class="gate pt-core" x="92" y="89.3" width="16" height="2.2" rx="1.1"/>
+    <ellipse class="pad" cx="71" cy="92.4" rx="8.5" ry="1.7"/>
+    <circle class="p w" cx="86" cy="90.4" r="1.5"/><circle class="p w" cx="114" cy="90.6" r="1.5"/>
+    <circle class="p a" cx="124" cy="92.2" r="1.6"/><circle class="p a" cx="131" cy="93.4" r="1.2"/><circle class="p a" cx="60" cy="94.6" r="1.2"/>
+  </g>
+  <!-- beacon: one thin column of light, standing on the surface -->
+  <rect class="beam pt-beam" x="111.3" y="34" width="1.4" height="56" rx=".7" fill="url(#r4lbig-beam)"/>
+  <rect class="beam wide" x="109.5" y="52" width="5" height="38" rx="2.5" fill="url(#r4lbig-beam)" filter="url(#r4lbig-soft)" opacity=".5"/>
+</svg><span class="r4-mark on-beam"><i class="pip"></i><b>HQ</b></span></div></div>
+        <p class="r4-note">Die Lichter vergrößert, damit du die Einzelteile siehst. In der Seite stehen sie leicht schräg auf der Planetenkante.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r4d3-s1">◂ In der Seite</button></div>
+      </div>
+      <div class="anno-layer" data-anno-layer>
+<div class="anno" data-anno="r4d3-s3-a1" data-anno-side="left" data-anno-target=".r4-new .pt-core" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d3-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4d3-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+<div class="anno-bubble" id="anno-bubble-r4d3-s3-a1" data-anno-bubble="r4d3-s3-a1" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d3-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r4d3-s3-a1"><span class="anno-bubble-question">Der helle Kern ist das Hangartor. Soll er stärker leuchten?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d3-s3-a1" data-annotation="r4d3-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d3-s3-a1"></div></div>
+</div></div>
+<div class="anno" data-anno="r4d3-s3-a2" data-anno-side="top" data-anno-target=".r4-new .pt-beam" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d3-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r4d3-s3-a2" aria-label="{{anno.pin_label}}">2</button>
+<div class="anno-bubble" id="anno-bubble-r4d3-s3-a2" data-anno-bubble="r4d3-s3-a2" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d3-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r4d3-s3-a2"><span class="anno-bubble-question">Der Lichtstrahl steht senkrecht auf der Oberfläche. Behalten?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d3-s3-a2" data-annotation="r4d3-s3-a2" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d3-s3-a2"></div></div>
+</div></div>
+<div class="anno" data-anno="r4d3-s3-a3" data-anno-side="right" data-anno-target=".r4-new .pt-city" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r4d3-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r4d3-s3-a3" aria-label="{{anno.pin_label}}">3</button>
+<div class="anno-bubble" id="anno-bubble-r4d3-s3-a3" data-anno-bubble="r4d3-s3-a3" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r4d3-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r4d3-s3-a3"><span class="anno-bubble-question">Die Lichter laufen nach außen aus. Mehr, weniger, so lassen?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r4d3-s3-a3" data-annotation="r4d3-s3-a3" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r4d3-s3-a3"></div></div>
+</div></div>
+      </div>
+    </section>
+  </section>
+  <section data-view="analysis" data-view-kind="analysis" data-analysis="full" data-nav-label="Analyse" hidden>
+    <section id="r4-briefing" data-analysis-briefing data-nav-label="Briefing">
+      <p data-briefing-what>Ich habe untersucht, warum drei Runden danebenlagen: Jede zeigte ein gezeichnetes Mini-Gebäude, und eine Zeichnung kann bei 143 Pixel Breite neben gerenderten Planeten nie echt wirken.</p>
+      <p data-briefing-why>Ohne diese Klärung wäre Runde 4 nur die vierte Variante vom Gleichen geworden.</p>
+      <div data-briefing-potential data-viz="kpi" data-viz-spec='{"value":"143 px","unit":"Breite","label":"so breit steht das HQ heute am Desktop, am Handy nur 39 px"}'>143 px Breite</div>
+      <a data-briefing-topic="r4-t-umfeld" data-share="100">Umfeld des HQ</a>
+      <p data-briefing-duration>≈ 2 min</p>
+      <div data-alevel="1" data-title="Briefing">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"3","unit":"Runden","label":"alle mit gezeichneten Gebäuden, alle abgelehnt"}'></div></div>
+        <div data-slot="long">
+          <div data-viz="bars" data-viz-spec='{"items":[{"label":"Desktop","value":143},{"label":"Handy","value":39}],"unit":"px"}'></div>
+          <p>So breit steht das HQ in der Seite. In dieser Größe trägt nur eine klare Silhouette mit Licht, keine feine Zeichnung. Deshalb wechselt Runde 4 das Medium.</p>
+        </div>
+      </div>
+    </section>
+    <section id="r4-t-umfeld" data-topic data-nav-label="Umfeld des HQ">
+      <div data-alevel="2" data-title="Umfeld des HQ">
+        <div data-slot="short"><p>Drei Punkte rund um das HQ, die für jeden der drei Entwürfe gelten.</p></div>
+        <div data-slot="long"><p>Die Planetenkante ist an scharfen Bildschirmen treppig, das HQ ist am Handy sehr klein, und es gab bisher kein Vorbild für „echt“.</p></div>
+      </div>
+
+      <section id="r4-kante" data-nav-label="Planetenkante" data-decision="r4-kante" data-decision-mode="single" data-label="Planetenkante" data-rec="mit" data-rec-why="Ein scharfes HQ auf einer treppigen Kante wirkt weiter unsauber, egal welcher Entwurf gewinnt." data-applies-to="alle drei Entwürfe" data-finding="f-kante">
+        <p data-applies>Gilt für: alle drei Entwürfe</p>
+        <p data-situation>Die Planeten werden absichtlich nur in einfacher Auflösung gezeichnet. An scharfen Bildschirmen wird die Kante dadurch treppig, und genau dort steht das HQ.</p>
+        <h3 data-question>Soll die Planetenkante zusammen mit dem neuen HQ scharf werden?</h3>
+        <p data-stakes>Ob „pixelig“ wirklich verschwindet oder nur das HQ selbst scharf wird.</p>
+        <div data-options>
+          <label data-opt="mit" data-recommended><input type="radio" name="dm-r4-kante" value="mit" checked><span data-opt-label>Kante gleich mit schärfen</span><span data-opt-consequence>Planeten werden an scharfen Bildschirmen doppelt aufgelöst gezeichnet, ich messe vorher, ob es flüssig bleibt.</span></label>
+          <label data-opt="spaeter"><input type="radio" name="dm-r4-kante" value="spaeter"><span data-opt-label>Erst das HQ, Kante später</span><span data-opt-consequence>Das HQ ist scharf, die Kante darunter bleibt vorerst treppig.</span></label>
+          <label data-opt="lassen"><input type="radio" name="dm-r4-kante" value="lassen"><span data-opt-label>Kante so lassen</span><span data-opt-consequence>Kein Risiko für die Geschwindigkeit, die Treppen bleiben.</span></label>
+        </div>
+        <textarea data-comment="r4-kante-note" placeholder="Notiz (optional)"></textarea>
+        <input type="hidden" name="dm-r4-kante-none" value=""><input type="hidden" name="dm-r4-kante-hes" value=""><input type="hidden" name="dm-r4-kante-touched" value=""><input type="hidden" name="dm-r4-kante-issue" value=""><input type="hidden" name="dm-r4-kante-epic" value="">
+        <div data-alevel="3" data-title="Planetenkante">
+          <div data-slot="short"><p>Die Kante unter dem HQ ist treppig.</p></div>
+          <div data-slot="long"><div data-viz="kpi" data-viz-spec='{"value":"1×","unit":"Auflösung","label":"so werden die Planeten heute gezeichnet, auch an 2×- und 3×-Bildschirmen"}'></div></div>
+          <div data-example><img src="{{slug}}/assets/04/limb.jpg" alt="Planetenkante der Live-Seite, vergrößert" width="1040" height="520" style="display:block;max-width:100%;height:auto;border-radius:8px"></div>
+        </div>
+      </section>
+
+      <section id="r4-handy" data-nav-label="Größe am Handy" data-decision="r4-handy" data-decision-mode="single" data-label="Größe am Handy" data-rec="groesser" data-rec-why="Bei 39 Pixel Breite bleibt von jedem Entwurf nur ein Lichtfleck." data-applies-to="alle drei Entwürfe, nur Handy" data-finding="f-handy" data-ui-ok="Die Frage gilt für alle drei Entwürfe gleich und betrifft die Stellfläche, nicht das Aussehen eines Entwurfs">
+        <p data-applies>Gilt für: alle drei Entwürfe, nur Handy</p>
+        <p data-situation>Am Handy ist die Stellfläche des HQ nur 39 Pixel breit. Jeder Entwurf schrumpft dort auf einen Lichtfleck, die Beschriftung HQ trägt die Bedeutung.</p>
+        <h3 data-question>Darf das HQ am Handy mehr Platz bekommen als heute?</h3>
+        <p data-stakes>Ob man am Handy ein Objekt erkennt oder nur ein Licht mit Beschriftung.</p>
+        <div data-options>
+          <label data-opt="groesser" data-recommended><input type="radio" name="dm-r4-handy" value="groesser" checked><span data-opt-label>Am Handy doppelt so breit zeigen</span><span data-opt-consequence>Rund 80 Pixel, die Form wird erkennbar, es steht etwas mehr im Bild.</span></label>
+          <label data-opt="gleich"><input type="radio" name="dm-r4-handy" value="gleich"><span data-opt-label>Größe behalten, Beschriftung trägt</span><span data-opt-consequence>Wie in den Aufnahmen: kleines Licht mit HQ darüber.</span></label>
+        </div>
+        <textarea data-comment="r4-handy-note" placeholder="Notiz (optional)"></textarea>
+        <input type="hidden" name="dm-r4-handy-none" value=""><input type="hidden" name="dm-r4-handy-hes" value=""><input type="hidden" name="dm-r4-handy-touched" value=""><input type="hidden" name="dm-r4-handy-issue" value=""><input type="hidden" name="dm-r4-handy-epic" value="">
+        <div data-alevel="3" data-title="Größe am Handy">
+          <div data-slot="short"><p>Am Handy bleiben 39 Pixel Breite.</p></div>
+          <div data-slot="long"><div data-viz="bars" data-viz-spec='{"items":[{"label":"Desktop","value":143},{"label":"Handy heute","value":39},{"label":"Handy doppelt","value":78}],"unit":"px"}'></div><p>Breite der Stellfläche des HQ.</p></div>
+          <div data-example><img src="{{slug}}/assets/04/phone-c-near.jpg" alt="Das HQ am Handy in Originalgröße" width="900" height="660" style="display:block;width:300px;max-width:100%;height:auto;border-radius:8px"></div>
+        </div>
+      </section>
+
+      <section id="r4-vorbild" data-nav-label="Vorbild" data-decision="r4-vorbild" data-decision-mode="yesnoalt" data-label="Vorbild" data-rec="no" data-rec-why="Die Runde ist ohne Vorbild entscheidbar. Ein Bild von dir würde aber jede weitere Runde treffsicherer machen." data-applies-to="alle weiteren Runden" data-finding="f-vorbild" data-no-example="Es geht um ein fehlendes Vorbild, dazu gibt es nichts zu zeigen">
+        <p data-applies>Gilt für: alle weiteren Runden</p>
+        <p data-situation>Für „real“ und „Star Citizen like“ gab es bisher kein Bild von dir. Ich habe in zwei Runden in entgegengesetzte Richtungen geraten.</p>
+        <h3 data-question>Hast du ein Bild, das zeigt, wie das HQ wirken soll?</h3>
+        <p data-context>Ein Screenshot oder Link genügt. Hänge ihn an die Notiz oder beschreibe ihn unter „Anders“.</p>
+        <div data-options>
+          <label data-opt="yes"><input type="radio" name="dm-r4-vorbild" value="yes"><span data-opt-label>Ja, Bild hängt an der Notiz</span><span data-opt-consequence>Die nächste Runde richtet sich nach deinem Bild.</span></label>
+          <label data-opt="no" data-recommended><input type="radio" name="dm-r4-vorbild" value="no" checked><span data-opt-label>Nein, die Entwürfe reichen als Maßstab</span><span data-opt-consequence>Ich arbeite mit deinen Anmerkungen an den Entwürfen weiter.</span></label>
+          <label data-opt="alt"><input type="radio" name="dm-r4-vorbild" value="alt"><span data-opt-label>Anders, ich beschreibe es</span><input type="text" name="dm-r4-vorbild-alt" placeholder="Zum Beispiel: wie der Außenposten bei …"><span data-opt-consequence>Ich suche das Vorbild selbst und zeige es dir zur Bestätigung.</span></label>
+        </div>
+        <textarea data-comment="r4-vorbild-note" data-attachable placeholder="Notiz (optional)"></textarea>
+        <input type="hidden" name="dm-r4-vorbild-none" value=""><input type="hidden" name="dm-r4-vorbild-hes" value=""><input type="hidden" name="dm-r4-vorbild-touched" value=""><input type="hidden" name="dm-r4-vorbild-issue" value=""><input type="hidden" name="dm-r4-vorbild-epic" value="">
+        <div data-alevel="3" data-title="Vorbild">
+          <div data-slot="short"><p>Es gab nie ein Vorbild.</p></div>
+          <div data-slot="long"><div data-viz="kpi" data-viz-spec='{"value":"0","unit":"Vorbilder","label":"in drei Runden, stattdessen zwei entgegengesetzte Deutungen"}'></div><p>Runde 2 deutete „real“ als detailreich, Runde 3 als Spieloptik.</p></div>
+        </div>
+      </section>
+    </section>
+  </section>
+
+</section>
