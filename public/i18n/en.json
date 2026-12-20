@@ -6580,6 +6580,24 @@
       "releases": "{{count}} releases",
       "releasesOne": "1 release"
     },
+    "stats": {
+      "aria": "Release tally",
+      "total": "Releases so far",
+      "web": "Web",
+      "cadence": "Rhythm",
+      "major": "Major",
+      "minor": "Minor",
+      "patch": "Patch",
+      "everyHour": "every hour",
+      "everyHours": "every {{value}} h",
+      "everyDay": "daily",
+      "everyDays": "every {{value}} days",
+      "noMajor": "none yet (version {{major}}.x)",
+      "none": "none yet",
+      "cadenceNote": "Web app, average since {{date}}",
+      "record": "Record day",
+      "recordNote": "releases on {{date}}"
+    },
     "area": {
       "news": "News",
       "codex": "Codex",
