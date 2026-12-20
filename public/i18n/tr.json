@@ -5149,8 +5149,8 @@
           "license": "Lisans",
           "status": "Durum",
           "coverage": "Kapsam",
-          "synced": "Son eşitleme",
-          "folder": "Oyun klasörü"
+          "folder": "Oyun klasörü",
+          "seed": "Seed durumu"
         },
         "kinds": {
           "permissive": "serbest",
@@ -5162,6 +5162,35 @@
           "awaiting_permission": "İzin bekleniyor",
           "permitted": "İzinli",
           "refused": "Reddedildi"
+        },
+        "seed": {
+          "summary": "{{total}} kaynaktan {{current}} tanesi güncel",
+          "importedAt": "{{when}} içe aktarıldı",
+          "neverImported": "hiç içe aktarılmadı",
+          "state": {
+            "current": "Güncel",
+            "running": "İçe aktarılıyor",
+            "failed": "İçe aktarma başarısız",
+            "never": "Hiç içe aktarılmadı",
+            "manual": "Eşitlenmiyor",
+            "locked": "Kilitli"
+          },
+          "count": {
+            "current": "{{n}} güncel",
+            "running": "{{n}} içe aktarılıyor",
+            "failed": "{{n}} başarısız",
+            "never": "{{n}} hiç içe aktarılmadı",
+            "manual": "{{n}} eşitlenmiyor",
+            "locked": "{{n}} kilitli"
+          },
+          "hint": {
+            "current": "İçe aktarıldı ve o zamandan beri hata yok. Günlük eşitleme kaynağın yeni sürümünü denetler ve varsa içe aktarmayı kendisi başlatır.",
+            "running": "Arka planda bir içe aktarma sürüyor; ilerleme \"Arka plan işlemleri\" altında.",
+            "failed": "Son içe aktarma başarısız oldu; nedeni \"Arka plan işlemleri\" altında. Son başarılı durum kullanılmaya devam eder.",
+            "never": "Lisans içe aktarmaya izin veriyor, ancak hiç çalıştırılmadı.",
+            "manual": "İçe aktarıldı, ancak günlük eşitleme bu kaynağı denetlemiyor (devre dışı ya da lisans artık netleşmiş değil). Yeni sürümler kendiliğinden gelmez.",
+            "locked": "Lisans netleşmediği için hiç içe aktarılmadı."
+          }
         }
       },
       "passes": {

@@ -5444,10 +5444,10 @@
           "lang": "Sprache",
           "name": "Quelle",
           "license": "Lizenz",
-          "status": "Status",
+          "status": "Lizenzstatus",
           "coverage": "Abdeckung",
-          "synced": "Letzter Abgleich",
-          "folder": "Spielordner"
+          "folder": "Spielordner",
+          "seed": "Seed-Stand"
         },
         "kinds": {
           "permissive": "freizügig",
@@ -5459,6 +5459,35 @@
           "awaiting_permission": "Erlaubnis offen",
           "permitted": "Erlaubt",
           "refused": "Abgelehnt"
+        },
+        "seed": {
+          "summary": "{{current}} von {{total}} Quellen aktuell",
+          "importedAt": "importiert {{when}}",
+          "neverImported": "nie importiert",
+          "state": {
+            "current": "Aktuell",
+            "running": "Import läuft",
+            "failed": "Import fehlgeschlagen",
+            "never": "Nie importiert",
+            "manual": "Ohne Abgleich",
+            "locked": "Gesperrt"
+          },
+          "count": {
+            "current": "{{n}} aktuell",
+            "running": "{{n}} Import läuft",
+            "failed": "{{n}} fehlgeschlagen",
+            "never": "{{n}} nie importiert",
+            "manual": "{{n}} ohne Abgleich",
+            "locked": "{{n}} gesperrt"
+          },
+          "hint": {
+            "current": "Importiert und seither ohne Fehler. Der tägliche Abgleich prüft die Quelle auf eine neue Fassung und startet dann von selbst einen Import.",
+            "running": "Ein Import läuft gerade im Hintergrund, der Stand steht unter „Hintergrundläufe“.",
+            "failed": "Der letzte Import ist fehlgeschlagen, der Grund steht unter „Hintergrundläufe“. Der zuletzt erfolgreiche Stand bleibt in Gebrauch.",
+            "never": "Die Lizenz erlaubt den Import, er wurde aber noch nie ausgeführt.",
+            "manual": "Importiert, aber der tägliche Abgleich prüft die Quelle nicht (deaktiviert oder Lizenz nicht mehr geklärt). Neue Fassungen kommen nicht von selbst.",
+            "locked": "Noch nie importiert, weil die Lizenz nicht geklärt ist."
+          }
         }
       },
       "passes": {

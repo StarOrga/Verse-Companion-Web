@@ -5149,8 +5149,8 @@
           "license": "许可",
           "status": "状态",
           "coverage": "覆盖率",
-          "synced": "上次同步",
-          "folder": "游戏文件夹"
+          "folder": "游戏文件夹",
+          "seed": "种子状态"
         },
         "kinds": {
           "permissive": "宽松许可",
@@ -5162,6 +5162,35 @@
           "awaiting_permission": "等待许可",
           "permitted": "已允许",
           "refused": "已拒绝"
+        },
+        "seed": {
+          "summary": "{{total}} 个来源中 {{current}} 个为最新",
+          "importedAt": "导入于 {{when}}",
+          "neverImported": "从未导入",
+          "state": {
+            "current": "最新",
+            "running": "正在导入",
+            "failed": "导入失败",
+            "never": "从未导入",
+            "manual": "未同步",
+            "locked": "已锁定"
+          },
+          "count": {
+            "current": "最新 {{n}}",
+            "running": "正在导入 {{n}}",
+            "failed": "失败 {{n}}",
+            "never": "从未导入 {{n}}",
+            "manual": "未同步 {{n}}",
+            "locked": "已锁定 {{n}}"
+          },
+          "hint": {
+            "current": "已导入，此后没有失败。每日同步会检查来源是否有新版本，有则自动开始导入。",
+            "running": "一个导入正在后台运行；进度见“后台任务”。",
+            "failed": "上次导入失败；原因见“后台任务”。仍使用上一次成功的状态。",
+            "never": "许可证允许导入，但从未执行过。",
+            "manual": "已导入，但每日同步不检查此来源（已停用或许可证不再明确）。新版本不会自动到来。",
+            "locked": "因许可证未明确，从未导入。"
+          }
         }
       },
       "passes": {
