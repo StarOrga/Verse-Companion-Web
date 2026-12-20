@@ -137,6 +137,7 @@ export const EVENTS = {
 
   // --- settings ----------------------------------------------------------
   'settings:username_update': ev('settings', 'Der Benutzername wurde gespeichert.'),
+  'settings:account_data_remove': ev('settings', 'Der Account wurde zurückgesetzt (Spieldaten gelöscht, Login bleibt).'),
   'settings:send_on_enter_toggle': ev<{ on: boolean }>('settings', 'Enter-sendet im Composer wurde umgeschaltet.'),
   'settings:feedback_fab_toggle': ev<{ on: boolean }>('settings', 'Der Feedback-Knopf wurde ein- oder ausgeblendet.'),
   'settings:routine_tint_toggle': ev<{ on: boolean }>('settings', 'Die Routine-Färbung wurde umgeschaltet.'),

@@ -4450,6 +4450,13 @@
         "descOff": "Il titolo “Feedback” mostra quattro stati: verde pronto, blu in lavorazione, ambra in pausa, rosso irraggiungibile."
       }
     },
+    "reset": {
+      "title": "Reimposta account",
+      "warning": "Elimina i tuoi dati: hangar, loadout, magazzino e rifornimenti dell’HQ, operazioni, progressi nel Verse, spot, lista dei desideri e le tue impostazioni. Accesso, nome utente, amici, gruppi e caricamenti restano. Non si può annullare.",
+      "resetBtn": "Reimposta account",
+      "resetting": "Reimpostazione…",
+      "confirm": "Tutti i dati del tuo account ({{email}}) verranno eliminati: hangar, loadout, HQ, operazioni, progressi nel Verse, spot, lista dei desideri e impostazioni. Accesso, nome utente, amici e caricamenti restano. Non si può annullare. Sei sicuro?"
+    },
     "danger": {
       "title": "Elimina account",
       "warning": "Elimina definitivamente il tuo account. Verranno eliminati anche i tuoi caricamenti e bundle. L'operazione non può essere annullata.",

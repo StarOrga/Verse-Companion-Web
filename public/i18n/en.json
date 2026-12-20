@@ -4722,6 +4722,13 @@
         "descOff": "The “Feedback” title shows four states: green ready, blue working right now, amber paused, red unreachable."
       }
     },
+    "reset": {
+      "title": "Reset account",
+      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, friends, groups and uploads stay. This cannot be undone.",
+      "resetBtn": "Reset account",
+      "resetting": "Resetting…",
+      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, friends and uploads stay. This cannot be undone. Are you sure?"
+    },
     "danger": {
       "title": "Delete account",
       "warning": "Permanently delete your account. Your uploads + bundles go too. This cannot be undone.",
