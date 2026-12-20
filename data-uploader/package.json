@@ -30,9 +30,9 @@
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/yauzl": "^3.4.0",
-    "electron": "^45.6.0",
+    "electron": "^45.8.1",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "png-to-ico": "^3.0.2",
