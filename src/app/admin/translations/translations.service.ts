@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import type { AppProduct, AppTranslationRow } from './app-translations.logic';
 import { GlossaryFilters, buildGlossaryQuery, monthStartUtc, revertPatch, sumLedger } from './translations.logic';
 
 export interface TranslationSettings {
@@ -393,6 +394,26 @@ export class TranslationsService {
    */
   startFull(buildId: string, lang: string) {
     return this.orchestrator({ op: 'start_full', build_id: buildId, lang });
+  }
+
+  // ── our own apps (#522) ────────────────────────────────────────────────────
+
+  /** Every AI row of one product (all languages), in pages of 1 000. */
+  async listAppTranslations(product: AppProduct): Promise<AppTranslationRow[]> {
+    const out: AppTranslationRow[] = [];
+    for (let from = 0; ; from += 1000) {
+      const page = await this.rows<AppTranslationRow[]>(
+        this.sb.client.from('app_translations').select('lang,key,source_en,text').eq('product', product)
+          .order('lang').order('key').range(from, from + 999),
+      );
+      out.push(...(page ?? []));
+      if ((page ?? []).length < 1000) return out;
+    }
+  }
+
+  /** One slice of English strings → AI rows; spend is booked under the shared monthly cap. */
+  appTranslate(product: AppProduct, lang: string, items: { k: string; en: string }[]) {
+    return this.orchestrator<{ accepted: number; rejected: string[]; usd: number }>({ op: 'app_translate', product, lang, items });
   }
 
   // ── glossary ───────────────────────────────────────────────────────────────
