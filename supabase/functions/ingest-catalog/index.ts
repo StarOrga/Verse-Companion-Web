@@ -118,7 +118,7 @@ import { GEN_RE as SILHOUETTE_GEN_RE, SILHOUETTE_SELECT, SILHOUETTE_TABLES, SILH
 import { type SilhouettePublishDeps, type StepResult, parseCursor, publishSilhouetteStep } from './_silhouette-publish.ts';
 import { PART_SELECT } from './_rank-parts.ts';
 import { WORKER_ID, callOwnOp } from './_self-call.ts';
-import { orderLangs, parseLocaleChain } from './_locale-chain.ts';
+import { orderLangs, parseLocaleChain, readLangsRetrying } from './_locale-chain.ts';
 import type { LocaleChainBody, LocaleStepResult } from './_locale-chain.ts';
 import { enqueueTranslationJobs } from './_translation-enqueue.ts';
 import { gcLocalePrefixes } from './_locale-gc.ts';
@@ -140,7 +140,7 @@ import { parseSkips } from './_silhouette-skips.ts';
 import { MAX_MISSION_ROWS, parseMissions } from './_missions.ts';
 import { MAX_LOCATION_ROWS, parseLocations } from './_locations.ts';
 import type { PublishDeps, PublishResult } from './_locale-publish.ts';
-import { CLEAR_OP_TABLES, isLegacyNatkeyConflict, isRebuildUnavailable, prepareRebuild, refusedSwitchStatus } from './_rebuild.ts';
+import { CLEAR_OP_TABLES, isLegacyNatkeyConflict, isRebuildUnavailable, isStatementTimeout, prepareRebuild, refusedSwitchStatus } from './_rebuild.ts';
 import type { RebuildPlan } from './_rebuild.ts';
 import { copyBuildLocales } from './_locale-copy.ts';
 import { INGEST_TIMEOUT_EVENT, reportAs, withPosthog } from '../_shared/posthog.ts';
@@ -477,8 +477,11 @@ async function localeChainStep(
   try {
     let list = step.langs;
     if (!list) {
-      const { data, error } = await admin.rpc('codex_locale_langs', { p_build_id: buildId });
-      if (error) throw error;
+      const data = await readLangsRetrying(async () => {
+        const { data, error } = await admin.rpc('codex_locale_langs', { p_build_id: buildId });
+        if (error) throw error;
+        return data;
+      }, isStatementTimeout, (ms) => new Promise((r) => setTimeout(r, ms)));
       list = orderLangs(((data ?? []) as { lang: string }[]).map((r) => r.lang).filter((l) => LANG_RE.test(l)));
     }
     if (list.length === 0) {
