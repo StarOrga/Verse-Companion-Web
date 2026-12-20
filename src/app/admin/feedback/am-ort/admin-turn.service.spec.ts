@@ -146,6 +146,17 @@ describe('AdminTurnService question flow', () => {
     expect(track).toHaveBeenCalledWith('feedback:review_reopen');
   });
 
+  it('reopens a finished topic the same way, under its own event (#525)', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(await svc.reopenTopic(topic, { text: '  ', images: [] })).toBe(false);
+    expect(await svc.reopenTopic(topic, { text: ' Nochmal ansehen ', images: [] })).toBe(true);
+    expect(inserts[0]).toMatchObject({ table: 'admin_feedback_messages', row: { feedback_id: 't1', body: 'Nochmal ansehen' } });
+    expect(updates.at(-1)).toMatchObject({ table: 'admin_feedback', id: 't1', patch: { status: 'open', reviewed_at: null } });
+    expect(track).toHaveBeenCalledWith('feedback:topic_reopen');
+    expect(track).not.toHaveBeenCalledWith('feedback:review_reopen');
+  });
+
   it('leaves the Komplex flag alone when the reopen carries none', async () => {
     const svc = TestBed.inject(AdminTurnService);
     await svc.refresh();
