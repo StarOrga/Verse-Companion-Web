@@ -27,9 +27,19 @@ export const CARD_STYLES = `
   .half:disabled { cursor: progress; }
   .half.pick { background: color-mix(in srgb, var(--sc-success) 9%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sc-success) 45%, transparent); }
   .half.pick .name { color: color-mix(in srgb, var(--sc-success) 35%, var(--sc-fg-0)); }
-  .opt { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  /* The half is the size container of its answer: .name shrinks its font until its longest word fits (#526). */
+  .half { container-type: inline-size; }
+  .opt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
   .half.r .opt .kbd { order: 3; margin-inline-start: auto; }
-  .name { min-width: 0; font: 700 1.375rem/1.2 var(--sc-font-body, inherit); color: var(--sc-fg-0); overflow-wrap: anywhere; }
+  /* An answer is mostly one word („Torpedoschacht“, „TORPEDOBUNKER“), and a word split over two lines reads as two
+     (#526). So the size comes from the longest word (--tc-word-em, its width in em, set by DuelCardComponent): the
+     half's width less the key cap (20px + 8px gap) over that width, capped at the design size and floored at 13px.
+     Only a word too long even at 13px still breaks (overflow-wrap), never mid-word otherwise. */
+  .name {
+    --tc-name-max: 1.375rem; --tc-name-cap: 28px;
+    min-width: 0; color: var(--sc-fg-0); overflow-wrap: anywhere;
+    font: 700 clamp(0.8125rem, calc((100cqi - var(--tc-name-cap)) / var(--tc-word-em, 1)), var(--tc-name-max))/1.2 var(--sc-font-body, inherit);
+  }
   .cnt { flex: none; align-self: baseline; margin-top: 6px; font-size: 0.75rem; color: var(--sc-fg-2); white-space: nowrap; }
   /* One grid for the three examples, so the code column takes the widest code („PT-BR“) and the texts line up. */
   .ex { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 2px 6px; font-size: 0.8125rem; line-height: 1.45; color: var(--sc-fg-1); }
@@ -50,13 +60,13 @@ export const CARD_STYLES = `
     color: var(--sc-fg-1); font: 600 0.65rem/1 var(--font-monospace, ui-monospace, monospace); letter-spacing: 0; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
   }
   /* Key caps are a desktop thing: a touch screen has no keys to press. */
-  @media (hover: none), (pointer: coarse) { .desk { display: none !important; } }
+  @media (hover: none), (pointer: coarse) { .desk { display: none !important; } .name { --tc-name-cap: 0px; } }
   @media (max-width: 520px) {
     .card { padding: 16px 12px 12px; gap: 14px; }
     .q { font-size: 0.875rem; }
     .duel { column-gap: 6px; }
     .half { padding: 6px 6px 8px; gap: 8px; }
-    .name { font-size: 1.125rem; }
+    .name { --tc-name-max: 1.125rem; }
     .ex { column-gap: 4px; font-size: 0.75rem; }
     .ex.ctx { column-gap: 5px; }
     .ex.ctx small.where { max-width: 6.5em; font-size: 0.6875rem; }

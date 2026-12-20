@@ -218,6 +218,36 @@ export function chosenText(c: TranslationCard, choice: 'a' | 'b' | 'own', own?: 
   return optionOf(c, choice).text;
 }
 
+// ── Answer size (#526) ──────────────────────────────────────────────────────
+
+/**
+ * How wide the longest unbreakable word of an answer is, in em of the answer font (Inter Bold), rounded up a little.
+ * The card sizes the answer from it (`--tc-word-em` in cards.styles.ts), so „Torpedoschacht“ shrinks to fit its half
+ * instead of breaking into „Torpedoschach / t“. Spaces, hyphens and slashes are break points anyway; CJK and Hangul
+ * may break between any two characters, so they never count as one long word. The per-glyph widths are deliberately
+ * generous: a word estimated too wide only comes out a touch smaller, one estimated too narrow breaks again.
+ */
+export function longestWordEm(text: string): number {
+  let longest = 0;
+  const breaks = /[\s\-‐-―/\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}　-〿＀-￯]+/u;
+  for (const word of text.split(breaks)) {
+    let em = 0;
+    for (const ch of word) em += glyphEm(ch);
+    if (em > longest) longest = em;
+  }
+  return Math.max(1, Math.ceil(longest * 1.06 * 100) / 100);
+}
+
+function glyphEm(ch: string): number {
+  if ('fijlrtI!.,:;\'’|'.includes(ch)) return 0.38;
+  if ('mwMWÆŒæœ'.includes(ch)) return 1;
+  const lower = ch.toLowerCase();
+  const upper = ch.toUpperCase();
+  if (lower !== upper) return ch === upper ? 0.8 : 0.64; // Latin, Greek, Cyrillic letters
+  if (/\p{Nd}/u.test(ch)) return 0.66;
+  return 0.8;
+}
+
 // ── KI card (P6, U11) ───────────────────────────────────────────────────────
 
 /** The reason line of a KI decision from its code; majority / votes put the larger number first. */
