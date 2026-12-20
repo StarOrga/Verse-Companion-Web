@@ -368,6 +368,12 @@ status stays `open`, and the routine reads the comment when it takes the topic u
 `feedback:comment_add`. A plain user's own received topic gets no comment box: the author
 channel accepts their message only while a question waits on them (`feedback_awaits_author`).
 
+A finished board topic opened from "Live" (shipped and signed off, issue created, declined)
+offers "Wieder öffnen" (#525): the same composer as "Nachbessern", and the same two writes
+(`AdminTurnService.reopenTopic`: the note into the thread first, then `status = 'open'`,
+`reviewed_at` cleared) as the board's reply into an archived topic, so the routine picks it up
+again. It emits `feedback:topic_reopen`.
+
 The dock reads the same `admin_feedback_board_delta` RPC as the board (incl. its
 top-level `question_drafts`) and holds a 60 s poll while it is on an admin's page.
 

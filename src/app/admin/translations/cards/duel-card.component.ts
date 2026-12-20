@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScTooltipDirective } from '../../../shared/tooltip/sc-tooltip.directive';
 import type { TranslationCard } from '../translations.service';
-import { CARD_KEYS, cardQuestion, countKey, examplesOf, optionCount, optionLabel, optionOf } from './cards.logic';
+import { CARD_KEYS, cardQuestion, countKey, examplesOf, longestWordEm, optionCount, optionLabel, optionOf } from './cards.logic';
 import { CARD_STYLES } from './cards.styles';
 
 /**
@@ -34,7 +34,8 @@ import { CARD_STYLES } from './cards.styles';
                   (click)="pick.emit(side)">
             <span class="opt">
               <kbd class="kbd desk" aria-hidden="true">{{ side === 'a' ? keys.left : keys.right }}</kbd>
-              <span class="name">{{ label.key ? (label.key | translate) : label.text }}</span>
+              @let name = label.key ? (label.key | translate) : label.text;
+              <span class="name" [style.--tc-word-em]="wordEm(name)">{{ name }}</span>
               @if (votesOf(side); as v) { <span class="cnt">{{ 'admin.translations.cards.votes' | translate: { votes: v } }}</span> }
             </span>
             @let ex = examples(side);
@@ -90,6 +91,7 @@ export class DuelCardComponent {
   protected readonly keys = CARD_KEYS;
   protected readonly optionLabel = optionLabel;
   protected readonly cn = countKey;
+  protected readonly wordEm = longestWordEm;
   protected readonly question = computed(() => cardQuestion(this.card()));
   protected count(side: 'a' | 'b'): number {
     return optionCount(this.card(), side);

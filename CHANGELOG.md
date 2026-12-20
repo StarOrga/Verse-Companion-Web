@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.321.3] - 2026-12-20
+
+### Fixed
+- Translations admin, cards tab: a one-word answer on the duel card shrinks to fit its half instead of breaking mid-word.
+
+## [0.321.2] - 2026-12-20
+
+### Added
+- Feedback panel (beta): a finished topic opened from the Live tab can be reopened with a note ("Wieder öffnen").
+
 ## [0.321.1] - 2026-12-20
 
 ### Added
