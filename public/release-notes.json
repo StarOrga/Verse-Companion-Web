@@ -20,6 +20,40 @@
       ]
     },
     {
+      "version": "0.321.0",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Data Uploader 0.90.0: a downloaded uploader update installs itself after a 120 s countdown (Install now / Cancel) before the automatic game-patch upload starts; the restarted version then counts down to the upload.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.320.1",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Admin translations, Quellen tab: a Seed-Stand pill per source (Aktuell, Import läuft, fehlgeschlagen, nie importiert, ohne Abgleich, gesperrt) and an \"x von y Quellen aktuell\" summary replace the bare last-sync date.",
+              "area": "translations"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.320.0",
       "date": "2026-12-20",
       "sections": [
