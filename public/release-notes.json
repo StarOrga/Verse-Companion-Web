@@ -1,7 +1,24 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.321.4",
+  "current": "0.321.5",
   "releases": [
+    {
+      "version": "0.321.5",
+      "date": "2026-12-21",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Codex: the nightly cleanup of old game builds no longer aborts when two pruned translation jobs booked the same ledger reference, so the database keeps only three builds again.",
+              "area": "codex"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.321.4",
       "date": "2026-12-20",
