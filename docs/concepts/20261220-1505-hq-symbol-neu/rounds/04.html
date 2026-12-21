@@ -1,4 +1,5 @@
-<section data-iteration="4" data-iteration-template="design" data-design-set="alternatives" data-design-axis="Woraus das HQ besteht (gerendertes Objekt oder Licht) und wie groß es steht" data-fidelity="live" data-fidelity-note="Verse-Seite 1:1 aus live: Screenshots von versecompanion-alpha mit Testkonto, die neuen Entwürfe direkt in die echte Szene eingesetzt · alle Aufnahmen in Originalgröße, nichts vergrößert">
+<section data-iteration="4" data-iteration-template="design" data-design-set="alternatives" data-design-axis="Woraus das HQ besteht (gerendertes Objekt oder Licht) und wie groß es steht" data-fidelity="live" data-fidelity-note="Verse-Seite 1:1 aus live: Screenshots von versecompanion-alpha mit Testkonto, die neuen Entwürfe direkt in die echte Szene eingesetzt · alle Aufnahmen in Originalgröße, nichts vergrößert" data-baked>
+  <script type="application/json" data-frozen-feedback>{"general":{"attachments":[],"text":"davon gern nochmal varianten machen! das kommt schon viel viel näher, aber der mittlere frachtaufzug ist zu groß (keinen hangar), links dafür die landefläche zu klein, container rechts ind cool.\nGern gut recherchieren und mit sc content ablgiechen"},"designs":{},"screens":{},"views":{},"favorite":"c","fidelity":"live"}</script>
 <style>
 
 [data-design] .r4-root { font-family: Inter, system-ui, sans-serif; color: #e8ebed; width: 100%; max-width: 1200px; margin: 0 auto; }
@@ -245,7 +246,7 @@
           <label data-opt="lassen"><input type="radio" name="dm-r4-kante" value="lassen"><span data-opt-label>Kante so lassen</span><span data-opt-consequence>Kein Risiko für die Geschwindigkeit, die Treppen bleiben.</span></label>
         </div>
         <textarea data-comment="r4-kante-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r4-kante-none" value=""><input type="hidden" name="dm-r4-kante-hes" value=""><input type="hidden" name="dm-r4-kante-touched" value=""><input type="hidden" name="dm-r4-kante-issue" value=""><input type="hidden" name="dm-r4-kante-epic" value="">
+        <input type="hidden" name="dm-r4-kante-none" value=""><input type="hidden" name="dm-r4-kante-hes" value="{&quot;ms&quot;:8405,&quot;revisits&quot;:0,&quot;median&quot;:9222}"><input type="hidden" name="dm-r4-kante-touched" value="1"><input type="hidden" name="dm-r4-kante-issue" value=""><input type="hidden" name="dm-r4-kante-epic" value="">
         <div data-alevel="3" data-title="Planetenkante">
           <div data-slot="short"><p>Die Kante unter dem HQ ist treppig.</p></div>
           <div data-slot="long"><div data-viz="kpi" data-viz-spec='{"value":"1×","unit":"Auflösung","label":"so werden die Planeten heute gezeichnet, auch an 2×- und 3×-Bildschirmen"}'></div></div>
@@ -263,7 +264,7 @@
           <label data-opt="gleich"><input type="radio" name="dm-r4-handy" value="gleich"><span data-opt-label>Größe behalten, Beschriftung trägt</span><span data-opt-consequence>Wie in den Aufnahmen: kleines Licht mit HQ darüber.</span></label>
         </div>
         <textarea data-comment="r4-handy-note" placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r4-handy-none" value=""><input type="hidden" name="dm-r4-handy-hes" value=""><input type="hidden" name="dm-r4-handy-touched" value=""><input type="hidden" name="dm-r4-handy-issue" value=""><input type="hidden" name="dm-r4-handy-epic" value="">
+        <input type="hidden" name="dm-r4-handy-none" value=""><input type="hidden" name="dm-r4-handy-hes" value="{&quot;ms&quot;:9222,&quot;revisits&quot;:0,&quot;median&quot;:9222}"><input type="hidden" name="dm-r4-handy-touched" value="1"><input type="hidden" name="dm-r4-handy-issue" value=""><input type="hidden" name="dm-r4-handy-epic" value="">
         <div data-alevel="3" data-title="Größe am Handy">
           <div data-slot="short"><p>Am Handy bleiben 39 Pixel Breite.</p></div>
           <div data-slot="long"><div data-viz="bars" data-viz-spec='{"items":[{"label":"Desktop","value":143},{"label":"Handy heute","value":39},{"label":"Handy doppelt","value":78}],"unit":"px"}'></div><p>Breite der Stellfläche des HQ.</p></div>
@@ -277,12 +278,20 @@
         <h3 data-question>Hast du ein Bild, das zeigt, wie das HQ wirken soll?</h3>
         <p data-context>Ein Screenshot oder Link genügt. Hänge ihn an die Notiz oder beschreibe ihn unter „Anders“.</p>
         <div data-options>
-          <label data-opt="yes"><input type="radio" name="dm-r4-vorbild" value="yes"><span data-opt-label>Ja, Bild hängt an der Notiz</span><span data-opt-consequence>Die nächste Runde richtet sich nach deinem Bild.</span></label>
-          <label data-opt="no" data-recommended><input type="radio" name="dm-r4-vorbild" value="no" checked><span data-opt-label>Nein, die Entwürfe reichen als Maßstab</span><span data-opt-consequence>Ich arbeite mit deinen Anmerkungen an den Entwürfen weiter.</span></label>
-          <label data-opt="alt"><input type="radio" name="dm-r4-vorbild" value="alt"><span data-opt-label>Anders, ich beschreibe es</span><input type="text" name="dm-r4-vorbild-alt" placeholder="Zum Beispiel: wie der Außenposten bei …"><span data-opt-consequence>Ich suche das Vorbild selbst und zeige es dir zur Bestätigung.</span></label>
+          <label data-opt="yes"><input type="radio" name="dm-r4-vorbild" value="yes" checked><span data-opt-label>Ja, Bild hängt an der Notiz</span><span data-opt-consequence>Die nächste Runde richtet sich nach deinem Bild.</span></label>
+          <label data-opt="no" data-recommended><input type="radio" name="dm-r4-vorbild" value="no"><span data-opt-label>Nein, die Entwürfe reichen als Maßstab</span><span data-opt-consequence>Ich arbeite mit deinen Anmerkungen an den Entwürfen weiter.</span></label>
+          <label data-opt="alt"><input type="radio" name="dm-r4-vorbild" value="alt"><span data-opt-label>Anders, ich beschreibe es</span><input type="text" name="dm-r4-vorbild-alt" placeholder="Zum Beispiel: wie der Außenposten bei …" value=""><span data-opt-consequence>Ich suche das Vorbild selbst und zeige es dir zur Bestätigung.</span></label>
         </div>
-        <textarea data-comment="r4-vorbild-note" data-attachable placeholder="Notiz (optional)"></textarea>
-        <input type="hidden" name="dm-r4-vorbild-none" value=""><input type="hidden" name="dm-r4-vorbild-hes" value=""><input type="hidden" name="dm-r4-vorbild-touched" value=""><input type="hidden" name="dm-r4-vorbild-issue" value=""><input type="hidden" name="dm-r4-vorbild-epic" value="">
+        <textarea data-comment="r4-vorbild-note" data-attachable placeholder="Notiz (optional)">hier EIN AU?ENPOSTEN: https://th.bing.com/th/id/OIP.7Rzacz3WegNJi1rDN_rXrgHaDH?w=321&amp;h=147&amp;c=7&amp;r=0&amp;o=7&amp;pid=1.7&amp;rm=3
+ 
+Hier landezoneen: https://th.bing.com/th/id/OIP.lAhcmJEU_8wfLXE8YZzCmgHaEK?w=324&amp;h=182&amp;c=7&amp;r=0&amp;o=7&amp;pid=1.7&amp;rm=3
+ 
+Hier noch eine andere impression: https://i.pinimg.com/736x/06/61/69/066169d1242e04245c83819f57198788.jpg
+ 
+Hier ein frachtaufzug: https://30k.fun/images/news-story/1726.webp
+ 
+Anhand dessen rethink es nochmal</textarea>
+        <input type="hidden" name="dm-r4-vorbild-none" value=""><input type="hidden" name="dm-r4-vorbild-hes" value="{&quot;ms&quot;:106387,&quot;revisits&quot;:0,&quot;median&quot;:9222}"><input type="hidden" name="dm-r4-vorbild-touched" value="1"><input type="hidden" name="dm-r4-vorbild-issue" value=""><input type="hidden" name="dm-r4-vorbild-epic" value="">
         <div data-alevel="3" data-title="Vorbild">
           <div data-slot="short"><p>Es gab nie ein Vorbild.</p></div>
           <div data-slot="long"><div data-viz="kpi" data-viz-spec='{"value":"0","unit":"Vorbilder","label":"in drei Runden, stattdessen zwei entgegengesetzte Deutungen"}'></div><p>Runde 2 deutete „real“ als detailreich, Runde 3 als Spieloptik.</p></div>

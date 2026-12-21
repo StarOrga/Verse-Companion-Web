@@ -1,0 +1,241 @@
+<section data-iteration="5" data-iteration-template="design" data-design-set="alternatives" data-design-axis="Aufbau des Außenpostens: wie viel Platz Landefläche und Posten bekommen" data-fidelity="live" data-fidelity-note="Verse-Seite 1:1 aus live: Screenshots von versecompanion-alpha mit Testkonto, die neuen Entwürfe direkt in die echte Szene eingesetzt · alle Aufnahmen in Originalgröße, nichts vergrößert">
+<style>
+
+[data-design] .r4-root { font-family: Inter, system-ui, sans-serif; color: #e8ebed; width: 100%; max-width: 1200px; margin: 0 auto; }
+[data-design] .r4-root .r4-shot { display: block; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid rgba(82,193,230,0.18); }
+[data-design] .r4-root .r4-grid { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 300px); gap: 16px; justify-content: center; align-items: start; }
+[data-design] .r4-root .r4-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; align-items: center; }
+[data-design] .r4-root .r4-tag { font: 600 13px Orbitron, Inter, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #9fb3c8; text-align: center; }
+[data-design] .r4-root .r4-tag.new { color: #cfefff; }
+[data-design] .r4-root .r4-note { font-size: 13px; color: #9fb3c8; text-align: center; margin: 12px 0 0; }
+[data-design] .r4-root .r4-chips { display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+[data-design] .r4-root .r4-chip { font: 500 13px Inter, system-ui, sans-serif; color: #cfefff; background: #123246; border: 1px solid rgba(82,193,230,0.35); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+[data-design] .r4-root .r4-chip:hover { background: #164664; }
+[data-design] .r4-root .r4-stage { position: relative; border-radius: 8px; border: 1px solid rgba(82,193,230,0.18); background: radial-gradient(ellipse 90% 100% at 70% 0%, #0f2a3c, #030a10 78%); overflow: hidden; }
+[data-design] .r4-root .r4-stage.img { padding: 4% 4% 0; }
+[data-design] .r4-root .r4-stage.img::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(transparent, #02060a); }
+[data-design] .r4-root .r4-art { position: relative; }
+[data-design] .r4-root .r4-art > img { display: block; width: 100%; height: auto; }
+[data-design] .r4-root .r4-hot { position: absolute; width: 9%; aspect-ratio: 1; translate: -50% -50%; }
+[data-design] .r4-root .r4-stage.svg { aspect-ratio: 2 / 1; padding: 6% 8% 0; }
+[data-design] .r4-root .r4-stage.svg::after { content: ""; position: absolute; left: 50%; width: 3600px; margin-left: -1800px; top: calc(6% + 88% * 0.82); height: 1200px; border-radius: 50% 50% 0 0 / 36px 36px 0 0; background: linear-gradient(#0a1c27, #03080c 6%); border-top: 1px solid rgba(82,193,230,0.4); box-shadow: 0 -6px 18px rgba(82,193,230,0.12); }
+[data-design] .r4-root .r4-stage.svg .r4-box { position: relative; z-index: 1; width: 100%; height: 82%; }
+[data-design] .r4-root .r4-stage.svg .r4-mark { rotate: none; font-size: 26px; }
+[data-design] .r4-root .r4-stage.svg .r4-mark .pip { width: 12px; }
+
+
+[data-design] .r4-root .r4-lights { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+[data-design] .r4-root .r4-lights .p.a { fill: #ffc27a; } [data-design] .r4-root .r4-lights .p.w { fill: #fff3dc; } [data-design] .r4-root .r4-lights .p.c { fill: #7fd4f4; }
+[data-design] .r4-root .r4-lights .roads path { fill: none; stroke: #ffb86b; stroke-width: 1.5; opacity: .38; stroke-linecap: round; }
+[data-design] .r4-root .r4-lights .roads.fine path { stroke-width: .45; opacity: .5; stroke: #ffd9a8; }
+[data-design] .r4-root .r4-lights .gate { fill: #eaf7ff; }
+[data-design] .r4-root .r4-lights .pad { fill: none; stroke: #7fd4f4; stroke-width: .9; }
+[data-design] .r4-root .r4-lights .beam { animation: r4-beam 4.5s ease-in-out infinite; }
+[data-design] .r4-root .r4-lights.under .beam, [data-design] .r4-root .r4-lights.under .gate, [data-design] .r4-root .r4-lights.under .pad { display: none; }
+[data-design] .r4-root .r4-lights.under { opacity: .9; }
+[data-design] .r4-root .r4-render { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; }
+[data-design] .r4-root .r4-blink { position: absolute; width: max(3px, .22vw); aspect-ratio: 1; border-radius: 50%; translate: -50% 50%; background: #ff6a55; box-shadow: 0 0 .5vw .12vw rgba(255, 106, 85, .75); animation: r4-blink 2.4s steps(1, end) infinite; }
+[data-design] .r4-root .r4-mark { position: absolute; left: 56.3%; bottom: 68%; translate: -50% 0; rotate: -17.5deg; transform-origin: 50% 100%; display: grid; justify-items: center; gap: 3px;
+  font: 600 max(13px, .92vw)/1 Orbitron, 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; color: #cfefff; text-shadow: 0 0 .7vw rgba(82, 193, 230, .7); white-space: nowrap; }
+[data-design] .r4-root .r4-mark b { font-weight: 600; padding-left: .14em; order: -1; }
+[data-design] .r4-root .r4-mark .pip { width: max(5px, .42vw); aspect-ratio: 1; rotate: 45deg; border: 1px solid #52c1e6; background: rgba(82, 193, 230, .25); box-shadow: 0 0 .5vw rgba(82, 193, 230, .8); }
+@keyframes r4-beam { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes r4-blink { 0% { opacity: 1; } 18% { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { [data-design] .r4-root .r4-lights .beam, [data-design] .r4-root .r4-blink { animation: none; } }
+
+@media (max-width: 767px) { [data-design] .r4-root .r4-mark { scale: .55; } [data-design] .r4-root .r4-blink { scale: .6; } }
+
+</style>
+  <header class="iteration-intro">
+    <h2>{{iteration.tab}} 5 · Außenposten nach deinen Vorbildern</h2>
+    <p>Deine Rückmeldung: „das kommt schon viel viel näher, aber der mittlere frachtaufzug ist zu groß (keinen hangar), links dafür die landefläche zu klein, container rechts ind cool.“ Dazu vier Vorbilder aus Star Citizen. Ich habe das Modell danach <strong>neu aufgebaut</strong>: Der Hangar ist weg, in der Mitte steht ein <strong>kleiner Frachtaufzug</strong> mit hellem Tor und Kisten davor. Links liegt eine <strong>breite, rechteckige Landefläche</strong> mit Randlichtern statt des kleinen Rings. Rechts stehen die <strong>Container</strong> wie zuvor, ergänzt um gerippte Frachtcontainer.</p>
+    <p>Aus deinen Bildern übernommen: der Posten als Modul auf Stelzen mit Treppe und ockerfarbenem Türrahmen, schlanke Türme mit orangen Lichtstreifen, Flutlichtmasten mit zwei Köpfen. Alles ist selbst gebaut, nichts stammt aus dem Spiel. Die drei Entwürfe unterscheiden sich nur im <strong>Aufbau</strong>. Fest steht aus Runde 4: scharfe Planetenkante, am Handy doppelt so breit, deine Vorbilder als Maßstab. Was ich aus welchem Bild übernommen habe, steht unter <strong>Analyse</strong>.</p>
+  </header>
+
+  <section data-design="c" data-nav-label="Posten mit Lichttürmen" data-design-active="true" data-design-favourite="true" data-design-motto="Zweistöckiger Posten, drei Lichttürme" data-design-traits="Posten mit zweitem Stockwerk und Fensterband|Drei schlanke Türme mit orangen Lichtstreifen|Landefläche breit, ein Schiff" data-design-icon="home" data-design-color="#52c1e6" data-design-improved="Landefläche fast doppelt so breit, kleiner Frachtaufzug statt Hangar, Container behalten" data-ov-demo=".r4-ovd">
+    <section id="r5d1-s1" data-nav-label="In der Seite" data-screen data-screen-active="true">
+      <div class="r4-root">
+        <div class="r4-grid">
+          <div class="r4-col"><div class="r4-tag new">Desktop · Posten mit Lichttürmen</div><div class="r4-ovd" style="max-width:520px"><img class="r4-shot" style="display:block;width:100%;height:auto" src="{{slug}}/assets/05/desk-c-near.jpg" alt="HQ Posten mit Lichttürmen in der Verse-Seite, Desktop" width="1040" height="720"></div></div>
+          <div class="r4-col"><div class="r4-tag new">Handy · Posten mit Lichttürmen</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/05/phone-c-near.jpg" alt="HQ Posten mit Lichttürmen in der Verse-Seite, Handy" width="900" height="660"></div>
+          <div class="r4-col"><div class="r4-tag">Desktop · heute</div><img class="r4-shot" style="width:520px" src="{{slug}}/assets/05/desk-cur-near.jpg" alt="Heutiges HQ-Symbol, Desktop" width="1040" height="720"></div>
+          <div class="r4-col"><div class="r4-tag">Handy · heute</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/05/phone-cur-near.jpg" alt="Heutiges HQ-Symbol, Handy" width="900" height="660"></div>
+        </div>
+        <p class="r4-note">Ausschnitte aus der Live-Seite in Originalgröße: so groß, wie es auf dem Bildschirm steht. Am Handy ist das HQ schon doppelt so breit wie heute gezeigt.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d1-s2">Ganze Seite ▸</button><button class="r4-chip" type="button" data-screen-link="r5d1-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r5d1-s2" data-nav-label="Ganze Seite" data-screen hidden>
+      <div class="r4-root">
+        <img class="r4-shot" style="width:100%" src="{{slug}}/assets/05/desk-c-full.jpg" alt="Verse-Seite live mit dem HQ Posten mit Lichttürmen" width="2000" height="1250">
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d1-s1">◂ In der Seite</button><button class="r4-chip" type="button" data-screen-link="r5d1-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r5d1-s3" data-nav-label="Das Bild selbst" data-screen hidden>
+      <div class="r4-root">
+        <div class="r4-stage img r4-new"><div class="r4-art"><img src="{{slug}}/assets/05/render-c.webp" alt="Der gerenderte Außenposten, Aufbau Posten mit Lichttürmen, groß" width="1382" height="686"><i class="r4-hot pt-pad" style="left:27.5%;top:76.0%"></i><i class="r4-hot pt-lift" style="left:52.6%;top:74.8%"></i><i class="r4-hot pt-tower" style="left:64.9%;top:32.6%"></i></div></div>
+        <p class="r4-note">Das gerenderte Bild in voller Auflösung, ohne die Seite drumherum. In der Seite steht es leicht schräg auf der Planetenkante.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d1-s1">◂ In der Seite</button></div>
+      </div>
+      <div class="anno-layer" data-anno-layer>
+<div class="anno" data-anno="r5d1-s3-a1" data-anno-side="left" data-anno-target=".r4-new .pt-pad" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d1-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r5d1-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+<div class="anno-bubble" id="anno-bubble-r5d1-s3-a1" data-anno-bubble="r5d1-s3-a1" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d1-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r5d1-s3-a1"><span class="anno-bubble-question">Die Landefläche ist jetzt fast doppelt so breit. Reicht das, oder noch größer?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d1-s3-a1" data-annotation="r5d1-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d1-s3-a1"></div></div>
+</div></div>
+<div class="anno" data-anno="r5d1-s3-a2" data-anno-side="top" data-anno-target=".r4-new .pt-lift" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d1-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r5d1-s3-a2" aria-label="{{anno.pin_label}}">2</button>
+<div class="anno-bubble" id="anno-bubble-r5d1-s3-a2" data-anno-bubble="r5d1-s3-a2" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d1-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r5d1-s3-a2"><span class="anno-bubble-question">Der Frachtaufzug ist ein kleiner Kasten mit hellem Tor. Passt die Größe?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d1-s3-a2" data-annotation="r5d1-s3-a2" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d1-s3-a2"></div></div>
+</div></div>
+<div class="anno" data-anno="r5d1-s3-a3" data-anno-side="right" data-anno-target=".r4-new .pt-tower" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d1-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r5d1-s3-a3" aria-label="{{anno.pin_label}}">3</button>
+<div class="anno-bubble" id="anno-bubble-r5d1-s3-a3" data-anno-bubble="r5d1-s3-a3" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d1-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r5d1-s3-a3"><span class="anno-bubble-question">Drei Lichttürme und der Funkturm: zu viel, zu wenig, so lassen?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d1-s3-a3" data-annotation="r5d1-s3-a3" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d1-s3-a3"></div></div>
+</div></div>
+      </div>
+    </section>
+  </section>
+  <section data-design="a" data-nav-label="Landeplatz und Posten" data-design-motto="Ausgewogen: Platz links, flacher Posten rechts" data-design-traits="Flacher, einstöckiger Posten auf Stelzen|Zwei Lichttürme hinter der Landefläche|Landefläche breit, ein Schiff" data-design-icon="cube" data-design-color="#f0c27b" data-design-improved="Landefläche fast doppelt so breit, kleiner Frachtaufzug statt Hangar, Container behalten" data-ov-demo=".r4-ovd">
+    <section id="r5d2-s1" data-nav-label="In der Seite" data-screen data-screen-active="true">
+      <div class="r4-root">
+        <div class="r4-grid">
+          <div class="r4-col"><div class="r4-tag new">Desktop · Landeplatz und Posten</div><div class="r4-ovd" style="max-width:520px"><img class="r4-shot" style="display:block;width:100%;height:auto" src="{{slug}}/assets/05/desk-a-near.jpg" alt="HQ Landeplatz und Posten in der Verse-Seite, Desktop" width="1040" height="720"></div></div>
+          <div class="r4-col"><div class="r4-tag new">Handy · Landeplatz und Posten</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/05/phone-a-near.jpg" alt="HQ Landeplatz und Posten in der Verse-Seite, Handy" width="900" height="660"></div>
+          <div class="r4-col"><div class="r4-tag">Desktop · heute</div><img class="r4-shot" style="width:520px" src="{{slug}}/assets/05/desk-cur-near.jpg" alt="Heutiges HQ-Symbol, Desktop" width="1040" height="720"></div>
+          <div class="r4-col"><div class="r4-tag">Handy · heute</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/05/phone-cur-near.jpg" alt="Heutiges HQ-Symbol, Handy" width="900" height="660"></div>
+        </div>
+        <p class="r4-note">Ausschnitte aus der Live-Seite in Originalgröße: so groß, wie es auf dem Bildschirm steht. Am Handy ist das HQ schon doppelt so breit wie heute gezeigt.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d2-s2">Ganze Seite ▸</button><button class="r4-chip" type="button" data-screen-link="r5d2-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r5d2-s2" data-nav-label="Ganze Seite" data-screen hidden>
+      <div class="r4-root">
+        <img class="r4-shot" style="width:100%" src="{{slug}}/assets/05/desk-a-full.jpg" alt="Verse-Seite live mit dem HQ Landeplatz und Posten" width="2000" height="1250">
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d2-s1">◂ In der Seite</button><button class="r4-chip" type="button" data-screen-link="r5d2-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r5d2-s3" data-nav-label="Das Bild selbst" data-screen hidden>
+      <div class="r4-root">
+        <div class="r4-stage img r4-new"><div class="r4-art"><img src="{{slug}}/assets/05/render-a.webp" alt="Der gerenderte Außenposten, Aufbau Landeplatz und Posten, groß" width="1391" height="693"><i class="r4-hot pt-pad" style="left:26.2%;top:74.3%"></i><i class="r4-hot pt-lift" style="left:53.7%;top:73.0%"></i><i class="r4-hot pt-tower" style="left:68.9%;top:31.9%"></i></div></div>
+        <p class="r4-note">Das gerenderte Bild in voller Auflösung, ohne die Seite drumherum. In der Seite steht es leicht schräg auf der Planetenkante.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d2-s1">◂ In der Seite</button></div>
+      </div>
+      <div class="anno-layer" data-anno-layer>
+<div class="anno" data-anno="r5d2-s3-a1" data-anno-side="left" data-anno-target=".r4-new .pt-pad" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d2-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r5d2-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+<div class="anno-bubble" id="anno-bubble-r5d2-s3-a1" data-anno-bubble="r5d2-s3-a1" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d2-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r5d2-s3-a1"><span class="anno-bubble-question">Die Landefläche ist jetzt fast doppelt so breit. Reicht das, oder noch größer?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d2-s3-a1" data-annotation="r5d2-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d2-s3-a1"></div></div>
+</div></div>
+<div class="anno" data-anno="r5d2-s3-a2" data-anno-side="top" data-anno-target=".r4-new .pt-lift" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d2-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r5d2-s3-a2" aria-label="{{anno.pin_label}}">2</button>
+<div class="anno-bubble" id="anno-bubble-r5d2-s3-a2" data-anno-bubble="r5d2-s3-a2" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d2-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r5d2-s3-a2"><span class="anno-bubble-question">Der Frachtaufzug ist ein kleiner Kasten mit hellem Tor. Passt die Größe?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d2-s3-a2" data-annotation="r5d2-s3-a2" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d2-s3-a2"></div></div>
+</div></div>
+<div class="anno" data-anno="r5d2-s3-a3" data-anno-side="right" data-anno-target=".r4-new .pt-tower" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d2-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r5d2-s3-a3" aria-label="{{anno.pin_label}}">3</button>
+<div class="anno-bubble" id="anno-bubble-r5d2-s3-a3" data-anno-bubble="r5d2-s3-a3" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d2-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r5d2-s3-a3"><span class="anno-bubble-question">Der Posten ist hier flach und breit. Wirkt er als HQ, oder zu unscheinbar?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d2-s3-a3" data-annotation="r5d2-s3-a3" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d2-s3-a3"></div></div>
+</div></div>
+      </div>
+    </section>
+  </section>
+  <section data-design="b" data-nav-label="Großer Landeplatz" data-design-motto="Die Landefläche bestimmt das Bild" data-design-traits="Landefläche über die halbe Breite, zwei Schiffe|Kleiner Posten und ein Lichtturm am Rand|Wirkt eher als Raumhafen als als Gebäude" data-design-icon="sparkles" data-design-color="#5fd698" data-design-improved="Landefläche fast doppelt so breit, kleiner Frachtaufzug statt Hangar, Container behalten" data-ov-demo=".r4-ovd">
+    <section id="r5d3-s1" data-nav-label="In der Seite" data-screen data-screen-active="true">
+      <div class="r4-root">
+        <div class="r4-grid">
+          <div class="r4-col"><div class="r4-tag new">Desktop · Großer Landeplatz</div><div class="r4-ovd" style="max-width:520px"><img class="r4-shot" style="display:block;width:100%;height:auto" src="{{slug}}/assets/05/desk-b-near.jpg" alt="HQ Großer Landeplatz in der Verse-Seite, Desktop" width="1040" height="720"></div></div>
+          <div class="r4-col"><div class="r4-tag new">Handy · Großer Landeplatz</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/05/phone-b-near.jpg" alt="HQ Großer Landeplatz in der Verse-Seite, Handy" width="900" height="660"></div>
+          <div class="r4-col"><div class="r4-tag">Desktop · heute</div><img class="r4-shot" style="width:520px" src="{{slug}}/assets/05/desk-cur-near.jpg" alt="Heutiges HQ-Symbol, Desktop" width="1040" height="720"></div>
+          <div class="r4-col"><div class="r4-tag">Handy · heute</div><img class="r4-shot" style="width:300px" src="{{slug}}/assets/05/phone-cur-near.jpg" alt="Heutiges HQ-Symbol, Handy" width="900" height="660"></div>
+        </div>
+        <p class="r4-note">Ausschnitte aus der Live-Seite in Originalgröße: so groß, wie es auf dem Bildschirm steht. Am Handy ist das HQ schon doppelt so breit wie heute gezeigt.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d3-s2">Ganze Seite ▸</button><button class="r4-chip" type="button" data-screen-link="r5d3-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r5d3-s2" data-nav-label="Ganze Seite" data-screen hidden>
+      <div class="r4-root">
+        <img class="r4-shot" style="width:100%" src="{{slug}}/assets/05/desk-b-full.jpg" alt="Verse-Seite live mit dem HQ Großer Landeplatz" width="2000" height="1250">
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d3-s1">◂ In der Seite</button><button class="r4-chip" type="button" data-screen-link="r5d3-s3">Das Bild selbst ▸</button></div>
+      </div>
+    </section>
+    <section id="r5d3-s3" data-nav-label="Das Bild selbst" data-screen hidden>
+      <div class="r4-root">
+        <div class="r4-stage img r4-new"><div class="r4-art"><img src="{{slug}}/assets/05/render-b.webp" alt="Der gerenderte Außenposten, Aufbau Großer Landeplatz, groß" width="1391" height="693"><i class="r4-hot pt-pad" style="left:29.2%;top:71.0%"></i><i class="r4-hot pt-lift" style="left:61.4%;top:69.7%"></i><i class="r4-hot pt-tower" style="left:69.6%;top:31.7%"></i></div></div>
+        <p class="r4-note">Das gerenderte Bild in voller Auflösung, ohne die Seite drumherum. In der Seite steht es leicht schräg auf der Planetenkante.</p>
+        <div class="r4-chips"><button class="r4-chip" type="button" data-screen-link="r5d3-s1">◂ In der Seite</button></div>
+      </div>
+      <div class="anno-layer" data-anno-layer>
+<div class="anno" data-anno="r5d3-s3-a1" data-anno-side="left" data-anno-target=".r4-new .pt-pad" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d3-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r5d3-s3-a1" aria-label="{{anno.pin_label}}">1</button>
+<div class="anno-bubble" id="anno-bubble-r5d3-s3-a1" data-anno-bubble="r5d3-s3-a1" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d3-s3-a1" aria-expanded="false" aria-controls="anno-bubble-r5d3-s3-a1"><span class="anno-bubble-question">Hier nimmt die Landefläche die halbe Breite ein. Ist das die Größe, die du meintest?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d3-s3-a1" data-annotation="r5d3-s3-a1" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d3-s3-a1"></div></div>
+</div></div>
+<div class="anno" data-anno="r5d3-s3-a2" data-anno-side="top" data-anno-target=".r4-new .pt-lift" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d3-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r5d3-s3-a2" aria-label="{{anno.pin_label}}">2</button>
+<div class="anno-bubble" id="anno-bubble-r5d3-s3-a2" data-anno-bubble="r5d3-s3-a2" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d3-s3-a2" aria-expanded="false" aria-controls="anno-bubble-r5d3-s3-a2"><span class="anno-bubble-question">Der Frachtaufzug steht direkt an der Kante der Landefläche. Passt das?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d3-s3-a2" data-annotation="r5d3-s3-a2" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d3-s3-a2"></div></div>
+</div></div>
+<div class="anno" data-anno="r5d3-s3-a3" data-anno-side="right" data-anno-target=".r4-new .pt-tower" style="--anno-x:50%;--anno-y:50%">
+<button class="anno-pin" type="button" data-anno-pin="r5d3-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r5d3-s3-a3" aria-label="{{anno.pin_label}}">3</button>
+<div class="anno-bubble" id="anno-bubble-r5d3-s3-a3" data-anno-bubble="r5d3-s3-a3" data-open="false">
+<button type="button" class="anno-bubble-summary" data-anno-summary="r5d3-s3-a3" aria-expanded="false" aria-controls="anno-bubble-r5d3-s3-a3"><span class="anno-bubble-question">Der Posten ist hier klein. Darf er so weit zurücktreten?</span><span class="anno-chevron" aria-hidden="true">›</span></button>
+<div class="anno-bubble-body"><textarea class="anno-answer" data-comment="anno-r5d3-s3-a3" data-annotation="r5d3-s3-a3" data-attachable placeholder="{{anno.answer_placeholder}}"></textarea><div class="attach-slot" data-attach-slot="anno-r5d3-s3-a3"></div></div>
+</div></div>
+      </div>
+    </section>
+  </section>
+  <section data-view="analysis" data-view-kind="analysis" data-analysis="full" data-nav-label="Analyse" hidden>
+    <section id="r5-briefing" data-analysis-briefing data-nav-label="Briefing">
+      <p data-briefing-what>Ich habe deine vier Vorbilder ausgewertet und den Außenposten danach neu aufgebaut: flache Module auf Stelzen, schlanke Türme mit orangen Lichtstreifen, eine weite Landefläche, ein kleiner Frachtaufzug mit hellem Tor.</p>
+      <p data-briefing-why>So siehst du, was aus deinen Bildern übernommen ist und was schon feststeht, bevor du einen Aufbau wählst.</p>
+      <div data-briefing-potential data-viz="kpi" data-viz-spec='{"value":"4","unit":"Vorbilder","label":"von dir, daraus sind sechs Merkmale in das Modell gewandert"}'>4 Vorbilder</div>
+      <a data-briefing-topic="r5-t-vorbild" data-share="100">Vorbilder und Licht</a>
+      <p data-briefing-duration>≈ 1 min</p>
+      <div data-alevel="1" data-title="Briefing">
+        <div data-slot="short"><div data-viz="kpi" data-viz-spec='{"value":"3","unit":"Punkte","label":"aus Runde 4 stehen fest und werden nicht mehr gefragt"}'></div></div>
+        <div data-slot="long">
+          <p>Fest steht: Die Planetenkante wird zusammen mit dem HQ scharf gezeichnet. Am Handy steht das HQ doppelt so breit wie heute (in den Handy-Aufnahmen schon so gezeigt). Maßstab sind deine Vorbilder aus Star Citizen, das Modell selbst bleibt eigen gebaut.</p>
+          <div data-viz="bars" data-viz-spec='{"items":[{"label":"Landefläche Runde 4","value":25},{"label":"Landefläche jetzt","value":44},{"label":"Tor Runde 4","value":25},{"label":"Aufzugstor jetzt","value":6}],"unit":"m"}'></div>
+          <p>Breite im Modell: Die Landefläche ist fast doppelt so breit, das Tor in der Mitte ist auf ein Viertel geschrumpft.</p>
+        </div>
+      </div>
+    </section>
+    <section id="r5-t-vorbild" data-topic data-nav-label="Vorbilder und Licht">
+      <div data-alevel="2" data-title="Vorbilder und Licht">
+        <div data-slot="short"><p>Was aus deinen vier Bildern im Modell steckt, und eine offene Frage zur Lichtstimmung.</p></div>
+        <div data-slot="long">
+          <p>Aus Bild 1 und 3 (Außenposten): Wohnmodule auf Stelzen mit Treppe, ockerfarbene Türrahmen, schlanke Türme mit orangen Lichtstreifen, Flutlichtmasten mit zwei Köpfen, Container daneben. Aus Bild 2 (Landezonen): große rechteckige, dunkle Flächen statt eines kleinen Rings. Aus Bild 4 (Frachtaufzug): ein dunkler Kasten mit hell erleuchtetem Tor, Schriftzug darüber, Kisten davor.</p>
+          <p>Abgleich mit dem Spiel: Seit Alpha 3.24 haben Außenposten Frachtaufzüge, und geladen wird über Landeflächen. Der Aufbau Landefläche, Aufzug, Posten passt also zur Logik im Spiel.</p>
+        </div>
+      </div>
+
+      <section id="r5-licht" data-nav-label="Lichtstimmung" data-decision="r5-licht" data-decision-mode="single" data-label="Lichtstimmung" data-rec="nacht" data-rec-why="Die Szene der Seite ist dunkel, und erst im Dunkeln tragen die Lichter das HQ auch in kleiner Größe." data-applies-to="alle drei Aufbauten" data-finding="f-licht" data-ui-ok="Die Frage gilt für alle drei Aufbauten gleich und betrifft die Beleuchtung, nicht den Aufbau">
+        <p data-applies>Gilt für: alle drei Aufbauten</p>
+        <p data-situation>Zwei deiner Vorbilder zeigen den Außenposten bei Tag, zwei bei Nacht. Ich habe die Nacht gebaut, weil die Seite selbst dunkel ist.</p>
+        <h3 data-question>Soll der Außenposten in Nachtstimmung bleiben?</h3>
+        <p data-stakes>Ob das HQ über seine Lichter wirkt oder über seine Formen.</p>
+        <div data-options>
+          <label data-opt="nacht" data-recommended><input type="radio" name="dm-r5-licht" value="nacht" checked><span data-opt-label>Nacht behalten</span><span data-opt-consequence>Dunkle Gebäude, die Lichter machen das Bild, wie in deinem dritten Vorbild.</span></label>
+          <label data-opt="tag"><input type="radio" name="dm-r5-licht" value="tag"><span data-opt-label>Heller, wie bei Tag</span><span data-opt-consequence>Die Formen werden deutlicher, die Lichter treten zurück, das HQ hebt sich stärker von der dunklen Seite ab.</span></label>
+        </div>
+        <textarea data-comment="r5-licht-note" placeholder="Notiz (optional)"></textarea>
+        <input type="hidden" name="dm-r5-licht-none" value=""><input type="hidden" name="dm-r5-licht-hes" value=""><input type="hidden" name="dm-r5-licht-touched" value=""><input type="hidden" name="dm-r5-licht-issue" value=""><input type="hidden" name="dm-r5-licht-epic" value="">
+        <div data-alevel="3" data-title="Lichtstimmung">
+          <div data-slot="short"><p>Gebaut ist die Nacht.</p></div>
+          <div data-slot="long"><div data-viz="kpi" data-viz-spec='{"value":"2 : 2","unit":"Tag : Nacht","label":"so verteilen sich deine vier Vorbilder"}'></div></div>
+          <div data-example><img src="{{slug}}/assets/05/desk-c-near.jpg" alt="Der Außenposten in Nachtstimmung in der Live-Seite" width="1040" height="720" style="display:block;width:520px;max-width:100%;height:auto;border-radius:8px"></div>
+        </div>
+      </section>
+    </section>
+  </section>
+
+</section>
