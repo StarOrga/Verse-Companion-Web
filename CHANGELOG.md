@@ -4,6 +4,13 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.322.0] - 2026-12-22
+
+### Changed
+- Verse: the HQ on the planet's edge is a rendered outpost at night (landing pad, freight lift, containers, blinking tower lamp) that follows the planet's curve, replacing the drawn hangar. → /verse
+- Verse: sun, Patches planet and admin station are larger and the HQ smaller, so no clickable symbol differs more than 30 % from the average size.
+- Verse: the planet's edge is sharp on dense screens, and the HQ shows twice as large on phones.
+
 ## [0.321.5] - 2026-12-21
 
 ### Fixed
