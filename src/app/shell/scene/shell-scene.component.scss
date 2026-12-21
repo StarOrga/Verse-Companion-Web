@@ -148,10 +148,12 @@ html[data-sc-scene] body { background: transparent; }
   }
   .scene[data-pose^='hq'] .planet .lights { animation: sc-scene-city 9s ease-in-out infinite; }
 
-  // HQ outpost on the right limb: hangar + storage yard (sc-briefing-hq-base), standing on the curve -
+  // HQ outpost on the right limb: landing pad, freight lift, outpost and container yard (sc-briefing-hq-base), standing on the curve -
   // its bottom centre on the limb (world 173.75 x 89.6 vw), tilted with the planet's normal there (17.5deg).
   .hqst { left: 169.25vw; top: 85.1vw; width: 9vw; height: 4.5vw; opacity: var(--o-hqst, 0); transform-origin: 50% 100%; rotate: 17.5deg; container-type: inline-size; }
   .hqst > sc-briefing-hq-base { width: 100%; height: 100%; }
+  // Phones: at 9vw the outpost is a 39px speck; twice the size it reads as a place (concept 20261220-1505, r4).
+  @media (max-width: 720px) { .hqst { scale: 2; } }
 
   // The hub's planets as world objects (Crusader = News, ArcCorp = Patches, microTech = Galerie).
   .pl { border-radius: 50%; }
