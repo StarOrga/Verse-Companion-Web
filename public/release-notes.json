@@ -1,7 +1,75 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.321.0",
+  "current": "0.321.4",
   "releases": [
+    {
+      "version": "0.321.4",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Translations: German and Italian seed imports no longer die on the CPU limit while arbitrating conflicts, and the locale publish retries its first read on a statement timeout.",
+              "area": "translations"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.321.3",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Translations admin, cards tab: a one-word answer on the duel card shrinks to fit its half instead of breaking mid-word.",
+              "area": "translations"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.321.2",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel (beta): a finished topic opened from the Live tab can be reopened with a note (\"Wieder öffnen\").",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.321.1",
+      "date": "2026-12-20",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "\"Was ist neu\" opens with three animated counters: versions so far across all Verse Companion apps, the release rhythm (major, minor, patch) and the record day.",
+              "link": "/release-notes"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.321.0",
       "date": "2026-12-20",
