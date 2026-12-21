@@ -560,6 +560,32 @@ cycle (9th to 9th, 31 days for Dec 2026); "projected" = used / days elapsed × d
 | Date | Days in | Egress (5 GB) | Log ingestion (1 GB) | DB size sc-companion (0.5 GB) | DB Hatchit | Storage (1 GB) | Fn invocations (500k) | MAU |
 |------|---------|---------------|----------------------|-------------------------------|-----------|----------------|-----------------------|-----|
 | 2026-12-14 | 5.5 / 31 | 0.375 GB → 2.1 GB (42 %) | 0.101 GB → 0.57 GB (57 %) | 377 MB (75 %, flat: no new `codex_payloads` since 2026-11-16) | 35 MB | 0.023 GB | 3 425 → 19 k | 4 |
+| 2026-12-21 | 12.6 / 31 | 1.131 GB → 2.78 GB (56 %; +56 % a day vs last week) | 0.367 GB → 0.90 GB (90 %) | **508 MB dashboard / 494 MB `pg_database_size` (over quota)** | 44 MB | 0.05 GB | 22 353 → 55 k | 4 |
+
+2026-12-21 findings:
+
+- **Database over 0.5 GB.** Patch 5.0.0 (build 13468618) landed 2026-12-19: +8 646 `codex_payloads`
+  (31 MB of jsonb, 146 MB with TOAST and index now) and a fourth build's `*_rows`. Retention 3 should
+  have pruned build 12913470 (4.10.2), but `codex-build-retention` **failed on 2026-12-20 and 12-21**:
+  its two `translation_jobs` both booked a ledger row with ref `main:0`; `on delete set null` detached
+  both into `(null, 'main:0')` and `translation_ledger_ref_uniq` aborted the whole prune. Fix:
+  migration `20261221140000_translation_ledger_detach_unique_ref.sql` (BEFORE DELETE trigger on
+  `translation_jobs` suffixes the ref with the job id; spend kept). Dry-run in a rolled-back
+  production transaction: refs became `…#job:<id>`, sum of usd unchanged.
+- **Staging not emptied.** `codex_locale_strings` still holds all 308 201 rows (71 MB) of build
+  13468618 although every one of its 11 languages has an R2 index with the same `count`. The
+  paged delete after the verified publish did not run or failed; the 2026-12-19 function logs are
+  gone (logs reach back ~24 h), so the cause is not proven. Redo: `locale_publish` with
+  `delete_source: true` for the build.
+- `net._http_response`: 33 MB on disk for 45 live rows (bloat, last autovacuum 2026-11-19).
+- Egress per day (dashboard): 17 Dec 83 MB (Storage 42), 19 Dec 219 MB (PostgREST 126, Storage 78),
+  20 Dec 261 MB (PostgREST 172, Storage 64, Auth 18.5), 21 Dec ~0 by noon. Log ingestion 19 Dec
+  71 MB, 20 Dec 97 MB, other days 10–30 MB; the last 24 h carry ~17 MB of logs. Both spikes are the
+  5.0.0 release days; paths cannot be attributed any more (logs rotated). Next patch: run the
+  limits watch within 24 h of the ingest.
+- Vercel Hobby (30 days): fast data transfer 3.03 of 100 GB, CDN requests 103 k, function
+  invocations 6.1 k, active CPU 24 min. GitHub Actions: repo public, minutes free (650 runs since
+  2026-12-14).
 
 Egress per day, 2026-12-09..13 (dashboard tooltip, PostgREST share in brackets): 37 (34) · 44 (40) ·
 36 (34) · 82 (67) · 150 (129) MB; 2026-12-14 was back at ~15 MB by noon. Evidence from the logs
