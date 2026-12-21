@@ -9,9 +9,10 @@
   // incl. search — never further left than the mock's 17 % — and News keeps the
   // mock's 10.5 % gap to it, so both move in by the same amount and the hero
   // centre keeps the focus. The stage is viewport wide, so % here = the chrome's %.
-  // Sizes −12 % (concept 2026-11-08 batch-feedback-15): 6 → 5.28, 4.4 → 3.87 cqw.
+  // Sizes −12 % (concept 2026-11-08 batch-feedback-15): 6 → 5.28, 4.4 → 3.87 cqw. Patches back up to 4.5 cqw
+  // (concept 20261220-1505): no clickable symbol of the stage differs more than 30 % from their average size.
   --news-x: calc(var(--patches-x) - 10.5%); --news-y: 60.4%; --news-s: max(5.28cqw, 46px);
-  --patches-x: max(17%, calc((100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2)); --patches-y: 53.3%; --patches-s: max(3.87cqw, 35px);
+  --patches-x: max(17%, calc((100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2)); --patches-y: 53.3%; --patches-s: max(4.5cqw, 40px);
   --gallery-x: 85%; --gallery-y: 53.3%; --gallery-s: max(5.28cqw, 46px);
   --holo-w: 34cqw;
   // One size for every message: the texts are capped (holoTitle / holoBody) and clamped to it.
@@ -362,7 +363,7 @@
 @media (max-width: 720px) {
   :host {
     --news-x: 12%; --news-y: 59%; --news-s: 40px;
-    --patches-x: 32%; --patches-y: 56%; --patches-s: 33px;
+    --patches-x: 32%; --patches-y: 56%; --patches-s: 36px;
     --gallery-x: 86%; --gallery-y: 56%; --gallery-s: 40px;
     --holo-w: 88%;
     --holo-h: 140px;

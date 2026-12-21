@@ -54,10 +54,11 @@ export const CONTEXT_LOST_GRACE_MS = 3000;
 /** The shader cuts the halo off at this share of the radius (`r > 1.08` in FS). */
 const HALO_REACH = 1.08;
 /**
- * The canvases stay at CSS pixels: the night texture has 0.42 texels per CSS pixel at
- * 1920 wide, so a denser buffer computes more pixels without showing more detail.
+ * The canvases follow the screen up to two device pixels per CSS pixel. The night texture holds
+ * no more detail than one (0.42 texels per CSS pixel at 1920 wide), but the limb does: at one it
+ * showed as stairs on dense screens, right where the HQ outpost stands (concept 20261220-1505, r4).
  */
-const MAX_DPR = 1;
+const MAX_DPR = 2;
 /** The turn takes this long to come back up to speed after a pause. */
 export const WAKE_RAMP_MS = 1500;
 
