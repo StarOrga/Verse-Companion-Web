@@ -253,12 +253,8 @@ class _PackageBuilder:
                         f"{row['parts']} part(s), {row['withPart']}/{len(pl)} placements "
                         f"with geometry")
         self.store.flush()
-        expected = [c for c in skipped if is_placeholder_class(c)]
-        if expected:
-            log("info", skipped_summary(kind, expected))
-        unexpected = [c for c in skipped if c not in expected]
-        if unexpected:
-            log("warn", skipped_summary(kind, unexpected))
+        if skipped:
+            log("warn", skipped_summary(kind, skipped))
         if self.store.render_dir is not None:
             from . import model_render
             try:
@@ -283,13 +279,6 @@ def skipped_summary(kind: str, skipped: list, shown: int = 8) -> str:
     more = f" (+{len(skipped) - shown} more)" if len(skipped) > shown else ""
     return (f"{kind}: {len(skipped)} package(s) skipped — no record or no geometry: "
             f"{names}{more}")
-
-
-def is_placeholder_class(cls: str) -> bool:
-    """A class the game ships without a mesh on purpose: ``invisible_*`` stand-ins
-    (``invisible_heavy_backpack``) fill a loadout slot and draw nothing. Skipping
-    one is expected, so it is logged as info, not as a warning (#534)."""
-    return cls.lower().startswith("invisible_")
 
 
 def _geo_key(path: str) -> str:

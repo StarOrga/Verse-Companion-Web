@@ -219,11 +219,24 @@ def test_item_kind_is_valid():
     assert m["kind"] == "item" and mf.validate_manifest(m) == []
 
 
-def test_invisible_stand_ins_are_expected_skips():
-    # #534: the armor run warned about invisible_heavy/light_backpack, which the
-    # game ships without a mesh on purpose.
-    from sc_extract.skin_export_app import is_placeholder_class
-    assert is_placeholder_class("invisible_heavy_backpack")
-    assert is_placeholder_class("Invisible_Light_Backpack")
-    assert not is_placeholder_class("cds_heavy_backpack_01")
-    assert not is_placeholder_class("rsi_invisible_suit")
+def test_armor_classes_leave_out_pieces_the_game_never_draws():
+    # #534: LIVE 4.x hangs a real backpack mesh on a no-draw material for
+    # invisible_heavy_backpack. Trying it gave an empty model and a warning on
+    # every run; other invisible_* pieces are drawn (a crate) and stay in.
+    from types import SimpleNamespace
+    from sc_extract.assets3d.armor import armor_classes, is_undrawn
+    nodraw = "Data/Materials/PU/special/visarea_nodraw.mtl"
+    mesh = "Data/Objects/backpack/kap_combat_heavy_backpack_01.cga"
+    mats = {"invisible_heavy_backpack": nodraw,
+            "kap_combat_heavy_backpack_01": mesh[:-4] + ".mtl",
+            "invisible_heavy_arms": "Data/Objects/crate/crate_armor.mtl"}
+    records = {c: SimpleNamespace(name=f"EntityClassDefinition.{c}",
+                                  filename=f"libs/foundry/records/entities/scitem/characters/{c}.xml")
+               for c in mats}
+    source = SimpleNamespace(
+        base=SimpleNamespace(_by_name=records), reader=_Reader({mesh: b""}),
+        weapon=lambda c: EntityDef(c, "g", mesh, mats[c], "Char_Armor_Backpack", None, 1))
+    assert armor_classes(source) == ["invisible_heavy_arms", "kap_combat_heavy_backpack_01"]
+    # The file decides, not a folder on the way to it; no material = drawn.
+    assert not is_undrawn("Data/Objects/nodraw_test/backpack.mtl")
+    assert not is_undrawn(None)
