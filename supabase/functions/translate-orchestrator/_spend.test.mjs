@@ -40,7 +40,7 @@ function world({ n = 300, mode = 'delta', bad, judge, settings, model, lost } = 
   const usage = (r, kind) => {
     const usd = typeof bill[kind] === 'function' ? bill[kind](r) : bill[kind];
     if (usd === undefined) return undefined;
-    const model = kind === 'judge' ? 'claude-opus-5-5' : r.params.model;
+    const model = kind === 'judge' ? 'claude-opus-5-6' : r.params.model;
     return { input_tokens: 0, output_tokens: Math.round((usd * 1e6) / priceOf(model).out) };
   };
   const llm = fakeLlm({ bad, judge, usage, ended: (id) => !open.has(id), model, lost });
@@ -93,20 +93,20 @@ describe('the budget of a job', () => {
 
 describe('the price of an answer', () => {
   it('is the price of the model that ran it, also under a dated snapshot id', () => {
-    assert.equal(knownModel('claude-sonnet-5-5'), 'claude-sonnet-5-5');
-    assert.equal(knownModel('claude-sonnet-5-5-20261001'), 'claude-sonnet-5-5');
+    assert.equal(knownModel('claude-sonnet-5-6'), 'claude-sonnet-5-6');
+    assert.equal(knownModel('claude-sonnet-5-6-20261001'), 'claude-sonnet-5-6');
     assert.equal(knownModel('claude-haiku-5-5-20261001'), 'claude-haiku-5-5');
-    assert.equal(knownModel('claude-sonnet-5-50'), null, 'a longer name is another model, not a snapshot');
+    assert.equal(knownModel('claude-sonnet-5-60'), null, 'a longer name is another model, not a snapshot');
     assert.equal(knownModel('claude-next-9'), null);
     assert.equal(knownModel(undefined), null);
-    assert.deepEqual(priceOf('claude-sonnet-5-5-20261001'), priceOf('claude-sonnet-5-5'));
-    assert.notDeepEqual(priceOf('claude-sonnet-5-5'), priceOf('claude-opus-5-5'));
+    assert.deepEqual(priceOf('claude-sonnet-5-6-20261001'), priceOf('claude-sonnet-5-6'));
+    assert.notDeepEqual(priceOf('claude-sonnet-5-6'), priceOf('claude-opus-5-6'));
     // An id the table has never heard of is priced as the most expensive model when nothing else is known ...
-    assert.deepEqual(priceOf('claude-next-9'), priceOf('claude-opus-5-5'));
+    assert.deepEqual(priceOf('claude-next-9'), priceOf('claude-opus-5-6'));
     // ... but a result is priced as what was asked for, not as that fallback.
-    assert.equal(billedModel('claude-sonnet-5-5-20261001', 'claude-sonnet-5-5'), 'claude-sonnet-5-5-20261001');
-    assert.equal(billedModel('claude-next-9', 'claude-sonnet-5-5'), 'claude-sonnet-5-5');
-    assert.equal(billedModel(undefined, 'claude-sonnet-5-5'), 'claude-sonnet-5-5');
+    assert.equal(billedModel('claude-sonnet-5-6-20261001', 'claude-sonnet-5-6'), 'claude-sonnet-5-6-20261001');
+    assert.equal(billedModel('claude-next-9', 'claude-sonnet-5-6'), 'claude-sonnet-5-6');
+    assert.equal(billedModel(undefined, 'claude-sonnet-5-6'), 'claude-sonnet-5-6');
     assert.equal(billedModel('claude-next-9', undefined), 'claude-next-9');
     assert.equal(billedModel(undefined, undefined), undefined);
   });

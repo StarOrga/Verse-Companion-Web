@@ -114,6 +114,13 @@ export function rowFromUsage(
 }
 
 /**
+ * Added to the `max_tokens` of a short answer. Sonnet 5.6 always thinks (Haiku 5.5 does unless told otherwise) and
+ * thinking counts toward the limit: with the bare 80 to 200 tokens the answer stopped inside the thinking block and
+ * the text came back empty (measured 2026-12-22). Pair it with `output_config: { effort: 'low' }`.
+ */
+export const THINKING_ROOM = 1024;
+
+/**
  * POST one Messages API request, record the outcome, return the parsed body.
  * Throws `anthropic <status>` on a non-2xx (after recording it), so call sites
  * keep their existing error handling.

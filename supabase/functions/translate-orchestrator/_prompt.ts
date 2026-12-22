@@ -230,13 +230,13 @@ export interface BatchParams {
   system: unknown;
   messages: { role: 'user'; content: string }[];
   output_config?: { effort?: 'low' | 'medium'; format?: { type: 'json_schema'; schema: unknown } };
-  thinking?: { type: 'between_tools' };
   /** Server tools (web research only). */
   tools?: unknown[];
 }
 
 /**
- * Request shape per model (contract § Models). No temperature / top_p. The system
+ * Request shape per model (contract § Models). No temperature / top_p, and no
+ * `thinking` field: Sonnet 5.6 answers `between_tools` (thinking off) with a 400; low effort keeps it short. The system
  * prompt carries a 1 h ephemeral cache marker.
  */
 export function requestParams(model: string, maxTokens: number, system: string, user: string): BatchParams {
@@ -248,7 +248,6 @@ export function requestParams(model: string, maxTokens: number, system: string, 
     messages: [{ role: 'user', content: user }],
     output_config: { effort: opus ? 'medium' : 'low', format: { type: 'json_schema', schema: OUTPUT_SCHEMA } },
   };
-  if (!opus) p.thinking = { type: 'between_tools' };
   return p;
 }
 
