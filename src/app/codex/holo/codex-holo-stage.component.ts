@@ -721,7 +721,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                   <button type="button" class="vf-chip vd-chip" [attr.data-deck]="c.id"
                           [class.on]="c.key === deckFilter()" [attr.aria-pressed]="c.key === deckFilter()"
                           [attr.aria-disabled]="c.disabledKey || activeView() === 'akte' ? true : null"
-                          [scTooltip]="c.disabledKey ? (c.disabledKey | translate) : null" scTooltipTier="label"
+                          [scTooltip]="c.disabledKey || filterReason() ? (filterReason() ?? c.disabledKey ?? '' | translate) : null" scTooltipTier="label"
                           (click)="pickDeckChip(c)">
                     {{ c.labelKey ? (c.labelKey | translate) : c.label }}
                     @if (c.scu > 0) { <small class="vd-scu">{{ c.scu }} SCU</small> } @else if (c.sub) { <small class="vd-sub">{{ c.sub }}</small> }
@@ -741,12 +741,14 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
             <div class="vf-row">
               @for (f of partFilterChips; track f.id) {
                 <button type="button" class="vf-chip" [class.on]="partFilter().has(f.id)" [attr.aria-pressed]="partFilter().has(f.id)"
-                        [attr.aria-disabled]="activeView() === 'akte' ? true : null" (click)="togglePartFilter(f.id)">
+                        [attr.aria-disabled]="activeView() === 'akte' ? true : null"
+                        [scTooltip]="filterReason() ? (filterReason()! | translate) : null" scTooltipTier="label" (click)="togglePartFilter(f.id)">
                   <span class="ck" aria-hidden="true"></span>{{ f.labelKey | translate }}
                 </button>
               }
               <button type="button" class="vf-chip all" [class.on]="hotspotScope() === 'all'" [attr.aria-pressed]="hotspotScope() === 'all'"
-                      [attr.aria-disabled]="activeView() === 'akte' ? true : null" (click)="toggleAllParts()">
+                      [attr.aria-disabled]="activeView() === 'akte' ? true : null"
+                      [scTooltip]="filterReason() ? (filterReason()! | translate) : null" scTooltipTier="label" (click)="toggleAllParts()">
                 <span class="ck" aria-hidden="true"></span>{{ 'codex.holo.stage.filterAll' | translate }}
               </button>
             </div>
@@ -1599,6 +1601,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
    * and decide again on the next hull that has a model.
    */
   readonly onlyAkte = computed(() => this.modelMissing() && !this.has3d());
+  /** Why the filters beside the views stay off for good on this hull; null = they work, or only wait for a table view. */
+  protected readonly filterReason = computed(() => (this.onlyAkte() ? 'codex.holo.stage.viewNeedsModel' : null));
   protected readonly noRooms: readonly InteriorRoomRef[] = [];
   /** The view the row has on: the Akte or the table's surface. */
   readonly activeView = computed<HoloView>(() => (this.akteOpen() || this.onlyAkte() ? 'akte' : this.surface()));
@@ -1618,7 +1622,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** The row's one group „Ansicht“ (concept 20261117-1810 B1): Akte · 3D · Einfach · Oben · Seite · Front. No Außen/Innen split — the decks are the filter beside it. */
   readonly viewGroups = computed<readonly { id: string; labelKey: string | null; items: readonly ViewThumb[] }[]>(() => {
-    const needsModel = this.onlyAkte() ? 'codex.holo.stage.viewNeedsModel' : null;
+    const needsModel = this.filterReason();
     const thumb = (view: HoloView, labelKey: string, disabledKey: string | null): ViewThumb => ({
       id: view, labelKey, label: '', disabledKey: view === 'akte' ? null : (needsModel ?? disabledKey), icon: VIEW_ICONS[view], view,
     });
@@ -1748,11 +1752,20 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const real = decks.filter((d) => !d.fallback);
     return real.length > 0 ? [...real, ...decks.filter((d) => d.fallback)] : decks;
   });
+  /**
+   * Of those, the decks with a floor plan: at least one room with an outline. A deck whose rooms are bare points
+   * would put a few discs on an empty table (the Raptor's "Alle Räume", #536), so it is offered greyed out with
+   * its reason and never opened. The hull stays on the table instead.
+   */
+  private readonly plannedDecks = computed(() => this.filterDecks().filter((d) => d.rooms.some((r) => r.paths.length > 0 || r.mesh !== '')));
+  private hasPlan(key: string): boolean {
+    return this.plannedDecks().some((d) => d.key === key);
+  }
   readonly deckLabels = computed<ReadonlyMap<string, string>>(() => new Map(this.filterDecks().map((d) => [d.key, d.fallback && this.filterDecks().length > 1 ? this.t.instant('codex.holo.stage.deckRest') : d.label || this.t.instant('codex.holo.stage.deckInside')])));
   /** The decks are floor levels derived by the uploader, not decks the game names. */
   readonly decksDerived = computed(() => (this.decks() ?? []).some((d) => !d.fallback && d.derived));
-  /** 3D: the hull model, or the interior in its ghost when the ship has decks with rooms (B2). */
-  readonly can3d = computed(() => this.has3d() || this.filterDecks().length > 0);
+  /** 3D: the hull model, or the interior in its ghost when the ship has decks with a floor plan (B2). */
+  readonly can3d = computed(() => this.has3d() || this.plannedDecks().length > 0);
 
   /** „Deck · Filter“ (B1): Alle, every deck in 3D, then each deck with its located SCU. */
   readonly deckFilterChips = computed<readonly DeckFilterChip[]>(() => {
@@ -1762,7 +1775,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const chips: DeckFilterChip[] = [
       { key: null, id: 'hull', labelKey: 'codex.holo.interior.deckAll', label: '', scu: 0, sub: this.t.instant('codex.holo.interior.deckAllSub'), disabledKey: null },
     ];
-    if (decks.length > 1) {
+    if (decks.length > 1 && this.plannedDecks().length > 0) {
       chips.push({
         key: ALL_DECKS, id: 'all', labelKey: 'codex.holo.interior.deckEvery', label: '', scu: 0,
         sub: this.t.instant('codex.holo.interior.deckCount', { n: decks.length }),
@@ -1770,7 +1783,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       });
     }
     for (const d of decks) {
-      chips.push({ key: d.key, id: d.key, labelKey: null, label: this.deckLabels().get(d.key) ?? d.key, scu: Math.round(scu.get(d.key) ?? 0), sub: '', disabledKey: null });
+      chips.push({ key: d.key, id: d.key, labelKey: null, label: this.deckLabels().get(d.key) ?? d.key, scu: Math.round(scu.get(d.key) ?? 0), sub: '', disabledKey: this.hasPlan(d.key) ? null : 'codex.holo.interior.deckNoPlan' });
     }
     return chips;
   });
@@ -1796,7 +1809,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** B1/B11: the deck filter changes; a room or element of another deck lets go. */
   pickDeck(key: string | null): void {
-    if (key === this.deckFilter()) return;
+    if (key === this.deckFilter() || (key !== null && key !== ALL_DECKS && !this.hasPlan(key))) return;
     if (this.soundOn()) this.tone('switch');
     this.deckRoom.set(null);
     this.deckFilter.set(key);
@@ -1813,21 +1826,21 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly tableDeck = computed<HoloDeckView | null>(() => {
     const key = this.deckFilter();
     const decks = this.decks();
-    if (!key || key === ALL_DECKS || !decks || this.surface() !== 'simple' || !this.deckLabels().has(key)) return null;
+    if (!key || key === ALL_DECKS || !decks || this.surface() !== 'simple' || !this.hasPlan(key)) return null;
     return { decks, lang: this.deckLang(), key, room: this.deckRoom(), interior: this.interior(), groups: this.interiorGroups(), pick: this.interiorPick() };
   });
   /** "3D mit Hülle" (B2): a deck or every deck in 3D; the hull model stays the 3D of „Alle“. */
   readonly interior3d = computed<HoloInterior3dView | null>(() => {
     if (this.surface() !== '3d') return null;
     const decks = this.decks();
-    if (!decks || this.filterDecks().length === 0) return null;
+    if (!decks || this.plannedDecks().length === 0) return null;
     let key = this.deckFilter();
     if (key === null) {
       if (this.has3d()) return null;
       key = ALL_DECKS;
     }
     const focus = key === ALL_DECKS ? null : key;
-    if (focus !== null && !this.deckLabels().has(focus)) return null;
+    if (focus !== null && !this.hasPlan(focus)) return null;
     return { decks, interior: this.interior(), focus, focusLabel: focus ? this.deckLabels().get(focus) ?? focus : '', groups: this.interiorGroups(), pick: this.interiorPick() };
   });
   /** The interior is on the table (a deck in Einfach, or the interior in 3D). */
@@ -1838,10 +1851,11 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // B8: the element groups and the role preset.
   readonly rolePreset = computed(() => rolePresetOf(this.shipPayload()?.role, this.shipPayload()?.career));
   readonly interiorGroups = signal<ReadonlySet<ShipInteriorGroup>>(new Set());
-  /** The deck the preset opens on (most SCU for cargo presets, else most preset elements). */
+  /** The deck the preset opens on (most SCU for cargo presets, else most preset elements); null = the hull, also when no deck has a floor plan. */
   readonly presetDeck = computed<string | null>(() => {
     if (!this.interior()) return null;
-    return startDeckOf(this.interior(), this.rolePreset(), this.filterDecks().filter((d) => !d.fallback || this.filterDecks().length === 1).map((d) => d.key));
+    const decks = this.plannedDecks();
+    return startDeckOf(this.interior(), this.rolePreset(), decks.filter((d) => !d.fallback || decks.length === 1).map((d) => d.key));
   });
   readonly presetLabel = computed(() => (this.deckLang(), this.roleName() ?? this.t.instant(`codex.holo.interior.preset.${this.rolePreset()}`)));
   readonly presetTitle = computed(() => (this.deckLang(), this.t.instant('codex.holo.interior.presetTitle', { role: this.presetLabel() })));
@@ -1883,9 +1897,11 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const interior = this.interior();
     const deck = deckOfPick(interior, p);
     if (!interior || !deck) return;
+    const everyDeck = this.deckFilter() === ALL_DECKS && this.surface() === '3d';
+    if (!everyDeck && !this.hasPlan(deck)) return;
     this.akteOpen.set(false);
     if (this.surface() !== '3d' && this.surface() !== 'simple') this.pickSurface('simple');
-    if (this.deckFilter() !== deck && !(this.deckFilter() === ALL_DECKS && this.surface() === '3d')) {
+    if (this.deckFilter() !== deck && !everyDeck) {
       this.deckFilter.set(deck);
       this.deckRoom.set(null);
     }
@@ -1912,7 +1928,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A room from the Bauteile list or the search: its deck in Einfach, the room picked. */
   onRoomSelect(r: InteriorRoomRef): void {
-    if (this.onlyAkte()) return;
+    if (this.onlyAkte() || !this.hasPlan(r.deck)) return;
     this.akteOpen.set(false);
     if (this.surface() !== 'simple') this.pickSurface('simple');
     if (this.deckFilter() !== r.deck) this.pickDeck(r.deck);
@@ -1921,9 +1937,9 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     this.panelTab.set('parts');
   }
 
-  /** Every room of every deck, by its plan label. */
+  /** Every room of every deck with a floor plan, by its plan label. */
   readonly roomRefs = computed<readonly InteriorRoomRef[]>(() =>
-    this.filterDecks().flatMap((d) => d.rooms.map((r) => ({ key: r.key, deck: d.key, label: r.label }))),
+    this.plannedDecks().flatMap((d) => d.rooms.map((r) => ({ key: r.key, deck: d.key, label: r.label }))),
   );
   /** The picked room for Bauteile (B5): deck, floor, height, relay, contents. */
   readonly roomCard = computed<InteriorRoomCard | null>(() => {

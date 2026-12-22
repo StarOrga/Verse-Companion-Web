@@ -1456,6 +1456,7 @@
         "deckEvery": "All decks",
         "deckCount": "{{n}} decks",
         "deckEveryOnly3d": "All decks at once is a 3D view only — Simple always shows one deck.",
+        "deckNoPlan": "There is no floor plan for these rooms yet.",
         "gap": "{{located}} of {{total}} SCU located",
         "gapHint": "Not every cargo grid of this ship is located in the game data. The gap stays visible instead of quietly filling up the total.",
         "groupsAria": "Show interior elements on the table",

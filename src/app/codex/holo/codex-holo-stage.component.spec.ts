@@ -878,6 +878,8 @@ describe('CodexHoloStageComponent — a hull without a 3D model (#536)', () => {
   const points = [{ key: 'unassigned', name: { en: 'All rooms', de: 'Alle Räume' }, order: 0, fallback: true, rooms: [
     { key: 'R1', name: { en: 'Cockpit', de: 'Cockpit' }, pos: [0, 0, 0], floorZ: null, height: null, shapes: [] },
   ] }];
+  /** The same deck with a floor plan. */
+  const planned = [{ ...points[0], rooms: [{ ...points[0].rooms[0], shapes: [[[-2, -2], [2, -2], [2, 2], [-2, 2]]] }] }];
   afterEach(() => localStorage.removeItem(PREF));
 
   /** The stage on a hull whose catalog answers only when `answer` is called. */
@@ -918,6 +920,7 @@ describe('CodexHoloStageComponent — a hull without a 3D model (#536)', () => {
   it('shows only the Akte: rooms do not count as a model, every other view is disabled with its reason', async () => {
     const { f, answer } = await pending();
     const c = f.componentInstance;
+    f.componentRef.setInput('decks', planned);
     await answer('A', NONE);
     expect(c.can3d(), 'the interior alone would offer 3D').toBe(true);
     expect(c.activeView()).toBe('akte');
@@ -931,6 +934,10 @@ describe('CodexHoloStageComponent — a hull without a 3D model (#536)', () => {
     expect(c.viewGroups()[0].items.map((i) => i.disabledKey)).toEqual([null, ...Array(5).fill('codex.holo.stage.viewNeedsModel')]);
     expect(thumb(f, 'akte').getAttribute('aria-disabled')).toBeNull();
     expect(c.activeView()).toBe('akte');
+    // The filters beside the views are off for the same reason.
+    const chips = [...(f.nativeElement as HTMLElement).querySelectorAll('.holo-views .vf-chip')];
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.every((chip) => chip.getAttribute('aria-disabled') === 'true')).toBe(true);
   });
 
   it('nothing on the page leaves the Akte or writes the stored view', async () => {
@@ -1190,6 +1197,76 @@ describe('CodexHoloStageComponent lower part (concept holotisch-unten r1, d2)', 
     f.componentRef.setInput('detail', { ...shipWithInterior(), classNameSlug: 'misc_freighter_2' });
     f.detectChanges();
     expect(c.interiorGroups().has('med')).toBe(false);
+  });
+
+  /** The Raptor's extract (#536): one catch-all deck, its only room a bare point, the elements all on it. */
+  const pointRoom = { ...named('R9', 'Cockpit'), shapes: [], tris: [] };
+  const pointDeck = { key: 'unassigned', name: { en: 'All rooms', de: 'Alle Räume' }, order: 0, fallback: true, rooms: [pointRoom] };
+  const raptor = (slug: string): CodexDetail => {
+    const d = detailWithPorts(['hp_gun']);
+    return { ...d, classNameSlug: slug, payload: { role: '@vehicle_class_cleaning', interior: {
+      pois: [{ cat: 'door', pos: [1, 0.1, -0.2], deck: 'unassigned', door: { kind: 'inner', breachable: false, panel: null } }],
+      cargoGrids: [], lifts: [], cargoScuLocated: 0, cargoGaps: [],
+    } } } as unknown as CodexDetail;
+  };
+
+  it('#536: a ship whose only deck has no outlines opens on its hull; the deck is greyed out with its reason', async () => {
+    const f = await setup({ silhouette: silhouetteWithAnchor('hp_gun') });
+    f.componentRef.setInput('decks', [pointDeck]);
+    f.componentRef.setInput('detail', raptor('misc_raptor'));
+    f.detectChanges();
+    const c = f.componentInstance;
+    const el: HTMLElement = f.nativeElement;
+    expect(c.interior()).not.toBeNull();
+    expect(c.presetDeck()).toBeNull();
+    expect(c.deckFilter()).toBeNull();
+    expect(c.presetUntouched()).toBe(true);
+    expect(c.activeView()).toBe('simple');
+    expect(el.querySelector('sc-ship-deck-plan.deck-sheet')).toBeNull();
+    expect(el.querySelector('sc-codex-holo-table .shipwrap')).toBeTruthy();
+    // No hull model in this fixture and no floor plan: the 3D view has nothing to show either.
+    expect(c.can3d()).toBe(false);
+    expect(c.deckFilterChips().map((d) => [d.id, d.disabledKey])).toEqual([['hull', null], ['unassigned', 'codex.holo.interior.deckNoPlan']]);
+    const chip = el.querySelector<HTMLButtonElement>('.vd-chip[data-deck="unassigned"]')!;
+    expect(chip.getAttribute('aria-disabled')).toBe('true');
+    expect(chip.disabled, 'stays reachable for its tooltip').toBe(false);
+    chip.click();
+    // No side door either: the search, an element pick and the 3D scene's deck click.
+    c.onRoomSelect({ key: 'R9', deck: 'unassigned', label: 'Cockpit' });
+    c.onInteriorPick({ kind: 'poi', index: 0 });
+    c.pickDeck('unassigned');
+    f.detectChanges();
+    expect(c.deckFilter()).toBeNull();
+    expect(c.interiorPick()).toBeNull();
+    expect(c.roomRefs()).toEqual([]);
+    expect(el.querySelector('sc-ship-deck-plan.deck-sheet')).toBeNull();
+  });
+
+  it('#536: beside decks with a floor plan the start deck skips the one without, even when it holds the most', async () => {
+    const f = await setup();
+    f.componentRef.setInput('decks', [...twoDecks.slice(0, 1), { ...pointDeck, key: 'D2', fallback: false }]);
+    // The freighter's SCU all sit on D2.
+    f.componentRef.setInput('detail', { ...shipWithInterior(), classNameSlug: 'misc_freighter' });
+    f.detectChanges();
+    const c = f.componentInstance;
+    expect(c.deckFilter()).toBe('D1');
+    expect(c.tableDeck()?.key).toBe('D1');
+    expect(c.deckFilterChips().filter((d) => d.disabledKey === 'codex.holo.interior.deckNoPlan').map((d) => d.id)).toEqual(['D2']);
+    // "Alle Decks" in 3D still draws every element: one on the plan-less deck can be picked there.
+    c.pickSurface('3d');
+    c.pickDeck('*');
+    c.onInteriorPick({ kind: 'grid', index: 0 });
+    expect(c.interiorPick()).toEqual({ kind: 'grid', index: 0 });
+    expect(c.interior3d()?.focus).toBeNull();
+  });
+
+  it('#536: a floor that is only a triangle mesh counts as a floor plan', async () => {
+    const f = await setup();
+    f.componentRef.setInput('decks', [{ ...pointDeck, rooms: [{ ...pointRoom, tris: [[[0, 0], [2, 0], [0, 2]]] }] }]);
+    f.componentRef.setInput('detail', raptor('misc_mesh'));
+    f.detectChanges();
+    expect(f.componentInstance.deckFilter()).toBe('unassigned');
+    expect(f.componentInstance.tableDeck()?.key).toBe('unassigned');
   });
 
   it('B5/B6/B10: a room fills Bauteile, an element is picked on its deck, the cargo gap is named', async () => {

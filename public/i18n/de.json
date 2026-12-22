@@ -1456,6 +1456,7 @@
         "deckEvery": "Alle Decks",
         "deckCount": "{{n}} Decks",
         "deckEveryOnly3d": "Alle Decks gleichzeitig zeigt nur die 3D-Ansicht — in Einfach liegt immer ein Deck auf dem Tisch.",
+        "deckNoPlan": "Zu diesen Räumen gibt es noch keinen Grundriss.",
         "gap": "{{located}} von {{total}} SCU verortet",
         "gapHint": "Nicht jedes Fracht-Grid dieses Schiffs ist in den Spieldaten verortet. Die Lücke bleibt sichtbar, statt die Summe heimlich zu ergänzen.",
         "groupsAria": "Innen-Elemente auf dem Tisch einblenden",
