@@ -3,7 +3,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { channelIconSvg } from '../../news/channel-icons';
 import { NewsThumbComponent } from '../../news/news-thumb.component';
 import { NewsService } from '../../news/news.service';
-import { newsMarker } from '../../news/news-rewards';
+import { newsTags } from '../../news/news-tags';
 import { RewardBadgeComponent } from '../../news/reward-badge.component';
 import { OverlayFrameComponent, OverlayNeighbour } from '../../shared/overlay-frame/overlay-frame.component';
 import { OverlayOriginService } from '../../shared/overlay-frame/overlay-origin.service';
@@ -31,7 +31,7 @@ import { ShareButtonComponent } from '../../shared/share-button/share-button.com
             [channelIcon]="icon()"
             [featured]="true" />
           <p class="meta">{{ ('news.channels.' + it.channel) | translate }} · <time [attr.datetime]="it.publishedAt">{{ when() }}</time>
-            @if (marker(); as mk) { <sc-reward-badge class="mk" [kind]="mk" /> }</p>
+            @for (tag of tags(); track tag) { <sc-reward-badge class="mk" [kind]="tag" /> }</p>
           @if (it.summary) { <p class="sum">{{ it.summary }}</p> }
           <h3 id="read-more" class="sc-sr-only">{{ 'overlay.news.source' | translate }}</h3>
           <a scAction tier="primary" [href]="it.url" target="_blank" rel="noopener noreferrer">
@@ -81,10 +81,10 @@ export class VerseNewsItemComponent {
     if (!it) return [];
     return it.images?.length ? it.images : it.thumbnail ? [it.thumbnail] : [];
   });
-  /** Reward / pledge-store marker, the same helper as the stream and the hub (feedback #462). */
-  protected readonly marker = computed(() => {
+  /** The same tags as the stream and the hub (feedback #462, #535). */
+  protected readonly tags = computed(() => {
     const it = this.item();
-    return it ? newsMarker(it) : null;
+    return it ? newsTags(it) : [];
   });
   protected readonly icon = computed(() => channelIconSvg(this.item()?.channel ?? 'patch'));
   protected readonly host = computed(() => {
