@@ -5759,7 +5759,7 @@
     },
     "privacy": {
       "title": "Datenschutz­erklärung",
-      "updated": "Stand: November 2026",
+      "updated": "Stand: Dezember 2026",
       "summary": {
         "title": "Kurz gefasst",
         "noAds": "Keine Werbung, keine Werbenetzwerke.",
@@ -5779,7 +5779,8 @@
         "p2": "Für die Anmeldung legt unser Backend-Anbieter Supabase in der EU-Region eu-central-1 (Frankfurt) einen Auth-Eintrag zu dir an: deine E-Mail-Adresse, bei der Passwort-Anmeldung einen gesalzenen Passwort-Hash (nie das Passwort im Klartext), die verknüpften Anmeldeverfahren und Zeitstempel wie Einladung, Anlage und letzte Anmeldung.",
         "p3": "Dazu kommt ein Profil-Datensatz mit dem, was die App für dich braucht: ein Anzeigename (beim Anlegen automatisch der Teil deiner E-Mail-Adresse vor dem @), dein selbst gewählter Nutzername, Sprach- und Spielkanal-Einstellung, optional dein RSI-Handle und dein Flaggschiff sowie deine Rolle (Viewer, Collaborator, Admin) und ob dein Konto freigeschaltet ist. Rolle und Freischaltung entscheiden, was du sehen und tun darfst.",
         "p4": "Funktionsdaten, die du anlegst (Hangar-Schiffe, Loadouts, Schiffs-Links, gespeicherte Entwürfe, Einstellungen), liegen unter deinem Konto und sind für dich lesbar — durchgesetzt per Row-Level-Security in der Datenbank. Ausnahmen: Feedback, das du absendest, sehen die Maintainer, und zwar mit deinem Konto als Absender, damit sie antworten können; und was du Freunden zeigst (siehe „Freunde und Sichtbarkeit“).",
-        "p5": "Konten sind nur auf Einladung nutzbar. Nicht freigeschaltete Registrierungen kommen nicht über die Anmeldeseite hinaus und können samt Daten entfernt werden."
+        "p5": "Konten sind nur auf Einladung nutzbar. Nicht freigeschaltete Registrierungen kommen nicht über die Anmeldeseite hinaus und können samt Daten entfernt werden.",
+        "p6": "Verbindest du die VC-App und schaltest dort den Live-Sync ein, liegt dein aktueller Spielstand (zum Beispiel Ort, Schiff und Mission) unter deinem Konto. Gibst du in der App zusätzlich die Spielwerte frei, kommen Werte wie Treibstoff, Schilde, Kontostand und dein Spielername dazu; davon ist immer nur der letzte Stand gespeichert. Sicherst du Telemetrie-Aufzeichnungen online, verschlüsselt die App sie vorher auf deinem PC: Wir können sie nicht lesen. Spielwerte und Aufzeichnungen sind freiwillig, nur für dein Konto abrufbar und werden mit dem Konto gelöscht."
       },
       "google": {
         "title": "Anmeldung mit Google",
@@ -8581,6 +8582,53 @@
       },
       "log": {
         "title": "Zuletzt"
+      },
+      "game": {
+        "title": "Spielwerte live",
+        "off": "Keine Verbindung zum Spiel. Die Werte erscheinen, sobald die VC-App wieder welche bekommt.",
+        "eta": "noch {{time}} min",
+        "endsAt": "Läuft ab: {{at}}",
+        "gauge": {
+          "hydrogen": "Wasserstoff",
+          "quantumFuel": "Quantum-Treibstoff",
+          "shields": "Schilde",
+          "hull": "Hülle",
+          "health": "Gesundheit",
+          "oxygen": "Sauerstoff",
+          "hunger": "Hunger",
+          "thirst": "Durst"
+        },
+        "row": {
+          "quantum": "Quantum",
+          "contract": "Mission",
+          "money": "Kontostand",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Zuständigkeit",
+          "player": "Spieler",
+          "life": "Letztes Ereignis",
+          "server": "Server"
+        },
+        "quantum": {
+          "off": "Aus",
+          "idle": "Bereit",
+          "aligning": "Richtet aus",
+          "traveling": "Unterwegs",
+          "cooldown": "Kühlt ab"
+        },
+        "role": {
+          "pilot": "Pilotensitz",
+          "gunner": "Geschützsitz",
+          "crew": "Crew",
+          "on_foot": "Zu Fuß",
+          "eva": "EVA",
+          "seated": "Sitzt"
+        },
+        "life": {
+          "actor_spawn": "Im Spiel erschienen",
+          "actor_dead": "Gestorben",
+          "downed": "Kampfunfähig",
+          "respawn": "Neu aufgewacht"
+        }
       }
     },
     "plan": {

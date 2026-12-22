@@ -1,7 +1,100 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.322.1",
+  "current": "0.323.0",
   "releases": [
+    {
+      "version": "0.323.0",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: \"Jetzt\" shows the live game values you release in the VC app: fuel, shields, hull, vitals, quantum travel, tracked mission, balance and server.",
+              "topic": "HQ",
+              "link": "/hq/now"
+            },
+            {
+              "title": "",
+              "text": "HQ: the VC app can back up telemetry recordings online, encrypted on your PC and readable only by you.",
+              "topic": "HQ"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: ship, place and armistice zone on \"Jetzt\" come straight from the game while the connection is live.",
+              "topic": "HQ",
+              "link": "/hq/now"
+            },
+            {
+              "title": "",
+              "text": "Privacy policy: names the released game values and the encrypted recordings.",
+              "topic": "Privacy policy",
+              "link": "/legal/privacy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.322.4",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback (beta): the spot line in the new-topic bubble stays on one line and shows only where the topic is attached; a long path keeps its top level and the exact element and shortens the middle with “…”.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.322.3",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse: the HQ outpost sits centred on top of the planet, and sun, the three planets and the HQ are about 18 % smaller.",
+              "area": "verse",
+              "link": "/verse"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.322.2",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Automation: the feedback routine, the translation pipeline and the AI texts (patch teasers, patch summaries, supply and exemplar names, event sheets) run on Opus 5.6 and Sonnet 5.6; the event date check runs on Haiku 5.5.",
+              "topic": "Automation"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.322.1",
       "date": "2026-12-22",

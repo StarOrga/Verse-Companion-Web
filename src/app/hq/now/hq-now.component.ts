@@ -38,6 +38,8 @@ import { HQ_NOW_PATH, currentEinsatz } from './hq-now-path';
 import { EventHqService } from '../events/event-hq.service';
 import { HqMissionsPopoverComponent } from './hq-missions-popover.component';
 import { HqNowRefineryComponent } from './hq-now-refinery.component';
+import { HqNowGameComponent } from './hq-now-game.component';
+import { readGame, zonesWithGame } from './hq-live-game.util';
 
 export const TOAST_MS = 6000;
 const PREVIEW = 3;
@@ -67,6 +69,7 @@ const UPCOMING = 4;
     HqNowFriendsComponent,
     HqRouteGraphicComponent,
     HqNowRefineryComponent,
+    HqNowGameComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -193,7 +196,12 @@ const UPCOMING = 4;
         @if (live.loaded() && live.state()) {
           <section class="anchor" aria-labelledby="hq-now-anchor">
             <span class="eyebrow" id="hq-now-anchor">{{ (gameLive() ? 'hq.now.anchor.label' : 'hq.now.anchor.lastSeen') | translate }}</span>
-            @if (location(); as loc) {
+            @if (gamePlace(); as p) {
+              <p class="where">
+                @if (p.outer) { <span class="sys">{{ p.outer }}</span><span class="sep" aria-hidden="true"> › </span> }
+                <span class="place">{{ p.name }}</span>
+              </p>
+            } @else if (location(); as loc) {
               <p class="where">
                 @if (loc.system) { <span class="sys">{{ loc.system }}</span><span class="sep" aria-hidden="true"> › </span> }
                 <span class="place">{{ placeName(loc.name) }}</span>
@@ -234,6 +242,8 @@ const UPCOMING = 4;
             }
           </section>
         }
+
+        <sc-hq-now-game [view]="game()" />
 
         <!-- Crew-Auftraege: the running refinery timers, next to the log where the game's refinery event shows. -->
         <sc-hq-now-refinery [now]="clock()" />
@@ -489,7 +499,10 @@ export class HqNowComponent {
   readonly label = eventLabel;
   readonly logOpen = signal(false);
   readonly location = computed(() => readLocation(this.live.state()));
-  readonly ship = computed(() => readShip(this.live.state()));
+  readonly ship = computed(() => {
+    const g = this.game();
+    return (g?.live ? g.game.ship : null) ?? readShip(this.live.state());
+  });
   readonly contracts = computed(() => readContracts(this.live.state()));
   readonly path = this.pathSig;
   readonly preview = computed(() => this.live.events().slice(0, PREVIEW));
@@ -497,7 +510,17 @@ export class HqNowComponent {
   /** Re-evaluates the life sign's age while the page stays open without new data. */
   private readonly clock = signal(Date.now());
   readonly gameLive = computed(() => isGameLive(this.live.state(), this.live.events(), this.clock()));
-  readonly zones = computed(() => readZones(this.live.events()));
+  /** Released Game Telemetry values (`state.game`); while they are live, their ship and place outrank the log's. */
+  readonly game = computed(() => readGame(this.live.state(), this.live.events(), this.clock()));
+  readonly gamePlace = computed(() => {
+    const g = this.game();
+    const path = g?.live ? g.game.place : [];
+    return path.length ? { outer: path.slice(0, -1).join(' › '), name: path[path.length - 1] } : null;
+  });
+  readonly zones = computed(() => {
+    const g = this.game();
+    return zonesWithGame(readZones(this.live.events()), g?.live ? g.game.armistice : null);
+  });
   /** Fuel and hangar hints of the running session (#1193); the clock lets the fuel hint expire on its own. */
   readonly fuelLow = computed(() => readFuelLow(this.live.events(), this.clock()));
   readonly hangarQueue = computed(() => readHangarQueue(this.live.events(), this.clock()));
