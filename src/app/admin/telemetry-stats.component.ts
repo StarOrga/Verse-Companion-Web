@@ -18,17 +18,17 @@ import { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import {
   KNOWN_SERVICES,
+  OPEN_TOPIC_STATUSES,
   cardLinks,
   deltaIsWorse,
   deltaText,
+  indexTopics,
   mergeRefresh,
   posthogRoot,
   seenAge,
   serviceItems,
   sparkPoints,
-  findingRef,
-  topicsByRef,
-  topicsByTitle,
+  topicOfFinding,
   type FeedbackText,
   type LinkedTopic,
   type Overview,
@@ -36,9 +36,10 @@ import {
   type OverviewItem,
   type OverviewLevel,
   type SeenAge,
+  type TopicRow,
 } from './telemetry-overview';
 
-/** How far back a finding's topic is looked for — older ones are history, a recurrence deserves a new topic. */
+/** How far back a finished topic still counts: older ones are history, a recurrence deserves a new topic. An open one always counts. */
 const TOPIC_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** Status strip variants: something to do, a blind spot (PostHog unreachable), or really quiet. */
@@ -50,8 +51,8 @@ type StatusKind = 'attention' | 'blind' | 'calm';
  * One read (`telemetry-overview`) feeds six topic cards in the server's urgency order. Each card is a teaser:
  * level icon + text, one KPI, delta or forecast, the top three findings and a way into PostHog — no lists to wade
  * through, no second copy of what PostHog already shows. Every top finding can become a feedback topic; the
- * composer is only pre-filled, the admin sends it. A finding that already became a topic (admin feedback #358)
- * shows a checked speech bubble instead, a real anchor to that topic on the board.
+ * composer is only pre-filled, the admin sends it. A finding that already is a topic (admin feedback #358), sent from
+ * here or filed by the PostHog watcher (#533), shows a checked speech bubble instead, a real anchor to that topic.
  */
 @Component({
   selector: 'sc-telemetry-stats',
@@ -168,10 +169,11 @@ type StatusKind = 'attention' | 'blind' | 'calm';
                             scTooltipTier="info">· {{ 'telemetry.seen.' + a.unit | translate: { n: a.n } }}</span>
                     }
                     @if (it.feedback; as fb) {
-                      @if (topicFor(fb); as t) {
+                      @if (topicFor(c, it); as t) {
+                        @let open = ('telemetry.openFeedback' | translate) + (t.seq ? ' · #' + t.seq : '');
                         <a scAction tier="tertiary" class="to-fb done" [attr.href]="topicHref(t)"
-                           [scTooltip]="'telemetry.openFeedback' | translate" scTooltipTier="label"
-                           [attr.aria-label]="'telemetry.openFeedback' | translate" (click)="openTopic($event, t.id)">
+                           [scTooltip]="open" scTooltipTier="label"
+                           [attr.aria-label]="open" (click)="openTopic($event, t.id)">
                           <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v10H9l-4 4V5zM9 10l2 2 4-4" /></svg>
                         </a>
                       } @else {
@@ -297,10 +299,9 @@ export class TelemetryStatsComponent {
   private seenSent = false;
   private destroyed = false;
 
-  /** Topics already written from a finding, by the finding's title (the seeded body's first line). */
-  readonly topics = signal<ReadonlyMap<string, LinkedTopic>>(new Map());
-  /** Topics the PostHog watcher filed about a finding, by its board key (`posthog:<issue id>`, #533). */
-  readonly topicsByRef = signal<ReadonlyMap<string, LinkedTopic>>(new Map());
+  /** The board's topics, newest first, and what each is about: how a finding finds the topic it already is. */
+  private readonly topics = signal<readonly TopicRow[]>([]);
+  private readonly topicIndex = computed(() => indexTopics(this.topics()));
 
   readonly postHogUrl = computed(() => posthogRoot(this.overview()?.cards ?? []));
 
@@ -330,10 +331,9 @@ export class TelemetryStatsComponent {
     });
   }
 
-  /** The topic a finding already is: the watcher's by board key first, else one written from the finding's text. */
-  topicFor(it: OverviewItem, fb: FeedbackText): LinkedTopic | null {
-    const ref = findingRef(it);
-    return (ref ? this.topicsByRef().get(ref) : undefined) ?? this.topics().get(fb.title.trim()) ?? null;
+  /** The topic a finding already is, or null: then it can still become one. */
+  topicFor(c: OverviewCard, it: OverviewItem): LinkedTopic | null {
+    return topicOfFinding(this.topicIndex(), c.id, it);
   }
 
   topicHref(t: LinkedTopic): string {
@@ -355,13 +355,13 @@ export class TelemetryStatsComponent {
     else void this.router.navigate(['/admin/feedback'], { queryParams: { topic: id } });
   }
 
-  /** Which findings already are a topic: recent topics whose first line is a finding's title. */
+  /** Reads the topics a finding can already be: every open one, and those of the last 30 days. */
   private async linkTopics(): Promise<void> {
     const since = new Date(Date.now() - TOPIC_LOOKBACK_MS).toISOString();
     const { data, error } = await this.supabase.client
       .from('admin_feedback')
-      .select('id, seq, body')
-      .gte('created_at', since)
+      .select('id, seq, body, status, origin, external_ref')
+      .or(`created_at.gte.${since},status.in.(${OPEN_TOPIC_STATUSES.join(',')})`)
       .order('created_at', { ascending: false })
       .limit(500);
     if (this.destroyed) return;
@@ -370,8 +370,7 @@ export class TelemetryStatsComponent {
       logWarn('telemetry', 'link feedback topics failed', { error });
       return;
     }
-    const titles = (this.overview()?.cards ?? []).flatMap((c) => c.top.map((it) => it.feedback?.title).filter((t): t is string => !!t));
-    this.topics.set(topicsByTitle(Array.isArray(data) ? data : [], titles));
+    this.topics.set(Array.isArray(data) ? data : []);
   }
 
   glyph(level: string): string {

@@ -8,9 +8,9 @@ import { FeedbackComposerSeedService } from '../feedback/feedback-composer-seed.
 import { draftScopes } from '../feedback/feedback-draft.types';
 import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
 import { FeedbackDockService } from '../feedback/am-ort/feedback-dock.service';
-import { FakeCall, FakeResult, fakeSupabase } from '../testing/fake-supabase';
+import { FakeCall, FakeResult, chainArgs, fakeSupabase } from '../testing/fake-supabase';
 import { TelemetryStatsComponent } from './telemetry-stats.component';
-import { CLAUDE_BILLING_URL, mergeRefresh, seenAge, sortCards, sparkPoints, topicsByTitle, type Overview, type OverviewCard } from './telemetry-overview';
+import { CLAUDE_BILLING_URL, mergeRefresh, seenAge, sortCards, indexTopics, sparkPoints, topicOfFinding, type Overview, type OverviewCard, type OverviewItem } from './telemetry-overview';
 
 const P = 'https://eu.posthog.com/project/7';
 const FB = (title: string) => ({ title, body: `${title}\n\nProblem\n\nPostHog: ${P}/x` });
@@ -221,7 +221,7 @@ describe('TelemetryStatsComponent', () => {
     expect(link).not.toBeNull();
     expect(rows[2].querySelector('button.to-fb')).toBeNull();
     expect(link.getAttribute('href')).toBe('/admin/feedback?topic=zstd-topic');
-    expect(link.getAttribute('aria-label')).toBe('telemetry.openFeedback');
+    expect(link.getAttribute('aria-label')).toBe('telemetry.openFeedback · #358');
     link.click();
     await settle(harness);
     expect(seeds.takeTopic()).toBe('zstd-topic');
@@ -275,6 +275,23 @@ describe('TelemetryStatsComponent', () => {
       expect(dock.openTopic).toHaveBeenCalledWith('zstd-topic');
       expect(TestBed.inject(FeedbackComposerSeedService).takeTopic()).toBeNull();
     });
+  });
+
+  it('links the topic the PostHog watcher filed about an error or a service instead of offering a second one (#533)', async () => {
+    const topics = [
+      { id: 'watcher', seq: 528, status: 'in_progress', origin: 'posthog', external_ref: 'posthog:a', body: 'Neue Fehlergruppe: ["TypeError"]\n\nIn den letzten 24 Stunden …' },
+      { id: 'uex-down', seq: 529, status: 'open', origin: 'service', external_ref: 'uex', body: 'Dienst uex ist ausgefallen' },
+    ];
+    const { el, fake } = await mount((call) =>
+      call.op === 'from' && call.target === 'admin_feedback' ? { data: topics } : answerWith(ATTENTION)(call));
+    const rows = el.querySelectorAll('[data-card="errors"] .list li');
+    expect(rows[0].querySelector('button.to-fb')).toBeNull();
+    expect(rows[0].querySelector('a.to-fb.done')!.getAttribute('href')).toBe('/admin/feedback?topic=watcher');
+    expect(rows[1].querySelector('button.to-fb')).not.toBeNull();
+    expect(el.querySelector('[data-card="services"] a.to-fb.done')!.getAttribute('href')).toBe('/admin/feedback?topic=uex-down');
+    // An open topic counts however old it is, a finished one only for the look-back window.
+    const read = fake.calls.find((c) => c.op === 'from' && c.target === 'admin_feedback')!;
+    expect(chainArgs(read, 'or')![0]).toMatch(/^created_at\.gte\.[^,]+,status\.in\.\(open,in_progress,needs_input,needs_input_author\)$/);
   });
 
   it('looks for linked topics again once a board wrote a new one', async () => {
@@ -360,17 +377,56 @@ describe('telemetry overview helpers', () => {
     expect(sortCards(cards).map((c) => c.id)).toEqual(['services', 'quota', 'errors', 'usage', 'ai', 'desktop']);
   });
 
-  it('links a topic by its first line, the newest one when a title was written twice', () => {
-    const map = topicsByTitle(
-      [
+  describe('topicOfFinding', () => {
+    const finding = (title: string, more: Partial<OverviewItem> = {}): OverviewItem => ({ label: title, feedback: FB(title), ...more });
+    const issue = (id: string, title = 'Fehler: TypeError') => finding(title, { url: `${P}/error_tracking/${id}` });
+
+    it('links a topic by its first line, the newest one when a title was written twice', () => {
+      const index = indexTopics([
         { id: 'new', seq: 9, body: 'Fehler: A\n\nedited text' },
         { id: 'old', seq: 2, body: 'Fehler: A\n\nProblem' },
         { id: 'inside', seq: 3, body: 'Intro\nFehler: B' },
-      ],
-      ['Fehler: A', 'Fehler: B'],
-    );
-    expect(map.get('Fehler: A')).toEqual({ id: 'new', seq: 9 });
-    expect(map.has('Fehler: B')).toBe(false);
+        { id: 'marked', seq: 4, body: '\n## **Fehler:  C**\nText' },
+      ]);
+      expect(topicOfFinding(index, 'errors', finding('Fehler: A'))).toEqual({ id: 'new', seq: 9 });
+      expect(topicOfFinding(index, 'errors', finding('Fehler: B'))).toBeNull();
+      expect(topicOfFinding(index, 'errors', finding('Fehler: C'))!.id).toBe('marked');
+      expect(topicOfFinding(index, 'errors', { label: 'no feedback text' })).toBeNull();
+    });
+
+    it('links an error group by the watcher key or by its link in the text, whatever the title says', () => {
+      const index = indexTopics([
+        { id: 'watcher', external_ref: 'posthog:01a1-f5', origin: 'posthog', body: 'Neue Fehlergruppe: X' },
+        { id: 'rewritten', body: `My own words\n\nPostHog: ${P}/error_tracking/02b2?x=1` },
+      ]);
+      expect(topicOfFinding(index, 'errors', issue('01a1-f5'))!.id).toBe('watcher');
+      expect(topicOfFinding(index, 'errors', issue('02b2'))!.id).toBe('rewritten');
+      expect(topicOfFinding(index, 'errors', issue('03c3'))).toBeNull();
+    });
+
+    it('keeps two error groups of the same type apart', () => {
+      const index = indexTopics([{ id: 'one', body: `Fehler: TypeError\n\nPostHog: ${P}/error_tracking/one` }]);
+      expect(topicOfFinding(index, 'errors', issue('one'))!.id).toBe('one');
+      expect(topicOfFinding(index, 'errors', issue('two'))).toBeNull();
+    });
+
+    it('links a job diagnosis converted earlier, by its title or by its log under a new signature', () => {
+      const log = (sig: string) => `https://acc.r2.cloudflarestorage.com/logs/diag/2026-12-20/0123456789abcdef0123456789abcdef.log?X-Amz-Signature=${sig}`;
+      const title = 'Desktop-Diagnose: skin finished (ok) with 30 warning(s), 0 error(s)';
+      const diag = (t: string) => finding(t, { feedback: { title: t, body: `${t}\n\nLog (24 h gültig): ${log('new')}\n\nPostHog: ${P}/activity/explore` } });
+      const converted = indexTopics([{ id: 'd534', seq: 534, external_ref: null, body: `${title}\n\nJob-Diagnose. Log (24 h gültig): https://gone.example/x.log\n\nPostHog: ${P}/activity/explore\n\n![shot](https://x/y.png)` }]);
+      expect(topicOfFinding(converted, 'desktop', diag(title))).toEqual({ id: 'd534', seq: 534 });
+      expect(topicOfFinding(converted, 'desktop', diag('Desktop-Diagnose: extract finished (ok) with 2 warning(s), 0 error(s)'))).toBeNull();
+      const rewritten = indexTopics([{ id: 'own', body: `Skins warnen\n\n${log('old')}` }]);
+      expect(topicOfFinding(rewritten, 'desktop', diag(title))!.id).toBe('own');
+    });
+
+    it('counts a service topic only while it is open', () => {
+      const row = { id: 's', origin: 'service', external_ref: 'uex', body: 'Dienst uex ist ausgefallen' };
+      const uex = finding('Dienst uex: auffällig', { label: 'uex' });
+      expect(topicOfFinding(indexTopics([{ ...row, status: 'in_progress' }]), 'services', uex)!.id).toBe('s');
+      expect(topicOfFinding(indexTopics([{ ...row, status: 'shipped' }]), 'services', uex)).toBeNull();
+    });
   });
 
   it('measures the age of a finding against the answer time in the largest whole unit', () => {

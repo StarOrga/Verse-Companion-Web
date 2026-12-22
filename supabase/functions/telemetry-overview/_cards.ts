@@ -5,11 +5,6 @@ export interface TopItem {
   label: string; value?: string; badge?: 'web' | 'server' | 'desktop'; level?: Level; url?: string; feedback?: { title: string; body: string };
   /** Errors card: ISO time the finding first / last appeared in the query window (#420). Absent when unknown. */
   firstSeen?: string; lastSeen?: string;
-  /**
-   * Errors card: the board's `external_ref` for this finding (`posthog:<issue id>`, what posthog-signal files its
-   * topics under), so the page links a watcher topic about the same error group instead of offering a second one (#533).
-   */
-  ref?: string;
 }
 /** One probed external service with its current state (services card only). */
 export interface ServiceStatus { service: string; level: Level; note?: string }
@@ -116,7 +111,7 @@ export function errorsCard(issues: NewIssue[], reachable: boolean, boardWaiting:
     top: issues.slice(0, 3).map((i) => {
       const url = `${projectUrl}/error_tracking/${i.id}`;
       const seen = i.firstSeen ? ` Zuerst aufgetreten: ${utcText(i.firstSeen)}${i.lastSeen ? `, zuletzt: ${utcText(i.lastSeen)}` : ''}.` : '';
-      const item: TopItem = { label: i.name, value: `${i.count}×`, badge: i.source, level: 'warn' as Level, url, ref: `posthog:${i.id}`, feedback: feedbackPrefill(`Fehler: ${i.name}`, `Neuer Fehler (${i.source}) mit ${i.count} Vorkommen seit dem letzten Besuch.${seen}`, url) };
+      const item: TopItem = { label: i.name, value: `${i.count}×`, badge: i.source, level: 'warn' as Level, url, feedback: feedbackPrefill(`Fehler: ${i.name}`, `Neuer Fehler (${i.source}) mit ${i.count} Vorkommen seit dem letzten Besuch.${seen}`, url) };
       if (i.firstSeen) item.firstSeen = i.firstSeen;
       if (i.lastSeen) item.lastSeen = i.lastSeen;
       return item;

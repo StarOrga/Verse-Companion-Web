@@ -19,8 +19,6 @@ export interface OverviewItem {
   /** Errors card: ISO time the finding first / last appeared (#420). Absent from an older server answer. */
   firstSeen?: string;
   lastSeen?: string;
-  /** Errors card: the board's `external_ref` for this finding (`posthog:<issue id>`, #533). Absent from an older server answer. */
-  ref?: string;
 }
 
 /** One probed external service and its state — the services card lists every one of them (#419). */
@@ -172,46 +170,77 @@ export function seenAge(firstSeen: string | undefined, now: string | number): Se
 /** A feedback topic a finding already became — what the checked speech bubble links to. */
 export interface LinkedTopic { id: string; seq: number | null }
 
-/**
- * Match topics to findings: the seeded body opens with the finding's title as its own first line, and that line is
- * what an admin rarely rewrites. `rows` come newest first, so a title written twice links the newest topic.
- */
-export function topicsByTitle(
-  rows: readonly { id: string; seq?: number | null; body?: string | null }[],
-  titles: readonly string[],
-): ReadonlyMap<string, LinkedTopic> {
-  const wanted = new Set(titles.map((t) => t.trim()).filter(Boolean));
-  const out = new Map<string, LinkedTopic>();
-  for (const r of rows) {
-    const first = (r.body ?? '').split('\n', 1)[0].trim();
-    if (wanted.has(first) && !out.has(first)) out.set(first, { id: r.id, seq: r.seq ?? null });
-  }
-  return out;
+/** The board columns a topic is recognised by. */
+export interface TopicRow {
+  id: string;
+  seq?: number | null;
+  body?: string | null;
+  status?: string | null;
+  origin?: string | null;
+  external_ref?: string | null;
 }
 
-/**
- * The board key a finding's topic carries when the PostHog watcher (posthog-signal) filed it: `posthog:<issue id>`.
- * The server sends it as `ref`; an older answer without it still names the issue in its PostHog link.
- */
-export function findingRef(it: Pick<OverviewItem, 'ref' | 'url'>): string | null {
-  if (it.ref) return it.ref;
-  const m = it.url ? /\/error_tracking\/([^/?#]+)/.exec(it.url) : null;
-  return m ? `posthog:${decodeURIComponent(m[1])}` : null;
+/** Topics still being worked on. They cover their finding however old they are. */
+export const OPEN_TOPIC_STATUSES = ['open', 'in_progress', 'needs_input', 'needs_input_author'] as const;
+
+/** Board topics looked up by what they are about (#533). Built once per read, asked once per finding. */
+export interface TopicIndex {
+  byKey: ReadonlyMap<string, LinkedTopic>;
+  byTitle: ReadonlyMap<string, readonly { topic: LinkedTopic; namesIssue: boolean }[]>;
 }
 
+const isIssueKey = (key: string): boolean => key.startsWith('posthog:');
+
 /**
- * Match topics to findings by their board key (#533): a watcher topic opens with its own title ("Neue Fehlergruppe: …"),
- * never the finding's, so only `external_ref` ties the two. `rows` come newest first; the newest topic wins.
+ * What a text names beyond doubt: PostHog error groups by their link, desktop job logs by their R2 key (the signature
+ * around the key changes with every answer, the key does not). Findings and topics are read the same way.
  */
-export function topicsByRef(
-  rows: readonly { id: string; seq?: number | null; external_ref?: string | null }[],
-  refs: readonly string[],
-): ReadonlyMap<string, LinkedTopic> {
-  const wanted = new Set(refs);
-  const out = new Map<string, LinkedTopic>();
+function keysIn(text: string): string[] {
+  return [
+    ...Array.from(text.matchAll(/\/error_tracking\/([\w-]+)/g), (m) => `posthog:${m[1].toLowerCase()}`),
+    ...Array.from(text.matchAll(/\bdiag\/\d{4}-\d{2}-\d{2}\/[0-9a-f]{16,64}\.log/g), (m) => m[0]),
+  ];
+}
+
+/** A title as it is compared: Markdown heading or bold marks and spacing do not make it another title. */
+const plainTitle = (line: string): string => line.replace(/^[\s#*]+|[\s*]+$/g, '').replace(/\s+/g, ' ');
+
+/**
+ * Index the board's topics, `rows` newest first so the newest one wins. A topic is about a finding when
+ *  - the watcher filed it (`external_ref`: `posthog:<issue id>`, or the service name, which only counts while the
+ *    topic is open: the next outage is a new incident),
+ *  - its text links the same error group or job log, or
+ *  - it opens with the finding's title, as the text "Turn into feedback" writes does.
+ */
+export function indexTopics(rows: readonly TopicRow[]): TopicIndex {
+  const byKey = new Map<string, LinkedTopic>();
+  const byTitle = new Map<string, { topic: LinkedTopic; namesIssue: boolean }[]>();
   for (const r of rows) {
+    const topic: LinkedTopic = { id: r.id, seq: r.seq ?? null };
+    const body = r.body ?? '';
+    const keys = keysIn(body);
     const ref = r.external_ref ?? '';
-    if (wanted.has(ref) && !out.has(ref)) out.set(ref, { id: r.id, seq: r.seq ?? null });
+    if (isIssueKey(ref)) keys.push(ref.toLowerCase());
+    else if (ref && r.origin === 'service' && (OPEN_TOPIC_STATUSES as readonly string[]).includes(r.status ?? '')) keys.push(`service:${ref}`);
+    for (const k of keys) if (!byKey.has(k)) byKey.set(k, topic);
+    const title = plainTitle(body.trimStart().split('\n', 1)[0]);
+    if (title) byTitle.set(title, [...(byTitle.get(title) ?? []), { topic, namesIssue: keys.some(isIssueKey) }]);
   }
-  return out;
+  return { byKey, byTitle };
+}
+
+/**
+ * The topic a finding already is, or null. The title is only the fallback: two error groups can share one (it is the
+ * exception type), so a topic that names another group is not this finding's.
+ */
+export function topicOfFinding(index: TopicIndex, card: CardId, it: OverviewItem): LinkedTopic | null {
+  const keys = keysIn(`${it.url ?? ''}\n${it.feedback?.body ?? ''}`);
+  if (card === 'services') keys.push(`service:${it.label}`);
+  for (const k of keys) {
+    const topic = index.byKey.get(k);
+    if (topic) return topic;
+  }
+  const ownIssue = keys.some(isIssueKey);
+  const same = index.byTitle.get(plainTitle(it.feedback?.title ?? '')) ?? [];
+  return same.find((t) => !(ownIssue && t.namesIssue))?.topic ?? null;
 }
