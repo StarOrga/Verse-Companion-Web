@@ -6573,17 +6573,27 @@
     "addImage": "附加图片",
     "addFile": "附加图片或文件",
     "capture": "截取此页面的截图",
-    "annotate": "标注",
     "annotateTools": "标注工具",
-    "annotateSave": "应用标注",
-    "annotateCancel": "取消",
-    "annotateFailed": "无法保存标注。",
-    "colorPick": "选择颜色",
-    "undo": "撤销上一个标记",
+    "annotateUnavailable": "无法在此图片上标注。",
+    "reset": "重置标注",
+    "finish": "完成",
     "tool": {
       "rect": "矩形",
       "arrow": "箭头",
-      "pen": "自由绘制"
+      "pen": "自由绘制",
+      "eraser": "橡皮擦（仅标注）"
+    },
+    "color": {
+      "magenta": "洋红色",
+      "yellow": "黄色",
+      "green": "绿色"
+    },
+    "marked": {
+      "pen": "已绘制线条",
+      "rect": "已绘制矩形",
+      "arrow": "已绘制箭头",
+      "eraser": "已擦除标注",
+      "reset": "已重置标注"
     },
     "loading": "正在加载附件…",
     "unavailable": "附件不可用"

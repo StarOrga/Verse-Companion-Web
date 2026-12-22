@@ -6922,17 +6922,27 @@
     "addImage": "Attach an image",
     "addFile": "Attach an image or file",
     "capture": "Capture a screenshot of this page",
-    "annotate": "Annotate",
     "annotateTools": "Annotation tools",
-    "annotateSave": "Apply annotation",
-    "annotateCancel": "Cancel",
-    "annotateFailed": "The annotation could not be saved.",
-    "colorPick": "Pick a colour",
-    "undo": "Undo the last mark",
+    "annotateUnavailable": "This image cannot be marked up.",
+    "reset": "Reset the marks",
+    "finish": "Done",
     "tool": {
+      "pen": "Pen",
       "rect": "Rectangle",
       "arrow": "Arrow",
-      "pen": "Freehand"
+      "eraser": "Eraser (marks only)"
+    },
+    "color": {
+      "magenta": "Colour magenta",
+      "yellow": "Colour yellow",
+      "green": "Colour green"
+    },
+    "marked": {
+      "pen": "Stroke drawn",
+      "rect": "Rectangle drawn",
+      "arrow": "Arrow drawn",
+      "eraser": "Mark erased",
+      "reset": "Marks reset"
     },
     "loading": "Loading attachment…",
     "unavailable": "Attachment unavailable"

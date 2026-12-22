@@ -6573,17 +6573,27 @@
     "addImage": "Joindre une image",
     "addFile": "Joindre une image ou un fichier",
     "capture": "Faire une capture d'écran de cette page",
-    "annotate": "Annoter",
     "annotateTools": "Outils d'annotation",
-    "annotateSave": "Appliquer l'annotation",
-    "annotateCancel": "Annuler",
-    "annotateFailed": "L'annotation n'a pas pu être enregistrée.",
-    "colorPick": "Choisir une couleur",
-    "undo": "Annuler la dernière annotation",
+    "annotateUnavailable": "Impossible d'annoter cette image.",
+    "reset": "Réinitialiser les annotations",
+    "finish": "Terminé",
     "tool": {
       "rect": "Rectangle",
       "arrow": "Flèche",
-      "pen": "Main levée"
+      "pen": "Main levée",
+      "eraser": "Gomme (annotations uniquement)"
+    },
+    "color": {
+      "magenta": "Couleur magenta",
+      "yellow": "Couleur jaune",
+      "green": "Couleur verte"
+    },
+    "marked": {
+      "pen": "Trait dessiné",
+      "rect": "Rectangle dessiné",
+      "arrow": "Flèche dessinée",
+      "eraser": "Annotation effacée",
+      "reset": "Annotations réinitialisées"
     },
     "loading": "Chargement de la pièce jointe…",
     "unavailable": "Pièce jointe indisponible"

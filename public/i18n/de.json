@@ -6922,17 +6922,27 @@
     "addImage": "Bild anhängen",
     "addFile": "Bild oder Datei anhängen",
     "capture": "Screenshot dieser Seite aufnehmen",
-    "annotate": "Markieren",
     "annotateTools": "Werkzeuge zum Markieren",
-    "annotateSave": "Markierung übernehmen",
-    "annotateCancel": "Abbrechen",
-    "annotateFailed": "Markierung konnte nicht gespeichert werden.",
-    "colorPick": "Farbe wählen",
-    "undo": "Letzte Markierung zurücknehmen",
+    "annotateUnavailable": "Dieses Bild lässt sich nicht markieren.",
+    "reset": "Markierungen zurücksetzen",
+    "finish": "Fertig",
     "tool": {
+      "pen": "Stift",
       "rect": "Rechteck",
       "arrow": "Pfeil",
-      "pen": "Freihand"
+      "eraser": "Radierer (nur Markierungen)"
+    },
+    "color": {
+      "magenta": "Farbe Magenta",
+      "yellow": "Farbe Gelb",
+      "green": "Farbe Grün"
+    },
+    "marked": {
+      "pen": "Strich gezeichnet",
+      "rect": "Rechteck gezeichnet",
+      "arrow": "Pfeil gezeichnet",
+      "eraser": "Markierung wegradiert",
+      "reset": "Markierungen zurückgesetzt"
     },
     "loading": "Anhang wird geladen …",
     "unavailable": "Anhang nicht verfügbar"

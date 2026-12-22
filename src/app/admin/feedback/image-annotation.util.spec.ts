@@ -1,8 +1,9 @@
 import {
-  ANNOTATION_COLORS,
+  ANNOTATION_PALETTE,
   AnnotationShape,
   drawAnnotations,
-  exportAnnotated,
+  flattenAnnotated,
+  loadAnnotatableImage,
   strokeWidthFor,
 } from './image-annotation.util';
 
@@ -50,6 +51,10 @@ describe('image annotation', () => {
 
     it('never goes below a 2px hairline, however small the image', () => {
       expect(strokeWidthFor(10, 10)).toBe(2);
+    });
+
+    it('makes the eraser clearly wider than the pen', () => {
+      expect(strokeWidthFor(1600, 900, 'eraser')).toBeGreaterThan(strokeWidthFor(1600, 900) * 3);
     });
   });
 
@@ -127,15 +132,34 @@ describe('image annotation', () => {
       expect(pixel(ctx, 10, 10)[3]).toBe(0);
     });
 
-    it('offers four distinct colours', () => {
-      expect(new Set(ANNOTATION_COLORS).size).toBe(ANNOTATION_COLORS.length);
-      expect(ANNOTATION_COLORS.length).toBe(4);
+    it('erases the paint under the eraser path and only that', () => {
+      const ctx = scratch(40, 40);
+      drawAnnotations(ctx, [
+        { tool: 'pen', color: '#ff00ff', width: 4, points: [{ x: 0, y: 20 }, { x: 40, y: 20 }] },
+        { tool: 'eraser', color: '#ff00ff', width: 8, points: [{ x: 10, y: 10 }, { x: 10, y: 30 }] },
+      ]);
+      expect(pixel(ctx, 10, 20)[3], 'rubbed out').toBe(0);
+      expect(pixel(ctx, 30, 20)[3], 'the rest of the stroke').toBeGreaterThan(200);
+    });
+
+    it('paints again over a spot that was erased before', () => {
+      const ctx = scratch(40, 40);
+      drawAnnotations(ctx, [
+        { tool: 'eraser', color: '#ff00ff', width: 8, points: [{ x: 10, y: 10 }, { x: 10, y: 30 }] },
+        { tool: 'pen', color: '#ff00ff', width: 4, points: [{ x: 0, y: 20 }, { x: 40, y: 20 }] },
+      ]);
+      expect(pixel(ctx, 10, 20)[3]).toBeGreaterThan(200);
+    });
+
+    it('starts with a colour the app never uses and offers no colour twice', () => {
+      expect(ANNOTATION_PALETTE[0].value).toBe('#ff00ff');
+      expect(new Set(ANNOTATION_PALETTE.map((c) => c.value)).size).toBe(ANNOTATION_PALETTE.length);
     });
   });
 
-  describe('exportAnnotated', () => {
+  describe('flattenAnnotated', () => {
     it('flattens the marks into a JPEG at the source resolution', async () => {
-      const out = await exportAnnotated(TINY_PNG, [
+      const out = flattenAnnotated(await loadAnnotatableImage(TINY_PNG), [
         { tool: 'rect', color: '#ff0000', width: 1, points: [{ x: 0, y: 0 }, { x: 3, y: 3 }] },
       ]);
       expect(out.startsWith('data:image/jpeg')).toBe(true);
@@ -151,7 +175,7 @@ describe('image annotation', () => {
     });
 
     it('mattes transparency to white instead of letting JPEG turn it black', async () => {
-      const out = await exportAnnotated(TINY_PNG, []);
+      const out = flattenAnnotated(await loadAnnotatableImage(TINY_PNG), []);
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
@@ -164,8 +188,22 @@ describe('image annotation', () => {
       expect(pixel(ctx, 2, 2)[0]).toBeGreaterThan(230);
     });
 
+    it('never lets the eraser touch the picture', async () => {
+      const src = scratch(20, 20);
+      src.fillStyle = '#0000ff';
+      src.fillRect(0, 0, 20, 20);
+      const out = flattenAnnotated(await loadAnnotatableImage(src.canvas.toDataURL()), [
+        { tool: 'eraser', color: '#ff00ff', width: 10, points: [{ x: 0, y: 10 }, { x: 20, y: 10 }] },
+      ]);
+      const ctx = scratch(20, 20);
+      ctx.drawImage(await loadAnnotatableImage(out), 0, 0);
+      const [r, , b] = pixel(ctx, 10, 10);
+      expect(b).toBeGreaterThan(200);
+      expect(r).toBeLessThan(60);
+    });
+
     it('rejects when the source cannot be loaded at all', async () => {
-      await expect(exportAnnotated('data:image/png;base64,not-an-image', [])).rejects.toThrow();
+      await expect(loadAnnotatableImage('data:image/png;base64,not-an-image')).rejects.toThrow();
     });
   });
 });
