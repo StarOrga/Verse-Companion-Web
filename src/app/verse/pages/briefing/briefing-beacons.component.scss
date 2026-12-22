@@ -286,10 +286,10 @@
 .idle .lab-n i { animation: rise 0.5s ease-out both; animation-delay: calc(0.7s + var(--n, 0) * 0.04s); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-// Narrow windows: the title starts close to the star map, so its label keeps to the map's own column
-// (from its left edge, wrapped) instead of running off the left edge or under the title.
-@media (min-width: 721px) and (max-width: 1023px) {
-  .const-l .lab { left: 0; transform: none; align-items: flex-start; width: 16cqw; white-space: normal; }
+// Narrow windows: title and search reach close to the star map, so its label stands above it in the
+// free sky, from the map's left edge and wrapped, never over the search or off the left edge.
+@media (min-width: 721px) and (max-width: 1279px) {
+  .const-l .lab { left: 0; top: auto; bottom: calc(100% + 8px); transform: none; align-items: flex-start; width: 16cqw; white-space: normal; }
 }
 
 // Phones: the hero (kicker, two-line title, search) fills the top of the
