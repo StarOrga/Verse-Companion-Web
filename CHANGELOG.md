@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - HQ: ship, place and armistice zone on "Jetzt" come straight from the game while the connection is live. → /hq/now
 - Privacy policy: names the released game values and the encrypted recordings. → /legal/privacy
 
+## [0.322.4] - 2026-12-22
+
+### Changed
+- Feedback (beta): the spot line in the new-topic bubble stays on one line and shows only where the topic is attached; a long path keeps its top level and the exact element and shortens the middle with “…”.
+
 ## [0.322.3] - 2026-12-22
 
 ### Changed
