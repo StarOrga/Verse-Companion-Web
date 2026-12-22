@@ -15,6 +15,8 @@ import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { PageScreenshotService, afterPaintIdle } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
+import { logWarn } from '../../core/log';
+import { ClipboardImage, readClipboardImage, shouldOfferClipboard } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
 import { DockPin, pinEventState, pinsOnPage } from './dock-pins';
 import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
@@ -128,6 +130,15 @@ export class FeedbackDockService {
    * element, a link above all, pulls focus back after the Shift+click (#487).
    */
   readonly focusTick = signal(0);
+  /**
+   * #531: an image the clipboard held when the bubble opened, offered instead of the
+   * automatic page screenshot. The bubble asks whether to attach it; `url` is its thumbnail.
+   */
+  readonly clipboardOffer = signal<{ scope: string; image: ClipboardImage; url: string } | null>(null);
+  /** Clipboard images turned down this session: never offered again. */
+  private readonly dismissedClips = new Set<string>();
+  /** Clipboard images attached, per draft scope: a re-aim does not offer them twice. */
+  private readonly attachedClips = new Map<string, Set<string>>();
 
   private readonly board = signal<TopicSource | null>(null);
   /** Text left from an earlier session was looked for (once per session). */
@@ -414,6 +425,12 @@ export class FeedbackDockService {
    * `seed`: text a page hands over with the pick (`via: 'finding'`, the telemetry
    * page's „In Feedback umwandeln“, #487); it goes into the bubble's box, editable,
    * and the page screenshot joins it as an attachment.
+   *
+   * #531: an image already in the clipboard replaces the automatic page screenshot:
+   * the bubble offers it and asks whether to attach it (`clipboardOffer`). It is read
+   * only where the browser allows it without its own popup (`readClipboardImage`);
+   * no image, no permission, an image turned down or already attached → the page
+   * screenshot as before. The composer's camera tile still takes one by hand.
    */
   async pick(
     el: Element,
@@ -423,6 +440,13 @@ export class FeedbackDockService {
     seed: ComposerSeed | null = null,
   ): Promise<void> {
     this.mode.set('idle');
+    // Read now, inside the click: a permission prompt needs the gesture that opened the bubble.
+    const gesture = navigator.userActivation?.isActive ?? false;
+    const clip = readClipboardImage(gesture).catch((err: unknown) => {
+      logWarn('feedback-dock', 'clipboard image not read', err);
+      return null;
+    });
+    this.dropClipboardOffer();
     const carried = this.bubble() ?? this.parked;
     this.parked = null;
     this.close();
@@ -441,16 +465,55 @@ export class FeedbackDockService {
     this.captureError.set(null);
     try {
       await afterPaintIdle();
+      const image = await clip;
+      const seen = { dismissed: this.dismissedClips, attached: this.attachedClips.get(scope) ?? new Set<string>() };
+      if (image && shouldOfferClipboard(image.hash, seen)) {
+        // A newer pick or a closed bubble meanwhile: this offer has no bubble left to ask in.
+        if (this.bubble()?.scope === scope) {
+          this.clipboardOffer.set({ scope, image, url: URL.createObjectURL(image.file) });
+        }
+        return;
+      }
       const shot = await this.screenshots.capture();
-      // A seed the composer has not taken yet (it mounts after the bubble) keeps its text: the picture joins it.
-      const waiting = this.seeds.take(scope);
-      this.seeds.plant(scope, { ...waiting, body: waiting?.body ?? '', files: [...(waiting?.files ?? []), shot] });
+      this.attachSeed(scope, shot);
     } catch (err) {
       // The bubble stays without the picture and says so (#488); the composer's camera tile can still take it.
       this.captureError.set(toErrorKey('feedback-dock', 'page screenshot', err));
     } finally {
       this.capturing.set(false);
     }
+  }
+
+  /** #531: attach the offered clipboard image to its bubble's composer. */
+  acceptClipboardOffer(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    const attached = this.attachedClips.get(offer.scope) ?? new Set<string>();
+    attached.add(offer.image.hash);
+    this.attachedClips.set(offer.scope, attached);
+    this.attachSeed(offer.scope, offer.image.file);
+    this.dropClipboardOffer();
+  }
+
+  /** #531: the clipboard image is not wanted; it is not offered again this session. */
+  dismissClipboardOffer(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    this.dismissedClips.add(offer.image.hash);
+    this.dropClipboardOffer();
+  }
+
+  private dropClipboardOffer(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    URL.revokeObjectURL(offer.url);
+    this.clipboardOffer.set(null);
+  }
+
+  /** A seed the composer has not taken yet (it mounts after the bubble) keeps its text: the file joins it. */
+  private attachSeed(scope: string, file: File): void {
+    const waiting = this.seeds.take(scope);
+    this.seeds.plant(scope, { ...waiting, body: waiting?.body ?? '', files: [...(waiting?.files ?? []), file] });
   }
 
   /**
@@ -478,6 +541,7 @@ export class FeedbackDockService {
   collapse(): void {
     const b = this.bubble();
     this.bubble.set(null);
+    this.dropClipboardOffer();
     if (!b) return;
     const entry = this.drafts.entry(b.scope);
     if (!entry) return;
@@ -522,7 +586,10 @@ export class FeedbackDockService {
       spot: bubble.spot,
     });
     const ok = await this.feedback.submitAtSpot(payload, ctx, this.roles.isAdmin());
-    if (ok && this.bubble()?.pinId === bubble.pinId) this.bubble.set(null);
+    if (ok && this.bubble()?.pinId === bubble.pinId) {
+      this.bubble.set(null);
+      this.dropClipboardOffer();
+    }
     return ok;
   }
 }
