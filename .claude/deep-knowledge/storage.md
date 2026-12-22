@@ -9,6 +9,7 @@ built in by design.
 |---|---|---|
 | Relational: users, social, hangar, feedback, telemetry, codex catalog | Supabase Postgres (Free, 500 MB) | RLS, RPCs, Realtime. Blocks (402) at its limit, never bills |
 | RLS-gated files (feedback attachments — private since `20260928211217`, shown via signed URLs, 1 h), codex previews | Supabase Storage (Free, 1 GB) | RLS per owner cannot be rebuilt elsewhere |
+| Game Telemetry recordings (`game-telemetry-recordings`, private, since `20261222120000`) | Supabase Storage, same 1 GB | Encrypted by the VC app, owner folder via RLS. 50 MB per file and no cap per player: check the bucket size when storage gets tight |
 | Codex localization strings (`codex-locale/`, since 2026-10-03) | R2, same bucket and Worker | ~31 MB per build, immutable per build; see § Localization strings |
 | Codex catalog lists (`codex-lists/`) and silhouettes (`codex-silhouettes/`) as files per build | R2, same bucket and Worker | Every list read cost the instance swap IO; the tables stay the source and the fallback; see § Catalog lists, § Silhouettes |
 | Ship hulls + livery icons (`ship-skins`) | Cloudflare R2 `sc-companion-assets` (WEUR, account `115d75098864fcf13d36dc1aec1d874a`), read via `cloudflare/assets-worker` at `https://sc-assets.sc-assets-worker.workers.dev` (live 2026-09-25) | 0 € egress, 10 GB. A key the bucket lacks is streamed from Supabase by the Worker |

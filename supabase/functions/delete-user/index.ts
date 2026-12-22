@@ -158,6 +158,17 @@ Deno.serve(withPosthog('delete-user', async (req: Request): Promise<Response> =>
     if (allowErr) return json({ error: 'allowlist_remove_failed', message: allowErr.message }, 500);
   }
 
+  // 6b. Storage has no FK to the account: remove the person's encrypted Game Telemetry recordings here, or they would
+  //     stay behind with nobody able to reach them. A failure stops the delete, so it can be repeated.
+  const recordings = adminClient.storage.from('game-telemetry-recordings');
+  for (;;) {
+    const { data: files, error: listErr } = await recordings.list(userId, { limit: 100 });
+    if (listErr) return json({ error: 'delete_failed', message: `recordings: ${listErr.message}` }, 500);
+    if (!files?.length) break;
+    const { data: gone, error: rmErr } = await recordings.remove(files.map((f) => `${userId}/${f.name}`));
+    if (rmErr || !gone?.length) return json({ error: 'delete_failed', message: `recordings: ${rmErr?.message ?? 'nothing removed'}` }, 500);
+  }
+
   // 6. Delete from auth.users — FK cascade handles profiles/uploads/bundles.
   const { error: delErr } = await adminClient.auth.admin.deleteUser(userId);
   if (delErr) {

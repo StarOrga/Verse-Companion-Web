@@ -19,6 +19,7 @@ import { TranslatePipe } from '@ngx-translate/core';
  *  - browser storage → `SupabaseClientProvider` (`storageKey: 'sc.auth'`)
  *    and `ConsentService`'s three categories,
  *  - third parties → the `Content-Security-Policy` in `vercel.json`,
+ *  - desktop sync → `hq_live_state` (docs/contracts/hq-live.md) and the `game-telemetry-recordings` bucket,
  *  - deletion → `supabase/functions/delete-user` (admin-gated today).
  */
 @Component({
@@ -52,6 +53,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         <p>{{ 'legal.privacy.account.p3' | translate }}</p>
         <p>{{ 'legal.privacy.account.p4' | translate }}</p>
         <p>{{ 'legal.privacy.account.p5' | translate }}</p>
+        <p>{{ 'legal.privacy.account.p6' | translate }}</p>
       </div>
 
       <div class="sc-card">

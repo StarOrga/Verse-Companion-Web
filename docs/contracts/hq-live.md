@@ -1,6 +1,6 @@
 # HQ live contract (desktop <-> VC-Web)
 
-Contract version: 3 (2026-11-08). This file exists in BOTH repos at
+Contract version: 4 (2026-12-22, adds `state.game`). This file exists in BOTH repos at
 `docs/contracts/hq-live.md`. The VC-Web file is the master: edit it there, then mirror it into the
 VC-App repo with `npm run contracts:sync` (byte-identical; `npm run contracts:check` reports drift).
 
@@ -122,6 +122,21 @@ attaches to the log of a running game the `session.joined` never arrives and the
 `presence.at` ends live, and so does `state.lastDisconnect` when its `at` is not before
 `state.sessionStartedAt` and `recapConsumed` is not set (the client is back in the menu, the process
 still runs).
+
+**Game Telemetry (v4):** `state.game`, optional. The desktop sends it only while `hq.liveSync.enabled` AND
+`gameConnection.share.enabled` are on. Missing = no information; `{ "live": false }` = released, but no connection
+to the game, no values; `{ "live": true, ... }` = values. Fields, rounding and an example: VC-App
+`docs/features/game-telemetry-web-contract.md`.
+
+Reader: HQ Jetzt (`hq-live-game.util.ts`, `hq-now-game.component.ts`). It shows the values only while the life sign
+above says the game runs, clamps every ratio to 0..1, drops a `null` or unreadable field on its own, ignores unknown
+keys and prints an unknown word as plain text. `ship.name`, `place` and
+`place.armistice` replace the log's ship, place and armistice zone while live. The block is never shared with friends or shown
+publicly.
+
+**Recordings:** private bucket `game-telemetry-recordings`, object `<uid>/<recordingId>.vcrec`, at most 50 MB,
+`application/octet-stream`, encrypted by the app. Owner folder only, approved accounts only, no admin read path, no
+web surface. The player deletes them in the app; deleting the account removes the folder.
 
 ### `hq_inventory_snapshots` PK (user_id, location)
 
