@@ -32,8 +32,10 @@ export interface PanelTopic {
   at: string;
   station: PanelStation;
   state: DockPinState;
-  /** The picture of the spot: the review shot, else the author's page screenshot. */
+  /** The picture of the topic: the review shot, else the picture the author sent (`topicPicture`). */
   image: string | null;
+  /** The picture that shows the page itself: the review shot or the automatic screenshot. Any other `image` is the author's own cut. */
+  pageImage: string | null;
   /** Before picture of a review; null = nothing to compare. */
   before: string | null;
   /** Admin: the step that waits on them. */
@@ -46,10 +48,22 @@ export interface PanelTopic {
 
 const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
-/** The body picture that shows the page: the automatic page screenshot, else the first picture. */
-export function pagePicture(body: string | null | undefined): string | null {
+/**
+ * The pictures of a body. `page` is the automatic page screenshot; `image` is the one that shows what
+ * the topic is about: that screenshot when there is a spot to cut it to, else the first picture the
+ * author added themselves (#530: on "Ganze Seite" only their own cut says where to look).
+ */
+export function topicPicture(body: string | null | undefined, spot: FeedbackSpot | null | undefined): { image: string | null; page: string | null } {
   const all = [...(body ?? '').matchAll(IMAGE_RE)];
-  return (all.find((m) => m[1].startsWith('screenshot-')) ?? all[0])?.[2] ?? null;
+  const isPage = (m: RegExpMatchArray) => m[1].startsWith('screenshot-');
+  const page = all.find(isPage)?.[2] ?? null;
+  const added = all.find((m) => !isPage(m))?.[2] ?? null;
+  return { image: spotArea(spot) ? (page ?? added) : (added ?? page), page };
+}
+
+/** The picture is the author's own cut, not a shot of the page: it is shown whole, never cropped again. */
+export function isOwnCut(topic: Pick<PanelTopic, 'image' | 'pageImage'>): boolean {
+  return !!topic.image && topic.image !== topic.pageImage;
 }
 
 /** The author's words without markup; empty when they only repeat the title. */
@@ -65,6 +79,7 @@ const TITLE_MAX = 120;
 function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | undefined, item: TurnItem | undefined): PanelTopic {
   const title = displayTitle(row, TITLE_MAX);
   const words = wordsOf(row.body, title);
+  const sent = topicPicture(row.body, row.spot);
   const base = {
     id: row.id,
     number: topicNumber(row),
@@ -73,7 +88,8 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
     quote: !!words,
     route: row.route ?? null,
     spot: row.spot ?? null,
-    image: row.review_after_url ?? pagePicture(row.body),
+    image: row.review_after_url ?? sent.image,
+    pageImage: row.review_after_url ?? sent.page,
     before: row.review_before_url && row.review_after_url ? row.review_before_url : null,
     row,
   };
@@ -129,6 +145,7 @@ export function ownTopics(rows: readonly AuthorFeedbackRow[]): PanelTopic[] {
     const title = titleOf(row.body);
     const station: PanelStation = state === 'waiting' ? 'turn' : state === 'declined' ? 'live' : state;
     const words = wordsOf(row.body, title);
+    const sent = topicPicture(row.body, row.spot);
     return {
       id: row.id,
       number: null,
@@ -140,7 +157,8 @@ export function ownTopics(rows: readonly AuthorFeedbackRow[]): PanelTopic[] {
       at: station === 'received' ? row.created_at : row.updated_at,
       station,
       state,
-      image: pagePicture(row.body),
+      image: sent.image,
+      pageImage: sent.page,
       before: null,
       own: row,
     };
@@ -332,6 +350,8 @@ export interface PageTile {
   topics: PanelTopic[];
   here: boolean;
   image: string | null;
+  /** `image` is an author's own cut: shown whole. */
+  whole: boolean;
 }
 
 /**
@@ -350,7 +370,7 @@ export function pageTiles(topics: readonly PanelTopic[], route: string, station:
   const pictures = new Map<string, string>();
   for (const t of [...topics].sort(newestFirst)) {
     const page = pageGroup(t.route);
-    if (t.image && page && !pictures.has(page)) pictures.set(page, t.image);
+    if (t.pageImage && page && !pictures.has(page)) pictures.set(page, t.pageImage);
   }
   const tiles = [...groups].map(([path, list]): PageTile => {
     const newest = [...list].sort(newestFirst);
@@ -358,13 +378,17 @@ export function pageTiles(topics: readonly PanelTopic[], route: string, station:
     // One topic leads to its very spot; several lead to the page they share, without one topic's filters.
     const single = list.length === 1;
     const link = topicLink(single ? first.route : path);
+    // A tile shows the page; an author's own cut only stands in when nobody brought a picture of it.
+    const shot = newest.find((t) => t.pageImage)?.pageImage ?? pictures.get(path) ?? null;
+    const image = shot ?? newest.find((t) => t.image)?.image ?? null;
     return {
       path,
       route: first.route,
       link: link && { path: link.path, query: single ? link.query : path.includes('?') ? link.query : {} },
       topics: list,
       here: !!path && pageGroup(route) === path,
-      image: newest.find((t) => t.image)?.image ?? pictures.get(path) ?? null,
+      image,
+      whole: !!image && !shot,
     };
   });
   const rank = (t: PageTile): number => (!t.path ? 3 : t.here ? 0 : t.topics.some((x) => x.station === 'turn') ? 1 : 2);
@@ -392,21 +416,30 @@ export interface PictureFit {
 const WHOLE_PAGE_SHARE = 0.6;
 /** How far the picture's shape may be off the viewport's and still be a shot of that viewport. */
 const SHAPE_TOLERANCE = 0.03;
+/** A small cut shown whole is enlarged at most this much, past that it only blurs. */
+const WHOLE_MAX_SCALE = 2;
 
 /**
  * Lay a picture into a frame so the reported spot is in the middle, as close up as `zoom` allows,
  * and never past the picture's edge. Only a shot of the author's whole view can be cut that way:
- * the picture's shape tells (a cropped or foreign picture just fills the frame from its top).
+ * the picture's shape tells. Any other picture fills the frame from its top, or with `whole` (the
+ * author's own cut, already the relevant part) lies in it complete and centred.
  *
  * `room` is the height of the frame's top part that stays in view (#516: the picture fills the whole
  * card, the text darkens the rest): the spot is centred and sized in that part, the picture still
  * covers the whole frame.
  */
-export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number, room = frame.h): PictureFit | null {
+export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, zoom: number, room = frame.h, whole = false): PictureFit | null {
   if (!(image.w > 0 && image.h > 0 && frame.w > 0 && frame.h > 0)) return null;
   const seen = Math.min(frame.h, room > 0 ? room : frame.h);
   const cover = Math.max(frame.w / image.w, frame.h / image.h);
   const at = spotShare(image, spot);
+  if (!at && whole) {
+    const scale = Math.min(frame.w / image.w, seen / image.h, WHOLE_MAX_SCALE);
+    const width = image.w * scale;
+    const height = image.h * scale;
+    return { left: (frame.w - width) / 2, top: (seen - height) / 2, width, height, mark: null };
+  }
   if (!at) {
     const width = image.w * cover;
     return { left: (frame.w - width) / 2, top: 0, width, height: image.h * cover, mark: null };
@@ -421,12 +454,26 @@ export function fitPicture(image: Size, frame: Size, spot: FeedbackSpot | null, 
   return { left, top, width, height, mark: { x: left + at.x * width, y: top + at.y * height, w: at.w * width, h: at.h * height } };
 }
 
+interface Share {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** The visible part of the spot as a share of the picture, or null when there is nothing to cut to. */
-function spotShare(image: Size, spot: FeedbackSpot | null): { x: number; y: number; w: number; h: number } | null {
+function spotShare(image: Size, spot: FeedbackSpot | null): Share | null {
+  const vp = spot?.viewport;
+  const at = spotArea(spot);
+  if (!vp || !at) return null;
+  return Math.abs(image.w / image.h / (vp.w / vp.h) - 1) > SHAPE_TOLERANCE ? null : at;
+}
+
+/** The visible part of the spot as a share of the author's view; null for no spot, or one that is (nearly) the whole page. */
+function spotArea(spot: FeedbackSpot | null | undefined): Share | null {
   const vp = spot?.viewport;
   const r = spot?.rect;
   if (!vp || !r || !(vp.w > 0 && vp.h > 0)) return null;
-  if (Math.abs(image.w / image.h / (vp.w / vp.h) - 1) > SHAPE_TOLERANCE) return null;
   const x = Math.max(0, r.x);
   const y = Math.max(0, r.y);
   const w = Math.min(vp.w, r.x + r.w) - x;
