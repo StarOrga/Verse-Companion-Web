@@ -162,6 +162,8 @@ export interface VerseAnchors {
   /** The hub's planet geometry (160 vw wide, its top is the rim). */
   readonly planet: VwRect;
   readonly doors: Partial<Record<VerseDoor, VwRect>>;
+  /** The hub's star map link: the Sternkarte piece starts its flight there ({@link starmapCarry}). */
+  readonly starmap?: VwRect;
 }
 
 /** Where the News pose frames its planet on screen (vw): big, cut by the left edge. */
@@ -196,6 +198,23 @@ export function doorRects(anchors: VerseAnchors | null): Record<VerseDoor, reado
     if (r) out[d] = [r[0] / cam.s - cam.x, r[1] / cam.s - cam.y, r[2] / cam.s, r[3] / cam.s];
   }
   return out;
+}
+
+/**
+ * Where the Sternkarte piece starts when the camera leaves the hub: the offset (world vw) and scale
+ * that put it on the hub's star map link. The link hangs top left in the hub's sky while the piece keeps
+ * the place its pose frames, so it glides over during the flight. No link measured: it stays put.
+ */
+export function starmapCarry(anchors: VerseAnchors | null): { readonly x: number; readonly y: number; readonly s: number } {
+  const link = anchors?.starmap;
+  if (!link || !(link[2] > 0)) return { x: 0, y: 0, s: 1 };
+  const cam = verseCam(anchors);
+  const [l, t, w, h] = WORLD_RECTS.starmap;
+  return {
+    x: (link[0] + link[2] / 2) / cam.s - cam.x - (l + w / 2),
+    y: (link[1] + link[3] / 2) / cam.s - cam.y - (t + h / 2),
+    s: link[2] / cam.s / w,
+  };
 }
 
 /**
