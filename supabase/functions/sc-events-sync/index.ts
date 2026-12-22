@@ -27,7 +27,7 @@
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { callClaude, recordAiCall } from '../_shared/ai-ledger.ts';
+import { callClaude, THINKING_ROOM, recordAiCall } from '../_shared/ai-ledger.ts';
 import { costUsd } from '../_shared/ai-pricing.ts';
 import {
   type Candidate, type CommLink, type EventRow, FAMILIES, PARSER_VERSION, type Unsure,
@@ -256,8 +256,9 @@ async function askAi(u: Unsure): Promise<AiVerdict | null> {
   const openai = Deno.env.get('OPENAI_API_KEY');
   if (anthropic) {
     const res = await callClaude('sc-events-sync', anthropic, {
-      model: Deno.env.get('SC_EVENTS_AI_MODEL') ?? 'claude-haiku-4-5',
-      max_tokens: 200,
+      model: Deno.env.get('SC_EVENTS_AI_MODEL') ?? 'claude-haiku-5-5',
+      max_tokens: 200 + THINKING_ROOM,
+      output_config: { effort: 'low' },
       messages: [{ role: 'user', content: aiPrompt(u) }],
     }, AI_TIMEOUT_MS);
     return parseVerdict(res.content?.find((c) => c.type === 'text')?.text ?? '');

@@ -204,12 +204,14 @@ export function wrongDnt() {
 
 /** Batch prices in USD per MTok (50 % of list). */
 export const PRICES = {
+  'claude-opus-5-6': { in: 2, out: 10, list: { in: 4, out: 20 } },
+  'claude-sonnet-5-6': { in: 1, out: 5, list: { in: 2, out: 10 } },
   'claude-opus-5-5': { in: 2, out: 10, list: { in: 4, out: 20 } },
   'claude-sonnet-5-5': { in: 1, out: 5, list: { in: 2, out: 10 } },
 };
 
 export function usageUsd(model, usage, batch = true) {
-  const p = PRICES[model] ?? PRICES['claude-opus-5-5'];
+  const p = PRICES[model] ?? PRICES['claude-opus-5-6'];
   const pin = batch ? p.in : p.list.in;
   const pout = batch ? p.out : p.list.out;
   const cw = usage.cache_creation_input_tokens ?? 0;

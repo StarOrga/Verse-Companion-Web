@@ -1,7 +1,25 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.322.0",
+  "current": "0.322.1",
   "releases": [
+    {
+      "version": "0.322.1",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse: the HQ outpost is larger (12 % of the screen width), and planets, sun, star map and admin station grow with it, so the sizes stay balanced.",
+              "area": "verse",
+              "link": "/verse"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.322.0",
       "date": "2026-12-22",
