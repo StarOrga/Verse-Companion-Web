@@ -469,6 +469,14 @@ describe('FeedbackDockService (dock state)', () => {
       expect(revoke.mock.calls.length).toBe(1);
     });
 
+    it('tells pages that link their topics once one was sent (#533)', async () => {
+      const seeds = TestBed.inject(FeedbackComposerSeedService);
+      const before = seeds.created();
+      await svc.pick(el, 'Knopf');
+      await svc.submit(svc.bubble()!, { text: 'Text', images: [] });
+      expect(seeds.created()).toBe(before + 1);
+    });
+
     it('sending or closing with the question open attaches nothing and frees the thumbnail', async () => {
       await svc.pick(el, 'Knopf');
       const b = svc.bubble()!;
