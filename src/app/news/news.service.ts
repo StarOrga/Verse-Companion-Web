@@ -26,6 +26,8 @@ export interface VerseNewsItem {
   source: 'comm-link' | 'patch-notes' | 'spectrum' | 'youtube' | 'status';
   /** Free items the post hands out (fetch-verse-news reward-signal.ts, feedback #461); absent = none named. */
   reward?: 'ingame' | 'account' | 'both';
+  /** First and last day (`YYYY-MM-DD`, UTC) the reward can be collected, when the post names them (reward-window.ts, feedback #535). */
+  rewardWindow?: { readonly start: string; readonly end: string };
 }
 
 export interface VerseStatusComponent {

@@ -4101,24 +4101,14 @@
       "toBoard": "版本中心",
       "toNotes": "閱讀版本說明"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "遊戲內獎勵",
-        "account": "帳戶獎勵",
-        "both": "遊戲內 + 帳戶獎勵",
-        "event": "遊戲內",
-        "eventStream": "直播",
-        "eventOnline": "線上",
-        "eventOther": "活動"
+        "ingame": "遊戲內",
+        "reward": "獎勵"
       },
       "hint": {
-        "ingame": "活動期間可在遊戲中領取的免費物品——請在結束前登入。",
-        "account": "發放到你 RSI 帳戶的免費物品（承諾物品、Twitch Drops、兌換碼或比賽獎品）——查看領取方式。",
-        "both": "遊戲內和 RSI 帳戶都可獲得的免費物品——登入並查看領取方式。",
-        "event": "遊戲內活動：在遊戲中親自參與——正在進行或即將開始。",
-        "eventStream": "在直播中進行（展示會、Twitch Drops）——觀看即可，不在遊戲內。",
-        "eventOnline": "在線上進行（RSI 網站、禮物日曆、比賽、投票）——不在遊戲內。",
-        "eventOther": "正在進行或即將開始的活動——地點見貼文。"
+        "ingame": "需要在遊戲中完成一些內容——請在活動期間登入。",
+        "reward": "這裡有免費物品——取得方式見文章。"
       }
     }
   },

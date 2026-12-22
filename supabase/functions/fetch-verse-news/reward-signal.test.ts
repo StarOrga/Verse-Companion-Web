@@ -59,6 +59,8 @@ test('rewardOfPost joins the text with what a known reward title always carries'
   assert.equal(rewardOfPost('December 2026 Subscriber Promotions', 'IN-GAME REWARDS (FLAIR) Have fun with this month’s flair.'), null);
   assert.equal(rewardOfPost('Luminalia 2954 Referral Bonus', ''), 'account');
   assert.equal(rewardOfPost('Red Festival 2956', ''), 'ingame');
+  assert.equal(rewardOfPost('Alpha 4.10.2: RSI Discovery Month', ''), 'ingame');
+  assert.equal(rewardOfPost('Twitch Drops: RSI Discovery Month', ''), 'account');
   assert.equal(rewardOfPost('Luminalia 2956 Spirit of Tsikti Efanga Contest', ''), 'account');
   assert.equal(rewardOfPost('Luminalia 2956 Contest Winners', ''), null);
   assert.equal(rewardOfPost('Day of the Vara 2956', ''), null);

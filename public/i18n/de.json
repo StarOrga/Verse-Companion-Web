@@ -1153,6 +1153,7 @@
         "previewOpen": "Detailseite öffnen",
         "viewAkte": "Akte",
         "view3dUnavailable": "Für dieses Schiff gibt es noch kein 3D-Modell.",
+        "viewNeedsModel": "Für dieses Schiff gibt es noch kein 3D-Modell. Bis es da ist, gibt es hier nur die Akte.",
         "viewsAria": "Ansicht",
         "filtersAria": "Teile auf dem Tisch einblenden",
         "filterParts": "Teile",
@@ -1455,6 +1456,7 @@
         "deckEvery": "Alle Decks",
         "deckCount": "{{n}} Decks",
         "deckEveryOnly3d": "Alle Decks gleichzeitig zeigt nur die 3D-Ansicht — in Einfach liegt immer ein Deck auf dem Tisch.",
+        "deckNoPlan": "Zu diesen Räumen gibt es noch keinen Grundriss.",
         "gap": "{{located}} von {{total}} SCU verortet",
         "gapHint": "Nicht jedes Fracht-Grid dieses Schiffs ist in den Spieldaten verortet. Die Lücke bleibt sichtbar, statt die Summe heimlich zu ergänzen.",
         "groupsAria": "Innen-Elemente auf dem Tisch einblenden",
@@ -4363,26 +4365,16 @@
       "toBoard": "Patch-Zentrale",
       "toNotes": "Patch-Notes lesen"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Ingame-Belohnung",
-        "account": "Account-Belohnung",
-        "both": "Ingame- + Account-Belohnung",
-        "store": "Pledge-Store",
-        "event": "Ingame",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Event"
+        "ingame": "Ingame",
+        "reward": "Belohnung",
+        "store": "Pledge-Store"
       },
       "hint": {
-        "ingame": "Gratis-Items, die du dabei im Spiel einsammelst – rechtzeitig einloggen.",
-        "account": "Gratis-Items für deinen RSI-Account (Pledge-Items, Twitch Drops, Codes oder Wettbewerbspreise) – nachlesen, wie du sie bekommst.",
-        "both": "Gratis-Items im Spiel und für deinen RSI-Account – einloggen und nachlesen, wie du sie bekommst.",
-        "store": "Ein Angebot im RSI-Pledge-Store – Pledge-Items gegen Geld, keine Gratis-Items.",
-        "event": "Ein Ingame-Event: du spielst es im Spiel selbst – es läuft gerade oder steht bevor.",
-        "eventStream": "Findet im Stream statt (Showcase, Twitch Drops) – zuschauen, nicht im Spiel.",
-        "eventOnline": "Findet online statt (RSI-Website, Geschenkekalender, Wettbewerb, Abstimmung) – nicht im Spiel.",
-        "eventOther": "Ein Event, das gerade läuft oder bevorsteht – wo es stattfindet, steht im Beitrag."
+        "ingame": "Hier musst du im Spiel selbst etwas tun – einloggen, solange es läuft.",
+        "reward": "Hier gibt es Gratis-Items – wie du sie bekommst, steht im Beitrag.",
+        "store": "Ein Angebot im RSI-Pledge-Store – Pledge-Items gegen Geld, keine Gratis-Items."
       }
     }
   },

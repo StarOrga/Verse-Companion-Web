@@ -18,6 +18,7 @@ import {
   poseCam,
   poseTransform,
   sceneTargetOf,
+  starmapCarry,
   verseCam,
   zoomAbout,
 } from './scene.model';
@@ -137,6 +138,18 @@ describe('Shell scene — model', () => {
     expect(framed.s * (news[0] + framed.x)).toBeCloseTo(ref.s * (WORLD_RECTS.news[0] + ref.x), 3);
     expect(framed.s * news[2]).toBeCloseTo(ref.s * WORLD_RECTS.news[2], 3);
     expect(poseCam('codex', anchors)).toEqual(POSES.codex.cam);
+  });
+
+  it('the Sternkarte piece starts its flight on the hub\'s star map link (#537)', () => {
+    const anchors = { planet: [-30, 60, 160, 160] as const, doors: {}, starmap: [10, 11.6, 7.1, 4.97] as const };
+    const { x, y, s } = starmapCarry(anchors);
+    const [l, t, w, h] = WORLD_RECTS.starmap;
+    const at = screen(verseCam(anchors), l + w / 2 + x, t + h / 2 + y);
+    expect(at[0]).toBeCloseTo(13.55, 4);
+    expect(at[1]).toBeCloseTo(14.085, 4);
+    expect(s * w).toBeCloseTo(7.1, 4);
+    expect(starmapCarry({ ...anchors, starmap: undefined })).toEqual({ x: 0, y: 0, s: 1 });
+    expect(starmapCarry(null)).toEqual({ x: 0, y: 0, s: 1 });
   });
 
   it('poseAt: a straight path — the fixed point stands still, the zoom grows logarithmically, the ends match', () => {

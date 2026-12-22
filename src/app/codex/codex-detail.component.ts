@@ -931,7 +931,7 @@ let shipHardpointsSeq = 0;
           <!-- The ship page sits in the same detail shell as every item page: the ship profile projects the
                holotable as the shell's stage (head band and tab pill are the shared components inside it). -->
           <sc-codex-detail-shell class="ship-shell" animate.enter="view-in" [profile]="shipProfile" activeTab="einordnung">
-          <sc-codex-holo-stage shellStage (viewChange)="onStageViewChange()"
+          <sc-codex-holo-stage shellStage
             [holding]="holdDim()"
             [detail]="detail()!"
             [displayName]="displayName()"
@@ -2161,21 +2161,6 @@ export class CodexDetailComponent implements OnInit {
     return cls ? (this.hangar.ships().find((s) => s.shipClassName === cls && s.status === 'owned') ?? null) : null;
   });
   private readonly ownCardRef = viewChild(CodexOwnStationsComponent);
-  private readonly holoStage = viewChild(CodexHoloStageComponent);
-  /** The ship whose catalog came back without any 3D model; null = unknown or has one. */
-  private readonly noModelSlug = signal<string | null>(null);
-  /** The reader switched the view on this page, so the no-model default must not override it. */
-  private readonly viewPicked = signal(false);
-  /** A ship without a 3D model opens on the Akte (once per page load, only while the reader has not chosen). */
-  private readonly akteDefault = effect(() => {
-    const slug = this.noModelSlug();
-    const stage = this.holoStage();
-    if (!slug || !stage || this.viewPicked() || this.detail()?.classNameSlug !== slug) return;
-    untracked(() => {
-      stage.akteOpen.set(true);
-      this.noModelSlug.set(null);
-    });
-  });
   private readonly swapPicker = viewChild<CodexSwapPickerComponent>('swapPicker');
   private readonly anOffense = viewChild<TemplateRef<unknown>>('anOffense');
   private readonly anDefense = viewChild<TemplateRef<unknown>>('anDefense');
@@ -3636,6 +3621,9 @@ export class CodexDetailComponent implements OnInit {
             })
             .catch(() => undefined)
         : Promise.resolve();
+    // The skin catalog too: it says whether there is a 3D model, so the stage enters on the right view
+    // (the Akte without one, #536) instead of switching after its first frame.
+    const skinsEarly: Promise<unknown> = kind === 'ship' ? this.shipSkins.listSkins(className).catch(() => undefined) : Promise.resolve();
     try {
       const d = await this.svc.getDetail(kind, className);
       if (seq !== this.loadSeq) return;
@@ -3655,8 +3643,8 @@ export class CodexDetailComponent implements OnInit {
         ]);
         if (seq !== this.loadSeq) return;
         this.holdDim.set(false);
-        // The stage waits (briefly) for its hull rather than entering on an empty table.
-        if (kind === 'ship') await Promise.race([silEarly, new Promise<void>((r) => setTimeout(r, SILHOUETTE_HOLD_MS))]);
+        // The stage waits (briefly) for its hull and its view rather than entering on an empty or a wrong table.
+        if (kind === 'ship') await Promise.race([Promise.all([silEarly, skinsEarly]), new Promise<void>((r) => setTimeout(r, SILHOUETTE_HOLD_MS))]);
         if (seq !== this.loadSeq) return;
         if (kind === 'ship') {
           // The reader's choice per ship wins; else the Holotisch opens on the Einsatz of the
@@ -3744,8 +3732,6 @@ export class CodexDetailComponent implements OnInit {
     this.editionOptions.set([]);
     this.modelOptions.set([]);
     this.akteLiveries.set([]);
-    this.noModelSlug.set(null);
-    this.viewPicked.set(false);
     this.rankCohort.set(null);
     this.rankCohortLoading.set(false);
     this.rankCohortFailed.set(false);
@@ -3979,7 +3965,7 @@ export class CodexDetailComponent implements OnInit {
 
   /** The paints of this record for the Akte's Lackierung tiles (ship_skins, C21). Best effort. */
   private async loadShipLiveries(className: string): Promise<void> {
-    const { skins, error } = await this.shipSkins.listSkins(className);
+    const { skins } = await this.shipSkins.listSkins(className);
     if (this.detail()?.classNameSlug !== className) return;
     const tiles: AkteLivery[] = skins.map((s) => ({
       id: s.skinId,
@@ -3989,13 +3975,6 @@ export class CodexDetailComponent implements OnInit {
     // The factory paint leads; it carries the official image.
     tiles.sort((a, b) => Number(b.id === AKTE_STANDARD_LIVERY) - Number(a.id === AKTE_STANDARD_LIVERY));
     this.akteLiveries.set(tiles);
-    // No catalog error and no skin with a model: the 3D view cannot show anything, so the Akte leads.
-    if (!error && !skins.some((s) => !!s.modelPath)) this.noModelSlug.set(className);
-  }
-
-  /** The reader picked a view on the bottom row: from here on the default no longer decides. */
-  onStageViewChange(): void {
-    this.viewPicked.set(true);
   }
 
   /** Reverse lookup: crafting blueprints that consume this entity as an ingredient. */

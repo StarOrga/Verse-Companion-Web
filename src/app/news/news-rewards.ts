@@ -1,5 +1,5 @@
 import type { VerseNewsItem } from './news.service';
-import { eventStem, type VerseEvent } from './news-events';
+import { eventPhase, eventStem, type VerseEvent } from './news-events';
 
 /*
  * Reward marker for Verse News and the event teasers (feedback #461): a post or
@@ -97,6 +97,8 @@ const REWARD_TITLES: readonly (readonly [RegExp, RewardKind])[] = [
   // calendar on the RSI website, whose items land in the web hangar (feedback #462).
   [/\bluminalia\b/i, 'both'],
   [/\bred festival\b/i, 'ingame'],
+  // Contracts across Stanton fill career tracks that pay out paints, components and armour (feedback #535).
+  [/\bdiscovery month\b/i, 'ingame'],
 ];
 
 /** Titles that name a reward event but only report on it afterwards. */
@@ -135,26 +137,20 @@ export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'chan
   return joinKinds(item.reward ?? null, rewardOfPost(item.title, item.summary ?? ''));
 }
 
-/**
- * What a news tile's marker shows (feedback #462): a reward kind, or `store` for a post that
- * sells pledge items (store bundle, ship sale, warbond) — RSI pledge-store items, but paid,
- * so it never reads as a reward and never takes the stage's reward lift.
- */
-export type NewsMarker = RewardKind | 'store';
-
 /** A title that announces an offer in the RSI pledge store. */
 const STORE_TITLE = /\b(?:store bundles?|ship sales?|warbonds?|concept sales?|pledge store|limited[- ]time sales?|on sale|store (?:deals|sales?|update))\b/i;
 
-/**
- * The one marker every news surface shows for an item (hub accordion, stream card, stage,
- * detail view): its reward ({@link itemReward}), else `store` for a pledge-store offer.
- */
-export function newsMarker(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward'>): NewsMarker | null {
-  const reward = itemReward(item);
-  if (reward) return reward;
-  if (item.channel === 'patch' || item.channel === 'status') return null;
+/** The last day of a reward that can be collected right now, or null: no reward, no known run, or not in it (feedback #535). */
+export function runningRewardEnd(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward' | 'rewardWindow'>, now: number): string | null {
+  const run = item.rewardWindow;
+  return run && eventPhase(run, now) === 'running' && itemReward(item) ? run.end : null;
+}
+
+/** A post that sells pledge items (store bundle, ship sale, warbond): paid, so it is no reward and gets no stage lift (feedback #462). */
+export function isStoreOffer(item: Pick<VerseNewsItem, 'title' | 'channel'>): boolean {
+  if (item.channel === 'patch' || item.channel === 'status') return false;
   const t = item.title ?? '';
-  return STORE_TITLE.test(t) && !NOT_A_REWARD_POST.test(t) ? 'store' : null;
+  return STORE_TITLE.test(t) && !NOT_A_REWARD_POST.test(t);
 }
 
 /**
