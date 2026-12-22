@@ -11,23 +11,23 @@ export const HQ_ART = {
   beacon: [0.7619, 0.0252],
 } as const;
 /**
- * Width of the picture as a share of the outpost's box (`.hqst`, 9 vw wide): 8.7 vw on phones (shown twice as large there), 12 vw from
- * 721 px up (--hq-art scales the picture around its ground point). At that size the
- * outpost stays within 30 % of the average size of the clickable symbols (planets, star map, station).
+ * Width of the picture as a share of the outpost's box (`.hqst`, 9 vw wide): 8.7 vw on phones (shown twice as large there), 9.8 vw from
+ * 721 px up (--hq-art scales the picture around its ground point; 12 vw until #529 made the outpost, sun and planets
+ * about 18 % smaller).
  */
 const ART_WIDTH = 0.97;
 /** How far the picture's ground sinks into the limb, in percent of the box height. */
 const SINK = 3;
 
 /**
- * The HQ outpost on the planet's right limb (the scene's `.hqst`). Concept
+ * The HQ outpost on top of the planet, in the middle (the scene's `.hqst`). Concept
  * 20261220-1505 "HQ-Symbol neu denken": four drawn versions read as a junior's
  * icon next to the rendered planets, so the outpost is a rendered picture of an
  * own 3D model — a wide landing pad with a ship on the left, a small freight
  * lift with its lit door in the middle, the outpost module on stilts and the
  * container yard on the right, slim light pylons and the comm tower behind.
  * The picture is taken almost level, so its ground runs along the limb's
- * tangent (the box is tilted 17.5deg by the scene) and is bent to the planet's
+ * tangent and is bent to the planet's
  * radius, so both ends meet the curve. The tower lamp blinks; the lights on the
  * ground around it are the planet's own.
  * ds-ok: an illustration with its own lamp colour (aviation red), not UI chrome.
@@ -44,7 +44,7 @@ const SINK = 3;
   `,
   styles: `
     :host { display: block; position: relative; width: 100%; height: 100%; }
-    .art { position: absolute; inset: 0; transform-origin: 50% 100%; scale: var(--hq-art, 1.375); }
+    .art { position: absolute; inset: 0; transform-origin: 50% 100%; scale: var(--hq-art, 1.125); }
     @media (max-width: 720px) { .art { --hq-art: 1; } }
     .post { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; user-select: none; }
     .lamp { position: absolute; width: max(2px, 2.4cqw); aspect-ratio: 1; border-radius: 50%; translate: -50% 50%; background: #ff6a55;
