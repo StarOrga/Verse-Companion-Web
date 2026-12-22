@@ -6,16 +6,18 @@ import type { ChannelBuildSample, StabilityVerdict } from '../../../news/patch-s
 import { chipFromVerdict, type StabilityChipData } from '../../../news/stability-chip.component';
 import type { VerseChannelBuild, VerseChannelInfo, VerseDigestItem } from '../../data/verse.models';
 import type { VerseNewsItem } from '../../../news/news.service';
+import { runningRewardEnd } from '../../../news/news-rewards';
 import { daysUntil, eventPhase, type EventTeaser, type VerseEvent } from '../../../news/news-events';
 
 /** News rows in the hub's accordion: one open, the rest as slim rows. */
 export const HUB_NEWS = 4;
-/** In-game events among the hub's news rows (feedback #466): at most this many, so the news never vanish from the hub. */
+/** Events and running reward posts among the hub's news rows (feedback #466, #535): at most this many, so the news never vanish from the hub. */
 export const HUB_EVENTS = 2;
 
 /** One row of the hub's news accordion: a news post or an in-game event sorted in among them (feedback #466). */
 export type HubEntry =
-  | { readonly kind: 'news'; readonly id: string; readonly at: number; readonly news: VerseNewsItem }
+  /** `until`: the last day of a reward that can be collected right now (feedback #535), else null. */
+  | { readonly kind: 'news'; readonly id: string; readonly at: number; readonly news: VerseNewsItem; readonly until: string | null }
   | { readonly kind: 'event'; readonly id: string; readonly at: number; readonly event: VerseEvent; readonly phase: 'running' | 'upcoming' };
 
 /**
@@ -36,27 +38,53 @@ export function eventSortAt(e: Pick<VerseEvent, 'start' | 'end'>, now: number): 
   return now - Math.max(0, daysUntil(e.start, now)) * DAY_MS;
 }
 
+/** The numeric comm-link id of an RSI permalink, so an event and the feed's post about it are recognised as one page. */
+function commLinkId(url: string): string | null {
+  return /\/comm-link\/[^/]+\/(\d+)/.exec(url)?.[1] ?? null;
+}
+
 /**
  * News and in-game events as one list, newest first (feedback #466): the
  * events' timeline teaser (running first, then upcoming) joins the news by
  * {@link eventSortAt}; at most {@link HUB_EVENTS} events and `max` rows.
+ *
+ * What can be collected or played right now never drops out (feedback #535):
+ * a reward post still in its run ({@link runningRewardEnd}, looked up in the
+ * whole feed `pool`, not only in the newest `news`) ranks like a running event
+ * and shares its slots, and on a day with many fresh posts these rows take the
+ * last places instead of vanishing. An event and the post it links to are one row.
  */
-export function hubEntries(news: readonly VerseNewsItem[], teaser: EventTeaser, now: number, max = HUB_NEWS): HubEntry[] {
-  const rows: HubEntry[] = [
-    ...news.map((n): HubEntry => ({ kind: 'news', id: `n:${n.id}`, at: Date.parse(n.publishedAt) || 0, news: n })),
-    ...[...teaser.running, ...teaser.upcoming].map((e): HubEntry => ({
-      kind: 'event', id: `e:${e.id}`, at: eventSortAt(e, now), event: e,
-      phase: eventPhase(e, now) === 'running' ? 'running' : 'upcoming',
-    })),
-  ].sort((a, b) => b.at - a.at);
-  const out: HubEntry[] = [];
-  let events = 0;
-  for (const r of rows) {
-    if (out.length >= max) break;
-    if (r.kind === 'event' && events++ >= HUB_EVENTS) continue;
-    out.push(r);
-  }
-  return out;
+export function hubEntries(
+  news: readonly VerseNewsItem[],
+  teaser: EventTeaser,
+  now: number,
+  max = HUB_NEWS,
+  pool: readonly VerseNewsItem[] = news,
+): HubEntry[] {
+  const newestFirst = (a: HubEntry, b: HubEntry): number => b.at - a.at;
+  const event = (e: VerseEvent, phase: 'running' | 'upcoming'): HubEntry =>
+    ({ kind: 'event', id: `e:${e.id}`, at: eventSortAt(e, now), event: e, phase });
+  const post = (n: VerseNewsItem, until: string | null): HubEntry => {
+    const at = Date.parse(n.publishedAt) || 0;
+    return { kind: 'news', id: `n:${n.id}`, at: until ? Math.max(at, now - DAY_MS) : at, news: n, until };
+  };
+
+  const eventPages = new Set(teaser.running.map((e) => commLinkId(e.url)).filter((id) => id !== null));
+  const isEventPage = (n: VerseNewsItem): boolean => eventPages.has(commLinkId(n.url ?? '') ?? '');
+  const running = [
+    ...teaser.running.map((e) => event(e, 'running')),
+    ...pool.filter((n) => !isEventPage(n)).flatMap((n) => {
+      const until = runningRewardEnd(n, now);
+      return until ? [post(n, until)] : [];
+    }),
+  ].sort(newestFirst).slice(0, HUB_EVENTS);
+
+  const taken = new Set(running.map((r) => r.id));
+  const rest = [
+    ...news.filter((n) => !isEventPage(n) && !taken.has(`n:${n.id}`)).map((n) => post(n, null)),
+    ...teaser.upcoming.slice(0, HUB_EVENTS - running.length).map((e) => event(e, 'upcoming')),
+  ].sort(newestFirst);
+  return [...running, ...rest.slice(0, Math.max(0, max - running.length))].sort(newestFirst);
 }
 
 /** Gallery candidates: the newest as the feature, six more as the mosaic below it, the rest are spares for pictures that fail to load. */
