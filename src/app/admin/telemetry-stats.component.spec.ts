@@ -10,7 +10,7 @@ import { FeedbackDockGate } from '../feedback/am-ort/dock-gate';
 import { FeedbackDockService } from '../feedback/am-ort/feedback-dock.service';
 import { FakeCall, FakeResult, chainArgs, fakeSupabase } from '../testing/fake-supabase';
 import { TelemetryStatsComponent } from './telemetry-stats.component';
-import { CLAUDE_BILLING_URL, mergeRefresh, seenAge, sortCards, indexTopics, sparkPoints, topicOfFinding, type Overview, type OverviewCard, type OverviewItem } from './telemetry-overview';
+import { CLAUDE_BILLING_URL, indexTopics, mergeRefresh, seenAge, sortCards, sparkPoints, topicOfFinding, type Overview, type OverviewCard, type OverviewItem } from './telemetry-overview';
 
 const P = 'https://eu.posthog.com/project/7';
 const FB = (title: string) => ({ title, body: `${title}\n\nProblem\n\nPostHog: ${P}/x` });
