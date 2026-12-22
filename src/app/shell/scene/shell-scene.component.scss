@@ -280,6 +280,8 @@ html[data-sc-scene] body { background: transparent; }
   .scene[data-carry] .news { --carry-to: var(--o-news, 0); }
   .scene[data-carry] .patches { --carry-to: var(--o-patches, 0); }
   .scene[data-carry] .gallery { --carry-to: var(--o-gallery, 0); }
+  // The Sternkarte piece fades in from the hub's star map link and glides to the place its pose frames.
+  .scene[data-carry] .starmap { animation: sc-scene-carry-map var(--scene-move) cubic-bezier(0.65, 0, 0.35, 1) both; }
 
   // ── S5: the camera tilts slightly with scroll (stars slower than the page) ──
   // Scroll-driven animations run on the compositor; no scroll listener, no layout read.
@@ -341,5 +343,6 @@ html[data-sc-brief-world] body { overflow: clip; }
 @keyframes sc-scene-fade-b { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sc-scene-ignite { from { opacity: 0; } }
 @keyframes sc-scene-carry { from { opacity: 1; } to { opacity: var(--carry-to, 0); } }
+@keyframes sc-scene-carry-map { from { translate: var(--carry-map-at, 0 0); scale: var(--carry-map-s, 1); } }
 @keyframes sc-scene-tilt-far { to { transform: translateY(-3vh); } }
 @keyframes sc-scene-tilt-near { to { transform: translateY(-7vh) scale(1.015); } }
