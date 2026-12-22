@@ -566,7 +566,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                     [interior]="interiorOnTable() ? interior() : null"
                     [deck]="interiorDeckKey()"
                     [deckLabels]="deckLabels()"
-                    [rooms]="roomRefs()"
+                    [rooms]="onlyAkte() ? noRooms : roomRefs()"
                     [room]="interiorOnTable() ? roomCard() : null"
                     [pick]="interiorPick()"
                     [groups]="interiorGroups()"
@@ -685,7 +685,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
              a single choice; then the parts filters, multi-select chips. ── -->
         <div class="holo-views mobile-table" [class.mobile-off]="mobileHide() === 'table'" [scFeedbackSpot]="'codex.holo.stage.viewsAria'">
           <div class="vw" role="radiogroup" tabindex="-1" [attr.aria-label]="'codex.holo.stage.viewsAria' | translate"
-               [attr.aria-keyshortcuts]="hkLabel.view" (keydown)="onViewKey($event)">
+               [attr.aria-keyshortcuts]="onlyAkte() ? null : hkLabel.view" (keydown)="onViewKey($event)">
             @for (g of viewGroups(); track g.id; let first = $first) {
               @if (!first) { <span class="vw-div" aria-hidden="true"></span> }
               <div class="vw-grp" role="group" [attr.aria-label]="g.labelKey ? (g.labelKey | translate) : null">
@@ -721,7 +721,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                   <button type="button" class="vf-chip vd-chip" [attr.data-deck]="c.id"
                           [class.on]="c.key === deckFilter()" [attr.aria-pressed]="c.key === deckFilter()"
                           [attr.aria-disabled]="c.disabledKey || activeView() === 'akte' ? true : null"
-                          [scTooltip]="c.disabledKey ? (c.disabledKey | translate) : null" scTooltipTier="label"
+                          [scTooltip]="c.disabledKey || filterReason() ? (filterReason() ?? c.disabledKey ?? '' | translate) : null" scTooltipTier="label"
                           (click)="pickDeckChip(c)">
                     {{ c.labelKey ? (c.labelKey | translate) : c.label }}
                     @if (c.scu > 0) { <small class="vd-scu">{{ c.scu }} SCU</small> } @else if (c.sub) { <small class="vd-sub">{{ c.sub }}</small> }
@@ -741,12 +741,14 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
             <div class="vf-row">
               @for (f of partFilterChips; track f.id) {
                 <button type="button" class="vf-chip" [class.on]="partFilter().has(f.id)" [attr.aria-pressed]="partFilter().has(f.id)"
-                        [attr.aria-disabled]="activeView() === 'akte' ? true : null" (click)="togglePartFilter(f.id)">
+                        [attr.aria-disabled]="activeView() === 'akte' ? true : null"
+                        [scTooltip]="filterReason() ? (filterReason()! | translate) : null" scTooltipTier="label" (click)="togglePartFilter(f.id)">
                   <span class="ck" aria-hidden="true"></span>{{ f.labelKey | translate }}
                 </button>
               }
               <button type="button" class="vf-chip all" [class.on]="hotspotScope() === 'all'" [attr.aria-pressed]="hotspotScope() === 'all'"
-                      [attr.aria-disabled]="activeView() === 'akte' ? true : null" (click)="toggleAllParts()">
+                      [attr.aria-disabled]="activeView() === 'akte' ? true : null"
+                      [scTooltip]="filterReason() ? (filterReason()! | translate) : null" scTooltipTier="label" (click)="toggleAllParts()">
                 <span class="ck" aria-hidden="true"></span>{{ 'codex.holo.stage.filterAll' | translate }}
               </button>
             </div>
@@ -1056,6 +1058,9 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .vw-thumb.on .vw-ic { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent); }
   .vw-thumb.on .vw-l { color: var(--sc-fg-0); }
   .vw-thumb.dis { opacity: 0.42; cursor: not-allowed; }
+  /* A disabled view takes the keyboard focus to say why: the ring stays at full strength, only the drawing is dimmed. */
+  .vw-thumb.dis:focus-visible { opacity: 1; }
+  .vw-thumb.dis:focus-visible :is(svg, .vw-l) { opacity: 0.42; }
   .vw-thumb:focus-visible { outline: none; }
   .vw-thumb:focus-visible .vw-ic { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
   /* Views | filters: a full-height rule; the filters read as their own kind (chips with a check). */
@@ -1537,6 +1542,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // ── Local, purely-presentational view state ───────────────────────
   /** The surface the reader chose; null = the default (3D once its model is ready). */
   readonly chosenSurface = signal<HoloSurface | null>(null);
+  /** The choice came with the reader from another hull; a pick on this one clears it. */
+  private readonly surfaceCarried = signal(false);
   /** The default's switch to 3D has happened for this hull. */
   private readonly auto3d = signal(false);
   /** The model's bytes are in the cache, so 3D opens without a blank frame. */
@@ -1557,6 +1564,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     };
     return can[c] ? c : 'simple';
   });
+  /** Einfach has something of this ship to draw: its outline, the game's top-down icon or a deck with a floor plan. */
+  private readonly simpleHasDrawing = computed(() => !!this.silhouette() || (!!this.previewSilhouette() && !this.previewFailed()) || !!this.tableDeck());
   readonly viewMode = computed<'holo' | '3d' | 'schema'>(() => {
     const s = this.surface();
     return s === '3d' ? '3d' : s === 'simple' ? 'holo' : 'schema';
@@ -1588,8 +1597,19 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // ── The bottom row (concept holotisch-feinschliff r4 d1, C6): Akte › views › parts filters ──
   /** The Akte lies over the table; any other view closes it. */
   readonly akteOpen = signal(false);
+  /** The catalog answered that this hull has no 3D model (loading or a failed read is not that answer). */
+  private readonly modelMissing = signal(false);
+  /**
+   * No 3D model, so the Akte is the only view (#536). Decks, room points or a silhouette do not count as a model.
+   * It is derived, never written: `akteOpen`, the chosen surface and its stored preference stay the reader's own
+   * and decide again on the next hull that has a model.
+   */
+  readonly onlyAkte = computed(() => this.modelMissing() && !this.has3d());
+  /** Why the filters beside the views stay off for good on this hull; null = they work, or only wait for a table view. */
+  protected readonly filterReason = computed(() => (this.onlyAkte() ? 'codex.holo.stage.viewNeedsModel' : null));
+  protected readonly noRooms: readonly InteriorRoomRef[] = [];
   /** The view the row has on: the Akte or the table's surface. */
-  readonly activeView = computed<HoloView>(() => (this.akteOpen() ? 'akte' : this.surface()));
+  readonly activeView = computed<HoloView>(() => (this.akteOpen() || this.onlyAkte() ? 'akte' : this.surface()));
   /** The checked thumbnail: the view itself — the deck is a filter beside it, not a view (B1). */
   readonly activeViewId = computed<string>(() => this.activeView());
   /** Every view change, for the page (the Akte surface, the share link). */
@@ -1606,8 +1626,9 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** The row's one group „Ansicht“ (concept 20261117-1810 B1): Akte · 3D · Einfach · Oben · Seite · Front. No Außen/Innen split — the decks are the filter beside it. */
   readonly viewGroups = computed<readonly { id: string; labelKey: string | null; items: readonly ViewThumb[] }[]>(() => {
+    const needsModel = this.filterReason();
     const thumb = (view: HoloView, labelKey: string, disabledKey: string | null): ViewThumb => ({
-      id: view, labelKey, label: '', disabledKey, icon: VIEW_ICONS[view], view,
+      id: view, labelKey, label: '', disabledKey: view === 'akte' ? null : (needsModel ?? disabledKey), icon: VIEW_ICONS[view], view,
     });
     const schema = new Map(this.schemaOptions().map((o) => [o.id, o.disabledKey]));
     return [{
@@ -1626,7 +1647,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A thumbnail: the Akte or a surface. A disabled one only shows its reason. */
   pickView(v: ViewThumb): void {
-    if (v.disabledKey) return;
+    // The only view is no choice: it must not stay open on the next hull.
+    if (v.disabledKey || this.onlyAkte()) return;
     const before = this.activeViewId();
     if (v.view === 'akte') {
       if (!this.akteOpen() && this.soundOn()) this.tone('switch');
@@ -1640,17 +1662,23 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     if (this.activeViewId() !== before) this.viewChange.emit(this.activeView());
   }
 
-  /** Arrow keys walk the views like one radio group, skipping the disabled ones. */
+  /**
+   * Arrow keys walk the views like one radio group, skipping the disabled ones. With the Akte as the only view they
+   * move the focus alone, over the disabled views too, so the keyboard reaches the reason (their tooltip).
+   */
   onViewKey(ev: KeyboardEvent): void {
     const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
     const edge = ev.key === 'Home' ? 'first' : ev.key === 'End' ? 'last' : null;
     if (!step && !edge) return;
-    const items = this.viewGroups().flatMap((g) => g.items).filter((i) => !i.disabledKey);
+    const focusOnly = this.onlyAkte();
+    const items = this.viewGroups().flatMap((g) => g.items).filter((i) => focusOnly || !i.disabledKey);
     if (items.length === 0) return;
     ev.preventDefault();
-    const at = items.findIndex((i) => i.id === this.activeViewId());
+    const focused = focusOnly && ev.target instanceof Element ? ev.target.closest('.vw-thumb')?.getAttribute('data-view') : null;
+    const from = focused ?? this.activeViewId();
+    const at = items.findIndex((i) => i.id === from);
     const next = edge === 'first' ? items[0] : edge === 'last' ? items[items.length - 1] : items[(at + step + items.length) % items.length];
-    this.pickView(next);
+    if (!focusOnly) this.pickView(next);
     const host = this.slotRoot().querySelector<HTMLElement>(`.vw-thumb[data-view="${next.id}"]`);
     host?.focus({ preventScroll: true });
   }
@@ -1700,8 +1728,10 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** The reader picks a surface; a Schema sub-view is remembered across hulls, 3D is the default anyway. */
   pickSurface(next: HoloSurface): void {
+    if (this.onlyAkte()) return;
     if (next !== this.surface() && this.soundOn()) this.tone('switch');
     this.chosenSurface.set(next);
+    this.surfaceCarried.set(false);
     if (next !== '3d') this.lastSchemaSurface.set(next);
     try {
       if (next === '3d') localStorage.removeItem(SURFACE_PREF_KEY);
@@ -1727,11 +1757,20 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const real = decks.filter((d) => !d.fallback);
     return real.length > 0 ? [...real, ...decks.filter((d) => d.fallback)] : decks;
   });
+  /**
+   * Of those, the decks with a floor plan: at least one room with an outline. A deck whose rooms are bare points
+   * would put a few discs on an empty table (the Raptor's "Alle Räume", #536), so it is offered greyed out with
+   * its reason and never opened. The hull stays on the table instead.
+   */
+  private readonly plannedDecks = computed(() => this.filterDecks().filter((d) => d.rooms.some((r) => r.paths.length > 0 || r.mesh !== '')));
+  private hasPlan(key: string): boolean {
+    return this.plannedDecks().some((d) => d.key === key);
+  }
   readonly deckLabels = computed<ReadonlyMap<string, string>>(() => new Map(this.filterDecks().map((d) => [d.key, d.fallback && this.filterDecks().length > 1 ? this.t.instant('codex.holo.stage.deckRest') : d.label || this.t.instant('codex.holo.stage.deckInside')])));
   /** The decks are floor levels derived by the uploader, not decks the game names. */
   readonly decksDerived = computed(() => (this.decks() ?? []).some((d) => !d.fallback && d.derived));
-  /** 3D: the hull model, or the interior in its ghost when the ship has decks with rooms (B2). */
-  readonly can3d = computed(() => this.has3d() || this.filterDecks().length > 0);
+  /** 3D: the hull model, or the interior in its ghost when the ship has decks with a floor plan (B2). */
+  readonly can3d = computed(() => this.has3d() || this.plannedDecks().length > 0);
 
   /** „Deck · Filter“ (B1): Alle, every deck in 3D, then each deck with its located SCU. */
   readonly deckFilterChips = computed<readonly DeckFilterChip[]>(() => {
@@ -1741,7 +1780,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     const chips: DeckFilterChip[] = [
       { key: null, id: 'hull', labelKey: 'codex.holo.interior.deckAll', label: '', scu: 0, sub: this.t.instant('codex.holo.interior.deckAllSub'), disabledKey: null },
     ];
-    if (decks.length > 1) {
+    if (decks.length > 1 && this.plannedDecks().length > 0) {
       chips.push({
         key: ALL_DECKS, id: 'all', labelKey: 'codex.holo.interior.deckEvery', label: '', scu: 0,
         sub: this.t.instant('codex.holo.interior.deckCount', { n: decks.length }),
@@ -1749,7 +1788,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       });
     }
     for (const d of decks) {
-      chips.push({ key: d.key, id: d.key, labelKey: null, label: this.deckLabels().get(d.key) ?? d.key, scu: Math.round(scu.get(d.key) ?? 0), sub: '', disabledKey: null });
+      chips.push({ key: d.key, id: d.key, labelKey: null, label: this.deckLabels().get(d.key) ?? d.key, scu: Math.round(scu.get(d.key) ?? 0), sub: '', disabledKey: this.hasPlan(d.key) ? null : 'codex.holo.interior.deckNoPlan' });
     }
     return chips;
   });
@@ -1775,7 +1814,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** B1/B11: the deck filter changes; a room or element of another deck lets go. */
   pickDeck(key: string | null): void {
-    if (key === this.deckFilter()) return;
+    if (key === this.deckFilter() || (key !== null && key !== ALL_DECKS && !this.hasPlan(key))) return;
     if (this.soundOn()) this.tone('switch');
     this.deckRoom.set(null);
     this.deckFilter.set(key);
@@ -1792,21 +1831,21 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly tableDeck = computed<HoloDeckView | null>(() => {
     const key = this.deckFilter();
     const decks = this.decks();
-    if (!key || key === ALL_DECKS || !decks || this.surface() !== 'simple' || !this.deckLabels().has(key)) return null;
+    if (!key || key === ALL_DECKS || !decks || this.surface() !== 'simple' || !this.hasPlan(key)) return null;
     return { decks, lang: this.deckLang(), key, room: this.deckRoom(), interior: this.interior(), groups: this.interiorGroups(), pick: this.interiorPick() };
   });
   /** "3D mit Hülle" (B2): a deck or every deck in 3D; the hull model stays the 3D of „Alle“. */
   readonly interior3d = computed<HoloInterior3dView | null>(() => {
     if (this.surface() !== '3d') return null;
     const decks = this.decks();
-    if (!decks || this.filterDecks().length === 0) return null;
+    if (!decks || this.plannedDecks().length === 0) return null;
     let key = this.deckFilter();
     if (key === null) {
       if (this.has3d()) return null;
       key = ALL_DECKS;
     }
     const focus = key === ALL_DECKS ? null : key;
-    if (focus !== null && !this.deckLabels().has(focus)) return null;
+    if (focus !== null && !this.hasPlan(focus)) return null;
     return { decks, interior: this.interior(), focus, focusLabel: focus ? this.deckLabels().get(focus) ?? focus : '', groups: this.interiorGroups(), pick: this.interiorPick() };
   });
   /** The interior is on the table (a deck in Einfach, or the interior in 3D). */
@@ -1817,10 +1856,11 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // B8: the element groups and the role preset.
   readonly rolePreset = computed(() => rolePresetOf(this.shipPayload()?.role, this.shipPayload()?.career));
   readonly interiorGroups = signal<ReadonlySet<ShipInteriorGroup>>(new Set());
-  /** The deck the preset opens on (most SCU for cargo presets, else most preset elements). */
+  /** The deck the preset opens on (most SCU for cargo presets, else most preset elements); null = the hull, also when no deck has a floor plan. */
   readonly presetDeck = computed<string | null>(() => {
     if (!this.interior()) return null;
-    return startDeckOf(this.interior(), this.rolePreset(), this.filterDecks().filter((d) => !d.fallback || this.filterDecks().length === 1).map((d) => d.key));
+    const decks = this.plannedDecks();
+    return startDeckOf(this.interior(), this.rolePreset(), decks.filter((d) => !d.fallback || decks.length === 1).map((d) => d.key));
   });
   readonly presetLabel = computed(() => (this.deckLang(), this.roleName() ?? this.t.instant(`codex.holo.interior.preset.${this.rolePreset()}`)));
   readonly presetTitle = computed(() => (this.deckLang(), this.t.instant('codex.holo.interior.presetTitle', { role: this.presetLabel() })));
@@ -1858,12 +1898,15 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly interiorPick = signal<InteriorPick | null>(null);
 
   onInteriorPick(p: InteriorPick): void {
+    if (this.onlyAkte()) return;
     const interior = this.interior();
     const deck = deckOfPick(interior, p);
     if (!interior || !deck) return;
+    const everyDeck = this.deckFilter() === ALL_DECKS && this.surface() === '3d';
+    if (!everyDeck && !this.hasPlan(deck)) return;
     this.akteOpen.set(false);
     if (this.surface() !== '3d' && this.surface() !== 'simple') this.pickSurface('simple');
-    if (this.deckFilter() !== deck && !(this.deckFilter() === ALL_DECKS && this.surface() === '3d')) {
+    if (this.deckFilter() !== deck && !everyDeck) {
       this.deckFilter.set(deck);
       this.deckRoom.set(null);
     }
@@ -1890,6 +1933,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A room from the Bauteile list or the search: its deck in Einfach, the room picked. */
   onRoomSelect(r: InteriorRoomRef): void {
+    if (this.onlyAkte() || !this.hasPlan(r.deck)) return;
     this.akteOpen.set(false);
     if (this.surface() !== 'simple') this.pickSurface('simple');
     if (this.deckFilter() !== r.deck) this.pickDeck(r.deck);
@@ -1898,9 +1942,9 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     this.panelTab.set('parts');
   }
 
-  /** Every room of every deck, by its plan label. */
+  /** Every room of every deck with a floor plan, by its plan label. */
   readonly roomRefs = computed<readonly InteriorRoomRef[]>(() =>
-    this.filterDecks().flatMap((d) => d.rooms.map((r) => ({ key: r.key, deck: d.key, label: r.label }))),
+    this.plannedDecks().flatMap((d) => d.rooms.map((r) => ({ key: r.key, deck: d.key, label: r.label }))),
   );
   /** The picked room for Bauteile (B5): deck, floor, height, relay, contents. */
   readonly roomCard = computed<InteriorRoomCard | null>(() => {
@@ -2160,6 +2204,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
         this.partFilter.set(new Set(ALL_PART_FILTERS));
         const pref = CodexHoloStageComponent.readSurfacePref();
         this.chosenSurface.set(pref);
+        this.surfaceCarried.set(pref !== null);
         if (pref && pref !== '3d') this.lastSchemaSurface.set(pref);
         this.auto3d.set(false);
         this.frontAvailable.set(false);
@@ -2179,16 +2224,18 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       const seq = ++this.skinsSeq;
       untracked(() => {
         this.has3d.set(false);
+        this.modelMissing.set(false);
         this.model3dReady.set(false);
       });
       if (!shipId) return;
-      void this.skins.listSkins(shipId).then(({ skins }) => {
+      void this.skins.listSkins(shipId).then(({ skins, error }) => {
         if (seq !== this.skinsSeq) return;
         const available = skins.some((s) => !!s.modelPath);
         this.has3d.set(available);
+        this.modelMissing.set(!available && !error);
       }).catch((error) => {
         logWarn('codex', 'holo skin catalog failed', { shipId, error });
-        /* catalog unreachable — the toggle simply stays hidden */
+        /* catalog unreachable — 3D stays off, the other views stay on */
       });
     });
 
@@ -2196,7 +2243,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       if (this.openDetails()) {
         untracked(() => {
           // The sources live in the Akte: the jump has to bring that view up, or it scrolls to a hidden target.
-          if (!this.akteOpen()) {
+          if (this.activeView() !== 'akte') {
             this.akteOpen.set(true);
             this.viewChange.emit('akte');
           }
@@ -2225,13 +2272,21 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     // its arrival played and the model is ready, unless the reader picked a
     // view. Never under a pointer that is busy with a pin.
     effect(() => {
-      if (this.chosenSurface() !== null || !this.has3d() || !this.model3dReady()) return;
+      if (!this.has3d() || !this.model3dReady()) return;
+      // An Einfach remembered from another hull gives way where Einfach has nothing to draw; the stored view stays.
+      const emptyCarried = this.shellBeta() && this.surfaceCarried() && this.chosenSurface() === 'simple' && !this.simpleHasDrawing();
+      if (this.chosenSurface() !== null && !emptyCarried) return;
       if (this.phase() !== 'done' || this.activePorts().length > 0) return;
-      // The Holotisch beta opens on Einfach whenever the hull has schema data (brief s1); 3D only without it.
-      if (this.shellBeta() && (!!this.silhouette() || this.schemaAvailable())) return;
+      // The Holotisch beta opens on Einfach whenever Einfach has a hull or a deck of its own to draw (brief s1); else its
+      // table would hold a blurred photo while the model is right there (#536), so 3D leads.
+      if (this.shellBeta() && this.simpleHasDrawing()) return;
       // A phone opens on Einfach, 3D on request: no model download on the way (d-start simple).
       if (typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches) return;
-      untracked(() => this.auto3d.set(true));
+      untracked(() => {
+        this.chosenSurface.set(null);
+        this.surfaceCarried.set(false);
+        this.auto3d.set(true);
+      });
     });
 
     // Does the drawing have a front view? Asked once Schema is on screen.
@@ -2435,6 +2490,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
         this.patchChooser()?.toggle();
         break;
       case 'view': {
+        if (this.onlyAkte()) break;
         const before = this.activeViewId();
         this.akteOpen.set(false);
         this.pickSurface(nextHoloSurface(this.surface(), {
@@ -2443,7 +2499,6 @@ export class CodexHoloStageComponent implements DetailSlotSource {
           side: this.drawingAvailable(),
           front: this.frontAvailable(),
         }));
-        // A hotkey pick is a user choice too: the parent must not override it later (Akte default).
         if (this.activeViewId() !== before) this.viewChange.emit(this.activeView());
         break;
       }
@@ -2479,7 +2534,9 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   private keepSimpleForPin(): void {
     // Working with the pins: the default's switch to 3D must not pull them away.
-    if (this.chosenSurface() === null && this.surface() === 'simple') this.chosenSurface.set('simple');
+    if (this.surface() !== 'simple' || (this.chosenSurface() !== null && !this.surfaceCarried())) return;
+    this.chosenSurface.set('simple');
+    this.surfaceCarried.set(false);
   }
 
   private readSoundPref(): boolean {
