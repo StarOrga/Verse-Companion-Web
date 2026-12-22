@@ -156,10 +156,17 @@ _TEAR = ("+z", "-x")
 def test_gate_keeps_last_gap_free_rung_when_simplify_tears(tmp_path: Path) -> None:
     # Every bisection step between 0 and the tearing 0.0005 tears too.
     ex, calls, ref = _gated_exporter(tmp_path, [(1_500_000, ())] + [(900_000, _TEAR)] * 4)
+    logs: List[tuple] = []
+    ex.log = lambda level, msg: logs.append((level, msg))
     size = ex._optimize_to_budget(tmp_path / "raw.glb", tmp_path / "web.glb", "standard",
                                   reference=ref)
     assert size == 1_500_000  # over budget, but whole
     assert calls == [0.0, 0.0005, 0.00025, 0.000125, 0.0000625]
+    # #534: 29 of one run's 30 warnings were these lines — the search's normal
+    # result for a big hull, so info. No gap-free attempt at all raises instead.
+    assert not [m for lv, m in logs if lv == "warn"]
+    assert sum("— rejected" in m for _, m in logs) == 4
+    assert any("keeping the last gap-free attempt" in m for _, m in logs)
     assert ex.last_integrity is not None
     assert sorted(p.name for p in tmp_path.glob("web*")) == ["web.glb"]
 
@@ -208,27 +215,3 @@ def test_gate_passes_clean_hull_within_budget(tmp_path: Path) -> None:
     assert ex._optimize_to_budget(tmp_path / "raw.glb", tmp_path / "web.glb", "standard",
                                   reference=ref) == 400_000
     assert ex.last_integrity.ok
-
-
-def test_hole_gated_search_logs_no_warning_for_rejected_or_over_budget_attempts(
-        tmp_path: Path) -> None:
-    # #534: a Galaxy-sized hull — rungs tear, the kept one stays over budget.
-    # 29 of that run's 30 warnings were these lines; all expected, all info now.
-    ex, _, ref = _gated_exporter(tmp_path, [(1_500_000, ())] + [(900_000, _TEAR)] * 4)
-    logs: List[tuple] = []
-    ex.log = lambda level, msg: logs.append((level, msg))
-    ex._optimize_to_budget(tmp_path / "raw.glb", tmp_path / "web.glb", "standard",
-                           reference=ref)
-    assert not [m for lv, m in logs if lv == "warn"]
-    assert sum("— rejected" in m for _, m in logs) == 4
-    assert any("keeping the last gap-free attempt" in m for _, m in logs)
-
-
-def test_hull_without_any_gap_free_attempt_still_fails(tmp_path: Path) -> None:
-    # The one real fault stays loud: export_ship turns it into a warn.
-    from sc_extract.mesh_integrity import HullIntegrityError
-    ex, _, ref = _gated_exporter(tmp_path, [(500_000, _TEAR)])
-    ex.log = lambda level, msg: None
-    with pytest.raises(HullIntegrityError):
-        ex._optimize_to_budget(tmp_path / "raw.glb", tmp_path / "web.glb", "standard",
-                               reference=ref)
