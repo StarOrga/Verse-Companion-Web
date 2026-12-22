@@ -2,7 +2,7 @@ import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback
 import { buildTurnItems } from '../../admin/feedback/am-ort/admin-turn.logic';
 import type { AuthorFeedbackRow } from '../user-feedback.types';
 import {
-  boardTopics, fitPicture, ownTopics, pageGroup, pageName, pagePicture, pageTiles, panelPins, stackOf, stationCount, stationTopics, topicLink, withOwnQuestions,
+  boardTopics, fitPicture, isOwnCut, ownTopics, pageGroup, pageName, pageTiles, panelPins, stackOf, stationCount, stationTopics, topicLink, topicPicture, withOwnQuestions,
 } from './panel-topics';
 
 const SPOT = { selector: '#x', label: 'X', rect: { x: 600, y: 400, w: 100, h: 50 }, viewport: { w: 1200, h: 800 } };
@@ -162,12 +162,48 @@ describe('pages', () => {
     ]), '/codex');
     expect([tile.topics.length, tile.image]).toEqual([1, SHOT]);
   });
+
+  it('shows the page on a tile, an author\'s own cut only when no picture of the page exists (#530)', () => {
+    const cut = own('1', { route: '/hq', body: 'x ![image.png](cut)' });
+    const shot = own('2', { route: '/hq', user_status: 'live', body: `x ![screenshot-1.png](${SHOT})` });
+    expect(pageTiles(ownTopics([cut, shot]), '/codex').map((t) => [t.image, t.whole])).toEqual([[SHOT, false]]);
+    expect(pageTiles(ownTopics([cut]), '/codex').map((t) => [t.image, t.whole])).toEqual([['cut', true]]);
+  });
 });
 
 describe('pictures', () => {
-  it('prefers the page screenshot over an added picture', () => {
-    expect(pagePicture('![image.png](a) ![screenshot-2.png](b)')).toBe('b');
-    expect(pagePicture('nur Text')).toBeNull();
+  const PAGE_SPOT = { selector: '#sc-main', label: 'Ganze Seite', rect: { x: 0, y: 80, w: 1910, h: 1674 }, viewport: { w: 1920, h: 1000 } };
+
+  it('takes the page screenshot for a spot on the page, the added picture when the spot is the whole page (#530)', () => {
+    const both = '![screenshot-2.png](page) ![image.png](a) ![image.png](b)';
+    expect(topicPicture(both, SPOT)).toEqual({ image: 'page', page: 'page' });
+    expect(topicPicture(both, PAGE_SPOT)).toEqual({ image: 'a', page: 'page' });
+    expect(topicPicture(both, null)).toEqual({ image: 'a', page: 'page' });
+    expect(topicPicture('![screenshot-2.png](page)', PAGE_SPOT)).toEqual({ image: 'page', page: 'page' });
+    expect(topicPicture('![image.png](a)', SPOT)).toEqual({ image: 'a', page: null });
+    expect(topicPicture('nur Text', SPOT)).toEqual({ image: null, page: null });
+  });
+
+  it('knows the author\'s own cut from a shot of the page (#530)', () => {
+    const [cut, shot, review] = board([
+      row('1', { spot: PAGE_SPOT, body: 'x ![image.png](a)' }),
+      row('2', { spot: PAGE_SPOT, body: 'x ![screenshot-1.png](p)' }),
+      row('3', { spot: PAGE_SPOT, body: 'x ![image.png](a)', review_after_url: 'after' }),
+    ]).sort((a, b) => a.id.localeCompare(b.id));
+    expect([cut, shot, review].map((t) => [t.image, isOwnCut(t)])).toEqual([['a', true], ['p', false], ['after', false]]);
+  });
+
+  it('shows the author\'s own cut complete and centred (#530)', () => {
+    // The bubble crop of #530: filling the frame from the top cut its last line off.
+    const fit = fitPicture({ w: 403, h: 329 }, { w: 480, h: 240 }, PAGE_SPOT, 2.2, 240, true)!;
+    expect(fit.height).toBeCloseTo(240);
+    expect(fit.top).toBeCloseTo(0);
+    expect(fit.left).toBeCloseTo((480 - fit.width) / 2);
+    expect(fit.mark).toBeNull();
+    // A tiny one is not blown up without end.
+    expect(fitPicture({ w: 40, h: 20 }, { w: 480, h: 240 }, null, 1, 240, true)).toEqual({ left: 200, top: 100, width: 80, height: 40, mark: null });
+    // A pasted shot of the whole view still cuts to a real spot.
+    expect(fitPicture({ w: 1200, h: 800 }, { w: 300, h: 100 }, SPOT, 2, 100, true)!.mark).not.toBeNull();
   });
 
   it('cuts to the spot and keeps the picture over the whole frame', () => {
