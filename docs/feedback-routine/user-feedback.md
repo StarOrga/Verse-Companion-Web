@@ -227,6 +227,15 @@ enlarged composer image can additionally be marked up (rectangle / arrow / pen,
 four colours); the marks are flattened into the image before upload, so what the
 author looked at is exactly what lands in the thread.
 
+The "Feedback am Ort" bubble (beta) takes that page screenshot by itself for a
+new topic, unless the clipboard already holds an image (#531): then it asks
+"Bild aus der Zwischenablage anhängen?" and takes no screenshot, whatever the
+answer; the camera tile still takes one by hand. The clipboard is read only where
+the browser grants `clipboard-read` or asks for it once (Chromium). Firefox and
+Safari, a refused prompt, and an image turned down earlier in the session keep the
+automatic screenshot. Sending with the question open sends without the image. The
+answer goes out as `feedback:clipboard_offer_answer` (`answer: attach | dismiss`).
+
 #### Who may attach what, and how the routine must read it
 
 **Viewers and collaborators may attach IMAGES ONLY. Admins may attach any file.**

@@ -25,6 +25,7 @@ import { FeedbackAreaService } from '../feedback-area.service';
 import { captureFeedbackContext } from '../feedback-context';
 import { UserFeedbackService } from '../user-feedback.service';
 import { feedbackErrorKey } from './dock-errors';
+import { pastesImage } from './clipboard-offer';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { holdTextFocus } from './text-focus-hold';
@@ -89,7 +90,7 @@ export function closesBubble(e: MouseEvent): boolean {
                [class.docked]="docked()" [class.above]="!docked() && place()?.side === 'above'"
                [class.over]="!docked() && place()?.side === 'over'" [class.unplaced]="!phone() && !docked() && !place()"
                role="dialog" aria-modal="false" [attr.aria-label]="'feedbackDock.bubble.new' | translate"
-               scDialog [scDialogModal]="false" (scDialogEscape)="dock.collapse()"
+               scDialog [scDialogModal]="false" (scDialogEscape)="dock.collapse()" (paste)="onPaste($event)"
                [style.top.px]="phone() || docked() ? null : place()?.top"
                [style.left.px]="phone() ? null : docked() ? dockPlace()?.left : place()?.left"
                [style.bottom.px]="docked() ? dockPlace()?.bottom : null"
@@ -120,6 +121,23 @@ export function closesBubble(e: MouseEvent): boolean {
           placeholder="feedbackDock.bubble.placeholder"
           sendLabel="feedbackDock.bubble.send"
           [onSubmit]="submitText" />
+        @if (dock.clipboardOffer(); as offer) {
+          @if (offer.scope === b.scope) {
+            <!-- #531: the clipboard already holds an image — offered instead of the automatic page screenshot. -->
+            <div class="clip" role="group" [attr.aria-label]="'feedbackDock.clipboard.question' | translate">
+              <img class="clip-thumb" [src]="offer.url" alt="" />
+              <span class="clip-q" role="status">{{ 'feedbackDock.clipboard.question' | translate }}</span>
+              <button type="button" scAction tier="secondary" (click)="dock.acceptClipboardOffer()">
+                {{ 'feedbackDock.clipboard.add' | translate }}
+              </button>
+              <button type="button" scAction tier="tertiary" (click)="dock.dismissClipboardOffer()"
+                      [attr.aria-label]="'feedbackDock.clipboard.dismiss' | translate"
+                      [scTooltip]="'feedbackDock.clipboard.dismiss' | translate">
+                <svg class="sc-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+          }
+        }
         @if (dock.capturing()) {
           <p class="note" role="status">{{ 'feedbackDock.aim.capturing' | translate }}</p>
         } @else if (dock.captureError(); as errKey) {
@@ -227,6 +245,11 @@ export function closesBubble(e: MouseEvent): boolean {
     .ctx-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: max(0.78rem, var(--sc-fs-floor)); }
     .ctx-list dt { color: var(--sc-fg-2); }
     .ctx-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--sc-fg-1); }
+    /* ds-ok: #531 inline question about the clipboard image (thumbnail, text, add / dismiss), local to this bubble. */
+    .clip { display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--sc-border);
+      border-radius: 4px; background: var(--sc-bg-1); }
+    .clip-thumb { flex: none; width: 48px; height: 48px; object-fit: cover; border-radius: 2px; border: 1px solid var(--sc-border); }
+    .clip-q { flex: 1 1 auto; min-width: 0; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-1); }
     .note { margin: 0; font-size: max(0.8rem, var(--sc-fs-floor)); color: var(--sc-fg-2); }
     .err { margin: 0; color: var(--sc-danger); font-size: max(0.8rem, var(--sc-fs-floor)); }
     /* A11: phones get a bottom sheet over a scrim, height in dvh so the URL bar never cuts it. */
@@ -269,6 +292,11 @@ export class FeedbackBubbleComponent {
     const b = this.bubble();
     return b ? this.dock.submit(b, payload) : false;
   };
+
+  /** #531: the person pasted an image themselves (the composer attaches it): the question is answered. */
+  onPaste(e: ClipboardEvent): void {
+    if (pastesImage(e)) this.dock.clipboardPasted();
+  }
 
   constructor() {
     const mq = typeof matchMedia === 'function' ? matchMedia(PHONE_QUERY) : null;

@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.323.2] - 2026-12-22
+
+### Changed
+- Feedback (beta): when the clipboard already holds a picture, a new topic asks whether to attach it instead of taking a page screenshot; the camera button still takes one by hand.
+
 ## [0.323.1] - 2026-12-22
 
 ### Fixed
