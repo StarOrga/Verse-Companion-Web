@@ -28,6 +28,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService, OpenBubble } from './feedback-dock.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { holdTextFocus } from './text-focus-hold';
+import { splitSpotPath } from './spot-path';
 import { BubblePlacement, DOCK_UI, dockBubbleX, naturalHeight, placeBubble, rectOf } from './pin-placement';
 
 /** Space between the dock's top edge and a bubble standing on it (the tail's 7px fit in). */
@@ -125,9 +126,23 @@ export function closesBubble(e: MouseEvent): boolean {
           <!-- #488: a failed page image says so; the composer's camera tile can still take one. -->
           <p class="note" role="status">{{ 'feedbackDock.aim.captureFailed' | translate }} {{ errKey | translate }}</p>
         }
-        <!-- A5: collapsed context line, expandable. -->
-        <button type="button" class="ctx" [attr.aria-expanded]="ctxOpen()" (click)="ctxOpen.set(!ctxOpen())">
-          <span>{{ 'feedbackDock.bubble.context' | translate: { spot: b.spot?.label || ('feedbackDock.bubble.wholePage' | translate) } }}</span>
+        <!-- A5: collapsed context line, expandable. #530: one line, only where it is; when the room runs
+             out the first segment and the element stay and the middle collapses to "…". The full sentence
+             (what goes along) stays for screen readers, the full path in the tooltip and the list below. -->
+        @let spotLabel = b.spot?.label || ('feedbackDock.bubble.wholePage' | translate);
+        @let path = spotPath();
+        <button type="button" class="ctx" [attr.aria-expanded]="ctxOpen()" (click)="ctxOpen.set(!ctxOpen())"
+                [scTooltip]="spotLabel" scTooltipTier="label">
+          <span class="sc-sr-only">{{ 'feedbackDock.bubble.context' | translate: { spot: spotLabel } }}</span>
+          <span class="path" aria-hidden="true">
+            <span class="seg head">{{ path.head || spotLabel }}</span>
+            @if (path.middle) {
+              <span class="sep">›</span><span class="seg mid">{{ path.middle }}</span>
+            }
+            @if (path.tail) {
+              <span class="sep">›</span><span class="seg tail">{{ path.tail }}</span>
+            }
+          </span>
           <span class="chev" [class.open]="ctxOpen()" aria-hidden="true">▸</span>
         </button>
         @if (ctxOpen()) {
@@ -196,6 +211,15 @@ export function closesBubble(e: MouseEvent): boolean {
     .ctx { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
       border: 1px dashed var(--sc-border); border-radius: 4px; background: transparent; font: inherit;
       font-size: max(0.78rem, var(--sc-fs-floor)); color: var(--sc-fg-2); text-align: left; cursor: pointer; }
+    /* #530: never wraps. The middle gives way first (down to its "…"), then head and element share the
+       cut with the head giving more, so both "where" and "which" stay readable. */
+    .path { display: flex; align-items: baseline; gap: 4px; min-width: 0; flex: 1 1 auto; white-space: nowrap; overflow: hidden; }
+    .seg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .head { flex: 0 3 auto; }
+    .mid { flex: 0 100000 auto; min-width: 1.2em; }
+    .tail { flex: 0 1 auto; }
+    .sep { flex: none; }
+    .chev { flex: none; }
     .ctx:hover { border-color: var(--sc-accent); color: var(--sc-fg-1); }
     .ctx:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
     .chev { transition: transform 120ms ease-out; }
@@ -233,6 +257,8 @@ export class FeedbackBubbleComponent {
   /** A topic about the whole page stands on the dock (desktop; phones keep the bottom sheet). */
   readonly docked = computed(() => !!this.bubble()?.docked && !this.phone());
   /** A5: what goes with the topic, read live so the expanded list is honest. */
+  /** #530: the spot label split for the one-line context (first › … › element). */
+  readonly spotPath = computed(() => splitSpotPath(this.bubble()?.spot?.label ?? ''));
   readonly context = computed(() => {
     this.tick();
     const b = this.bubble();
