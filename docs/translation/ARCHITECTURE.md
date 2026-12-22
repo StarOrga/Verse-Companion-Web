@@ -37,9 +37,9 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
   auto-reload off), never the key `sc-events-sync` uses.
 - **Models (tiered).** Lore / missions / dialogue keys (prefix regex
   `^(pu|dlg|mission|headhunters|covalex|hurston|shubin|foxwell|cfp|mg|human|dxsh|dxsm|ph)_`,
-  case-insensitive) → `claude-opus-5-5`, `output_config.effort: "medium"`, thinking
-  omitted (cannot be disabled on Opus 5.5). Everything else → `claude-sonnet-5-5`,
-  `thinking: {type: "between_tools"}`, `effort: "low"`. Message Batches API only.
+  case-insensitive) → `claude-opus-5-6`, `output_config.effort: "medium"`, thinking
+  omitted (cannot be disabled on the 5.6 models). Everything else → `claude-sonnet-5-6`,
+  `effort: "low"`, no `thinking` field either (`between_tools` is a 400 on Sonnet 5.6). Message Batches API only.
   Treat `stop_reason: "max_tokens"` and `"refusal"` as failed items.
 - **Cost levers (all on).** Compact output schema (a JSON array of strings in input
   order, not `{i,s}` objects); requests grouped by key family (mission id / prefix) so
@@ -75,7 +75,7 @@ Decided in the concept `docs/concepts/2026-10-29-ki-spieluebersetzung.html`
   prefix (short strings > 1.4× and longer than 12 characters → post-edit with a "shorter" hint); no URL/markup the
   source lacks; letter case follows the English by default (prompt rule for every language; an
   ALL-CAPS source with at least three letters is upper-cased deterministically, unless an enforced
-  label row for the whole string sets its own case); a 5 % sample through an LLM judge (Opus 5.5) with back-translation.
+  label row for the whole string sets its own case); a 5 % sample through an LLM judge (Opus 5.6) with back-translation.
   CIG's own value wins only when it is a real translation of the **current** English
   (skip `! … TRANSLATION NOT FOUND` markers and values identical to English).
 - **Delivery = overlay, never CIG text.** We publish only our translations as
