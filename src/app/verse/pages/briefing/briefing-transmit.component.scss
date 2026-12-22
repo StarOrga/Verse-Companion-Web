@@ -11,9 +11,10 @@
   // centre keeps the focus. The stage is viewport wide, so % here = the chrome's %.
   // Sizes −12 % (concept 2026-11-08 batch-feedback-15): 6 → 5.28, 4.4 → 3.87 cqw. Patches back up to 4.5 cqw
   // (concept 20261220-1505): no clickable symbol of the stage differs more than 30 % from their average size.
-  --news-x: calc(var(--patches-x) - 10.5%); --news-y: 60.4%; --news-s: max(5.28cqw, 46px);
-  --patches-x: max(17%, calc((100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2)); --patches-y: 53.3%; --patches-s: max(4.5cqw, 40px);
-  --gallery-x: 85%; --gallery-y: 53.3%; --gallery-s: max(5.28cqw, 46px);
+  // With the outpost at 12 vw (owner, 2026-12-22) the planets grew by 36 %: 7.2 / 6.4 / 7.2 cqw (Patches a little more, so the outpost stays inside the rule).
+  --news-x: calc(var(--patches-x) - 10.5%); --news-y: 60.4%; --news-s: max(7.2cqw, 46px);
+  --patches-x: max(17%, calc((100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2)); --patches-y: 53.3%; --patches-s: max(6.4cqw, 40px);
+  --gallery-x: 85%; --gallery-y: 53.3%; --gallery-s: max(7.2cqw, 46px);
   --holo-w: 34cqw;
   // One size for every message: the texts are capped (holoTitle / holoBody) and clamped to it.
   --holo-h: max(140px, 9.4cqw);

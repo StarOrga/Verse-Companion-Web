@@ -11,7 +11,8 @@ export const HQ_ART = {
   beacon: [0.7619, 0.0252],
 } as const;
 /**
- * Width of the picture as a share of the outpost's box (`.hqst`, 9 vw wide): 8.7 vw. With its 4.4 vw height the
+ * Width of the picture as a share of the outpost's box (`.hqst`, 9 vw wide): 8.7 vw on phones (shown twice as large there), 12 vw from
+ * 721 px up (--hq-art scales the picture around its ground point). At that size the
  * outpost stays within 30 % of the average size of the clickable symbols (planets, star map, station).
  */
 const ART_WIDTH = 0.97;
@@ -38,11 +39,13 @@ const SINK = 3;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true' },
   template: `
-    <img class="post" src="/img/verse/hq-outpost.webp" alt="" [attr.width]="art.w" [attr.height]="art.h" decoding="async" draggable="false" [style.width.%]="place.width" [style.left.%]="place.left" [style.bottom.%]="place.bottom" />
-    <i class="lamp" [style.left.%]="place.lampLeft" [style.bottom.%]="place.lampBottom"></i>
+    <div class="art"><img class="post" src="/img/verse/hq-outpost.webp" alt="" [attr.width]="art.w" [attr.height]="art.h" decoding="async" draggable="false" [style.width.%]="place.width" [style.left.%]="place.left" [style.bottom.%]="place.bottom" />
+    <i class="lamp" [style.left.%]="place.lampLeft" [style.bottom.%]="place.lampBottom"></i></div>
   `,
   styles: `
     :host { display: block; position: relative; width: 100%; height: 100%; }
+    .art { position: absolute; inset: 0; transform-origin: 50% 100%; scale: var(--hq-art, 1.375); }
+    @media (max-width: 720px) { .art { --hq-art: 1; } }
     .post { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; user-select: none; }
     .lamp { position: absolute; width: max(2px, 2.4cqw); aspect-ratio: 1; border-radius: 50%; translate: -50% 50%; background: #ff6a55;
       box-shadow: 0 0 5.5cqw 1.3cqw rgba(255, 106, 85, 0.75);

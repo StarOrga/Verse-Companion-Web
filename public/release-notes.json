@@ -1,7 +1,35 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.321.5",
+  "current": "0.322.0",
   "releases": [
+    {
+      "version": "0.322.0",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse: the HQ on the planet's edge is a rendered outpost at night (landing pad, freight lift, containers, blinking tower lamp) that follows the planet's curve, replacing the drawn hangar.",
+              "area": "verse",
+              "link": "/verse"
+            },
+            {
+              "title": "",
+              "text": "Verse: sun, Patches planet and admin station are larger and the HQ smaller, so no clickable symbol differs more than 30 % from the average size.",
+              "area": "verse"
+            },
+            {
+              "title": "",
+              "text": "Verse: the planet's edge is sharp on dense screens, and the HQ shows twice as large on phones.",
+              "area": "verse"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.321.5",
       "date": "2026-12-21",
