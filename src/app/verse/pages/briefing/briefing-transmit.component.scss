@@ -5,7 +5,7 @@
 // high, so a mock top of 34 cqw is 60.4 %). Mock centres: News (6.5 | 34),
 // Patches (17 | 30), Galerie (85 | 30); the holo is 34 cqw wide and one fixed height.
 :host {
-  // Patches' left edge sits under the (theoretical) left edge of the sub-header
+  // Patches' left edge sits just inside the (theoretical) left edge of the sub-header
   // incl. search — never further left than the mock's 17 % — and News keeps the
   // mock's 10.5 % gap to it, so both move in by the same amount and the hero
   // centre keeps the focus. The stage is viewport wide, so % here = the chrome's %.
@@ -13,9 +13,11 @@
   // (concept 20261220-1505): no clickable symbol of the stage differs more than 30 % from their average size.
   // With the outpost at 12 vw (owner, 2026-12-22) the planets grew by 36 %: 7.2 / 6.4 / 7.2 cqw (Patches a little more, so the outpost stays inside the rule).
   // #529 (owner): the planets about 18 % smaller again, 5.9 / 5.25 / 5.9 cqw.
-  --news-x: calc(var(--patches-x) - 10.5%); --news-y: 60.4%; --news-s: max(5.9cqw, 46px);
-  --patches-x: max(17%, calc((100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2)); --patches-y: 53.3%; --patches-s: max(5.25cqw, 40px);
-  --gallery-x: 85%; --gallery-y: 53.3%; --gallery-s: max(5.9cqw, 46px);
+  // #537 (owner): all three closer to the big planet: 3 % of the stage height lower, the left pair 1.25 % to the
+  // right (its gap stays), the Galerie 2.5 % to the left.
+  --news-x: calc(var(--patches-x) - 10.5%); --news-y: 63.4%; --news-s: max(5.9cqw, 46px);
+  --patches-x: calc(max(17%, (100% - var(--sc-chrome-w, 100%)) / 2 + var(--patches-s) / 2) + 1.25%); --patches-y: 56.3%; --patches-s: max(5.25cqw, 40px);
+  --gallery-x: 82.5%; --gallery-y: 56.3%; --gallery-s: max(5.9cqw, 46px);
   --holo-w: 34cqw;
   // One size for every message: the texts are capped (holoTitle / holoBody) and clamped to it.
   --holo-h: max(140px, 9.4cqw);

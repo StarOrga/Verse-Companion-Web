@@ -4101,24 +4101,14 @@
       "toBoard": "Central de patches",
       "toNotes": "Ler as notas do patch"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Recompensa no jogo",
-        "account": "Recompensa na conta",
-        "both": "Recompensa no jogo + na conta",
-        "event": "No jogo",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Evento"
+        "ingame": "No jogo",
+        "reward": "Recompensa"
       },
       "hint": {
-        "ingame": "Itens grátis que você coleta no jogo durante isso — entre antes que acabe.",
-        "account": "Itens grátis para sua conta RSI (itens de pledge, Twitch Drops, códigos ou prêmios de concursos) — veja como resgatá-los.",
-        "both": "Itens grátis no jogo e para sua conta RSI — entre e veja como resgatá-los.",
-        "event": "Um evento no jogo: você joga no próprio jogo, agora ou em breve.",
-        "eventStream": "Acontece em uma transmissão (showcase, Twitch Drops): você assiste, não no jogo.",
-        "eventOnline": "Acontece online (site da RSI, calendário de presentes, concurso, votação), não no jogo.",
-        "eventOther": "Um evento em andamento ou em breve: a publicação diz onde acontece."
+        "ingame": "Há algo para fazer no próprio jogo — entre enquanto durar.",
+        "reward": "Itens grátis aqui — a publicação explica como consegui-los."
       }
     }
   },

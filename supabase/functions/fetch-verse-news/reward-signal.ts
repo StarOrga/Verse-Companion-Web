@@ -96,6 +96,8 @@ const REWARD_TITLES: readonly (readonly [RegExp, RewardKind])[] = [
   // calendar on the RSI website, whose items land in the web hangar (feedback #462).
   [/\bluminalia\b/i, 'both'],
   [/\bred festival\b/i, 'ingame'],
+  // Contracts across Stanton fill career tracks that pay out paints, components and armour (feedback #535).
+  [/\bdiscovery month\b/i, 'ingame'],
 ];
 
 /** Titles that name a reward event but only report on it afterwards. */

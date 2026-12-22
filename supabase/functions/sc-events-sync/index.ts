@@ -31,7 +31,7 @@ import { callClaude, THINKING_ROOM, recordAiCall } from '../_shared/ai-ledger.ts
 import { costUsd } from '../_shared/ai-pricing.ts';
 import {
   type Candidate, type CommLink, type EventRow, FAMILIES, PARSER_VERSION, type Unsure,
-  familyForTitle, isIsoDate, isPlausible, matchCommLinks, parseCommLink, planUpserts,
+  familyForTitle, isIsoDate, isPlausible, isSidePost, matchCommLinks, parseCommLink, planUpserts,
 } from './matcher.ts';
 import {
   type ArticleImage, type EventImage, type HubItem, RSI_BASE, articleBodyUrl, articleImages, articlePriority, bodyText,
@@ -171,6 +171,8 @@ function articleReader(): (url: string) => Promise<Article | null> {
 interface ImageRow {
   id: string; series: string; start_date: string; end_date: string; url: string;
   hidden: boolean; locked: boolean; extra: Record<string, unknown> | null;
+  /** This run gave the row another post: its picture is looked up again at once. */
+  moved?: boolean;
 }
 
 /**
@@ -197,7 +199,7 @@ async function resolveImages(
     if (current?.kind === 'admin') continue;
     if (row.locked && current?.url) continue;
     const checked = Date.parse(String(extra.image_checked_at ?? ''));
-    if (Number.isFinite(checked) && Date.now() - checked < IMAGE_RECHECK_MS) continue;
+    if (!row.moved && Number.isFinite(checked) && Date.now() - checked < IMAGE_RECHECK_MS) continue;
     const year = Number(row.start_date.slice(0, 4)) + 930;
     const edition = titles
       .filter((t) => t.url !== row.url && familyForTitle(t.title)?.series === row.series && titleYear(t.title) === year)
@@ -308,7 +310,7 @@ async function resolveUnsure(unsure: Unsure[], knownIds: Set<number>): Promise<{
       const ok = v && v.matches_event_family && v.confidence >= 0.8 && isIsoDate(v.start) && isIsoDate(v.end)
         && isPlausible(fam, { start: v.start!, end: v.end! }, new Date(u.publishedAt));
       if (ok) {
-        candidates.push({ series: u.series, start: v!.start!, end: v!.end!, url: u.url, commLinkId: u.commLinkId, publishedAt: u.publishedAt, source: 'ai', freeFly: fam.freeFly });
+        candidates.push({ series: u.series, start: v!.start!, end: v!.end!, url: u.url, commLinkId: u.commLinkId, publishedAt: u.publishedAt, source: 'ai', freeFly: fam.freeFly, side: isSidePost(u.title) });
       } else {
         review.push({ ...u, ai: v ? `rejected (confidence ${v.confidence}, ${v.start}..${v.end})` : 'unparseable answer' });
       }
@@ -385,7 +387,10 @@ Deno.serve(withPosthog('sc-events-sync', async (req) => {
     const before = rows as ImageRow[];
     const upserted = new Map(plan.upserts.map((u) => [u.id, u]));
     const imageRows: ImageRow[] = [
-      ...before.map((r) => ({ ...r, url: upserted.get(r.id)?.url ?? r.url ?? '' })),
+      ...before.map((r) => {
+        const url = upserted.get(r.id)?.url || r.url || '';
+        return { ...r, url, moved: url !== (r.url ?? '') };
+      }),
       ...plan.upserts.filter((u) => !before.some((r) => r.id === u.id)).map((u) => ({
         id: u.id, series: u.series, start_date: u.start_date, end_date: u.end_date, url: u.url, hidden: false, locked: false, extra: {},
       })),
