@@ -5759,7 +5759,7 @@
     },
     "privacy": {
       "title": "Privacy Policy",
-      "updated": "Last updated: November 2026",
+      "updated": "Last updated: December 2026",
       "summary": {
         "title": "In short",
         "noAds": "No advertising, no ad networks.",
@@ -5779,7 +5779,8 @@
         "p2": "For sign-in, our backend provider Supabase keeps an auth record about you in the EU region eu-central-1 (Frankfurt): your e-mail address, a salted password hash when you use password sign-in (never the plaintext password), the linked sign-in methods, and timestamps such as invitation, creation and last sign-in.",
         "p3": "On top of that there is a profile record with what the app needs for you: a display name (initially the part of your e-mail address before the @), the username you pick yourself, your language and game-channel preference, optionally your RSI handle and your flagship, plus your role (viewer, collaborator, admin) and whether your account is approved. Role and approval decide what you may see and do.",
         "p4": "Feature data you create (hangar ships, loadouts, ship links, saved drafts, settings) is stored under your account and readable by you — enforced with row-level security in the database. Exceptions: feedback you send is visible to the maintainers, with your account as the sender so they can reply; and what you show to friends (see \"Friends and visibility\").",
-        "p5": "Accounts are invite-only. Sign-ups that are not approved never get past the login page and can be removed together with their data."
+        "p5": "Accounts are invite-only. Sign-ups that are not approved never get past the login page and can be removed together with their data.",
+        "p6": "If you connect the VC app and turn on live sync there, your current game state (for example location, ship and mission) is stored under your account. If you also release the game values in the app, values such as fuel, shields, balance and your player name are added; only their latest state is ever stored. If you back up telemetry recordings online, the app encrypts them on your PC first: we cannot read them. Game values and recordings are optional, available only to your account and deleted together with the account."
       },
       "google": {
         "title": "Signing in with Google",
@@ -8581,6 +8582,53 @@
       },
       "log": {
         "title": "Latest"
+      },
+      "game": {
+        "title": "Live game values",
+        "off": "No connection to the game. The values appear as soon as the VC app receives some again.",
+        "eta": "{{time}} min left",
+        "endsAt": "Expires: {{at}}",
+        "gauge": {
+          "hydrogen": "Hydrogen",
+          "quantumFuel": "Quantum fuel",
+          "shields": "Shields",
+          "hull": "Hull",
+          "health": "Health",
+          "oxygen": "Oxygen",
+          "hunger": "Hunger",
+          "thirst": "Thirst"
+        },
+        "row": {
+          "quantum": "Quantum",
+          "contract": "Mission",
+          "money": "Balance",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Jurisdiction",
+          "player": "Player",
+          "life": "Latest event",
+          "server": "Server"
+        },
+        "quantum": {
+          "off": "Off",
+          "idle": "Ready",
+          "aligning": "Aligning",
+          "traveling": "Traveling",
+          "cooldown": "Cooling down"
+        },
+        "role": {
+          "pilot": "Pilot seat",
+          "gunner": "Gunner seat",
+          "crew": "Crew",
+          "on_foot": "On foot",
+          "eva": "EVA",
+          "seated": "Seated"
+        },
+        "life": {
+          "actor_spawn": "Entered the game",
+          "actor_dead": "Died",
+          "downed": "Incapacitated",
+          "respawn": "Respawned"
+        }
       }
     },
     "plan": {

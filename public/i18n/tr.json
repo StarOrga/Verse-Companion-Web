@@ -5471,7 +5471,8 @@
         "p2": "Giriş için arka uç sağlayıcımız Supabase, AB bölgesi eu-central-1'de (Frankfurt) hakkında bir auth kaydı tutar: e-posta adresin, parola girişi kullanıyorsan tuzlanmış bir parola karması (asla düz metin parola değil), bağlı giriş yöntemleri ve davet, oluşturma ve son giriş gibi zaman damgaları.",
         "p3": "Buna ek olarak, uygulamanın senin için ihtiyaç duyduğu bilgileri içeren bir profil kaydı vardır: bir görünen ad (başlangıçta e-posta adresinin @ öncesi kısmı), kendi seçtiğin kullanıcı adı, dil ve oyun kanalı tercihin, isteğe bağlı olarak RSI handle'ın ve amiral geminin, ayrıca rolün (viewer, collaborator, admin) ve hesabının onaylı olup olmadığı. Rol ve onay, neyi görüp yapabileceğini belirler.",
         "p4": "Oluşturduğun özellik verileri (hangar gemileri, loadout'lar, gemi bağlantıları, kayıtlı taslaklar, ayarlar) hesabın altında saklanır ve senin tarafından okunabilir — veritabanında row-level security ile sağlanır. İstisnalar: gönderdiğin geri bildirimi bakımcılar görür, yanıt verebilsinler diye gönderen olarak hesabınla; ve arkadaşlarına gösterdiklerin (bkz. \"Arkadaşlar ve görünürlük\").",
-        "p5": "Hesaplar yalnızca davetle kullanılabilir. Onaylanmamış kayıtlar giriş sayfasını geçemez ve verileriyle birlikte silinebilir."
+        "p5": "Hesaplar yalnızca davetle kullanılabilir. Onaylanmamış kayıtlar giriş sayfasını geçemez ve verileriyle birlikte silinebilir.",
+        "p6": "VC app'i bağlayıp orada canlı senkronizasyonu açarsan, güncel oyun durumun (örneğin konum, gemi ve görev) hesabın altında saklanır. Uygulamada oyun değerlerini de paylaşıma açarsan yakıt, kalkan, bakiye ve oyuncu adın gibi değerler eklenir; bunların yalnızca en son durumu saklanır. Telemetri kayıtlarını çevrimiçi yedeklersen, uygulama bunları önce bilgisayarında şifreler: biz okuyamayız. Oyun değerleri ve kayıtlar isteğe bağlıdır, yalnızca hesabın erişebilir ve hesapla birlikte silinir."
       },
       "google": {
         "title": "Google ile giriş",
@@ -7608,6 +7609,53 @@
       },
       "log": {
         "title": "En son"
+      },
+      "game": {
+        "title": "Canlı oyun değerleri",
+        "off": "Oyunla bağlantı yok. VC app yeniden veri aldığında değerler görünür.",
+        "eta": "{{time}} dk kaldı",
+        "endsAt": "Bitiş: {{at}}",
+        "gauge": {
+          "hydrogen": "Hidrojen",
+          "quantumFuel": "Kuantum yakıtı",
+          "shields": "Kalkanlar",
+          "hull": "Gövde",
+          "health": "Sağlık",
+          "oxygen": "Oksijen",
+          "hunger": "Açlık",
+          "thirst": "Susuzluk"
+        },
+        "row": {
+          "quantum": "Kuantum",
+          "contract": "Görev",
+          "money": "Bakiye",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Yetki bölgesi",
+          "player": "Oyuncu",
+          "life": "Son olay",
+          "server": "Sunucu"
+        },
+        "quantum": {
+          "off": "Kapalı",
+          "idle": "Hazır",
+          "aligning": "Hizalanıyor",
+          "traveling": "Yolda",
+          "cooldown": "Soğuyor"
+        },
+        "role": {
+          "pilot": "Pilot koltuğu",
+          "gunner": "Nişancı koltuğu",
+          "crew": "Mürettebat",
+          "on_foot": "Yaya",
+          "eva": "EVA",
+          "seated": "Oturuyor"
+        },
+        "life": {
+          "actor_spawn": "Oyuna girdi",
+          "actor_dead": "Öldü",
+          "downed": "Etkisiz halde",
+          "respawn": "Yeniden doğdu"
+        }
       }
     },
     "plan": {

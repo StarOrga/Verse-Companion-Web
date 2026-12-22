@@ -5471,7 +5471,8 @@
         "p2": "Do logowania nasz dostawca backendu Supabase przechowuje o Tobie wpis uwierzytelniania w regionie UE eu-central-1 (Frankfurt): Twój adres e-mail, przy logowaniu hasłem solony hash hasła (nigdy hasło jawnym tekstem), powiązane metody logowania oraz znaczniki czasu, takie jak zaproszenie, utworzenie i ostatnie logowanie.",
         "p3": "Do tego dochodzi profil z tym, czego aplikacja potrzebuje: nazwa wyświetlana (początkowo część Twojego adresu e-mail przed @), wybrana przez Ciebie nazwa użytkownika, preferencje języka i kanału gry, opcjonalnie Twój nick RSI i okręt flagowy, a także Twoja rola (viewer, collaborator, admin) i informacja, czy Twoje konto zostało zatwierdzone. Rola i zatwierdzenie decydują o tym, co możesz widzieć i robić.",
         "p4": "Dane funkcji, które tworzysz (statki w hangarze, loadouty, linki do statków, zapisane szkice, ustawienia), są przechowywane na Twoim koncie i dostępne dla Ciebie — wymuszone przez row-level security w bazie danych. Wyjątki: wysłane przez Ciebie opinie widzą opiekunowie, z Twoim kontem jako nadawcą, aby mogli odpowiedzieć; oraz to, co pokazujesz znajomym (zob. „Znajomi i widoczność”).",
-        "p5": "Konta są dostępne tylko na zaproszenie. Niezatwierdzone rejestracje nie przejdą dalej niż strona logowania i mogą zostać usunięte wraz z danymi."
+        "p5": "Konta są dostępne tylko na zaproszenie. Niezatwierdzone rejestracje nie przejdą dalej niż strona logowania i mogą zostać usunięte wraz z danymi.",
+        "p6": "Jeśli połączysz VC app i włączysz w niej synchronizację na żywo, bieżący stan Twojej gry (na przykład lokalizacja, statek i misja) będzie przechowywany na Twoim koncie. Jeśli dodatkowo udostępnisz w aplikacji wartości z gry, dojdą do tego m.in. paliwo, tarcze, saldo i Twoja nazwa gracza; zapisywany jest zawsze tylko ich najnowszy stan. Jeśli tworzysz kopie zapasowe nagrań telemetrii online, aplikacja najpierw szyfruje je na Twoim komputerze: nie możemy ich odczytać. Wartości z gry i nagrania są opcjonalne, dostępne tylko dla Twojego konta i usuwane razem z nim."
       },
       "google": {
         "title": "Logowanie przez Google",
@@ -7608,6 +7609,53 @@
       },
       "log": {
         "title": "Ostatnio"
+      },
+      "game": {
+        "title": "Wartości z gry na żywo",
+        "off": "Brak połączenia z grą. Wartości pojawią się, gdy tylko VC app znów je otrzyma.",
+        "eta": "Zostało {{time}} min",
+        "endsAt": "Wygasa: {{at}}",
+        "gauge": {
+          "hydrogen": "Wodór",
+          "quantumFuel": "Paliwo kwantowe",
+          "shields": "Tarcze",
+          "hull": "Kadłub",
+          "health": "Zdrowie",
+          "oxygen": "Tlen",
+          "hunger": "Głód",
+          "thirst": "Pragnienie"
+        },
+        "row": {
+          "quantum": "Kwantowy",
+          "contract": "Misja",
+          "money": "Saldo",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Jurysdykcja",
+          "player": "Gracz",
+          "life": "Ostatnie zdarzenie",
+          "server": "Serwer"
+        },
+        "quantum": {
+          "off": "Wyłączony",
+          "idle": "Gotowy",
+          "aligning": "Namierzanie",
+          "traveling": "W locie",
+          "cooldown": "Chłodzenie"
+        },
+        "role": {
+          "pilot": "Fotel pilota",
+          "gunner": "Fotel strzelca",
+          "crew": "Załoga",
+          "on_foot": "Pieszo",
+          "eva": "EVA",
+          "seated": "Na siedząco"
+        },
+        "life": {
+          "actor_spawn": "Wejście do gry",
+          "actor_dead": "Śmierć",
+          "downed": "Stan obezwładnienia",
+          "respawn": "Odrodzenie"
+        }
       }
     },
     "plan": {

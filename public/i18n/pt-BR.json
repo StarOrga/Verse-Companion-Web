@@ -5471,7 +5471,8 @@
         "p2": "Para o login, nosso provedor de backend Supabase mantém um registro de autenticação seu na região da UE eu-central-1 (Frankfurt): seu e-mail, um hash de senha com salt ao usar login com senha (nunca a senha em texto puro), os métodos de login vinculados e carimbos de data/hora como convite, criação e último login.",
         "p3": "Além disso há um registro de perfil com o que o app precisa de você: um nome de exibição (inicialmente a parte do e-mail antes do @), o nome de usuário que você escolhe, sua preferência de idioma e de canal do jogo, opcionalmente seu handle RSI e sua nave-capitânia, além do seu papel (visualizador, colaborador, admin) e se a sua conta está aprovada. Papel e aprovação definem o que você pode ver e fazer.",
         "p4": "Os dados de recursos que você cria (naves do hangar, loadouts, links de naves, rascunhos salvos, configurações) ficam armazenados na sua conta e só você pode lê-los — garantido por row-level security no banco de dados. Exceções: o feedback que você envia fica visível para os mantenedores, com a sua conta como remetente para que possam responder; e o que você mostra a amigos (veja \"Amigos e visibilidade\").",
-        "p5": "As contas são apenas por convite. Cadastros não aprovados nunca passam da página de login e podem ser removidos junto com seus dados."
+        "p5": "As contas são apenas por convite. Cadastros não aprovados nunca passam da página de login e podem ser removidos junto com seus dados.",
+        "p6": "Se você conectar o VC app e ativar a sincronização ao vivo nele, o estado atual do seu jogo (por exemplo, localização, nave e missão) fica armazenado na sua conta. Se você também liberar os valores do jogo no app, são adicionados valores como combustível, escudos, saldo e seu nome de jogador; só o estado mais recente deles é armazenado. Se você fizer backup online das gravações de telemetria, o app as criptografa primeiro no seu PC: nós não conseguimos lê-las. Os valores do jogo e as gravações são opcionais, ficam disponíveis apenas para a sua conta e são excluídos junto com ela."
       },
       "google": {
         "title": "Login com o Google",
@@ -7608,6 +7609,53 @@
       },
       "log": {
         "title": "Mais recente"
+      },
+      "game": {
+        "title": "Valores do jogo ao vivo",
+        "off": "Sem conexão com o jogo. Os valores aparecem assim que o VC app voltar a receber algum.",
+        "eta": "Faltam {{time}} min",
+        "endsAt": "Expira em: {{at}}",
+        "gauge": {
+          "hydrogen": "Hidrogênio",
+          "quantumFuel": "Combustível quântico",
+          "shields": "Escudos",
+          "hull": "Casco",
+          "health": "Saúde",
+          "oxygen": "Oxigênio",
+          "hunger": "Fome",
+          "thirst": "Sede"
+        },
+        "row": {
+          "quantum": "Quantum",
+          "contract": "Missão",
+          "money": "Saldo",
+          "crimeStat": "CrimeStat",
+          "jurisdiction": "Jurisdição",
+          "player": "Jogador",
+          "life": "Último evento",
+          "server": "Servidor"
+        },
+        "quantum": {
+          "off": "Desligado",
+          "idle": "Pronto",
+          "aligning": "Alinhando",
+          "traveling": "Viajando",
+          "cooldown": "Resfriando"
+        },
+        "role": {
+          "pilot": "Assento do piloto",
+          "gunner": "Assento do artilheiro",
+          "crew": "Tripulação",
+          "on_foot": "A pé",
+          "eva": "EVA",
+          "seated": "Sentado"
+        },
+        "life": {
+          "actor_spawn": "Entrou no jogo",
+          "actor_dead": "Morreu",
+          "downed": "Incapacitado",
+          "respawn": "Renasceu"
+        }
       }
     },
     "plan": {
