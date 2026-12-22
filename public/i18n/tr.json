@@ -4101,24 +4101,14 @@
       "toBoard": "Yama Merkezi",
       "toNotes": "Yama notlarını oku"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Oyun içi ödül",
-        "account": "Hesap ödülü",
-        "both": "Oyun içi + hesap ödülü",
-        "event": "Oyun içi",
-        "eventStream": "Yayın",
-        "eventOnline": "Çevrim içi",
-        "eventOther": "Etkinlik"
+        "ingame": "Oyun içi",
+        "reward": "Ödül"
       },
       "hint": {
-        "ingame": "Bu süre içinde oyunda toplayacağın ücretsiz eşyalar — bitmeden giriş yap.",
-        "account": "RSI hesabın için ücretsiz eşyalar (pledge eşyaları, Twitch Drops, kodlar veya yarışma ödülleri) — nasıl alacağını kontrol et.",
-        "both": "Oyunda ve RSI hesabın için ücretsiz eşyalar — giriş yap ve nasıl alacağını kontrol et.",
-        "event": "Oyun içi etkinlik: oyunun kendisinde oynanır — şu anda sürüyor veya yakında.",
-        "eventStream": "Bir yayında gerçekleşir (showcase, Twitch Drops) — izlersin, oyunda değil.",
-        "eventOnline": "Çevrim içi gerçekleşir (RSI sitesi, hediye takvimi, yarışma, oylama) — oyunda değil.",
-        "eventOther": "Süren veya yaklaşan bir etkinlik — nerede olduğu gönderide yazar."
+        "ingame": "Oyunun içinde yapılacak bir şey var — sürerken giriş yap.",
+        "reward": "Burada ücretsiz eşyalar var — nasıl alınacağı gönderide yazıyor."
       }
     }
   },
