@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from ..dataforge_extract import _is_catalog_entity
+from ..glb_materials import is_hidden_material
 from .fps import FpsSource, export_body
 
 ARMOR_DIR = "_armor"
@@ -41,8 +42,18 @@ def is_armor_record(filename: str, class_name: str) -> bool:
             and _is_catalog_entity(class_name))
 
 
+def is_undrawn(material_path: Optional[str]) -> bool:
+    """A piece the game never draws: its record puts an engine no-draw material
+    on a borrowed mesh. LIVE 4.x: ``invisible_{light,medium,heavy}_backpack`` =
+    a real backpack ``.cga`` + ``visarea_nodraw.mtl``. The export drops hidden
+    surfaces, so it ends up empty or as a leftover fragment (#534). Decided by
+    the material, not the class name: the other ``invisible_*`` pieces are
+    drawn (a crate) and must still be reported when they fail."""
+    return is_hidden_material((material_path or "").replace("\\", "/").rsplit("/", 1)[-1])
+
+
 def armor_classes(source: FpsSource) -> List[str]:
-    """Every armor / clothing piece with exportable geometry, sorted."""
+    """Every armor / clothing piece with exportable geometry the game draws, sorted."""
     out = []
     for rec in source.base._by_name.values():
         cls = rec.name.split(".", 1)[1]
@@ -51,7 +62,7 @@ def armor_classes(source: FpsSource) -> List[str]:
         e = source.weapon(cls)  # root with body = .cdf / mesh (generic, not weapon-only)
         if e is None or not is_armor_type(e.item_type) or not e.geometry_path:
             continue
-        if not source.reader.exists(e.geometry_path):
+        if is_undrawn(e.material_path) or not source.reader.exists(e.geometry_path):
             continue
         out.append(cls)
     return sorted(out, key=str.lower)
@@ -78,5 +89,5 @@ def build_armor_package(class_name: str, source: FpsSource, store, out_dir: Path
     return res
 
 
-__all__ = ["ARMOR_DIR", "is_armor_type", "is_armor_record", "armor_classes",
+__all__ = ["ARMOR_DIR", "is_armor_type", "is_armor_record", "is_undrawn", "armor_classes",
            "build_armor_package"]

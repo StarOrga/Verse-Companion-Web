@@ -78,13 +78,16 @@ def test_over_budget_skin_retries_until_it_fits(tmp_path: Path) -> None:
 
 def test_ladder_exhausted_keeps_smallest_attempt(tmp_path: Path) -> None:
     ex, calls = _exporter(tmp_path, [4_000_000, 3_000_000, 2_500_000, 2_000_000])
-    warnings: List[str] = []
-    ex.log = lambda level, msg: warnings.append(msg) if level == "warn" else None
+    logs: List[tuple] = []
+    ex.log = lambda level, msg: logs.append((level, msg))
     size = ex._optimize_to_budget(tmp_path / "raw.glb", tmp_path / "web.glb", "pirate")
     # Over budget but exported anyway — a too-big skin beats a missing skin.
     assert size == 2_000_000
     assert calls == [(1024, 0.0), (1024, 0.0005), (1024, 0.001), (1024, 0.002)]
-    assert any("still over" in w for w in warnings)
+    # The accepted outcome is info, never a warn: every warn of a run becomes a
+    # job diagnosis in the desktop app (#534).
+    assert any(lv == "info" and "still over" in m for lv, m in logs)
+    assert not [m for lv, m in logs if lv == "warn"]
 
 
 def test_zero_budget_disables_the_retry_ladder(tmp_path: Path) -> None:
@@ -153,10 +156,17 @@ _TEAR = ("+z", "-x")
 def test_gate_keeps_last_gap_free_rung_when_simplify_tears(tmp_path: Path) -> None:
     # Every bisection step between 0 and the tearing 0.0005 tears too.
     ex, calls, ref = _gated_exporter(tmp_path, [(1_500_000, ())] + [(900_000, _TEAR)] * 4)
+    logs: List[tuple] = []
+    ex.log = lambda level, msg: logs.append((level, msg))
     size = ex._optimize_to_budget(tmp_path / "raw.glb", tmp_path / "web.glb", "standard",
                                   reference=ref)
     assert size == 1_500_000  # over budget, but whole
     assert calls == [0.0, 0.0005, 0.00025, 0.000125, 0.0000625]
+    # #534: 29 of one run's 30 warnings were these lines — the search's normal
+    # result for a big hull, so info. No gap-free attempt at all raises instead.
+    assert not [m for lv, m in logs if lv == "warn"]
+    assert sum("— rejected" in m for _, m in logs) == 4
+    assert any("keeping the last gap-free attempt" in m for _, m in logs)
     assert ex.last_integrity is not None
     assert sorted(p.name for p in tmp_path.glob("web*")) == ["web.glb"]
 
