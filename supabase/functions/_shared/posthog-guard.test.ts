@@ -195,6 +195,8 @@ test('errors card shapes top 3 with prefilled feedback and counts boardWaiting',
   assert.equal(c.level, 'error');
   assert.equal(c.boardWaiting, 2);
   assert.ok(c.top[0].feedback!.body.includes('https://eu.posthog.com/project/7/error_tracking/i1'));
+  // The same key posthog-signal files a watcher topic under, so the page can link it (#533).
+  assert.equal(c.top[0].ref, 'posthog:i1');
   assert.equal(errorsCard([], true, 0, 'p').level, 'ok');
   assert.equal(errorsCard([], false, 0, 'p').level, 'unknown');
   assert.match(feedbackPrefill('T', 'P', 'L').body, /PostHog: L/);

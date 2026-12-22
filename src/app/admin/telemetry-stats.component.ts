@@ -26,6 +26,8 @@ import {
   seenAge,
   serviceItems,
   sparkPoints,
+  findingRef,
+  topicsByRef,
   topicsByTitle,
   type FeedbackText,
   type LinkedTopic,
@@ -297,6 +299,8 @@ export class TelemetryStatsComponent {
 
   /** Topics already written from a finding, by the finding's title (the seeded body's first line). */
   readonly topics = signal<ReadonlyMap<string, LinkedTopic>>(new Map());
+  /** Topics the PostHog watcher filed about a finding, by its board key (`posthog:<issue id>`, #533). */
+  readonly topicsByRef = signal<ReadonlyMap<string, LinkedTopic>>(new Map());
 
   readonly postHogUrl = computed(() => posthogRoot(this.overview()?.cards ?? []));
 
@@ -326,8 +330,10 @@ export class TelemetryStatsComponent {
     });
   }
 
-  topicFor(fb: FeedbackText): LinkedTopic | null {
-    return this.topics().get(fb.title.trim()) ?? null;
+  /** The topic a finding already is: the watcher's by board key first, else one written from the finding's text. */
+  topicFor(it: OverviewItem, fb: FeedbackText): LinkedTopic | null {
+    const ref = findingRef(it);
+    return (ref ? this.topicsByRef().get(ref) : undefined) ?? this.topics().get(fb.title.trim()) ?? null;
   }
 
   topicHref(t: LinkedTopic): string {

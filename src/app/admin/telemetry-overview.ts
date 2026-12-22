@@ -19,6 +19,8 @@ export interface OverviewItem {
   /** Errors card: ISO time the finding first / last appeared (#420). Absent from an older server answer. */
   firstSeen?: string;
   lastSeen?: string;
+  /** Errors card: the board's `external_ref` for this finding (`posthog:<issue id>`, #533). Absent from an older server answer. */
+  ref?: string;
 }
 
 /** One probed external service and its state — the services card lists every one of them (#419). */
@@ -183,6 +185,33 @@ export function topicsByTitle(
   for (const r of rows) {
     const first = (r.body ?? '').split('\n', 1)[0].trim();
     if (wanted.has(first) && !out.has(first)) out.set(first, { id: r.id, seq: r.seq ?? null });
+  }
+  return out;
+}
+
+/**
+ * The board key a finding's topic carries when the PostHog watcher (posthog-signal) filed it: `posthog:<issue id>`.
+ * The server sends it as `ref`; an older answer without it still names the issue in its PostHog link.
+ */
+export function findingRef(it: Pick<OverviewItem, 'ref' | 'url'>): string | null {
+  if (it.ref) return it.ref;
+  const m = it.url ? /\/error_tracking\/([^/?#]+)/.exec(it.url) : null;
+  return m ? `posthog:${decodeURIComponent(m[1])}` : null;
+}
+
+/**
+ * Match topics to findings by their board key (#533): a watcher topic opens with its own title ("Neue Fehlergruppe: …"),
+ * never the finding's, so only `external_ref` ties the two. `rows` come newest first; the newest topic wins.
+ */
+export function topicsByRef(
+  rows: readonly { id: string; seq?: number | null; external_ref?: string | null }[],
+  refs: readonly string[],
+): ReadonlyMap<string, LinkedTopic> {
+  const wanted = new Set(refs);
+  const out = new Map<string, LinkedTopic>();
+  for (const r of rows) {
+    const ref = r.external_ref ?? '';
+    if (wanted.has(ref) && !out.has(ref)) out.set(ref, { id: r.id, seq: r.seq ?? null });
   }
   return out;
 }
