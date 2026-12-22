@@ -1153,6 +1153,7 @@
         "previewOpen": "Detailseite öffnen",
         "viewAkte": "Akte",
         "view3dUnavailable": "Für dieses Schiff gibt es noch kein 3D-Modell.",
+        "viewNeedsModel": "Für dieses Schiff gibt es noch kein 3D-Modell. Bis es da ist, gibt es hier nur die Akte.",
         "viewsAria": "Ansicht",
         "filtersAria": "Teile auf dem Tisch einblenden",
         "filterParts": "Teile",

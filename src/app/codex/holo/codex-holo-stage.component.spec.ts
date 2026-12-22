@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexHoloStageComponent, HOLO_TONES, resetHoloArrivalSession } from './codex-holo-stage.component';
 import { AnalyticsService } from '../../core/analytics.service';
+import { ShipSkinsService } from '../ship-skins.service';
+import { AssetPackageService } from '../asset-package/asset-package.service';
 import { CodexDetail } from '../codex.service';
 import { HoloSilhouette } from '../holo-silhouette';
 import { ShipCapabilities } from '../codex-mission';
@@ -865,6 +867,115 @@ describe('CodexHoloStageComponent one panel (concept glas3)', () => {
     expect(arrived).toEqual(['NEXT_Ship']);
     f.destroy();
   }));
+});
+
+describe('CodexHoloStageComponent — a hull without a 3D model (#536)', () => {
+  const PREF = 'sc.codex.holo.surface';
+  interface Catalog { skins: { modelPath: string | null }[]; error: boolean }
+  const NONE: Catalog = { skins: [{ modelPath: null }], error: false };
+  const MODEL: Catalog = { skins: [{ modelPath: '_hulls/x.glb' }], error: false };
+  /** The points a model-less hull may still have: one catch-all deck with an outline-less room. */
+  const points = [{ key: 'unassigned', name: { en: 'All rooms', de: 'Alle Räume' }, order: 0, fallback: true, rooms: [
+    { key: 'R1', name: { en: 'Cockpit', de: 'Cockpit' }, pos: [0, 0, 0], floorZ: null, height: null, shapes: [] },
+  ] }];
+  afterEach(() => localStorage.removeItem(PREF));
+
+  /** The stage on a hull whose catalog answers only when `answer` is called. */
+  async function pending(): Promise<{ f: ComponentFixture<CodexHoloStageComponent>; answer: (ship: string, c: Catalog) => Promise<void> }> {
+    const waiting = new Map<string, (c: Catalog) => void>();
+    TestBed.overrideProvider(ShipSkinsService, { useValue: { listSkins: (id: string) => new Promise<Catalog>((r) => waiting.set(id, r)), assetUrl: () => null } });
+    TestBed.overrideProvider(AssetPackageService, { useValue: { preloadShip: () => new Promise(() => undefined), findRow: async () => null } }); // the bytes never arrive: no switch to 3D
+    const f = await setup({ detail: detailWithPorts(['hp_gun']), reducedMotion: true });
+    f.componentRef.setInput('decks', points);
+    f.componentRef.setInput('shipClassName', 'A');
+    f.detectChanges();
+    return {
+      f,
+      answer: async (ship, c) => {
+        waiting.get(ship)!(c);
+        await new Promise((r) => setTimeout(r));
+        f.detectChanges();
+      },
+    };
+  }
+  const thumb = (f: ComponentFixture<CodexHoloStageComponent>, id: string) =>
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(`.vw-thumb[data-view="${id}"]`)!;
+
+  it('does not go to the Akte while the catalog is loading, nor when it has a model or fails', async () => {
+    const { f, answer } = await pending();
+    const c = f.componentInstance;
+    expect(c.activeView()).toBe('simple');
+    await answer('A', MODEL);
+    expect(c.onlyAkte()).toBe(false);
+    expect(c.activeView()).toBe('simple');
+    f.componentRef.setInput('shipClassName', 'B');
+    f.detectChanges();
+    await answer('B', { skins: [], error: true });
+    expect(c.onlyAkte()).toBe(false);
+    expect(thumb(f, 'simple').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('shows only the Akte: rooms do not count as a model, every other view is disabled with its reason', async () => {
+    const { f, answer } = await pending();
+    const c = f.componentInstance;
+    await answer('A', NONE);
+    expect(c.can3d(), 'the interior alone would offer 3D').toBe(true);
+    expect(c.activeView()).toBe('akte');
+    expect((f.nativeElement as HTMLElement).querySelector('.holo-akte.on')).toBeTruthy();
+    expect(c.interiorOnTable()).toBe(false);
+    for (const id of ['3d', 'simple', 'top', 'side', 'front']) {
+      expect(thumb(f, id).getAttribute('aria-disabled'), id).toBe('true');
+      expect(thumb(f, id).disabled, `${id} stays reachable for its tooltip`).toBe(false);
+      thumb(f, id).click();
+    }
+    expect(c.viewGroups()[0].items.map((i) => i.disabledKey)).toEqual([null, ...Array(5).fill('codex.holo.stage.viewNeedsModel')]);
+    expect(thumb(f, 'akte').getAttribute('aria-disabled')).toBeNull();
+    expect(c.activeView()).toBe('akte');
+  });
+
+  it('nothing on the page leaves the Akte or writes the stored view', async () => {
+    localStorage.setItem(PREF, 'side');
+    const { f, answer } = await pending();
+    const c = f.componentInstance;
+    await answer('A', NONE);
+    c.onHotkey(new KeyboardEvent('keydown', { key: 'v', cancelable: true }));
+    c.onRoomSelect({ key: 'R1', deck: 'unassigned', label: 'Cockpit' });
+    c.onInteriorPick({ kind: 'poi', index: 0 });
+    c.pickSurface('simple');
+    c.inspectPin('hp_gun');
+    expect(c.activeView()).toBe('akte');
+    expect(localStorage.getItem(PREF)).toBe('side');
+  });
+
+  it('the arrow keys reach the disabled views without choosing them', async () => {
+    const { f, answer } = await pending();
+    await answer('A', NONE);
+    document.body.appendChild(f.nativeElement);
+    const press = (key: string) => document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    thumb(f, 'akte').focus();
+    press('ArrowRight');
+    expect(document.activeElement).toBe(thumb(f, '3d'));
+    press('ArrowRight');
+    expect(document.activeElement).toBe(thumb(f, 'simple'));
+    press('End');
+    expect(document.activeElement).toBe(thumb(f, 'front'));
+    press('ArrowRight');
+    expect(document.activeElement).toBe(thumb(f, 'akte'));
+    expect(f.componentInstance.activeView()).toBe('akte');
+  });
+
+  it('the next hull with a model is back on the reader\'s own view, even after a click on the Akte', async () => {
+    const { f, answer } = await pending();
+    const c = f.componentInstance;
+    await answer('A', NONE);
+    thumb(f, 'akte').click();
+    f.componentRef.setInput('detail', { ...detailWithPorts(['hp_gun']), classNameSlug: 'aegs_gladius' });
+    f.componentRef.setInput('shipClassName', 'B');
+    f.detectChanges();
+    await answer('B', MODEL);
+    expect(c.activeView()).toBe('simple');
+    expect(thumb(f, 'simple').getAttribute('aria-disabled')).toBeNull();
+  });
 });
 
 describe('CodexHoloStageComponent sound (cx-sound)', () => {

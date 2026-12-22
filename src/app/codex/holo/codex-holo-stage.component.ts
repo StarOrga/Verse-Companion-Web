@@ -566,7 +566,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
                     [interior]="interiorOnTable() ? interior() : null"
                     [deck]="interiorDeckKey()"
                     [deckLabels]="deckLabels()"
-                    [rooms]="roomRefs()"
+                    [rooms]="onlyAkte() ? noRooms : roomRefs()"
                     [room]="interiorOnTable() ? roomCard() : null"
                     [pick]="interiorPick()"
                     [groups]="interiorGroups()"
@@ -685,7 +685,7 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
              a single choice; then the parts filters, multi-select chips. ── -->
         <div class="holo-views mobile-table" [class.mobile-off]="mobileHide() === 'table'" [scFeedbackSpot]="'codex.holo.stage.viewsAria'">
           <div class="vw" role="radiogroup" tabindex="-1" [attr.aria-label]="'codex.holo.stage.viewsAria' | translate"
-               [attr.aria-keyshortcuts]="hkLabel.view" (keydown)="onViewKey($event)">
+               [attr.aria-keyshortcuts]="onlyAkte() ? null : hkLabel.view" (keydown)="onViewKey($event)">
             @for (g of viewGroups(); track g.id; let first = $first) {
               @if (!first) { <span class="vw-div" aria-hidden="true"></span> }
               <div class="vw-grp" role="group" [attr.aria-label]="g.labelKey ? (g.labelKey | translate) : null">
@@ -1056,6 +1056,9 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
   .vw-thumb.on .vw-ic { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent); }
   .vw-thumb.on .vw-l { color: var(--sc-fg-0); }
   .vw-thumb.dis { opacity: 0.42; cursor: not-allowed; }
+  /* A disabled view takes the keyboard focus to say why: the ring stays at full strength, only the drawing is dimmed. */
+  .vw-thumb.dis:focus-visible { opacity: 1; }
+  .vw-thumb.dis:focus-visible :is(svg, .vw-l) { opacity: 0.42; }
   .vw-thumb:focus-visible { outline: none; }
   .vw-thumb:focus-visible .vw-ic { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
   /* Views | filters: a full-height rule; the filters read as their own kind (chips with a check). */
@@ -1588,8 +1591,17 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // ── The bottom row (concept holotisch-feinschliff r4 d1, C6): Akte › views › parts filters ──
   /** The Akte lies over the table; any other view closes it. */
   readonly akteOpen = signal(false);
+  /** The catalog answered that this hull has no 3D model (loading or a failed read is not that answer). */
+  private readonly modelMissing = signal(false);
+  /**
+   * No 3D model, so the Akte is the only view (#536). Decks, room points or a silhouette do not count as a model.
+   * It is derived, never written: `akteOpen`, the chosen surface and its stored preference stay the reader's own
+   * and decide again on the next hull that has a model.
+   */
+  readonly onlyAkte = computed(() => this.modelMissing() && !this.has3d());
+  protected readonly noRooms: readonly InteriorRoomRef[] = [];
   /** The view the row has on: the Akte or the table's surface. */
-  readonly activeView = computed<HoloView>(() => (this.akteOpen() ? 'akte' : this.surface()));
+  readonly activeView = computed<HoloView>(() => (this.akteOpen() || this.onlyAkte() ? 'akte' : this.surface()));
   /** The checked thumbnail: the view itself — the deck is a filter beside it, not a view (B1). */
   readonly activeViewId = computed<string>(() => this.activeView());
   /** Every view change, for the page (the Akte surface, the share link). */
@@ -1606,8 +1618,9 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** The row's one group „Ansicht“ (concept 20261117-1810 B1): Akte · 3D · Einfach · Oben · Seite · Front. No Außen/Innen split — the decks are the filter beside it. */
   readonly viewGroups = computed<readonly { id: string; labelKey: string | null; items: readonly ViewThumb[] }[]>(() => {
+    const needsModel = this.onlyAkte() ? 'codex.holo.stage.viewNeedsModel' : null;
     const thumb = (view: HoloView, labelKey: string, disabledKey: string | null): ViewThumb => ({
-      id: view, labelKey, label: '', disabledKey, icon: VIEW_ICONS[view], view,
+      id: view, labelKey, label: '', disabledKey: view === 'akte' ? null : (needsModel ?? disabledKey), icon: VIEW_ICONS[view], view,
     });
     const schema = new Map(this.schemaOptions().map((o) => [o.id, o.disabledKey]));
     return [{
@@ -1626,7 +1639,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A thumbnail: the Akte or a surface. A disabled one only shows its reason. */
   pickView(v: ViewThumb): void {
-    if (v.disabledKey) return;
+    // The only view is no choice: it must not stay open on the next hull.
+    if (v.disabledKey || this.onlyAkte()) return;
     const before = this.activeViewId();
     if (v.view === 'akte') {
       if (!this.akteOpen() && this.soundOn()) this.tone('switch');
@@ -1640,17 +1654,23 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     if (this.activeViewId() !== before) this.viewChange.emit(this.activeView());
   }
 
-  /** Arrow keys walk the views like one radio group, skipping the disabled ones. */
+  /**
+   * Arrow keys walk the views like one radio group, skipping the disabled ones. With the Akte as the only view they
+   * move the focus alone, over the disabled views too, so the keyboard reaches the reason (their tooltip).
+   */
   onViewKey(ev: KeyboardEvent): void {
     const step = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
     const edge = ev.key === 'Home' ? 'first' : ev.key === 'End' ? 'last' : null;
     if (!step && !edge) return;
-    const items = this.viewGroups().flatMap((g) => g.items).filter((i) => !i.disabledKey);
+    const focusOnly = this.onlyAkte();
+    const items = this.viewGroups().flatMap((g) => g.items).filter((i) => focusOnly || !i.disabledKey);
     if (items.length === 0) return;
     ev.preventDefault();
-    const at = items.findIndex((i) => i.id === this.activeViewId());
+    const focused = focusOnly && ev.target instanceof Element ? ev.target.closest('.vw-thumb')?.getAttribute('data-view') : null;
+    const from = focused ?? this.activeViewId();
+    const at = items.findIndex((i) => i.id === from);
     const next = edge === 'first' ? items[0] : edge === 'last' ? items[items.length - 1] : items[(at + step + items.length) % items.length];
-    this.pickView(next);
+    if (!focusOnly) this.pickView(next);
     const host = this.slotRoot().querySelector<HTMLElement>(`.vw-thumb[data-view="${next.id}"]`);
     host?.focus({ preventScroll: true });
   }
@@ -1700,6 +1720,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** The reader picks a surface; a Schema sub-view is remembered across hulls, 3D is the default anyway. */
   pickSurface(next: HoloSurface): void {
+    if (this.onlyAkte()) return;
     if (next !== this.surface() && this.soundOn()) this.tone('switch');
     this.chosenSurface.set(next);
     if (next !== '3d') this.lastSchemaSurface.set(next);
@@ -1858,6 +1879,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly interiorPick = signal<InteriorPick | null>(null);
 
   onInteriorPick(p: InteriorPick): void {
+    if (this.onlyAkte()) return;
     const interior = this.interior();
     const deck = deckOfPick(interior, p);
     if (!interior || !deck) return;
@@ -1890,6 +1912,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   /** A room from the Bauteile list or the search: its deck in Einfach, the room picked. */
   onRoomSelect(r: InteriorRoomRef): void {
+    if (this.onlyAkte()) return;
     this.akteOpen.set(false);
     if (this.surface() !== 'simple') this.pickSurface('simple');
     if (this.deckFilter() !== r.deck) this.pickDeck(r.deck);
@@ -2179,16 +2202,18 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       const seq = ++this.skinsSeq;
       untracked(() => {
         this.has3d.set(false);
+        this.modelMissing.set(false);
         this.model3dReady.set(false);
       });
       if (!shipId) return;
-      void this.skins.listSkins(shipId).then(({ skins }) => {
+      void this.skins.listSkins(shipId).then(({ skins, error }) => {
         if (seq !== this.skinsSeq) return;
         const available = skins.some((s) => !!s.modelPath);
         this.has3d.set(available);
+        this.modelMissing.set(!available && !error);
       }).catch((error) => {
         logWarn('codex', 'holo skin catalog failed', { shipId, error });
-        /* catalog unreachable — the toggle simply stays hidden */
+        /* catalog unreachable — 3D stays off, the other views stay on */
       });
     });
 
@@ -2196,7 +2221,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
       if (this.openDetails()) {
         untracked(() => {
           // The sources live in the Akte: the jump has to bring that view up, or it scrolls to a hidden target.
-          if (!this.akteOpen()) {
+          if (this.activeView() !== 'akte') {
             this.akteOpen.set(true);
             this.viewChange.emit('akte');
           }
@@ -2435,6 +2460,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
         this.patchChooser()?.toggle();
         break;
       case 'view': {
+        if (this.onlyAkte()) break;
         const before = this.activeViewId();
         this.akteOpen.set(false);
         this.pickSurface(nextHoloSurface(this.surface(), {
@@ -2443,7 +2469,6 @@ export class CodexHoloStageComponent implements DetailSlotSource {
           side: this.drawingAvailable(),
           front: this.frontAvailable(),
         }));
-        // A hotkey pick is a user choice too: the parent must not override it later (Akte default).
         if (this.activeViewId() !== before) this.viewChange.emit(this.activeView());
         break;
       }

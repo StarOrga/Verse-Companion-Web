@@ -1153,6 +1153,7 @@
         "previewOpen": "Open detail page",
         "viewAkte": "File",
         "view3dUnavailable": "There is no 3D model for this ship yet.",
+        "viewNeedsModel": "There is no 3D model for this ship yet. Until it arrives, only the File view is available.",
         "viewsAria": "View",
         "filtersAria": "Show parts on the table",
         "filterParts": "Parts",

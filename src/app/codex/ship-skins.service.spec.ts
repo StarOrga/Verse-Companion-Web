@@ -57,6 +57,22 @@ describe('ShipSkinsService', () => {
   });
 
   describe('listSkins', () => {
+    it('asks once per ship and keeps the answer, but asks again after a failure', async () => {
+      const result: { data: unknown; error: unknown } = { data: null, error: { message: 'offline' } };
+      const svc = makeService(result);
+      const from = vi.spyOn(TestBed.inject(SupabaseClientProvider).client, 'from');
+      await expect(svc.listSkins('X')).resolves.toEqual({ skins: [], error: true });
+      result.data = [];
+      result.error = null;
+      const [a, b] = await Promise.all([svc.listSkins('X'), svc.listSkins('X')]);
+      expect(a).toEqual({ skins: [], error: false });
+      expect(b).toBe(a);
+      await svc.listSkins('X');
+      expect(from).toHaveBeenCalledTimes(2);
+      await svc.listSkins('Y');
+      expect(from).toHaveBeenCalledTimes(3);
+    });
+
     it('returns empty (no error) for empty shipId without querying', async () => {
       const svc = makeService({ data: null, error: { message: 'should not run' } });
       await expect(svc.listSkins('')).resolves.toEqual({ skins: [], error: false });
