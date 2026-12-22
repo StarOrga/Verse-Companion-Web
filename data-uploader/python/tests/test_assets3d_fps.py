@@ -217,3 +217,13 @@ def test_item_kind_is_valid():
     root = EntityDef("QDRV_X_S01", "q-1", "Data/q.cga", None, "QuantumDrive", None, 1)
     m = build_manifest("item", root, [], {}, {"sha256": "a" * 64, "bytes": 10})
     assert m["kind"] == "item" and mf.validate_manifest(m) == []
+
+
+def test_invisible_stand_ins_are_expected_skips():
+    # #534: the armor run warned about invisible_heavy/light_backpack, which the
+    # game ships without a mesh on purpose.
+    from sc_extract.skin_export_app import is_placeholder_class
+    assert is_placeholder_class("invisible_heavy_backpack")
+    assert is_placeholder_class("Invisible_Light_Backpack")
+    assert not is_placeholder_class("cds_heavy_backpack_01")
+    assert not is_placeholder_class("rsi_invisible_suit")

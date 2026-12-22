@@ -491,7 +491,9 @@ class Hull3DExporter:
                 if budget <= 0 or size <= budget:
                     return size
                 if i == len(ladder) - 1:
-                    self.log("warn", f"  {skin_id}: {size/1e6:.2f} MB still over the "
+                    # info: an over-budget hull is the accepted outcome, recorded
+                    # in skins.json (`model_mb`, `fit`), not a fault (#534).
+                    self.log("info", f"  {skin_id}: {size/1e6:.2f} MB still over the "
                                      f"{budget/1e6:.2f} MB budget at simplify {err} — keeping it")
                     return size
                 if reference is not None:
@@ -516,8 +518,11 @@ class Hull3DExporter:
             with stage_timing.timed("hole-gate"):
                 report = mesh_integrity.check_hull(reference, check, self.cfg.max_hole_ratio)
             self.last_integrity = report
-            self.log("info" if report.ok else "warn",
-                     f"  {skin_id}: simplify {err}: {report.summary()}")
+            # A torn candidate is the search's own signal to back off, not a
+            # fault: info either way. A hull with NO gap-free attempt is one,
+            # and that raises HullIntegrityError (`hull via … failed`, #534).
+            self.log("info", f"  {skin_id}: simplify {err}: {report.summary()}"
+                             + ("" if report.ok else " — rejected"))
             if not report.ok:
                 return False
             self.compress(check, out_glb)
@@ -559,7 +564,8 @@ class Hull3DExporter:
             self.log("info", f"  {skin_id}: {size/1e6:.2f} MB at simplify {lo} — gap-free "
                              f"within the {budget/1e6:.2f} MB budget")
         else:
-            self.log("warn", f"  {skin_id}: keeping the last gap-free attempt (simplify {lo}, "
+            # info, like the exhausted ladder: over budget but whole is by design.
+            self.log("info", f"  {skin_id}: keeping the last gap-free attempt (simplify {lo}, "
                              f"{size/1e6:.2f} MB, over the {budget/1e6:.2f} MB budget)")
         return size
 

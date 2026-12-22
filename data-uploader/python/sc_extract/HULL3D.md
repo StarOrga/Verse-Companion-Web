@@ -318,7 +318,11 @@ budget or not. A hull that fits a rung, or whose next rung holds, never
 bisects — its output is unchanged. Over-budget hulls carry `"fit":
 FIT_REVISION` in `skins.json`; one without the current revision is built again
 instead of reused (`needs_refit`), every other hull is reused. If even the last step is over
-budget the hull is still exported and a `warn` is logged. `--max-model-mb 0`
+budget the hull is still exported. The search logs at `info` only — rejected
+(torn) attempts and an over-budget result alike — because the desktop app
+reports every `warn` of a run as a job diagnosis and these are the expected
+outcome for the big hulls (#534); a hull with no gap-free attempt at all still
+warns (`hull via … failed`). `--max-model-mb 0`
 disables the budget. 1.5 MB since the gap-free export: unsimplified hulls
 measured 0.44 MB (Avenger Stalker) to 1.44 MB (Gladius) meshopt-compressed.
 Simplification is why the old 0.6 MB budget held — and why the hulls had gaps.
