@@ -19,11 +19,11 @@
                 } @else {
                   <span class="acc-img blank" aria-hidden="true"></span>
                 }
-                <!-- The same marker as the news stream and detail view (feedback #462): inside the link, so not focusable itself. -->
-                <span class="acc-t">@if (marker(n); as mk) {<sc-reward-badge class="acc-mk" [kind]="mk" [focusable]="false" />}{{ n.title }}<small>{{ ago(n.publishedAt) }}</small></span>
+                <!-- The same tags as the news stream and detail view (feedback #462): inside the link, so not focusable itself. -->
+                <span class="acc-t">@for (tag of tagsOf(n); track tag) {<sc-reward-badge class="acc-mk" [kind]="tag" [focusable]="false" />}{{ n.title }}<small>{{ e.until ? runsUntil(e.until) : ago(n.publishedAt) }}</small></span>
               </a>
             } @else {
-              <!-- An event sorted in among the news (feedback #466), tagged with where it takes place (#471): its RSI post in a new tab, else the stream's Events category. -->
+              <!-- An event sorted in among the news (feedback #466), tagged "Ingame" when it is played in the game (#535): its RSI post in a new tab, else the stream's Events category. -->
               @let ev = e.event;
               @if (ev.url) {
                 <a class="acc-a" [href]="ev.url" target="_blank" rel="noopener noreferrer"
@@ -125,12 +125,12 @@
 </div>
 
 <ng-template #evBody let-e>
-  @if (e.event.image; as img) {
-    <img class="acc-img" [src]="img.url" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+  @if (eventImage(e.event); as img) {
+    <img class="acc-img" [src]="img" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" (error)="imgFailed(img)" />
   } @else {
     <span class="acc-img blank" aria-hidden="true"></span>
   }
-  <span class="acc-t"><sc-reward-badge class="acc-mk" [kind]="eventPlace(e.event)" [focusable]="false" />@if (eventMarker(e.event); as rw) {<sc-reward-badge class="acc-mk" [kind]="rw" [focusable]="false" />}{{ e.event.name }}<small>{{ eventWhen(e) }}</small></span>
+  <span class="acc-t">@for (tag of tagsOfEvent(e.event); track tag) {<sc-reward-badge class="acc-mk" [kind]="tag" [focusable]="false" />}{{ e.event.name }}<small>{{ eventWhen(e) }}</small></span>
 </ng-template>
 
 <ng-template #tile let-g let-cls="cls">

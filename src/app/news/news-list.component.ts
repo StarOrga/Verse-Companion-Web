@@ -42,7 +42,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { AnalyticsService } from '../core/analytics.service';
 import { EventsTeaserComponent } from './events-teaser.component';
 import { isEventNews } from './news-events';
-import { newsMarker, type NewsMarker } from './news-rewards';
+import { newsTags } from './news-tags';
 import { RewardBadgeComponent } from './reward-badge.component';
 import { VerseEventsService } from './verse-events.service';
 
@@ -139,7 +139,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
               <span>{{ ('news.channels.' + item.channel) | translate }}</span>
               <span class="dot-sep" aria-hidden="true">·</span>
               <time>{{ relTime(item.publishedAt) }}</time>
-              @if (rewardOf(item); as rk) { <sc-reward-badge class="overline-reward" [kind]="rk" /> }
+              @for (tag of tagsOf(item); track tag) { <sc-reward-badge class="overline-reward" [kind]="tag" /> }
             </p>
             <!-- Stretched link (d2171662): the headline is a real anchor to the
                  source and its overlay span covers the whole stage, so middle
@@ -304,7 +304,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
                       @if (onStage(item)) {
                         <span class="stage-tag">{{ 'news.stream.onStage' | translate }}</span>
                       }
-                      @if (rewardOf(item); as rk) { <sc-reward-badge class="card-reward" [kind]="rk" /> }
+                      @for (tag of tagsOf(item); track tag) { <sc-reward-badge class="card-reward" [kind]="tag" /> }
                       <time>{{ relTime(item.publishedAt) }}</time>
                     </span>
                     <!-- Same two controls, same glyphs, same labels as the stage
@@ -375,7 +375,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
               <span class="dot-sep">·</span>
               <time>{{ relTime(item.publishedAt) }}</time>
               <!-- The detail view names the reward too (feedback #462): opened by a deep link, it is the only view. -->
-              @if (rewardOf(item); as rk) { <sc-reward-badge [kind]="rk" /> }
+              @for (tag of tagsOf(item); track tag) { <sc-reward-badge [kind]="tag" /> }
             </div>
             @if (item.summary) { <p class="nd-summary">{{ item.summary }}</p> }
           </div>
@@ -1382,10 +1382,8 @@ export class NewsListComponent implements OnInit, OnDestroy {
     }, SHARE_HINT_MS);
   }
 
-  /** The post's marker (free items, feedback #461; a pledge-store offer, #462) — the same on every news surface. */
-  rewardOf(item: VerseNewsItem): NewsMarker | null {
-    return newsMarker(item);
-  }
+  /** The post's tags (in-game, reward, pledge-store offer) — the same on every news surface. */
+  readonly tagsOf = newsTags;
 
   isVideo(item: VerseNewsItem): boolean {
     return item.channel === 'youtube';

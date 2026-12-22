@@ -4101,24 +4101,14 @@
       "toBoard": "Centrum patchy",
       "toNotes": "Czytaj patch notes"
     },
-    "reward": {
+    "tag": {
       "label": {
-        "ingame": "Nagroda w grze",
-        "account": "Nagroda na konto",
-        "both": "Nagroda w grze + na konto",
-        "event": "W grze",
-        "eventStream": "Stream",
-        "eventOnline": "Online",
-        "eventOther": "Wydarzenie"
+        "ingame": "W grze",
+        "reward": "Nagroda"
       },
       "hint": {
-        "ingame": "Darmowe przedmioty do zebrania w grze w tym czasie — zaloguj się przed końcem.",
-        "account": "Darmowe przedmioty na Twoje konto RSI (przedmioty pledge, Twitch Drops, kody lub nagrody w konkursach) — sprawdź, jak je odebrać.",
-        "both": "Darmowe przedmioty w grze i na Twoje konto RSI — zaloguj się i sprawdź, jak je odebrać.",
-        "event": "Wydarzenie w grze: grasz w nie w samej grze — trwa teraz lub wkrótce.",
-        "eventStream": "Odbywa się na streamie (showcase, Twitch Drops) — oglądasz, nie w grze.",
-        "eventOnline": "Odbywa się online (strona RSI, kalendarz prezentów, konkurs, głosowanie) — nie w grze.",
-        "eventOther": "Wydarzenie trwające lub nadchodzące — wpis mówi, gdzie się odbywa."
+        "ingame": "Jest coś do zrobienia w samej grze — zaloguj się, póki trwa.",
+        "reward": "Darmowe przedmioty — wpis mówi, jak je zdobyć."
       }
     }
   },
