@@ -26,13 +26,34 @@ export function clipboardImageType(types: readonly string[]): string | null {
   return types.find((t) => t.startsWith('image/')) ?? null;
 }
 
+/** What a new topic starts with: the question about the clipboard image, the page screenshot, or nothing more. */
+export type FirstPicture = 'offer' | 'screenshot' | 'none';
+
 /**
- * Offer this clipboard image? Not when the person already turned it down, and
- * not when it is already attached to this topic (a re-aim keeps the text and
- * its attachments) — then the page screenshot is taken as before.
+ * No clipboard image, or one the person already turned down: the page screenshot
+ * as before. An image this topic already carries (a re-aim keeps text and
+ * attachments) stands in for the screenshot, so nothing is added. Else: ask.
  */
-export function shouldOfferClipboard(hash: string, seen: { dismissed: ReadonlySet<string>; attached: ReadonlySet<string> }): boolean {
-  return !seen.dismissed.has(hash) && !seen.attached.has(hash);
+export function firstPicture(
+  hash: string | null,
+  seen: { dismissed: ReadonlySet<string>; attached: ReadonlySet<string> },
+): FirstPicture {
+  if (hash === null) return 'screenshot';
+  if (seen.attached.has(hash)) return 'none';
+  return seen.dismissed.has(hash) ? 'screenshot' : 'offer';
+}
+
+/** `work`, or null once `ms` have passed: a permission prompt nobody answers must not hold anything back. */
+export function orNullAfter<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
+  return new Promise<T | null>((resolve, reject) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
+/** Does a paste bring an image along? */
+export function pastesImage(e: ClipboardEvent): boolean {
+  return Array.from(e.clipboardData?.items ?? []).some((it) => it.kind === 'file' && it.type.startsWith('image/'));
 }
 
 /** A clipboard image read for a new topic. */
@@ -57,13 +78,20 @@ export async function clipboardPermission(nav: Navigator = navigator): Promise<C
 /**
  * The first image in the clipboard, or null (no image, not allowed, not
  * supported). `gesture` must be read synchronously in the click that opened the
- * bubble. Throws only what `navigator.clipboard.read()` throws.
+ * bubble. A refused read (the prompt turned down or dismissed, the window not
+ * focused) is an answer, not a failure: null. Throws what else goes wrong.
  */
 export async function readClipboardImage(gesture: boolean, nav: Navigator = navigator): Promise<ClipboardImage | null> {
   const canRead = typeof nav.clipboard?.read === 'function';
   const permission = canRead ? await clipboardPermission(nav) : 'unknown';
   if (!mayReadClipboard({ canRead, permission, gesture })) return null;
-  const items = await nav.clipboard.read();
+  let items: ClipboardItems;
+  try {
+    items = await nav.clipboard.read();
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'NotAllowedError') return null;
+    throw err;
+  }
   for (const item of items) {
     const type = clipboardImageType(item.types);
     if (!type) continue;
