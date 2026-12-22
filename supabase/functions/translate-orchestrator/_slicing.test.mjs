@@ -106,8 +106,8 @@ describe('the sliced estimate equals one pass over the whole table', () => {
     await until(w, () => w.jobs.get(job.id).status !== 'estimating');
     const chunks = await planOf(w, w.jobs.get(job.id));
     assert.deepEqual(chunks.map((c) => [c.model, c.items.map((it) => it.key)]), [
-      ['claude-opus-5-5', ['pu_lore_1']],
-      ['claude-sonnet-5-5', ['item_x', 'ui_b_1', 'ui_b_2']],
+      ['claude-opus-5-6', ['pu_lore_1']],
+      ['claude-sonnet-5-6', ['item_x', 'ui_b_1', 'ui_b_2']],
     ]);
   });
 
@@ -122,7 +122,7 @@ describe('the sliced estimate equals one pass over the whole table', () => {
     const items = (await planOf(w, done)).flatMap((c) => c.items);
     // The smallest key stands for the text; a lore key among them routes it to the lore model.
     assert.deepEqual(items.map((it) => it.key).sort(), ['item_close', 'ui_other']);
-    assert.equal((await planOf(w, done)).find((c) => c.items.some((it) => it.key === 'item_close')).model, 'claude-opus-5-5');
+    assert.equal((await planOf(w, done)).find((c) => c.items.some((it) => it.key === 'item_close')).model, 'claude-opus-5-6');
   });
 });
 

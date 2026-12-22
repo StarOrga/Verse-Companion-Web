@@ -20,12 +20,12 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { VERSION_RE, buildPrompt, parseTeaser, type OutlineNode } from './_teaser.ts';
 import { RETRY_COOLDOWN_MS, liveVersionOfSlug, pickSweepTargets, wantedVersions } from './_sweep.ts';
-import { callClaude } from '../_shared/ai-ledger.ts';
+import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 
-const MODEL = Deno.env.get('PATCH_TEASER_MODEL') ?? 'claude-sonnet-5-5';
+const MODEL = Deno.env.get('PATCH_TEASER_MODEL') ?? 'claude-sonnet-5-6';
 const SPECTRUM_LIST_URL = 'https://robertsspaceindustries.com/api/spectrum/forum/channel/threads';
 const SWEEP_CLAIM_MS = 5 * 60_000;
 const json = (body: unknown, status = 200) =>
@@ -35,7 +35,7 @@ const json = (body: unknown, status = 200) =>
 type Admin = any;
 
 async function askClaude(prompt: string, key: string): Promise<string> {
-  const body = await callClaude('patch-teaser', key, { model: MODEL, max_tokens: 200, messages: [{ role: 'user', content: prompt }] }, 30_000);
+  const body = await callClaude('patch-teaser', key, { model: MODEL, max_tokens: 200 + THINKING_ROOM, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }, 30_000);
   return body.content?.find((c) => c.type === 'text')?.text ?? '';
 }
 

@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Verse: the HQ outpost sits centred on top of the planet, and sun, the three planets and the HQ are about 18 % smaller. → /verse
 
+## [0.322.2] - 2026-12-22
+
+### Changed
+- Automation: the feedback routine, the translation pipeline and the AI texts (patch teasers, patch summaries, supply and exemplar names, event sheets) run on Opus 5.6 and Sonnet 5.6; the event date check runs on Haiku 5.5.
+
 ## [0.322.1] - 2026-12-22
 
 ### Changed

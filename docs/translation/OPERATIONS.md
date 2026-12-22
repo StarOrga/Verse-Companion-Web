@@ -301,7 +301,7 @@ German strings were translated again and shipped in the overlay. `cigTableFor` (
 one place that names the table; a language whose usable source says `use_cig_table = false` (ru in the
 korean slot) has none.
 
-## Rough cost (batch prices: Sonnet 5.5 $1/$5, Opus 5.5 $2/$10, Haiku 5.5 $0.05/$0.25 per MTok)
+## Rough cost (batch prices: Sonnet 5.6 $1/$5, Opus 5.6 $2/$10, Haiku 5.5 $0.05/$0.25 per MTok)
 
 | Case | Order of magnitude |
 |---|---|

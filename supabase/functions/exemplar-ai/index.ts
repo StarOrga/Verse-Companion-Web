@@ -11,10 +11,10 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { CORS, buildPrompt, parseReply, parseRequest, preflight } from './_exemplar.ts';
-import { callClaude } from '../_shared/ai-ledger.ts';
+import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 
-const MODEL = Deno.env.get('EXEMPLAR_AI_MODEL') ?? 'claude-sonnet-5-5';
+const MODEL = Deno.env.get('EXEMPLAR_AI_MODEL') ?? 'claude-sonnet-5-6';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...CORS } });
 
@@ -35,7 +35,7 @@ function rateLimited(userId: string, now = Date.now()): boolean {
 }
 
 async function askClaude(prompt: string, key: string): Promise<string> {
-  const body = await callClaude('exemplar-ai', key, { model: MODEL, max_tokens: 120, messages: [{ role: 'user', content: prompt }] }, 15_000);
+  const body = await callClaude('exemplar-ai', key, { model: MODEL, max_tokens: 120 + THINKING_ROOM, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }, 15_000);
   return body.content?.find((c) => c.type === 'text')?.text ?? '';
 }
 

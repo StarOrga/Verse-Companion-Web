@@ -48,7 +48,10 @@ override it for an experiment) and with `FORCE_PROMPT_CACHING_5M=1`: the run kee
 the prompt cache but on the 5-minute TTL, whose writes cost 1.25x instead of the
 1-hour TTL's 2x. Never `DISABLE_PROMPT_CACHING` — every turn would re-pay the
 whole context at full price. The model is pinned because the CLI default moved
-under the run (Opus until 2026-11-06, Sonnet after). Not in
+under the run (Opus until 2026-11-06, Sonnet after). What `opus`, `sonnet` and `haiku`
+mean is pinned too (`RUN_MODEL_ENV`: Opus 5.6, Sonnet 5.6, Haiku 5.5), because the CLI
+resolves an alias to the newest model it knew when it was installed; a new model
+generation means raising those ids. Not in
 the primary: the main-branch guard reads the shell's folder, so a session on
 `main` has every git write refused, also a worker's `cd <worktree> && git commit`. A watchdog checks once
 a minute: 170 awake minutes at most, and 45 minutes without a transcript write

@@ -9,6 +9,8 @@
 export interface ModelPrice { in: number; out: number }
 
 export const LIST_PRICES: Record<string, ModelPrice> = {
+  'claude-opus-5-6': { in: 4, out: 20 },
+  'claude-sonnet-5-6': { in: 2, out: 10 },
   'claude-opus-5-5': { in: 4, out: 20 },
   'claude-sonnet-5-5': { in: 2, out: 10 },
   'claude-haiku-5-5': { in: 0.1, out: 0.5 },

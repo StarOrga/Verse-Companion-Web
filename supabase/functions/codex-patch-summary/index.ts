@@ -15,11 +15,11 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { buildPrompt, digestIsEmpty, parseSummary, type DiffDigest } from './_summary.ts';
-import { callClaude } from '../_shared/ai-ledger.ts';
+import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 
-const MODEL = Deno.env.get('CODEX_SUMMARY_MODEL') ?? 'claude-sonnet-5-5';
+const MODEL = Deno.env.get('CODEX_SUMMARY_MODEL') ?? 'claude-sonnet-5-6';
 const AI_TIMEOUT_MS = 45_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,7 +27,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 async function askClaude(prompt: string, key: string): Promise<string> {
-  const body = await callClaude('codex-patch-summary', key, { model: MODEL, max_tokens: 600, messages: [{ role: 'user', content: prompt }] }, AI_TIMEOUT_MS);
+  const body = await callClaude('codex-patch-summary', key, { model: MODEL, max_tokens: 600 + THINKING_ROOM, output_config: { effort: 'low' }, messages: [{ role: 'user', content: prompt }] }, AI_TIMEOUT_MS);
   return body.content?.find((c) => c.type === 'text')?.text ?? '';
 }
 

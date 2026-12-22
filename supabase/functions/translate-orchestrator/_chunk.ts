@@ -8,8 +8,8 @@ import type { UniqueText } from './_diff.ts';
 /** Lore / missions / dialogue keys (contract § Models). */
 export const LORE_RE = /^(pu|dlg|mission|headhunters|covalex|hurston|shubin|foxwell|cfp|mg|human|dxsh|dxsm|ph)_/i;
 
-export const DEFAULT_LORE_MODEL = 'claude-opus-5-5';
-export const DEFAULT_REST_MODEL = 'claude-sonnet-5-5';
+export const DEFAULT_LORE_MODEL = 'claude-opus-5-6';
+export const DEFAULT_REST_MODEL = 'claude-sonnet-5-6';
 
 export interface ChunkItem {
   /** sha256 of the English text — the identity of the item across plan, results and TM. */

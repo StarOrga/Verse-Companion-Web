@@ -46,7 +46,7 @@ export type LearnTrigger = 'publish' | 'seed' | 'sync' | 'backfill';
 export type LineOrigin = 'admin' | 'cig' | 'community' | 'ai' | 'judge';
 
 export const HAIKU_MODEL = 'claude-haiku-5-5';
-export const WEB_MODEL = 'claude-sonnet-5-5';
+export const WEB_MODEL = 'claude-sonnet-5-6';
 const MAX_TERM_WORDS = 4;
 export const HAIKU_ITEMS = 150;
 const ALIGN_LINES = 400;
