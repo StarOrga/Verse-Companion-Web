@@ -236,6 +236,15 @@ nowhere in the app's own UI, so a magenta line, box or arrow is the author
 pointing at something. Yellow (`#ffd60a`) and green (`#39ff14`) are the other
 two pens.
 
+The "Feedback am Ort" bubble (beta) takes that page screenshot by itself for a
+new topic, unless the clipboard already holds an image (#531): then it asks
+"Bild aus der Zwischenablage anhängen?" and takes no screenshot, whatever the
+answer; the camera tile still takes one by hand. The clipboard is read only where
+the browser grants `clipboard-read` or asks for it once (Chromium). Firefox and
+Safari, a refused prompt, and an image turned down earlier in the session keep the
+automatic screenshot. Sending with the question open sends without the image. The
+answer goes out as `feedback:clipboard_offer_answer` (`answer: attach | dismiss`).
+
 #### Who may attach what, and how the routine must read it
 
 **Viewers and collaborators may attach IMAGES ONLY. Admins may attach any file.**

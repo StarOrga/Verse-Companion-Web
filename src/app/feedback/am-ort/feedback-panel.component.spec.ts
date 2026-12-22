@@ -212,7 +212,7 @@ describe('FeedbackPanelComponent', () => {
   });
 
   it('names the author in the meta line and lays the picture behind the whole card (#516)', () => {
-    const shot = '![screenshot.png](https://x/object/public/feedback-images/u/screenshot.png)';
+    const shot = '![screenshot-2026-12-22T10-14-38.png](https://x/object/public/feedback-images/u/screenshot.png)';
     rows.set([row('o1', 1, { status: 'open', source: 'admin', author_id: 'someone', author: { display_name: 'Ada' } as FeedbackRow['author'], body: `Text ${shot}` })]);
     showBoard();
     button('Eingegangen').click();

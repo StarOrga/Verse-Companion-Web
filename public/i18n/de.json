@@ -11153,6 +11153,11 @@
       "byYou": "Von dir",
       "byNoAccount": "Von einem gelöschten Konto",
       "filed": "eingereicht {{when}}"
+    },
+    "clipboard": {
+      "question": "Bild aus der Zwischenablage anhängen?",
+      "add": "Anhängen",
+      "dismiss": "Nicht anhängen"
     }
   }
 }
