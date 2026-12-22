@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.323.8] - 2026-12-22
+
+### Fixed
+- VC app (data uploader 0.90.1): a clean 3D run no longer reports normal size-reduction steps as warnings, and armor the game never draws is left out.
+
 ## [0.323.7] - 2026-12-22
 
 ### Fixed
