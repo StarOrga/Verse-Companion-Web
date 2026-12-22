@@ -1,7 +1,42 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.322.1",
+  "current": "0.322.3",
   "releases": [
+    {
+      "version": "0.322.3",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse: the HQ outpost sits centred on top of the planet, and sun, the three planets and the HQ are about 18 % smaller.",
+              "area": "verse",
+              "link": "/verse"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.322.2",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Automation: the feedback routine, the translation pipeline and the AI texts (patch teasers, patch summaries, supply and exemplar names, event sheets) run on Opus 5.6 and Sonnet 5.6; the event date check runs on Haiku 5.5.",
+              "topic": "Automation"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.322.1",
       "date": "2026-12-22",

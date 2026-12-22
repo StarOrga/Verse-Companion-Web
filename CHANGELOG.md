@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.323.0] - 2026-12-22
+
+### Added
+- HQ: "Jetzt" shows the live game values you release in the VC app: fuel, shields, hull, vitals, quantum travel, tracked mission, balance and server. → /hq/now
+- HQ: the VC app can back up telemetry recordings online, encrypted on your PC and readable only by you.
+
+### Changed
+- HQ: ship, place and armistice zone on "Jetzt" come straight from the game while the connection is live. → /hq/now
+- Privacy policy: names the released game values and the encrypted recordings. → /legal/privacy
+
 ## [0.322.3] - 2026-12-22
 
 ### Changed
