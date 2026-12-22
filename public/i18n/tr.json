@@ -6573,17 +6573,27 @@
     "addImage": "Görsel ekle",
     "addFile": "Görsel veya dosya ekle",
     "capture": "Bu sayfanın ekran görüntüsünü al",
-    "annotate": "İşaretle",
     "annotateTools": "İşaretleme araçları",
-    "annotateSave": "İşareti uygula",
-    "annotateCancel": "İptal",
-    "annotateFailed": "İşaret kaydedilemedi.",
-    "colorPick": "Renk seç",
-    "undo": "Son işareti geri al",
+    "annotateUnavailable": "Bu görsel işaretlenemiyor.",
+    "reset": "İşaretleri sıfırla",
+    "finish": "Bitti",
     "tool": {
       "rect": "Dikdörtgen",
       "arrow": "Ok",
-      "pen": "Serbest çizim"
+      "pen": "Serbest çizim",
+      "eraser": "Silgi (yalnızca işaretler)"
+    },
+    "color": {
+      "magenta": "Macenta renk",
+      "yellow": "Sarı renk",
+      "green": "Yeşil renk"
+    },
+    "marked": {
+      "pen": "Çizgi çizildi",
+      "rect": "Dikdörtgen çizildi",
+      "arrow": "Ok çizildi",
+      "eraser": "İşaret silindi",
+      "reset": "İşaretler sıfırlandı"
     },
     "loading": "Ek yükleniyor…",
     "unavailable": "Ek kullanılamıyor"

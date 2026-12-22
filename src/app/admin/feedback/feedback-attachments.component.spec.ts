@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { AttachmentChip, FeedbackAttachmentsComponent } from './feedback-attachments.component';
+import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
+import { AnnotationResult, AttachmentChip, FeedbackAttachmentsComponent } from './feedback-attachments.component';
+import type { AnnotationShape } from './image-annotation.util';
 import {
   FakeAttachmentSigner,
   provideFakeAttachmentSigner,
@@ -49,14 +51,12 @@ describe('FeedbackAttachmentsComponent', () => {
         addImage: 'Attach an image',
         addFile: 'Attach an image or file',
         capture: 'Capture a screenshot of this page',
-        annotate: 'Annotate',
         annotateTools: 'Annotation tools',
-        annotateSave: 'Apply annotation',
-        annotateCancel: 'Cancel',
-        annotateFailed: 'The annotation could not be saved.',
-        colorPick: 'Pick a colour',
-        undo: 'Undo the last mark',
-        tool: { rect: 'Rectangle', arrow: 'Arrow', pen: 'Freehand' },
+        annotateUnavailable: 'This image cannot be marked up.',
+        reset: 'Reset the marks',
+        finish: 'Done',
+        tool: { pen: 'Pen', rect: 'Rectangle', arrow: 'Arrow', eraser: 'Eraser' },
+        color: { magenta: 'Colour magenta', yellow: 'Colour yellow', green: 'Colour green' },
         loading: 'Loading attachment…',
         unavailable: 'Attachment unavailable',
       },
@@ -336,127 +336,248 @@ describe('FeedbackAttachmentsComponent', () => {
   });
 
   /**
-   * Mark-up (admin feedback 312a4acc): a composer image can be drawn on before
-   * it is sent. Offered only where the image is still editable — a thread
-   * message is a record, not a canvas.
+   * Mark-up (admin feedback 312a4acc, 83b304f8): an enlarged composer image is a
+   * drawing surface, pen in hand. Only where the image is still editable — a
+   * thread message is a record, not a canvas.
    */
   describe('annotation', () => {
-    function annotateButton(): HTMLButtonElement | null {
-      const buttons = Array.from(lightbox()?.querySelectorAll('button') ?? []);
-      return (buttons.find((b) => b.textContent?.includes('Annotate')) as HTMLButtonElement) ?? null;
+    /** Produced by the browser, not typed out: a hand-written base64 PNG can fail to decode. */
+    function png(size: number): string {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      return canvas.toDataURL('image/png');
+    }
+    const SHOT = png(200);
+    const OTHER = png(120);
+    const BOX: AnnotationShape = {
+      tool: 'rect', color: '#ff00ff', width: 3, points: [{ x: 0, y: 0 }, { x: 90, y: 90 }],
+    };
+
+    let results: AnnotationResult[];
+    let toast: UndoToastService;
+
+    async function until(check: () => boolean, what: string): Promise<void> {
+      for (let i = 0; i < 200; i++) {
+        fixture.detectChanges();
+        if (check()) return;
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      throw new Error(`timed out waiting for ${what}`);
+    }
+
+    function canvas(): HTMLCanvasElement {
+      return lightbox()!.querySelector('canvas.lb-draw') as HTMLCanvasElement;
+    }
+
+    async function openEditable(images: AttachmentChip[] = [{ src: SHOT, alt: 'shot', id: 'a' }]): Promise<void> {
+      await setup(images, true, { editable: true });
+      toast = TestBed.inject(UndoToastService);
+      results = [];
+      cmp.annotate.subscribe((r) => results.push(r));
+      thumbs()[0].click();
+      await until(() => cmp.ready() && !!canvas() && canvas().getBoundingClientRect().width > 20, 'the drawing surface');
+    }
+
+    function pointer(type: string, x: number, y: number, pointerId = 1): void {
+      const r = canvas().getBoundingClientRect();
+      canvas().dispatchEvent(
+        new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, button: type === 'pointermove' ? -1 : 0, clientX: r.left + x * r.width, clientY: r.top + y * r.height }),
+      );
+    }
+
+    /** Drag from one corner to the other, in fractions of the picture. */
+    function drag(from = 0.2, to = 0.8): void {
+      pointer('pointerdown', from, from);
+      pointer('pointermove', (from + to) / 2, to);
+      pointer('pointermove', to, to);
+      pointer('pointerup', to, to);
+      fixture.detectChanges();
+    }
+
+    function button(label: string): HTMLButtonElement {
+      return lightbox()!.querySelector(`[aria-label="${label}"]`) as HTMLButtonElement;
+    }
+
+    function press(key: string, init: KeyboardEventInit = {}): void {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+      fixture.detectChanges();
     }
 
     it('offers no mark-up on a read-only message', async () => {
       await setup();
       thumbs()[0].click();
       fixture.detectChanges();
-      expect(annotateButton()).toBeNull();
+      expect(cmp.canEdit()).toBe(false);
+      expect(lightbox()?.querySelector('.lb-tools')).toBeNull();
+      expect(lightbox()?.querySelector('canvas')).toBeNull();
     });
 
-    it('opens a drawing surface and a toolbar on an editable image', async () => {
-      await setup(IMAGES, true, { editable: true });
-      thumbs()[0].click();
-      fixture.detectChanges();
-      expect(annotateButton()).not.toBeNull();
-
-      cmp.startAnnotate();
-      fixture.detectChanges();
-      expect(cmp.annotating()).toBe(true);
-      expect(lightbox()?.querySelector('canvas.lb-draw')).not.toBeNull();
+    it('opens ready to draw: tools there, pen in hand, magenta', async () => {
+      await openEditable();
       expect(lightbox()?.querySelector('.lb-tools')).not.toBeNull();
-      // Paging is suspended: an arrow key while drawing must not swap the image.
-      expect(lightbox()?.querySelector('.lb-step')).toBeNull();
+      expect(button('Pen').getAttribute('aria-pressed')).toBe('true');
+      expect(button('Colour magenta').getAttribute('aria-pressed')).toBe('true');
+
+      drag();
+      expect(cmp.shapes().length).toBe(1);
+      expect(cmp.shapes()[0].tool).toBe('pen');
+      expect(cmp.shapes()[0].color).toBe('#ff00ff');
+      expect(cmp.shapes()[0].points.length).toBeGreaterThan(2);
     });
 
-    it('cannot be entered on a message that is not editable', async () => {
-      await setup();
-      thumbs()[0].click();
-      fixture.detectChanges();
-      cmp.startAnnotate();
-      expect(cmp.annotating()).toBe(false);
+    it('does not encode per stroke, and hands the marks over when the view closes', async () => {
+      await openEditable();
+      drag();
+      drag(0.1, 0.5);
+      expect(results.length, 'nothing yet').toBe(0);
+
+      cmp.close();
+      expect(results.length).toBe(1);
+      expect(results[0].index).toBe(0);
+      expect(results[0].id).toBe('a');
+      expect(results[0].dataUrl?.startsWith('data:image/jpeg')).toBe(true);
+      expect(results[0].marks.length).toBe(2);
+      expect(toast.current(), 'the toast goes with the view').toBeNull();
     });
 
-    it('backs out of mark-up on ESC before it closes the lightbox', async () => {
-      await setup(IMAGES, true, { editable: true });
-      thumbs()[0].click();
-      fixture.detectChanges();
-      cmp.startAnnotate();
-      fixture.detectChanges();
+    it('hands the marks over when the undo window closes, and not again on close', async () => {
+      await openEditable();
+      drag();
+      toast.flush();
+      expect(results.length).toBe(1);
+      cmp.close();
+      expect(results.length).toBe(1);
+    });
 
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      fixture.detectChanges();
-      expect(cmp.annotating(), 'first ESC leaves mark-up').toBe(false);
-      expect(lightbox(), 'and keeps the image open').not.toBeNull();
+    it('keeps a stroke that is still being drawn when the view closes', async () => {
+      await openEditable();
+      pointer('pointerdown', 0.2, 0.2);
+      pointer('pointermove', 0.6, 0.6);
+      cmp.close();
+      expect(results[0].marks.length).toBe(1);
+    });
 
-      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    it('hands the marks over when the strip is destroyed with the view open', async () => {
+      await openEditable();
+      drag();
+      fixture.destroy();
+      expect(results.length).toBe(1);
+    });
+
+    it('hands the marks over before paging to the next image', async () => {
+      await openEditable([{ src: SHOT, alt: 'one', id: 'a' }, { src: OTHER, alt: 'two', id: 'b' }]);
+      drag();
+      press('ArrowRight');
+      expect(results.map((r) => r.id)).toEqual(['a']);
+      expect(cmp.shapes().length, 'the next image starts clean').toBe(0);
+      await until(() => cmp.ready(), 'the next image');
+    });
+
+    it('offers undo in a toast inside the view after every action', async () => {
+      await openEditable();
+      drag();
+      expect(toast.current()?.messageKey).toBe('feedbackAttachments.marked.pen');
+      const undo = lightbox()!.querySelector('sc-undo-toast button.undo') as HTMLButtonElement;
+      expect(undo, 'in the lightbox, which covers the shell').not.toBeNull();
+      undo.click();
       fixture.detectChanges();
+      expect(cmp.shapes().length).toBe(0);
+      expect(toast.current()).toBeNull();
+      cmp.close();
+      expect(results.length, 'back where it started: nothing to hand over').toBe(0);
+    });
+
+    it('resets to the unmarked picture, and the reset can be undone', async () => {
+      await openEditable();
+      expect(button('Reset the marks').disabled).toBe(true);
+      drag();
+      drag(0.1, 0.5);
+      button('Reset the marks').click();
+      fixture.detectChanges();
+      expect(cmp.shapes().length).toBe(0);
+      expect(toast.current()?.messageKey).toBe('feedbackAttachments.marked.reset');
+      toast.undo();
+      expect(cmp.shapes().length).toBe(2);
+    });
+
+    it('walks back through the actions on Ctrl+Z', async () => {
+      await openEditable();
+      drag();
+      drag(0.1, 0.5);
+      press('z', { ctrlKey: true });
+      expect(cmp.shapes().length).toBe(1);
+      expect(toast.current(), 'its toast is spent').toBeNull();
+      expect(results.length, 'and nothing is encoded for it').toBe(0);
+      press('z', { ctrlKey: true });
+      expect(cmp.shapes().length).toBe(0);
+      press('z', { ctrlKey: true });
+      expect(cmp.shapes().length).toBe(0);
+    });
+
+    it('has an eraser once there is something to erase', async () => {
+      await openEditable();
+      expect(button('Eraser').disabled).toBe(true);
+      drag();
+      expect(button('Eraser').disabled).toBe(false);
+      button('Eraser').click();
+      drag();
+      const ctx = canvas().getContext('2d')!;
+      const paint = ctx.getImageData(0, 0, canvas().width, canvas().height).data.filter((v, i) => i % 4 === 3 && v > 200);
+      expect(paint.length, 'the whole stroke was rubbed out').toBe(0);
+      expect(toast.current()?.messageKey).toBe('feedbackAttachments.marked.eraser');
+    });
+
+    it('reopens a marked image with its marks on the original, ready to reset', async () => {
+      await openEditable([{ src: OTHER, original: SHOT, marks: [BOX], alt: 'shot', id: 'a' }]);
+      expect(lightbox()?.querySelector('.lb-img')?.getAttribute('src')).toBe(SHOT);
+      expect(cmp.shapes()).toEqual([BOX]);
+      cmp.reset();
+      cmp.close();
+      expect(results).toEqual([{ index: 0, id: 'a', dataUrl: null, marks: [] }]);
+    });
+
+    it('ignores a second finger and a stray tap with the box tool', async () => {
+      await openEditable();
+      cmp.tool.set('rect');
+      pointer('pointerdown', 0.5, 0.5);
+      pointer('pointerdown', 0.9, 0.9, 2);
+      pointer('pointermove', 0.9, 0.1, 2);
+      pointer('pointerup', 0.9, 0.1, 2);
+      pointer('pointerup', 0.5, 0.5);
+      expect(cmp.shapes().length).toBe(0);
+    });
+
+    it('takes back the running stroke on ESC, then closes on the next', async () => {
+      await openEditable();
+      pointer('pointerdown', 0.2, 0.2);
+      pointer('pointermove', 0.6, 0.6);
+      press('Escape');
+      expect(lightbox()).not.toBeNull();
+      expect(cmp.shapes().length).toBe(0);
+      press('Escape');
       expect(lightbox()).toBeNull();
     });
 
-    it('ignores a backdrop click while drawing, so a stray tap costs nothing', async () => {
-      await setup(IMAGES, true, { editable: true });
-      thumbs()[0].click();
-      fixture.detectChanges();
-      cmp.startAnnotate();
-      fixture.detectChanges();
-
-      (lightbox() as HTMLElement).click();
-      fixture.detectChanges();
+    it('stays open on a near miss beside the picture and closes further out', async () => {
+      await openEditable();
+      const r = lightbox()!.querySelector('.lb-frame')!.getBoundingClientRect();
+      const click = (x: number) => {
+        lightbox()!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: r.top + 5 }));
+        fixture.detectChanges();
+      };
+      click(r.left - 8);
       expect(lightbox()).not.toBeNull();
+      click(r.left - 60);
+      expect(lightbox()).toBeNull();
     });
 
-    it('undo drops the last mark and cancel drops all of them', async () => {
-      await setup(IMAGES, true, { editable: true });
+    it('says so instead of taking marks it could not keep', async () => {
+      await setup([{ src: 'data:image/png;base64,not-an-image', alt: 'x' }], true, { editable: true });
       thumbs()[0].click();
-      fixture.detectChanges();
-      cmp.startAnnotate();
-      cmp.shapes.set([
-        { tool: 'rect', color: '#ff0000', width: 3, points: [{ x: 0, y: 0 }, { x: 5, y: 5 }] },
-        { tool: 'arrow', color: '#ff0000', width: 3, points: [{ x: 1, y: 1 }, { x: 9, y: 9 }] },
-      ]);
-      cmp.undo();
-      expect(cmp.shapes().length).toBe(1);
-      cmp.cancelAnnotate();
-      expect(cmp.shapes().length).toBe(0);
-      expect(cmp.annotating()).toBe(false);
-    });
-
-    it('emits the flattened image for the row position it belongs to', async () => {
-      // Produced by the browser, not typed out: a hand-written base64 PNG can
-      // decode in an <img> and still fail the stricter decoders behind it.
-      const canvas = document.createElement('canvas');
-      canvas.width = 4;
-      canvas.height = 4;
-      const png = canvas.toDataURL('image/png');
-      await setup([{ src: png, alt: 'shot' }], true, { editable: true });
-      const results: { index: number; dataUrl: string }[] = [];
-      cmp.annotate.subscribe((r) => results.push(r));
-
-      thumbs()[0].click();
-      fixture.detectChanges();
-      cmp.startAnnotate();
-      cmp.shapes.set([
-        { tool: 'rect', color: '#ff0000', width: 1, points: [{ x: 0, y: 0 }, { x: 3, y: 3 }] },
-      ]);
-      await cmp.saveAnnotation();
-
-      expect(results.length).toBe(1);
-      expect(results[0].index).toBe(0);
-      expect(results[0].dataUrl.startsWith('data:image/jpeg')).toBe(true);
-      // Saving closes the enlarged view — the chip in the row is the result now.
-      expect(cmp.annotating()).toBe(false);
-    });
-
-    it('says so instead of silently keeping the original when the export fails', async () => {
-      await setup([{ src: 'https://a.b/not-loadable.png', alt: 'x' }], true, { editable: true });
-      thumbs()[0].click();
-      fixture.detectChanges();
-      cmp.startAnnotate();
-      cmp.shapes.set([
-        { tool: 'rect', color: '#ff0000', width: 1, points: [{ x: 0, y: 0 }, { x: 3, y: 3 }] },
-      ]);
-      await cmp.saveAnnotation();
-      expect(cmp.annotateError()).toBe('feedbackAttachments.annotateFailed');
+      await until(() => cmp.loadFailed(), 'the failed load');
+      expect(cmp.ready()).toBe(false);
+      expect(lightbox()?.querySelector('canvas')).toBeNull();
+      expect(lightbox()?.querySelector('[role="alert"]')?.textContent).toContain('cannot be marked up');
     });
   });
   /**
@@ -525,19 +646,12 @@ describe('FeedbackAttachmentsComponent', () => {
       expect(imgs.map((i) => i.getAttribute('src'))).toEqual([data, IMAGES[0].src]);
     });
 
-    it('refuses to annotate a bucket image that is not signed yet', async () => {
+    it('offers no drawing surface for a bucket image that is not signed yet', async () => {
       await setup([{ src: SHOT, alt: 'shot' }], true, { editable: true }, new FakeAttachmentSigner(new Map()));
-      const results: unknown[] = [];
-      cmp.annotate.subscribe((r) => results.push(r));
       thumbs()[0].click();
       fixture.detectChanges();
-      cmp.startAnnotate();
-      cmp.shapes.set([
-        { tool: 'rect', color: '#ff0000', width: 1, points: [{ x: 0, y: 0 }, { x: 3, y: 3 }] },
-      ]);
-      await cmp.saveAnnotation();
-      expect(cmp.annotateError()).toBe('feedbackAttachments.annotateFailed');
-      expect(results).toEqual([]);
+      expect(cmp.ready()).toBe(false);
+      expect(document.querySelector('canvas.lb-draw')).toBeNull();
     });
   });
 

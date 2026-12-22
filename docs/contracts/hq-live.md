@@ -130,9 +130,8 @@ to the game, no values; `{ "live": true, ... }` = values. Fields, rounding and a
 
 Reader: HQ Jetzt (`hq-live-game.util.ts`, `hq-now-game.component.ts`). It shows the values only while the life sign
 above says the game runs, clamps every ratio to 0..1, drops a `null` or unreadable field on its own, ignores unknown
-keys and prints an unknown word as plain text. `ship.name`, `place` and
-`place.armistice` replace the log's ship, place and armistice zone while live. The block is never shared with friends or shown
-publicly.
+keys and prints an unknown word as plain text. `ship.name`, `place` and `place.armistice` replace the log's ship, place
+and armistice zone while live. The block is never shared with friends or shown publicly.
 
 **Recordings:** private bucket `game-telemetry-recordings`, object `<uid>/<recordingId>.vcrec`, at most 50 MB,
 `application/octet-stream`, encrypted by the app. Owner folder only, approved accounts only, no admin read path, no
@@ -154,6 +153,14 @@ cannot empty the location.
 for someone or something ("Spieler X", "Verkauf"); available = `qty` minus their amounts. The
 desktop never writes it: its upsert leaves the column alone, and a name it deletes takes its
 reservations with it.
+
+### `hq_inventory_stacks` PK (user_id, location, name, quality)
+
+Quality split of an item row (VC-Web `docs/contracts/hq-inventory-quality.md`): `quality
+smallint 1..1000, qty numeric > 0`, FK to the item row (on delete cascade). The desktop writes
+stacks only for items whose parsed rows carried a quality, upsert `on_conflict=user_id,location,
+name,quality`: deletes of vanished qualities and lowered amounts before the item upsert, new and
+raised stacks after it, so `sum(stacks) <= item qty` holds at every step.
 
 ### Blueprint shelf (`hq_inventory_items` at `location = 'Blueprints'`)
 
