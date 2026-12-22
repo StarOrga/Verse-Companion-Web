@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.323.7] - 2026-12-22
+
+### Fixed
+- Ship page, holo table (beta): a ship without a 3D model opens on its record and the other views are greyed out with the reason; the simple view no longer opens on a deck that has no floor plan yet, the 3D model shows instead.
+
 ## [0.323.6] - 2026-12-22
 
 ### Changed
