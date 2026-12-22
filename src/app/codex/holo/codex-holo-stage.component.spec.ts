@@ -999,8 +999,11 @@ describe('CodexHoloStageComponent — the beta table opens on a view that has so
     const f = await setup({ detail: detailWithPorts(['hp_gun']), reducedMotion: true, ...inputs });
     f.componentRef.setInput('shipClassName', 'MISC_Raptor');
     f.detectChanges();
-    await new Promise((r) => setTimeout(r));
-    f.detectChanges();
+    // Two rounds: the catalog's answer starts the preload, the preload's end lets the default decide.
+    for (let round = 0; round < 2; round++) {
+      await new Promise((r) => setTimeout(r));
+      f.detectChanges();
+    }
     return f.componentInstance;
   }
 
