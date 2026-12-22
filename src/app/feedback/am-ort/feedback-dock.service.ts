@@ -612,6 +612,8 @@ export class FeedbackDockService {
       spot: bubble.spot,
     });
     const ok = await this.feedback.submitAtSpot(payload, ctx, this.roles.isAdmin());
+    // A page that shows "already a topic" (telemetry) looks again, as after a topic from the board (#533).
+    if (ok) this.seeds.noteCreated();
     if (ok && this.bubble()?.pinId === bubble.pinId) {
       this.bubble.set(null);
       this.dropClipboardOffer();
