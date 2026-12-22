@@ -1542,6 +1542,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // ── Local, purely-presentational view state ───────────────────────
   /** The surface the reader chose; null = the default (3D once its model is ready). */
   readonly chosenSurface = signal<HoloSurface | null>(null);
+  /** The choice came with the reader from another hull; a pick on this one clears it. */
+  private readonly surfaceCarried = signal(false);
   /** The default's switch to 3D has happened for this hull. */
   private readonly auto3d = signal(false);
   /** The model's bytes are in the cache, so 3D opens without a blank frame. */
@@ -1562,6 +1564,8 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     };
     return can[c] ? c : 'simple';
   });
+  /** Einfach has something of this ship to draw: its outline, the game's top-down icon or a deck with a floor plan. */
+  private readonly simpleHasDrawing = computed(() => !!this.silhouette() || (!!this.previewSilhouette() && !this.previewFailed()) || !!this.tableDeck());
   readonly viewMode = computed<'holo' | '3d' | 'schema'>(() => {
     const s = this.surface();
     return s === '3d' ? '3d' : s === 'simple' ? 'holo' : 'schema';
@@ -1727,6 +1731,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     if (this.onlyAkte()) return;
     if (next !== this.surface() && this.soundOn()) this.tone('switch');
     this.chosenSurface.set(next);
+    this.surfaceCarried.set(false);
     if (next !== '3d') this.lastSchemaSurface.set(next);
     try {
       if (next === '3d') localStorage.removeItem(SURFACE_PREF_KEY);
@@ -2199,6 +2204,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
         this.partFilter.set(new Set(ALL_PART_FILTERS));
         const pref = CodexHoloStageComponent.readSurfacePref();
         this.chosenSurface.set(pref);
+        this.surfaceCarried.set(pref !== null);
         if (pref && pref !== '3d') this.lastSchemaSurface.set(pref);
         this.auto3d.set(false);
         this.frontAvailable.set(false);
@@ -2266,13 +2272,21 @@ export class CodexHoloStageComponent implements DetailSlotSource {
     // its arrival played and the model is ready, unless the reader picked a
     // view. Never under a pointer that is busy with a pin.
     effect(() => {
-      if (this.chosenSurface() !== null || !this.has3d() || !this.model3dReady()) return;
+      if (!this.has3d() || !this.model3dReady()) return;
+      // An Einfach remembered from another hull gives way where Einfach has nothing to draw; the stored view stays.
+      const emptyCarried = this.shellBeta() && this.surfaceCarried() && this.chosenSurface() === 'simple' && !this.simpleHasDrawing();
+      if (this.chosenSurface() !== null && !emptyCarried) return;
       if (this.phase() !== 'done' || this.activePorts().length > 0) return;
-      // The Holotisch beta opens on Einfach whenever the hull has schema data (brief s1); 3D only without it.
-      if (this.shellBeta() && (!!this.silhouette() || this.schemaAvailable())) return;
+      // The Holotisch beta opens on Einfach whenever Einfach has a hull or a deck of its own to draw (brief s1); else its
+      // table would hold a blurred photo while the model is right there (#536), so 3D leads.
+      if (this.shellBeta() && this.simpleHasDrawing()) return;
       // A phone opens on Einfach, 3D on request: no model download on the way (d-start simple).
       if (typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches) return;
-      untracked(() => this.auto3d.set(true));
+      untracked(() => {
+        this.chosenSurface.set(null);
+        this.surfaceCarried.set(false);
+        this.auto3d.set(true);
+      });
     });
 
     // Does the drawing have a front view? Asked once Schema is on screen.
@@ -2520,7 +2534,9 @@ export class CodexHoloStageComponent implements DetailSlotSource {
 
   private keepSimpleForPin(): void {
     // Working with the pins: the default's switch to 3D must not pull them away.
-    if (this.chosenSurface() === null && this.surface() === 'simple') this.chosenSurface.set('simple');
+    if (this.surface() !== 'simple' || (this.chosenSurface() !== null && !this.surfaceCarried())) return;
+    this.chosenSurface.set('simple');
+    this.surfaceCarried.set(false);
   }
 
   private readSoundPref(): boolean {

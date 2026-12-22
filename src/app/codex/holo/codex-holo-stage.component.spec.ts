@@ -985,6 +985,50 @@ describe('CodexHoloStageComponent — a hull without a 3D model (#536)', () => {
   });
 });
 
+describe('CodexHoloStageComponent — the beta table opens on a view that has something to draw (#536)', () => {
+  beforeEach(() => localStorage.setItem('sc.beta', JSON.stringify({ shell: true })));
+  afterEach(() => {
+    localStorage.removeItem('sc.beta');
+    localStorage.removeItem('sc.codex.holo.surface');
+  });
+
+  /** A hull with a model whose bytes are ready, on the beta table. */
+  async function open(inputs: Parameters<typeof setup>[0]): Promise<CodexHoloStageComponent> {
+    TestBed.overrideProvider(ShipSkinsService, { useValue: { listSkins: async () => ({ skins: [{ modelPath: '_hulls/x.glb' }], error: false }), assetUrl: () => null } });
+    TestBed.overrideProvider(AssetPackageService, { useValue: { preloadShip: async () => undefined, findRow: async () => null } });
+    const f = await setup({ detail: detailWithPorts(['hp_gun']), reducedMotion: true, ...inputs });
+    f.componentRef.setInput('shipClassName', 'MISC_Raptor');
+    f.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    f.detectChanges();
+    return f.componentInstance;
+  }
+
+  it('leads with 3D when Einfach has neither an outline, a top-down icon nor a deck', async () => {
+    const c = await open({});
+    expect(c.has3d()).toBe(true);
+    expect(c.surface()).toBe('3d');
+    // Einfach stays on offer, it only does not lead.
+    c.pickSurface('simple');
+    TestBed.tick();
+    expect(c.surface()).toBe('simple');
+  });
+
+  it('an Einfach remembered from another hull gives way there and stays stored; a remembered Einfach with an outline holds', async () => {
+    localStorage.setItem('sc.codex.holo.surface', 'simple');
+    expect((await open({})).surface()).toBe('3d');
+    expect(localStorage.getItem('sc.codex.holo.surface')).toBe('simple');
+    TestBed.resetTestingModule();
+    expect((await open({ silhouette: silhouetteWithAnchor('hp_gun') })).surface()).toBe('simple');
+  });
+
+  it('stays on Einfach with an outline, and with the top-down icon', async () => {
+    expect((await open({ silhouette: silhouetteWithAnchor('hp_gun') })).surface()).toBe('simple');
+    TestBed.resetTestingModule();
+    expect((await open({ previewSilhouette: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' })).surface()).toBe('simple');
+  });
+});
+
 describe('CodexHoloStageComponent sound (cx-sound)', () => {
   let started: { freq: number; gain: number }[];
   let realCtx: unknown;
