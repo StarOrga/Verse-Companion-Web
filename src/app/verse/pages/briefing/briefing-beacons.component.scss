@@ -17,24 +17,23 @@
 // Sizes (concept 20261220-1505): no clickable symbol of the stage differs more than 30 % from their average
 // size (root of width x height of what is drawn; the sun's disc is 34 % of its box), so the sun and the admin
 // station grew: 7.6 -> 10.6 cqw and 4.4 -> 5.2 vw. Second step (owner, 2026-12-22): the outpost at 12 vw, so every
-// other symbol grew by the same 36 % to keep the rule.
-.sun-l { right: 2cqw; top: 10%; width: max(15cqw, 100px); aspect-ratio: 1; }
+// other symbol grew by the same 36 % to keep the rule. Third step (owner, #529): sun, planets and outpost about 18 %
+// smaller again (15 -> 12.3 cqw); star map and station keep their size.
+.sun-l { right: 2cqw; top: 10%; width: max(12.3cqw, 100px); aspect-ratio: 1; }
 .const-l { right: 25cqw; top: 43%; width: max(7.1cqw, 56px); aspect-ratio: 8 / 5.6; border-radius: 12px; }
 // HQ = the scene's outpost (shell-scene .hqst, WORLD_RECTS.hqst: landing pad, outpost + container yard, sc-briefing-hq-base)
-// on the planet's right limb. The planet's geometry is the hub's .brief-world (160 vw wide, centred on the
-// viewport, its top at --rim); the outpost stands on the curve, tilted 17.5deg, its centre 74.43 vw from the
-// viewport's left and 1.7 vw below the rim (the 9 x 4.5 vw box; the picture is 12 x 6 vw on the same bottom
-// centre, so the hit area's centre sits 0.75 vw further up along the tilt). This anchor is the hit area over it, tilted the same way; the
-// drawing itself is the scene's, so every camera pose carries it.
+// on top of the planet, in the middle (owner, #529). The planet's geometry is the hub's .brief-world (160 vw wide,
+// centred on the viewport, its top at --rim); the outpost stands upright on its top, the bottom of its 9 x 4.5 vw box
+// 0.15 vw below the rim (the picture is about 10 x 5 vw on the same bottom centre). This anchor is the hit area over
+// it, its bottom edge on the box's; the drawing itself is the scene's, so every camera pose carries it.
 .hq-l {
-  left: calc(50% - 50vw + 74.66vw);
-  top: calc(var(--rim, 60%) + 0.98vw);
-  width: max(12vw, 76px);
-  height: max(6vw, 44px);
+  left: 50%;
+  top: calc(var(--rim, 60%) + 0.15vw);
+  width: max(10vw, 76px);
+  height: max(5vw, 44px);
   // --hq-follow: the page scroll (component): the scene, and the outpost with it, stays put while
   // the stage scrolls, so the anchor moves back by the same amount (#388).
-  translate: -50% calc(-50% + var(--hq-follow, 0px));
-  rotate: 17.5deg;
+  translate: -50% calc(-100% + var(--hq-follow, 0px));
   border-radius: 6px;
 }
 :host(.hq-away) .hq-l { visibility: hidden; }
@@ -237,9 +236,8 @@
 .scan { position: absolute; inset: -14% -8%; display: block; opacity: 0; transition: opacity 0.25s;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--sc-accent) 16%, transparent), transparent); }
 .hq-l:is(:hover, :focus-visible) .scan { opacity: 1; }
-// The label stands above the outpost in the open sky, upright although the anchor is tilted with
-// the limb — below it ran into the planet, the news card and the app card (#388).
-.hq-l .lab { top: auto; bottom: calc(100% + 6px); rotate: -17.5deg; transform-origin: 50% 100%; }
+// The label stands above the outpost in the open sky — below it ran into the planet, the news card and the app card (#388).
+.hq-l .lab { top: auto; bottom: calc(100% + 6px); }
 
 // ── Admin satellite: the station small, drifting on its orbit ───────────
 .sat { position: absolute; inset: 0; display: block; animation: sat-drift 9s ease-in-out infinite; animation-play-state: var(--sc-brief-play, running);
@@ -296,7 +294,6 @@
   .sun-l { right: 2%; top: 31%; width: 88px; }
   .const-l { right: calc(50% - 28px); top: 35%; }
   .sun-l .lab { left: auto; right: 0; transform: none; align-items: flex-end; }
-  .hq-l .lab { left: auto; right: 0; transform: none; align-items: flex-end; }
   .adm-l { left: 8%; top: 34%; width: 56px; translate: none; }
   .adm-l .lab { left: 0; transform: none; align-items: flex-start; }
 }

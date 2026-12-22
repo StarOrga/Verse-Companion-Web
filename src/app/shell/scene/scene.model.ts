@@ -2,7 +2,7 @@
  * The app-wide background scene (beta `shell`, concept 2026-11-09 Kamera-Welt):
  * ONE world — the Verse planet with its four set pieces (News, Patches,
  * Galerie planets, the Sternkarte constellation), the admin station in orbit,
- * the HQ ground station on the right limb, the Codex holotable glow off to the
+ * the HQ ground station on top of the planet, the Codex holotable glow off to the
  * right — and one camera over it. Every page is a camera POSE on that world;
  * a navigation never swaps or fades the background, the camera flies on a
  * straight path from wherever it stands to the target pose (`poseAt`).
@@ -54,7 +54,7 @@ export const WORLD_RECTS: Readonly<Record<'planet' | 'news' | 'patches' | 'galle
   gallery: [181.5, 79.313, 6, 6],
   starmap: [169, 76.688, 5.938, 4.375],
   station: [124.313, 73.5, 6.063, 4.375],
-  hqst: [169.25, 85.1, 9, 4.5],
+  hqst: [145.188, 81.4, 9, 4.5],
   holo: [225, 37.5, 100, 56.25],
 };
 
