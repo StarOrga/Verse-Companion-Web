@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.323.1] - 2026-12-22
+
+### Fixed
+- Feedback (beta): a picture you pasted yourself is shown whole above the text of its topic card, no longer enlarged and half covered; a topic about the whole page prefers it over the automatic page screenshot.
+
 ## [0.323.0] - 2026-12-22
 
 ### Added
