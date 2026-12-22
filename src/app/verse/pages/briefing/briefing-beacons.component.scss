@@ -16,19 +16,21 @@
 }
 // Sizes (concept 20261220-1505): no clickable symbol of the stage differs more than 30 % from their average
 // size (root of width x height of what is drawn; the sun's disc is 34 % of its box), so the sun and the admin
-// station grew: 7.6 -> 10.6 cqw and 4.4 -> 5.2 vw.
-.sun-l { right: 4cqw; top: 12%; width: max(10.6cqw, 100px); aspect-ratio: 1; }
-.const-l { right: 25cqw; top: 43%; width: max(5.2cqw, 56px); aspect-ratio: 8 / 5.6; border-radius: 12px; }
+// station grew: 7.6 -> 10.6 cqw and 4.4 -> 5.2 vw. Second step (owner, 2026-12-22): the outpost at 12 vw, so every
+// other symbol grew by the same 36 % to keep the rule.
+.sun-l { right: 2cqw; top: 10%; width: max(15cqw, 100px); aspect-ratio: 1; }
+.const-l { right: 25cqw; top: 43%; width: max(7.1cqw, 56px); aspect-ratio: 8 / 5.6; border-radius: 12px; }
 // HQ = the scene's outpost (shell-scene .hqst, WORLD_RECTS.hqst: landing pad, outpost + container yard, sc-briefing-hq-base)
 // on the planet's right limb. The planet's geometry is the hub's .brief-world (160 vw wide, centred on the
 // viewport, its top at --rim); the outpost stands on the curve, tilted 17.5deg, its centre 74.43 vw from the
-// viewport's left and 1.7 vw below the rim. This anchor is the hit area over it, tilted the same way; the
+// viewport's left and 1.7 vw below the rim (the 9 x 4.5 vw box; the picture is 12 x 6 vw on the same bottom
+// centre, so the hit area's centre sits 0.75 vw further up along the tilt). This anchor is the hit area over it, tilted the same way; the
 // drawing itself is the scene's, so every camera pose carries it.
 .hq-l {
-  left: calc(50% - 50vw + 74.43vw);
-  top: calc(var(--rim, 60%) + 1.7vw);
-  width: max(9vw, 76px);
-  height: max(4.5vw, 44px);
+  left: calc(50% - 50vw + 74.66vw);
+  top: calc(var(--rim, 60%) + 0.98vw);
+  width: max(12vw, 76px);
+  height: max(6vw, 44px);
   // --hq-follow: the page scroll (component): the scene, and the outpost with it, stays put while
   // the stage scrolls, so the anchor moves back by the same amount (#388).
   translate: -50% calc(-50% + var(--hq-follow, 0px));
@@ -42,7 +44,7 @@
 .adm-l {
   left: calc(50% - 50vw + 27.344vw);
   top: calc(var(--rim, 60%) - 10.06vw);
-  width: max(5.2vw, 56px);
+  width: max(7.1vw, 56px);
   aspect-ratio: 6.063 / 4.375;
   translate: -50% -50%;
   border-radius: 10px;

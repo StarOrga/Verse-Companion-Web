@@ -28,7 +28,7 @@ describe('BriefingHqBaseComponent', () => {
     expect(Math.abs(baseX - (box.left + box.width / 2))).toBeLessThan(1);
     // Sunk 3 % of the box height into the limb, never floating above it.
     expect(baseY - box.bottom).toBeGreaterThan(4);
-    expect(baseY - box.bottom).toBeLessThan(8);
+    expect(baseY - box.bottom).toBeLessThan(10);
   });
 
   it('puts the blinking lamp on the tower top', () => {
