@@ -30,6 +30,19 @@ describe('UndoToastComponent', () => {
     expect(f.nativeElement.querySelector('.toast')).toBeNull();
   });
 
+  it('an offer from inside an overlay shows in the overlay\'s toast, not in the shell\'s', () => {
+    const svc = TestBed.inject(UndoToastService);
+    const shell = TestBed.createComponent(UndoToastComponent);
+    const overlay = TestBed.createComponent(UndoToastComponent);
+    overlay.componentRef.setInput('inOverlay', true);
+    svc.offer({ messageKey: 'k', commit: () => undefined, onUndo: () => undefined, inOverlay: true });
+    shell.detectChanges();
+    overlay.detectChanges();
+    expect(shell.nativeElement.querySelector('.toast')).toBeNull();
+    expect(overlay.nativeElement.querySelector('.toast')).not.toBeNull();
+    svc.undo();
+  });
+
   it('hover holds the window', () => {
     const svc = TestBed.inject(UndoToastService);
     const f = TestBed.createComponent(UndoToastComponent);

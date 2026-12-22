@@ -223,9 +223,18 @@ gone). The capture rasterises the current viewport with `modern-screenshot`
 `data-sc-capture-hide` — both feedback FABs — so the shot is the page, not the
 page plus the panel it was requested from. The result then goes through the
 ordinary attachment path, so it is indistinguishable from a dropped file. An
-enlarged composer image can additionally be marked up (rectangle / arrow / pen,
-four colours); the marks are flattened into the image before upload, so what the
-author looked at is exactly what lands in the thread.
+enlarged composer image is a drawing surface right away (feedback `83b304f8`):
+pen in hand, plus rectangle, arrow, an eraser that only takes paint away, three
+colours and a reset. Nothing has to be applied: the marks are flattened into the
+image once the undo toast of the last action closes, and at the latest when the
+enlarged view closes, so what the author looked at is exactly what lands in the
+thread. Original and marks stay in the composer for the session; a draft
+restored after a reload only has the flattened picture.
+
+**Reading a marked screenshot:** pure magenta (`#ff00ff`, the default) occurs
+nowhere in the app's own UI, so a magenta line, box or arrow is the author
+pointing at something. Yellow (`#ffd60a`) and green (`#39ff14`) are the other
+two pens.
 
 The "Feedback am Ort" bubble (beta) takes that page screenshot by itself for a
 new topic, unless the clipboard already holds an image (#531): then it asks
