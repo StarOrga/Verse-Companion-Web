@@ -1025,10 +1025,16 @@ describe('CodexHoloStageComponent — the beta table opens on a view that has so
     expect((await open({ silhouette: silhouetteWithAnchor('hp_gun') })).surface()).toBe('simple');
   });
 
-  it('stays on Einfach with an outline, and with the top-down icon', async () => {
+  it('stays on Einfach with an outline, and with the top-down icon as long as that loads', async () => {
     expect((await open({ silhouette: silhouetteWithAnchor('hp_gun') })).surface()).toBe('simple');
     TestBed.resetTestingModule();
-    expect((await open({ previewSilhouette: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' })).surface()).toBe('simple');
+    const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path d="M0 0h8v8H0z"/></svg>');
+    const c = await open({ previewSilhouette: icon });
+    expect(c.previewFailed()).toBe(false);
+    expect(c.surface()).toBe('simple');
+    c.previewFailed.set(true);
+    TestBed.tick();
+    expect(c.surface()).toBe('3d');
   });
 });
 
