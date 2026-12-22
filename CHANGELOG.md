@@ -4,6 +4,21 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.323.3] - 2026-12-22
+
+### Changed
+- Feedback: an enlarged picture is ready to draw on at once, with a magenta pen as the default; marks are applied by themselves, and there is an eraser, a reset and an undo after every action.
+
+## [0.323.2] - 2026-12-22
+
+### Changed
+- Feedback (beta): when the clipboard already holds a picture, a new topic asks whether to attach it instead of taking a page screenshot; the camera button still takes one by hand.
+
+## [0.323.1] - 2026-12-22
+
+### Fixed
+- Feedback (beta): a picture you pasted yourself is shown whole above the text of its topic card, no longer enlarged and half covered; a topic about the whole page prefers it over the automatic page screenshot.
+
 ## [0.323.0] - 2026-12-22
 
 ### Added

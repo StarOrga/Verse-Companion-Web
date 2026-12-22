@@ -361,6 +361,27 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
   "Später" brings the next card forward; a decided card leaves the stack and the
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
+**Which picture a topic shows** (`topicPicture`, `fitPicture` in
+`src/app/feedback/am-ort/panel-topics.ts`), in this order:
+
+1. The review shot (`review_after_url`), when there is one.
+2. With a spot on the page: the automatic `screenshot-*`, cut to the spot; without one, the
+   picture the author added.
+3. Without a spot, or with one that is (nearly) the whole page ("Ganze Seite"): the first picture
+   the author added; the automatic screenshot only when they added none.
+
+A picture the author added is already the relevant part: it is shown **whole**, above the text,
+never filled from its top and never behind the text (one with the shape of the author's view is
+still cut to a real spot). A page tile shows a picture of the page first, an author's own cut only
+when nobody brought one.
+
+Incident: #530, 2026-12-22 — a topic about one line of the feedback bubble ("Hängt an: …"), filed on
+"Ganze Seite" with two pasted crops of the bubble and no review shots. The card enlarged a crop
+until it covered the whole card and showed its top, so the line in question, at the crop's bottom,
+lay behind the text; the admin asked why the wrong picture was shown ("devops learn"). When a new
+picture source is added, decide first whether it shows the page (may be cut) or is somebody's cut
+(stays whole).
+
 A card opened from "Eingegangen" (a board topic the routine has not started yet) offers
 "Kommentieren" (#515): the shared composer (text, files, dictation) writes one human message
 into the topic's thread (`AdminTurnService.comment`, same insert as a board thread reply), the

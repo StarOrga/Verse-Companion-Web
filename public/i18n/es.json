@@ -6573,17 +6573,27 @@
     "addImage": "Adjuntar una imagen",
     "addFile": "Adjuntar una imagen o un archivo",
     "capture": "Hacer una captura de esta página",
-    "annotate": "Anotar",
     "annotateTools": "Herramientas de anotación",
-    "annotateSave": "Aplicar anotación",
-    "annotateCancel": "Cancelar",
-    "annotateFailed": "No se ha podido guardar la anotación.",
-    "colorPick": "Elegir un color",
-    "undo": "Deshacer la última marca",
+    "annotateUnavailable": "Esta imagen no se puede marcar.",
+    "reset": "Restablecer las marcas",
+    "finish": "Listo",
     "tool": {
       "rect": "Rectángulo",
       "arrow": "Flecha",
-      "pen": "A mano alzada"
+      "pen": "A mano alzada",
+      "eraser": "Borrador (solo marcas)"
+    },
+    "color": {
+      "magenta": "Color magenta",
+      "yellow": "Color amarillo",
+      "green": "Color verde"
+    },
+    "marked": {
+      "pen": "Trazo dibujado",
+      "rect": "Rectángulo dibujado",
+      "arrow": "Flecha dibujada",
+      "eraser": "Marca borrada",
+      "reset": "Marcas restablecidas"
     },
     "loading": "Cargando adjunto…",
     "unavailable": "Adjunto no disponible"

@@ -10,7 +10,7 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { pinTone, sameRoutePath } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
 import { PanelIconComponent } from './panel-icons.component';
-import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, pageTiles, stationCount, stationTopics } from './panel-topics';
+import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles, stationCount, stationTopics } from './panel-topics';
 import { TopicCardComponent } from './topic-card.component';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
@@ -132,7 +132,7 @@ const MAX_DROPS_PHONE = 3;
               @for (t of rows(); track t.id) {
                 <li>
                   <button type="button" class="row" (click)="dock.openTopic(t.id)">
-                    <sc-topic-picture [image]="t.image" [spot]="t.spot" [tone]="tone(t)" [zoom]="2.6" />
+                    <sc-topic-picture [image]="t.image" [spot]="t.spot" [tone]="tone(t)" [zoom]="2.6" [whole]="ownCut(t)" />
                     <span class="rx"><strong>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</strong>
                       <small><sc-topic-page [route]="t.route" [here]="here(t)" /><span>{{ t.at | topicSince }}</span>
                         @if (t.state === 'declined') { <span>{{ 'feedbackDock.status.declined' | translate }}</span> }</small>
@@ -162,7 +162,7 @@ const MAX_DROPS_PHONE = 3;
 
     <ng-template #tile let-p>
       <span class="shot">
-        <sc-topic-picture [image]="p.image" />
+        <sc-topic-picture [image]="p.image" [whole]="p.whole" />
         <em>@for (t of p.topics.slice(0, 6); track t.id) { <i [class]="'drop t-' + tone(t)"></i> }</em>
       </span>
       <span class="cap"><strong><sc-topic-page [route]="p.route" /></strong>
@@ -340,6 +340,8 @@ export class FeedbackPanelComponent {
     return station === 'in_progress' ? 'feedbackDock.path.waitDay' : null;
   });
   protected readonly tiles = computed<PageTile[]>(() => pageTiles(this.dock.topics(), this.dock.route(), this.dock.pageStation()));
+
+  protected readonly ownCut = isOwnCut;
 
   protected tone(t: PanelTopic) {
     return pinTone(t.state);

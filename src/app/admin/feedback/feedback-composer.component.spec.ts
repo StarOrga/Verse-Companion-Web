@@ -740,6 +740,45 @@ describe('FeedbackComposerComponent — attachments', () => {
     expect(cmp.errorMsg()).toBe('adminFeedback.compose.captureError');
   });
 
+  const MARK = { tool: 'pen', color: '#ff00ff', width: 4, points: [{ x: 1, y: 1 }] } as const;
+
+  it('puts the original back, upload included, when its last mark is gone', async () => {
+    await mount(false);
+    pick(await imageFile());
+    await until(() => !!cmp.attachments()[0]?.url, 'the cached upload');
+    const before = cmp.attachments()[0];
+
+    cmp.onAnnotated({ index: 0, id: before.id, dataUrl: 'data:image/jpeg;base64,QUJD', marks: [MARK] });
+    expect(cmp.pendingImages()[0].original, 'the lightbox still draws on the original').toBe(before.dataUrl);
+    expect(cmp.pendingImages()[0].marks).toEqual([MARK]);
+
+    cmp.onAnnotated({ index: 0, id: before.id, dataUrl: null, marks: [] });
+    const after = cmp.attachments()[0];
+    expect(after.dataUrl).toBe(before.dataUrl);
+    expect(after.url).toBe(before.url);
+    expect(after.marks).toBeUndefined();
+  });
+
+  it('never puts the upload of an older version on a newer one', async () => {
+    await mount(false);
+    pick(await imageFile());
+    await until(() => !!cmp.attachments()[0]?.url, 'the cached upload');
+    const drafts = (cmp as unknown as { drafts: { uploadAttachment: (a: { dataUrl: string }) => Promise<string | null> } }).drafts;
+    const pending: (() => void)[] = [];
+    vi.spyOn(drafts, 'uploadAttachment').mockImplementation(
+      (a) => new Promise((resolve) => pending.push(() => resolve(`https://bucket.test/${a.dataUrl.slice(-4)}`))),
+    );
+
+    cmp.onAnnotated({ index: 0, dataUrl: 'data:image/jpeg;base64,AAAA', marks: [MARK] });
+    cmp.onAnnotated({ index: 0, dataUrl: 'data:image/jpeg;base64,BBBB', marks: [MARK, MARK] });
+    pending[0]();
+    await new Promise((r) => setTimeout(r));
+    expect(cmp.attachments()[0].url, 'the first upload is outdated').toBeUndefined();
+    pending[1]();
+    await until(() => !!cmp.attachments()[0].url, 'the second upload');
+    expect(cmp.attachments()[0].url).toBe('https://bucket.test/BBBB');
+  });
+
   it('replaces the image with its marked-up version and re-uploads it', async () => {
     await mount(false);
     pick(await imageFile());
@@ -747,7 +786,7 @@ describe('FeedbackComposerComponent — attachments', () => {
     await until(() => !!cmp.attachments()[0].url, 'the cached upload');
 
     const id = cmp.attachments()[0].id;
-    cmp.onAnnotated({ index: 0, dataUrl: 'data:image/jpeg;base64,QUJD' });
+    cmp.onAnnotated({ index: 0, dataUrl: 'data:image/jpeg;base64,QUJD', marks: [MARK] });
 
     const marked = cmp.attachments()[0];
     expect(marked.id, 'same chip, new bytes').toBe(id);
@@ -759,7 +798,7 @@ describe('FeedbackComposerComponent — attachments', () => {
 
   it('ignores an annotation for a chip that is no longer there', async () => {
     await mount(false);
-    expect(() => cmp.onAnnotated({ index: 3, dataUrl: 'data:image/jpeg;base64,QUJD' })).not.toThrow();
+    expect(() => cmp.onAnnotated({ index: 3, dataUrl: 'data:image/jpeg;base64,QUJD', marks: [MARK] })).not.toThrow();
     expect(cmp.attachments().length).toBe(0);
   });
 

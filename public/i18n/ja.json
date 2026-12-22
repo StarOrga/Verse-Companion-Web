@@ -6573,17 +6573,27 @@
     "addImage": "画像を添付",
     "addFile": "画像またはファイルを添付",
     "capture": "このページのスクリーンショットを撮る",
-    "annotate": "注釈を付ける",
     "annotateTools": "注釈ツール",
-    "annotateSave": "注釈を適用",
-    "annotateCancel": "キャンセル",
-    "annotateFailed": "注釈を保存できませんでした。",
-    "colorPick": "色を選択",
-    "undo": "直前の注釈を取り消す",
+    "annotateUnavailable": "この画像には書き込めません。",
+    "reset": "書き込みをリセット",
+    "finish": "完了",
     "tool": {
       "rect": "四角形",
       "arrow": "矢印",
-      "pen": "フリーハンド"
+      "pen": "フリーハンド",
+      "eraser": "消しゴム（書き込みのみ）"
+    },
+    "color": {
+      "magenta": "マゼンタ",
+      "yellow": "黄色",
+      "green": "緑色"
+    },
+    "marked": {
+      "pen": "線を描きました",
+      "rect": "四角形を描きました",
+      "arrow": "矢印を描きました",
+      "eraser": "書き込みを消しました",
+      "reset": "書き込みをリセットしました"
     },
     "loading": "添付ファイルを読み込み中…",
     "unavailable": "添付ファイルを利用できません"

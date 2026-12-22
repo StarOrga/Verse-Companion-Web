@@ -6573,17 +6573,27 @@
     "addImage": "附加圖片",
     "addFile": "附加圖片或檔案",
     "capture": "擷取此頁面的螢幕截圖",
-    "annotate": "標註",
     "annotateTools": "標註工具",
-    "annotateSave": "套用標註",
-    "annotateCancel": "取消",
-    "annotateFailed": "無法儲存標註。",
-    "colorPick": "選擇顏色",
-    "undo": "復原上一個標記",
+    "annotateUnavailable": "無法在此圖片上標註。",
+    "reset": "重設標註",
+    "finish": "完成",
     "tool": {
       "rect": "矩形",
       "arrow": "箭頭",
-      "pen": "手繪"
+      "pen": "手繪",
+      "eraser": "橡皮擦（僅標註）"
+    },
+    "color": {
+      "magenta": "洋紅色",
+      "yellow": "黃色",
+      "green": "綠色"
+    },
+    "marked": {
+      "pen": "已繪製線條",
+      "rect": "已繪製矩形",
+      "arrow": "已繪製箭頭",
+      "eraser": "已擦除標註",
+      "reset": "已重設標註"
     },
     "loading": "正在載入附件…",
     "unavailable": "附件無法使用"

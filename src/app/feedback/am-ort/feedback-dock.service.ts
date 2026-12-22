@@ -15,10 +15,17 @@ import { draftScopes, isEmptyDraft, isPinScope } from '../feedback-draft.types';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
 import { PageScreenshotService, afterPaintIdle } from '../page-screenshot.service';
 import { UserFeedbackService } from '../user-feedback.service';
+import { logWarn } from '../../core/log';
+import { ClipboardImage, firstPicture, orNullAfter, readClipboardImage } from './clipboard-offer';
 import { feedbackErrorKey } from './dock-errors';
 import { DockPin, pinEventState, pinsOnPage } from './dock-pins';
 import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
+
+/** A clipboard read longer than this waits on the browser's permission prompt: sending stops waiting for it (#531). */
+const CLIPBOARD_PROMPT_MS = 800;
+/** A permission prompt left unanswered this long counts as a no: the page screenshot is taken after all. */
+const CLIPBOARD_GIVE_UP_MS = 20000;
 
 /** What the dock is doing right now. */
 export type DockMode = 'idle' | 'aiming';
@@ -128,6 +135,17 @@ export class FeedbackDockService {
    * element, a link above all, pulls focus back after the Shift+click (#487).
    */
   readonly focusTick = signal(0);
+  /**
+   * #531: an image the clipboard held when the bubble opened, offered instead of the
+   * automatic page screenshot. The bubble asks whether to attach it; `url` is its thumbnail.
+   */
+  readonly clipboardOffer = signal<{ scope: string; image: ClipboardImage; url: string } | null>(null);
+  /** Clipboard images turned down this session: never offered again. */
+  private readonly dismissedClips = new Set<string>();
+  /** Clipboard images attached, per draft scope: a re-aim neither offers them twice nor adds a screenshot. */
+  private readonly attachedClips = new Map<string, Set<string>>();
+  /** Counts the picks: one overtaken by a newer pick while it waited leaves the bubble to that one. */
+  private pickRun = 0;
 
   private readonly board = signal<TopicSource | null>(null);
   /** Text left from an earlier session was looked for (once per session). */
@@ -414,6 +432,14 @@ export class FeedbackDockService {
    * `seed`: text a page hands over with the pick (`via: 'finding'`, the telemetry
    * page's „In Feedback umwandeln“, #487); it goes into the bubble's box, editable,
    * and the page screenshot joins it as an attachment.
+   *
+   * #531: an image already in the clipboard replaces the automatic page screenshot:
+   * the bubble offers it and asks whether to attach it (`clipboardOffer`). It is read
+   * only where the browser allows it without its own popup (`readClipboardImage`);
+   * no image, no permission or an image turned down → the page screenshot as
+   * before. The composer's camera tile still takes one by hand. The browser's
+   * permission prompt (Chromium, once) holds back neither sending nor, left
+   * unanswered, the screenshot for good.
    */
   async pick(
     el: Element,
@@ -422,7 +448,15 @@ export class FeedbackDockService {
     anchor: Element | null = el,
     seed: ComposerSeed | null = null,
   ): Promise<void> {
+    const run = ++this.pickRun;
     this.mode.set('idle');
+    // Read now, inside the click: a permission prompt needs the gesture that opened the bubble.
+    const gesture = navigator.userActivation?.isActive ?? false;
+    const clip = readClipboardImage(gesture).catch((err: unknown) => {
+      logWarn('feedback-dock', 'clipboard image not read', err);
+      return null;
+    });
+    this.dropClipboardOffer();
     const carried = this.bubble() ?? this.parked;
     this.parked = null;
     this.close();
@@ -441,16 +475,70 @@ export class FeedbackDockService {
     this.captureError.set(null);
     try {
       await afterPaintIdle();
+      const prompting = setTimeout(() => {
+        if (run === this.pickRun) this.capturing.set(false);
+      }, CLIPBOARD_PROMPT_MS);
+      const image = await orNullAfter(clip, CLIPBOARD_GIVE_UP_MS).finally(() => clearTimeout(prompting));
+      // Overtaken by a newer pick, or closed or sent while the prompt was up: no bubble left to ask in or
+      // to take a picture for. One parked under the crosshair comes back and still counts.
+      if (run !== this.pickRun || (this.bubble() ?? this.parked)?.scope !== scope) return;
+      const seen = { dismissed: this.dismissedClips, attached: this.attachedClips.get(scope) ?? new Set<string>() };
+      const first = firstPicture(image?.hash ?? null, seen);
+      if (image && first === 'offer') this.clipboardOffer.set({ scope, image, url: URL.createObjectURL(image.file) });
+      if (first !== 'screenshot') return;
+      this.capturing.set(true);
       const shot = await this.screenshots.capture();
-      // A seed the composer has not taken yet (it mounts after the bubble) keeps its text: the picture joins it.
-      const waiting = this.seeds.take(scope);
-      this.seeds.plant(scope, { ...waiting, body: waiting?.body ?? '', files: [...(waiting?.files ?? []), shot] });
+      this.attachSeed(scope, shot);
     } catch (err) {
       // The bubble stays without the picture and says so (#488); the composer's camera tile can still take it.
-      this.captureError.set(toErrorKey('feedback-dock', 'page screenshot', err));
+      const key = toErrorKey('feedback-dock', 'page screenshot', err);
+      if (run === this.pickRun) this.captureError.set(key);
     } finally {
-      this.capturing.set(false);
+      if (run === this.pickRun) this.capturing.set(false);
     }
+  }
+
+  /** #531: attach the offered clipboard image to its bubble's composer (which takes focus back with it). */
+  acceptClipboardOffer(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    this.clipboardPasted();
+    this.attachSeed(offer.scope, offer.image.file);
+    this.analytics.track('feedback:clipboard_offer_answer', { answer: 'attach' });
+  }
+
+  /** #531: the clipboard image is not wanted; it is not offered again this session. */
+  dismissClipboardOffer(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    this.dismissedClips.add(offer.image.hash);
+    this.dropClipboardOffer();
+    // The pressed button is gone with the question: the caret goes back into the text box.
+    this.focusTick.update((n) => n + 1);
+    this.analytics.track('feedback:clipboard_offer_answer', { answer: 'dismiss' });
+  }
+
+  /** #531: the offered image is in the composer (accepted here, or pasted there by hand): the question goes. */
+  clipboardPasted(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    const attached = this.attachedClips.get(offer.scope) ?? new Set<string>();
+    attached.add(offer.image.hash);
+    this.attachedClips.set(offer.scope, attached);
+    this.dropClipboardOffer();
+  }
+
+  private dropClipboardOffer(): void {
+    const offer = this.clipboardOffer();
+    if (!offer) return;
+    URL.revokeObjectURL(offer.url);
+    this.clipboardOffer.set(null);
+  }
+
+  /** A seed the composer has not taken yet (it mounts after the bubble) keeps its text: the file joins it. */
+  private attachSeed(scope: string, file: File): void {
+    const waiting = this.seeds.take(scope);
+    this.seeds.plant(scope, { ...waiting, body: waiting?.body ?? '', files: [...(waiting?.files ?? []), file] });
   }
 
   /**
@@ -478,6 +566,7 @@ export class FeedbackDockService {
   collapse(): void {
     const b = this.bubble();
     this.bubble.set(null);
+    this.dropClipboardOffer();
     if (!b) return;
     const entry = this.drafts.entry(b.scope);
     if (!entry) return;
@@ -500,6 +589,7 @@ export class FeedbackDockService {
   private bringBack(entry: DraftEntry, was: OpenBubble): void {
     if (this.mode() === 'aiming') this.cancelAim();
     const open = this.bubble();
+    if (open?.scope !== entry.scope) this.dropClipboardOffer();
     const other = open && open.scope !== entry.scope ? this.drafts.entry(open.scope) : null;
     if (other && open) {
       void this.drafts.release(open.scope);
@@ -522,7 +612,10 @@ export class FeedbackDockService {
       spot: bubble.spot,
     });
     const ok = await this.feedback.submitAtSpot(payload, ctx, this.roles.isAdmin());
-    if (ok && this.bubble()?.pinId === bubble.pinId) this.bubble.set(null);
+    if (ok && this.bubble()?.pinId === bubble.pinId) {
+      this.bubble.set(null);
+      this.dropClipboardOffer();
+    }
     return ok;
   }
 }

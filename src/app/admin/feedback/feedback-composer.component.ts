@@ -38,6 +38,7 @@ import {
   AttachmentChip,
   FeedbackAttachmentsComponent,
 } from './feedback-attachments.component';
+import type { AnnotationShape } from './image-annotation.util';
 
 /** An image queued in the composer, held as a compressed data URI until send. */
 export interface PendingImage {
@@ -68,6 +69,13 @@ export interface PendingImage {
    * 12 MP phone screenshot under the bucket's per-object ceiling.
    */
   file?: File;
+  /**
+   * Marked-up image only: the picture without the marks and the marks as data,
+   * so reopening it can still erase or reset them. Session only — the stored
+   * draft and the message know nothing but the flattened picture.
+   */
+  original?: Pick<PendingImage, 'dataUrl' | 'url' | 'mime'>;
+  marks?: readonly AnnotationShape[];
 }
 
 /** What a composer hands back on submit: the trimmed text plus queued images. */
@@ -808,6 +816,10 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
       src: a.url ?? a.dataUrl,
       alt: a.name,
       kind: isImageAttachment(a) ? 'image' : 'file',
+      id: a.id,
+      // Local bytes first: they do not change when the upload's URL arrives.
+      original: (a.original ?? a).dataUrl || (a.original ?? a).url,
+      marks: a.marks,
     })),
   );
   readonly dragActive = signal(false);
@@ -1440,25 +1452,34 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
   }
 
   /**
-   * Replace a queued image with its marked-up version.
+   * Replace a queued image with its marked-up version, or put the original back
+   * when its last mark is gone.
    *
    * The annotated bytes are a NEW attachment body, so the cached upload of the
-   * unmarked version no longer describes it — the URL is dropped and the image
+   * version before no longer describes it — the URL is dropped and the image
    * is re-uploaded under a fresh object. The old object is left in the bucket;
    * deleting it would race the stored draft that may still reference it, and an
    * orphaned thumbnail costs kilobytes.
    */
   onAnnotated(result: AnnotationResult): void {
-    const att = this.attachments()[result.index];
+    const list = this.attachments();
+    const att = result.id ? list.find((a) => a.id === result.id) : list[result.index];
     if (!att) return;
-    const next: PendingImage = {
-      id: att.id,
-      name: att.name,
-      dataUrl: result.dataUrl,
-      mime: 'image/jpeg',
-    };
-    this.attachments.update((list) => list.map((a) => (a.id === att.id ? next : a)));
-    void this.cacheAttachment(next);
+    const original = att.original ?? { dataUrl: att.dataUrl, url: att.url, mime: att.mime };
+    const next: PendingImage =
+      result.dataUrl === null
+        ? { id: att.id, name: att.name, ...original }
+        : {
+            id: att.id,
+            name: att.name,
+            dataUrl: result.dataUrl,
+            mime: 'image/jpeg',
+            original,
+            marks: result.marks,
+          };
+    this.attachments.update((l) => l.map((a) => (a.id === att.id ? next : a)));
+    if (next.url) this.saveDraft();
+    else void this.cacheAttachment(next);
   }
 
   /**
@@ -1528,11 +1549,22 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
   private async cacheAttachment(att: PendingImage): Promise<void> {
     if (!this.draftScope()) return;
     const url = await this.drafts.uploadAttachment(att, this.allowFiles());
+    const now = this.attachments().find((a) => a.id === att.id);
+    // Marked up again while this upload was running: the URL shows the version
+    // before, and putting it on the chip would send that one. It may still be
+    // the unmarked original, which a later reset then need not upload again.
+    const superseded = !!now && now.dataUrl !== att.dataUrl;
     if (url) {
       this.attachments.update((list) =>
-        list.map((a) => (a.id === att.id ? { ...a, url } : a)),
+        list.map((a) => {
+          if (a.id !== att.id) return a;
+          if (!superseded) return { ...a, url };
+          return a.original?.dataUrl === att.dataUrl
+            ? { ...a, original: { ...a.original, url } }
+            : a;
+        }),
       );
-    } else {
+    } else if (!superseded) {
       this.errorMsg.set(this.translate.instant('adminFeedback.compose.attachNotCached'));
     }
     this.saveDraft();

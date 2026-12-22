@@ -6573,17 +6573,27 @@
     "addImage": "Załącz obraz",
     "addFile": "Załącz obraz lub plik",
     "capture": "Zrób zrzut ekranu tej strony",
-    "annotate": "Zaznacz",
     "annotateTools": "Narzędzia do zaznaczania",
-    "annotateSave": "Zastosuj zaznaczenie",
-    "annotateCancel": "Anuluj",
-    "annotateFailed": "Nie udało się zapisać zaznaczenia.",
-    "colorPick": "Wybierz kolor",
-    "undo": "Cofnij ostatnie zaznaczenie",
+    "annotateUnavailable": "Tego obrazu nie można oznaczyć.",
+    "reset": "Zresetuj oznaczenia",
+    "finish": "Gotowe",
     "tool": {
       "rect": "Prostokąt",
       "arrow": "Strzałka",
-      "pen": "Odręcznie"
+      "pen": "Odręcznie",
+      "eraser": "Gumka (tylko oznaczenia)"
+    },
+    "color": {
+      "magenta": "Kolor magenta",
+      "yellow": "Kolor żółty",
+      "green": "Kolor zielony"
+    },
+    "marked": {
+      "pen": "Narysowano linię",
+      "rect": "Narysowano prostokąt",
+      "arrow": "Narysowano strzałkę",
+      "eraser": "Wymazano oznaczenie",
+      "reset": "Zresetowano oznaczenia"
     },
     "loading": "Wczytywanie załącznika…",
     "unavailable": "Załącznik niedostępny"

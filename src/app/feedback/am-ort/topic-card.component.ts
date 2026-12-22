@@ -19,7 +19,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { FeedbackDockService } from './feedback-dock.service';
 import { FeedbackStatusPathComponent } from './feedback-status-path.component';
 import { PanelIconComponent } from './panel-icons.component';
-import { PanelTopic, topicLink } from './panel-topics';
+import { PanelTopic, isOwnCut, topicLink } from './panel-topics';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicAuthor, topicKindKey } from './topic-text';
 
@@ -61,7 +61,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     @let t = topic();
     <div class="pic" #pic>
       <sc-topic-picture [image]="t.image" [before]="t.before" [spot]="t.spot" [tone]="tone()" [zoom]="dock.large() ? 1.6 : 2.2"
-                        [room]="backdrop() ? picHeight() : null"
+                        [room]="backdrop() ? picHeight() : null" [whole]="ownCut()"
                         [mark]="t.state === 'waiting' ? 'ring' : 'drop'" [caption]="t.state === 'review'" />
       @if (t.image || dock.large()) {
         <button type="button" class="grow" (click)="dock.toggleLarge()"
@@ -327,12 +327,14 @@ export class TopicCardComponent {
   });
   /**
    * The picture fills the whole card behind the text (#516). Not for a Vorher / Jetzt comparison (its
-   * cut and tags need the open picture) and not in the large view, where picture and text stand side by side.
+   * cut and tags need the open picture), not for the author's own cut (#530: the text would cover part of
+   * it) and not in the large view, where picture and text stand side by side.
    */
   readonly backdrop = computed(() => {
     const t = this.topic();
-    return !!t.image && !t.before && !this.dock.large();
+    return !!t.image && !t.before && !this.ownCut() && !this.dock.large();
   });
+  protected readonly ownCut = computed(() => isOwnCut(this.topic()));
   /** Height of the picture band above the text: the spot is centred there. */
   protected readonly picHeight = signal(0);
   private readonly picBox = viewChild.required<ElementRef<HTMLElement>>('pic');
