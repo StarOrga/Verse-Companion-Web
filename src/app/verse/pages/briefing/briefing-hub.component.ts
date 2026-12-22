@@ -8,7 +8,7 @@ import type { VerseDigestItem, VerseDoor } from '../../data/verse.models';
 import { verseItemLink } from '../verse-item-link';
 import { AccordionIntent } from './briefing-accordion';
 import { StabilityChipComponent } from '../../../news/stability-chip.component';
-import { HUB_NEWS, HubChannel, HubEntry, hubEntries } from './briefing-hub';
+import { HUB_NEWS, HubChannel, HubEntry, commLinkId, hubEntries } from './briefing-hub';
 import { ScActionDirective } from '../../../shared/action/sc-action.directive';
 import { eventTags, newsTags, type NewsTag } from '../../../news/news-tags';
 import { daysUntil, type VerseEvent } from '../../../news/news-events';
@@ -105,7 +105,8 @@ export class BriefingHubComponent {
 
   /** An event's picture: the timeline's, else (none known, or it failed to load) the one of its post in the feed. */
   eventImage(e: VerseEvent): string | null {
-    const post = this.pool().find((n) => !!e.url && n.url === e.url);
+    const id = commLinkId(e.url);
+    const post = id ? this.pool().find((n) => commLinkId(n.url ?? '') === id) : undefined;
     return [e.image?.url, post?.thumbnail].find((u) => !!u && !this.broken().has(u)) ?? null;
   }
 

@@ -39,7 +39,7 @@ export function eventSortAt(e: Pick<VerseEvent, 'start' | 'end'>, now: number): 
 }
 
 /** The numeric comm-link id of an RSI permalink, so an event and the feed's post about it are recognised as one page. */
-function commLinkId(url: string): string | null {
+export function commLinkId(url: string): string | null {
   return /\/comm-link\/[^/]+\/(\d+)/.exec(url)?.[1] ?? null;
 }
 
