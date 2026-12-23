@@ -267,6 +267,7 @@ import {
 import {
   carriedByPort,
   carriedSlots,
+  isUnarmedMount,
   nestedCarriedClassNames,
   stockLoadoutClassNames,
 } from './stock-loadout';
@@ -5697,7 +5698,12 @@ export class CodexDetailComponent implements OnInit {
         damageChannels: damageChannelsOf(overlay.item.payload, overlay.item.ammoPayload),
         stats: overlay.state === 'pending' ? [] : equippedStats(this.poweredCardItem(overlay.item, l.port, overlay.className)),
         statsMissing: overlay.state === 'pending' ? false : weaponStatsUnavailable(overlay.item),
-        statsNoteKey: overlay.state === 'pending' ? null : equippedStatsNoteKey(overlay.item),
+        statsNoteKey: overlay.state === 'pending'
+          ? null
+          : equippedStatsNoteKey(overlay.item) ??
+            (l.className && overlay.className === l.className && isUnarmedMount((r.payload as { itemPorts?: ItemPort[] } | null)?.itemPorts, children)
+              ? 'codex.equipped.unarmedTurret'
+              : null),
         children,
         portSize: this.portSizeOf(l.port) ?? fit?.size ?? null,
         // Two identical mounts holding different things must not collapse.

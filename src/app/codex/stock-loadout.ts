@@ -13,7 +13,7 @@
 import { ItemPort, LoadoutEntry } from './codex.types';
 import { humanizePortType } from './codex-format';
 import { CodexKind } from './codex.service';
-import { isFixtureSubSlot, isLockedPortFlags } from './loadout-swappable';
+import { isFixtureSubSlot, isLockedPortFlags, isUneditableGunPort } from './loadout-swappable';
 
 /** Slack against a malformed/cyclic payload; the live extract nests 2 deep. */
 const MAX_DEPTH = 8;
@@ -134,7 +134,8 @@ export interface CarriedSlot {
  *   * an untyped sub-port is skipped ONLY while nothing is installed in it;
  *   * a sub-port the loadout fills but the occupant never declares is appended
  *     with no type rather than dropped (91 of 9 317 sub-entries on 4.9.0).
- * The one thing it does leave out is hull furniture inside a mount — a manned
+ * It leaves out a gun port the game keeps empty and uneditable (a camera
+ * turret, feedback #538; see `isUnarmedMount`) and hull furniture inside a mount — a manned
  * turret's MFDs and radar screen, a seat (`isFixtureSubSlot`, feedback #450):
  * those are no loadout entries, and listing them offered a swap the game
  * never allows. A locked sub-port stays, flagged `swappable: false`.
@@ -191,6 +192,7 @@ export function carriedSlots(
     // BatteryPort) is no slot to show while empty — a bare "—" card. Kept
     // whenever the stock loadout installs something in it.
     if (!installed && p.flags?.some((f) => f.replace(/^\$/, '').toLowerCase() === 'invisible')) continue;
+    if (!installed && isUneditableGunPort(types, p.flags)) continue;
     seen.add(key);
     const fixture = isFixtureSubSlot({
       portName: p.portName,
@@ -208,4 +210,17 @@ export function carriedSlots(
     add(portName, null, null, installed, [], true);
   }
   return out;
+}
+
+/**
+ * True for a mount whose gun ports the game keeps empty and uneditable while
+ * nothing else sits in it: the Idris camera turrets, a turret by type that only
+ * carries a camera. The row says so instead of leaving the reader to look for a
+ * missing gun (feedback #538).
+ */
+export function isUnarmedMount(
+  ports: readonly ItemPort[] | null | undefined,
+  slots: readonly { className: string | null }[],
+): boolean {
+  return slots.length === 0 && (ports ?? []).some((p) => isUneditableGunPort(p.types, p.flags));
 }

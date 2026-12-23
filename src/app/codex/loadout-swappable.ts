@@ -30,6 +30,16 @@
 // turret mounts, whose guns a pilot does change in game. Only the bare token
 // marks a locked port — the same token the PDC guns and maneuvering thrusters
 // carry (LIVE 4.10.3, build f99645d3).
+//
+// A third answer needs the stock fit as well (feedback #538):
+//
+//   * UNARMED — a gun port marked uneditable in EITHER spelling that the stock
+//     fit leaves empty. The game puts no gun there and marks the seat as fixed:
+//     the Idris camera turrets (`turret_left` / `turret_right`, S3) and the A2
+//     bomb turret's primary weapon seat. It read as "4× S3 — Weapon Gun, pick",
+//     as if our extract had lost a weapon. Checked in the raw game records of
+//     5.0.0: ship entry, turret item and port default name no gun. These three
+//     turret classes are the only matches over every ship of 4.10.3 and 5.0.0.
 
 /** Engine attach/port types that are hull furniture, never a loadout part. */
 const FIXTURE_TYPES: ReadonlySet<string> = new Set([
@@ -91,4 +101,18 @@ export function isFixtureSubSlot(facts: SubSlotFacts): boolean {
 /** True when the port's flags lock it: the bare `uneditable` token, never `$uneditable` (see header). */
 export function isLockedPortFlags(flags: readonly string[] | null | undefined): boolean {
   return (flags ?? []).some((f) => (f ?? '').trim().toLowerCase() === 'uneditable');
+}
+
+/**
+ * True for a gun-only port marked `uneditable` or `$uneditable`. Only
+ * meaningful for a port the stock fit leaves EMPTY: then nothing sits there and
+ * the game does not offer the seat (see UNARMED in the header).
+ */
+export function isUneditableGunPort(
+  types: readonly string[] | null | undefined,
+  flags: readonly string[] | null | undefined,
+): boolean {
+  const declared = (types ?? []).map((t) => (t ?? '').trim().toLowerCase()).filter(Boolean);
+  if (declared.length === 0 || !declared.every((t) => t === 'weapongun')) return false;
+  return (flags ?? []).some((f) => /^\$?uneditable$/i.test((f ?? '').trim()));
 }

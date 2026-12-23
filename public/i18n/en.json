@@ -2733,6 +2733,7 @@
       "irSignature": "IR signature",
       "derivedHint": "Derived value, calculated from other extracted stats.",
       "noStats": "No stats for this weapon in the current extract.",
+      "unarmedTurret": "Carries no weapon: this turret's gun slots ship empty in the game.",
       "armamentMissing": "{{count}} weapon mounts carry no stock weapon in this extract — the game keeps default weapon fits in a separate record that our P4K extractor does not resolve yet.",
       "missileCount": "Missiles",
       "missileSize": "Missile size",
