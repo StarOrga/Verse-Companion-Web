@@ -3,6 +3,7 @@ import {
   CarriedEntity,
   carriedByPort,
   carriedSlots,
+  isUnarmedMount,
   nestedCarriedClassNames,
   stockLoadoutClassNames,
 } from './stock-loadout';
@@ -366,5 +367,55 @@ describe('carriedSlots — a manned turret with screens (#450)', () => {
       humanize,
     );
     expect(slots[0].swappable).toBe(true);
+  });
+});
+
+// Feedback #538: every Idris has two camera turrets (upper, lower). By type they
+// are gun turrets with two S3 gun ports each, but neither the ship's nor the
+// item's stock fit puts anything in them, and both ports are `$uneditable` —
+// the loadout showed "4× S3 — Weapon Gun, pick" as if a gun were missing.
+describe('carriedSlots — a turret the game keeps unarmed (#538)', () => {
+  const gun = (portName: string, flags: string[], types = ['WeaponGun']): ItemPort =>
+    ({ portName, minSize: 3, maxSize: 3, types, flags });
+  const CAMERA_PORTS = [gun('turret_left', ['$uneditable']), gun('turret_right', ['$uneditable'])];
+  const resolve = (): CarriedEntity => ({ kind: 'weapon', size: 3, displayName: 'Gun', attachType: 'WeaponGun' });
+  const humanize = (p: string | null): string => p ?? '—';
+
+  it('offers no gun seat on a camera turret and calls it unarmed', () => {
+    const entry: LoadoutEntry = {
+      itemPortName: 'hardpoint_camera_turret_upper',
+      entityClassName: 'AEGS_Idris_Remote_Camera_Turret_Upper',
+    };
+    const slots = carriedSlots(CAMERA_PORTS, carriedByPort(entry), resolve, humanize);
+    expect(slots).toEqual([]);
+    expect(isUnarmedMount(CAMERA_PORTS, slots)).toBe(true);
+  });
+
+  it('keeps the guns of a real turret whose ports carry the same flag', () => {
+    const slots = carriedSlots(
+      CAMERA_PORTS,
+      new Map([['turret_left', 'GUN_A'], ['turret_right', 'GUN_A']]),
+      resolve,
+      humanize,
+    );
+    expect(slots.map((s) => [s.className, s.count])).toEqual([['GUN_A', 2]]);
+    expect(isUnarmedMount(CAMERA_PORTS, slots)).toBe(false);
+  });
+
+  it('drops the locked empty gun seat of the A2 bomb turret but keeps its racks', () => {
+    const ports = [
+      gun('hardpoint_primary_weapon', ['uneditable']),
+      gun('hardpoint_missile_rack1', ['$uneditable'], ['MissileLauncher']),
+    ];
+    const slots = carriedSlots(ports, new Map(), resolve, humanize);
+    expect(slots.map((s) => s.rawPorts)).toEqual([['hardpoint_missile_rack1']]);
+    expect(isUnarmedMount(ports, slots)).toBe(false);
+  });
+
+  it('keeps an empty gun seat a pilot can fill', () => {
+    const ports = [gun('hardpoint_class_2', [])];
+    const slots = carriedSlots(ports, new Map(), resolve, humanize);
+    expect(slots.length).toBe(1);
+    expect(isUnarmedMount(ports, slots)).toBe(false);
   });
 });
