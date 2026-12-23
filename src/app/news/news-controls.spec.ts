@@ -120,17 +120,18 @@ describe('Verse News — harmonised controls', () => {
   // ── The stream toggle ────────────────────────────────────────────────────
 
   const chips = () => all('.stream-head .chip');
-  const SAVED = 6;
+  const REWARDS = 6;
+  const SAVED = 7;
 
-  it('renders the seven category chips as toggle buttons', () => {
-    expect(chips().length).toBe(7);
+  it('renders the eight category chips as toggle buttons', () => {
+    expect(chips().length).toBe(8);
     expect(chips().every((c) => c.tagName === 'BUTTON' && c.hasAttribute('aria-pressed'))).toBe(true);
     expect(el('.stream-head h2'), 'feed has no own heading').toBeNull();
   });
 
   it('states its numbers without brackets', () => {
     const nums = all('.stream-head .chip .chip-num').map((n) => n.textContent!.trim());
-    expect(nums.length).toBe(7);
+    expect(nums.length).toBe(8);
     for (const n of nums) expect(n, n).toMatch(/^\d+$/);
   });
 
@@ -151,6 +152,24 @@ describe('Verse News — harmonised controls', () => {
     expect(all('.cards .card').length).toBe(0);
     expect(el('.sc-card.empty')).not.toBeNull();
     expect(el('.stage'), 'hero is untouched by the filter').not.toBeNull();
+  });
+
+  it('gathers the reward posts, the running one first, and says when each runs', () => {
+    const day = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+    const old = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    svc.feed.set({
+      ...feed(),
+      news: [
+        ...feed().news,
+        item({ id: 'calendar', title: 'Luminalia 2956 - Glow & Behold', publishedAt: old(300), reward: 'both', rewardWindow: { start: day(-13), end: day(-1) } }),
+        item({ id: 'drops', title: 'Twitch Drops: Luminalia 2956', publishedAt: old(500), reward: 'account', rewardWindow: { start: day(-13), end: day(5) } }),
+      ],
+    });
+    chips()[REWARDS].click();
+    fixture.detectChanges();
+    expect(all('.cards .card h3').map((h) => h.textContent!.trim())).toEqual(['Twitch Drops: Luminalia 2956', 'Luminalia 2956 - Glow & Behold']);
+    expect(all('.cards .card .run').map((r) => r.getAttribute('data-phase'))).toEqual(['running', 'past']);
+    expect(all('.cards .card .run')[1].textContent).toContain('news.events.endedOn');
   });
 
   it('switches on the saved slice', () => {

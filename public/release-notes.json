@@ -1,7 +1,160 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.323.0",
+  "current": "0.323.9",
   "releases": [
+    {
+      "version": "0.323.9",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Ship page, loadout: the Idris camera turrets no longer offer four empty S3 gun slots; the row now says that the turret carries no weapon.",
+              "area": "hangar"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.8",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "VC app (data uploader 0.90.1): a clean 3D run no longer reports normal size-reduction steps as warnings, and armor the game never draws is left out.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.7",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Ship page, holo table (beta): a ship without a 3D model opens on its record and the other views are greyed out with the reason; the simple view no longer opens on a deck that has no floor plan yet, the 3D model shows instead.",
+              "area": "verse"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.6",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Verse start page: the star map now stands top left in the free sky, the sun and the planets moved a little towards the middle.",
+              "area": "verse"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.5",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: the Luminalia advent calendar shows again as a reward next to the Twitch Drops; the \"online\" and \"account reward\" tags are gone, a reward simply carries the gift, and events you have to play for carry an \"ingame\" tag.",
+              "area": "news"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.4",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Telemetry (admin): an error, a service or a desktop diagnosis that already is a feedback topic links to that topic with its number instead of offering to turn it into feedback again.",
+              "area": "admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.3",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: an enlarged picture is ready to draw on at once, with a magenta pen as the default; marks are applied by themselves, and there is an eraser, a reset and an undo after every action.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.2",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback (beta): when the clipboard already holds a picture, a new topic asks whether to attach it instead of taking a page screenshot; the camera button still takes one by hand.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.323.1",
+      "date": "2026-12-22",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback (beta): a picture you pasted yourself is shown whole above the text of its topic card, no longer enlarged and half covered; a topic about the whole page prefers it over the automatic page screenshot.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.323.0",
       "date": "2026-12-22",
