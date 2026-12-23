@@ -81,6 +81,8 @@ import { CodexDetailHeadComponent } from './detail/codex-detail-head.component';
 import { CodexDetailShellComponent } from './detail/codex-detail-shell.component';
 import { detailProfileFor, type DetailProfile, type DetailTabId } from './detail/codex-detail-profile';
 import { DisplayStatGroup, toDisplayStatGroups } from './detail/stat-labels';
+import { CodexShipPicturesComponent } from './detail/codex-ship-pictures.component';
+import { shipPictures } from './detail/ship-pictures';
 import { CodexShipStageComponent } from './detail/codex-ship-stage.component';
 import { CodexHeroHoloOverlayComponent } from './detail/codex-hero-holo-overlay.component';
 import { CodexHeroPartPopupComponent, resolveHeroPart, type HeroPartPick } from './detail/codex-hero-part-popup.component';
@@ -346,7 +348,7 @@ let shipHardpointsSeq = 0;
 @Component({
   selector: 'sc-codex-detail',
   standalone: true,
-  imports: [CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
+  imports: [CodexExtraStatsComponent, ScSkeletonComponent, DeferErrorComponent,ShipArrivalComponent, CompareIconComponent, FeedbackSpotDirective, PageHeaderComponent, NeuroFieldDirective, RouterLink, TranslatePipe, CodexCompareTrayComponent, CodexHardpointLayoutComponent, CodexComponentModalComponent, CodexSwapPickerComponent, CodexWeaponDetailComponent, ShipDeckPlanComponent, ShipSkinViewerComponent, CodexLoadoutSaveBarComponent, CodexSavedLoadoutsComponent, CodexKpiBandComponent, ScTooltipDirective, ScActionDirective, CodexMissionBarComponent, CodexOffensivePanelComponent, CodexDefensivePanelComponent, CodexShipPanelComponent, CodexRankCardComponent, CodexEnergyDockComponent, InfoNoteComponent, CodexHoloStageComponent, CodexShipStageComponent, CodexShipPicturesComponent, CodexHeroHoloOverlayComponent, CodexHeroPartPopupComponent, CodexVariantPickerComponent, CodexShipActionsComponent, CodexShipLinkFormComponent, CodexPortListComponent, CodexSpecSheetComponent, CodexRecipeCardComponent, AssetPackageViewerComponent, NgTemplateOutlet, AddToSetComponent, ClassChipComponent, CodexModeSwitchComponent, CodexPersonalUsesComponent, HangarPickerComponent, CodexHoloShareComponent, ScDialogDirective, NotFoundComponent, CodexOwnSegmentComponent, CodexOwnStationsComponent, ShareButtonComponent, HeightVarDirective, AnalysisScrollSyncDirective, ScEntryDirective, CodexItemStageComponent, CodexDetailClassicComponent, CodexHoloAkteComponent, CodexHoloHangarMenuComponent, CodexDetailHeadComponent, CodexDetailShellComponent, HintTipComponent, CodexCraftDialogComponent, CodexBuySourcesComponent],
   providers: [ShipLinkFormStore, CodexLoadoutDraftStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -548,7 +550,8 @@ let shipHardpointsSeq = 0;
               (hovered)="setActivePorts($event)"
               (locatable)="glbLocatablePorts.set($event)"
               (artAvailable)="onArtAvailable($event)"
-              (viewToggle)="toggleHeroView()" />
+              (viewToggle)="toggleHeroView()"
+              (picturesOpen)="openShipPictures($event)" />
           }
         </header>
 
@@ -1115,6 +1118,9 @@ let shipHardpointsSeq = 0;
       <!-- Full stat sheet for one clicked module (461288f9). Rendered last so
            its fixed-position backdrop sits above everything on the page. -->
       <sc-codex-component-modal [entry]="inspected()" (closed)="closeInspect()" />
+      @if (picturesFrom(); as url) {
+        <sc-codex-ship-pictures [pictures]="shipPictures()" [startUrl]="url" (closed)="picturesFrom.set(null)" />
+      }
       <sc-codex-craft-dialog [entry]="craftDialog()" (apply)="applyCraft($event)" (resetToStock)="resetCraft()" (closed)="craftTarget.set(null)" />
       <sc-codex-swap-picker #swapPicker [target]="swapTarget()" (closed)="swapTarget.set(null)" (picked)="onSwapPicked($event)" />
       <sc-codex-weapon-detail [entry]="weaponDetail()" [shipSignature]="shipSignature()" (closed)="closeWeaponDetail()" />
@@ -3600,6 +3606,7 @@ export class CodexDetailComponent implements OnInit {
     else this.initItemView();
     // A new ship is a new answer to "is there a model?" — see onArtAvailable.
     this.has3dView.set(false);
+    this.picturesFrom.set(null);
     this.closeHero3d();
     const hold = kind === 'ship' && this.holoStageOn() && this.detail()?.kind === 'ship';
     this.holdStage.set(hold);
@@ -3732,6 +3739,7 @@ export class CodexDetailComponent implements OnInit {
     this.skinOptions.set([]);
     this.editionOptions.set([]);
     this.modelOptions.set([]);
+    this.familyNames.set([]);
     this.akteLiveries.set([]);
     this.rankCohort.set(null);
     this.rankCohortLoading.set(false);
@@ -3956,10 +3964,12 @@ export class CodexDetailComponent implements OnInit {
       if (this.detail()?.classNameSlug !== className) return;
       this.editionOptions.set(resolveEditionGroup(siblings, className) ?? []);
       this.modelOptions.set(resolveModelVariants(siblings, className) ?? []);
+      this.familyNames.set(siblings.map((s) => cleanLocaleValue(s.nameLocalized)).filter((n): n is string => !!n));
     } catch (error) {
       logWarn('codex', 'edition group failed', { className, error });
       this.editionOptions.set([]);
       this.modelOptions.set([]);
+      this.familyNames.set([]);
     }
     if (kind === 'ship') void this.loadShipLiveries(className);
   }
@@ -4163,6 +4173,24 @@ export class CodexDetailComponent implements OnInit {
     if (local) out.push(local);
     return out;
   });
+
+  /** Names of the records of this hull family (same read as the edition and model pickers), for their pictures. */
+  private readonly familyNames = signal<readonly string[]>([]);
+  /** The ship's pictures are open (#544), starting on this file of the hero picture; null = closed. */
+  readonly picturesFrom = signal<string | null>(null);
+  /** Every picture the app has of this ship: hero art, paints, the other models of the family. */
+  readonly shipPictures = computed(() =>
+    shipPictures(
+      { title: this.displayName(), urls: this.heroArt() },
+      this.akteLiveries(),
+      this.familyNames().map((title) => ({ title, urls: this.rsi.heroArtFor(title) })),
+    ),
+  );
+
+  openShipPictures(url: string): void {
+    this.picturesFrom.set(url);
+    this.analytics.track('codex:ship_pictures_open', { pictures: this.shipPictures().length });
+  }
 
   /** The game's flat top-down vehicle icon for the Holotable's default silhouette (null = none in this extract). */
   readonly previewSilhouetteUrl = computed<string | null>(() => {
