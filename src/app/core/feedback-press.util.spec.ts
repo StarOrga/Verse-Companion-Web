@@ -1,9 +1,15 @@
-import { isFeedbackPress, isFeedbackUi } from './feedback-press.util';
+import { FEEDBACK_KEY, isFeedbackPress, isFeedbackUi, trackFeedbackKey } from './feedback-press.util';
 import { closesBubble } from '../feedback/am-ort/feedback-bubble.component';
 
 describe('feedback presses (#479)', () => {
   const made: Element[] = [];
+  let stop: () => void;
+
+  beforeEach(() => {
+    stop = trackFeedbackKey();
+  });
   afterEach(() => {
+    stop();
     for (const el of made.splice(0)) el.remove();
   });
 
@@ -13,6 +19,12 @@ describe('feedback presses (#479)', () => {
     document.body.appendChild(wrap);
     made.push(wrap);
     return wrap;
+  }
+
+  /** A press while F2 is held: the capture gesture. */
+  function pointAt(target: Element): PointerEvent {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: FEEDBACK_KEY, bubbles: true }));
+    return pressOn(target);
   }
 
   function pressOn(target: Element, init: PointerEventInit = {}): PointerEvent {
@@ -40,7 +52,8 @@ describe('feedback presses (#479)', () => {
     const w = mount('<sc-feedback-dock data-sc-capture-hide><button class="new"></button></sc-feedback-dock><p class="page">x</p><a class="link" href="/x">l</a>');
     const page = w.querySelector('.page')!;
     expect(isFeedbackPress(pressOn(w.querySelector('.new')!))).toBe(true);
-    expect(isFeedbackPress(pressOn(page, { shiftKey: true }))).toBe(true);
+    // Shift+click is the browser's and the page's own again (#540).
+    expect(isFeedbackPress(pressOn(page, { shiftKey: true }))).toBe(false);
     // Alt+click is no longer the gesture (#496): on a link it is the browser's download.
     expect(isFeedbackPress(pressOn(page, { altKey: true }))).toBe(false);
     expect(isFeedbackPress(pressOn(page))).toBe(false);
@@ -49,14 +62,17 @@ describe('feedback presses (#479)', () => {
     expect(isFeedbackPress(pressOn(w.querySelector('.link')!, { ctrlKey: true }))).toBe(false);
     // Ctrl+Alt is AltGr on a German keyboard.
     expect(isFeedbackPress(pressOn(page, { altKey: true, ctrlKey: true }))).toBe(false);
+    expect(isFeedbackPress(pointAt(page))).toBe(true);
+    expect(isFeedbackPress(pointAt(w.querySelector('.link')!))).toBe(true);
   });
 
-  it('closesBubble: only a plain left press beside the bubble closes it, so Shift+click re-aims it', () => {
+  it('closesBubble: only a plain left press beside the bubble closes it, so F2+click re-aims it', () => {
     const p = mount('<p>x</p>').querySelector('p')!;
     expect(closesBubble(pressOn(p))).toBe(true);
     expect(closesBubble(pressOn(p, { shiftKey: true }))).toBe(false);
     expect(closesBubble(pressOn(p, { ctrlKey: true }))).toBe(false);
     expect(closesBubble(pressOn(p, { metaKey: true }))).toBe(false);
     expect(closesBubble(pressOn(p, { button: 2 }))).toBe(false);
+    expect(closesBubble(pointAt(p))).toBe(false);
   });
 });

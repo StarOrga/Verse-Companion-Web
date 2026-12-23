@@ -6546,8 +6546,8 @@
     "details": "Details"
   },
   "feedbackCapture": {
-    "hint": "Admin-Tipp: Shift+Klick übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
-    "hintDock": "Tipp: Shift+Klick auf eine andere Stelle öffnet dort direkt ein neues Thema.",
+    "hint": "Admin-Tipp: Ein Klick bei gedrückter F2-Taste übernimmt das angeklickte Element als Bezug – auch bei geschlossenem Panel.",
+    "hintDock": "Tipp: Ein Klick bei gedrückter F2-Taste auf eine andere Stelle öffnet dort direkt ein neues Thema.",
     "element": "{{role}} „{{name}}“",
     "role": {
       "link": "Link",
@@ -11030,7 +11030,7 @@
     "title": "Feedback",
     "report": "Melden",
     "reportNow": "Etwas melden, ohne Stelle · Alt+Shift+F",
-    "aimSpot": "Auf eine Stelle zeigen · oder direkt Shift+Klick auf die Stelle",
+    "aimSpot": "Auf eine Stelle zeigen · oder F2 gedrückt halten und die Stelle anklicken",
     "waiting": "{{count}} wartet auf dich",
     "adminOnly": "(nur Admin)",
     "minimize": "Feedback minimieren",

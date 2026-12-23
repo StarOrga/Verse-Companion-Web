@@ -29,7 +29,7 @@ function isLiveRegion(el: Element): boolean {
  *
  * The feedback tool stays live (admin feedback #496): the dock with its bubble,
  * the old admin panel and the capture flash (`FEEDBACK_TOOL_UI`) are skipped like
- * a live region, so an admin or collaborator can Shift+click into a lightbox or a
+ * a live region, so an admin or collaborator can F2+click into a lightbox or a
  * popup and write about it. It renders above every popup layer anyway. Only a
  * modal the feedback tool opened itself (a confirm from a topic card: focus was in
  * the feedback UI when it opened) leaves the tool inert too.

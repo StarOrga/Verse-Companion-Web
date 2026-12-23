@@ -6195,7 +6195,8 @@
     "details": "Dettagli"
   },
   "feedbackCapture": {
-    "hint": "Suggerimento per admin: Shift+clic usa l'elemento cliccato come riferimento, anche con il pannello chiuso.",
+    "hint": "Suggerimento per admin: un clic tenendo premuto F2 prende l’elemento come riferimento, anche a pannello chiuso.",
+    "hintDock": "Suggerimento: un clic su un altro punto tenendo premuto F2 apre lì un nuovo argomento.",
     "element": "{{role}} «{{name}}»",
     "role": {
       "link": "Link",
@@ -10101,6 +10102,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Indica un punto · oppure tieni premuto F2 e fai clic sul punto",
     "panel": {
       "comment": "Commenta",
       "commentPlaceholder": "Cosa deve sapere la routine al riguardo?",

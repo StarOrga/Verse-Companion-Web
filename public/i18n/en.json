@@ -6546,8 +6546,8 @@
     "details": "Details"
   },
   "feedbackCapture": {
-    "hint": "Admin tip: Shift+click takes the clicked element as the reference – even with the panel closed.",
-    "hintDock": "Tip: Shift+click on another spot opens a new topic right there.",
+    "hint": "Admin tip: a click while holding F2 takes the clicked element as the reference – even with the panel closed.",
+    "hintDock": "Tip: a click on another spot while holding F2 opens a new topic right there.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",
@@ -11030,7 +11030,7 @@
     "title": "Feedback",
     "report": "Report",
     "reportNow": "Report something, no spot · Alt+Shift+F",
-    "aimSpot": "Point at a spot · or Shift+click the spot directly",
+    "aimSpot": "Point at a spot · or hold F2 and click the spot",
     "waiting": "{{count}} waiting for you",
     "adminOnly": "(admin only)",
     "minimize": "Minimise feedback",
