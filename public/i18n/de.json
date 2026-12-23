@@ -4875,7 +4875,8 @@
         "scopes": "Scopes",
         "lastUsed": "Zuletzt verwendet",
         "created": "Erstellt",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "expires": "Läuft ab"
       },
       "neverUsed": "nie",
       "revoke": "Widerrufen",
@@ -4885,19 +4886,24 @@
       "revokeError": "Widerruf fehlgeschlagen",
       "dialog": {
         "title": "API-Token erstellen",
-        "subtitle": "Namen + ein oder mehrere Scopes wählen. Der Klartext-Token wird EINMALIG angezeigt — vor dem Schließen sichern.",
+        "subtitle": "Namen vergeben, Vorlage oder einzelne Scopes wählen, Laufzeit festlegen. Der Token wird EINMALIG im Klartext angezeigt — vor dem Schließen sichern.",
         "nameLabel": "Name",
         "scopesLabel": "Scopes",
         "create": "Token erstellen",
         "creating": "Erstelle…",
-        "errorTitle": "Token konnte nicht erstellt werden"
+        "errorTitle": "Token konnte nicht erstellt werden",
+        "templatesLabel": "Vorlage",
+        "templateCustom": "Eigene Auswahl",
+        "leastPrivilege": "Nur freigeben, was der Client braucht. Ein Token bekommt nachträglich keine Scopes dazu — dann einen neuen erstellen.",
+        "expiryLabel": "Läuft ab",
+        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren."
       },
       "scopeDescriptions": {
-        "news:read": "Liest /v1/news",
-        "patch:read": "Liest /v1/patch",
-        "ships:read": "Liest /v1/ships",
-        "components:read": "Liest /v1/components",
-        "keybinds:read": "Liest /v1/keybinds (Tastenbelegung + Kategorien)",
+        "news:read": "Comm-Links, Patchnotes, Videos (/v1/news)",
+        "patch:read": "Aktuelle LIVE- / PTU- / EPTU-Versionen (/v1/patch)",
+        "ships:read": "Schiffe mit Werten (/v1/ships)",
+        "components:read": "Schiffskomponenten (/v1/components)",
+        "keybinds:read": "Tastenbelegungen + Kategorien (/v1/keybinds)",
         "*:read": "Kürzel: alle Read-Endpoints",
         "admin:tokens": "Token-Verwaltung (Admin-Rolle bleibt erforderlich)"
       },
@@ -4907,10 +4913,42 @@
         "copy": "Kopieren",
         "copied": "Kopiert",
         "ack": "Ich hab's gesichert",
-        "tokenLabel": "Klartext-Token"
+        "tokenLabel": "Klartext-Token",
+        "validUntil": "Gültig bis {{date}}.",
+        "noExpiry": "Dieser Token läuft nie ab — widerrufe ihn, sobald er nicht mehr gebraucht wird."
       },
       "revokeTitle": "Token widerrufen?",
-      "eyebrow": "API-Tokens"
+      "eyebrow": "API-Tokens",
+      "thirdPartyHint": "Die API liefert nur Verse Companions eigene Daten. Preise, Handelsrouten und andere Community-Daten kommen direkt von ihren Quellen (UEX und weitere) — siehe API-Dokumentation.",
+      "expired": "Abgelaufen",
+      "expiry": {
+        "days": "In {{days}} Tagen",
+        "never": "Nie"
+      },
+      "template": {
+        "codex": {
+          "title": "Nur öffentliche Codex-Daten",
+          "desc": "Schiffe, Komponenten und Tastenbelegungen — nur lesen."
+        },
+        "patchWatch": {
+          "title": "Patch- & News-Monitor",
+          "desc": "Patch-Versionen und News, z. B. für einen Discord-Bot."
+        },
+        "readAll": {
+          "title": "Alles lesen",
+          "desc": "Alle Lese-Scopes, die die API heute bietet, 30 Tage."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Spieldaten (Codex)",
+          "desc": "Aus den Spieldateien extrahierte Daten."
+        },
+        "verse": {
+          "title": "Verse & Patches",
+          "desc": "Patch-Kanäle und gesammelte News."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Name, Username oder E-Mail suchen…",

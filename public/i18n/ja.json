@@ -4586,7 +4586,8 @@
         "scopes": "スコープ",
         "lastUsed": "最終使用",
         "created": "作成日",
-        "actions": "操作"
+        "actions": "操作",
+        "expires": "有効期限"
       },
       "neverUsed": "なし",
       "revoke": "無効化",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "スコープ",
         "create": "トークンを作成",
         "creating": "作成中…",
-        "errorTitle": "トークンを作成できませんでした"
+        "errorTitle": "トークンを作成できませんでした",
+        "templatesLabel": "テンプレート",
+        "templateCustom": "カスタム選択",
+        "leastPrivilege": "クライアントに必要な権限だけを付与してください。トークンに後からスコープは追加できません。新しく作成してください。",
+        "expiryLabel": "有効期限",
+        "neverWarning": "期限なしのトークンは取り消すまで有効です。期限を設定してローテーションしてください。"
       },
       "scopeDescriptions": {
         "news:read": "/v1/news を読み取ります",
@@ -4618,10 +4624,42 @@
         "copy": "コピー",
         "copied": "コピーしました",
         "ack": "保存しました",
-        "tokenLabel": "平文のトークン"
+        "tokenLabel": "平文のトークン",
+        "validUntil": "{{date}} まで有効。",
+        "noExpiry": "このトークンは期限切れになりません。不要になったら取り消してください。"
       },
       "revokeTitle": "トークンを無効化しますか？",
-      "eyebrow": "APIトークン"
+      "eyebrow": "APIトークン",
+      "thirdPartyHint": "API は Verse Companion 独自のデータのみを提供します。価格、交易ルートなどのコミュニティデータは各提供元（UEX など）から直接取得してください。API ドキュメントを参照。",
+      "expired": "期限切れ",
+      "expiry": {
+        "days": "{{days}} 日後",
+        "never": "なし"
+      },
+      "template": {
+        "codex": {
+          "title": "公開 Codex データのみ",
+          "desc": "艦船、コンポーネント、キー割り当て（読み取りのみ）。"
+        },
+        "patchWatch": {
+          "title": "パッチ＆ニュース監視",
+          "desc": "パッチバージョンとニュース（Discord ボットなど向け）。"
+        },
+        "readAll": {
+          "title": "すべて読み取り",
+          "desc": "現在 API が提供するすべての読み取りスコープ、30 日。"
+        }
+      },
+      "category": {
+        "game": {
+          "title": "ゲームデータ（Codex）",
+          "desc": "ゲームファイルから抽出したデータ。"
+        },
+        "verse": {
+          "title": "Verse とパッチ",
+          "desc": "パッチチャンネルと集約ニュース。"
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "名前、ユーザー名、メールで検索…",

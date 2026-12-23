@@ -4586,7 +4586,8 @@
         "scopes": "权限范围",
         "lastUsed": "最近使用",
         "created": "创建时间",
-        "actions": "操作"
+        "actions": "操作",
+        "expires": "到期"
       },
       "neverUsed": "从未",
       "revoke": "撤销",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "权限范围",
         "create": "创建令牌",
         "creating": "正在创建…",
-        "errorTitle": "无法创建令牌"
+        "errorTitle": "无法创建令牌",
+        "templatesLabel": "模板",
+        "templateCustom": "自定义选择",
+        "leastPrivilege": "只授予客户端所需的权限。令牌之后不会增加作用域——请新建一个。",
+        "expiryLabel": "到期",
+        "neverWarning": "无到期的令牌在你撤销前一直有效。建议设定有效期并定期轮换。"
       },
       "scopeDescriptions": {
         "news:read": "读取 /v1/news",
@@ -4618,10 +4624,42 @@
         "copy": "复制",
         "copied": "已复制",
         "ack": "我已保存",
-        "tokenLabel": "明文令牌"
+        "tokenLabel": "明文令牌",
+        "validUntil": "有效期至 {{date}}。",
+        "noExpiry": "此令牌永不过期——不再需要时请撤销。"
       },
       "revokeTitle": "撤销令牌？",
-      "eyebrow": "API 令牌"
+      "eyebrow": "API 令牌",
+      "thirdPartyHint": "API 只提供 Verse Companion 自有的数据。价格、贸易路线等社区数据请直接从其来源（UEX 等）获取——参见 API 文档。",
+      "expired": "已过期",
+      "expiry": {
+        "days": "{{days}} 天后",
+        "never": "永不"
+      },
+      "template": {
+        "codex": {
+          "title": "仅公开 Codex 数据",
+          "desc": "舰船、组件和按键绑定——只读。"
+        },
+        "patchWatch": {
+          "title": "补丁与新闻监控",
+          "desc": "补丁版本和新闻，例如用于 Discord 机器人。"
+        },
+        "readAll": {
+          "title": "读取全部",
+          "desc": "API 当前提供的所有读取作用域，30 天。"
+        }
+      },
+      "category": {
+        "game": {
+          "title": "游戏数据（Codex）",
+          "desc": "从游戏文件中提取的数据。"
+        },
+        "verse": {
+          "title": "Verse 与补丁",
+          "desc": "补丁频道和汇总新闻。"
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "搜索名称、用户名或邮箱…",

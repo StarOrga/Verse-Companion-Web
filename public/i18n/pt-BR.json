@@ -4586,7 +4586,8 @@
         "scopes": "Scopes",
         "lastUsed": "Último uso",
         "created": "Criado",
-        "actions": "Ações"
+        "actions": "Ações",
+        "expires": "Expira"
       },
       "neverUsed": "nunca",
       "revoke": "Revogar",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "Scopes",
         "create": "Criar token",
         "creating": "Criando…",
-        "errorTitle": "Não foi possível criar o token"
+        "errorTitle": "Não foi possível criar o token",
+        "templatesLabel": "Modelo",
+        "templateCustom": "Seleção personalizada",
+        "leastPrivilege": "Conceda só o que o cliente precisa. Um token nunca ganha escopos depois — crie um novo.",
+        "expiryLabel": "Expira",
+        "neverWarning": "Um token sem expiração continua válido até você revogá-lo. Prefira uma validade e faça rotação."
       },
       "scopeDescriptions": {
         "news:read": "Lê /v1/news",
@@ -4618,10 +4624,42 @@
         "copy": "Copiar",
         "copied": "Copiado",
         "ack": "Já salvei",
-        "tokenLabel": "Token em texto simples"
+        "tokenLabel": "Token em texto simples",
+        "validUntil": "Válido até {{date}}.",
+        "noExpiry": "Este token nunca expira — revogue-o quando não for mais necessário."
       },
       "revokeTitle": "Revogar token?",
-      "eyebrow": "Tokens de API"
+      "eyebrow": "Tokens de API",
+      "thirdPartyHint": "A API fornece apenas os dados próprios do Verse Companion. Preços, rotas comerciais e outros dados da comunidade vêm direto das fontes (UEX e outras) — veja a documentação da API.",
+      "expired": "Expirado",
+      "expiry": {
+        "days": "Em {{days}} dias",
+        "never": "Nunca"
+      },
+      "template": {
+        "codex": {
+          "title": "Somente dados públicos do Códex",
+          "desc": "Naves, componentes e atalhos — somente leitura."
+        },
+        "patchWatch": {
+          "title": "Monitor de patches e notícias",
+          "desc": "Versões de patch e notícias, p. ex. para um bot do Discord."
+        },
+        "readAll": {
+          "title": "Ler tudo",
+          "desc": "Todos os escopos de leitura que a API oferece hoje, 30 dias."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Dados do jogo (Códex)",
+          "desc": "Dados extraídos dos arquivos do jogo."
+        },
+        "verse": {
+          "title": "Verse e patches",
+          "desc": "Canais de patch e notícias agregadas."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Buscar nome, usuário ou e-mail…",

@@ -2,17 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { deadlineSignal } from '../../core/deadline';
 
-/** Scopes the UI can pick. Mirrors VALID_SCOPES in supabase/functions/api/handlers/tokens.ts. */
-export const API_TOKEN_SCOPES = [
-  'news:read',
-  'patch:read',
-  'ships:read',
-  'components:read',
-  'keybinds:read',
-  '*:read',
-  'admin:tokens',
-] as const;
-export type ApiTokenScope = (typeof API_TOKEN_SCOPES)[number];
+import type { ApiTokenExpiry, ApiTokenScope } from './api-token-scopes';
+
+/** The scope catalogue lives in api-token-scopes.ts; re-exported for older imports. */
+export { API_TOKEN_SCOPES, type ApiTokenScope } from './api-token-scopes';
 
 export interface ApiTokenRow {
   id: string;
@@ -21,6 +14,8 @@ export interface ApiTokenRow {
   scopes: string[];
   created_at: string;
   last_used_at: string | null;
+  /** Null = no expiry. Absent on rows read before the expiry migration. */
+  expires_at?: string | null;
   revoked_at: string | null;
 }
 
@@ -82,11 +77,14 @@ export class ApiTokensService {
     return (body?.data ?? []) as ApiTokenRow[];
   }
 
-  async create(name: string, scopes: ApiTokenScope[]): Promise<CreatedToken> {
+  /** `expiryDays` null = no expiry; omitted = the server default (90 days). */
+  async create(name: string, scopes: readonly ApiTokenScope[], expiryDays?: ApiTokenExpiry): Promise<CreatedToken> {
+    const payload: Record<string, unknown> = { name, scopes };
+    if (expiryDays !== undefined) payload['expires_in_days'] = expiryDays;
     const res = await fetch(this.apiUrl('/v1/tokens'), {
       method: 'POST',
       headers: await this.authHeaders(),
-      body: JSON.stringify({ name, scopes }),
+      body: JSON.stringify(payload),
     });
     const body = await res.json().catch(() => null);
     if (!res.ok) throw apiError(body, res.status, 'create_failed');

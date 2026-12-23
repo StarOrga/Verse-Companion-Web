@@ -4875,7 +4875,8 @@
         "scopes": "Scopes",
         "lastUsed": "Last used",
         "created": "Created",
-        "actions": "Actions"
+        "actions": "Actions",
+        "expires": "Expires"
       },
       "neverUsed": "never",
       "revoke": "Revoke",
@@ -4885,19 +4886,24 @@
       "revokeError": "Revoke failed",
       "dialog": {
         "title": "Create API token",
-        "subtitle": "Pick a friendly name + one or more scopes. The plaintext token is shown ONCE — save it before closing.",
+        "subtitle": "Name it, pick a template or single scopes and choose a lifetime. The plaintext token is shown ONCE — save it before closing.",
         "nameLabel": "Name",
         "scopesLabel": "Scopes",
         "create": "Create token",
         "creating": "Creating…",
-        "errorTitle": "Could not create token"
+        "errorTitle": "Could not create token",
+        "templatesLabel": "Template",
+        "templateCustom": "Custom selection",
+        "leastPrivilege": "Grant only what the client needs. A token never gains scopes later — create a new one instead.",
+        "expiryLabel": "Expires",
+        "neverWarning": "A token without expiry stays valid until you revoke it. Prefer a lifetime and rotate."
       },
       "scopeDescriptions": {
-        "news:read": "Read /v1/news",
-        "patch:read": "Read /v1/patch",
-        "ships:read": "Read /v1/ships",
-        "components:read": "Read /v1/components",
-        "keybinds:read": "Read /v1/keybinds (keybindings + categories)",
+        "news:read": "Comm-Links, patch notes, videos (/v1/news)",
+        "patch:read": "Current LIVE / PTU / EPTU versions (/v1/patch)",
+        "ships:read": "Ships with their stats (/v1/ships)",
+        "components:read": "Ship components (/v1/components)",
+        "keybinds:read": "Keybindings + categories (/v1/keybinds)",
         "*:read": "Shortcut: all read endpoints",
         "admin:tokens": "Manage tokens (admin role still required)"
       },
@@ -4907,10 +4913,42 @@
         "copy": "Copy",
         "copied": "Copied",
         "ack": "I have saved it",
-        "tokenLabel": "Plaintext token"
+        "tokenLabel": "Plaintext token",
+        "validUntil": "Valid until {{date}}.",
+        "noExpiry": "This token never expires — revoke it when it is no longer needed."
       },
       "revokeTitle": "Revoke token?",
-      "eyebrow": "API tokens"
+      "eyebrow": "API tokens",
+      "thirdPartyHint": "The API serves only Verse Companion's own data. Prices, trade routes and other community data come straight from their sources (UEX and others) — see the API documentation.",
+      "expired": "Expired",
+      "expiry": {
+        "days": "In {{days}} days",
+        "never": "Never"
+      },
+      "template": {
+        "codex": {
+          "title": "Public Codex data only",
+          "desc": "Ships, components and keybinds — read only."
+        },
+        "patchWatch": {
+          "title": "Patch & news monitor",
+          "desc": "Patch versions and news, e.g. for a Discord bot."
+        },
+        "readAll": {
+          "title": "Read everything",
+          "desc": "Every read scope the API offers today, 30 days."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Game data (Codex)",
+          "desc": "Data extracted from the game files."
+        },
+        "verse": {
+          "title": "Verse & patches",
+          "desc": "Patch channels and aggregated news."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Search name, username or email…",

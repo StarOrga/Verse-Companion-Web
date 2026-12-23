@@ -9,9 +9,16 @@
 //   - Attaches the token row to ctx for downstream handlers + the rate limiter
 //
 // On miss / expired: 401 with a stable error code.
+//
+// Rejected before the scope check (#506):
+//   - a token past its `expires_at`            -> 401 token_expired
+//   - a token whose owner is no longer an admin -> 401 unauthorized
+//     (tokens are issued to admins only; demoting the owner retires them
+//     without anyone having to remember to revoke)
 
 import type { ApiTokenRow, Context, Middleware } from './_router.ts';
-import { json } from './_router.ts';
+import { dbFailureMessage, json } from './_router.ts';
+import { isExpired } from './_scopes.ts';
 
 const BEARER_PREFIX = /^Bearer\s+/i;
 
@@ -71,7 +78,10 @@ export const authMiddleware: Middleware = async (ctx: Context, next) => {
   const tokenHash = await sha256Hex(plaintext);
   const { data, error } = await ctx.supabase
     .from('api_tokens')
-    .select('id, owner_user_id, name, prefix, token_hash, scopes, created_at, last_used_at, revoked_at')
+    // `*` rather than a column list: a deploy that lands before the
+    // expires_at migration must keep serving (a missing column then reads as
+    // "no expiry") instead of 401-ing every token.
+    .select('*')
     .eq('token_hash', tokenHash)
     .is('revoked_at', null)
     .maybeSingle();
@@ -84,7 +94,35 @@ export const authMiddleware: Middleware = async (ctx: Context, next) => {
     );
   }
 
-  ctx.token = data as ApiTokenRow;
+  const row = data as ApiTokenRow;
+  if (isExpired(row.expires_at)) {
+    return json(
+      { error: { code: 'token_expired', message: 'Token has expired. Create a new one.' } },
+      401,
+      ctx.responseHeaders,
+    );
+  }
+
+  // The owner must still hold the admin role the token was issued under.
+  const { data: ownerIsAdmin, error: adminErr } = await ctx.supabase.rpc('is_admin', {
+    uid: row.owner_user_id,
+  });
+  if (adminErr) {
+    return json(
+      { error: { code: 'internal_error', message: dbFailureMessage('auth_owner_check_failed', adminErr) } },
+      500,
+      ctx.responseHeaders,
+    );
+  }
+  if (ownerIsAdmin !== true) {
+    return json(
+      { error: { code: 'unauthorized', message: 'Invalid or revoked token.' } },
+      401,
+      ctx.responseHeaders,
+    );
+  }
+
+  ctx.token = row;
 
   // Scope check (only when the route declares one). Token-mgmt route uses
   // admin:tokens scope OR session-JWT path — for this branch we treat session

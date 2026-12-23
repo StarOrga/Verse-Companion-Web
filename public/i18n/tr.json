@@ -4586,7 +4586,8 @@
         "scopes": "Scope'lar",
         "lastUsed": "Son kullanım",
         "created": "Oluşturuldu",
-        "actions": "Eylemler"
+        "actions": "Eylemler",
+        "expires": "Bitiş"
       },
       "neverUsed": "hiç",
       "revoke": "İptal et",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "Scope'lar",
         "create": "Token oluştur",
         "creating": "Oluşturuluyor…",
-        "errorTitle": "Token oluşturulamadı"
+        "errorTitle": "Token oluşturulamadı",
+        "templatesLabel": "Şablon",
+        "templateCustom": "Özel seçim",
+        "leastPrivilege": "Yalnızca istemcinin ihtiyacı olanı verin. Bir token sonradan yeni kapsam kazanmaz — yenisini oluşturun.",
+        "expiryLabel": "Bitiş",
+        "neverWarning": "Süresiz bir token siz iptal edene kadar geçerli kalır. Bir süre seçip yenilemek daha iyidir."
       },
       "scopeDescriptions": {
         "news:read": "/v1/news okur",
@@ -4618,10 +4624,42 @@
         "copy": "Kopyala",
         "copied": "Kopyalandı",
         "ack": "Kaydettim",
-        "tokenLabel": "Düz metin token"
+        "tokenLabel": "Düz metin token",
+        "validUntil": "{{date}} tarihine kadar geçerli.",
+        "noExpiry": "Bu token hiç sona ermez — artık gerekmediğinde iptal edin."
       },
       "revokeTitle": "Token iptal edilsin mi?",
-      "eyebrow": "API token'ları"
+      "eyebrow": "API token'ları",
+      "thirdPartyHint": "API yalnızca Verse Companion'ın kendi verilerini sunar. Fiyatlar, ticaret rotaları ve diğer topluluk verileri doğrudan kaynaklarından (UEX ve diğerleri) gelir — API belgelerine bakın.",
+      "expired": "Süresi doldu",
+      "expiry": {
+        "days": "{{days}} gün içinde",
+        "never": "Asla"
+      },
+      "template": {
+        "codex": {
+          "title": "Yalnızca herkese açık Codex verileri",
+          "desc": "Gemiler, bileşenler ve tuş atamaları — salt okunur."
+        },
+        "patchWatch": {
+          "title": "Yama ve haber izleyici",
+          "desc": "Yama sürümleri ve haberler, ör. bir Discord botu için."
+        },
+        "readAll": {
+          "title": "Her şeyi oku",
+          "desc": "API'nin bugün sunduğu tüm okuma kapsamları, 30 gün."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Oyun verileri (Codex)",
+          "desc": "Oyun dosyalarından çıkarılan veriler."
+        },
+        "verse": {
+          "title": "Verse ve yamalar",
+          "desc": "Yama kanalları ve derlenmiş haberler."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Ad, kullanıcı adı veya e-posta ara…",

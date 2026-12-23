@@ -4586,7 +4586,8 @@
         "scopes": "Scopes",
         "lastUsed": "Dernière utilisation",
         "created": "Créé",
-        "actions": "Actions"
+        "actions": "Actions",
+        "expires": "Expire"
       },
       "neverUsed": "jamais",
       "revoke": "Révoquer",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "Scopes",
         "create": "Créer le jeton",
         "creating": "Création…",
-        "errorTitle": "Impossible de créer le jeton"
+        "errorTitle": "Impossible de créer le jeton",
+        "templatesLabel": "Modèle",
+        "templateCustom": "Sélection personnalisée",
+        "leastPrivilege": "N'accordez que ce dont le client a besoin. Un jeton ne gagne jamais de scopes plus tard — créez-en un nouveau.",
+        "expiryLabel": "Expire",
+        "neverWarning": "Un jeton sans expiration reste valide jusqu'à sa révocation. Préférez une durée et une rotation."
       },
       "scopeDescriptions": {
         "news:read": "Lit /v1/news",
@@ -4618,10 +4624,42 @@
         "copy": "Copier",
         "copied": "Copié",
         "ack": "Je l'ai sauvegardé",
-        "tokenLabel": "Jeton en clair"
+        "tokenLabel": "Jeton en clair",
+        "validUntil": "Valide jusqu'au {{date}}.",
+        "noExpiry": "Ce jeton n'expire jamais — révoquez-le dès qu'il n'est plus utile."
       },
       "revokeTitle": "Révoquer le jeton ?",
-      "eyebrow": "Jetons d'API"
+      "eyebrow": "Jetons d'API",
+      "thirdPartyHint": "L'API ne fournit que les données propres à Verse Companion. Prix, routes commerciales et autres données communautaires viennent directement de leurs sources (UEX et autres) — voir la documentation de l'API.",
+      "expired": "Expiré",
+      "expiry": {
+        "days": "Dans {{days}} jours",
+        "never": "Jamais"
+      },
+      "template": {
+        "codex": {
+          "title": "Données publiques du Codex uniquement",
+          "desc": "Vaisseaux, composants et raccourcis — lecture seule."
+        },
+        "patchWatch": {
+          "title": "Suivi des patchs et actualités",
+          "desc": "Versions de patch et actualités, p. ex. pour un bot Discord."
+        },
+        "readAll": {
+          "title": "Tout lire",
+          "desc": "Tous les scopes de lecture proposés aujourd'hui, 30 jours."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Données du jeu (Codex)",
+          "desc": "Données extraites des fichiers du jeu."
+        },
+        "verse": {
+          "title": "Verse et patchs",
+          "desc": "Canaux de patch et actualités agrégées."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Rechercher un nom, un pseudo ou un e-mail…",

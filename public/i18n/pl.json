@@ -4586,7 +4586,8 @@
         "scopes": "Scopes",
         "lastUsed": "Ostatnio użyty",
         "created": "Utworzono",
-        "actions": "Akcje"
+        "actions": "Akcje",
+        "expires": "Wygasa"
       },
       "neverUsed": "nigdy",
       "revoke": "Unieważnij",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "Scopes",
         "create": "Utwórz token",
         "creating": "Tworzenie…",
-        "errorTitle": "Nie udało się utworzyć tokenu"
+        "errorTitle": "Nie udało się utworzyć tokenu",
+        "templatesLabel": "Szablon",
+        "templateCustom": "Własny wybór",
+        "leastPrivilege": "Przyznaj tylko to, czego klient potrzebuje. Token nigdy nie dostaje później nowych scope'ów — utwórz nowy.",
+        "expiryLabel": "Wygasa",
+        "neverWarning": "Token bez wygaśnięcia działa, dopóki go nie unieważnisz. Lepiej wybierz okres ważności i rotuj."
       },
       "scopeDescriptions": {
         "news:read": "Odczyt /v1/news",
@@ -4618,10 +4624,42 @@
         "copy": "Kopiuj",
         "copied": "Skopiowano",
         "ack": "Zapisałem go",
-        "tokenLabel": "Token jawnym tekstem"
+        "tokenLabel": "Token jawnym tekstem",
+        "validUntil": "Ważny do {{date}}.",
+        "noExpiry": "Ten token nigdy nie wygasa — unieważnij go, gdy nie będzie potrzebny."
       },
       "revokeTitle": "Unieważnić token?",
-      "eyebrow": "Tokeny API"
+      "eyebrow": "Tokeny API",
+      "thirdPartyHint": "API udostępnia tylko własne dane Verse Companion. Ceny, trasy handlowe i inne dane społeczności pochodzą bezpośrednio z ich źródeł (UEX i inne) — zobacz dokumentację API.",
+      "expired": "Wygasł",
+      "expiry": {
+        "days": "Za {{days}} dni",
+        "never": "Nigdy"
+      },
+      "template": {
+        "codex": {
+          "title": "Tylko publiczne dane Kodeksu",
+          "desc": "Statki, komponenty i skróty klawiszowe — tylko odczyt."
+        },
+        "patchWatch": {
+          "title": "Monitor patchy i wiadomości",
+          "desc": "Wersje patchy i wiadomości, np. dla bota Discord."
+        },
+        "readAll": {
+          "title": "Czytaj wszystko",
+          "desc": "Wszystkie scope'y odczytu dostępne dziś w API, 30 dni."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Dane gry (Kodeks)",
+          "desc": "Dane wyodrębnione z plików gry."
+        },
+        "verse": {
+          "title": "Verse i patche",
+          "desc": "Kanały patchy i zebrane wiadomości."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Szukaj nazwy, nazwy użytkownika lub e-maila…",

@@ -4586,7 +4586,8 @@
         "scopes": "스코프",
         "lastUsed": "마지막 사용",
         "created": "생성일",
-        "actions": "작업"
+        "actions": "작업",
+        "expires": "만료"
       },
       "neverUsed": "없음",
       "revoke": "폐기",
@@ -4601,7 +4602,12 @@
         "scopesLabel": "스코프",
         "create": "토큰 만들기",
         "creating": "만드는 중…",
-        "errorTitle": "토큰을 만들 수 없었어요"
+        "errorTitle": "토큰을 만들 수 없었어요",
+        "templatesLabel": "템플릿",
+        "templateCustom": "직접 선택",
+        "leastPrivilege": "클라이언트에 필요한 권한만 부여하세요. 토큰에는 나중에 스코프를 추가할 수 없으니 새로 만드세요.",
+        "expiryLabel": "만료",
+        "neverWarning": "만료 없는 토큰은 철회할 때까지 유효합니다. 기간을 정하고 교체하는 것이 좋습니다."
       },
       "scopeDescriptions": {
         "news:read": "/v1/news 읽기",
@@ -4618,10 +4624,42 @@
         "copy": "복사",
         "copied": "복사됨",
         "ack": "저장했어요",
-        "tokenLabel": "평문 토큰"
+        "tokenLabel": "평문 토큰",
+        "validUntil": "{{date}}까지 유효.",
+        "noExpiry": "이 토큰은 만료되지 않습니다. 더 이상 필요 없으면 철회하세요."
       },
       "revokeTitle": "토큰을 폐기할까요?",
-      "eyebrow": "API 토큰"
+      "eyebrow": "API 토큰",
+      "thirdPartyHint": "API는 Verse Companion 자체 데이터만 제공합니다. 가격, 무역 경로 등 커뮤니티 데이터는 해당 출처(UEX 등)에서 직접 가져오세요. API 문서를 참고하세요.",
+      "expired": "만료됨",
+      "expiry": {
+        "days": "{{days}}일 후",
+        "never": "없음"
+      },
+      "template": {
+        "codex": {
+          "title": "공개 Codex 데이터만",
+          "desc": "함선, 부품, 키 바인딩 — 읽기 전용."
+        },
+        "patchWatch": {
+          "title": "패치 및 뉴스 모니터",
+          "desc": "패치 버전과 뉴스, 예: Discord 봇용."
+        },
+        "readAll": {
+          "title": "모두 읽기",
+          "desc": "현재 API가 제공하는 모든 읽기 스코프, 30일."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "게임 데이터(Codex)",
+          "desc": "게임 파일에서 추출한 데이터."
+        },
+        "verse": {
+          "title": "Verse 및 패치",
+          "desc": "패치 채널과 모은 뉴스."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "이름, 사용자명 또는 이메일 검색…",
