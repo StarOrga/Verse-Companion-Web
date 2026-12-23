@@ -11143,6 +11143,14 @@
       "allPages": "Alle Seiten zeigen",
       "noPagesIn": "Auf keiner Seite hängt ein Thema aus „{{step}}“.",
       "by": "Von {{name}}",
+      "group": {
+        "admin": "Admin",
+        "collaborator": "Collaborators",
+        "viewer": "Viewer",
+        "only": "nur {{name}}",
+        "all": "alle Themen",
+        "next": "Nächster Klick: {{what}}"
+      },
       "byYou": "Von dir",
       "byNoAccount": "Von einem gelöschten Konto",
       "filed": "eingereicht {{when}}"
