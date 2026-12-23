@@ -355,6 +355,11 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 - **Rückfrage-Entwurf** (`--sc-warning`): the routine's `feedback_author_question_drafts`
   row with its answer buttons; "An Nutzer senden" calls the RPC, "Verwerfen"
   dismisses the draft.
+- **Rückfrage** (`--sc-warning`, `kind: 'answer'`): the routine waits for the admin, either on an
+  unanswered `needs_input` question or on a review hold (`in_progress` **with** a `ship_ref`, newest
+  message from the routine, `awaitsHoldAnswer`). The card shows its message, the one-tap `[[A|B]]`
+  answers and "Antworten" for free text; both are plain thread messages, the status is the routine's.
+  The classic board still lists a hold under its running band.
 - **Abnahme**: `review_before_url` / `review_after_url` (signed like every
   attachment) as one before/after slider, "Passt" (`reviewed_at`), "Nachbessern"
   (a required note into the thread, then `status = 'open'` as on the board).
