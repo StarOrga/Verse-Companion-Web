@@ -409,6 +409,9 @@ let uidSeq = 0;
         position: sticky;
         inset-block-end: 12px;
         z-index: 14;
+        /* The host is as wide as the page, the dock is not: its empty sides
+           must not swallow clicks and wheel turns meant for what lies under them (#545). */
+        pointer-events: none;
       }
       /* inline (PO request, 2026-09-06): stop floating, ride the flow.
          analysis: a panel in the Analyse column, which itself scrolls along. */
@@ -426,6 +429,7 @@ let uidSeq = 0;
         block-size: 0;
       }
       .mini-dock {
+        pointer-events: auto;
         /* the containing block of the info boxes, which open BESIDE / above
            the dock instead of over its pips (#351) */
         position: relative;

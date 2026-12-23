@@ -576,6 +576,25 @@ describe('AssetPackageViewerComponent (state logic, no WebGL)', () => {
       c['scene'] = null;
     }));
 
+    it('wheelZoom: the plain wheel zooms, never scrolls the page (not even while loading) and shows no hint (#545)', () => {
+      const { fixture, c } = table();
+      fixture.componentRef.setInput('wheelZoom', true);
+      const canvas = (fixture.nativeElement as HTMLElement).querySelector('canvas')!;
+      c['scene'] = null;
+      const early = wheel({});
+      canvas.dispatchEvent(early);
+      expect(early.defaultPrevented).toBe(true);
+      const zoomBy = vi.fn().mockName('zoomBy');
+      c['scene'] = { zoomBy, dispose: () => undefined, setHighlight: () => undefined, setPaused: () => undefined } as never;
+      const plain = wheel({});
+      canvas.dispatchEvent(plain);
+      canvas.dispatchEvent(wheel({ ctrlKey: true }));
+      expect(plain.defaultPrevented).toBe(true);
+      expect(zoomBy).toHaveBeenCalledTimes(2);
+      expect(c.wheelHint()).toBe(false);
+      c['scene'] = null;
+    });
+
     it('the classic viewer leaves the hover x-ray alone and the plain wheel to the page', () => {
       const { fixture, c } = create();
       const pp = c.manifest()!.placements[0];

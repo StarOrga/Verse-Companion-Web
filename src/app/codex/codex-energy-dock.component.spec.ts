@@ -96,6 +96,12 @@ describe('CodexEnergyDockComponent', () => {
     expect(powerSheet()?.budgetUsed).toBe(11);
   });
 
+  it('lets the pointer through beside the dock, not on it (#545)', async () => {
+    const el: HTMLElement = (await setup()).nativeElement;
+    expect(getComputedStyle(el).pointerEvents).toBe('none');
+    expect(getComputedStyle(el.querySelector('.mini-dock')!).pointerEvents).toBe('auto');
+  });
+
   it('renders the full budget with nothing cut', async () => {
     const fixture = await setup();
     const el: HTMLElement = fixture.nativeElement;

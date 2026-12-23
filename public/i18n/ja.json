@@ -2283,7 +2283,8 @@
         "upper": "上部",
         "utility": "ユーティリティ",
         "weapon": "武器",
-        "wing": "翼"
+        "wing": "翼",
+        "jumpdrive": "ジャンプモジュール"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "最大角度",
       "tractorTetherBreak": "切断までの時間",
       "tractorSpeed": "最大移動速度",
-      "tractorNoStats": "このトラクタービームの射程と牽引力はまだ抽出データにありません。次回の再抽出で追加されます。"
+      "tractorNoStats": "このトラクタービームの射程と牽引力はまだ抽出データにありません。次回の再抽出で追加されます。",
+      "jumpAlignment": "アライメント速度",
+      "jumpAlignmentDecay": "アライメント減衰",
+      "jumpTuning": "チューニング速度",
+      "jumpTuningDecay": "チューニング減衰",
+      "jumpFuelFactor": "燃料消費係数",
+      "jumpDriveNoStats": "このジャンプモジュール固有の値は、この抽出データに含まれていません。"
     },
     "shipLink": {
       "add": "プレッジリンクを追加",
