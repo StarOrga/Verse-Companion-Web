@@ -6,6 +6,7 @@ import {
   cargoGapOf,
   deckOfPick,
   firstOfRow,
+  groupsInView,
   interiorOverview,
   readInterior,
   relayLabel,
@@ -46,6 +47,25 @@ describe('holo-interior', () => {
   it('every category belongs to one of the nine chip groups', () => {
     for (const g of Object.values(GROUP_OF_CAT)) expect(INTERIOR_GROUPS).toContain(g);
     expect(INTERIOR_GROUPS.length).toBe(9);
+  });
+
+  it('#542 groupsInView: only groups with an element, per deck or for the ship', () => {
+    expect([...groupsInView(starlancer, null, false)]).toEqual(['cargo', 'ways', 'tech', 'living', 'doors']);
+    expect([...groupsInView(starlancer, 'Starlancer_Deck_1', false)]).toEqual(['cargo', 'ways', 'doors']);
+    expect([...groupsInView(starlancer, 'Starlancer_Deck_2', false)]).toEqual(['ways', 'tech', 'living', 'doors']);
+    expect(groupsInView(null, null, true).size).toBe(0);
+  });
+
+  it('#542 groupsInView: 3D draws ladders, stairs and lifts past the picked deck', () => {
+    const base = { ...starlancer, cargoGrids: [], lifts: [] };
+    const ladder = { ...base, pois: [poi('ladder', 'D1'), poi('bed', 'D2')] };
+    expect([...groupsInView(ladder, 'D2', false)]).toEqual(['living']);
+    expect(groupsInView(ladder, 'D2', true).has('ways')).toBe(true);
+    const lift = (stops: number[], decks: string[]) => ({ ...base, pois: [], lifts: [{ at: [0, 0] as [number, number], stops, decks }] });
+    expect(groupsInView(lift([0, 3], ['D1', 'D3']), 'D2', true).has('ways')).toBe(true);
+    expect(groupsInView(lift([0], ['D1']), 'D2', true).size).toBe(0);
+    expect(groupsInView(lift([0], ['D1']), 'D1', true).has('ways')).toBe(true);
+    expect(groupsInView(lift([0, 3], ['D1', 'D3']), 'D1', false).size).toBe(0);
   });
 
   it('readInterior: absent or empty interior is null (no zeros), malformed elements are dropped', () => {

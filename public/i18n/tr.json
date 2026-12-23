@@ -1351,6 +1351,7 @@
         "gapHint": "Bu geminin her kargo ızgarasının konumu oyun verilerinde belli değil. Boşluk, toplam sessizce tamamlanmasın diye görünür bırakılıyor.",
         "groupsAria": "İç mekân öğelerini masada göster",
         "groupsOn": "Gösterilenler",
+        "groupNotOnDeck": "Bu güvertede bu türden bir öğe yok.",
         "presetTag": "Ön ayar",
         "presetTitle": "{{role}} · ön ayar",
         "presetReset": "sıfırla",

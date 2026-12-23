@@ -1351,6 +1351,7 @@
         "gapHint": "No todas las cuadrículas de carga de esta nave están ubicadas en los datos del juego. El vacío se mantiene visible en lugar de completar el total a escondidas.",
         "groupsAria": "Mostrar elementos interiores en la mesa",
         "groupsOn": "Visible",
+        "groupNotOnDeck": "No hay nada de esto en esta cubierta.",
         "presetTag": "Preajuste",
         "presetTitle": "{{role}} · preajuste",
         "presetReset": "restablecer",

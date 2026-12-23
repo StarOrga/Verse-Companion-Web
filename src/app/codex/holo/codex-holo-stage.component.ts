@@ -84,6 +84,7 @@ import {
   PRESET_GROUPS,
   cargoGapOf,
   deckOfPick,
+  groupsInView,
   readInterior,
   roomContents,
   rolePresetOf,
@@ -466,10 +467,10 @@ const PERSPECTIVE_LEAD: Readonly<Record<Perspective, readonly KpiStripCell['key'
             @if (!silhouette() && viewMode() === 'holo' && !tableDeck()) {
               <p class="no-geometry-badge" tabindex="0" [scTooltip]="'codex.holo.stage.noGeometryReason' | translate" scTooltipTier="label">{{ 'codex.holo.noGeometry' | translate }}</p>
             }
-            @if (interiorOnTable() && interior()) {
+            @if (interiorOnTable() && offeredGroups().size > 0) {
               <!-- The interior's element groups (concept 20261117-1810 B8): multi-select, opened on the
                    ship role's preset; nothing of it is remembered (r2-remember = none). -->
-              <sc-codex-holo-interior-chips class="ig-host" [groups]="interiorGroups()" [presetLabel]="presetLabel()" [untouched]="presetUntouched()"
+              <sc-codex-holo-interior-chips class="ig-host" [groups]="interiorGroups()" [offered]="offeredGroups()" [present]="presentGroups()" [presetLabel]="presetLabel()" [untouched]="presetUntouched()"
                 (groupToggle)="toggleGroup($event)" (presetReset)="resetPreset()" />
             }
           </div>
@@ -1856,6 +1857,10 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // B8: the element groups and the role preset.
   readonly rolePreset = computed(() => rolePresetOf(this.shipPayload()?.role, this.shipPayload()?.career));
   readonly interiorGroups = signal<ReadonlySet<ShipInteriorGroup>>(new Set());
+  /** The groups with a chip: what this ship has in the view, on any deck (#542). */
+  readonly offeredGroups = computed(() => groupsInView(this.interior(), null, !!this.interior3d()));
+  /** Those of them the deck on the table has. */
+  readonly presentGroups = computed(() => groupsInView(this.interior(), this.interiorDeckKey(), !!this.interior3d()));
   /** The deck the preset opens on (most SCU for cargo presets, else most preset elements); null = the hull, also when no deck has a floor plan. */
   readonly presetDeck = computed<string | null>(() => {
     if (!this.interior()) return null;

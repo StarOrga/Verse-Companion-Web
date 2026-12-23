@@ -1255,6 +1255,60 @@ describe('CodexHoloStageComponent lower part (concept holotisch-unten r1, d2)', 
     expect(c.interiorGroups().has('med')).toBe(false);
   });
 
+  it('#542: chips only for groups the ship has; one missing on this deck stays in place, greyed out', async () => {
+    const f = await setup();
+    f.componentRef.setInput('decks', twoDecks);
+    f.componentRef.setInput('detail', { ...shipWithInterior(), classNameSlug: 'misc_freighter' });
+    f.detectChanges();
+    const c = f.componentInstance;
+    const el: HTMLElement = f.nativeElement;
+    const chips = () => [...el.querySelectorAll<HTMLButtonElement>('.ig-chip')];
+    const chip = (g: string) => el.querySelector<HTMLButtonElement>(`.ig-chip[data-g="${g}"]`)!;
+    const off = () => chips().filter((b) => b.getAttribute('aria-disabled') === 'true').map((b) => b.dataset['g']);
+    expect(c.tableDeck()?.key).toBe('D2');
+    expect(chips().map((b) => b.dataset['g'])).toEqual(['cargo', 'ways', 'med', 'doors']);
+    expect(off()).toEqual(['med', 'doors']);
+    // Doors are in the preset, but none stands here: not shown as on, reachable for the reason, a click changes nothing.
+    expect(chip('doors').getAttribute('aria-pressed')).toBe('false');
+    expect(chip('doors').classList.contains('on')).toBe(false);
+    expect(chip('doors').disabled).toBe(false);
+    chip('doors').click();
+    expect(c.interiorGroups().has('doors')).toBe(true);
+    expect(c.presetUntouched()).toBe(true);
+    // The other deck: the same chips in the same order, the selection kept.
+    c.pickDeck('D1');
+    f.detectChanges();
+    expect(chips().map((b) => b.dataset['g'])).toEqual(['cargo', 'ways', 'med', 'doors']);
+    expect(off()).toEqual(['cargo', 'ways']);
+    expect(chip('doors').getAttribute('aria-pressed')).toBe('true');
+    chip('med').click();
+    expect(c.interiorGroups().has('med')).toBe(true);
+    c.resetPreset();
+    expect(c.presetUntouched()).toBe(true);
+    // 3D with every deck: nothing is missing.
+    c.pickSurface('3d');
+    c.pickDeck('*');
+    f.detectChanges();
+    expect(chips().length).toBe(4);
+    expect(off()).toEqual([]);
+  });
+
+  it('#542: a ship with nothing to switch on shows no chips row, preset and reset included', async () => {
+    const f = await setup();
+    f.componentRef.setInput('decks', twoDecks);
+    const d = shipWithInterior();
+    const payload = d.payload as unknown as { interior: object };
+    f.componentRef.setInput('detail', { ...d, classNameSlug: 'misc_empty', payload: { ...payload, interior: { ...payload.interior, pois: [], cargoGrids: [] } } });
+    f.detectChanges();
+    const c = f.componentInstance;
+    c.pickSurface('simple');
+    c.pickDeck('D1');
+    f.detectChanges();
+    expect(c.tableDeck()?.key).toBe('D1');
+    expect(c.interior()).not.toBeNull();
+    expect(f.nativeElement.querySelector('sc-codex-holo-interior-chips')).toBeNull();
+  });
+
   /** The Raptor's extract (#536): one catch-all deck, its only room a bare point, the elements all on it. */
   const pointRoom = { ...named('R9', 'Cockpit'), shapes: [], tris: [] };
   const pointDeck = { key: 'unassigned', name: { en: 'All rooms', de: 'Alle Räume' }, order: 0, fallback: true, rooms: [pointRoom] };
