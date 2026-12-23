@@ -37,8 +37,9 @@
 //     fit leaves empty. The game puts no gun there and marks the seat as fixed:
 //     the Idris camera turrets (`turret_left` / `turret_right`, S3) and the A2
 //     bomb turret's primary weapon seat. It read as "4× S3 — Weapon Gun, pick",
-//     as if our extract had lost a weapon. Those two items are the only matches
-//     over every ship of 4.10.3 and 5.0.0.
+//     as if our extract had lost a weapon. Checked in the raw game records of
+//     5.0.0: ship entry, turret item and port default name no gun. These three
+//     turret classes are the only matches over every ship of 4.10.3 and 5.0.0.
 
 /** Engine attach/port types that are hull furniture, never a loadout part. */
 const FIXTURE_TYPES: ReadonlySet<string> = new Set([
