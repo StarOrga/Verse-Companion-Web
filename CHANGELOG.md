@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.324.1] - 2026-12-23
+
+### Fixed
+- VC app (data uploader 0.90.2): when a silhouette build hangs, its report now names the step it stopped at.
+
 ## [0.324.0] - 2026-12-23
 
 ### Added
