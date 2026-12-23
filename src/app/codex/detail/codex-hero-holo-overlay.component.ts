@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AssetPackageViewerComponent, type PlacementSelection } from '../asset-package/asset-package-viewer.component';
 import type { HeroPartPick } from './codex-hero-part-popup.component';
 import { AssetPackageService } from '../asset-package/asset-package.service';
+import type { SafeArea } from '../asset-package/holo-overlay';
 import type { AssetPackageRow } from '../asset-package/asset-package.model';
 import { ShipSkinViewerComponent } from '../ship-skin-viewer.component';
 import type { HardpointPortRef } from '../hardpoint-port-ref';
@@ -25,22 +26,26 @@ import { DeferErrorComponent } from '../../shared/defer-error/defer-error.compon
  * view (design only): the hologram turns its nose to the reader (front-left)
  * and the idle turntable swings it counter-clockwise across the front. Reduced
  * motion: no turntable.
+ *
+ * The model fills the whole panel: title, X and "Vollbild" lie over it, and the
+ * camera keeps the framed model clear of them. The panel is only the model, so
+ * the plain wheel zooms it and never scrolls the page (#545).
  */
 @Component({
   selector: 'sc-codex-hero-holo-overlay',
   standalone: true,
   imports: [DeferErrorComponent, TranslatePipe, AssetPackageViewerComponent, ShipSkinViewerComponent, ScActionDirective, ScPopupComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.full]': 'full()' },
+  host: { '[class.full]': 'full()', '(wheel)': '$event.preventDefault()' },
   template: `
-    <sc-popup kind="panel" size="fill" [bodyFill]="true" [eyebrow]="'codex.title' | translate" [title]="displayName()"
+    <sc-popup kind="panel" size="fill" [bodyFill]="true" [bodyBleed]="true" [eyebrow]="'codex.title' | translate" [title]="displayName()"
               initialFocus="container"
               (closed)="onClosed($event)">
-      <div class="hho-stage">
+      <div #stage class="hho-stage">
         @defer (on immediate) {
           @if (packageRow(); as row) {
             <sc-asset-package-viewer class="hho-viewer" [row]="row" [still]="still()"
-              interaction="table" facing="nose" spin="ccw" [swapOffered]="false"
+              interaction="table" facing="nose" spin="ccw" [swapOffered]="false" [wheelZoom]="true" [safeArea]="safeArea()"
               [activePorts]="activePorts()" [selectedPort]="selectedPart()"
               (hovered)="hovered.emit($event)" (locatable)="locatable.emit($event)" (selectionChange)="onSelection($event)" />
           } @else if (packageRow() === null) {
@@ -73,8 +78,9 @@ import { DeferErrorComponent } from '../../shared/defer-error/defer-error.compon
     sc-popup { display: block; height: 100%; }
     /* The panel fills its positioned parent (hero picture + ownership card): size="fill"; fullscreen squares it off. */
     :host(.full) { --sc-popup-radius: 0; --sc-popup-border-w: 0px; }
-    .hho-stage { position: relative; flex: 1 1 auto; min-height: 200px; }
-    .hho-viewer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    .hho-stage { position: relative; flex: 1 1 auto; min-height: 0; }
+    /* min-height: the viewer's own 18rem floor would push the model's centre out of a lower panel. */
+    .hho-viewer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-height: 0; }
     .hho-viewer.is-placeholder { background: radial-gradient(ellipse at 50% 60%,
       color-mix(in srgb, var(--sc-accent) 12%, transparent), transparent 70%); }
   `],
@@ -97,6 +103,11 @@ export class CodexHeroHoloOverlayComponent {
   readonly selectedPart = input<string | null>(null);
 
   private readonly viewer = viewChild(AssetPackageViewerComponent);
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  /** What title, X and "Vollbild" cover of the stage, CSS px: the framed model stays between them. */
+  readonly safeArea = signal<SafeArea>({ left: 0, right: 0, top: 0, bottom: 0 }, {
+    equal: (a, b) => a.top === b.top && a.bottom === b.bottom,
+  });
 
   /** Panel over the hero (false) or fullscreen popup (true). */
   readonly full = signal(false);
@@ -107,6 +118,26 @@ export class CodexHeroHoloOverlayComponent {
   private lookup = 0;
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const stage = this.stage().nativeElement;
+      const head = [...host.querySelectorAll('.scp-title, .scp-x')];
+      const foot = host.querySelector('.hho-full');
+      const measure = () => {
+        const box = stage.getBoundingClientRect();
+        this.safeArea.set({
+          left: 0,
+          right: 0,
+          top: Math.max(0, ...head.map((el) => Math.round(el.getBoundingClientRect().bottom - box.top))),
+          bottom: foot ? Math.max(0, Math.round(box.bottom - foot.getBoundingClientRect().top)) : 0,
+        });
+      };
+      measure();
+      const observer = new ResizeObserver(measure);
+      for (const el of [stage, ...head]) observer.observe(el);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
     effect(() => {
       const ship = this.shipClassName();
       const token = ++this.lookup;

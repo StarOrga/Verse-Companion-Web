@@ -103,6 +103,8 @@ let uid = 0;
  *               host square it off for a full-screen use.
  * - `bodyFill`  the body is a flex column that fills the height (gap `--sc-popup-body-gap`) instead of
  *               scrolling itself: for content that owns its scroller (a table box, a viewer).
+ * - `bodyBleed` the body is a picture that fills the whole main column; head and footer lie over it (a 3D view).
+ *               Only their controls take the pointer, everything else reaches the picture. Pair with `bodyFill`.
  * - `float`     a coach mark / floating card: stays a card on phones instead of going full screen
  *               (the host positions it; `--sc-popup-max-h` caps its height).
  * - `sheet`     a short question: on a phone a bottom sheet as tall as its content (rounded top, safe area,
@@ -186,6 +188,7 @@ let uid = 0;
         [attr.data-kind]="kind()"
         [attr.data-size]="widthTier()"
         [attr.data-body]="bodyFill() ? 'fill' : null"
+        [attr.data-bleed]="bodyBleed() ? '' : null"
         [attr.data-float]="float() ? '' : null"
         [attr.data-sheet]="sheet() ? '' : null"
         [attr.data-light]="light() ? '' : null"
@@ -259,6 +262,8 @@ export class ScPopupComponent implements OnInit, OnDestroy {
   readonly size = input<ScPopupSize | null>(null);
   readonly access = input<ScPopupAccess>(null);
   readonly bodyFill = input(false);
+  /** The body runs under the head and the footer (a picture, a 3D view). */
+  readonly bodyBleed = input(false);
   readonly float = input(false);
   /** A short question: on a phone a bottom-anchored sheet as tall as its content instead of a full screen (landscape: a centred card). */
   readonly sheet = input(false);
