@@ -6195,7 +6195,6 @@
     "details": "Detalles"
   },
   "feedbackCapture": {
-    "hint": "Consejo para administradores: con Shift+clic se toma como referencia el elemento pulsado, incluso con el panel cerrado.",
     "element": "{{role}} «{{name}}»",
     "role": {
       "link": "Enlace",

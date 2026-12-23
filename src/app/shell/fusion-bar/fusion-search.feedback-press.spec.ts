@@ -1,15 +1,21 @@
+import { FEEDBACK_KEY, trackFeedbackKey } from '../../core/feedback-press.util';
 import { fakeEngine, fxGroup, fxHit, setupFusionSearch } from './fusion-search.testing';
 
 /**
- * Admin feedback #479: the admin opens the search, types, Shift+clicks the panel to mark it
+ * Admin feedback #479: the admin opens the search, types, F2+clicks the panel to mark it
  * for feedback and then clicks into the "Feedback am Ort" dock ("Neues Thema", the
  * composer). None of these presses is a "click outside": the search and its query stay.
  */
 describe('FusionSearchComponent: feedback presses keep the panel open (#479)', () => {
   const ships = fxGroup('ship', [fxHit('ship', 'AEGS_Reclaimer', 'Aegis Reclaimer')], 1);
   let dock: HTMLElement | null = null;
+  let stop: () => void;
 
+  beforeEach(() => {
+    stop = trackFeedbackKey();
+  });
   afterEach(() => {
+    stop();
     dock?.remove();
     dock = null;
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -17,6 +23,10 @@ describe('FusionSearchComponent: feedback presses keep the panel open (#479)', (
 
   function press(target: Element, init: PointerEventInit = {}): void {
     target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, ...init }));
+  }
+
+  function holdKey(on: Element): void {
+    on.dispatchEvent(new KeyboardEvent('keydown', { key: FEEDBACK_KEY, bubbles: true, cancelable: true }));
   }
 
   function openWithQuery() {
@@ -38,10 +48,17 @@ describe('FusionSearchComponent: feedback presses keep the panel open (#479)', (
     expect(s.field.value).toBe('aegis');
   });
 
-  it('the capture gesture beside the panel (Shift+click) leaves it open', () => {
+  it('the capture gesture beside the panel (F2+click) leaves it open', () => {
+    const s = openWithQuery();
+    holdKey(s.field);
+    press(document.body);
+    expect(s.cmp.open()).toBe(true);
+  });
+
+  it('a Shift+press beside it is no capture gesture any more (#540) and closes it like any press', () => {
     const s = openWithQuery();
     press(document.body, { shiftKey: true });
-    expect(s.cmp.open()).toBe(true);
+    expect(s.cmp.open()).toBe(false);
   });
 
   it('a Ctrl+press beside it is no capture gesture (#482) and closes it like any press', () => {
@@ -50,9 +67,10 @@ describe('FusionSearchComponent: feedback presses keep the panel open (#479)', (
     expect(s.cmp.open()).toBe(false);
   });
 
-  it('a Shift+click on the panel itself leaves it open', () => {
+  it('an F2+click on the panel itself leaves it open', () => {
     const s = openWithQuery();
-    press(s.field, { shiftKey: true });
+    holdKey(s.field);
+    press(s.field);
     expect(s.cmp.open()).toBe(true);
   });
 

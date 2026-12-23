@@ -177,7 +177,7 @@ export const EVENTS = {
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
   'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
-  'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, Shift+Klick, ganze Seite oder ein Telemetrie-Befund).'),
+  'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, F2+Klick, ganze Seite oder ein Telemetrie-Befund).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
   'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter).'),
   'feedback:clipboard_offer_answer': ev<{ answer: 'attach' | 'dismiss' }>('feedback', 'Die Frage, ob das Bild aus der Zwischenablage an ein neues Feedback angehängt werden soll, wurde beantwortet (nie das Bild).'),

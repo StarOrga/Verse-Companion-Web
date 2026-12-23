@@ -6195,7 +6195,6 @@
     "details": "Ayrıntılar"
   },
   "feedbackCapture": {
-    "hint": "Yönetici ipucu: Shift+tıklama tıklanan öğeyi referans olarak alır – panel kapalıyken bile.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Bağlantı",

@@ -6195,7 +6195,6 @@
     "details": "Szczegóły"
   },
   "feedbackCapture": {
-    "hint": "Wskazówka dla administratorów: Shift+klik ustawia kliknięty element jako odniesienie — także przy zamkniętym panelu.",
     "element": "{{role}} „{{name}}”",
     "role": {
       "link": "Link",

@@ -6195,7 +6195,6 @@
     "details": "详情"
   },
   "feedbackCapture": {
-    "hint": "管理员提示：Shift+点击可将点击的元素作为引用——即使面板已关闭。",
     "element": "{{role}}“{{name}}”",
     "role": {
       "link": "链接",

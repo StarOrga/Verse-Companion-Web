@@ -6195,7 +6195,6 @@
     "details": "Dettagli"
   },
   "feedbackCapture": {
-    "hint": "Suggerimento per admin: Shift+clic usa l'elemento cliccato come riferimento, anche con il pannello chiuso.",
     "element": "{{role}} «{{name}}»",
     "role": {
       "link": "Link",

@@ -6195,7 +6195,6 @@
     "details": "Detalhes"
   },
   "feedbackCapture": {
-    "hint": "Dica de admin: Shift+clique usa o elemento clicado como referência — mesmo com o painel fechado.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",

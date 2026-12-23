@@ -6195,7 +6195,6 @@
     "details": "詳細"
   },
   "feedbackCapture": {
-    "hint": "管理者向けヒント：Shift+クリックでクリックした要素を参照として取り込めます。パネルを閉じていても使えます。",
     "element": "{{role}}「{{name}}」",
     "role": {
       "link": "リンク",
