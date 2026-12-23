@@ -56,7 +56,7 @@ describe('FeedbackPanelComponent', () => {
   const own = signal<AuthorFeedbackRow[]>([]);
   const board = {
     busyId: signal<string | null>(null), acceptReview: vi.fn(async () => true), release: vi.fn(async () => true), decline: vi.fn(async () => true),
-    reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
+    reopenReview: vi.fn(async () => true), reopenTopic: vi.fn(async () => true), comment: vi.fn(async () => true), answer: vi.fn(async () => true), publishQuestion: vi.fn(async () => true), dismissDraft: vi.fn(async () => true),
   };
   const answerQuestion = vi.fn(async () => true);
 
@@ -148,6 +148,20 @@ describe('FeedbackPanelComponent', () => {
     expect(text()).toContain('C8 oder C8X?');
     button('Senden').click();
     expect(board.publishQuestion).toHaveBeenCalledWith(draft);
+  });
+
+  it('shows what the routine waits for and answers it with one tap or in the composer', async () => {
+    const held = row('h1', 4, { status: 'in_progress', ship_ref: 'https://github.com/o/r/pull/1' });
+    items.set([{ kind: 'answer', row: held, ask: { body: 'Bereit: **PR 1**', options: ['Mergen', 'Noch nicht'], at: '2026-11-21T10:00:00Z' } }]);
+    showBoard();
+    expect(text()).toContain('Rückfrage');
+    expect(el().querySelector('sc-topic-card .md strong')!.textContent).toBe('PR 1');
+    button('Mergen').click();
+    expect(board.answer).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1' }), { text: 'Mergen', images: [] }, 'option');
+    const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
+    const payload = { text: 'Erst den Test', images: [] };
+    expect(await (composer.onSubmit() as (p: typeof payload) => Promise<boolean>)(payload)).toBe(true);
+    expect(board.answer).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'h1' }), payload, 'text');
   });
 
   it('releases a topic, or declines it with a canned reason', () => {

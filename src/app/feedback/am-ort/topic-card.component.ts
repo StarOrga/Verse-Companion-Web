@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
 import { ComposerPayload, FeedbackComposerComponent } from '../../admin/feedback/feedback-composer.component';
+import { renderFeedbackBody } from '../../admin/feedback/markdown.util';
 import { DECLINE_REASONS, DeclineReasonId, declineReasonLabelKey, declineReasonTextKey } from '../../admin/feedback/feedback.types';
 import { AuthService } from '../../auth/auth.service';
 import { isPlainLeftClick } from '../../core/modified-click.util';
@@ -38,14 +40,14 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
  * a review), what it is about, the way to its page, and the step that waits on the reader.
  *
  * The steps: an admin signs a review off or sends it back, releases or declines a topic, sends or
- * drops the routine's question; an author answers a question or withdraws a topic. A topic that
+ * drops the routine's question to the author, answers the routine's own; an author answers a question or withdraws a topic. A topic that
  * waits on nobody here is read-only. Writing a reason or an answer takes the space of the cards
  * below (`is-writing`), the card itself keeps its place.
  */
 @Component({
   selector: 'sc-topic-card',
   imports: [
-    RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
+    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
     PanelIconComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +57,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     '[class.is-large]': 'dock.large()',
     '[class.is-backdrop]': 'backdrop()',
     '[class.is-ask]': "topic().state === 'waiting'",
-    '[class.is-writing]': '!!form() || !!question()',
+    '[class.is-writing]': '!!form() || !!question() || !!ask()',
   },
   template: `
     @let t = topic();
@@ -107,6 +109,9 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         } @else if (question(); as q) {
           <blockquote>{{ t.text || t.title }}</blockquote>
           <h4 class="ask">{{ q.body }}</h4>
+        } @else if (ask()) {
+          <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
+          @if (askHtml(); as html) { <div class="md" [innerHTML]="html"></div> }
         } @else {
           <h4>{{ t.title || ('feedbackDock.pin.untitled' | translate) }}</h4>
           @if (t.text) { <p [class.is-quote]="t.quote">{{ t.text }}</p> }
@@ -126,6 +131,17 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         }
         <sc-feedback-composer [draftScope]="replyScope()" [frameless]="true" [compact]="true" [onSubmit]="submitAnswer"
                               placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+      } @else if (ask(); as a) {
+        @if (a.options.length) {
+          <div class="acts">
+            @for (o of a.options; track o) {
+              <button type="button" scAction tier="secondary" [busy]="answering() === o" [disabled]="!!answering() || busy()" (click)="answerRoutine(o)">{{ o }}</button>
+            }
+          </div>
+        }
+        <sc-feedback-composer [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [allowFiles]="true" [busy]="busy()"
+                              [onSubmit]="submitRoutineAnswer" placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
+        @if (dock.behind().length) { <div class="acts"><ng-container [ngTemplateOutlet]="later" /></div> }
       } @else if (form() === 'reopen') {
         <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
              files, and the topic's "Komplex" flag starting from what it carries now. "Wieder öffnen" on a
@@ -205,11 +221,14 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             }
           }
           @if (t.station === 'turn' && dock.behind().length) {
-            <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
+            <ng-container [ngTemplateOutlet]="later" />
           }
         </div>
       }
     </div>
+    <ng-template #later>
+      <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
+    </ng-template>
   `,
   styles: [`
     /* ds-new: topic card — picture of the spot on top, text and the one step below; StarUI candidate "task card". */
@@ -239,6 +258,11 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     blockquote { padding: 0; border: 0; font-size: 15px; color: var(--sc-fg-1); }
     blockquote::before, .is-quote::before { content: '„'; } blockquote::after, .is-quote::after { content: '“'; }
     .mute { color: var(--sc-fg-2); }
+    /* The routine's message is rendered markdown, so its elements carry no scope attribute. */
+    .md { flex: none; color: var(--sc-fg-1); overflow-wrap: anywhere; }
+    .md ::ng-deep :is(p, ul, ol) { margin: 0 0 8px; }
+    .md ::ng-deep :is(ul, ol) { padding-left: 20px; }
+    .md ::ng-deep a { color: var(--sc-accent); }
     .err { color: var(--sc-danger); }
     .opts { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
     /* ds-ok: read-only echoes of the author's answer buttons, not controls. */
@@ -343,6 +367,12 @@ export class TopicCardComponent {
   readonly question = computed(() => {
     const t = this.topic();
     return t.own && t.state === 'waiting' ? openQuestion(this.feedback.messagesFor(t.id)) : null;
+  });
+  /** The routine's question to the admin, or a finished PR it holds for their word. */
+  readonly ask = computed(() => this.topic().item?.ask ?? null);
+  protected readonly askHtml = computed(() => {
+    const body = this.ask()?.body;
+    return body ? renderFeedbackBody(body).html : null;
   });
   protected readonly busy = computed(() => {
     const t = this.topic();
@@ -456,6 +486,23 @@ export class TopicCardComponent {
       this.answering.set(null);
     }
   }
+
+  /** One tap on an answer the routine offered: the option's own words go into the thread. */
+  protected async answerRoutine(option: string): Promise<void> {
+    const { row } = this.topic();
+    if (!row || this.answering()) return;
+    this.answering.set(option);
+    try {
+      await this.board.answer(row, { text: option, images: [] }, 'option');
+    } finally {
+      this.answering.set(null);
+    }
+  }
+
+  protected readonly submitRoutineAnswer = async (payload: ComposerPayload): Promise<boolean> => {
+    const { row } = this.topic();
+    return row ? this.board.answer(row, payload, 'text') : false;
+  };
 
   protected readonly submitAnswer = (payload: ComposerPayload): Promise<boolean> =>
     this.feedback.answerQuestion(this.topicId(), payload.text, 'text');

@@ -175,4 +175,14 @@ describe('AdminTurnService question flow', () => {
     expect(updates.filter((u) => u.table === 'admin_feedback')).toEqual([]);
     expect(track).toHaveBeenCalledWith('feedback:comment_add');
   });
+  it('answers the routine in the thread and leaves the status to it', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(await svc.answer(topic, { text: 'Mergen', images: [] }, 'option')).toBe(true);
+    expect(inserts).toEqual([
+      { table: 'admin_feedback_messages', row: { feedback_id: 't1', author_id: 'admin-1', is_system: false, body: 'Mergen' } },
+    ]);
+    expect(updates.filter((u) => u.table === 'admin_feedback')).toEqual([]);
+    expect(track).toHaveBeenCalledWith('feedback:question_answer', { via: 'option' });
+  });
 });

@@ -1,6 +1,6 @@
 import type { FeedbackMessage, FeedbackRow } from '../../admin/feedback/feedback.types';
-import { displayTitle, feedbackBucket, isArchived, plainText, reviewSince, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
-import { TurnItem, splitRoute } from '../../admin/feedback/am-ort/admin-turn.logic';
+import { displayTitle, feedbackBucket, isArchived, plainText, timeOf, topicNumber } from '../../admin/feedback/feedback.types';
+import { TurnItem, splitRoute, turnSince } from '../../admin/feedback/am-ort/admin-turn.logic';
 import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
 import { AuthorFeedbackRow, rowUserStatus } from '../user-feedback.types';
@@ -72,7 +72,7 @@ function wordsOf(body: string, title: string): string {
   return text === title ? '' : text;
 }
 
-const TURN_STATE: Record<TurnItem['kind'], DockPinState> = { release: 'approval', question: 'waiting', review: 'review' };
+const TURN_STATE: Record<TurnItem['kind'], DockPinState> = { release: 'approval', question: 'waiting', answer: 'waiting', review: 'review' };
 
 const TITLE_MAX = 120;
 
@@ -101,7 +101,7 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
       item,
       station: 'turn',
       state: TURN_STATE[item.kind],
-      at: item.kind === 'review' ? reviewSince(row) : row.created_at,
+      at: turnSince(item),
     };
   }
   if (isArchived(row, replies)) {
@@ -121,7 +121,7 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
 
 const newestFirst = (a: PanelTopic, b: PanelTopic): number => timeOf(b.at) - timeOf(a.at);
 
-/** The admin's view: the whole board. The waiting topics keep the order of `items` (release, question, review). */
+/** The admin's view: the whole board. The waiting topics keep the order of `items` (release, question, answer, review). */
 export function boardTopics(
   rows: readonly FeedbackRow[],
   threads: ReadonlyMap<string, readonly FeedbackMessage[]>,
