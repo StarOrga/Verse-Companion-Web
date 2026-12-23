@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.325.5] - 2026-12-23
+
+### Changed
+- Ship page: the 3D panel fills its whole frame, with the name and the full-screen button lying over it, and the mouse wheel zooms without Ctrl.
+
 ## [0.325.4] - 2026-12-23
 
 ### Fixed
