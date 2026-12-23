@@ -33,11 +33,11 @@ const draft: AuthorQuestionDraft = {
   created_at: '2026-11-21T10:00:00Z',
 };
 
-function delta(drafts: AuthorQuestionDraft[]): BoardDelta {
+function delta(drafts: AuthorQuestionDraft[], status: FeedbackRow['status']): BoardDelta {
   return {
     now: '2026-11-29T10:00:00Z',
     full: true,
-    topics: [topic],
+    topics: [{ ...topic, status }],
     messages: [],
     author_messages: [],
     topic_ids: ['t1'],
@@ -50,6 +50,7 @@ function delta(drafts: AuthorQuestionDraft[]): BoardDelta {
 describe('AdminTurnService question flow', () => {
   let rpcCalls: { fn: string; args: unknown }[];
   let drafts: AuthorQuestionDraft[];
+  let status: FeedbackRow['status'];
   let rpcError: { code: string; message: string } | null;
   let updates: { table: string; patch: unknown; id: unknown }[];
   let inserts: { table: string; row: unknown }[];
@@ -60,6 +61,7 @@ describe('AdminTurnService question flow', () => {
     updates = [];
     inserts = [];
     drafts = [draft];
+    status = topic.status;
     rpcError = null;
     track = vi.fn();
     const client = {
@@ -68,9 +70,10 @@ describe('AdminTurnService question flow', () => {
         if (fn === 'publish_feedback_author_question') {
           if (rpcError) return Promise.resolve({ data: null, error: rpcError });
           drafts = [];
+          status = 'needs_input_author'; // the author channel's trigger parks the topic
           return Promise.resolve({ data: 'msg-1', error: null });
         }
-        return Promise.resolve({ data: delta(drafts), error: null });
+        return Promise.resolve({ data: delta(drafts, status), error: null });
       },
       from: (table: string) => ({
         insert: (row: unknown) => {
@@ -174,5 +177,15 @@ describe('AdminTurnService question flow', () => {
     ]);
     expect(updates.filter((u) => u.table === 'admin_feedback')).toEqual([]);
     expect(track).toHaveBeenCalledWith('feedback:comment_add');
+  });
+  it('answers the routine in the thread and leaves the status to it', async () => {
+    const svc = TestBed.inject(AdminTurnService);
+    await svc.refresh();
+    expect(await svc.answer(topic, { text: 'Mergen', images: [] }, 'option')).toBe(true);
+    expect(inserts).toEqual([
+      { table: 'admin_feedback_messages', row: { feedback_id: 't1', author_id: 'admin-1', is_system: false, body: 'Mergen' } },
+    ]);
+    expect(updates.filter((u) => u.table === 'admin_feedback')).toEqual([]);
+    expect(track).toHaveBeenCalledWith('feedback:question_answer', { via: 'option' });
   });
 });
