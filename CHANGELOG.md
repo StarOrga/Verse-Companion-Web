@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - News: the "In-game events" filter is now called "Events", because it also lists events on the RSI website such as Luminalia. → /verse/news?filter=events
 
+## [0.324.1] - 2026-12-23
+
+### Fixed
+- VC app (data uploader 0.90.2): when a silhouette build hangs, its report now names the step it stopped at.
+
 ## [0.324.0] - 2026-12-23
 
 ### Added
