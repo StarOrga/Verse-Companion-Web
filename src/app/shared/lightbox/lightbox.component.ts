@@ -27,6 +27,8 @@ export interface LightboxImage {
   readonly sourceUrl: string;
   /** Phone-sized stand-in for the original (<= 900 px wide screens). */
   readonly previewUrl: string;
+  /** Full-resolution file behind "open original" and "download"; default = `sourceUrl`. */
+  readonly originalUrl?: string | null;
   /** Source article (RSI permalink); a generated image (the star-map wallpaper) has none. */
   readonly articleUrl?: string | null;
   /** File name for the download link (blob URLs of generated images); default = the browser's choice. */
@@ -48,7 +50,8 @@ const WIDE_RATIO = 1.5;
  * - a plain left click on the scrim beside the picture closes it (past SC_POPUP_BESIDE_MARGIN)
  * - left / right edge: previous / next (real anchors to the routed item, they
  *   REPLACE the history entry so the stack does not grow per image); the arrow
- *   keys do the same, in full screen too
+ *   keys do the same, in full screen too; with `pager` they are buttons that emit `step` instead
+ *   (pictures without a route of their own, #544)
  * - the stage is a fixed 16:9 box: widescreen art is zoomed to fit, portrait
  *   art sits on a mirrored, blurred copy of itself
  * - full screen = the Fullscreen API (a page cannot press F11); only the image
@@ -96,6 +99,13 @@ const WIDE_RATIO = 1.5;
            [scTooltip]="'overlay.next' | translate" scTooltipTier="label"><span class="chev">›</span></a>
       }
 
+      @if (pager()) {
+        <button type="button" class="edge l ctl" (click)="step.emit(-1)" [attr.aria-label]="'feedbackAttachments.prev' | translate"
+                [scTooltip]="'feedbackAttachments.prev' | translate" scTooltipTier="label"><span class="chev">‹</span></button>
+        <button type="button" class="edge r ctl" (click)="step.emit(1)" [attr.aria-label]="'feedbackAttachments.next' | translate"
+                [scTooltip]="'feedbackAttachments.next' | translate" scTooltipTier="label"><span class="chev">›</span></button>
+      }
+
       <!-- ONE top bar across the full width: title left, the tool group right. Its shade spans the
            whole row, so no dark band stops short of the buttons (#509). -->
       <div class="top ctl">
@@ -103,7 +113,7 @@ const WIDE_RATIO = 1.5;
         <div class="tools">
           <!-- The caller's own top-right actions (the upvote) lead the tool group, as in every popup's header (#509). -->
           <ng-content select="[lbTools]" />
-          <a class="ib" [href]="image().sourceUrl" target="_blank" rel="noopener noreferrer"
+          <a class="ib" [href]="image().originalUrl || image().sourceUrl" target="_blank" rel="noopener noreferrer"
              [attr.aria-label]="'overlay.openOriginal' | translate" [scTooltip]="'overlay.openOriginal' | translate" scTooltipTier="label">↗</a>
           @if (canFullscreen) {
             <button type="button" class="ib" (click)="toggleFullscreen()"
@@ -122,7 +132,7 @@ const WIDE_RATIO = 1.5;
       </div>
 
       <div class="acts ctl">
-        <a class="ab" [href]="image().sourceUrl" target="_blank" rel="noopener noreferrer" [attr.download]="image().downloadName ?? ''">{{ 'overlay.gallery.download' | translate }}</a>
+        <a class="ab" [href]="image().originalUrl || image().sourceUrl" target="_blank" rel="noopener noreferrer" [attr.download]="image().downloadName ?? ''">{{ 'overlay.gallery.download' | translate }}</a>
         @if (image().articleUrl; as art) {
           <a class="ab" [href]="art" target="_blank" rel="noopener noreferrer">{{ 'overlay.gallery.article' | translate }} ↗</a>
         }
@@ -196,6 +206,7 @@ const WIDE_RATIO = 1.5;
     /* A full-height strip is the click target, the chevron only its visible part. */
     .edge {
       top: 0; bottom: 0; width: 16%; max-width: 160px; display: flex; align-items: center; color: #fff; text-decoration: none;
+      height: 100%; padding: 0; border: 0; font: inherit; cursor: pointer;
     }
     .edge.l { left: 0; justify-content: flex-start; padding-left: 12px; background: linear-gradient(to right, rgba(0, 0, 0, 0.35), transparent); }
     .edge.r { right: 0; justify-content: flex-end; padding-right: 12px; background: linear-gradient(to left, rgba(0, 0, 0, 0.35), transparent); }
@@ -215,6 +226,9 @@ export class LightboxComponent implements OnDestroy {
   readonly image = input.required<LightboxImage>();
   readonly prev = input<OverlayNeighbour | null>(null);
   readonly next = input<OverlayNeighbour | null>(null);
+  /** Previous / next as buttons for pictures without a route: they and the arrow keys emit `step`. */
+  readonly pager = input(false);
+  readonly step = output<-1 | 1>();
   /** true: fixed takeover over the page; false: inline stage in the page frame. */
   readonly overlay = input(true);
   readonly closed = output<void>();
@@ -307,6 +321,11 @@ export class LightboxComponent implements OnDestroy {
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     // The feedback dock stays usable over the picture (#496): its own arrow keys never flip the image.
     if (isFeedbackUi(t)) return;
+    if (this.pager() && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+      ev.preventDefault();
+      this.step.emit(ev.key === 'ArrowLeft' ? -1 : 1);
+      return;
+    }
     const n = ev.key === 'ArrowLeft' ? this.prev() : ev.key === 'ArrowRight' ? this.next() : null;
     if (!n) return;
     ev.preventDefault();

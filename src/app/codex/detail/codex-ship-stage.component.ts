@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CodexKind } from '../codex.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
@@ -7,6 +7,7 @@ import type { HardpointPortRef } from '../hardpoint-port-ref';
 import { FallbackImageComponent } from '../fallback-image.component';
 import { CodexCategoryIconComponent } from '../codex-category-icon.component';
 import type { StageCountChip } from './codex-detail.types';
+import { isPlainLeftClick } from '../../core/modified-click.util';
 import { DeferErrorComponent } from '../../shared/defer-error/defer-error.component';
 
 /** One hero chip on the ship stage — a career/role/size/crew/cargo/mass fact or a
@@ -69,10 +70,10 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- The stage art is a picture and therefore inert — unless it is
-         the live 3D model, which has to stay interactive. -->
+    <!-- The stage art itself is inert, unless it is the live 3D model. Over the
+         loaded 2D picture lies one link that opens the ship's pictures (#544). -->
     <div class="stage-art" [class.live]="heroView3d()"
-         [attr.aria-hidden]="heroView3d() ? null : 'true'">
+         [attr.aria-hidden]="heroView3d() || openUrl() ? null : 'true'">
       @if (heroView3d() && shipClassName(); as cls) {
         <!-- @defer: the viewer chunk loads only once 3D is switched on (AUD-048);
              until it lands the stage keeps showing the 2D art, never a blank box. -->
@@ -104,12 +105,18 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
           <sc-defer-error class="stage-defer-error" source="codex.shipStage" />
         }
       } @else {
-        <sc-fallback-image [candidates]="heroArt()" [alt]="displayName()" [eager]="true">
+        <sc-fallback-image aria-hidden="true" [candidates]="heroArt()" [alt]="displayName()" [eager]="true" (loaded)="loadedArt.set($event)">
           <span class="art-fallback">
             <sc-codex-icon class="hero-icon" [kind]="kind()" [sub]="heroSub()" />
             <span class="art-note">{{ 'codex.detail.noArtwork' | translate }}</span>
           </span>
         </sc-fallback-image>
+        @if (openUrl(); as url) {
+          <!-- An anchor to the image file: a modified or middle click opens it in a tab. -->
+          <a class="art-open" [href]="url" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog"
+             [attr.aria-label]="'feedbackAttachments.enlargeNamed' | translate: { name: displayName() }"
+             (click)="openPictures($event, url)"></a>
+        }
       }
     </div>
 
@@ -225,6 +232,12 @@ export function classicStageCounts(counts: readonly StageCountChip[]): StageCoun
       --sc-icon-max: 132px; }
     /* The live model is the one piece of stage art you may grab. */
     .stage-art.live { pointer-events: auto; }
+    /* #544: the whole picture opens the ship's pictures; chips and the 2D/3D switch lie above it. */
+    .art-open { position: absolute; inset: 0; pointer-events: auto; cursor: zoom-in; }
+    .art-open:focus-visible { outline: 1px solid transparent; box-shadow: var(--sc-focus-ring-inset); }
+    /* The bands over the picture let a click between their chips through to it. */
+    .stage-foot, .stage-side { pointer-events: none; }
+    .hchip, .ls-item { pointer-events: auto; }
     /* #367: the viewer chunk did not load — the hint floats centred over the 2D art. */
     .stage-defer-error {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -384,4 +397,19 @@ export class CodexShipStageComponent {
   readonly locatable = output<string[]>();
   readonly artAvailable = output<boolean>();
   readonly viewToggle = output<void>();
+  /** Plain click on the picture (#544): the url of the file it shows. */
+  readonly picturesOpen = output<string>();
+
+  protected readonly loadedArt = signal<string | null>(null);
+  /** The file on screen; null while nothing has loaded or only the glyph stands there. */
+  protected readonly openUrl = computed(() => {
+    const url = this.loadedArt();
+    return url && this.heroArt().includes(url) ? url : null;
+  });
+
+  protected openPictures(ev: MouseEvent, url: string): void {
+    if (!isPlainLeftClick(ev)) return;
+    ev.preventDefault();
+    this.picturesOpen.emit(url);
+  }
 }
