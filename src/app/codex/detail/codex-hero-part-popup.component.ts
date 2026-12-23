@@ -113,7 +113,8 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
     :host(.over-full) { position: fixed; inset-block-start: 64px; inset-inline: auto 16px; z-index: 1001;
       max-height: calc(100vh - 80px - var(--sc-float-bottom, 16px));
       max-height: calc(100dvh - 80px - var(--sc-float-bottom, 16px)); }
-    .hpp-body { display: flex; flex-direction: column; gap: 10px; }
+    /* The popup body scrolls: the add moment's streak starts right of the button and must not widen it (#548). */
+    .hpp-body { display: flex; flex-direction: column; gap: 10px; overflow-x: clip; }
     .hpp-meta { display: block; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
 .hpp-stage { position: relative; flex: 0 0 auto; height: 200px; overflow: hidden; border: 1px solid var(--sc-border); }
     /* The viewer's own 18rem floor would make its canvas taller than the 200px box: the framed
@@ -126,7 +127,9 @@ export function resolveHeroPart(sections: readonly LayoutSection[], pick: HeroPa
     .hpp-stats dt { font-size: max(10px, var(--sc-fs-floor)); text-transform: uppercase; letter-spacing: 0.08em; color: var(--sc-fg-2); }
     .hpp-stats dd { margin: 0; color: var(--sc-fg-0); font-variant-numeric: tabular-nums; }
     .hpp-empty { margin: 0; color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); }
-    .hpp-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+    /* Room for what the path nodes draw outside their box (the "+" on hover -4px, the Route badge -5px, the add pulse):
+       at the edge of the scrolling popup body it made a scrollbar appear and the content jump (#548). */
+    .hpp-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 0 8px 8px 0; }
     /* A long label wraps inside the narrow panel instead of running out of it. */
     .hpp-open.sc-action { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; text-align: center; }
     .hpp-act sc-item-path { margin-inline-start: auto; }
