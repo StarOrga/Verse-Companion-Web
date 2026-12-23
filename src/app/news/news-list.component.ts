@@ -42,11 +42,13 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { AnalyticsService } from '../core/analytics.service';
 import { EventsTeaserComponent } from './events-teaser.component';
 import { isEventNews } from './news-events';
+import { itemReward, runningRewardEnd } from './news-rewards';
 import { newsTags } from './news-tags';
 import { RewardBadgeComponent } from './reward-badge.component';
+import { RewardRunComponent } from './reward-run.component';
 import { VerseEventsService } from './verse-events.service';
 
-type FeedFilter = 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'saved';
+type FeedFilter = 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'rewards' | 'saved';
 const FEED_CHANNELS: readonly VerseNewsItem['channel'][] = [...STREAM_CHANNELS, 'patch'];
 
 /** How many stream tiles the first serving holds, and how many each "more" adds. */
@@ -94,6 +96,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
   standalone: true,
   imports: [
     RewardBadgeComponent,
+    RewardRunComponent,
     NeuroFieldDirective,
     TranslatePipe,
     RouterLink,
@@ -293,6 +296,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
                        (keydown.space)="onItemSpace($event, item)">{{ item.title }}<span
                          class="card-link-touch-target" aria-hidden="true"></span></a>
                   </h3>
+                  <sc-reward-run [item]="item" [now]="clock()" />
                   <div class="foot">
                     <span class="when">
                       @if (isVideo(item)) {
@@ -377,6 +381,7 @@ const SAFE_SVG = new Map<string, SafeHtml>();
               <!-- The detail view names the reward too (feedback #462): opened by a deep link, it is the only view. -->
               @for (tag of tagsOf(item); track tag) { <sc-reward-badge [kind]="tag" /> }
             </div>
+            <sc-reward-run [item]="item" [now]="clock()" />
             @if (item.summary) { <p class="nd-summary">{{ item.summary }}</p> }
           </div>
           <ng-container popupActions>
@@ -1031,7 +1036,7 @@ export class NewsListComponent implements OnInit, OnDestroy {
   private readonly shown = signal(STREAM_PAGE);
 
   /** Ticks once a minute so the relative timestamps stay honest. */
-  private readonly clock = signal(Date.now());
+  protected readonly clock = signal(Date.now());
   private clockTimer: ReturnType<typeof setInterval> | null = null;
 
   /** Which item's share button currently reports a clipboard result, and with which key. */
@@ -1039,7 +1044,7 @@ export class NewsListComponent implements OnInit, OnDestroy {
   private shareHintTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Chips of the feed, in display order. `saved` rides on the service's favourites flag. */
-  readonly filters: readonly FeedFilter[] = ['all', 'comm-link', 'youtube', 'spectrum', 'patch', 'events', 'saved'];
+  readonly filters: readonly FeedFilter[] = ['all', 'comm-link', 'youtube', 'spectrum', 'patch', 'events', 'rewards', 'saved'];
   private readonly channel = signal<Exclude<FeedFilter, 'saved'>>('all');
   readonly activeFilter = computed<FeedFilter>(() => (this.svc.favoritesOnly() ? 'saved' : this.channel()));
 
@@ -1072,6 +1077,8 @@ export class NewsListComponent implements OnInit, OnDestroy {
       case 'saved': return this.svc.isFavorite(n.id);
       case 'patch': return n.channel === 'patch';
       case 'events': return n.id !== this.heroId() && isEventNews(n, this.events.stems());
+      // Like 'saved': the hero stays in, or the one reward on the stage would leave the category empty.
+      case 'rewards': return itemReward(n) !== null;
       default: return n.channel === filter && n.id !== this.heroId();
     }
   }
@@ -1103,9 +1110,13 @@ export class NewsListComponent implements OnInit, OnDestroy {
   readonly stream = computed<VerseNewsItem[]>(() => {
     const f = this.activeFilter();
     const q = this.term();
-    return this.pool().filter(
+    const hits = this.pool().filter(
       (n) => this.matches(n, f) && (!q || `${n.title} ${n.summary ?? ''}`.toLowerCase().includes(q)),
     );
+    if (f !== 'rewards') return hits;
+    // What can be collected right now leads, the one ending first on top; the rest stays newest first.
+    const end = new Map(hits.map((n) => [n.id, runningRewardEnd(n, this.clock())]));
+    return hits.sort((a, b) => (end.get(a.id) ?? '9999').localeCompare(end.get(b.id) ?? '9999'));
   });
   readonly emptyKey = computed(() =>
     this.term() ? 'news.stream.noMatch'

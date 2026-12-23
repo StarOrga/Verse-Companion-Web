@@ -3888,7 +3888,8 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch notes",
-      "events": "In-game events"
+      "events": "In-game events",
+      "rewards": "Rewards"
     },
     "events": {
       "title": "In-game events",
@@ -3897,6 +3898,7 @@
       "imageOpen": "Open the official picture of {{name}} full size",
       "runningUntil": "Running · until {{date}}",
       "endsToday": "Running · ends today",
+      "endedOn": "Ended · {{date}}",
       "startsTomorrow": "From tomorrow, {{date}}",
       "startsIn": "From {{date}} · in {{n}} days",
       "estimated": "date estimated",
@@ -11143,6 +11145,11 @@
       "allPages": "Show all pages",
       "noPagesIn": "No page has a topic in “{{step}}”.",
       "by": "By {{name}}",
+      "group": {
+        "only": "only {{name}}",
+        "all": "all topics",
+        "next": "Next click: {{what}}"
+      },
       "byYou": "By you",
       "byNoAccount": "By a deleted account",
       "filed": "filed {{when}}"

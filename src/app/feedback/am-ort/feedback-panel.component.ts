@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BOARD_FOLD_PARAM } from '../../admin/feedback/feedback.types';
 import { isPlainLeftClick } from '../../core/modified-click.util';
 import { ViewportModeService } from '../../core/viewport-mode';
@@ -14,6 +14,7 @@ import { PANEL_STATIONS, PageTile, PanelStation, PanelTopic, isOwnCut, pageTiles
 import { TopicCardComponent } from './topic-card.component';
 import { TopicPictureComponent } from './topic-picture.component';
 import { TopicPageComponent, TopicSincePipe, topicKindKey } from './topic-text';
+import type { TurnGroup } from './turn-groups';
 
 /** Rows of a list before „Weitere zeigen“: Live holds hundreds of topics. */
 const LIST_STEP = 30;
@@ -59,20 +60,29 @@ const MAX_DROPS_PHONE = 3;
                 <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
               </button>
             } @else {
+              <!-- The open „Du bist dran“ tab steps through the groups of authors (#539). -->
+              @let who = now && s.station === 'turn' ? dock.turnGroup() : null;
               <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="dock.openStation(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + s.count">
-                <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? groupCount(who) + ', ' + ('feedbackDock.panel.group.only' | translate: { name: groupName(who) }) : s.count)"
+                      [scTooltip]="now && s.station === 'turn' ? stepHint() : ''" scTooltipTier="info">
+                @if (who) {
+                  <!-- ds-new: a tab whose second line says what it is narrowed to; StarUI candidate "folder tabs". -->
+                  <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.turn' | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.turn' | translate }}</span>
+                    <small><span>{{ groupName(who) }}</span><b>{{ groupCount(who) }}</b></small></span>
+                } @else {
+                  <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
+                }
               </button>
             }
             @if (s.station === 'turn' && drops().shown.length) {
-              <span class="drops">
+              <span class="drops" [class.is-of]="!!dock.turnGroup()">
                 @for (t of drops().shown; track t.id) {
                   <button type="button" [class.is-cur]="t.id === current()" [attr.aria-current]="t.id === current() ? 'step' : null" (click)="dock.openTopic(t.id)"
                           [attr.aria-label]="(kind(t) | translate) + ': ' + t.title" [scTooltip]="(kind(t) | translate) + ': ' + t.title">
                     <i [class]="'drop t-' + tone(t)"></i>
                   </button>
                 }
-                @if (drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
+                @if (!dock.turnGroup() && drops().more; as n) { <small aria-hidden="true">+{{ n }}</small> }
               </span>
             }
           </div>
@@ -85,6 +95,10 @@ const MAX_DROPS_PHONE = 3;
         </a>
       }
     </nav>
+    @if (admin()) {
+      @let said = stepSaid();
+      <span class="sc-sr-only" role="status" aria-atomic="true">{{ said === 'all' ? ('feedbackDock.panel.group.all' | translate) : said ? ('feedbackDock.panel.group.only' | translate: { name: groupName(said) }) + ', ' + groupCount(said) : '' }}</span>
+    }
 
     @if (view !== 'pins') {
       <div class="sheet" [class.is-large]="dock.large()">
@@ -197,6 +211,11 @@ const MAX_DROPS_PHONE = 3;
     .is-now .go { font-weight: 600; }
     .is-now .go b { color: var(--sc-accent); }
     .is-you:has(.drops) .go b { display: none; }
+    /* As wide as the tab was: a long name is cut, the tooltip and the label have it whole. */
+    .who { display: flex; flex-direction: column; max-width: 112px; line-height: 1.2; text-align: left; }
+    .who small { display: flex; gap: 4px; font-size: max(13px, var(--sc-fs-floor)); font-weight: 500; color: var(--sc-accent); }
+    .who small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .is-you:has(.drops) .go .who b { display: block; }
     .drops { position: relative; display: flex; align-items: center; margin: 0 -4px 0 8px; }
     .drops button { display: grid; place-items: center; width: 20px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
     .drops .drop { transition: transform 0.16s ease; }
@@ -283,6 +302,8 @@ const MAX_DROPS_PHONE = 3;
       .tab:not(.is-now) :is(.is-s, .drops) { display: none; }
       .is-you:not(.is-now):has(.drops) .go b { display: block; color: var(--sc-accent-hot); }
       /* The drops repeat the cards below, so they stay small here; the cards and „Später“ are the full-size targets. */
+      /* A name needs the room of the drops; the count beside it says how many. */
+      .drops.is-of { display: none; }
       .is-you { min-width: 0; } .drops { margin-left: 4px; min-width: 0; overflow: hidden; }
       .drops button { width: 18px; min-width: 0; height: 40px; min-height: 0; } .drops small { padding: 0 2px; }
       .board { width: 40px; min-width: 0; }
@@ -302,6 +323,8 @@ export class FeedbackPanelComponent {
   /** An admin in their own view: the way to the Feedback-Board shows. */
   readonly admin = input(false);
 
+  private readonly translate = inject(TranslateService);
+
   protected readonly step = LIST_STEP;
   protected readonly kind = topicKindKey;
   protected readonly limit = linkedSignal<PanelStation, number>({ source: this.dock.station, computation: () => LIST_STEP });
@@ -312,7 +335,7 @@ export class FeedbackPanelComponent {
   protected readonly current = computed(() => (this.dock.station() === 'turn' ? (this.dock.shownTopic()?.id ?? null) : null));
   /** The drops of the waiting topics: a window that always holds the one in front. */
   protected readonly drops = computed(() => {
-    const turn = this.dock.turn();
+    const turn = this.dock.turnStack();
     const at = Math.max(0, turn.findIndex((t) => t.id === this.current()));
     const max = this.phone() ? MAX_DROPS_PHONE : MAX_DROPS;
     const from = Math.min(Math.max(0, at - max + 2), Math.max(0, turn.length - max));
@@ -342,6 +365,39 @@ export class FeedbackPanelComponent {
   protected readonly tiles = computed<PageTile[]>(() => pageTiles(this.dock.topics(), this.dock.route(), this.dock.pageStation()));
 
   protected readonly ownCut = isOwnCut;
+
+  /**
+   * What the open „Du bist dran“ tab is narrowed to, for assistive tech: the group, or 'all' once a
+   * group gave way to everyone, by a click or because its last topic is settled. Null until a first step.
+   */
+  protected readonly stepSaid = linkedSignal<{ open: boolean; group: TurnGroup | null }, TurnGroup | 'all' | null>({
+    source: () => ({ open: this.dock.shownView() === 'topics' && this.dock.station() === 'turn', group: this.dock.turnGroup() }),
+    computation: ({ open, group }, before) => (open ? (group ?? (before?.value ? 'all' : null)) : null),
+  }).asReadonly();
+
+  protected groupCount(g: TurnGroup): string {
+    return stationCount(g.count);
+  }
+
+  /** The admin's name, or what the joint group is called. */
+  protected groupName(g: TurnGroup): string {
+    return g.name ?? (this.translate.instant(`profile.roles.${g.kind}`) as string);
+  }
+
+  /** The open tab's tooltip: whose topics show, and whose the next click brings. Empty when there is nothing to step through. */
+  protected stepHint(): string {
+    const now = this.dock.turnGroup();
+    const next = this.dock.nextTurnGroup();
+    if (!now && !next) return '';
+    const then = this.translate.instant('feedbackDock.panel.group.next', {
+      what: next ? this.only(next) : this.translate.instant('feedbackDock.panel.group.all'),
+    }) as string;
+    return now ? `${this.only(now)}. ${then}` : then;
+  }
+
+  private only(g: TurnGroup): string {
+    return this.translate.instant('feedbackDock.panel.group.only', { name: this.groupName(g) }) as string;
+  }
 
   protected tone(t: PanelTopic) {
     return pinTone(t.state);

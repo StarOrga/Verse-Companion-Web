@@ -368,6 +368,14 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
   "Später" brings the next card forward; a decided card leaves the stack and the
   next one takes its slot. Both decisions emit `feedback:review_accept` / `feedback:review_reopen`.
 
+**Whose topics the stack shows (#539).** A click on the open "Du bist dran" tab steps through the
+authors: everyone, each admin by name, all collaborators, all viewers, everyone again
+(`src/app/feedback/am-ort/turn-groups.ts`). Only groups with a waiting topic are steps, and when
+one group filed everything the click changes nothing. The tab names the group and its count, the drops and
+the stack hold only its topics. Automatic topics (guard, service, AI) show under everyone only; a
+deleted account and an unknown role count as viewers. Settling a group's last topic or leaving the tab
+leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).
+
 **Which picture a topic shows** (`topicPicture`, `fitPicture` in
 `src/app/feedback/am-ort/panel-topics.ts`), in this order:
 

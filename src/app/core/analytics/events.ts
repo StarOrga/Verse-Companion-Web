@@ -159,7 +159,7 @@ export const EVENTS = {
 
   // --- news --------------------------------------------------------------
   'news:article_open': ev('news', 'Ein News-Artikel wurde geöffnet (kein Titel, keine ID).'),
-  'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events oder Gesammelt).'),
+  'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'rewards' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events, Belohnungen oder Gesammelt).'),
   'news:event_open': ev<{ surface: 'news_top' | 'news_bottom' | 'hub'; phase: 'running' | 'upcoming'; target?: 'post' | 'image' }>('news', 'Ein Ingame-Event aus einem Event-Teaser wurde geöffnet (Verse News oben/unten oder Verse-Hub); target = RSI-Beitrag oder das offizielle Event-Bild in voller Größe.'),
 
   'news:notice_close': ev<{ notice: 'events' | 'ships'; count: number }>('news', 'Ein Hinweis über dem Verse-News-Stream wurde weggeklickt (Ingame-Events oder neue/kommende Schiffe); count = wie viele Einträge er zeigte.'),
@@ -179,7 +179,7 @@ export const EVENTS = {
   'feedback:pin_open': ev<{ state: FeedbackPinState }>('feedback', 'Eine Feedback-Nadel an einer Stelle wurde geöffnet (Zustand der Nadel; nie der Text).'),
   'feedback:spot_select': ev<{ via: 'aim' | 'modifier_click' | 'page' | 'finding' }>('feedback', 'Eine Stelle für neues Feedback wurde gewählt (Fadenkreuz, F2+Klick, ganze Seite oder ein Telemetrie-Befund).'),
   'feedback:draft_restore': ev<{ count: number }>('feedback', 'Gespeicherte Feedback-Entwürfe wurden als Nadeln wiederhergestellt (Anzahl).'),
-  'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter).'),
+  'feedback:panel_view_select': ev<{ view: 'pins' | 'topics' | 'pages'; station?: 'received' | 'in_progress' | 'turn' | 'live'; group?: 'all' | 'admin' | 'collaborator' | 'viewer' }>('feedback', 'Im Feedback-Panel wurde eine Ansicht gewählt (Nadeln, Themen oder Seiten; bei Themen der Reiter, bei Seiten der gewählte Reiter-Filter; group = wessen Themen ein weiterer Klick auf „Du bist dran“ zeigt, nur die Art der Gruppe, nie ein Name).'),
   'feedback:clipboard_offer_answer': ev<{ answer: 'attach' | 'dismiss' }>('feedback', 'Die Frage, ob das Bild aus der Zwischenablage an ein neues Feedback angehängt werden soll, wurde beantwortet (nie das Bild).'),
   'feedback:question_answer': ev<{ via: 'option' | 'text' }>('feedback', 'Eine Rückfrage zum eigenen Feedback wurde beantwortet (Antwortknopf oder Freitext; nie der Text).'),
   'feedback:review_accept': ev('feedback', 'Eine Abnahme wurde bestätigt („Passt“).'),
