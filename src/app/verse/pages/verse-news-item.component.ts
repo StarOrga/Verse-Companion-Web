@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { channelIconSvg } from '../../news/channel-icons';
 import { NewsThumbComponent } from '../../news/news-thumb.component';
@@ -33,7 +33,7 @@ import { ShareButtonComponent } from '../../shared/share-button/share-button.com
             [featured]="true" />
           <p class="meta">{{ ('news.channels.' + it.channel) | translate }} · <time [attr.datetime]="it.publishedAt">{{ when() }}</time>
             @for (tag of tags(); track tag) { <sc-reward-badge class="mk" [kind]="tag" /> }</p>
-          <sc-reward-run [item]="it" />
+          <sc-reward-run [item]="it" [now]="clock()" />
           @if (it.summary) { <p class="sum">{{ it.summary }}</p> }
           <h3 id="read-more" class="sc-sr-only">{{ 'overlay.news.source' | translate }}</h3>
           <a scAction tier="primary" [href]="it.url" target="_blank" rel="noopener noreferrer">
@@ -105,7 +105,12 @@ export class VerseNewsItemComponent {
   protected readonly prev = computed<OverlayNeighbour | null>(() => this.neighbour(-1));
   protected readonly next = computed<OverlayNeighbour | null>(() => this.neighbour(1));
 
+  /** Ticks once a minute, so a reward that ends while the view is open says so. Outside the zone: a repeating timer would keep the app from turning stable. */
+  protected readonly clock = signal(Date.now());
+
   constructor() {
+    const timer = inject(NgZone).runOutsideAngular(() => setInterval(() => this.clock.set(Date.now()), 60_000));
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
     void this.svc.refresh(true);
   }
 
