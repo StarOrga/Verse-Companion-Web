@@ -5137,7 +5137,10 @@
         "nothing_to_do": "There was nothing to translate.",
         "phase_unknown": "The job is in an unknown step.",
         "job_cleanup_pending": "The previous job is still being cleaned up. Please try again in a minute.",
-        "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches."
+        "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches.",
+        "disabled": "Claude API translation is switched off.",
+        "month_cap": "The monthly limit is reached: the run stopped.",
+        "bad_params": "The request was not valid."
       },
       "glossary": {
         "title": "Glossary",
@@ -5586,6 +5589,35 @@
       "rail": {
         "label": "AI translation: sections",
         "goto": "Go to {{page}}"
+      },
+      "apps": {
+        "subtitle": "Claude translation of our own apps: coverage per language, AI runs and export. Same monthly limit as the game texts.",
+        "switchLabel": "Product",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Browser extension",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape has no string table yet: its tray menu is compiled into the app ({{ path }}). Once it gets one, it can be translated here like the other apps.",
+        "source": "{{ count }} English strings · {{ path }}",
+        "spendShared": "Spend this month (UTC, all products)",
+        "disabled": "Claude API translation is switched off (Ingame overview). AI runs start once it is on.",
+        "coverageDetail": "{{ shipped }} shipped, {{ pending }} AI-translated and waiting for export, {{ missing }} missing, of {{ total }}.",
+        "pending": "{{ count }} waiting for export",
+        "running": "Translating … {{ done }} / {{ total }}",
+        "run": "AI run ({{ count }})",
+        "export": "Export",
+        "exportHint": "Downloads the language file with the AI translations merged in. It replaces {{ path }} in the repo.",
+        "runTitle": "Start AI run?",
+        "runText": "Translate {{ count }} missing strings into {{ lang }} with Claude? The spend counts against the shared monthly limit; the run stops when the limit is reached.",
+        "runConfirm": "Translate",
+        "runDone": "{{ accepted }} strings translated, {{ rejected }} rejected (placeholders not kept).",
+        "ingameOnly": "This section is about the game texts only: community sources, CIG and the translation cards do not exist for our own apps.",
+        "toIngame": "Open for Ingame",
+        "glossaryShared": "The glossary applies to every product: game terms read the same in the game and in our apps."
       }
     }
   },

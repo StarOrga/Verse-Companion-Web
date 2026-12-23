@@ -12,7 +12,11 @@ import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import type { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { TranslationAlertsComponent } from './translation-alerts.component';
 import { TranslationCardsComponent } from './translation-cards.component';
-import { TranslationsPageBarComponent, TranslationsRailComponent, TranslationsTab, parseTranslationsTab } from './translations-nav.component';
+import { TranslationsPageBarComponent, TranslationsRailComponent, TranslationsTab, parseTranslationsTab, translationsQuery } from './translations-nav.component';
+import { RouterLink } from '@angular/router';
+import { ScSegmentOption, ScSegmentedComponent } from '../../shared/segmented-control.component';
+import { AppTranslationsComponent } from './app-translations.component';
+import { AppProduct, TRANSLATION_PRODUCTS, TranslationProduct, parseTranslationProduct } from './app-translations.logic';
 import { TranslationGlossaryComponent } from './translation-glossary.component';
 import { TranslationOutreachComponent } from './translation-outreach.component';
 import { TranslationSourcesComponent } from './translation-sources.component';
@@ -67,21 +71,41 @@ interface LanguageRow {
     TranslationsRailComponent,
     TranslationsPageBarComponent,
     ScTooltipDirective,
+    ScSegmentedComponent,
+    AppTranslationsComponent,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <sc-translations-rail [active]="tab()" />
+    <sc-translations-rail [active]="tab()" [product]="product()" />
     <sc-page-header
       [crumbs]="crumbs"
       [title]="'admin.translations.title' | translate"
-      [subtitle]="'admin.translations.subtitle' | translate" />
+      [subtitle]="(product() === 'ingame' ? 'admin.translations.subtitle' : 'admin.translations.apps.subtitle') | translate">
+      <!-- Which product's strings the whole area shows (#522); a URL state, so the segments are anchors. -->
+      <sc-segmented phAside class="product-switch compact" variant="chips" data-test="product-switch"
+                    [options]="productOptions()" [value]="product()"
+                    [ariaLabel]="'admin.translations.apps.switchLabel' | translate" />
+    </sc-page-header>
 
     @if (flash(); as f) {
       <p class="flash" [class.err]="f.kind === 'error'" role="status">{{ f.key | translate }}</p>
     }
 
-    @if (tab() === 'glossary') {
+    @if (product() !== 'ingame' && tab() !== 'overview' && tab() !== 'glossary') {
+      <div class="sc-card state" data-test="ingame-only">
+        <p>{{ 'admin.translations.apps.ingameOnly' | translate }}</p>
+        <a scAction tier="secondary" [routerLink]="['/admin/translations']" [queryParams]="ingameQuery()">
+          {{ 'admin.translations.apps.toIngame' | translate }}
+        </a>
+      </div>
+    } @else if (tab() === 'glossary') {
+      @if (product() !== 'ingame') {
+        <p class="shared-note">{{ 'admin.translations.apps.glossaryShared' | translate }}</p>
+      }
       <sc-translation-glossary [languages]="languages()" />
+    } @else if (product() !== 'ingame') {
+      <sc-app-translations [product]="appProduct()" />
     } @else if (tab() === 'cards') {
       <sc-translation-cards />
     } @else if (tab() === 'sources') {
@@ -247,13 +271,15 @@ interface LanguageRow {
       </section>
     }
 
-    <sc-translations-page-bar [active]="tab()" />
+    <sc-translations-page-bar [active]="tab()" [product]="product()" />
   `,
   styles: [
     `
       :host { display: block; padding-block: var(--sc-space-5) var(--sc-space-7); }
       /* Past 1024px the section rail hangs at the screen edge: keep clear of its lane the way HQ and Settings do. */
       @media (min-width: 1024px) { :host { padding-inline-start: max(0px, calc(var(--hq-rail-clear, 72px) - var(--sc-page-gutter))); } }
+      .product-switch { display: block; }
+      .shared-note { margin: 0 0 var(--sc-space-3); color: var(--sc-fg-2); font-size: 0.88rem; }
       .block { display: grid; gap: var(--sc-space-4); margin-bottom: var(--sc-space-4); }
       .block-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sc-space-3); }
       h2 { margin: 0; font-size: 1.05rem; }
@@ -313,9 +339,25 @@ export class AdminTranslationsComponent implements OnInit {
   /** „Admin“ leads back to the admin hub; the page shows no eyebrow repeating it (concept karteikarten-neu r5 pin). */
   readonly crumbs: PageCrumb[] = [{ labelKey: 'admin.translations.crumb', link: '/admin/hub' }];
   /** The section in view comes from `?tab=` (real anchors in the rail and the phone bar, deep links keep working). */
-  readonly tab = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => parseTranslationsTab(p.get('tab')))), {
+  private readonly route = inject(ActivatedRoute);
+  readonly tab = toSignal(this.route.queryParamMap.pipe(map((p) => parseTranslationsTab(p.get('tab')))), {
     initialValue: 'overview' as TranslationsTab,
   });
+  /** Ingame (the game strings, default) or one of our own apps, from `?product=` (#522). */
+  readonly product = toSignal(this.route.queryParamMap.pipe(map((p) => parseTranslationProduct(p.get('product')))), {
+    initialValue: 'ingame' as TranslationProduct,
+  });
+  readonly appProduct = computed(() => this.product() as AppProduct);
+  /** One segment per product; each keeps the section in view. */
+  readonly productOptions = computed<ScSegmentOption[]>(() => {
+    const tab = this.tab();
+    return TRANSLATION_PRODUCTS.map((p) => ({
+      value: p,
+      labelKey: 'admin.translations.apps.product.' + p,
+      link: { commands: ['/admin/translations'], queryParams: translationsQuery(tab, p) },
+    }));
+  });
+  readonly ingameQuery = computed(() => translationsQuery(this.tab(), 'ingame'));
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   readonly busy = signal(false);

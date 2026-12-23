@@ -5137,7 +5137,10 @@
         "nothing_to_do": "Es gab nichts zu übersetzen.",
         "phase_unknown": "Der Auftrag steht in einem unbekannten Schritt.",
         "job_cleanup_pending": "Der vorige Auftrag wird noch aufgeräumt. Bitte in einer Minute erneut versuchen.",
-        "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen."
+        "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen.",
+        "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet.",
+        "month_cap": "Das Monatslimit ist erreicht: der Lauf wurde gestoppt.",
+        "bad_params": "Die Anfrage war ungültig."
       },
       "glossary": {
         "title": "Glossar",
@@ -5586,6 +5589,35 @@
       "rail": {
         "label": "KI-Übersetzung: Bereiche",
         "goto": "Zu {{page}}"
+      },
+      "apps": {
+        "subtitle": "Claude-Übersetzung unserer eigenen Apps: Abdeckung pro Sprache, KI-Läufe und Export. Gleiches Monatslimit wie die Spieltexte.",
+        "switchLabel": "Produkt",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Browser-Erweiterung",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape hat noch keine Texttabelle: sein Tray-Menü ist fest in die App kompiliert ({{ path }}). Sobald es eine bekommt, lässt es sich hier wie die anderen Apps übersetzen.",
+        "source": "{{ count }} englische Texte · {{ path }}",
+        "spendShared": "Ausgaben diesen Monat (UTC, alle Produkte)",
+        "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet (Ingame-Übersicht). KI-Läufe starten, sobald sie an ist.",
+        "coverageDetail": "{{ shipped }} ausgeliefert, {{ pending }} KI-übersetzt und warten auf Export, {{ missing }} fehlen, von {{ total }}.",
+        "pending": "{{ count }} warten auf Export",
+        "running": "Übersetze … {{ done }} / {{ total }}",
+        "run": "KI-Lauf ({{ count }})",
+        "export": "Export",
+        "exportHint": "Lädt die Sprachdatei mit den eingearbeiteten KI-Übersetzungen herunter. Sie ersetzt {{ path }} im Repo.",
+        "runTitle": "KI-Lauf starten?",
+        "runText": "{{ count }} fehlende Texte mit Claude nach {{ lang }} übersetzen? Die Ausgaben zählen auf das gemeinsame Monatslimit; der Lauf stoppt, wenn es erreicht ist.",
+        "runConfirm": "Übersetzen",
+        "runDone": "{{ accepted }} Texte übersetzt, {{ rejected }} verworfen (Platzhalter nicht erhalten).",
+        "ingameOnly": "Dieser Bereich betrifft nur die Spieltexte: Community-Quellen, CIG und die Übersetzungskarten gibt es für unsere eigenen Apps nicht.",
+        "toIngame": "Für Ingame öffnen",
+        "glossaryShared": "Das Glossar gilt für alle Produkte: Spielbegriffe lauten im Spiel und in unseren Apps gleich."
       }
     }
   },

@@ -4845,7 +4845,10 @@
         "nothing_to_do": "沒有需要翻譯的內容。",
         "phase_unknown": "此工作處於未知的步驟。",
         "job_cleanup_pending": "前一個工作仍在清理中，請一分鐘後再試。",
-        "resubmit_limit": "建立批次多次沒有回應。為避免批次被重複計費，此工作已停止。請到 Anthropic Console 檢查是否有遺留的批次。"
+        "resubmit_limit": "建立批次多次沒有回應。為避免批次被重複計費，此工作已停止。請到 Anthropic Console 檢查是否有遺留的批次。",
+        "disabled": "Claude API 翻譯已關閉。",
+        "month_cap": "已達月度上限：執行已停止。",
+        "bad_params": "請求無效。"
       },
       "glossary": {
         "title": "詞彙表",
@@ -5287,6 +5290,35 @@
       "rail": {
         "label": "AI 翻譯：區段",
         "goto": "前往 {{page}}"
+      },
+      "apps": {
+        "subtitle": "我們自有應用程式的 Claude 翻譯：各語言涵蓋率、AI 執行與匯出。與遊戲文字共用同一月度上限。",
+        "switchLabel": "產品",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "瀏覽器擴充功能",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape 尚無字串表：其系統匣選單編譯在應用程式中（{{ path }}）。有了字串表後，即可像其他應用程式一樣在此翻譯。",
+        "source": "{{ count }} 條英文文字 · {{ path }}",
+        "spendShared": "本月支出（UTC，所有產品）",
+        "disabled": "Claude API 翻譯已關閉（Ingame 概覽）。開啟後 AI 執行才會開始。",
+        "coverageDetail": "共 {{ total }} 條：已發布 {{ shipped }} 條，AI 已翻譯待匯出 {{ pending }} 條，缺少 {{ missing }} 條。",
+        "pending": "{{ count }} 條待匯出",
+        "running": "翻譯中 … {{ done }} / {{ total }}",
+        "run": "AI 執行（{{ count }}）",
+        "export": "匯出",
+        "exportHint": "下載已併入 AI 譯文的語言檔案，用於取代儲存庫中的 {{ path }}。",
+        "runTitle": "開始 AI 執行？",
+        "runText": "使用 Claude 將 {{ count }} 條缺少的文字翻譯為 {{ lang }}？支出計入共用的月度上限；達到上限時執行將停止。",
+        "runConfirm": "翻譯",
+        "runDone": "已翻譯 {{ accepted }} 條，捨棄 {{ rejected }} 條（未保留預留位置）。",
+        "ingameOnly": "此部分僅適用於遊戲文字：社群來源、CIG 與翻譯卡片不適用於我們的自有應用程式。",
+        "toIngame": "在 Ingame 中開啟",
+        "glossaryShared": "詞彙表適用於所有產品：遊戲術語在遊戲與我們的應用程式中保持一致。"
       }
     }
   },
