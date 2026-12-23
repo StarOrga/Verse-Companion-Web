@@ -1857,8 +1857,15 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   // B8: the element groups and the role preset.
   readonly rolePreset = computed(() => rolePresetOf(this.shipPayload()?.role, this.shipPayload()?.career));
   readonly interiorGroups = signal<ReadonlySet<ShipInteriorGroup>>(new Set());
-  /** The groups with a chip: what this ship has in the view, on any deck (#542). */
-  readonly offeredGroups = computed(() => groupsInView(this.interior(), null, !!this.interior3d()));
+  /**
+   * The groups with a chip: what this ship has in the view, on any deck the view can show (#542). A deck without a
+   * floor plan shows only in the 3D of every deck, so a group found nowhere else gets no chip in Einfach.
+   */
+  readonly offeredGroups = computed<ReadonlySet<ShipInteriorGroup>>(() => {
+    const in3d = !!this.interior3d();
+    if (in3d && (this.filterDecks().length > 1 || !this.has3d())) return groupsInView(this.interior(), null, true);
+    return new Set(this.plannedDecks().flatMap((d) => [...groupsInView(this.interior(), d.key, in3d)]));
+  });
   /** Those of them the deck on the table has. */
   readonly presentGroups = computed(() => groupsInView(this.interior(), this.interiorDeckKey(), !!this.interior3d()));
   /** The deck the preset opens on (most SCU for cargo presets, else most preset elements); null = the hull, also when no deck has a floor plan. */

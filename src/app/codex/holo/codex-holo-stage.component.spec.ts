@@ -1293,6 +1293,25 @@ describe('CodexHoloStageComponent lower part (concept holotisch-unten r1, d2)', 
     expect(off()).toEqual([]);
   });
 
+  it('#542: a group only on a deck without a floor plan has a chip in 3D, none in Einfach', async () => {
+    const f = await setup();
+    const bare = { ...twoDecks[1], key: 'D9', order: 3, rooms: [{ ...named('R9', 'Cockpit'), shapes: [], tris: [] }] };
+    f.componentRef.setInput('decks', [...twoDecks, bare]);
+    const d = shipWithInterior();
+    const interior = (d.payload as unknown as { interior: { pois: object[] } }).interior;
+    const pois = [...interior.pois, { cat: 'fireExt', pos: [0, 0, 0], deck: 'D9', room: 'R9' }];
+    f.componentRef.setInput('detail', { ...d, classNameSlug: 'misc_bare', payload: { ...(d.payload as object), interior: { ...interior, pois } } });
+    f.detectChanges();
+    const c = f.componentInstance;
+    const fire = () => f.nativeElement.querySelector('.ig-chip[data-g="fire"]');
+    expect(c.tableDeck()).not.toBeNull();
+    expect(fire()).toBeNull();
+    c.pickSurface('3d');
+    c.pickDeck('*');
+    f.detectChanges();
+    expect(fire()).not.toBeNull();
+  });
+
   it('#542: a ship with nothing to switch on shows no chips row, preset and reset included', async () => {
     const f = await setup();
     f.componentRef.setInput('decks', twoDecks);
