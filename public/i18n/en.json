@@ -10539,6 +10539,7 @@
       "makeOwner": "Make owner",
       "role": {
         "owner": "Owner",
+        "admin": "Admin",
         "member": "Member"
       }
     },
