@@ -38,7 +38,10 @@ export function topicFiler(row: Pick<FeedbackRow, 'origin' | 'author_id' | 'sour
   return { key: kind, kind, name: null };
 }
 
-/** The groups that have a topic in `topics`: the admins by name, then collaborators, then viewers. */
+/**
+ * The groups that have a topic in `topics`: the admins by name, then collaborators, then viewers.
+ * None when one group filed everything: it would show the same topics as everyone.
+ */
 export function turnGroups(topics: readonly { filer?: TopicFiler | null }[]): TurnGroup[] {
   const groups = new Map<string, TurnGroup>();
   for (const { filer } of topics) {
@@ -47,6 +50,7 @@ export function turnGroups(topics: readonly { filer?: TopicFiler | null }[]): Tu
     if (known) known.count += 1;
     else groups.set(filer.key, { ...filer, count: 1 });
   }
+  if ([...groups.values()].some((g) => g.count === topics.length)) return [];
   return [...groups.values()].sort(
     (a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.name ?? '').localeCompare(b.name ?? '') || a.key.localeCompare(b.key),
   );
@@ -54,10 +58,9 @@ export function turnGroups(topics: readonly { filer?: TopicFiler | null }[]): Tu
 
 /**
  * The step after `current` (a group key; null = everyone): the next group, after the last one
- * everyone again. With fewer than two groups there is nothing to tell apart: always everyone.
+ * everyone again. Without groups it stays with everyone.
  */
 export function nextTurnGroup(groups: readonly TurnGroup[], current: string | null): TurnGroup | null {
-  if (groups.length < 2) return null;
   // Everyone is not in the list (-1), so its next step is the first group.
   return groups[groups.findIndex((g) => g.key === current) + 1] ?? null;
 }

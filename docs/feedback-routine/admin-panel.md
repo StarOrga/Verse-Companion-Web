@@ -363,8 +363,8 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 
 **Whose topics the stack shows (#539).** A click on the open "Du bist dran" tab steps through the
 authors: everyone, each admin by name, all collaborators, all viewers, everyone again
-(`src/app/feedback/am-ort/turn-groups.ts`). Only groups with a waiting topic are steps, and with
-fewer than two of them the click changes nothing. The tab names the group and its count, the drops and
+(`src/app/feedback/am-ort/turn-groups.ts`). Only groups with a waiting topic are steps, and when
+one group filed everything the click changes nothing. The tab names the group and its count, the drops and
 the stack hold only its topics. Automatic topics (guard, service, AI) show under everyone only; a
 deleted account and an unknown role count as viewers. Settling a group's last topic or leaving the tab
 leads back to everyone. A step emits `feedback:panel_view_select` with `group` (the kind, never a name).

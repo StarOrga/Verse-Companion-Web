@@ -43,11 +43,15 @@ describe('turnGroups and nextTurnGroup (#539)', () => {
     expect(steps).toEqual(['admin:a', 'admin:b', 'collaborator', 'viewer', null]);
   });
 
-  it('has nothing to step through with one group or none', () => {
+  it('has nothing to step through without topics, or when one group filed them all', () => {
+    expect(groupsOf()).toEqual([]);
+    expect(groupsOf(by('a', 'admin', 'Ada'), by('a', 'admin', 'Ada'))).toEqual([]);
     expect(nextTurnGroup([], null)).toBeNull();
+  });
+
+  it('tells a single group from the automatic topics beside it', () => {
     const one = groupsOf(by('a', 'admin', 'Ada'), by(null, null));
-    expect(nextTurnGroup(one, null)).toBeNull();
-    // The other groups emptied while this one was on show: the next click leads back to everyone.
+    expect(nextTurnGroup(one, null)?.key).toBe('admin:a');
     expect(nextTurnGroup(one, 'admin:a')).toBeNull();
   });
 });

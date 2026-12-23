@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -62,13 +62,13 @@ const MAX_DROPS_PHONE = 3;
             } @else {
               <!-- The open „Du bist dran“ tab steps through the groups of authors (#539). -->
               @let who = now && s.station === 'turn' ? dock.turnGroup() : null;
-              <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="openTab(s.station)"
-                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? who.count + ', ' + ('feedbackDock.panel.group.only' | translate: { name: groupName(who) }) : s.count)"
+              <button type="button" class="go" [attr.aria-current]="now ? 'true' : null" (click)="dock.openStation(s.station)"
+                      [attr.aria-label]="('feedbackDock.panel.tab.' + s.station | translate) + ' ' + (who ? groupCount(who) + ', ' + ('feedbackDock.panel.group.only' | translate: { name: groupName(who) }) : s.count)"
                       [scTooltip]="now && s.station === 'turn' ? stepHint() : ''" scTooltipTier="info">
                 @if (who) {
                   <!-- ds-new: a tab whose second line says what it is narrowed to; StarUI candidate "folder tabs". -->
                   <span class="who"><span class="is-l">{{ 'feedbackDock.panel.tab.turn' | translate }}</span><span class="is-s">{{ 'feedbackDock.panel.short.turn' | translate }}</span>
-                    <small><span>{{ groupName(who) }}</span><b>{{ who.count }}</b></small></span>
+                    <small><span>{{ groupName(who) }}</span><b>{{ groupCount(who) }}</b></small></span>
                 } @else {
                   <ng-container [ngTemplateOutlet]="tabFace" [ngTemplateOutletContext]="{ $implicit: s }" />
                 }
@@ -96,7 +96,8 @@ const MAX_DROPS_PHONE = 3;
       }
     </nav>
     @if (admin()) {
-      <span class="sc-sr-only" role="status" aria-atomic="true">{{ view === 'topics' ? stepSaid() : '' }}</span>
+      @let said = stepSaid();
+      <span class="sc-sr-only" role="status" aria-atomic="true">{{ said === 'all' ? ('feedbackDock.panel.group.all' | translate) : said ? ('feedbackDock.panel.group.only' | translate: { name: groupName(said) }) + ', ' + groupCount(said) : '' }}</span>
     }
 
     @if (view !== 'pins') {
@@ -365,15 +366,17 @@ export class FeedbackPanelComponent {
 
   protected readonly ownCut = isOwnCut;
 
-  /** What the last click on the open „Du bist dran“ tab changed, for assistive tech; empty until then. */
-  protected readonly stepSaid = signal('');
+  /**
+   * What the open „Du bist dran“ tab is narrowed to, for assistive tech: the group, or 'all' once a
+   * group gave way to everyone, by a click or because its last topic is settled. Null until a first step.
+   */
+  protected readonly stepSaid = linkedSignal<{ open: boolean; group: TurnGroup | null }, TurnGroup | 'all' | null>({
+    source: () => ({ open: this.dock.shownView() === 'topics' && this.dock.station() === 'turn', group: this.dock.turnGroup() }),
+    computation: ({ open, group }, before) => (open ? (group ?? (before?.value ? 'all' : null)) : null),
+  }).asReadonly();
 
-  protected openTab(station: PanelStation): void {
-    const before = this.dock.turnGroup();
-    this.dock.openStation(station);
-    const now = this.dock.turnGroup();
-    if (now) this.stepSaid.set(`${this.only(now)}, ${now.count}`);
-    else this.stepSaid.set(before && station === 'turn' ? (this.translate.instant('feedbackDock.panel.group.all') as string) : '');
+  protected groupCount(g: TurnGroup): string {
+    return stationCount(g.count);
   }
 
   /** The admin's name, or what the joint group is called. */

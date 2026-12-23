@@ -125,6 +125,74 @@ describe('FeedbackPanelComponent', () => {
     expect(el().querySelector('.drops .is-cur')!.getAttribute('aria-label')).toBe('Abnahme: Titel 4');
   });
 
+  describe('whose topics the open "Du bist dran" tab shows (#539)', () => {
+    const by = (id: string, role: string, name: string): Partial<FeedbackRow> =>
+      ({ origin: 'human', source: 'admin', author_id: id, author: { display_name: name, username: null, role } }) as Partial<FeedbackRow>;
+    const tab = () => el().querySelector<HTMLButtonElement>('.is-you .go')!;
+    const said = () => el().querySelector('[role="status"].sc-sr-only')!.textContent!.trim();
+    const titles = () => [el().querySelector('sc-topic-card h4'), ...el().querySelectorAll('.peek strong')].map((h) => h!.textContent);
+    const step = () => {
+      tab().click();
+      render();
+    };
+    const five = () => [
+      review('r1', 1, by('v', 'viewer', 'Vic')), review('r2', 2, by('b', 'admin', 'Bea')), review('r3', 3, by('a', 'admin', 'Ada')),
+      review('r4', 4, by('c', 'collaborator', 'Cleo')), review('r5', 5, by('a', 'admin', 'Ada')),
+    ];
+
+    it('steps through each admin, collaborators, viewers and back to everyone, seen and said', () => {
+      items.set(five());
+      showBoard();
+      expect([tab().getAttribute('aria-label'), said()]).toEqual(['Du bist dran 5', '']);
+      const seen: unknown[] = [];
+      for (let i = 0; i < 4; i++) {
+        step();
+        seen.push([el().querySelector('.who small span')!.textContent, tab().getAttribute('aria-label'), said(), titles()]);
+        expect(el().querySelector('.who')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(el().querySelector('.head')!.getBoundingClientRect().bottom);
+      }
+      expect(seen).toEqual([
+        ['Ada', 'Du bist dran 2, nur Ada', 'nur Ada, 2', ['Titel 3', 'Titel 5']],
+        ['Bea', 'Du bist dran 1, nur Bea', 'nur Bea, 1', ['Titel 2']],
+        ['Collaborators', 'Du bist dran 1, nur Collaborators', 'nur Collaborators, 1', ['Titel 4']],
+        ['Viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
+      ]);
+      step();
+      expect(el().querySelector('.who')).toBeNull();
+      expect([tab().getAttribute('aria-label'), said(), titles().length]).toEqual(['Du bist dran 5', 'alle Themen', 4]);
+    });
+
+    it('returns to everyone, and says so, when the last topic of the group is settled', () => {
+      const topics = signal(boardTopics(five().map((i) => i.row), new Map(), five()));
+      dock.setTopicSource({ topics, loaded: signal(true), error: signal(null), refresh: vi.fn() });
+      dock.show('topics');
+      render();
+      step();
+      step();
+      expect(titles()).toEqual(['Titel 2']);
+      topics.update((all) => all.filter((t) => t.id !== 'r2'));
+      render();
+      expect([tab().getAttribute('aria-label'), said(), dock.turnGroup()]).toEqual(['Du bist dran 4', 'alle Themen', null]);
+    });
+
+    it('forgets the group when another tab opens', () => {
+      items.set(five());
+      showBoard();
+      step();
+      el().querySelector<HTMLButtonElement>('.tab:not(.is-you) .go')!.click();
+      render();
+      expect(said()).toBe('');
+      step();
+      expect([dock.station(), dock.turnGroup(), said()]).toEqual(['turn', null, '']);
+    });
+
+    it('stays as it is when one person filed everything', () => {
+      items.set([review('r1', 1, by('a', 'admin', 'Ada')), review('r2', 2, by('a', 'admin', 'Ada'))]);
+      showBoard();
+      step();
+      expect([dock.turnGroup(), said(), titles()]).toEqual([null, '', ['Titel 1', 'Titel 2']]);
+    });
+  });
+
   it('offers no "Später" with a single card, signs a review off, and says what changed', () => {
     items.set([{ ...review('r1', 1, { route: '/hq' }), changed: 'Die Köpfe kleben ruhig oben.' }]);
     showBoard();
