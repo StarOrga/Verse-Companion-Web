@@ -41,7 +41,7 @@ import { DeferErrorComponent } from '../../shared/defer-error/defer-error.compon
     <sc-popup kind="panel" size="fill" [bodyFill]="true" [bodyBleed]="true" [eyebrow]="'codex.title' | translate" [title]="displayName()"
               initialFocus="container"
               (closed)="onClosed($event)">
-      <div #stage class="hho-stage">
+      <div #stage class="hho-stage" [style.--sc-hp-hint-bottom.px]="safeArea().bottom + 8">
         @defer (on immediate) {
           @if (packageRow(); as row) {
             <sc-asset-package-viewer class="hho-viewer" [row]="row" [still]="still()"
