@@ -36,18 +36,18 @@ describe('resolveHeroPart', () => {
 });
 
 describe('CodexHeroPartPopupComponent', () => {
-  function setup(findRow: () => Promise<unknown>) {
+  function setup(findRow: () => Promise<unknown>, part: Partial<LayoutSlot> = {}) {
     TestBed.configureTestingModule({
       imports: [CodexHeroPartPopupComponent],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: AssetPackageService, useValue: { findRow } },
       ],
     });
     const fixture = TestBed.createComponent(CodexHeroPartPopupComponent);
     const sections: LayoutSection[] = [
-      { section: 'shields', slots: [slot({ rawPort: 'hp', name: 'FR-66', size: 2, grade: 'A', className: 'SHLD_FR66' })] },
+      { section: 'shields', slots: [slot({ rawPort: 'hp', name: 'FR-66', size: 2, grade: 'A', className: 'SHLD_FR66', ...part })] },
     ];
     fixture.componentRef.setInput('part', resolveHeroPart(sections, pick({ portName: 'hp', portChain: ['hp'] })));
     fixture.detectChanges();
@@ -76,5 +76,21 @@ describe('CodexHeroPartPopupComponent', () => {
     fixture.componentInstance.closed.subscribe(() => closed++);
     (el.querySelector('.scp-x') as HTMLButtonElement).click();
     expect(closed).toBe(1);
+  });
+
+  it("links to the part's own page and leaves the closing to the page change (#547)", () => {
+    const { fixture, el } = setup(() => new Promise(() => undefined), { kind: 'item' });
+    let closed = 0;
+    fixture.componentInstance.closed.subscribe(() => closed++);
+    const link = el.querySelector<HTMLAnchorElement>('a.hpp-open')!;
+    expect(link.getAttribute('href')).toBe('/codex/item/SHLD_FR66');
+    link.click();
+    // On a phone a close here steps back in the history while the router moves forward.
+    expect(closed).toBe(0);
+  });
+
+  it('offers no detail link for a part without a kind (#547)', () => {
+    const { el } = setup(() => new Promise(() => undefined));
+    expect(el.querySelector('a.hpp-open')).toBeNull();
   });
 });
