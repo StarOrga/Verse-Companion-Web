@@ -3625,7 +3625,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "패치 노트",
-      "events": "인게임 이벤트"
+      "events": "이벤트",
+      "ingame": "인게임",
+      "rewards": "보상"
     },
     "events": {
       "title": "인게임 이벤트",
@@ -3633,6 +3635,7 @@
       "aria": "진행 중이거나 예정된 인게임 이벤트",
       "runningUntil": "진행 중 · {{date}}까지",
       "endsToday": "진행 중 · 오늘 종료",
+      "endedOn": "종료 · {{date}}",
       "startsTomorrow": "내일부터, {{date}}",
       "startsIn": "{{date}}부터 · {{n}}일 후",
       "estimated": "추정 날짜",

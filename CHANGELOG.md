@@ -4,6 +4,19 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.325.0] - 2026-12-23
+
+### Added
+- News: a new "In-game" filter shows only posts about something to do in the game itself. → /verse/news?filter=ingame
+
+### Changed
+- News: the "In-game events" filter is now called "Events", because it also lists events on the RSI website such as Luminalia. → /verse/news?filter=events
+
+## [0.324.4] - 2026-12-23
+
+### Fixed
+- Feedback panel (beta): topics that wait for the admin's answer, such as a finished change held for approval, stand under "Your turn" instead of "In progress" and can be answered right on the card.
+
 ## [0.324.3] - 2026-12-23
 
 ### Changed

@@ -3625,7 +3625,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "パッチノート",
-      "events": "ゲーム内イベント"
+      "events": "イベント",
+      "ingame": "ゲーム内",
+      "rewards": "報酬"
     },
     "events": {
       "title": "ゲーム内イベント",
@@ -3633,6 +3635,7 @@
       "aria": "開催中および開催予定のゲーム内イベント",
       "runningUntil": "開催中 · {{date}}まで",
       "endsToday": "開催中 · 本日終了",
+      "endedOn": "終了 · {{date}}",
       "startsTomorrow": "明日から、{{date}}",
       "startsIn": "{{date}}から · あと{{n}}日",
       "estimated": "日程は推定",
