@@ -1351,6 +1351,7 @@
         "gapHint": "並非這艘艦船的每個貨艙格都在遊戲資料中有定位。缺口會保持可見，而不是悄悄補進總數。",
         "groupsAria": "在全息桌上顯示內部元素",
         "groupsOn": "已顯示",
+        "groupNotOnDeck": "這層甲板上沒有此類元素。",
         "presetTag": "預設",
         "presetTitle": "{{role}} · 預設",
         "presetReset": "重設",

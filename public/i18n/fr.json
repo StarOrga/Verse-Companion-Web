@@ -1351,6 +1351,7 @@
         "gapHint": "Toutes les grilles de fret de ce vaisseau ne sont pas localisées dans les données du jeu. L'écart reste visible au lieu de compléter discrètement le total.",
         "groupsAria": "Afficher les éléments intérieurs sur la table",
         "groupsOn": "Affichés",
+        "groupNotOnDeck": "Il n'y a rien de tel sur ce pont.",
         "presetTag": "Préréglage",
         "presetTitle": "{{role}} · préréglage",
         "presetReset": "réinitialiser",

@@ -1351,6 +1351,7 @@
         "gapHint": "Nie każda siatka ładunkowa tego statku ma lokalizację w danych gry. Luka pozostaje widoczna, zamiast po cichu uzupełniać sumę.",
         "groupsAria": "Pokaż elementy wnętrza na stole",
         "groupsOn": "Widoczne",
+        "groupNotOnDeck": "Na tym pokładzie nie ma takich elementów.",
         "presetTag": "Ustawienie",
         "presetTitle": "{{role}} · ustawienie",
         "presetReset": "resetuj",

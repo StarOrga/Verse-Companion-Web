@@ -1461,6 +1461,7 @@
         "gapHint": "Nicht jedes Fracht-Grid dieses Schiffs ist in den Spieldaten verortet. Die Lücke bleibt sichtbar, statt die Summe heimlich zu ergänzen.",
         "groupsAria": "Innen-Elemente auf dem Tisch einblenden",
         "groupsOn": "Eingeblendet",
+        "groupNotOnDeck": "Auf diesem Deck gibt es davon nichts.",
         "presetTag": "Voreinstellung",
         "presetTitle": "{{role}} · Voreinstellung",
         "presetReset": "zurücksetzen",

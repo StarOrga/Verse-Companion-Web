@@ -1351,6 +1351,7 @@
         "gapHint": "Non tutte le griglie di carico di questa nave sono localizzate nei dati di gioco. La lacuna resta visibile invece di completare di nascosto il totale.",
         "groupsAria": "Mostra gli elementi interni sul tavolo",
         "groupsOn": "Mostrati",
+        "groupNotOnDeck": "Su questo ponte non c'è nulla di questo tipo.",
         "presetTag": "Preset",
         "presetTitle": "{{role}} · preset",
         "presetReset": "reimposta",
