@@ -1,7 +1,54 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.324.3",
+  "current": "0.325.0",
   "releases": [
+    {
+      "version": "0.325.0",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: a new \"In-game\" filter shows only posts about something to do in the game itself.",
+              "area": "news",
+              "link": "/verse/news?filter=ingame"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: the \"In-game events\" filter is now called \"Events\", because it also lists events on the RSI website such as Luminalia.",
+              "area": "news",
+              "link": "/verse/news?filter=events"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.324.4",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel (beta): topics that wait for the admin's answer, such as a finished change held for approval, stand under \"Your turn\" instead of \"In progress\" and can be answered right on the card.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.324.3",
       "date": "2026-12-23",

@@ -3624,7 +3624,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch notları",
-      "events": "Oyun içi etkinlikler"
+      "events": "Etkinlikler",
+      "ingame": "Oyun içi",
+      "rewards": "Ödüller"
     },
     "events": {
       "title": "Oyun içi etkinlikler",
@@ -3632,6 +3634,7 @@
       "aria": "Devam eden ve yaklaşan oyun içi etkinlikler",
       "runningUntil": "Devam ediyor · {{date}} tarihine kadar",
       "endsToday": "Devam ediyor · bugün bitiyor",
+      "endedOn": "Sona erdi · {{date}}",
       "startsTomorrow": "Yarından itibaren, {{date}}",
       "startsIn": "{{date}} tarihinden itibaren · {{n}} gün sonra",
       "estimated": "tarih tahmini",

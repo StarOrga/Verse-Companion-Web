@@ -120,18 +120,20 @@ describe('Verse News — harmonised controls', () => {
   // ── The stream toggle ────────────────────────────────────────────────────
 
   const chips = () => all('.stream-head .chip');
-  const REWARDS = 6;
-  const SAVED = 7;
+  const EVENTS = 5;
+  const INGAME = 6;
+  const REWARDS = 7;
+  const SAVED = 8;
 
-  it('renders the eight category chips as toggle buttons', () => {
-    expect(chips().length).toBe(8);
+  it('renders the nine category chips as toggle buttons', () => {
+    expect(chips().length).toBe(9);
     expect(chips().every((c) => c.tagName === 'BUTTON' && c.hasAttribute('aria-pressed'))).toBe(true);
     expect(el('.stream-head h2'), 'feed has no own heading').toBeNull();
   });
 
   it('states its numbers without brackets', () => {
     const nums = all('.stream-head .chip .chip-num').map((n) => n.textContent!.trim());
-    expect(nums.length).toBe(8);
+    expect(nums.length).toBe(9);
     for (const n of nums) expect(n, n).toMatch(/^\d+$/);
   });
 
@@ -170,6 +172,24 @@ describe('Verse News — harmonised controls', () => {
     expect(all('.cards .card h3').map((h) => h.textContent!.trim())).toEqual(['Twitch Drops: Luminalia 2956', 'Luminalia 2956 - Glow & Behold']);
     expect(all('.cards .card .run').map((r) => r.getAttribute('data-phase'))).toEqual(['running', 'past']);
     expect(all('.cards .card .run')[1].textContent).toContain('news.events.endedOn');
+  });
+
+  it('keeps an event that is not played in the game out of the in-game category', () => {
+    svc.feed.set({
+      ...feed(),
+      news: [
+        ...feed().news,
+        item({ id: 'calendar', title: 'Luminalia 2956 - Glow & Behold', publishedAt: '2026-12-09T12:00:00Z', reward: 'both' }),
+        item({ id: 'month', title: 'Star Citizen | RSI Discovery Month Event', publishedAt: '2026-10-09T12:00:00Z', reward: 'ingame' }),
+      ],
+    });
+    const titles = (chip: number) => {
+      chips()[chip].click();
+      fixture.detectChanges();
+      return all('.cards .card h3').map((h) => h.textContent!.trim());
+    };
+    expect(titles(INGAME)).toEqual(['Star Citizen | RSI Discovery Month Event']);
+    expect(titles(EVENTS)).toContain('Luminalia 2956 - Glow & Behold');
   });
 
   it('switches on the saved slice', () => {

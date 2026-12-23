@@ -3624,7 +3624,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "补丁说明",
-      "events": "游戏内活动"
+      "events": "活动",
+      "ingame": "游戏内",
+      "rewards": "奖励"
     },
     "events": {
       "title": "游戏内活动",
@@ -3632,6 +3634,7 @@
       "aria": "进行中和即将到来的游戏内活动",
       "runningUntil": "进行中 · 截至 {{date}}",
       "endsToday": "进行中 · 今天结束",
+      "endedOn": "已结束 · {{date}}",
       "startsTomorrow": "明天起，{{date}}",
       "startsIn": "自 {{date}} 起 · {{n}} 天后",
       "estimated": "日期为预估",

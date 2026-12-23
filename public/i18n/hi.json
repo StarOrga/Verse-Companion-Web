@@ -3624,7 +3624,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "पैच नोट्स",
-      "events": "इन-गेम इवेंट"
+      "events": "इवेंट",
+      "ingame": "इन-गेम",
+      "rewards": "इनाम"
     },
     "events": {
       "title": "इन-गेम इवेंट",
@@ -3632,6 +3634,7 @@
       "aria": "चल रहे और आने वाले इन-गेम इवेंट",
       "runningUntil": "चल रहा है · {{date}} तक",
       "endsToday": "चल रहा है · आज ख़त्म",
+      "endedOn": "समाप्त · {{date}}",
       "startsTomorrow": "कल से, {{date}}",
       "startsIn": "{{date}} से · {{n}} दिन में",
       "estimated": "तारीख़ अनुमानित",
