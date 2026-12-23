@@ -136,7 +136,8 @@ export interface CarriedSlot {
  *     with no type rather than dropped (91 of 9 317 sub-entries on 4.9.0).
  * It leaves out a gun port the game keeps empty and uneditable (a camera
  * turret, feedback #538; see `isUnarmedMount`) and hull furniture inside a mount — a manned
- * turret's MFDs and radar screen, a seat (`isFixtureSubSlot`, feedback #450):
+ * turret's MFDs and radar screen, a seat, a gun's own barrel or ventilation
+ * port (`isFixtureSubSlot`, feedback #450, #541):
  * those are no loadout entries, and listing them offered a swap the game
  * never allows. A locked sub-port stays, flagged `swappable: false`.
  */
