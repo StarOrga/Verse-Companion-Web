@@ -158,6 +158,11 @@ describe('FeedbackPanelComponent', () => {
     expect(el().querySelector('sc-topic-card .md strong')!.textContent).toBe('PR 1');
     button('Mergen').click();
     expect(board.answer).toHaveBeenCalledWith(expect.objectContaining({ id: 'h1' }), { text: 'Mergen', images: [] }, 'option');
+    await fixture.whenStable();
+    render();
+    expect(el().querySelector('sc-feedback-composer')).toBeNull();
+    button('Antworten').click();
+    render();
     const composer = fixture.debugElement.query(By.directive(ComposerStubComponent)).componentInstance as ComposerStubComponent;
     const payload = { text: 'Erst den Test', images: [] };
     expect(await (composer.onSubmit() as (p: typeof payload) => Promise<boolean>)(payload)).toBe(true);

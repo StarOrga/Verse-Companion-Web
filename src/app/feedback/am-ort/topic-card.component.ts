@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, linkedSignal, signal, viewChild,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdminTurnService } from '../../admin/feedback/am-ort/admin-turn.service';
@@ -47,7 +46,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
 @Component({
   selector: 'sc-topic-card',
   imports: [
-    NgTemplateOutlet, RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
+    RouterLink, TranslatePipe, ScActionDirective, ScTooltipDirective, FeedbackComposerComponent, FeedbackStatusPathComponent,
     PanelIconComponent, TopicPictureComponent, TopicPageComponent, TopicSincePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +56,7 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
     '[class.is-large]': 'dock.large()',
     '[class.is-backdrop]': 'backdrop()',
     '[class.is-ask]': "topic().state === 'waiting'",
-    '[class.is-writing]': '!!form() || !!question() || !!ask()',
+    '[class.is-writing]': '!!form() || !!question()',
   },
   template: `
     @let t = topic();
@@ -131,17 +130,15 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
         }
         <sc-feedback-composer [draftScope]="replyScope()" [frameless]="true" [compact]="true" [onSubmit]="submitAnswer"
                               placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
-      } @else if (ask(); as a) {
-        @if (a.options.length) {
+      } @else if (form() === 'answer') {
+        <div class="form">
+          <sc-feedback-composer (keydown.escape)="closeForm($event)" [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [focusOnOpen]="true"
+                                [allowFiles]="true" [busy]="busy()" [onSubmit]="submitRoutineAnswer"
+                                placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
           <div class="acts">
-            @for (o of a.options; track o) {
-              <button type="button" scAction tier="secondary" [busy]="answering() === o" [disabled]="!!answering() || busy()" (click)="answerRoutine(o)">{{ o }}</button>
-            }
+            <button type="button" scAction tier="secondary" (click)="form.set(null)">{{ 'adminFeedback.decline.cancel' | translate }}</button>
           </div>
-        }
-        <sc-feedback-composer [draftScope]="reopenScope()" [frameless]="true" [compact]="true" [allowFiles]="true" [busy]="busy()"
-                              [onSubmit]="submitRoutineAnswer" placeholder="feedbackDock.bubble.ownAnswer" sendLabel="feedbackDock.bubble.answer" />
-        @if (dock.behind().length) { <div class="acts"><ng-container [ngTemplateOutlet]="later" /></div> }
+        </div>
       } @else if (form() === 'reopen') {
         <!-- #498: "Nachbessern" writes in the shared composer, like a new topic: dictation, images and
              files, and the topic's "Komplex" flag starting from what it carries now. "Wieder öffnen" on a
@@ -208,6 +205,13 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
                 {{ 'adminFeedback.amOrt.dismissQuestion' | translate }}
               </button>
             }
+            @case ('answer') {
+              <!-- The routine's message runs long, so the text box opens on demand and leaves it the room. -->
+              @for (o of ask()?.options; track o) {
+                <button type="button" scAction tier="secondary" [busy]="answering() === o" [disabled]="!!answering() || busy()" (click)="answerRoutine(o)">{{ o }}</button>
+              }
+              <button type="button" scAction tier="secondary" [disabled]="busy()" (click)="open('answer')">{{ 'feedbackDock.bubble.answer' | translate }}</button>
+            }
             @default {
               @if (canComment()) {
                 <button type="button" scAction tier="secondary" (click)="open('comment')">{{ 'feedbackDock.panel.comment' | translate }}</button>
@@ -221,14 +225,11 @@ export function openQuestion(messages: readonly AuthorFeedbackMessage[]): Author
             }
           }
           @if (t.station === 'turn' && dock.behind().length) {
-            <ng-container [ngTemplateOutlet]="later" />
+            <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
           }
         </div>
       }
     </div>
-    <ng-template #later>
-      <button type="button" class="quiet" (click)="dock.nextCard()">{{ 'feedbackDock.panel.later' | translate }}<sc-panel-icon name="next" /></button>
-    </ng-template>
   `,
   styles: [`
     /* ds-new: topic card — picture of the spot on top, text and the one step below; StarUI candidate "task card". */
@@ -331,7 +332,7 @@ export class TopicCardComponent {
   protected readonly reasonKey = declineReasonLabelKey;
   private readonly topicId = computed(() => this.topic().id);
   /** The open note form; another topic starts without one. */
-  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | null>({ source: this.topicId, computation: () => null });
+  readonly form = linkedSignal<string, 'decline' | 'reopen' | 'comment' | 'answer' | null>({ source: this.topicId, computation: () => null });
   protected readonly text = linkedSignal({ source: this.topicId, computation: () => '' });
   protected readonly reason = linkedSignal<string, DeclineReasonId | null>({ source: this.topicId, computation: () => null });
   protected readonly answering = signal<string | null>(null);
@@ -423,7 +424,7 @@ export class TopicCardComponent {
     if (isPlainLeftClick(ev)) this.dock.goToSpot(this.topic().id);
   }
 
-  protected open(form: 'decline' | 'reopen' | 'comment'): void {
+  protected open(form: 'decline' | 'reopen' | 'comment' | 'answer'): void {
     this.text.set('');
     this.reason.set(null);
     this.form.set(form);
@@ -500,8 +501,11 @@ export class TopicCardComponent {
   }
 
   protected readonly submitRoutineAnswer = async (payload: ComposerPayload): Promise<boolean> => {
-    const { row } = this.topic();
-    return row ? this.board.answer(row, payload, 'text') : false;
+    const { row, id } = this.topic();
+    if (!row) return false;
+    const ok = await this.board.answer(row, payload, 'text');
+    if (ok && this.topicId() === id) this.form.set(null);
+    return ok;
   };
 
   protected readonly submitAnswer = (payload: ComposerPayload): Promise<boolean> =>
