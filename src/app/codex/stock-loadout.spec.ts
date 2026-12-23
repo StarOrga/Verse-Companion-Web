@@ -419,3 +419,35 @@ describe('carriedSlots — a turret the game keeps unarmed (#538)', () => {
     expect(isUnarmedMount(ports, slots)).toBe(false);
   });
 });
+
+// Feedback #541: the Idris-M nose railgun sits straight on the hull, so its own
+// sub-ports became the row "4× S1 — Weapon Attachment", read as four S1 guns.
+describe('carriedSlots — the innards of a gun are no slots (#541)', () => {
+  const part = (portName: string, size = 1, flags = ['uneditable']): ItemPort =>
+    ({ portName, minSize: size, maxSize: size, types: ['WeaponAttachment'], flags });
+  const resolve = (): CarriedEntity => ({ kind: 'weapon', size: 1, displayName: 'Gun', attachType: 'WeaponGun' });
+  const humanize = (p: string | null): string => p ?? '—';
+
+  it('lists nothing below a railgun with barrel, mechanism, power and ventilation ports', () => {
+    const ports = [part('BAR1'), part('MEC'), part('POW'), part('VEN')];
+    expect(carriedSlots(ports, new Map(), resolve, humanize)).toEqual([]);
+    expect(isUnarmedMount(ports, [])).toBe(false);
+  });
+
+  it('holds for a magazine port, other sizes and a port without the lock flag (Ion S7 cannon)', () => {
+    const ports = [part('magazine_attach', 7), part('MEC', 7), part('POW', 7), part('VEN', 7, [])];
+    expect(carriedSlots(ports, new Map(), resolve, humanize)).toEqual([]);
+  });
+
+  it('keeps four real S1 guns on a big weapon', () => {
+    const seats = ['gun_1', 'gun_2', 'gun_3', 'gun_4'];
+    const ports: ItemPort[] = [
+      ...seats.map((portName) => ({ portName, minSize: 1, maxSize: 1, types: ['WeaponGun'], flags: [] })),
+      part('BAR1'),
+    ];
+    const filled = carriedSlots(ports, new Map(seats.map((s) => [s, 'GUN_S1'])), resolve, humanize);
+    expect(filled.map((s) => [s.className, s.size, s.count])).toEqual([['GUN_S1', 1, 4]]);
+    const empty = carriedSlots(ports, new Map(), resolve, humanize);
+    expect(empty.map((s) => [s.rawTypes, s.count])).toEqual([[['WeaponGun'], 4]]);
+  });
+});

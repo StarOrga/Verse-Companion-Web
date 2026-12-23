@@ -1351,6 +1351,7 @@
         "gapHint": "Nem todo grid de carga desta nave está localizado nos dados do jogo. A lacuna permanece visível em vez de completar o total em silêncio.",
         "groupsAria": "Mostrar elementos internos na mesa",
         "groupsOn": "Exibidos",
+        "groupNotOnDeck": "Não há nada disso neste deck.",
         "presetTag": "Predefinição",
         "presetTitle": "{{role}} · predefinição",
         "presetReset": "redefinir",

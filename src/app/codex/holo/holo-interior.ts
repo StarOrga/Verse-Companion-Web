@@ -241,6 +241,19 @@ export function interiorOverview(interior: ShipInterior | null, deck: string | n
   }).filter((b) => b.rows.length > 0);
 }
 
+/**
+ * The groups the table has something to draw for (#542): on one deck, or on the
+ * whole ship (`deck` null). In 3D the routes reach past the picked deck — every
+ * stair, every ladder and each lift between two decks stays drawn beside it.
+ */
+export function groupsInView(interior: ShipInterior | null, deck: string | null, in3d: boolean): ReadonlySet<ShipInteriorGroup> {
+  const out = new Set(interiorOverview(interior, deck).map((b) => b.group));
+  if (!interior || !in3d) return out;
+  const lift = interior.lifts.some((l) => l.stops.length >= 2 || (l.stops.length === 1 && (deck === null || l.decks.includes(deck))));
+  if (lift || interior.pois.some((p) => p.cat === 'ladder' || p.cat === 'stairs')) out.add('ways');
+  return out;
+}
+
 /** What a picked room holds (B5): its elements, its grids and their SCU. */
 export interface RoomContents {
   blocks: InteriorGroupBlock[];

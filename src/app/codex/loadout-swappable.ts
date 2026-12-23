@@ -40,8 +40,17 @@
 //     as if our extract had lost a weapon. Checked in the raw game records of
 //     5.0.0: ship entry, turret item and port default name no gun. These three
 //     turret classes are the only matches over every ship of 4.10.3 and 5.0.0.
+//
+// The gun itself has sub-ports too (feedback #541): `BAR1`, `MEC`, `POW`, `VEN`
+// (barrel, mechanism, power, ventilation) and `magazine_attach`, all typed
+// `WeaponAttachment`. They are the gun's own innards, no seats for further guns,
+// yet a gun bolted straight to the hull listed them as "4× S1 — Weapon
+// Attachment" (Idris-M nose railgun; 24 mounts on 16 ships in 5.0.0, among them
+// the Scythe, the Ion and the MPUV-1T's tractor beam). No ship of 4.10.3 or
+// 5.0.0 puts anything in them, so they are FIXTURE. A gun seat is typed
+// `WeaponGun` / `Turret` and is not touched.
 
-/** Engine attach/port types that are hull furniture, never a loadout part. */
+/** Engine attach/port types that are hull furniture or a gun's own innards, never a loadout part. */
 const FIXTURE_TYPES: ReadonlySet<string> = new Set([
   'display',
   'screen',
@@ -61,6 +70,8 @@ const FIXTURE_TYPES: ReadonlySet<string> = new Set([
   // shrouds and exteriors (`Misc`) — sub-parts of a mount, never a choice.
   'attachedpart',
   'misc',
+  // A gun's own innards: barrel, mechanism, power, ventilation, magazine (#541).
+  'weaponattachment',
 ]);
 
 // Backstop for sub-ports whose occupant and declared types say nothing:

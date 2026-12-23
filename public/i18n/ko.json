@@ -1351,6 +1351,7 @@
         "gapHint": "이 함선의 모든 화물 그리드가 게임 데이터에서 위치가 확인된 것은 아니에요. 합계를 몰래 채우지 않고 빈 부분을 그대로 보여 줘요.",
         "groupsAria": "내부 요소를 테이블에 표시",
         "groupsOn": "표시 중",
+        "groupNotOnDeck": "이 덱에는 해당 요소가 없어요.",
         "presetTag": "프리셋",
         "presetTitle": "{{role}} · 프리셋",
         "presetReset": "초기화",
