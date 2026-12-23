@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - News: the "In-game events" filter is now called "Events", because it also lists events on the RSI website such as Luminalia. → /verse/news?filter=events
 
+## [0.324.4] - 2026-12-23
+
+### Fixed
+- Feedback panel (beta): topics that wait for the admin's answer, such as a finished change held for approval, stand under "Your turn" instead of "In progress" and can be answered right on the card.
+
+## [0.324.3] - 2026-12-23
+
+### Changed
+- Feedback (admins): hold F2 and click to point at an element; Shift+click belongs to the browser again.
+
 ## [0.324.2] - 2026-12-23
 
 ### Added

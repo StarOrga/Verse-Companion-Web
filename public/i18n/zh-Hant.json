@@ -6198,7 +6198,8 @@
     "details": "詳細資料"
   },
   "feedbackCapture": {
-    "hint": "管理員提示：Shift+點擊可將點擊的元素作為參照 — 即使面板已關閉。",
+    "hint": "管理員提示：按住 F2 並點擊，即可將所點元素作為參照，面板關閉時也可以。",
+    "hintDock": "提示：按住 F2 並點擊其他位置，即可直接在那裡新增主題。",
     "element": "{{role}}「{{name}}」",
     "role": {
       "link": "連結",
@@ -10104,6 +10105,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "指向某個位置 · 或按住 F2 並點擊該位置",
     "panel": {
       "comment": "評論",
       "commentPlaceholder": "例程需要了解哪些情況？",

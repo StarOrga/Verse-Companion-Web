@@ -6198,7 +6198,8 @@
     "details": "Détails"
   },
   "feedbackCapture": {
-    "hint": "Astuce admin : Shift+clic prend l'élément cliqué comme référence – même quand le panneau est fermé.",
+    "hint": "Astuce admin : un clic avec F2 maintenue prend l’élément cliqué comme référence, même panneau fermé.",
+    "hintDock": "Astuce : un clic ailleurs avec F2 maintenue y ouvre directement un nouveau sujet.",
     "element": "{{role}} « {{name}} »",
     "role": {
       "link": "Lien",
@@ -10104,6 +10105,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Montrer un endroit · ou maintenir F2 et cliquer dessus",
     "panel": {
       "comment": "Commenter",
       "commentPlaceholder": "Que doit savoir la routine à ce sujet ?",

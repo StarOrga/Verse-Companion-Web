@@ -6198,7 +6198,8 @@
     "details": "Ayrıntılar"
   },
   "feedbackCapture": {
-    "hint": "Yönetici ipucu: Shift+tıklama tıklanan öğeyi referans olarak alır – panel kapalıyken bile.",
+    "hint": "Yönetici ipucu: F2 basılıyken tıklamak, tıklanan öğeyi referans alır; panel kapalıyken de.",
+    "hintDock": "İpucu: F2 basılıyken başka bir yere tıklamak orada yeni bir konu açar.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Bağlantı",
@@ -10104,6 +10105,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Bir yeri göster · ya da F2 basılıyken o yere tıkla",
     "panel": {
       "comment": "Yorum yap",
       "commentPlaceholder": "Rutin bu konuda neyi bilmeli?",

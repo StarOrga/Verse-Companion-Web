@@ -1,32 +1,19 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.325.0",
+  "current": "0.324.3",
   "releases": [
     {
-      "version": "0.325.0",
+      "version": "0.324.3",
       "date": "2026-12-23",
       "sections": [
-        {
-          "category": "Added",
-          "label": "",
-          "items": [
-            {
-              "title": "",
-              "text": "News: a new \"In-game\" filter shows only posts about something to do in the game itself.",
-              "area": "news",
-              "link": "/verse/news?filter=ingame"
-            }
-          ]
-        },
         {
           "category": "Changed",
           "label": "",
           "items": [
             {
               "title": "",
-              "text": "News: the \"In-game events\" filter is now called \"Events\", because it also lists events on the RSI website such as Luminalia.",
-              "area": "news",
-              "link": "/verse/news?filter=events"
+              "text": "Feedback (admins): hold F2 and click to point at an element; Shift+click belongs to the browser again.",
+              "area": "feedback"
             }
           ]
         }

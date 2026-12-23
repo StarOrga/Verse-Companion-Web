@@ -26,6 +26,7 @@ describe('boardTopics (an admin sees the whole board)', () => {
     const topics = board([
       row('open'),
       row('work', { status: 'in_progress' }),
+      row('held', { status: 'in_progress', ship_ref: 'https://github.com/o/r/pull/1', processed_at: '2026-11-21T09:00:00Z' }),
       row('release', { source: 'user', triaged: false }),
       row('review', { status: 'shipped', shipped_at: '2026-11-22T10:00:00Z' }),
       row('done', { status: 'shipped', reviewed_at: '2026-11-23T10:00:00Z' }),
@@ -34,13 +35,14 @@ describe('boardTopics (an admin sees the whole board)', () => {
     expect(Object.fromEntries(topics.map((t) => [t.id, [t.station, t.state]]))).toEqual({
       open: ['received', 'received'],
       work: ['in_progress', 'in_progress'],
+      held: ['turn', 'waiting'],
       release: ['turn', 'approval'],
       review: ['turn', 'review'],
       done: ['live', 'live'],
       no: ['live', 'declined'],
     });
     expect(topics.find((t) => t.id === 'no')).toMatchObject({ text: 'Gibt es schon', quote: false });
-    expect(stationTopics(topics, 'turn').map((t) => t.id)).toEqual(['release', 'review']);
+    expect(stationTopics(topics, 'turn').map((t) => t.id)).toEqual(['release', 'held', 'review']);
   });
 
   it('carries the pair of a review, and only a full pair', () => {

@@ -6198,7 +6198,8 @@
     "details": "Detalles"
   },
   "feedbackCapture": {
-    "hint": "Consejo para administradores: con Shift+clic se toma como referencia el elemento pulsado, incluso con el panel cerrado.",
+    "hint": "Consejo para admins: un clic con F2 pulsada toma el elemento como referencia, incluso con el panel cerrado.",
+    "hintDock": "Consejo: un clic en otro lugar con F2 pulsada abre ahí mismo un tema nuevo.",
     "element": "{{role}} «{{name}}»",
     "role": {
       "link": "Enlace",
@@ -10104,6 +10105,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Señalar un lugar · o mantén pulsada F2 y haz clic en él",
     "panel": {
       "comment": "Comentar",
       "commentPlaceholder": "¿Qué debe saber la rutina al respecto?",

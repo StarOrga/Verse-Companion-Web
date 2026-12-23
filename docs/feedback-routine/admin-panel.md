@@ -238,17 +238,24 @@ number is assigned once, at insert, and never changes.
 ### Pointing at a part of the page (feedback #243)
 
 **Admins point by clicking** (continuation of 2026-10-26): `<sc-feedback-capture>`
-in the shell catches an admin's **Shift+click** anywhere, links included
-(admin feedback #496: it was Alt+click, but on a link the browser's own
-Alt+click downloads the page as an HTML file). The capture cancels the
-mousedown and the click, so the browser's Shift+click — a link in a new window,
-extending a text selection — never runs along with it. **Ctrl+click is not the
-gesture** (admin feedback #482: it opened links in a new tab too often to be
-useful) and stays the browser's — a new tab on a link, the "navigations are
-real anchors" rule; a chord with Ctrl, Alt or ⌘ is ignored. For an admin with
-the capture armed, a page's own Shift+click (the gallery view switch steps back
-with it) gives way to the gesture; such a control keeps a keyboard path.
-Holding Shift alone for 400 ms (a capital letter is quicker) dissolves the open
+in the shell catches an admin's **click while F2 is held** anywhere, links
+included (admin feedback #540). Every browser modifier has a click action of its
+own and was dropped for it: Ctrl opens a new tab (#482), Alt downloads a link as
+an HTML file (#496), Shift opens a new window and extends the text selection
+(#540). They all stay the browser's and the page's (Shift+click steps the
+gallery view switch back), and a chord with one of them is ignored. A letter key
+was no way out: every letter starts the type-to-search of the Codex pages and
+the Verse hub, and types into the search field that holds the caret after a page
+load or into the bubble's own text box. F2 types nothing and has no action in
+the browser, so the gesture also re-aims while the caret is in the bubble. On a
+laptop whose F keys are media keys it needs Fn; „Zeigen“ in the dock does the
+same without a key.
+
+`trackFeedbackKey` (`src/app/core/feedback-press.util.ts`) follows the key in
+one place, only while the capture is armed, and lets go on blur and on a tab
+change, so a missed release never swallows a click. While an iframe (a video)
+has the focus the page sees no key. The capture cancels the mousedown and the
+click. Holding F2 alone for 150 ms dissolves the open
 admin panel so the page behind can be hovered. The
 click's own action is cancelled, the element flashes, and
 `<section label> › <role> „<name>“` becomes the first line of the draft — with
@@ -260,7 +267,7 @@ Code: `src/app/feedback/feedback-capture.{component,util}.ts`.
 (`[scDialog]` with `aria-modal`) makes the rest of the page inert, but the
 feedback tool — `FEEDBACK_TOOL_UI` in `src/app/core/feedback-press.util.ts`: the
 "Feedback am Ort" dock, the old admin panel, the capture flash — is skipped
-(`ModalInertService`), so the admin can Shift+click into the open gallery image
+(`ModalInertService`), so the admin can F2+click into the open gallery image
 and write about it; the dock layers sit above every popup. A modal the
 feedback tool opened itself (a confirm from a topic card) still makes the tool
 inert. In full screen (the Fullscreen API shows only the fullscreen element)
@@ -355,6 +362,11 @@ derivations in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`):
 - **Rückfrage-Entwurf** (`--sc-warning`): the routine's `feedback_author_question_drafts`
   row with its answer buttons; "An Nutzer senden" calls the RPC, "Verwerfen"
   dismisses the draft.
+- **Rückfrage** (`--sc-warning`, `kind: 'answer'`): the routine waits for the admin, either on an
+  unanswered `needs_input` question or on a review hold (`in_progress` **with** a `ship_ref`, newest
+  message from the routine, `awaitsHoldAnswer`). The card shows its message, the one-tap `[[A|B]]`
+  answers and "Antworten" for free text; both are plain thread messages, the status is the routine's.
+  The classic board still lists a hold under its running band.
 - **Abnahme**: `review_before_url` / `review_after_url` (signed like every
   attachment) as one before/after slider, "Passt" (`reviewed_at`), "Nachbessern"
   (a required note into the thread, then `status = 'open'` as on the board).

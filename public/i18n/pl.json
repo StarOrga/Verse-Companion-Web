@@ -6198,7 +6198,8 @@
     "details": "Szczegóły"
   },
   "feedbackCapture": {
-    "hint": "Wskazówka dla administratorów: Shift+klik ustawia kliknięty element jako odniesienie — także przy zamkniętym panelu.",
+    "hint": "Wskazówka dla adminów: kliknięcie z przytrzymanym F2 ustawia kliknięty element jako odniesienie, także przy zamkniętym panelu.",
+    "hintDock": "Wskazówka: kliknięcie innego miejsca z przytrzymanym F2 otwiera tam nowy temat.",
     "element": "{{role}} „{{name}}”",
     "role": {
       "link": "Link",
@@ -10104,6 +10105,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Wskaż miejsce · albo przytrzymaj F2 i kliknij to miejsce",
     "panel": {
       "comment": "Skomentuj",
       "commentPlaceholder": "Co rutyna powinna o tym wiedzieć?",
