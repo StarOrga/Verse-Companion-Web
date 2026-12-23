@@ -6195,7 +6195,8 @@
     "details": "详情"
   },
   "feedbackCapture": {
-    "hint": "管理员提示：Shift+点击可将点击的元素作为引用——即使面板已关闭。",
+    "hint": "管理员提示：按住 F2 并点击，即可将所点元素作为引用，面板关闭时也可以。",
+    "hintDock": "提示：按住 F2 并点击其他位置，即可直接在那里新建话题。",
     "element": "{{role}}“{{name}}”",
     "role": {
       "link": "链接",
@@ -10101,6 +10102,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "指向某个位置 · 或按住 F2 并点击该位置",
     "panel": {
       "comment": "评论",
       "commentPlaceholder": "例程需要了解哪些情况？",

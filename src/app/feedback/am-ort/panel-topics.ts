@@ -5,6 +5,7 @@ import { splitViewMarker } from '../feedback-area.types';
 import type { FeedbackSpot } from '../feedback-context';
 import { AuthorFeedbackRow, rowUserStatus } from '../user-feedback.types';
 import { DockPin, DockPinState, isOpenPinState, routePath, titleOf } from './dock-pins';
+import { TopicFiler, topicFiler } from './turn-groups';
 
 /**
  * Pure model of the feedback panel ("Kartei", concept 20261215-2258): every topic this person can
@@ -42,6 +43,8 @@ export interface PanelTopic {
   item?: TurnItem;
   /** Admin: the board row. */
   row?: FeedbackRow;
+  /** Board topics: the group of its author (#539); null for an automatic one. */
+  filer?: TopicFiler | null;
   /** The person's own topic (the side that answers questions and withdraws). */
   own?: AuthorFeedbackRow;
 }
@@ -92,6 +95,7 @@ function boardTopic(row: FeedbackRow, replies: readonly FeedbackMessage[] | unde
     pageImage: row.review_after_url ?? sent.page,
     before: row.review_before_url && row.review_after_url ? row.review_before_url : null,
     row,
+    filer: topicFiler(row),
   };
   if (item) {
     const changed = item.kind === 'review' ? item.changed : undefined;
@@ -174,8 +178,8 @@ export function withOwnQuestions(board: readonly PanelTopic[], own: readonly Pan
   const asked = own.filter((t) => t.state === 'waiting');
   if (!asked.length) return [...board];
   const ids = new Set(asked.map((t) => t.id));
-  const numbers = new Map(board.map((t) => [t.id, t.number]));
-  return [...asked.map((t) => ({ ...t, number: numbers.get(t.id) ?? null })), ...board.filter((t) => !ids.has(t.id))];
+  const known = new Map(board.map((t) => [t.id, t]));
+  return [...asked.map((t) => ({ ...t, number: known.get(t.id)?.number ?? null, filer: known.get(t.id)?.filer })), ...board.filter((t) => !ids.has(t.id))];
 }
 
 export function stationTopics(topics: readonly PanelTopic[], station: PanelStation): PanelTopic[] {

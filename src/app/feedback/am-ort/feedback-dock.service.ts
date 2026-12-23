@@ -1,4 +1,4 @@
-import { Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, inject, linkedSignal, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -21,6 +21,7 @@ import { feedbackErrorKey } from './dock-errors';
 import { DockPin, pinEventState, pinsOnPage } from './dock-pins';
 import { PanelStation, PanelTopic, ownTopics, panelPins, stackOf, stationTopics } from './panel-topics';
 import { spotOf } from './pin-placement';
+import { TurnGroup, nextTurnGroup, turnGroups } from './turn-groups';
 
 /** A clipboard read longer than this waits on the browser's permission prompt: sending stops waiting for it (#531). */
 const CLIPBOARD_PROMPT_MS = 800;
@@ -76,7 +77,7 @@ export interface OpenBubble {
  *
  * UNSENT TEXT IS CARRIED, NEVER A DRAFT (#480). The text bubble's composer
  * writes to one `user:pin:<uuid>` scope per bubble session. Re-aiming (the
- * crosshair, Shift+click, „Melden“) moves that same scope to the new spot
+ * crosshair, F2+click, „Melden“) moves that same scope to the new spot
  * and another page docks the bubble — the text goes along. Closing the bubble
  * (✕, Escape, a click beside it, folding the dock, opening a topic or a view of
  * the panel) drops the text and offers an undo toast; only once that window
@@ -132,7 +133,7 @@ export class FeedbackDockService {
   /**
    * Bumped by every pick: the bubble puts the caret in its text box — also when it was
    * already open (a re-aim keeps the composer mounted) and also when the picked
-   * element, a link above all, pulls focus back after the Shift+click (#487).
+   * element, a link above all, pulls focus back after the F2+click (#487).
    */
   readonly focusTick = signal(0);
   /**
@@ -164,6 +165,21 @@ export class FeedbackDockService {
   });
   /** What waits on this person. */
   readonly turn = computed(() => stationTopics(this.topics(), 'turn'));
+  /** Who filed what waits (#539): the steps of a repeated click on „Du bist dran“. Empty on a person's own topics. */
+  readonly turnGroups = computed(() => turnGroups(this.turn()));
+  /** The group the stack is narrowed to; null = everyone. A group whose last topic is settled gives way to everyone for good. */
+  private readonly turnGroupKey = linkedSignal<TurnGroup[], string | null>({
+    source: this.turnGroups,
+    computation: (groups, before) => (groups.some((g) => g.key === before?.value) ? (before?.value ?? null) : null),
+  });
+  readonly turnGroup = computed(() => this.turnGroups().find((g) => g.key === this.turnGroupKey()) ?? null);
+  /** What the next click on the open tab shows (null = everyone). */
+  readonly nextTurnGroup = computed(() => nextTurnGroup(this.turnGroups(), this.turnGroupKey()));
+  /** The stack of „Du bist dran“: what waits, narrowed to the group. */
+  readonly turnStack = computed(() => {
+    const key = this.turnGroupKey();
+    return key ? this.turn().filter((t) => t.filer?.key === key) : this.turn();
+  });
   /** Questions about the person's own feedback: the folded launcher's badge (R5). */
   readonly ownWaiting = computed(() => this.own().filter((t) => t.state === 'waiting').length);
 
@@ -177,7 +193,7 @@ export class FeedbackDockService {
     return !this.expanded() || (view === 'pins' && !this.hasPins()) ? null : view;
   });
 
-  private readonly stack = computed(() => stackOf(this.turn(), this.card(), 3));
+  private readonly stack = computed(() => stackOf(this.turnStack(), this.card(), 3));
   readonly front = computed(() => this.stack().front);
   readonly behind = computed(() => this.stack().behind);
   readonly detail = computed(() => {
@@ -287,6 +303,7 @@ export class FeedbackDockService {
     this.collapse();
     this.detailId.set(null);
     this.grown.set(false);
+    this.turnGroupKey.set(null);
     // „Themen“ leads to what waits on this person; with nothing waiting the last tab stays.
     if (view === 'topics' && this.turn().length) this.station.set('turn');
     this.view.set(view);
@@ -296,17 +313,34 @@ export class FeedbackDockService {
   close(): void {
     this.view.set(null);
     this.pageStation.set(null);
+    this.turnGroupKey.set(null);
     this.detailId.set(null);
     this.grown.set(false);
     this.pendingSpot.set(null);
   }
 
+  /** A tab of the topics view. „Du bist dran“ while it is open: the next group of authors (#539). */
   openStation(station: PanelStation): void {
+    if (station === 'turn' && this.station() === 'turn' && this.shownView() === 'topics' && (this.nextTurnGroup() || this.turnGroup())) {
+      this.stepTurnGroup();
+      return;
+    }
+    this.turnGroupKey.set(null);
     this.station.set(station);
     this.detailId.set(null);
     this.grown.set(false);
     this.view.set('topics');
     this.trackView('topics');
+  }
+
+  /** The next group comes up with its first card; after the last group everyone again. */
+  private stepTurnGroup(): void {
+    const next = this.nextTurnGroup();
+    this.turnGroupKey.set(next?.key ?? null);
+    this.card.set({ id: null, index: 0 });
+    this.grown.set(false);
+    // Only the kind of group: whose topics they are stays here.
+    this.analytics.track('feedback:panel_view_select', { view: 'topics', station: 'turn', group: next?.kind ?? 'all' });
   }
 
   /** Bring a topic's card up: into the front of the stack, or as a card out of its list. */
@@ -319,9 +353,11 @@ export class FeedbackDockService {
     this.lastTopicId.set(id);
     this.station.set(topic.station);
     this.grown.set(false);
+    // A drop or a card below stays inside the group; any other topic (a pin) shows among everyone's.
+    if (!this.turnStack().some((t) => t.id === id)) this.turnGroupKey.set(null);
     if (topic.station === 'turn') {
       this.detailId.set(null);
-      this.card.set({ id, index: this.turn().findIndex((t) => t.id === id) });
+      this.card.set({ id, index: this.turnStack().findIndex((t) => t.id === id) });
     } else {
       this.detailId.set(id);
     }
@@ -331,7 +367,7 @@ export class FeedbackDockService {
   /** „Später“: the next card comes forward. */
   nextCard(): void {
     const next = this.behind()[0];
-    if (next) this.card.set({ id: next.id, index: this.turn().findIndex((t) => t.id === next.id) });
+    if (next) this.card.set({ id: next.id, index: this.turnStack().findIndex((t) => t.id === next.id) });
   }
 
   /** Escape: one step back, from the large card to the small one, to the list, to the closed bar. */
@@ -343,6 +379,7 @@ export class FeedbackDockService {
 
   /** The reader goes to a topic's page: the pins view takes over there and points the spot out. */
   goToSpot(topicId: string | null): void {
+    this.turnGroupKey.set(null);
     this.detailId.set(null);
     this.grown.set(false);
     this.hiddenStations.set(new Set());
@@ -422,7 +459,7 @@ export class FeedbackDockService {
    * (#490, design-system.md rule 11).
    *
    * `via`: the crosshair, „Ganze Seite“ / „Melden“ (the page as a whole), or an
-   * Shift+click straight on the page (the capture gesture, no crosshair
+   * F2+click straight on the page (the capture gesture, no crosshair
    * step). `anchor`: where the bubble points; defaults to the element, „Melden“
    * passes its own button so the bubble rises out of the dock. A pick of the
    * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). An
@@ -544,7 +581,7 @@ export class FeedbackDockService {
   /**
    * „Melden“ (#463): the text box for the page as a whole, open and focused at
    * once. Pointing at a spot stays one step away: the crosshair button beside
-   * it, or Shift+click on the spot.
+   * it, or F2+click on the spot.
    */
   report(label: string, anchor: Element | null): Promise<void> {
     const main = document.querySelector('main, [role="main"]') ?? document.body;

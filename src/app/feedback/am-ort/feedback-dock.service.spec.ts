@@ -251,7 +251,7 @@ describe('FeedbackDockService (dock state)', () => {
     expect(TestBed.inject(FeedbackComposerSeedService).pendingScopes().has(b.scope)).toBe(true);
   });
 
-  it('a failed page screenshot after a Shift+click says so in the bubble, with a translated key (#488)', async () => {
+  it('a failed page screenshot after an F2+click says so in the bubble, with a translated key (#488)', async () => {
     const shots = TestBed.inject(PageScreenshotService) as unknown as { capture: () => Promise<File> };
     shots.capture = () => Promise.reject(new Error('screenshot timed out'));
     const el = document.createElement('button');
@@ -304,7 +304,7 @@ describe('FeedbackDockService (dock state)', () => {
     await svc.pick(c, 'C');
     expect(svc.bubble()?.scope).toBe(scope);
     expect(svc.bubble()?.spot?.label).toBe('C');
-    // Shift+click while the bubble is open re-aims too.
+    // F2+click while the bubble is open re-aims too.
     await svc.pick(a, 'A again', 'modifier_click');
     expect(svc.bubble()?.scope).toBe(scope);
 

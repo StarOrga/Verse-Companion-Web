@@ -44,7 +44,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
  * The unfold is a clip-path reveal of the always-rendered bar, so the launcher
  * never jumps (the tray is `inert` while folded).
  *
- * Shift+click (never Ctrl+click, #482) anywhere on the page
+ * F2+click (#540) anywhere on the page
  * opens a bubble at that element straight away (no crosshair step): the dock
  * hands `sc-feedback-capture` its sink while it is active.
  *
@@ -277,8 +277,8 @@ export class FeedbackDockComponent {
       if (!this.gate.active()) untracked(() => this.dock.minimize());
     });
 
-    // Shift+click on the page opens a bubble right there (sc-feedback-capture
-    // owns the gesture rules: Ctrl+click stays the browser's, #482).
+    // F2+click on the page opens a bubble right there (sc-feedback-capture
+    // owns the gesture rules, #540).
     const sink = (el: Element) => {
       const label = pinLabel(el, this.spots.spots(), (key, params) => this.translate.instant(key, params) as string);
       void this.dock.pick(el, label, 'modifier_click');
