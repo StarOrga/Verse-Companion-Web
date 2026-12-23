@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.325.3] - 2026-12-23
+
+### Added
+- Ship page: a click on the ship's picture opens all its pictures (paints and sister models) to page through.
+
 ## [0.325.2] - 2026-12-23
 
 ### Fixed
