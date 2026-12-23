@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - News: the "In-game events" filter is now called "Events", because it also lists events on the RSI website such as Luminalia. → /verse/news?filter=events
 
+## [0.324.2] - 2026-12-23
+
+### Added
+- Feedback panel (admins): clicking "Your turn" again steps through the topics of each admin, of all collaborators and of all viewers, then back to all.
+
 ## [0.324.1] - 2026-12-23
 
 ### Fixed
