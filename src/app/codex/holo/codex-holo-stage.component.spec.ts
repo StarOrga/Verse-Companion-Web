@@ -12,6 +12,7 @@ import { ShipCapabilities } from '../codex-mission';
 import type { LayoutSection, LayoutSlot } from '../codex-hardpoint-layout.component';
 import type { KpiStripCell } from '../codex-kpi-sets';
 import type { HardpointFrame } from '../hardpoint-map';
+import { fakeSupabase } from '../../testing/fake-supabase';
 import { vi } from 'vitest';
 
 const CAPS: ShipCapabilities = { hasCargo: false, hasQuantum: true, hasMining: false, hasSalvage: false };
@@ -84,7 +85,9 @@ async function setup(inputs: Partial<{
   TestBed.configureTestingModule({
     imports: [CodexHoloStageComponent],
     providers: [
-      provideNoShipBlueprints(),provideRouter([]), provideTranslateService({})],
+      // The lazy drawer builds services that ask the database whenever its chunk lands within the spec.
+      fakeSupabase().provider,
+      provideNoShipBlueprints(), provideRouter([]), provideTranslateService({})],
   });
   const fixture = TestBed.createComponent(CodexHoloStageComponent);
   fixture.componentRef.setInput('detail', inputs.detail ?? detailWithPorts([]));
