@@ -159,7 +159,7 @@ export const EVENTS = {
 
   // --- news --------------------------------------------------------------
   'news:article_open': ev('news', 'Ein News-Artikel wurde geöffnet (kein Titel, keine ID).'),
-  'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events oder Gesammelt).'),
+  'news:filter_select': ev<{ filter: 'all' | 'comm-link' | 'youtube' | 'spectrum' | 'patch' | 'events' | 'rewards' | 'saved' }>('news', 'In Verse News wurde eine Kategorie gewählt (Quelle, Events, Belohnungen oder Gesammelt).'),
   'news:event_open': ev<{ surface: 'news_top' | 'news_bottom' | 'hub'; phase: 'running' | 'upcoming'; target?: 'post' | 'image' }>('news', 'Ein Ingame-Event aus einem Event-Teaser wurde geöffnet (Verse News oben/unten oder Verse-Hub); target = RSI-Beitrag oder das offizielle Event-Bild in voller Größe.'),
 
   'news:notice_close': ev<{ notice: 'events' | 'ships'; count: number }>('news', 'Ein Hinweis über dem Verse-News-Stream wurde weggeklickt (Ingame-Events oder neue/kommende Schiffe); count = wie viele Einträge er zeigte.'),

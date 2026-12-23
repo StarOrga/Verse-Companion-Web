@@ -1,5 +1,5 @@
 import type { VerseNewsItem } from './news.service';
-import { eventPhase, eventStem, type VerseEvent } from './news-events';
+import { eventPhase, eventStem, type EventPhase, type VerseEvent } from './news-events';
 
 /*
  * Reward marker for Verse News and the event teasers (feedback #461): a post or
@@ -140,10 +140,19 @@ export function itemReward(item: Pick<VerseNewsItem, 'title' | 'summary' | 'chan
 /** A title that announces an offer in the RSI pledge store. */
 const STORE_TITLE = /\b(?:store bundles?|ship sales?|warbonds?|concept sales?|pledge store|limited[- ]time sales?|on sale|store (?:deals|sales?|update))\b/i;
 
+/** A reward post's run with its phase today, or null: no reward or no known dates. */
+export function rewardRun(
+  item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward' | 'rewardWindow'>,
+  now: number,
+): { readonly start: string; readonly end: string; readonly phase: EventPhase } | null {
+  const run = item.rewardWindow;
+  return run && itemReward(item) ? { start: run.start, end: run.end, phase: eventPhase(run, now) } : null;
+}
+
 /** The last day of a reward that can be collected right now, or null: no reward, no known run, or not in it (feedback #535). */
 export function runningRewardEnd(item: Pick<VerseNewsItem, 'title' | 'summary' | 'channel' | 'reward' | 'rewardWindow'>, now: number): string | null {
-  const run = item.rewardWindow;
-  return run && eventPhase(run, now) === 'running' && itemReward(item) ? run.end : null;
+  const run = rewardRun(item, now);
+  return run?.phase === 'running' ? run.end : null;
 }
 
 /** A post that sells pledge items (store bundle, ship sale, warbond): paid, so it is no reward and gets no stage lift (feedback #462). */
