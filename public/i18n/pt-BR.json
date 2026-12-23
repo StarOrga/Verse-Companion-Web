@@ -6195,6 +6195,8 @@
     "details": "Detalhes"
   },
   "feedbackCapture": {
+    "hint": "Dica para admins: um clique com F2 pressionada usa o elemento clicado como referência, mesmo com o painel fechado.",
+    "hintDock": "Dica: um clique em outro lugar com F2 pressionada abre um novo tópico ali mesmo.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",
@@ -10100,6 +10102,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "Apontar um lugar · ou segure F2 e clique nele",
     "panel": {
       "comment": "Comentar",
       "commentPlaceholder": "O que a rotina deve saber sobre isso?",

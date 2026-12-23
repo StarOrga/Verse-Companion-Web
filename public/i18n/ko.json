@@ -6195,6 +6195,8 @@
     "details": "상세 정보"
   },
   "feedbackCapture": {
+    "hint": "관리자 팁: F2를 누른 채 클릭하면 클릭한 요소가 참조로 지정됩니다. 패널이 닫혀 있어도 됩니다.",
+    "hintDock": "팁: F2를 누른 채 다른 위치를 클릭하면 그 자리에서 새 주제가 열립니다.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "링크",
@@ -10100,6 +10102,7 @@
     }
   },
   "feedbackDock": {
+    "aimSpot": "위치 가리키기 · 또는 F2를 누른 채 해당 위치 클릭",
     "panel": {
       "comment": "댓글",
       "commentPlaceholder": "루틴이 이에 대해 알아야 할 점은?",
