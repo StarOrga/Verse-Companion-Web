@@ -2283,7 +2283,8 @@
         "upper": "상단",
         "utility": "유틸리티",
         "weapon": "무기",
-        "wing": "날개"
+        "wing": "날개",
+        "jumpdrive": "점프 모듈"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "최대 각도",
       "tractorTetherBreak": "빔 끊김 시간",
       "tractorSpeed": "최대 이동 속도",
-      "tractorNoStats": "이 트랙터 빔의 사거리와 견인력은 아직 추출본에 없어요. 다음 재추출 때 반영돼요."
+      "tractorNoStats": "이 트랙터 빔의 사거리와 견인력은 아직 추출본에 없어요. 다음 재추출 때 반영돼요.",
+      "jumpAlignment": "정렬 속도",
+      "jumpAlignmentDecay": "정렬 감쇠",
+      "jumpTuning": "튜닝 속도",
+      "jumpTuningDecay": "튜닝 감쇠",
+      "jumpFuelFactor": "연료 소비 계수",
+      "jumpDriveNoStats": "이 점프 모듈의 자체 수치는 이 추출본에 없습니다."
     },
     "shipLink": {
       "add": "Pledge 링크 추가",

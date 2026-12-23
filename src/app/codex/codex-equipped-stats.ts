@@ -115,6 +115,11 @@ const PER_UNIT_LABELS: ReadonlySet<string> = new Set([
   'codex.equipped.cmCrossSection',
   'codex.equipped.tractorForce',
   'codex.equipped.radarSensitivity',
+  'codex.equipped.jumpAlignment',
+  'codex.equipped.jumpAlignmentDecay',
+  'codex.equipped.jumpTuning',
+  'codex.equipped.jumpTuningDecay',
+  'codex.equipped.jumpFuelFactor',
 ]);
 
 /**
@@ -411,6 +416,7 @@ const SHIELD_STRUCT = 'shield';
 const QUANTUM_STRUCT = 'quantum';
 const THRUSTER_STRUCT = 'thruster';
 const RADAR_STRUCT = 'radar';
+const JUMP_DRIVE_STRUCT = 'SCItemJumpDriveParams';
 
 type StatsMap = Record<string, Record<string, unknown>> | undefined;
 
@@ -523,11 +529,14 @@ export function tractorBeamStats(payload: unknown): EquippedStat[] {
 /**
  * The i18n key of the note a hardpoint row shows UNDER its stats when the
  * occupant is a tractor beam whose reach and pull this extract does not carry
- * (every build below schema 5). Null for everything else — a beam with its
- * numbers, a gun, a mount. Distinct from {@link weaponStatsUnavailable}: the
+ * (every build below schema 5), or a jump drive without its own parameters
+ * (#543). Null for everything else — a beam with its numbers, a gun, a mount. Distinct from {@link weaponStatsUnavailable}: the
  * beam still has its power rows, so the row is not bare, just incomplete.
  */
 export function equippedStatsNoteKey(item: EquippedItem): string | null {
+  if (isJumpDrive(item.payload)) {
+    return statsOf(item.payload)?.[JUMP_DRIVE_STRUCT] ? null : 'codex.equipped.jumpDriveNoStats';
+  }
   if (!isTractorBeamWeapon(item.payload)) return null;
   return hasTractorBeamParams(item.payload) ? null : 'codex.equipped.tractorNoStats';
 }
@@ -755,6 +764,29 @@ function missileStats(payload: unknown): EquippedStat[] {
   return out;
 }
 
+/** A jump drive is a catalog `item`, not a component — only its attach type names it. */
+function isJumpDrive(payload: unknown): boolean {
+  return (payload as { attachType?: unknown } | null | undefined)?.attachType === 'JumpDrive';
+}
+
+/**
+ * The jump drive in a quantum drive's sub-port (#543). Its rates are printed
+ * as the game files state them: they carry no unit there, so none is added.
+ */
+function jumpDriveStats(payload: unknown): EquippedStat[] {
+  const out: EquippedStat[] = [];
+  const stats = statsOf(payload);
+  const param = (field: string): number | null => findStat(stats, JUMP_DRIVE_STRUCT, [field]);
+  push(out, 'codex.equipped.jumpAlignment', param('alignmentRate'), 'dec');
+  push(out, 'codex.equipped.jumpAlignmentDecay', param('alignmentDecayRate'), 'dec');
+  push(out, 'codex.equipped.jumpTuning', param('tuningRate'), 'dec');
+  push(out, 'codex.equipped.jumpTuningDecay', param('tuningDecayRate'), 'dec');
+  push(out, 'codex.equipped.jumpFuelFactor', param('fuelUsageEfficiencyMultiplier'), 'dec');
+  pushHealth(out, stats);
+  push(out, 'codex.equipped.distortion', findStat(stats, 'distortion', ['Maximum']), 'int');
+  return out;
+}
+
 /** How many stats a single hardpoint row shows before it hurts readability. */
 export const MAX_STATS_PER_SLOT = 6;
 /** A gun card shows its fire cycle too (alpha, rate, burst, sustained, fire/pause, speed, range, pen). */
@@ -792,6 +824,8 @@ export function equippedStats(item: EquippedItem, limit?: number): EquippedStat[
     rows = componentStats((payload as { kind?: string }).kind ?? '', payload);
   } else if (isMissileRow({ attach_type: (payload as { attachType?: unknown }).attachType })) {
     rows = missileStats(payload);
+  } else if (isJumpDrive(payload)) {
+    rows = jumpDriveStats(payload);
   } else {
     // Plain items (controllers, seats, racks…) carry no performance stats.
     rows = [];

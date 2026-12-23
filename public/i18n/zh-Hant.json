@@ -2283,7 +2283,8 @@
         "upper": "上方",
         "utility": "工具",
         "weapon": "武器",
-        "wing": "機翼"
+        "wing": "機翼",
+        "jumpdrive": "躍遷模組"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "最大角度",
       "tractorTetherBreak": "斷裂時間",
       "tractorSpeed": "最大移動速度",
-      "tractorNoStats": "這個牽引光束的範圍與拉力尚未收錄在此次擷取中——將隨下一次重新擷取提供。"
+      "tractorNoStats": "這個牽引光束的範圍與拉力尚未收錄在此次擷取中——將隨下一次重新擷取提供。",
+      "jumpAlignment": "對準速率",
+      "jumpAlignmentDecay": "對準衰減",
+      "jumpTuning": "調諧速率",
+      "jumpTuningDecay": "調諧衰減",
+      "jumpFuelFactor": "燃料消耗係數",
+      "jumpDriveNoStats": "此躍遷模組自身的數值不在本次擷取的資料中。"
     },
     "shipLink": {
       "add": "新增 Pledge 連結",
