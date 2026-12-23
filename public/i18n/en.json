@@ -10539,7 +10539,6 @@
       "makeOwner": "Make owner",
       "role": {
         "owner": "Owner",
-        "admin": "Admin",
         "member": "Member"
       }
     },
@@ -11144,9 +11143,6 @@
       "noPagesIn": "No page has a topic in “{{step}}”.",
       "by": "By {{name}}",
       "group": {
-        "admin": "Admin",
-        "collaborator": "Collaborators",
-        "viewer": "Viewers",
         "only": "only {{name}}",
         "all": "all topics",
         "next": "Next click: {{what}}"

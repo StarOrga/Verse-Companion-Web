@@ -153,7 +153,7 @@ describe('FeedbackPanelComponent', () => {
       expect(seen).toEqual([
         ['Ada', 'Du bist dran 2, nur Ada', 'nur Ada, 2', ['Titel 3', 'Titel 5']],
         ['Bea', 'Du bist dran 1, nur Bea', 'nur Bea, 1', ['Titel 2']],
-        ['Collaborators', 'Du bist dran 1, nur Collaborators', 'nur Collaborators, 1', ['Titel 4']],
+        ['Collaborator', 'Du bist dran 1, nur Collaborator', 'nur Collaborator, 1', ['Titel 4']],
         ['Viewer', 'Du bist dran 1, nur Viewer', 'nur Viewer, 1', ['Titel 1']],
       ]);
       step();

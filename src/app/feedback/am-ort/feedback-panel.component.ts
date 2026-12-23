@@ -381,7 +381,7 @@ export class FeedbackPanelComponent {
 
   /** The admin's name, or what the joint group is called. */
   protected groupName(g: TurnGroup): string {
-    return g.name ?? (this.translate.instant(`feedbackDock.panel.group.${g.kind}`) as string);
+    return g.name ?? (this.translate.instant(`profile.roles.${g.kind}`) as string);
   }
 
   /** The open tab's tooltip: whose topics show, and whose the next click brings. Empty when there is nothing to step through. */

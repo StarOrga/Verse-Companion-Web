@@ -10539,7 +10539,6 @@
       "makeOwner": "Zum Eigentümer machen",
       "role": {
         "owner": "Eigentümer",
-        "admin": "Admin",
         "member": "Mitglied"
       }
     },
@@ -11144,9 +11143,6 @@
       "noPagesIn": "Auf keiner Seite hängt ein Thema aus „{{step}}“.",
       "by": "Von {{name}}",
       "group": {
-        "admin": "Admin",
-        "collaborator": "Collaborators",
-        "viewer": "Viewer",
         "only": "nur {{name}}",
         "all": "alle Themen",
         "next": "Nächster Klick: {{what}}"
