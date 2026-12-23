@@ -3,6 +3,7 @@ import {
   EMPTY_SWAP_FILTERS,
   NAME_SORT_KEY,
   SwapCandidate,
+  applySwapScope,
   buildSwapCandidate,
   defaultSwapColumnsFor,
   defaultSwapSort,
@@ -148,6 +149,32 @@ describe('buildSwapCandidate', () => {
   it('humanizes the class name when the extract carries no localized name', () => {
     const c = candidate('AMRS_LaserCannon_S3', '', 10, 100);
     expect(c.name).toBe('AMRS Laser Cannon S3');
+  });
+
+  it('takes the grade from the payload when the row carries none, and offers jump drive columns (#543)', () => {
+    const jump = (className: string, grade: string): SwapCandidate =>
+      buildSwapCandidate({
+        className,
+        kind: 'item',
+        nameLocalized: null,
+        manufacturerCode: null,
+        size: 4,
+        grade: null,
+        subType: null,
+        payload: {
+          entityKind: 'item',
+          attachType: 'JumpDrive',
+          grade,
+          stats: { SCItemJumpDriveParams: { tuningRate: 0.26, alignmentRate: 0.2, fuelUsageEfficiencyMultiplier: 8 } },
+        },
+      });
+    const set = [jump('JDRV_WETK_S04_Idris_SCItem', 'A'), jump('JDRV_TARS_S04_C_Explorer', 'C')];
+    expect(set.map((c) => c.grade)).toEqual(['A', 'C']);
+    expect(applySwapScope(set, set[0], 'sameClass').length).toBe(2);
+    const cols = defaultSwapColumnsFor(set);
+    expect(cols).toContain('codex.picker.col.grade');
+    expect(cols).toContain('codex.equipped.jumpTuning');
+    expect(cols).not.toContain('codex.equipped.jumpTuningDecay');
   });
 
   it('tags the damage channel the projectile actually deals', () => {

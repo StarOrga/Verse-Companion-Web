@@ -218,6 +218,7 @@ describe('codex-format', () => {
       expect(isMeaningfulValue('83004a4e-419e-12b3-11fc-69442d4cc99d')).toBe(false);
       expect(isMeaningfulValue(true)).toBe(false);
       expect(isMeaningfulValue('None')).toBe(false);
+      expect(isMeaningfulValue('_PointsTo_:ptr:1')).toBe(false);
     });
     it('accepts real numbers and strings', () => {
       expect(isMeaningfulValue(494)).toBe(true);

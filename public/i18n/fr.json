@@ -2283,7 +2283,8 @@
         "upper": "Supérieur",
         "utility": "Utilitaire",
         "weapon": "Arme",
-        "wing": "Aile"
+        "wing": "Aile",
+        "jumpdrive": "Module de saut"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "Angle max.",
       "tractorTetherBreak": "Temps de rupture",
       "tractorSpeed": "Vitesse de déplacement max.",
-      "tractorNoStats": "La portée et la traction de ce rayon tracteur ne figurent pas encore dans cette extraction — elles arriveront avec la prochaine ré-extraction."
+      "tractorNoStats": "La portée et la traction de ce rayon tracteur ne figurent pas encore dans cette extraction — elles arriveront avec la prochaine ré-extraction.",
+      "jumpAlignment": "Taux d'alignement",
+      "jumpAlignmentDecay": "Perte d'alignement",
+      "jumpTuning": "Taux de réglage",
+      "jumpTuningDecay": "Perte de réglage",
+      "jumpFuelFactor": "Facteur de consommation de carburant",
+      "jumpDriveNoStats": "Les valeurs propres de ce module de saut ne figurent pas dans cette extraction."
     },
     "shipLink": {
       "add": "Ajouter un lien de pledge",

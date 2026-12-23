@@ -2283,7 +2283,8 @@
         "upper": "Superiore",
         "utility": "Utilità",
         "weapon": "Arma",
-        "wing": "Ala"
+        "wing": "Ala",
+        "jumpdrive": "Modulo di salto"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "Angolo max.",
       "tractorTetherBreak": "Tempo di rottura del raggio",
       "tractorSpeed": "Velocità di movimento max.",
-      "tractorNoStats": "Gittata e trazione di questo raggio traente non sono ancora in questa estrazione: arriveranno con la prossima ri-estrazione."
+      "tractorNoStats": "Gittata e trazione di questo raggio traente non sono ancora in questa estrazione: arriveranno con la prossima ri-estrazione.",
+      "jumpAlignment": "Velocità di allineamento",
+      "jumpAlignmentDecay": "Perdita di allineamento",
+      "jumpTuning": "Velocità di sintonizzazione",
+      "jumpTuningDecay": "Perdita di sintonizzazione",
+      "jumpFuelFactor": "Fattore di consumo carburante",
+      "jumpDriveNoStats": "I valori propri di questo modulo di salto non sono in questa estrazione."
     },
     "shipLink": {
       "add": "Aggiungi link pledge",

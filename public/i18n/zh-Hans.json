@@ -2283,7 +2283,8 @@
         "upper": "上部",
         "utility": "通用",
         "weapon": "武器",
-        "wing": "机翼"
+        "wing": "机翼",
+        "jumpdrive": "跳跃模块"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "最大角度",
       "tractorTetherBreak": "断开时间",
       "tractorSpeed": "最大移动速度",
-      "tractorNoStats": "此牵引光束的距离和拉力尚未包含在当前提取数据中——将随下次重新提取提供。"
+      "tractorNoStats": "此牵引光束的距离和拉力尚未包含在当前提取数据中——将随下次重新提取提供。",
+      "jumpAlignment": "对准速率",
+      "jumpAlignmentDecay": "对准衰减",
+      "jumpTuning": "调谐速率",
+      "jumpTuningDecay": "调谐衰减",
+      "jumpFuelFactor": "燃料消耗系数",
+      "jumpDriveNoStats": "此跃迁模块自身的数值不在本次提取的数据中。"
     },
     "shipLink": {
       "add": "添加订购链接",

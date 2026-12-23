@@ -5525,6 +5525,7 @@ export class CodexDetailComponent implements OnInit {
         const pending = o.state === 'pending';
         return {
           ...slot,
+          typeLabel: slot.typeLabel ?? equippedTypeLabel(o.item),
           className: o.className,
           kind: o.kind,
           name: o.name,
@@ -5544,6 +5545,8 @@ export class CodexDetailComponent implements OnInit {
       const item = this.childItemOf(slot.className);
       return {
         ...slot,
+        // A sub-port the mount never declares has no type; the item names itself (#543).
+        typeLabel: slot.typeLabel ?? equippedTypeLabel(item),
         grade: hit?.grade ?? null,
         manufacturerCode: hit?.manufacturerCode ?? null,
         damageChannels: damageChannelsOf(item.payload, item.ammoPayload),
@@ -5865,8 +5868,8 @@ export class CodexDetailComponent implements OnInit {
           kind: ev.child.kind,
           name: ev.child.name,
           size: ev.child.size,
-          grade: null as string | null,
-          manufacturerCode: null as string | null,
+          grade: ev.child.grade ?? null,
+          manufacturerCode: ev.child.manufacturerCode ?? null,
           typeLabel: ev.child.typeLabel,
           port: ev.child.port,
         }

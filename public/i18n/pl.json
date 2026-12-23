@@ -2283,7 +2283,8 @@
         "upper": "góra",
         "utility": "Narzędzie",
         "weapon": "Broń",
-        "wing": "Skrzydło"
+        "wing": "Skrzydło",
+        "jumpdrive": "Moduł skoku"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "Maks. kąt",
       "tractorTetherBreak": "Czas zerwania wiązki",
       "tractorSpeed": "Maks. prędkość ruchu",
-      "tractorNoStats": "Zasięgu i siły ciągnięcia tego promienia holowniczego nie ma jeszcze w tym ekstrakcie — pojawią się przy następnym ponownym wyodrębnieniu."
+      "tractorNoStats": "Zasięgu i siły ciągnięcia tego promienia holowniczego nie ma jeszcze w tym ekstrakcie — pojawią się przy następnym ponownym wyodrębnieniu.",
+      "jumpAlignment": "Tempo wyrównywania",
+      "jumpAlignmentDecay": "Utrata wyrównania",
+      "jumpTuning": "Tempo strojenia",
+      "jumpTuningDecay": "Utrata strojenia",
+      "jumpFuelFactor": "Współczynnik zużycia paliwa",
+      "jumpDriveNoStats": "Własnych wartości tego modułu skoku nie ma w tym zrzucie danych."
     },
     "shipLink": {
       "add": "Dodaj link do pledge",

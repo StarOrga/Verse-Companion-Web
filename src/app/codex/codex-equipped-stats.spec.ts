@@ -1010,6 +1010,51 @@ describe('codex-equipped-stats', () => {
     });
   });
 
+  describe('jump drive (#543)', () => {
+    // JDRV_WETK_S04_Idris_SCItem, LIVE 5.0.0
+    const drive = {
+      entityKind: 'item',
+      attachType: 'JumpDrive',
+      subType: null,
+      stats: {
+        SCItemJumpDriveParams: {
+          idleState: '_PointsTo_:ptr:1',
+          tuningRate: 0.25999999046325684,
+          alignmentRate: 0.20000000298023224,
+          tuningDecayRate: 0.5,
+          alignmentDecayRate: 0.10000000149011612,
+          fuelUsageEfficiencyMultiplier: 8,
+        },
+        SHealthComponentParams: { Health: 41000 },
+        SDistortionParams: { Maximum: 1728 },
+      },
+    };
+
+    it('reads the values the game files carry although it is a plain item', () => {
+      const stats = equippedStats({ kind: 'item', payload: drive }, Infinity);
+      expect(stats.map((s) => s.labelKey)).toEqual([
+        'codex.equipped.jumpAlignment',
+        'codex.equipped.jumpAlignmentDecay',
+        'codex.equipped.jumpTuning',
+        'codex.equipped.jumpTuningDecay',
+        'codex.equipped.jumpFuelFactor',
+        'codex.equipped.health',
+        'codex.equipped.distortion',
+      ]);
+      expect(stats[2].value).toBeCloseTo(0.26);
+      expect(stats[4].value).toBe(8);
+      expect(statAddsUp(stats[4])).toBe(false);
+      expect(equippedStatsNoteKey({ kind: 'item', payload: drive })).toBeNull();
+      expect(equippedTypeLabel({ kind: 'item', payload: drive })).toBe('Jump Drive');
+    });
+
+    it('says so when the extract lacks its parameters', () => {
+      const bare = { ...drive, stats: { SHealthComponentParams: { Health: 41000 } } };
+      expect(equippedStats({ kind: 'item', payload: bare }).map((s) => s.labelKey)).toEqual(['codex.equipped.health']);
+      expect(equippedStatsNoteKey({ kind: 'item', payload: bare })).toBe('codex.equipped.jumpDriveNoStats');
+    });
+  });
+
   // ── schema 6 side effect: a salvage head's placeholder round ───────────────
   describe('equippedStats — salvage head', () => {
     it('ignores the rifle round the DataCore links to a salvage head', () => {
