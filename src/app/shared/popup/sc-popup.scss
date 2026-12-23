@@ -264,3 +264,30 @@
     block-size: 48px;
   }
 }
+
+/* ---- bodyBleed: the body is a picture under the whole main column, head and footer lie over it ----
+   ds-new: picture-filling popup body with overlaid head and footer (#545). Last in the file: it replaces the
+   main column's paddings of every width above. Only the controls take the pointer. */
+.sc-popup .scp-frame[data-bleed] .scp-main { position: relative; padding: 0; }
+.sc-popup .scp-frame[data-bleed] .scp-b { position: absolute; inset: 0; margin: 0; }
+.sc-popup .scp-frame[data-bleed] :is(.scp-h, .scp-f) { position: relative; z-index: 1; pointer-events: none; }
+.sc-popup .scp-frame[data-bleed] .scp-h {
+  align-items: center;
+  padding: 12px 16px 20px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 80%, transparent), transparent);
+}
+.sc-popup .scp-frame[data-bleed] .scp-f { margin-top: auto; padding: 12px 16px; }
+.sc-popup .scp-frame[data-bleed] :is(.scp-x, .scp-tools > *, .scp-acts > *) { pointer-events: auto; }
+.sc-popup .scp-frame[data-bleed] .scp-title { text-shadow: 0 0 8px var(--sc-bg-0), 0 0 2px var(--sc-bg-0); }
+/* The model may be bright right behind a control: each one stands on the page's ground colour. */
+.sc-popup .scp-frame[data-bleed] .scp-x { background-color: color-mix(in srgb, var(--sc-bg-0) 72%, transparent); }
+.sc-popup .scp-frame[data-bleed] .scp-x:hover { background-color: color-mix(in srgb, var(--sc-accent) 14%, var(--sc-bg-0)); }
+.sc-popup .scp-frame[data-bleed] .scp-acts > .sc-action--secondary {
+  background-color: color-mix(in srgb, var(--sc-action-t) 9%, color-mix(in srgb, var(--sc-bg-0) 80%, transparent));
+}
+@media (max-width: 720px) {
+  .sc-popup .scp-frame[data-bleed] .scp-f {
+    padding-inline-end: max(16px, var(--sc-fab-clear-inline, 0px));
+    padding-block-end: calc(12px + var(--sc-safe-bottom, 0px));
+  }
+}
