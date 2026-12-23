@@ -113,7 +113,7 @@ import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
     /* Label left, value right, per cell (part-02.html:178; feedback #460).
        The delta chip sits UNDER the value in a slot that is always reserved:
        trailing beside the value it took ~4.6em of every cell, and the label
-       was left with one letter. The label spans both rows and wraps at its
+       was left with one letter. The label spans all rows and wraps at its
        word/hyphen breaks (hyphens: auto follows <html lang>), so it reads in
        full instead of ending in an ellipsis; a word longer than its column
        breaks rather than being cut.
