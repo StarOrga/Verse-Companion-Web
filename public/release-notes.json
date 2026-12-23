@@ -1,7 +1,31 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.323.9",
+  "current": "0.324.0",
   "releases": [
+    {
+      "version": "0.324.0",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: a new \"Rewards\" filter gathers every post with free items, the ones still running first.",
+              "area": "news",
+              "link": "/verse/news?filter=rewards"
+            },
+            {
+              "title": "",
+              "text": "News: cards and the detail view say until when a reward runs, or that it has ended, such as the Luminalia advent calendar on December 22.",
+              "area": "news",
+              "link": "/verse/news?filter=rewards"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.323.9",
       "date": "2026-12-23",
