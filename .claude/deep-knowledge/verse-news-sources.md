@@ -398,6 +398,10 @@ No new upstream: both halves come from data the app already has.
   (XenoThreat, Siege of Orison, …), the plain word "event", and every name in
   the timeline with its year stripped (so a hand-curated event finds its
   posts). Roadmap Roundups, Monthly Reports and patch notes never count.
+- **The "Rewards" chip** (`?filter=rewards`) holds every post `itemReward` marks, the ones still in
+  their `rewardWindow` first (ending soonest on top), the hero included. `sc-reward-run` says on the
+  card and in both detail views whether a reward runs, is still to come or has ended (`rewardRun`),
+  because a finished gift calendar otherwise looks like a running one.
 - **The teasers** (`sc-events-teaser`) read `public.sc_events` directly
   (`VerseEventsService`, hidden and cancelled rows excluded; duplicate rows of
   one edition folded by `dedupeEvents`): `news_top` above the stream,
