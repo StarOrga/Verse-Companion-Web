@@ -11145,6 +11145,11 @@
       "allPages": "Show all pages",
       "noPagesIn": "No page has a topic in “{{step}}”.",
       "by": "By {{name}}",
+      "group": {
+        "only": "only {{name}}",
+        "all": "all topics",
+        "next": "Next click: {{what}}"
+      },
       "byYou": "By you",
       "byNoAccount": "By a deleted account",
       "filed": "filed {{when}}"
