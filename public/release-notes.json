@@ -1,7 +1,54 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.324.0",
+  "current": "0.325.0",
   "releases": [
+    {
+      "version": "0.325.0",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: a new \"In-game\" filter shows only posts about something to do in the game itself.",
+              "area": "news",
+              "link": "/verse/news?filter=ingame"
+            }
+          ]
+        },
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "News: the \"In-game events\" filter is now called \"Events\", because it also lists events on the RSI website such as Luminalia.",
+              "area": "news",
+              "link": "/verse/news?filter=events"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.324.1",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "VC app (data uploader 0.90.2): when a silhouette build hangs, its report now names the step it stopped at.",
+              "area": "uploader"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.324.0",
       "date": "2026-12-23",
