@@ -2283,7 +2283,8 @@
         "upper": "üst",
         "utility": "Yardımcı",
         "weapon": "Silah",
-        "wing": "Kanat"
+        "wing": "Kanat",
+        "jumpdrive": "Sıçrama Modülü"
       }
     },
     "hardpointMap": {
@@ -2402,7 +2403,13 @@
       "tractorAngle": "Maks. açı",
       "tractorTetherBreak": "Kopma süresi",
       "tractorSpeed": "Maks. hareket hızı",
-      "tractorNoStats": "Bu çekici ışının menzili ve çekme gücü henüz bu çıkarımda yok — bir sonraki yeniden çıkarımla gelecekler."
+      "tractorNoStats": "Bu çekici ışının menzili ve çekme gücü henüz bu çıkarımda yok — bir sonraki yeniden çıkarımla gelecekler.",
+      "jumpAlignment": "Hizalama hızı",
+      "jumpAlignmentDecay": "Hizalama kaybı",
+      "jumpTuning": "Ayarlama hızı",
+      "jumpTuningDecay": "Ayarlama kaybı",
+      "jumpFuelFactor": "Yakıt kullanım çarpanı",
+      "jumpDriveNoStats": "Bu atlama modülünün kendi değerleri bu veri çıkarımında yok."
     },
     "shipLink": {
       "add": "Pledge bağlantısı ekle",
