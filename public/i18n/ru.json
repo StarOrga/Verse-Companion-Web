@@ -3624,7 +3624,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Заметки к патчам",
-      "events": "События"
+      "events": "События",
+      "ingame": "В игре",
+      "rewards": "Награды"
     },
     "events": {
       "title": "Внутриигровые события",
@@ -3632,6 +3634,7 @@
       "aria": "Текущие и предстоящие внутриигровые события",
       "runningUntil": "Идёт · до {{date}}",
       "endsToday": "Идёт · заканчивается сегодня",
+      "endedOn": "Завершено · {{date}}",
       "startsTomorrow": "С завтрашнего дня, {{date}}",
       "startsIn": "С {{date}} · через {{n}} дн.",
       "estimated": "дата приблизительная",

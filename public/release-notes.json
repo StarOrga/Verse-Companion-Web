@@ -33,6 +33,23 @@
       ]
     },
     {
+      "version": "0.324.2",
+      "date": "2026-12-23",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback panel (admins): clicking \"Your turn\" again steps through the topics of each admin, of all collaborators and of all viewers, then back to all.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.324.1",
       "date": "2026-12-23",
       "sections": [
