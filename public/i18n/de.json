@@ -2733,7 +2733,7 @@
       "irSignature": "IR-Signatur",
       "derivedHint": "Abgeleiteter Wert, aus anderen extrahierten Werten berechnet.",
       "noStats": "Für diese Waffe liegen im aktuellen Extract keine Werte vor.",
-      "unarmedTurret": "Trägt keine Waffe: Die Waffenplätze dieses Turms sind im Spiel leer und nicht belegbar.",
+      "unarmedTurret": "Trägt keine Waffe: Die Waffenplätze dieses Turms sind im Spiel ab Werk leer.",
       "armamentMissing": "{{count}} Waffenaufhängungen führen in diesem Extract keine Standardwaffe — das Spiel hinterlegt Standard-Bewaffnung in einem separaten Datensatz, den unser P4K-Extractor noch nicht auflöst.",
       "missileCount": "Raketen",
       "missileSize": "Raketengröße",

@@ -34,7 +34,7 @@
 // A third answer needs the stock fit as well (feedback #538):
 //
 //   * UNARMED — a gun port marked uneditable in EITHER spelling that the stock
-//     fit leaves empty. The game puts no gun there and offers no way to fit one:
+//     fit leaves empty. The game puts no gun there and marks the seat as fixed:
 //     the Idris camera turrets (`turret_left` / `turret_right`, S3) and the A2
 //     bomb turret's primary weapon seat. It read as "4× S3 — Weapon Gun, pick",
 //     as if our extract had lost a weapon. Those two items are the only matches
@@ -105,7 +105,7 @@ export function isLockedPortFlags(flags: readonly string[] | null | undefined): 
 /**
  * True for a gun-only port marked `uneditable` or `$uneditable`. Only
  * meaningful for a port the stock fit leaves EMPTY: then nothing sits there and
- * nothing can (see UNARMED in the header).
+ * the game does not offer the seat (see UNARMED in the header).
  */
 export function isUneditableGunPort(
   types: readonly string[] | null | undefined,
