@@ -255,10 +255,26 @@ export class AdminTurnService {
    * when it takes the topic up (an `open` row is outside the reopen-on-reply trigger's statuses).
    */
   async comment(row: FeedbackRow, payload: ComposerPayload): Promise<boolean> {
+    const ok = await this.say(row, payload, 'comment');
+    if (ok) this.analytics.track('feedback:comment_add');
+    return ok;
+  }
+
+  /**
+   * The admin's answer to the routine (a Rückfrage or a held PR): the same plain thread message. No
+   * status change - the routine's queue reads pick a topic up because its newest message is human.
+   */
+  async answer(row: FeedbackRow, payload: ComposerPayload, via: 'option' | 'text'): Promise<boolean> {
+    const ok = await this.say(row, payload, 'answer');
+    if (ok) this.analytics.track('feedback:question_answer', { via });
+    return ok;
+  }
+
+  private async say(row: FeedbackRow, payload: ComposerPayload, op: string): Promise<boolean> {
     const text = payload.text.trim();
     const uid = this.auth.user()?.id ?? null;
     if ((!text && !payload.images.length) || !uid) return false;
-    const ok = await this.write(row.id, 'comment', async () => {
+    return this.write(row.id, op, async () => {
       const urls = await uploadFeedbackImages(this.sb.client, uid, payload.images, true);
       const body = withViewMarker(buildFeedbackBody(text, payload.images, urls), payload.view);
       const { error } = await this.sb.client
@@ -266,8 +282,6 @@ export class AdminTurnService {
         .insert({ feedback_id: row.id, author_id: uid, is_system: false, body });
       return error;
     });
-    if (ok) this.analytics.track('feedback:comment_add');
-    return ok;
   }
 
   private async write(

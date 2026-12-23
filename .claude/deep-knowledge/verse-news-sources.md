@@ -398,6 +398,9 @@ No new upstream: both halves come from data the app already has.
   (XenoThreat, Siege of Orison, …), the plain word "event", and every name in
   the timeline with its year stripped (so a hand-curated event finds its
   posts). Roadmap Roundups, Monthly Reports and patch notes never count.
+- **The "In-game" chip** (`?filter=ingame`) holds the posts that wear the Ingame tag (`newsTags`), so it is
+  not the "Events" chip: Luminalia is an event, but its calendar is opened on the website. Sorted like
+  the rewards below.
 - **The "Rewards" chip** (`?filter=rewards`) holds every post `itemReward` marks, the ones still in
   their `rewardWindow` first (ending soonest on top), the hero included. `sc-reward-run` says on the
   card and in both detail views whether a reward runs, is still to come or has ended (`rewardRun`),

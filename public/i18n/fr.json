@@ -3624,7 +3624,9 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Notes de patch",
-      "events": "Événements en jeu"
+      "events": "Événements",
+      "ingame": "En jeu",
+      "rewards": "Récompenses"
     },
     "events": {
       "title": "Événements en jeu",
@@ -3632,6 +3634,7 @@
       "aria": "Événements en jeu en cours et à venir",
       "runningUntil": "En cours · jusqu'au {{date}}",
       "endsToday": "En cours · se termine aujourd'hui",
+      "endedOn": "Terminé · {{date}}",
       "startsTomorrow": "À partir de demain, {{date}}",
       "startsIn": "À partir du {{date}} · dans {{n}} jours",
       "estimated": "date estimée",

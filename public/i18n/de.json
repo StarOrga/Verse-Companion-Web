@@ -3888,7 +3888,8 @@
       "spectrum": "Spectrum",
       "youtube": "YouTube",
       "patch": "Patch-Notes",
-      "events": "Ingame-Events",
+      "events": "Events",
+      "ingame": "Ingame",
       "rewards": "Belohnungen"
     },
     "events": {

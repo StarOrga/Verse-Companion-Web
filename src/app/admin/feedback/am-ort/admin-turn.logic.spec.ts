@@ -50,7 +50,7 @@ describe('buildTurnItems', () => {
   });
 
   it('ignores sent or dismissed drafts and drafts of missing topics', () => {
-    const rows = [row('t', 'needs_input', { source: 'user', triaged: true })];
+    const rows = [row('t', 'needs_input_author', { source: 'user', triaged: true })];
     const drafts = [draft('a', 't', { state: 'sent' }), draft('b', 't', { state: 'dismissed' }), draft('c', 'gone')];
     expect(buildTurnItems(rows, new Map(), drafts)).toEqual([]);
   });
@@ -66,6 +66,40 @@ describe('buildTurnItems', () => {
   it('does not ask for a sign-off that was given already', () => {
     const rows = [row('done', 'shipped', { reviewed_at: '2026-11-23T10:00:00Z' })];
     expect(buildTurnItems(rows, new Map(), [])).toEqual([]);
+  });
+});
+
+// The panel showed a held PR and an unanswered Rückfrage under "In Arbeit" for four days (#506, #522).
+describe('buildTurnItems: the routine waits for the admin', () => {
+  const PR = 'https://github.com/o/r/pull/1';
+  const say = (id: string, isSystem: boolean, at: string, body = id): FeedbackMessage => ({
+    id, feedback_id: 't', author_id: isSystem ? null : 'a', is_system: isSystem, body, created_at: at, author: null,
+  });
+  const hold = say('m1', true, '2026-12-19T17:53:00Z', '⏸️ Zur Prüfung bereit\n[[Mergen|Noch nicht]]');
+  const items = (r: FeedbackRow, thread: FeedbackMessage[], drafts: AuthorQuestionDraft[] = []) =>
+    buildTurnItems([r], new Map([[r.id, thread]]), drafts);
+
+  it('asks for a word on a finished PR the routine holds, with its one-tap answers', () => {
+    const [item] = items(row('t', 'in_progress', { ship_ref: PR }), [hold]);
+    expect(item.kind).toBe('answer');
+    expect(item.ask).toEqual({ body: '⏸️ Zur Prüfung bereit', options: ['Mergen', 'Noch nicht'], at: '2026-12-19T17:53:00Z' });
+  });
+
+  it('asks the routine\'s Rückfrage, also when a later notice carries no options', () => {
+    const [item] = items(row('t', 'needs_input'), [hold, say('m2', true, '2026-12-20T10:00:00Z', 'Erneut aufgetreten')]);
+    expect(item.ask?.options).toEqual(['Mergen', 'Noch nicht']);
+    expect(items(row('t', 'needs_input'), [])[0].ask).toMatchObject({ body: '', options: [] });
+  });
+
+  it('leaves work the routine is on, and an answered question, with the routine', () => {
+    const answered = [hold, say('m2', false, '2026-12-20T10:00:00Z', 'Mergen')];
+    expect(items(row('t', 'in_progress'), [hold])).toEqual([]);
+    expect(items(row('t', 'in_progress', { ship_ref: PR }), answered)).toEqual([]);
+    expect(items(row('t', 'needs_input'), answered)).toEqual([]);
+  });
+
+  it('asks once when a question draft to the author is open', () => {
+    expect(items(row('t', 'needs_input'), [hold], [draft('d', 't')]).map((i) => i.kind)).toEqual(['question']);
   });
 });
 
