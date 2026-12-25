@@ -4,6 +4,18 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.325.9] - 2026-12-25
+
+### Fixed
+- Energy panel: with every cooler switched off the ship now reads as overheating and not ready, instead of "combat ready" with an empty cooling load. → /codex/ship/cnou_nomad
+- Energy panel: it keeps its size when you change a pip, so the pips no longer slide away under the mouse; the draft note moved into the reset button's tooltip. → /codex/ship/cnou_nomad
+- Ship loadout: a third shield generator that only runs as reserve is tagged and counted as passive. → /codex/ship/cnou_nomad
+- Ship page: the ship panel shows the IR and EM signatures and the fuel tanks instead of dashes. → /codex/ship/cnou_nomad
+- Ship page: with the weapons switched off, the damage types drop to 0, range and projectile speed read "—", and the weapon cards keep their height. → /codex/ship/cnou_nomad
+
+### Changed
+- Ship ranking: the verdict names the place in the group next to its quarter, with the average percentile behind it. → /codex/ship/cnou_nomad
+
 ## [0.325.8] - 2026-12-23
 
 ### Fixed

@@ -596,7 +596,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                                     <span class="derived hint" aria-hidden="true">ⓘ</span>
                                   }
                                 </dt>
-                                <dd>{{ fmtStat(st) }}</dd>
+                                <dd [attr.data-full]="st.offline ? fullStat(st) : null">{{ fmtStat(st) }}</dd>
                               </div>
                             }
                           </dl>
@@ -791,7 +791,7 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
                                           <span class="derived hint" aria-hidden="true">ⓘ</span>
                                         }
                                       </dt>
-                                      <dd>{{ fmtStat(st) }}</dd>
+                                      <dd [attr.data-full]="st.offline ? fullStat(st) : null">{{ fmtStat(st) }}</dd>
                                     </div>
                                   }
                                 </dl>
@@ -1207,6 +1207,8 @@ const FOLDABLE_SECTIONS: ReadonlySet<ShipModuleSection> = new Set<ShipModuleSect
     .slot-stats .mult { color: var(--sc-fg-1); font-variant-numeric: tabular-nums; }
     .slot-stats dd { margin: 0; font-size: max(0.7rem, var(--sc-fs-floor)); color: var(--sc-fg-1); white-space: nowrap;
       font-variant-numeric: tabular-nums; }
+    .slot-stats dd[data-full] { display: inline-grid; }
+    .slot-stats dd[data-full]::after { content: attr(data-full); height: 0; overflow: hidden; visibility: hidden; }
     .slot-stats .derived { color: var(--sc-fg-2); cursor: help; }
     .slot-stats .derived.hint { font-size: 0.85em; margin-left: 2px; }
     .slot-note { margin-top: 4px; font-size: max(0.63rem, var(--sc-fs-floor)); color: var(--sc-fg-2); font-style: italic; }
@@ -2008,6 +2010,12 @@ export class CodexHardpointLayoutComponent {
 
   fmtStat(stat: EquippedStat): string {
     return formatEquippedStat(stat);
+  }
+
+  /** What an unpowered row would read: it keeps that width behind the "—",
+   * so switching a group off never re-wraps the card. */
+  fullStat(stat: EquippedStat): string {
+    return formatEquippedStat({ ...stat, offline: false });
   }
 
   /**

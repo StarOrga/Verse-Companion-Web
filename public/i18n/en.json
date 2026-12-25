@@ -1961,6 +1961,7 @@
       "profileLabel": "Profile",
       "scopeLabel": "Comparison field",
       "verdict": "{{pct}} % — {{band}} against {{n}} ships.",
+      "verdictPlace": "Rank {{rank}} of {{n}} — {{band}} · average {{pct}} %",
       "percentile": "Percentile",
       "percentileTooltip": "Describing, not prescribing: the figure says where this ship sits in the comparison field — not whether it is good. 50 % is dead centre.",
       "lensNote": "Standing does not follow the mission lens — it keeps its own three profiles.",
@@ -2312,6 +2313,7 @@
         "readiness": "Combat readiness"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "Can switch to combat — reactor and coolers carry every system at its minimum",
@@ -2334,6 +2336,7 @@
         "noReactorData": "No reactor data in this build — the power budget stays empty until the extract carries it.",
         "reExtractPending": "This catalog build carries no power figures yet — neither per module nor for the budget. They arrive with the next catalog upload (extract schema 3).",
         "noChannelInMode": "This group has no channel in this flight mode.",
+        "coolersOff": "Every cooler is off: the heat has nowhere to go and the ship overheats.",
         "noCoolingData": "No cooler data in this build — the cooling load stays empty.",
         "noCoolantDraw": "The game data does not state how much coolant the components draw — the cooling load stays empty.",
         "noSignatureData": "No signature data in this extract — re-extract pending."
