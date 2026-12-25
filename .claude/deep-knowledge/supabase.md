@@ -485,7 +485,7 @@ this project on 2026-09-13, and a non-interactive scheduled-task session cannot 
 ## Deployment checklist (after merging to main)
 
 1. Frontend: pushed to main → Vercel auto-deploys.
-2. Migration changes: `npm run db:push` against cloud (or `apply_migration` via MCP for one-off DDL).
+2. Migration changes: `npm run db:push` against cloud (starts a user-data backup first, `docs/backup.md`; `-- --no-backup` skips it) (or `apply_migration` via MCP for one-off DDL).
 3. Edge-function changes: `npm run functions:deploy` (or `deploy_edge_function` via MCP).
 4. Auth provider / secrets changes: dashboard, manual.
 
@@ -607,3 +607,16 @@ response size measured on the table:
 - Vercel Hobby (rolling 30 days): CDN requests 10 %, active CPU 10 %, fast data transfer 2.4 of
   100 GB. GitHub Actions: the repo is public, so minutes are free (2 855 min in Dec, net $0).
 
+
+## Guards around the database (2026-12-25)
+
+- **Replay + pgTAP on every PR with SQL** (`web-ci.yml` job `database`): all migrations from an empty database, then
+  `supabase/tests`. Locally: `supabase db start`, `npm run db:test`. A migration must therefore not require rows that only
+  production has; guard such a check with `exists (select 1 from auth.users)`.
+- **Function deploy waits for migrations**: `scripts/check-applied-migrations.mjs` compares the repo with the live ledger
+  and stops the deploy when a recent one is missing. Emergency exit: input `skip_migration_check`.
+- **New SECURITY DEFINER function = `revoke … from public, anon`** next to the grant. `grant … to authenticated` alone
+  leaves it open to signed-out callers (PUBLIC holds EXECUTE by default).
+- **A policy never reads its own table** (42P17 on every write); count through a SECURITY DEFINER helper.
+- `db_health()` (service role only) feeds `service-health`: size from 400 MB, SQL jobs whose last run failed, live builds
+  without published texts or lists. One board item per finding, repeated at most daily (`guard_runs`, mode `finding:<ref>`).

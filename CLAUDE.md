@@ -11,11 +11,11 @@ Angular 22 PWA · Supabase · Vercel — live at `versecompanion-alpha.vercel.ap
 - `npm run lint` — ESLint via angular-eslint (`ng lint`)
 - `npm run test:functions` — every `supabase/functions/**/*.test.{ts,mjs}` under `node --test`
 - `npm run test:gate` — script/hook tests (node --test)
-- `npm run db:push` — apply `supabase/migrations/` to cloud project
-- `npm run db:reset` — local stack only, drops and re-applies
+- `npm run db:push` — user-data backup first (`docs/backup.md`), then apply `supabase/migrations/` to cloud project
+- `npm run db:reset` — local stack only, drops and re-applies; `npm run db:test` runs the pgTAP tests in it (`supabase db start` is enough)
 - `npm run functions:deploy` — deploy all edge functions
 
-CI: `.github/workflows/web-ci.yml` runs typecheck, lint, the Vitest unit tests, gate scripts, build and the mobile gate on every PR; `edge-functions-deploy.yml` runs the function tests (Node + Deno) before it deploys. Node 24 (`.nvmrc`).
+CI: `.github/workflows/web-ci.yml` runs typecheck, lint, the file size guard, the Vitest unit tests, gate scripts, build and the mobile gate on every PR, plus a full migration replay with the pgTAP tests when `supabase/` SQL changed; `edge-functions-deploy.yml` runs the function tests (Node + Deno) before it deploys, and refuses to while the live database lacks a migration. `user-data-backup.yml` runs nightly, `live-watch.yml` hourly. Node 24 (`.nvmrc`).
 
 ## Key Rules
 
