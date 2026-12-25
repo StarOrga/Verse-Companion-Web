@@ -15,9 +15,15 @@
     { "source": "/ingest/array/(.*)", "destination": "https://eu-assets.i.posthog.com/array/$1" },
     { "source": "/ingest/(.*)", "destination": "https://eu.i.posthog.com/$1" },
     { "source": "/concept-frame/:file", "destination": "/concept-frame.html" },
-    { "source": "/((?!i18n/scc-app/).*)", "destination": "/index.html" }
+    { "source": "/((?!i18n/scc-app/|(?:chunk|main|polyfills|styles)-[A-Z0-9]{8}\\.(?:js|css)$).*)", "destination": "/index.html" }
   ],
   "headers": [
+    {
+      "source": "/((?:chunk|main|polyfills|styles)-[A-Z0-9]{8}\\.(?:js|css))",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
     {
       "source": "/i18n/scc-app/(.*)",
       "headers": [

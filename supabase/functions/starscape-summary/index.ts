@@ -25,6 +25,7 @@ import {
 import { Orbitron_700, Orbitron_500, Rajdhani_500, Rajdhani_600 } from './fonts.ts';
 import { onceUntilSuccess } from './once-until-success.ts';
 import { withPosthog } from '../_shared/posthog.ts';
+import { TtlCache, createReadThrough } from '../_shared/ttl-cache.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -312,6 +313,57 @@ function pngResponse(bytes: Uint8Array): Response {
   });
 }
 
+// Every request used to crawl the news, load up to six images and rasterize again, although the card changes
+// a few times a day. One render per size is kept for an hour (few entries: a PNG is 2 to 3 MB), and only a
+// complete one: an empty card or a missing hero image is tried again on the next request.
+interface Render {
+  png: Uint8Array;
+  complete: boolean;
+}
+const cachedRender = createReadThrough(new TtlCache<Render>(60 * 60 * 1000, 4), (r) => r.complete);
+
+async function renderSummary(width: number, height: number, count: number): Promise<Render> {
+  const news = await fetchVerseNews();
+  const selected = selectItems(news, count);
+  // The empty card is a legitimate render, so it never threw and nothing in
+  // the logs said the wallpaper had gone blank. Say it out loud.
+  if (!selected.length) {
+    console.error(`starscape-summary: EMPTY summary — ${news.length} news item(s) reached selection`);
+  }
+
+  const heroFetcher = makeImageFetcher(HERO_MAX_BYTES);
+  const thumbFetcher = makeImageFetcher(THUMB_MAX_BYTES);
+  const chosen = await Promise.all(
+    selected.map((it, i) => {
+      const hero = i === 0;
+      const cap = hero ? HERO_MAX_WIDTH : THUMB_MAX_WIDTH;
+      return selectBestImage(
+        imageCandidates(it).map((u) => variantAtMost(u, cap)),
+        hero ? heroFetcher : thumbFetcher,
+      );
+    }),
+  );
+  const [heroDataUri, ...thumbDataUris] = chosen.map((c) => (c ? toDataUri(c) : undefined));
+
+  const items: SummaryItem[] = selected.map((it) => ({
+    title: it.title,
+    channel: it.channel,
+    category: it.category,
+    publishedAt: it.publishedAt,
+  }));
+
+  const svg = buildSummarySvg(items, {
+    width,
+    height,
+    weekLabel: computeWeekLabel(),
+    heroDataUri,
+    thumbDataUris,
+  });
+
+  const png = await renderPng(svg, width);
+  return { png, complete: selected.length > 0 && !!heroDataUri };
+}
+
 Deno.serve(withPosthog('starscape-summary', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
 
@@ -321,44 +373,8 @@ Deno.serve(withPosthog('starscape-summary', async (req: Request) => {
   const count = clampInt(url.searchParams.get('count'), 5, 1, 6);
 
   try {
-    const news = await fetchVerseNews();
-    const selected = selectItems(news, count);
-    // The empty card is a legitimate render, so it never threw and nothing in
-    // the logs said the wallpaper had gone blank. Say it out loud.
-    if (!selected.length) {
-      console.error(`starscape-summary: EMPTY summary — ${news.length} news item(s) reached selection`);
-    }
-
-    const heroFetcher = makeImageFetcher(HERO_MAX_BYTES);
-    const thumbFetcher = makeImageFetcher(THUMB_MAX_BYTES);
-    const chosen = await Promise.all(
-      selected.map((it, i) => {
-        const hero = i === 0;
-        const cap = hero ? HERO_MAX_WIDTH : THUMB_MAX_WIDTH;
-        return selectBestImage(
-          imageCandidates(it).map((u) => variantAtMost(u, cap)),
-          hero ? heroFetcher : thumbFetcher,
-        );
-      }),
-    );
-    const [heroDataUri, ...thumbDataUris] = chosen.map((c) => (c ? toDataUri(c) : undefined));
-
-    const items: SummaryItem[] = selected.map((it) => ({
-      title: it.title,
-      channel: it.channel,
-      category: it.category,
-      publishedAt: it.publishedAt,
-    }));
-
-    const svg = buildSummarySvg(items, {
-      width,
-      height,
-      weekLabel: computeWeekLabel(),
-      heroDataUri,
-      thumbDataUris,
-    });
-
-    const png = await renderPng(svg, width);
+    const key = `${width}x${height}:${count}:${computeWeekLabel()}`;
+    const { png } = await cachedRender(key, () => renderSummary(width, height, count));
     return pngResponse(png);
   } catch (err) {
     console.error('starscape-summary failed, serving fallback:', err);

@@ -16,6 +16,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { ALLOWED_RESOURCES, upstreamUrl } from './allow.ts';
 import { withPosthog } from '../_shared/posthog.ts';
+import { TtlCache, createReadThrough } from '../_shared/ttl-cache.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -26,6 +27,41 @@ const CORS_HEADERS = {
 const UEX_BASE = 'https://api.uexcorp.uk/2.0';
 const UEX_TIMEOUT_MS = 12_000;
 const UEX_TOKEN = Deno.env.get('UEX_API_TOKEN') ?? '';
+
+const CACHE_SECONDS = 300;
+
+interface UexAnswer {
+  status: number;
+  body: unknown;
+}
+
+// A public endpoint in front of a rate-limited token: the browser cache alone let every visitor (and any
+// script) spend one upstream call per request. Now all callers of one worker share an answer per URL.
+const cached = createReadThrough(new TtlCache<UexAnswer>(CACHE_SECONDS * 1000, 60), (a) => a.status === 200);
+
+/** One upstream GET. Upstream text only goes to the log, never to the caller. */
+async function fetchUex(url: string): Promise<UexAnswer> {
+  try {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${UEX_TOKEN}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(UEX_TIMEOUT_MS),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      console.error(`uex-proxy: upstream HTTP ${res.status}: ${text.slice(0, 200)}`);
+      return { status: 502, body: { error: 'upstream error', status: res.status } };
+    }
+    try {
+      return { status: 200, body: JSON.parse(text) };
+    } catch {
+      console.error(`uex-proxy: upstream returned non-JSON: ${text.slice(0, 200)}`);
+      return { status: 502, body: { error: 'upstream returned non-JSON' } };
+    }
+  } catch (e) {
+    const timedOut = (e as Error)?.name === 'TimeoutError' || (e as Error)?.name === 'AbortError';
+    return { status: 504, body: { error: timedOut ? 'upstream timeout' : 'upstream fetch failed' } };
+  }
+}
 
 // The allow-list and the param filter live in ./allow.ts (tested in allow.test.ts).
 
@@ -54,34 +90,8 @@ Deno.serve(withPosthog('uex-proxy', async (req: Request) => {
     return json({ error: `resource "${resource}" is not allowed`, allowed: [...ALLOWED_RESOURCES] }, 400);
   }
 
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), UEX_TIMEOUT_MS);
-  try {
-    const res = await fetch(upstream.toString(), {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${UEX_TOKEN}`,
-        Accept: 'application/json',
-      },
-      signal: ctrl.signal,
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      return json({ error: 'upstream error', status: res.status, body: text.slice(0, 500) }, 502);
-    }
-    let data: unknown;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      return json({ error: 'upstream returned non-JSON', body: text.slice(0, 500) }, 502);
-    }
-    // UEX responses are cacheable for a few minutes — prices move slowly and the
-    // upstream rate limit is 120/min, so a short shared cache protects the token.
-    return json(data, 200, 300);
-  } catch (e) {
-    const aborted = (e as Error)?.name === 'AbortError';
-    return json({ error: aborted ? 'upstream timeout' : 'upstream fetch failed' }, 504);
-  } finally {
-    clearTimeout(timer);
-  }
+  const answer = await cached(upstream.toString(), () => fetchUex(upstream.toString()));
+  // UEX responses are cacheable for a few minutes — prices move slowly and the
+  // upstream rate limit is 120/min, so a short shared cache protects the token.
+  return json(answer.body, answer.status, answer.status === 200 ? CACHE_SECONDS : 0);
 }));

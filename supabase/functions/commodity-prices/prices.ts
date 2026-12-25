@@ -1,4 +1,6 @@
 // commodity-prices — pure helpers (tested in prices.test.ts). See index.ts.
+import type { TtlCache } from '../_shared/ttl-cache.ts';
+export { TtlCache } from '../_shared/ttl-cache.ts';
 
 export const CACHE_SECONDS = 600;
 /**
@@ -254,30 +256,4 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
       return { status: 502, body: { error: 'upstream fetch failed' }, cacheSeconds: 0 };
     }
   };
-}
-
-/** In-isolate TTL cache so a burst of visitors costs one upstream call per commodity. */
-export class TtlCache<T> {
-  private readonly store = new Map<string, { at: number; value: T }>();
-  private readonly ttlMs: number;
-  private readonly max: number;
-  constructor(ttlMs: number, max = 200) {
-    this.ttlMs = ttlMs;
-    this.max = max;
-  }
-  get(key: string, nowMs: number): T | undefined {
-    const hit = this.store.get(key);
-    if (!hit || nowMs - hit.at > this.ttlMs) return undefined;
-    return hit.value;
-  }
-  /** The entry even past its TTL, as long as it is younger than `maxAgeMs`; the stale fallback reads it. */
-  getStale(key: string, nowMs: number, maxAgeMs: number): T | undefined {
-    const hit = this.store.get(key);
-    if (!hit || nowMs - hit.at > maxAgeMs) return undefined;
-    return hit.value;
-  }
-  set(key: string, value: T, nowMs: number): void {
-    if (this.store.size >= this.max) this.store.delete(this.store.keys().next().value as string);
-    this.store.set(key, { at: nowMs, value });
-  }
 }
