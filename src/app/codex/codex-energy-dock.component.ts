@@ -114,6 +114,9 @@ function deltaTone(delta: number | null, lowerIsBetter: boolean): 'up' | 'down' 
   return rising === lowerIsBetter ? 'down' : 'up';
 }
 
+/** End of the cooling bar's scale, in percent of the running coolers' output. */
+const HEAT_SCALE_MAX = 150;
+
 let uidSeq = 0;
 
 @Component({
@@ -210,7 +213,7 @@ let uidSeq = 0;
           <span>{{ 'codex.energy.fact.ir' | translate }} {{ fmt($safeNavigationMigration(irFact()?.value)) }}</span>
           <span>{{ 'codex.energy.fact.em' | translate }} {{ fmt($safeNavigationMigration(emFact()?.value)) }}</span>
           <span>{{ 'codex.energy.fact.crossSection' | translate }} {{ fmt($safeNavigationMigration(csFact()?.value)) }}</span>
-          <span>{{ 'codex.energy.fact.coolingLoad' | translate }} {{ sheet().coolant.percent === null ? '—' : ('codex.energy.coolingPercent' | translate: { pct: sheet().coolant.percent }) }}</span>
+          <span>{{ 'codex.energy.fact.coolingLoad' | translate }} {{ heatLabel().key | translate: heatLabel().params }}</span>
           <span class="ok" [class.no]="!sheet().ready">{{ (sheet().ready ? 'codex.energy.readiness.shortOk' : 'codex.energy.readiness.shortNo') | translate }}</span>
         </div>
       } @else {
@@ -328,6 +331,9 @@ let uidSeq = 0;
                 <div class="tipbox" [id]="factTipId(f.key)" role="tooltip">
                   <b>{{ factTooltipTitle(f.key) | translate }}</b>
                   <p>{{ f.tooltipKey | translate }}</p>
+                  @if (f.key === 'ir' && sheet().coolant.stalled) {
+                    <p class="sub">{{ 'codex.energy.gap.coolersOff' | translate }}</p>
+                  }
                 </div>
               </div>
             }
@@ -339,11 +345,11 @@ let uidSeq = 0;
               <button type="button" class="tip-trigger k" [attr.aria-describedby]="heatTipId">{{ 'codex.energy.fact.coolingLoad' | translate }}</button>
               <!-- Scale 0–150 %: the tick marks 100 % = everything the running
                    coolers deliver; the fill past it is the overheating share. -->
-              <div class="t" [class.over]="(sheet().coolant.percent ?? 0) > 100">
-                <div class="fill" [style.width.%]="heatFillPct(sheet().coolant.percent)"></div>
+              <div class="t" [class.over]="heatOver()">
+                <div class="fill" [style.width.%]="heatFillPct(heatPct())"></div>
                 <span class="tick" aria-hidden="true"><span>100 %</span></span>
               </div>
-              <span class="v" [class.over]="(sheet().coolant.percent ?? 0) > 100">{{ sheet().coolant.percent === null ? '—' : ('codex.energy.coolingPercent' | translate: { pct: sheet().coolant.percent }) }}</span>
+              <span class="v" [class.over]="heatOver()">{{ heatLabel().key | translate: heatLabel().params }}</span>
               <div class="tipbox" [id]="heatTipId" role="tooltip">
                 <b>{{ 'codex.energy.fact.coolingLoad' | translate }}</b>
                 @if (sheet().coolant.percent !== null) {
@@ -354,6 +360,9 @@ let uidSeq = 0;
                   }
                 } @else {
                   <p>{{ coolantGapKey() | translate }}</p>
+                  @if (sheet().coolant.stalled) {
+                    <p class="sub">{{ 'codex.energy.coolingValue' | translate: { used: sheet().coolant.used, total: sheet().coolant.total } }}</p>
+                  }
                 }
               </div>
             </div>
@@ -384,12 +393,12 @@ let uidSeq = 0;
           <button type="button" [class.on]="preset() === 'auto'" (click)="setPreset('auto')">
             {{ 'codex.energy.preset.auto' | translate }}
           </button>
-          <button type="button" (click)="reset()">{{ 'codex.energy.preset.reset' | translate }}</button>
+          <!-- The draft note is a tooltip: as a line under the buttons it made
+               the dock grow on the first pip click, away from the mouse. -->
+          <button type="button" (click)="reset()" [scTooltip]="'codex.energy.draftNote' | translate">
+            {{ 'codex.energy.preset.reset' | translate }}
+          </button>
         </div>
-
-        @if (sheet().cutGroups.size > 0 || hasPins()) {
-          <p class="draft-note">{{ 'codex.energy.draftNote' | translate }}</p>
-        }
       }
     </div>
   `,
@@ -510,6 +519,7 @@ let uidSeq = 0;
       }
       .mini-dock[data-pos='edgeLeft'] .md-facts,
       .mini-dock[data-pos='edgeRight'] .md-facts {
+        inline-size: auto;
         max-inline-size: none;
       }
       .slot-move {
@@ -841,10 +851,13 @@ let uidSeq = 0;
          instead of stretching the whole dock. */
       .md-facts {
         display: grid;
-        grid-template-columns: repeat(3, max-content);
+        /* A fixed width and a reserved line for the change figures: a pip
+           click must never resize the dock under the mouse. */
+        grid-template-columns: repeat(3, minmax(max-content, 1fr));
         gap: 6px 14px;
         align-content: start;
-        max-inline-size: 300px;
+        inline-size: 300px;
+        max-inline-size: 100%;
       }
       .md-fact .tip-trigger {
         display: inline-flex;
@@ -875,9 +888,17 @@ let uidSeq = 0;
         flex: none;
       }
       .md-fact {
-        display: flex;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: auto 1.3em;
         align-items: baseline;
-        gap: 6px;
+        column-gap: 6px;
+      }
+      .md-fact .d {
+        grid-column: 2;
+        grid-row: 2;
+        line-height: 1.3;
+        white-space: nowrap;
       }
       .md-fact .ico {
         align-self: center;
@@ -948,7 +969,8 @@ let uidSeq = 0;
       .md-heat .v {
         font-size: 13px;
         font-variant-numeric: tabular-nums;
-        min-inline-size: 4ch;
+        min-inline-size: 8ch;
+        white-space: nowrap;
         text-align: end;
       }
       .md-heat .fill {
@@ -1061,12 +1083,6 @@ let uidSeq = 0;
       .seg button.on {
         color: var(--sc-accent);
         background: color-mix(in srgb, var(--sc-accent) 18%, transparent);
-      }
-      .draft-note {
-        margin: 0;
-        padding: 0 12px 8px;
-        font-size: max(11px, var(--sc-fs-floor));
-        color: var(--sc-fg-2);
       }
       .md-gap {
         padding: 0 12px 10px;
@@ -1248,12 +1264,19 @@ export class CodexEnergyDockComponent {
     Math.max(1, ...this.sheet().groups.map((g) => g.pips.length)),
   );
 
-  protected readonly hasPins = computed(() => this.sheet().groups.some((g) => g.pinned));
-
   protected readonly irFact = computed(() => this.sheet().facts.find((f) => f.key === 'ir'));
   protected readonly emFact = computed(() => this.sheet().facts.find((f) => f.key === 'em'));
   /** "22 % Luft" / "30 % zu wenig" under the cooling usage (#352). */
   protected readonly coolMargin = computed(() => coolingMargin(this.sheet().coolant.percent));
+  /** The bar's percentage: past the scale's end while no cooler runs. */
+  protected readonly heatPct = computed(() => (this.sheet().coolant.stalled ? HEAT_SCALE_MAX : this.sheet().coolant.percent));
+  protected readonly heatLabel = computed<{ key: string; params: { pct: number | null } }>(() => {
+    const pct = this.heatPct();
+    if (pct === null) return { key: 'codex.kpi.gap', params: { pct } };
+    return { key: this.sheet().coolant.stalled ? 'codex.energy.coolingOver' : 'codex.energy.coolingPercent', params: { pct } };
+  });
+  protected readonly heatOver = computed(() => (this.heatPct() ?? 0) > 100);
+
   /** WHY the cooling load is empty — no coolers vs. no stated draw. */
   protected readonly coolantGapKey = computed(
     () => this.sheet().facts.find((f) => f.key === 'coolant')?.gapKey ?? 'codex.energy.gap.noCoolingData',
@@ -1516,7 +1539,7 @@ export class CodexEnergyDockComponent {
    * 100 % tick instead of pinning the bar full. */
   protected heatFillPct(pct: number | null): number {
     if (pct === null) return 0;
-    return (Math.min(150, Math.max(0, pct)) / 150) * 100;
+    return (Math.min(HEAT_SCALE_MAX, Math.max(0, pct)) / HEAT_SCALE_MAX) * 100;
   }
 
   protected minPct(pct: number | null): number {

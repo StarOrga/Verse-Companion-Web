@@ -3877,8 +3877,10 @@ export class CodexDetailComponent implements OnInit {
       this.techStats.set({
         quantum: rangeGm !== null ? { ...stats.quantum, jumpRangeMm: rangeGm * 1_000_000 } : stats.quantum,
         quantumDriveClassName: qdClassName,
-        hydrogenCapacity: hydrogen,
-        quantumFuelCapacity: qtFuel,
+        // The build's own tank sums first: newer extracts no longer list the
+        // tanks as loadout components.
+        hydrogenCapacity: (d.payload as ShipPayload | undefined)?.fuel?.hydrogen ?? hydrogen,
+        quantumFuelCapacity: (d.payload as ShipPayload | undefined)?.fuel?.quantum ?? qtFuel,
       });
     } catch (error) {
       logWarn('codex', 'ship tech failed', error);
@@ -4873,7 +4875,7 @@ export class CodexDetailComponent implements OnInit {
   });
 
   /** Shield bays the game runs as RESERVE (beyond the two active generators,
-   * `withReserveShields`): their card is tagged passive like a hidden bay. */
+   * `withReserveShields`) in the STOCK loadout: part of a row's grouping key. */
   private readonly reserveShieldPorts = computed(() => {
     const shields = this.resolvedLoadout()
       .filter((r) => r.section === 'shields' && !!r.item.className)
@@ -4891,6 +4893,17 @@ export class CodexDetailComponent implements OnInit {
     const marked = withReserveShields(shields.map((s) => s.occ));
     return new Set(shields.filter((_, i) => marked[i]?.passive === true).map((s) => s.port));
   });
+
+  /** The same for the DRAFT loadout: what a card's tag and the section's
+   * "2 aktiv · 1 passiv" count say, so they follow a swapped generator. */
+  private readonly draftReserveShieldPorts = computed(
+    () =>
+      new Set(
+        withReserveShields(this.draftSummaryOccupants().filter((o) => o.section === 'shields'))
+          .filter((o) => o.passive === true && !!o.slotKey)
+          .map((o) => o.slotKey!),
+      ),
+  );
   private readonly currentKpiSheet = computed(() =>
     computeKpiSheet(this.poweredOccupants(), this.kpiShipInput()),
   );
@@ -5304,7 +5317,7 @@ export class CodexDetailComponent implements OnInit {
           payload: pending ? null : overlay.item.payload,
           ammoPayload: pending ? undefined : overlay.item.ammoPayload,
           count: 1,
-          passive: this.passiveByPort(r.section, r.item.port),
+          passive: this.passiveByPort(r.section, r.item.port) || this.draftReserveShieldPorts().has(r.item.port),
         });
       }
       if (draftEntry === undefined) {
@@ -5378,6 +5391,20 @@ export class CodexDetailComponent implements OnInit {
   });
   readonly deckPlanLang = computed(() => this.lang());
 
+  /** The Schiff panel's sheet: IR and current EM are the dock's own live
+   * figures, idle / maximum / quantum come from the same model. */
+  private readonly shipFactSheet = computed<KpiSheet>(() => {
+    const sheet = withPowerSignature(
+      this.currentKpiSheet(),
+      this.draftSummaryOccupants(),
+      (this.shipPayload()?.stats ?? null) as Record<string, Record<string, unknown>> | null,
+      this.build()?.schemaVersion ?? null,
+    );
+    if (!this.powerSheet()) return sheet;
+    const { ir, em } = this.shipSignature();
+    return { ...sheet, ir, emLoad: em };
+  });
+
   /** Schiff panel — flight/mass/systems/signature/hull, grouped, gaps honoured (buildShipFactGroups). */
   readonly shipFactGroups = computed<ShipFactGroup[]>(() => {
     const d = this.detail();
@@ -5387,7 +5414,7 @@ export class CodexDetailComponent implements OnInit {
         detail: d,
         dimensions: this.dimensions(),
         techStats: this.techStats(),
-        kpiSheet: this.currentKpiSheet(),
+        kpiSheet: this.shipFactSheet(),
         occupants: this.poweredOccupants(),
         decks: shipDeckNames(d.payload as ShipPayload | undefined, this.lang()),
         decksDerived: shipDecksDerived(d.payload as ShipPayload | undefined),
@@ -5763,7 +5790,7 @@ export class CodexDetailComponent implements OnInit {
                 payload: overlay.item.payload,
                 ammoPayload: overlay.item.ammoPayload,
                 count: 1,
-                passive: this.passiveByPort(r.section, l.port),
+                passive: this.passiveByPort(r.section, l.port) || this.draftReserveShieldPorts().has(l.port),
               })
               ? 'codex.module.badge.passive'
               : 'codex.module.badge.active'

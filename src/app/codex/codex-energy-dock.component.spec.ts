@@ -547,6 +547,33 @@ describe('CodexEnergyDockComponent', () => {
     expect(document.activeElement).toBe(coolers[0]);
   });
 
+  it('keeps its size when a pip click brings the change figures', async () => {
+    const fixture = await setup();
+    const root: HTMLElement = fixture.nativeElement;
+    root.style.width = '1000px';
+    const box = () => {
+      const r = root.querySelector('.mini-dock')!.getBoundingClientRect();
+      return [Math.round(r.width), Math.round(r.height)];
+    };
+    const before = box();
+    pipsOf(root, 'shields')[0].click();
+    fixture.detectChanges();
+    expect(root.querySelector('.md-fact .d')).toBeTruthy();
+    expect(box()).toEqual(before);
+  });
+
+  it('shows a full, over-limit cooling bar while every cooler is off', async () => {
+    const fixture = await setup();
+    const c = fixture.componentInstance;
+    for (const g of c['sheet']().groups.filter((r) => r.group === 'coolers')) c['toggleGroup'](g.key);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.md-heat .t')!.classList).toContain('over');
+    expect((root.querySelector('.md-heat .fill') as HTMLElement).style.width).toBe('100%');
+    expect(root.querySelector('.md-heat .v')!.textContent).toContain('codex.energy.coolingOver');
+    expect(root.querySelector('.md-ok')!.classList).toContain('no');
+  });
+
   it('a preset or reset clears the pins, and pins survive a reload via the pw param', async () => {
     const fixture = await setup();
     const c = fixture.componentInstance;
@@ -555,7 +582,6 @@ describe('CodexEnergyDockComponent', () => {
     fixture.detectChanges();
     expect(rowOf(c, 'shields').allocated).toBe(1);
     expect(localStorage.getItem(powerStorageKey(SHIP))).toContain('"shields":1');
-    expect(root.querySelector('.draft-note')).toBeTruthy();
 
     c['setPreset']('stealth');
     fixture.detectChanges();

@@ -494,6 +494,8 @@ export interface OffensivePanel {
   longestRangeGun: string | null;
   mixedRangeWarning: boolean;
   projectileSpeed: number | null;
+  /** Every gun is without power: range and speed read "—", the damage 0. */
+  gunsOffline?: boolean;
   /** Every missile, torpedo and rocket on the racks — with or without warhead data. */
   missileCount: number;
   missileRows: MissileRow[];
@@ -526,6 +528,7 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
   const channelTotals = new Map<string, number>();
   const ranges: { range: number; className: string }[] = [];
   const speeds: number[] = [];
+  let gunsOnline = 0;
 
   for (const o of occupants) {
     if (o.section !== 'weapons' && o.section !== 'remoteTurrets' && o.section !== 'mannedTurrets') continue;
@@ -535,6 +538,7 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
     if (rawAlpha === null) continue;
     const offline = isPowerOffline(o.payload);
     const alpha = offline ? 0 : rawAlpha;
+    if (!offline) gunsOnline += o.count;
     const fireRate = toFiniteNumber(p?.weaponParams?.['fireRate'] ?? null);
     const dps = offline ? 0 : damagePerSecond(alpha, fireRate);
     const sustained = offline ? 0 : sustainedDps(dps, fireRate, p?.weaponParams).value;
@@ -568,7 +572,7 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
     }
 
     for (const c of impactDamageChannels(o.ammoPayload ?? o.payload)) {
-      channelTotals.set(c.channel, (channelTotals.get(c.channel) ?? 0) + c.value * o.count);
+      channelTotals.set(c.channel, (channelTotals.get(c.channel) ?? 0) + (offline ? 0 : c.value * o.count));
     }
     const ammo = o.ammoPayload as { speed?: number | null; lifetime?: number | null } | undefined;
     const range = projectileRange(ammo?.speed, ammo?.lifetime);
@@ -654,6 +658,7 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
     longestRangeGun,
     mixedRangeWarning,
     projectileSpeed,
+    gunsOffline: rows.length > 0 && gunsOnline === 0,
     missileCount,
     // Biggest warhead first: the row that decides the salvo leads.
     missileRows: [...missileRows.values()].sort(

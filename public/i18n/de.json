@@ -1961,6 +1961,7 @@
       "profileLabel": "Profil",
       "scopeLabel": "Vergleichsfeld",
       "verdict": "{{pct}} % — {{band}} gegenüber {{n}} Schiffen.",
+      "verdictPlace": "Platz {{rank}} von {{n}} — {{band}} · im Mittel {{pct}} %",
       "percentile": "Perzentil",
       "percentileTooltip": "Beschreiben, nicht vorschreiben: der Wert sagt, wo dieses Schiff im Vergleichsfeld steht — nicht, ob es gut ist. 50 % ist genau die Mitte.",
       "lensNote": "Die Einordnung folgt dem Einsatz-Profil nicht — sie behält ihre eigenen drei Profile.",
@@ -2312,6 +2313,7 @@
         "readiness": "Gefechtsbereitschaft"
       },
       "coolingValue": "{{used}} / {{total}}",
+      "coolingOver": "> {{pct}} %",
       "coolingPercent": "{{pct}} %",
       "readiness": {
         "ok": "Umschaltbar auf Gefecht — Reaktor und Kühler tragen alle Systeme auf Minimum",
@@ -2334,6 +2336,7 @@
         "noReactorData": "Keine Reaktordaten in diesem Build — das Energiebudget bleibt leer, bis der Extract sie mitbringt.",
         "reExtractPending": "Dieser Katalog-Build bringt noch keine Energiewerte mit — weder für die einzelnen Module noch für das Budget. Sie kommen mit dem nächsten Katalog-Upload (Extract-Schema 3).",
         "noChannelInMode": "In diesem Flugmodus hat diese Gruppe keinen Kanal.",
+        "coolersOff": "Alle Kühler sind aus: Die Wärme kann nirgends hin, das Schiff überhitzt.",
         "noCoolingData": "Keine Kühlerdaten in diesem Build — die Kühllast bleibt leer.",
         "noCoolantDraw": "Die Spieldaten nennen nicht, wie viel Kühlmittel die Bauteile ziehen — die Kühllast bleibt leer.",
         "noSignatureData": "Keine Signaturdaten in diesem Extract — Re-Extract ausstehend."

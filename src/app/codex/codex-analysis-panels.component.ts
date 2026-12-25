@@ -307,11 +307,11 @@ const PANEL_STYLES = `
             <dl class="fact-grid">
               @if (p.effectiveRange != null) {
                 <dt>{{ 'codex.analysis.offensive.effectiveRange' | translate }}@if (p.longestRangeGun) { <sc-hint-tip [text]="'codex.analysis.offensive.longestGunNote' | translate: { name: p.longestRangeGun }" /> }</dt>
-                <dd>{{ num(p.effectiveRange) }} m</dd>
+                <dd>{{ p.gunsOffline ? '—' : num(p.effectiveRange) + ' m' }}</dd>
               }
               @if (p.projectileSpeed != null) {
                 <dt>{{ 'codex.analysis.offensive.projectileSpeed' | translate }}</dt>
-                <dd>{{ num(p.projectileSpeed) }} m/s</dd>
+                <dd>{{ p.gunsOffline ? '—' : num(p.projectileSpeed) + ' m/s' }}</dd>
               }
             </dl>
             @if (p.mixedRangeWarning) {
