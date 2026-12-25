@@ -183,6 +183,20 @@ row and no event row.
   the overflow.
 - Live pickups keep their own path: `blueprint.received` events, applied by the web.
 
+### `hq_replace_inventory(p_location, p_system, p_source, p_taken_at, p_items, p_event)`
+
+One scan of a place in one transaction (migration `20261225190000`): event, snapshot row, items and
+stacks, or nothing. The desktop calls it first and uses the single upserts above only while the
+function is missing (HTTP 404, `PGRST202`).
+
+- `p_items`: 1..400 of `{ name, class_name|null, qty, unit, stacks?: [{ quality, qty }] }`, names
+  unique. An item without `stacks` keeps the stacks it has; kept items keep `reservations`.
+- `p_event` (optional): `{ id, type, data, at }`. The function writes the event itself, with
+  `applied` as described under `inventory.snapshot`; an id that exists already is left alone.
+- Answer `{ "applied": true }`, or `{ "applied": false, "reason": "stale" }` when a newer scan of the
+  place is stored: nothing was written, the caller drops the scan.
+- `22023`, `23514` and `42501` are final refusals. An empty scan is refused and keeps its own path.
+
 ### `hq_ship_storage` (user_id, ship_ref, location, source, taken_at)
 
 Upsert `on_conflict=user_id,ship_ref` merge. (All conflict targets were verified against the
