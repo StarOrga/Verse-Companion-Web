@@ -52,7 +52,7 @@ jobs:
       # secret degrades to "telemetry rejected", never to a broken build.
       SC_TELEMETRY_HMAC_KEY: ${{ secrets.SC_TELEMETRY_HMAC_KEY }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Require Supabase registration secrets
         if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
@@ -79,7 +79,7 @@ jobs:
       # not found" and — being non-fatal by design — would silently ship a binary
       # with no icon and no "Starscape" process name.
       - name: MSVC developer environment (rc.exe for the icon/version resource)
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -145,7 +145,7 @@ jobs:
 
       - name: Publish to PUBLIC binaries-mirror release (end-user download)
         if: startsWith(github.ref, 'refs/tags/wallpaper-app-v')
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           repository: StarOrga/Verse-Companion-Binaries
           token: ${{ secrets.BINARIES_RELEASE_TOKEN }}
@@ -241,7 +241,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "starscape-wallpaper-$env:VER.exe" starscape-wallpaper.exe
       - name: Update stable 'latest' alias release (never-stale download URL)
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           repository: StarOrga/Verse-Companion-Binaries
           token: ${{ secrets.BINARIES_RELEASE_TOKEN }}
