@@ -1,1 +1,11 @@
-{"compilerOptions":{"strict":true,"lib":["deno.window","deno.unstable"]},"nodeModulesDir":"none"}
+{
+  "compilerOptions": {
+    "strict": true,
+    "lib": [
+      "deno.window",
+      "deno.unstable"
+    ]
+  },
+  "nodeModulesDir": "none",
+  "lock": false
+}

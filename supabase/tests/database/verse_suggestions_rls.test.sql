@@ -15,6 +15,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-0000000e0012', 'pgtap-verse-karto@example.test'),
   ('00000000-0000-4000-a000-0000000e0013', 'pgtap-verse-admin@example.test');
 
+update public.profiles set is_approved = true
+where id in ('00000000-0000-4000-a000-0000000e0011', '00000000-0000-4000-a000-0000000e0012');
 update public.profiles set role = 'admin', is_approved = true
 where id = '00000000-0000-4000-a000-0000000e0013';
 
@@ -44,7 +46,7 @@ select set_config('request.jwt.claims',
 select is(public.verse_kartograph_rank(), 1, 'a full constellation gives rank 1');
 select lives_ok($$ insert into public.verse_suggestions (item_url, note) values ('/verse/patches/pgtap-9.3', 'read this') $$,
   'a Kartograph suggests a top item');
-select lives_ok($ update public.verse_suggestions set status = 'pinned' $, 'an own update is filtered, not an error');
+select lives_ok($$ update public.verse_suggestions set status = 'pinned' $$, 'an own update is filtered, not an error');
 select is((select status from public.verse_suggestions where item_url = '/verse/patches/pgtap-9.3'), 'open',
   'a Kartograph cannot pin their own suggestion');
 select throws_ok($$ select public.verse_promote_suggestion(gen_random_uuid(), 'x') $$,

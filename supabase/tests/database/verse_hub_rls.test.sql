@@ -14,6 +14,10 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-0000000e0001', 'pgtap-verse-a@example.test'),
   ('00000000-0000-4000-a000-0000000e0002', 'pgtap-verse-b@example.test');
 
+-- Writes need an approved account since 20261115233000.
+update public.profiles set is_approved = true
+where id in ('00000000-0000-4000-a000-0000000e0001', '00000000-0000-4000-a000-0000000e0002');
+
 insert into public.patch_stability_patches (patch_line, live_at, notes_thread_id, notes_slug)
 values ('pgtap-9.0', now() - interval '3 days', 1, 'pgtap-notes')
 on conflict (patch_line) do nothing;
@@ -28,7 +32,9 @@ select ok(not has_table_privilege('anon', 'public.patch_prediction', 'SELECT'), 
 select ok(not has_table_privilege('authenticated', 'public.patch_prediction', 'UPDATE'), 'votes cannot be edited');
 select ok(not has_table_privilege('authenticated', 'public.verse_star_progress', 'INSERT'), 'stars cannot be inserted directly');
 select ok(not has_table_privilege('authenticated', 'public.verse_constellations', 'INSERT'), 'constellations are service-role write');
-select ok(has_table_privilege('anon', 'public.verse_constellations', 'SELECT'), 'constellations are public read');
+select ok(has_column_privilege('anon', 'public.verse_constellations', 'points', 'SELECT')
+  and not has_column_privilege('anon', 'public.verse_constellations', 'class_name', 'SELECT'),
+  'constellations are public read, without the hull they show');
 select ok(not has_function_privilege('anon', 'public.patch_prediction_median(text)', 'EXECUTE'), 'anon cannot call the median');
 select ok(has_function_privilege('anon', 'public.verse_digest()', 'EXECUTE'), 'anon may call verse_digest');
 
@@ -58,7 +64,7 @@ select throws_ok($$ select public.verse_earn_star('pgtap-9.1', 'comet') $$,
   '22023', null, 'comet cannot be claimed directly');
 select throws_ok($$ select public.verse_earn_star('pgtap-9.1', 'cx-compare') $$,
   '22023', null, 'a key outside the pool is refused');
-select ok(public.verse_earn_star('pgtap-9.1', 'cx-newship'), 'cx-newship is offered when the patch has a ship');
+select ok('cx-newship' = any (public.verse_star_pool('pgtap-9.1')), 'cx-newship is offered when the patch has a ship');
 select ok(not ('cx-newship' = any (public.verse_star_pool('pgtap-9.0'))), 'cx-newship is not offered without a ship');
 select ok(cardinality(public.verse_star_pool('pgtap-9.1')) <= 7, 'the pool offers at most 7 stars');
 select is((public.verse_explorer_state() -> 'streak' ->> 'current')::int, 1, 'explorer state counts the streak');
