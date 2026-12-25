@@ -116,6 +116,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: File size guard (long files may only shrink)
+        run: npm run check:file-size
+
       - name: Gate script tests
         run: npm run test:gate
 

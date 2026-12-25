@@ -23,7 +23,7 @@ export function publicConfig(source) {
 export function checks({ url, key, assets }) {
   const headers = { apikey: key };
   return [
-    { name: 'Website', url: `${SITE}/`, good: (s, body) => s === 200 && /<app-root/.test(body) },
+    { name: 'Website', url: `${SITE}/`, good: (s, body) => s === 200 && /<sc-root/.test(body) },
     // A real read through PostgREST: answers only while the database does.
     { name: 'Datenbank', url: `${url}/rest/v1/codex_builds?select=id&is_current=eq.true&limit=1`, headers, good: (s, body) => s === 200 && JSON.parse(body).length === 1 },
     { name: 'Anmeldung', url: `${url}/auth/v1/health`, headers, good: (s) => s === 200 },
