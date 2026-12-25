@@ -8,12 +8,15 @@
 // passive ai_calls error rate of the last 24 h. Levels follow d-thresh (posthog-guard.ts serviceLevel).
 // A service turning red files an origin='service' board item (same cap/dedupe as posthog-signal); turning ok again posts
 // a system message and sets the item to shipped ("Dienst wieder erreichbar") only while no human touched it.
+// Also looks at the database itself (RPC db_health: size from 400 MB on, SQL jobs whose last run failed) and at the
+// published files of a fresh live build; each finding is a board item, repeated at most once a day while it lasts.
 // verify_jwt=false (config.toml): pg_cron has only the publishable key; the run is throttled via guard_runs (50 min),
 // header x-signal-secret = POSTHOG_SIGNAL_SECRET bypasses the throttle. No user data, no outputs beyond levels.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
+import { buildsToCheck, databaseFindings, publishFinding, publishedFiles, type DbHealth, type HealthFinding } from '../_shared/db-health.ts';
 import { pingProject, personalKey } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
 import {
@@ -106,6 +109,37 @@ async function onTransition(db: Db, t: 'degraded' | 'recovered', row: HealthRow)
   }
 }
 
+/** true only when the bucket says 404: an unreachable bucket is the r2 probe's finding, not a missing file. */
+async function missing(path: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${R2_BASE}/${path}`, { signal: AbortSignal.timeout(10_000) });
+    await res.body?.cancel();
+    return res.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+async function checkDatabase(db: Db, now: Date): Promise<string[]> {
+  const { data, error } = await db.rpc('db_health');
+  if (error) {
+    // PGRST202 = the migration is not applied yet.
+    if (error.code !== 'PGRST202') throw new Error(`db_health: ${error.message}`);
+    return [];
+  }
+  const health = data as DbHealth;
+  const findings: HealthFinding[] = databaseFindings(health);
+  for (const build of buildsToCheck(health, now)) {
+    const gone: string[] = [];
+    for (const f of publishedFiles(build.id)) if (await missing(f.path)) gone.push(f.what);
+    if (gone.length) findings.push(publishFinding(build, gone));
+  }
+  for (const f of findings) {
+    if (!(await throttled(db, `finding:${f.ref}`, 23 * 3600_000, now))) await fileFinding(db, { origin: 'service', ...f }, now);
+  }
+  return findings.map((f) => f.ref);
+}
+
 const handler = async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
   const url = Deno.env.get('SUPABASE_URL');
@@ -129,7 +163,12 @@ const handler = async (req: Request): Promise<Response> => {
       const t = serviceTransition(before?.level ?? null, row.level);
       if (t !== 'none') await onTransition(db, t, row);
     }
-    return json({ ok: true, services: summary });
+    // Of its own: a failing report must not cost the service rows above, and the other way round.
+    const findings = await checkDatabase(db, now).catch(async (e) => {
+      await captureServerException(FN, e);
+      return ['check_failed'];
+    });
+    return json({ ok: true, services: summary, findings });
   } catch (e) {
     await captureServerException(FN, e);
     console.warn(`[${FN}] ${(e as Error).message}`);

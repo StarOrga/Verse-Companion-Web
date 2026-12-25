@@ -143,7 +143,7 @@ import type { PublishDeps, PublishResult } from './_locale-publish.ts';
 import { CLEAR_OP_TABLES, isLegacyNatkeyConflict, isRebuildUnavailable, isStatementTimeout, prepareRebuild, refusedSwitchStatus } from './_rebuild.ts';
 import type { RebuildPlan } from './_rebuild.ts';
 import { copyBuildLocales } from './_locale-copy.ts';
-import { INGEST_TIMEOUT_EVENT, reportAs, withPosthog } from '../_shared/posthog.ts';
+import { INGEST_TIMEOUT_EVENT, captureServerException, reportAs, withPosthog } from '../_shared/posthog.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 
 const CORS = {
@@ -239,6 +239,17 @@ const LOCALE_PAGE = 20_000;
 /** Public read path the publish verifies against (cloudflare/assets-worker). */
 function assetsPublicBase(): string {
   return (Deno.env.get('ASSETS_PUBLIC_URL') ?? 'https://sc-assets.sc-assets-worker.workers.dev').replace(/\/+$/, '');
+}
+
+/**
+ * A publish step that broke after `finalize` was answered: nobody waits for it, so the log line alone was
+ * never seen. service-health files the board item when files of the live build are missing.
+ */
+function publishFailed(message: string): Promise<void> {
+  console.error(`ingest-catalog: ${message}`);
+  const err = new Error(message);
+  err.name = 'PublishError'; // its own PostHog issue, apart from the request errors
+  return captureServerException('ingest-catalog', err);
 }
 
 /** Run `p` after the response is flushed (fallback: just let it run). */
@@ -443,7 +454,8 @@ const SILHOUETTE_CHAIN_MAX_HOPS = 400;
  */
 async function callSilhouetteStep(supabaseUrl: string, serviceKey: string, body: Record<string, unknown>): Promise<void> {
   // A step may run twice (slices are repeatable, two plans end in one index: commit), so a lost answer is retried.
-  await callOwnOp(supabaseUrl, serviceKey, { ...body, op: 'silhouettes_publish', chain: true }, { retryThrown: true });
+  const ok = await callOwnOp(supabaseUrl, serviceKey, { ...body, op: 'silhouettes_publish', chain: true }, { retryThrown: true });
+  if (!ok) await publishFailed(`silhouette publish ${String(body.build_id)} broken at hop ${String(body.hop)}`);
 }
 
 /**
@@ -455,7 +467,8 @@ async function callSilhouetteStep(supabaseUrl: string, serviceKey: string, body:
  * tables as the source; `lists_publish` redoes it.
  */
 async function callListsPublish(supabaseUrl: string, serviceKey: string, buildId: string): Promise<void> {
-  await callOwnOp(supabaseUrl, serviceKey, { op: 'lists_publish', build_id: buildId, detach: true }, { retryThrown: false });
+  const ok = await callOwnOp(supabaseUrl, serviceKey, { op: 'lists_publish', build_id: buildId, detach: true }, { retryThrown: false });
+  if (!ok) await publishFailed(`lists publish ${buildId} could not be started; run lists_publish for the build`);
 }
 
 /**
@@ -468,7 +481,7 @@ async function callListsPublish(supabaseUrl: string, serviceKey: string, buildId
 async function callLocaleStep(supabaseUrl: string, serviceKey: string, body: LocaleChainBody): Promise<void> {
   const ok = await callOwnOp(supabaseUrl, serviceKey, { ...body, op: 'locale_publish', detach: true }, { retryThrown: false });
   if (!ok) {
-    console.error(`ingest-catalog: locale publish chain ${body.build_id} broken before ${JSON.stringify(body.langs)}; run locale_publish for the build`);
+    await publishFailed(`locale publish chain ${body.build_id} broken before ${JSON.stringify(body.langs)}; run locale_publish for the build`);
   }
 }
 
@@ -489,7 +502,7 @@ async function localeChainStep(
     }
     if (list.length === 0) {
       if (step.done.length) await translationAfterPublish(admin, supabaseUrl, serviceKey, buildId, step.done);
-      else console.error(`ingest-catalog: locale publish ${buildId}: no staged strings to publish`);
+      else await publishFailed(`locale publish ${buildId}: no staged strings to publish`);
       return;
     }
     const [lang, ...rest] = list;
@@ -500,13 +513,13 @@ async function localeChainStep(
       console.log(`ingest-catalog: locale publish ${buildId} ${lang} (worker ${WORKER_ID}): ${JSON.stringify(r)}`);
     } catch (e) {
       result = { lang, verified: false };
-      console.error(`ingest-catalog: locale publish ${buildId} ${lang} (worker ${WORKER_ID}) failed: ${(e as Error).message}`);
+      await publishFailed(`locale publish ${buildId} ${lang} (worker ${WORKER_ID}) failed: ${(e as Error).message}`);
     }
     const done = [...step.done, result];
     if (rest.length) await callLocaleStep(supabaseUrl, serviceKey, { build_id: buildId, langs: rest, done });
     else await translationAfterPublish(admin, supabaseUrl, serviceKey, buildId, done);
   } catch (e) {
-    console.error(`ingest-catalog: locale publish chain ${buildId} (worker ${WORKER_ID}) failed: ${(e as Error).message}`);
+    await publishFailed(`locale publish chain ${buildId} (worker ${WORKER_ID}) failed: ${(e as Error).message}`);
   }
 }
 
@@ -514,10 +527,10 @@ async function localeChainStep(
 async function publishListsLogged(admin: Admin, r2: R2, buildId: string): Promise<void> {
   try {
     const r = await publishLists(buildId, listPublishDeps(admin, r2));
-    if (r.blocked) console.error(`ingest-catalog: lists publish ${buildId} (worker ${WORKER_ID}) blocked: ${r.blocked.code} ${r.blocked.message}`);
+    if (r.blocked) await publishFailed(`lists publish ${buildId} (worker ${WORKER_ID}) blocked: ${r.blocked.code} ${r.blocked.message}`);
     else console.log(`ingest-catalog: lists publish ${buildId} (worker ${WORKER_ID}): ${JSON.stringify(r)}`);
   } catch (e) {
-    console.error(`ingest-catalog: lists publish ${buildId} (worker ${WORKER_ID}) failed: ${(e as Error).message}`);
+    await publishFailed(`lists publish ${buildId} (worker ${WORKER_ID}) failed: ${(e as Error).message}`);
   }
 }
 
@@ -1240,7 +1253,7 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
           signal: AbortSignal.timeout(120_000),
         })
           .then(async (r) => console.log(`ingest-catalog: patch summary ${buildId}: ${r.status} ${(await r.text()).slice(0, 120)}`))
-          .catch((e) => console.error(`ingest-catalog: patch summary ${buildId} failed: ${(e as Error).message}`)),
+          .catch((e) => publishFailed(`patch summary ${buildId} failed: ${(e as Error).message}`)),
       );
       const r2 = r2FromEnv((k) => Deno.env.get(k));
       if (!r2) return json({ ok: true, current: true, ...replaced, locale_publish: 'r2_not_configured' });
