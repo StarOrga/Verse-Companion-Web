@@ -2,7 +2,7 @@
 -- (migration 20261225190000).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a000-0000000f0001', 'pgtap-inv-a@example.test'),
@@ -56,6 +56,17 @@ select throws_ok($$ select public.hq_replace_inventory('Area18', null, 'ocr', no
 select throws_ok($$ select public.hq_replace_inventory('Area18', null, 'ocr', now(), '[{"name":"X","qty":1},{"name":"Y","qty":0}]'::jsonb) $$,
   '23514', null, 'one bad item fails the whole scan');
 select is((select count(*)::int from public.hq_inventory_items where location = 'Area18'), 1, 'and leaves the stored content as it was');
+
+-- 400 long names: the previous content no longer fits the event.
+create function pg_temp.long_items() returns jsonb language sql as $$
+  select jsonb_agg(jsonb_build_object('name', 'Item ' || n || repeat('x', 140), 'class_name', repeat('c', 60), 'qty', n, 'unit', 'pcs')) from generate_series(1, 400) n;
+$$;
+select is(public.hq_replace_inventory('Big', null, 'ocr', now(), pg_temp.long_items()), '{"applied": true}'::jsonb, 'a full place is stored');
+select is(public.hq_replace_inventory('Big', null, 'ocr', now() + interval '30 days', pg_temp.long_items(),
+  jsonb_build_object('id', 'big', 'type', 'inventory.snapshot', 'at', now())), '{"applied": true}'::jsonb, 'and scanned again, event included');
+select is((select applied from public.hq_live_events where id = 'big'), '{"kind": "snapshot", "replaced": true, "previous": null, "previous_omitted": true}'::jsonb,
+  'without the undo that does not fit');
+select ok((select taken_at <= now() from public.hq_inventory_snapshots where location = 'Big'), 'a clock ahead of the server cannot block later scans');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000f0002","role":"authenticated"}', true);
 select is((select count(*)::int from public.hq_inventory_items), 0, 'another user sees nothing');

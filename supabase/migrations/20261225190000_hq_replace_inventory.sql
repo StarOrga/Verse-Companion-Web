@@ -11,7 +11,9 @@
 --   Same rules as the client's planStackWrites: an item without `stacks` keeps the stacks it has;
 --   reservations and origin of a kept item stay untouched.
 -- p_event (optional): { "id", "type", "data", "at" }, stored in hq_live_events with the previous
---   content as `applied` (the web's undo). An event id that exists already is left alone.
+--   content as `applied` (the web's undo). An event id that exists already is left alone. A previous
+--   content past the 64 KB limit of `applied` is left out (`previous_omitted`): no undo, but the scan counts.
+-- A clock ahead of the server is cut to now(), stored future times never block a newer scan.
 -- Returns { "applied": true } or { "applied": false, "reason": "stale" }.
 --
 -- Purely additive. ROLLBACK: drop function public.hq_replace_inventory(text, text, text, timestamptz, jsonb, jsonb);
@@ -34,6 +36,8 @@ declare
   v_prev  public.hq_inventory_snapshots%rowtype;
   v_found boolean;
   v_count integer;
+  v_taken timestamptz := least(p_taken_at, now());
+  v_applied jsonb;
 begin
   if v_uid is null then
     raise exception 'not authenticated' using errcode = '42501';
@@ -53,27 +57,28 @@ begin
   select * into v_prev from public.hq_inventory_snapshots s
    where s.user_id = v_uid and s.location = p_location;
   v_found := found;
-  if v_found and v_prev.taken_at > p_taken_at then
+  if v_found and v_prev.taken_at > v_taken and v_prev.taken_at <= now() then
     return jsonb_build_object('applied', false, 'reason', 'stale');
   end if;
 
   if p_event is not null then
-    insert into public.hq_live_events (user_id, id, type, data, at, applied)
-    values (
-      v_uid, p_event ->> 'id', p_event ->> 'type', coalesce(p_event -> 'data', '{}'::jsonb), (p_event ->> 'at')::timestamptz,
-      jsonb_build_object('kind', 'snapshot', 'replaced', v_found, 'previous',
+    v_applied := jsonb_build_object('kind', 'snapshot', 'replaced', v_found, 'previous',
         case when v_found then jsonb_build_object(
           'snapshot', jsonb_build_object('location', v_prev.location, 'system', v_prev.system, 'source', v_prev.source,
                                          'taken_at', v_prev.taken_at, 'item_count', v_prev.item_count),
           'items', coalesce((select jsonb_agg(jsonb_build_object('class_name', o.class_name, 'name', o.name, 'qty', o.qty, 'unit', o.unit) order by o.name)
                                from public.hq_inventory_items o where o.user_id = v_uid and o.location = p_location), '[]'::jsonb)
-        ) end)
-    )
+        ) end);
+    if pg_column_size(v_applied) >= 65536 then
+      v_applied := v_applied || '{"previous": null, "previous_omitted": true}'::jsonb;
+    end if;
+    insert into public.hq_live_events (user_id, id, type, data, at, applied)
+    values (v_uid, p_event ->> 'id', p_event ->> 'type', coalesce(p_event -> 'data', '{}'::jsonb), (p_event ->> 'at')::timestamptz, v_applied)
     on conflict (user_id, id) do nothing;
   end if;
 
   insert into public.hq_inventory_snapshots (user_id, location, system, source, taken_at, item_count)
-  values (v_uid, p_location, p_system, p_source, p_taken_at, v_count)
+  values (v_uid, p_location, p_system, p_source, v_taken, v_count)
   on conflict (user_id, location) do update
      set system = excluded.system, source = excluded.source, taken_at = excluded.taken_at, item_count = excluded.item_count;
 

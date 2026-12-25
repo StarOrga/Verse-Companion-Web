@@ -11,7 +11,7 @@ export const EXCLUDED_TABLES = [
   'public.codex_payloads', 'public.codex_locale_strings', 'public.codex_ammunition_rows', 'public.codex_blueprints_rows',
   'public.codex_components_rows', 'public.codex_items_rows', 'public.codex_manufacturers_rows', 'public.codex_ships_rows',
   'public.codex_silhouettes_rows', 'public.codex_weapons_rows', 'public.codex_ammo_weapons', 'public.codex_blueprint_ingredients',
-  'public.codex_build_changes', 'public.codex_item_ports', 'public.codex_keybinds', 'public.codex_locations', 'public.codex_missions',
+'public.codex_item_ports', 'public.codex_keybinds', 'public.codex_locations', 'public.codex_missions',
   'public.codex_ship_fit_ports', 'public.codex_silhouette_skips', 'public.api_request_log', 'public.handoff_codes',
   'auth.audit_log_entries', 'auth.flow_state', 'auth.sessions', 'auth.refresh_tokens', 'auth.mfa_amr_claims', 'auth.one_time_tokens',
 ];
@@ -124,8 +124,13 @@ export function planRetention(stamps, now, keepDays = KEEP_DAYS, atLeast = KEEP_
   return { keep, expired: newestFirst.filter((s) => !keep.includes(s)) };
 }
 
-/** One stored copy per version of a file, however many nights refer to it. The path itself stays out of the key. */
-export const fileKey = (bucket, f) => `files/${bucket}/${sha256(`${bucket}\n${f.path}\n${f.updatedAt}\n${f.size}`)}.enc`;
+/**
+ * One stored copy per version of a file, however many nights refer to it. Keyed with the passphrase: the path stays
+ * out of the name, and after a change of the passphrase every file is stored again instead of pointing to a copy
+ * the new one cannot read.
+ */
+export const fileKey = (passphrase, bucket, f) =>
+  `files/${bucket}/${hmac(`file-name:${passphrase}`, `${bucket}\n${f.path}\n${f.updatedAt}\n${f.size}`).toString('hex')}.enc`;
 
 // ---------------------------------------------------------------- dump reading
 /** Rows per table of a `COPY … FROM stdin` dump: { 'public.profiles': 12 }. */

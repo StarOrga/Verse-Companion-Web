@@ -37,8 +37,9 @@ test('stamps and keys', () => {
   assert.equal(dateOf('20261225T031507Z').getTime(), d.getTime());
   assert.equal(stampFrom('db/20261225T031507Z.sql.gz.enc'), '20261225T031507Z');
   const f = { path: 'uid/name.png', updatedAt: 'x', size: 3 };
-  assert.ok(!fileKey('b', f).includes('uid'));
-  assert.notEqual(fileKey('b', f), fileKey('b', { ...f, updatedAt: 'y' }));
+  assert.ok(!fileKey(PASS, 'b', f).includes('uid'));
+  assert.notEqual(fileKey(PASS, 'b', f), fileKey(PASS, 'b', { ...f, updatedAt: 'y' }));
+  assert.notEqual(fileKey(PASS, 'b', f), fileKey(`${PASS}2`, 'b', f), 'a new passphrase stores the files again');
 });
 
 test('countRows reads COPY blocks and refuses a cut dump', () => {

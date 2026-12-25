@@ -66,10 +66,10 @@ async function backupFiles(r2, passphrase) {
   let gone = 0;
   for (const bucket of FILE_BUCKETS) {
     for (const f of await listFiles(bucket)) {
-      const key = fileKey(bucket, f);
+      const key = fileKey(passphrase, bucket, f);
       if (!stored.has(key)) {
         const res = await storage(`object/authenticated/${bucket}/${f.path.split('/').map(encodeURIComponent).join('/')}`);
-        if (res.status === 404 || res.status === 400) { gone++; continue; } // deleted since the listing
+        if (!res.ok && /not.?found/i.test(await res.clone().text())) { gone++; continue; } // deleted since the listing
         if (!res.ok) throw new Error(`a file of ${bucket} failed: HTTP ${res.status}`);
         await r2.put(key, encrypt(Buffer.from(await res.arrayBuffer()), passphrase));
         added++;
@@ -85,11 +85,23 @@ async function prune(r2, passphrase, now) {
   const stamps = (await r2.list('manifests/')).map(stampFrom).filter(Boolean);
   const { keep, expired } = planRetention(stamps, now);
   const used = new Set();
-  for (const s of keep) for (const f of (await readManifest(r2, passphrase, s)).files) used.add(f.key);
+  let unreadable = 0;
+  for (const s of keep) {
+    try {
+      for (const f of (await readManifest(r2, passphrase, s)).files) used.add(f.key);
+    } catch {
+      unreadable++;
+    }
+  }
   for (const s of expired) { await r2.delete(manifestKey(s)); await r2.delete(dumpKey(s)); }
   // Dumps of runs that broke before their manifest.
   const kept = new Set(keep);
   for (const key of await r2.list('db/')) if (!kept.has(stampFrom(key))) await r2.delete(key);
+  if (unreadable) {
+    // Another passphrase, or damage: what those backups refer to is unknown, so no file goes.
+    console.log(`::warning::${unreadable} kept backups cannot be read with this passphrase, no stored file was removed`);
+    return;
+  }
   let files = 0;
   for (const key of await r2.list('files/')) if (!used.has(key)) { await r2.delete(key); files++; }
   console.log(`kept ${keep.length} backups, removed ${expired.length} expired and ${files} files no backup refers to`);
@@ -107,6 +119,12 @@ async function main() {
   await r2.put(dumpKey(stamp), blob);
   console.log(`database: ${Object.keys(rows).length} tables, ${Object.values(rows).reduce((a, b) => a + b, 0)} rows, ${mb(sql.length)}, stored ${mb(blob.length)}`);
   const files = await backupFiles(r2, passphrase);
+  // Storage answers a wrong key with an empty list, not with an error; 30 days later the last good copies would go.
+  const last = (await r2.list('manifests/')).map(stampFrom).filter(Boolean).sort().at(-1);
+  const before = last ? await readManifest(r2, passphrase, last).then((m) => m.files.length, () => 0) : 0;
+  if (!files.length && before >= 5 && !args.includes('--allow-no-files')) {
+    throw new Error(`the last backup held ${before} files, now none are listed (check SUPABASE_SERVICE_ROLE_KEY)`);
+  }
   const manifest = { version: 1, stamp, reason, sha256: sha256(sql), rows, files };
   await r2.put(manifestKey(stamp), encrypt(Buffer.from(JSON.stringify(manifest)), passphrase));
   console.log(`backup ${stamp} (${reason}) complete`);

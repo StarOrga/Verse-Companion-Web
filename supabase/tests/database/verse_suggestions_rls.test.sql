@@ -6,7 +6,7 @@
 -- aggregate answers anon with counts only — never a user id.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 -- Fixtures (as the migration owner) ----------------------------------------
 -- ...e011 plain explorer (rank 0), ...e012 Kartograph (rank 1), ...e013 admin.
@@ -51,6 +51,11 @@ select is((select status from public.verse_suggestions where item_url = '/verse/
   'a Kartograph cannot pin their own suggestion');
 select throws_ok($$ select public.verse_promote_suggestion(gen_random_uuid(), 'x') $$,
   '42501', null, 'a non-admin cannot promote');
+
+select throws_ok($$ insert into public.verse_suggestions (item_url) select '/verse/patches/pgtap-' || n from generate_series(1, 10) n $$,
+  '42501', null, 'one bulk insert cannot pass the 10 a day');
+select lives_ok($$ insert into public.verse_suggestions (item_url) select '/verse/patches/pgtap-' || n from generate_series(1, 9) n $$,
+  'ten a day are fine');
 
 -- Plain explorer cannot see it --------------------------------------------------
 select set_config('request.jwt.claims',

@@ -20,7 +20,7 @@ grant execute on function public.diff_bundle(uuid, uuid) to authenticated, servi
 create or replace function public.verse_suggestions_today()
 returns integer
 language sql
-stable
+volatile -- a stable count would not see the rows of its own INSERT, and one bulk insert would pass the limit
 security definer
 set search_path = ''
 as $$

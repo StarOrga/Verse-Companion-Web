@@ -192,7 +192,9 @@ function is missing (HTTP 404, `PGRST202`).
 - `p_items`: 1..400 of `{ name, class_name|null, qty, unit, stacks?: [{ quality, qty }] }`, names
   unique. An item without `stacks` keeps the stacks it has; kept items keep `reservations`.
 - `p_event` (optional): `{ id, type, data, at }`. The function writes the event itself, with
-  `applied` as described under `inventory.snapshot`; an id that exists already is left alone.
+  `applied` as described under `inventory.snapshot`; an id that exists already is left alone. A previous
+  content past 64 KB is left out (`previous: null`, `previous_omitted: true`), so that scan has no undo.
+- `p_taken_at` ahead of the server clock counts as now.
 - Answer `{ "applied": true }`, or `{ "applied": false, "reason": "stale" }` when a newer scan of the
   place is stored: nothing was written, the caller drops the scan.
 - `22023`, `23514` and `42501` are final refusals. An empty scan is refused and keeps its own path.
