@@ -107,7 +107,7 @@
 //   the caller should halve the batch and retry, see catalog-bridge.ts; reported
 //   to PostHog as server:ingest_timeout, not as an $exception).
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { bucketBytes, deleteObject, getObject, listObjects, putObject, r2FromEnv, readUsage } from '../ingest-skins/_r2.ts';
 import { usageGate } from '../ingest-skins/_r2-usage.ts';
 import { BUILD_ID_RE, LANG_RE } from './_locale-shards.ts';
@@ -230,7 +230,9 @@ async function writeRows(
 
 // ── localization strings → R2 ────────────────────────────────────────────────
 type R2 = NonNullable<ReturnType<typeof r2FromEnv>>;
-type Admin = ReturnType<typeof createClient>;
+// No generated Database types here: an any-schema client keeps rows usable instead of `never`.
+// deno-lint-ignore no-explicit-any
+type Admin = SupabaseClient<any, 'public', any>;
 /** Rows per export/delete RPC — ~1-2 s each, measured 2026-10-03. */
 const LOCALE_PAGE = 20_000;
 
@@ -269,11 +271,12 @@ function publishDeps(admin: Admin, r2: R2): PublishDeps {
       const out: Record<string, string> = {};
       let after: string | null = null;
       for (;;) {
-        const { data, error } = await admin.rpc('codex_locale_export', {
+        const { data, error }: { data: unknown; error: unknown } = await admin.rpc('codex_locale_export', {
           p_build_id: buildId, p_lang: lang, p_after: after, p_limit: LOCALE_PAGE,
         });
         if (error) throw error;
-        const page = ((data ?? []) as { entries: Record<string, string>; last_key: string | null; n: number }[])[0];
+        const page: { entries: Record<string, string>; last_key: string | null; n: number } | undefined =
+          ((data ?? []) as { entries: Record<string, string>; last_key: string | null; n: number }[])[0];
         if (!page || !page.n) return out;
         Object.assign(out, page.entries);
         if (page.n < LOCALE_PAGE || !page.last_key) return out;

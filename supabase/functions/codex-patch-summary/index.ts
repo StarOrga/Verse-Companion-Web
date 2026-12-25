@@ -13,7 +13,7 @@
 // CODEX_SUMMARY_MODEL.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { buildPrompt, digestIsEmpty, parseSummary, type DiffDigest } from './_summary.ts';
 import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';

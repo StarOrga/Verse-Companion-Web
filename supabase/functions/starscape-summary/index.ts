@@ -302,7 +302,7 @@ async function buildFallbackPng(width: number, height: number): Promise<Uint8Arr
 }
 
 function pngResponse(bytes: Uint8Array): Response {
-  return new Response(bytes, {
+  return new Response(bytes as Uint8Array<ArrayBuffer>, {
     status: 200,
     headers: {
       ...CORS_HEADERS,

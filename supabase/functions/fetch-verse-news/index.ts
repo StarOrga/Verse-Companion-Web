@@ -4,7 +4,7 @@
 // of public sources, reachable by signed-out visitors; client sends sb_publishable_*.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { Buffer } from 'node:buffer';
 import jpeg from 'npm:jpeg-js@0.4.4';
 import { PNG } from 'npm:pngjs@7.0.0';

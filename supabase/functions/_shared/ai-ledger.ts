@@ -6,7 +6,7 @@
 // `recordAiCall` after their own fetch. Neither ever throws on a ledger or
 // PostHog failure: observing a call must not break it.
 
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { costUsd, type TokenUsage } from './ai-pricing.ts';
 import { buildAiGeneration, captureBatch, redactText, type AiGeneration } from './posthog.ts';
 

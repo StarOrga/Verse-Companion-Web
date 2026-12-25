@@ -14,7 +14,7 @@
 // "seen" POST invalidates that admin's entry). Cards are sorted error → warn → ok → unknown.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import type { Db } from '../_shared/guard-board.ts';
 import { diagR2, presignDiagLog } from '../_shared/diag-log.ts';
 import { billing, hogql, personalKey, projectId } from '../_shared/posthog-api.ts';

@@ -52,7 +52,7 @@ export async function putNewsObject(
     const url = `https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucket}/${newsR2Key(path)}`;
     const res = await cfg.client.fetch(url, {
       method: 'PUT',
-      body: bytes,
+      body: bytes as Uint8Array<ArrayBuffer>,
       headers: { 'content-type': contentType, 'cache-control': cacheControl },
       signal: AbortSignal.timeout(R2_PUT_TIMEOUT_MS),
     });

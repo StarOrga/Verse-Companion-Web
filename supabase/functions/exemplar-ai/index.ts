@@ -9,7 +9,7 @@
 // verify_jwt stays ON (default); the handler additionally requires a real user. Output is never labelled as AI.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { CORS, buildPrompt, parseReply, parseRequest, preflight } from './_exemplar.ts';
 import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';

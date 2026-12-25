@@ -16,7 +16,7 @@
 // reports stored: 0 instead of failing - adjust the constants, not the contract.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { RSI_BASE, normalizeName, readListing, toPaintRow } from './_paints.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';

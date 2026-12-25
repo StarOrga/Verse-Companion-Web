@@ -17,7 +17,7 @@
 // Key = ANTHROPIC_API_KEY secret; model override via PATCH_TEASER_MODEL.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { VERSION_RE, buildPrompt, parseTeaser, type OutlineNode } from './_teaser.ts';
 import { RETRY_COOLDOWN_MS, liveVersionOfSlug, pickSweepTargets, wantedVersions } from './_sweep.ts';
 import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';

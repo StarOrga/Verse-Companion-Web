@@ -64,7 +64,7 @@
 // care. An R2 commit also removes that ship's leftover Supabase objects: the
 // hull now lives in R2, and the Supabase copy only costs Free-plan storage.
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import {
   SKINS_PREFIX,
   bucketBytes,
@@ -107,6 +107,10 @@ import {
 } from './_blueprints.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { DbError, r2Failure } from './_r2-failure.ts';
+
+// No generated Database types here: an any-schema client keeps rows usable instead of `never`.
+// deno-lint-ignore no-explicit-any
+type Db = SupabaseClient<any, 'public', any>;
 
 const BUCKET = 'ship-skins';
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
@@ -248,7 +252,7 @@ interface PackageBody {
  */
 async function handlePackage(
   body: PackageBody,
-  adminClient: ReturnType<typeof createClient>,
+  adminClient: Db,
   uploaderVersion: string,
 ): Promise<Response> {
   const r2 = r2FromEnv((k) => Deno.env.get(k));
@@ -383,7 +387,7 @@ async function handleBlueprint(
   body: BlueprintBody,
   shipId: string,
   r2: R2 | null,
-  adminClient: ReturnType<typeof createClient>,
+  adminClient: Db,
 ): Promise<Response> {
   if (!r2) return json({ error: 'r2_required', message: 'blueprints need R2' }, 501);
 

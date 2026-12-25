@@ -12,7 +12,7 @@
 // header x-signal-secret = POSTHOG_SIGNAL_SECRET bypasses the throttle. No user data, no outputs beyond levels.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
 import { pingProject, personalKey } from '../_shared/posthog-api.ts';
 import { captureServerException, withPosthog } from '../_shared/posthog.ts';
