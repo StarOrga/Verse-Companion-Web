@@ -118,14 +118,6 @@ export async function buildAndUploadSkins(ctx: StepContext, result: StepExtract)
   const ships = shipsToUpload(built.ships, built.failedShips);
   const notBuilt = built.failedShips?.length ?? 0;
   const lostPackages = built.failedPackages ?? [];
-  if (built.ships.length === 0 && notBuilt === 0 && lostPackages.length === 0) {
-    progress?.update({ indeterminate: false });
-    view.setStage('skinsBuild', 'done');
-    view.tipStage('skinsBuild', t('skins.none'));
-    view.setStage('skinsUpload', 'skipped');
-    view.notePart('models', { kind: 'missing', warn: t('skins.none') });
-    return 'ok';
-  }
 
   // 3. upload (upload-cache skips ships already shipped in a prior run).
   // Determinate from the first frame: main streams a `progress` event per ship
@@ -183,6 +175,14 @@ export async function buildAndUploadSkins(ctx: StepContext, result: StepExtract)
   if (outcome.interrupted) {
     progress?.stop();
     return 'interrupted';
+  }
+  // Only the upload sees whether the build left weapon, item or armor packages.
+  if (built.ships.length === 0 && notBuilt === 0 && lostPackages.length === 0 && outcome.packages.length === 0) {
+    progress?.update({ indeterminate: false });
+    view.tipStage('skinsBuild', t('skins.none'));
+    view.setStage('skinsUpload', 'skipped');
+    view.notePart('models', { kind: 'missing', warn: t('skins.none') });
+    return 'ok';
   }
   // One tally feeds the card AND the status line (lib/skin-upload-summary):
   // `current / total` is live / attempted, the percentage is that same

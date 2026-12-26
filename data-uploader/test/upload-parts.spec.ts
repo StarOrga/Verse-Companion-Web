@@ -336,6 +336,26 @@ describe('a package with a damaged file on disk', () => {
   });
 });
 
+describe('an extract without ships', () => {
+  beforeEach(() => void (pc.hulls = () => ({ ok: true, ships: [] })));
+
+  it('still sends the packages and notices what is lost', async () => {
+    pc.packages = () => [{ kind: 'item', total: 2, live: 1, waiting: ['gun'] }];
+    await pc.full();
+    expect(pc.sent).toEqual([[]]);
+    expect(pc.recorded).toEqual(['silhouettes']);
+    pc.packages = () => [{ kind: 'item', total: 2, live: 2 }];
+    await pc.next();
+    expect(pc.recorded).toEqual(['silhouettes', 'hulls']);
+  });
+
+  it('and without packages has nothing to send', async () => {
+    await pc.full();
+    expect(pc.stages['skinsUpload']).toBe('skipped');
+    expect(pc.recorded).toEqual(['silhouettes', 'hulls']);
+  });
+});
+
 describe('a shutdown or pause', () => {
   it('during the hull upload leaves job and extract, and the resume finishes the rest', async () => {
     pc.duringUpload = () => {
