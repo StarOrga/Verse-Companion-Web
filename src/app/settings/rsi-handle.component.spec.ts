@@ -11,6 +11,7 @@ describe('RsiHandleComponent', () => {
   let read: FakeResult;
   let write: FakeResult;
   let track: ReturnType<typeof vi.fn>;
+  const user = signal<{ id: string } | null>(null);
   let fake: ReturnType<typeof fakeSupabase>;
   const isWrite = (c: FakeCall) => c.chain.some(([m]) => m === 'update');
   const writes = () => fake.calls.filter(isWrite).map((c) => c.chain);
@@ -23,7 +24,7 @@ describe('RsiHandleComponent', () => {
       providers: [
         provideTranslateService(),
         fake.provider,
-        { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
+        { provide: AuthService, useValue: { user } },
         { provide: AnalyticsService, useValue: { track } },
       ],
     });
@@ -47,6 +48,7 @@ describe('RsiHandleComponent', () => {
   }
 
   beforeEach(() => {
+    user.set({ id: 'u1' });
     vi.spyOn(console, 'warn').mockReturnValue(undefined as never);
     read = { data: { username: 'nomad', rsi_handle: 'Nomad-1' } };
     write = { data: { id: 'u1' } };
@@ -89,6 +91,29 @@ describe('RsiHandleComponent', () => {
       expect(el.querySelector('input')!.value).toBe('Nomad_2');
       expect(TestBed.inject(ProfileService).rsiHandle()).toBe('Nomad-1');
     }
+  });
+
+  it('never saves what was typed for one account to the next one', async () => {
+    const { el, settle } = await setup();
+    const input = () => el.querySelector('input')!;
+    input().value = 'Typed_by_A';
+    input().dispatchEvent(new Event('input'));
+    read = { data: { username: 'other', rsi_handle: 'Handle-B' } };
+    user.set({ id: 'u2' });
+    await settle();
+    expect(input().value).toBe('Handle-B');
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await settle();
+    expect(writes()).toEqual([]);
+  });
+
+  it('follows the saved handle again after a save', async () => {
+    const { el, settle, submit } = await setup();
+    await submit('Nomad_2');
+    read = { data: { username: 'nomad', rsi_handle: 'Elsewhere' } }; // changed in another browser
+    await TestBed.inject(ProfileService).refresh();
+    await settle();
+    expect(el.querySelector('input')!.value).toBe('Elsewhere');
   });
 
   it('offers a retry instead of an empty field when the read fails', async () => {
