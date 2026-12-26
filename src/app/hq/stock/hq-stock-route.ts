@@ -2,6 +2,7 @@
 import type { MapPlace } from '../plan/map/hq-map.types';
 import { slug } from '../plan/map/hq-route';
 import { placeOfName } from '../plan/map/hq-places';
+import { roundQty } from './hq-stock-counter';
 import { type LocationCoords, pointOf } from './hq-location-coords';
 
 /** What a stop is, for its approach time (decision t-anflug = fixed values). */
@@ -126,10 +127,10 @@ export function planRoutes(sources: readonly RouteSource[], want: number, from: 
   const plans: RoutePlan[] = [];
   const pick = (start: number, chosen: RouteSource[]): void => {
     if (chosen.length) {
-      const sum = chosen.reduce((n, s) => n + s.qty, 0);
+      const sum = roundQty(chosen.reduce((n, s) => n + s.qty, 0));
       if (sum >= want) {
         // Minimal only: dropping any stop must leave the amount short.
-        if (chosen.every((s) => sum - s.qty < want)) plans.push(toPlan(chosen, want, from, opts.balance, opts.coords));
+        if (chosen.every((s) => roundQty(sum - s.qty) < want)) plans.push(toPlan(chosen, want, from, opts.balance, opts.coords));
         return;
       }
     }
@@ -164,7 +165,7 @@ function toPlan(chosen: readonly RouteSource[], want: number, from: MapPlace | n
   let need = want;
   const stops = ordered.map(({ src, fly }) => {
     const take = Math.min(src.qty, need);
-    need -= take;
+    need = roundQty(need - take);
     return { location: src.location, take, fly, approach: APPROACH_MIN[placeKind(src.location)] };
   });
   const fly = stops.reduce((n, s) => n + s.fly, 0);

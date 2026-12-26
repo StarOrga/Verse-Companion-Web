@@ -59,6 +59,13 @@ describe('hq-stock-route (#354)', () => {
     expect(mt[0].rows.map((r) => r.location)).toEqual(['Stanton4_NewBabbage']);
     expect(searchStock(rows, '', parseOrt('Lorville', [])).map((g) => g.name)).toEqual(['Copper']);
   });
+
+  it('finds the route when SCU fractions add up exactly to the wanted amount', () => {
+    const plans = planRoutes([{ location: 'Area18', qty: 0.7 }, { location: 'Lorville', qty: 0.1 }], 0.8, null, { maxStops: 2, balance: 'balanced' });
+    expect(plans).toHaveLength(1);
+    expect(plans[0].stops.map((s) => s.take).sort()).toEqual([0.1, 0.7]);
+  });
+
   it('measures flight minutes from the codex coordinates, body frames on top of their parent (t-src = codex)', () => {
     const row = (id: string, name: string, frame: 'system' | 'body', x: number, parent: string | null = null, aliases: string[] = []) => ({
       id, name, system_code: 'Stanton', parent_id: parent, frame, pos_x: x, pos_y: 0, pos_z: 0, aliases,
