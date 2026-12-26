@@ -68,9 +68,13 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     );
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     document.querySelectorAll('.pmv-frame').forEach((f) => f.remove());
   });
+
+  /** The open and close end on timers of their own; stopped here, no busy machine can end them early. The animations stay real. */
+  const holdTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
   function mount(set?: (c: HostComponent) => void) {
     const fixture = TestBed.createComponent(HostComponent);
@@ -220,6 +224,7 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     await until(() => motionOf(f, '.small').state === 'open');
     const m = motionOf(f, '.small');
     const el = f.nativeElement.querySelector('.small') as HTMLElement;
+    holdTimers();
     let done = false;
     const p = m.exit().then(() => (done = true));
     expect(m.exit()).toBe(m.exit());
@@ -228,8 +233,9 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     expect(el.getAnimations().filter((a) => !(a as CSSAnimation).animationName).every((a) => durationOf(a) === 160)).toBe(true);
     const line = frame()!.querySelector('.pmv-line')!.getAnimations()[0];
     expect((line.effect as KeyframeEffect).getKeyframes().at(-1)!['transform']).toBe('scaleX(0)');
-    await sleep(100);
+    await vi.advanceTimersByTimeAsync(POPUP_MOTION_TIMING.small.close - 1);
     expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(30);
     await p;
     expect(done).toBe(true);
     expect(frame()).toBeNull();
@@ -256,32 +262,21 @@ describe('ScPopupMotionDirective (Vektor-Aufriss)', () => {
     expect(el.classList.contains('pmv-rest')).toBe(true);
   });
 
-  it('C8: exit() during the open runs the open back from its current state', async (ctx) => {
+  it('C8: exit() during the open runs the open back from its current state', async () => {
+    holdTimers();
     const f = mount((c) => { c.showSmall.set(false); c.showDialog.set(true); });
-    await f.whenStable();
     const m = motionOf(f, '.dialog');
     const el = f.nativeElement.querySelector('.dialog') as HTMLElement;
-    // Under load the first open can be replaced before it starts (its ready rejects with AbortError):
-    // take whichever open animation is running once one has started.
-    // On a loaded machine the open may not have started yet when the fixture is stable.
-    await until(() => el.getAnimations().length > 0, 2000);
-    let a = el.getAnimations()[0];
-    // `ready` of an open that was replaced before it started may never settle in a busy run: bound each wait.
-    for (let i = 0; i < 5; i++) {
-      try { if (await Promise.race([a.ready.then(() => true), sleep(300).then(() => false)])) break; } catch { /* replaced: take the new one */ }
-      await sleep(10);
-      a = el.getAnimations()[0] ?? a;
-    }
+    const a = el.getAnimations()[0];
     // Pin the open mid-way instead of sleeping: a loaded test machine may not advance it in time.
     for (const x of el.getAnimations({ subtree: true })) x.currentTime = 250;
-    // The open ends on a timer set when it started: on a machine starved for memory that timer can fire before
-    // this line, and there is no open left to run back. Report that run as skipped, never as a pass or a failure.
-    if (m.state !== 'opening') ctx.skip();
+    expect(m.state).toBe('opening');
     const t = Number(a.currentTime);
     expect(t).toBeGreaterThan(100);
     const p = m.exit();
     expect(a.playbackRate).toBeLessThan(0);
     expect(Number(a.currentTime)).toBeGreaterThan(t * 0.5);
+    await vi.advanceTimersByTimeAsync(POPUP_MOTION_TIMING.dialog.close + 30);
     await p;
     expect(m.state).toBe('closed');
   });

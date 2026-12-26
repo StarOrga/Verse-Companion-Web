@@ -194,8 +194,8 @@ describe('two accounts in one tab', () => {
     switchTo('b');
     expect(svc.loaded()).toBe(false);
     expect(svc.realRole()).toBeNull();
-    await new Promise((r) => setTimeout(r, 1100)); // both first-load retries
-    expect(svc.identityUnknown()).toBe(true);
+    // Each first-load retry starts its delay only after the read before it: no fixed sleep covers both.
+    await vi.waitFor(() => expect(svc.identityUnknown()).toBe(true), { timeout: 10_000 });
     expect(svc.approved()).toBe(false);
     expect(svc.realRole()).toBeNull();
   });
