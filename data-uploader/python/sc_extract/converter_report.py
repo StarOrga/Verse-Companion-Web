@@ -17,6 +17,7 @@ bug. This picks the innermost exception plus the converter frame it came from.
 from __future__ import annotations
 
 import re
+import subprocess
 from typing import Any
 
 _EXC = re.compile(r"^\s*([A-Za-z_.]*Exception):\s*(.*)$")
@@ -60,4 +61,18 @@ def converter_reason(r: Any, limit: int = 200) -> str:
     return f": {lines[-1].strip()[:limit]}" if lines else ""
 
 
-__all__ = ["converter_reason"]
+def is_transient(exc: BaseException) -> bool:
+    """A failure of the machine (disk full, file locked, converter gone, no
+    memory, a tool that ran out of time on a busy PC), not of the mesh: worth
+    another try. A missing P4K entry is the mesh's own: the reader raises it
+    without an errno, the operating system always sets one."""
+    return (isinstance(exc, (MemoryError, subprocess.TimeoutExpired))
+            or (isinstance(exc, OSError) and exc.errno is not None))
+
+
+def timed_out(error: Any) -> bool:
+    """A stored error text that was a tool timeout (``subprocess.TimeoutExpired``)."""
+    return "timed out after" in str(error or "")
+
+
+__all__ = ["converter_reason", "is_transient", "timed_out"]

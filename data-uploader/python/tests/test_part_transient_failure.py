@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from subprocess import TimeoutExpired
 
 import pytest
 
@@ -21,7 +22,7 @@ def _publish(self, raw, scratch, geo):
 
 
 @pytest.mark.parametrize("exc", [OSError(28, "No space left"), FileNotFoundError(2, "conv.exe"),
-                                 MemoryError()])
+                                 MemoryError(), TimeoutExpired("conv.exe", 600)])
 @pytest.mark.parametrize("composite", [False, True])
 def test_the_next_run_tries_again(tmp_path, monkeypatch, exc, composite):
     fail = [True]
@@ -44,6 +45,7 @@ def test_the_next_run_tries_again(tmp_path, monkeypatch, exc, composite):
         return store.export("Data/b.cgf")
     store = _store(tmp_path)
     assert export(store).sha256 is None
+    assert len(store.unfinished) == 1
     store.save_index()
     fail[0] = False
     assert export(_store(tmp_path)).sha256 == SHA
@@ -56,3 +58,20 @@ def test_a_mesh_the_archive_does_not_have_stays_remembered(tmp_path, monkeypatch
     store = _store(tmp_path)
     store.export("Data/b.cgf")
     assert store.export("Data/b.cgf").cached
+
+
+def test_a_timeout_an_older_version_stored_is_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(PartStore, "_build", lambda self, geo, mtl: PartRef(SHA, 3, geo))
+    store = _store(tmp_path)
+    store.index["data/b.cgf"] = {"sha256": None, "bytes": 0, "bounds": None, "src": store.part_src("Data/b.cgf"),
+                                 "error": f"TimeoutExpired: {TimeoutExpired('conv.exe', 600)}"}
+    assert store.export("Data/b.cgf").sha256 == SHA
+
+
+def test_node_transforms_lost_to_a_timeout_are_not_remembered(tmp_path, monkeypatch):
+    def convert(self, geo, mtl, scratch):
+        raise TimeoutExpired("conv.exe", 600)
+    monkeypatch.setattr(PartStore, "convert_raw", convert)
+    store = _store(tmp_path)
+    assert store.helpers("Data/b.cgf") == {}
+    assert "helpers:data/b.cgf" not in store.index and store.unfinished == ["Data/b.cgf"]

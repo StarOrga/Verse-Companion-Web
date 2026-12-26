@@ -12,6 +12,8 @@
  * not touch at all (null) gets no tile.
  */
 
+import { t } from './i18n.js';
+
 export type DonePartKey = 'silhouettes' | 'models';
 
 export type DonePart =
@@ -30,6 +32,14 @@ export const DONE_PART_KEYS: readonly DonePartKey[] = ['silhouettes', 'models'];
 
 export function emptyDoneParts(): DoneParts {
   return { silhouettes: null, models: null };
+}
+
+/**
+ * Records the extract could not read. The same record fails in every run, so this
+ * is only said, never retried; '' when none was left out.
+ */
+export function skippedRecordsText(n: number | undefined, translate: DonePartTranslate = t): string {
+  return n ? translate('run.skippedRecords', { n }) : '';
 }
 
 /** Minimal translate signature — `lib/i18n.t` fits, tests pass a stub. */

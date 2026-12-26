@@ -16,11 +16,13 @@ import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from
 import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
 import { isSettingsDialogOpen } from './settings-dialog.js';
 import { mustRestartAfterUnwind } from '../lib/pause-control.js';
+import { connErrorText, relTime } from './connection-text.js';
 import { friendlyUploadError } from './upload-error.js';
+import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost, shortNames } from '../lib/retry-notice.js';
 import { initTooltips } from './tooltip.js';
-import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
+import { tallySkinUpload, lostNames, packagesNotBuilt, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
 import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
-import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
+import { emptyDoneParts, skippedRecordsText, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
 import { CATALOG_SUBTHEMES, phasesOf, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
 import { openSettingsDialog, closeSettingsDialogIfOpen } from './settings-dialog.js';
@@ -198,6 +200,8 @@ interface ExtractResultPayload {
   entity_counts: Record<string, number>;
   manifest_path: string;
   output_dir: string;
+  /** Odd records the extract left out (named in the log and the manifest's `warnings`). */
+  skipped_records?: number;
   tool_version: string;
 }
 
@@ -569,7 +573,7 @@ async function maybeAutoRun(): Promise<void> {
     }
     setStatus(t('autorun.resuming'));
     await applyAutoRunPreset();
-    await doResumeUpload();
+    await doResumeUpload(true);
     return;
   }
 
@@ -581,7 +585,9 @@ async function maybeAutoRun(): Promise<void> {
   }
   if (operatorHasMoved()) return;
   // Same build with parts open → the popover names them as the reason for the yellow light.
-  setOpenParts(decision.kind === 'parts' ? decision.pending : null);
+  setOpenParts(decision.kind === 'parts' ? decision.pending : decision.gaveUp?.map((g) => g.part));
+  // Stays on screen: such a launch does not close itself (`shouldQuitAfterAutoRun`).
+  if (decision.gaveUp) setStatus(gaveUpText(decision.gaveUp));
   if (!decision.run || !decision.channel) {
     // Nothing to upload and nobody watching → close again instead of leaving a
     // tray icon behind for the rest of the day (feedback 71b1e402), unless the
@@ -975,24 +981,6 @@ async function ensureUploadToken(): Promise<string | null> {
 function setConnBusy(busy: boolean): void {
   const btn = $('#conn-connect') as HTMLButtonElement | null;
   if (btn) btn.disabled = busy;
-}
-
-function relTime(unixSeconds: number): string {
-  const deltaSec = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
-  if (deltaSec < 60) return t('sync.justNow');
-  const mins = Math.floor(deltaSec / 60);
-  if (mins < 60) return t('sync.minutesAgo', { n: String(mins) });
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return t('sync.hoursAgo', { n: String(hours) });
-  const days = Math.floor(hours / 24);
-  return t('sync.daysAgo', { n: String(days) });
-}
-
-function connErrorText(code: string): string {
-  if (code === 'reconnect') return t('session.expiredHint');
-  if (code === 'not_connected') return t('session.offline');
-  if (code === 'sync_failed') return t('sync.failed');
-  return code;
 }
 
 // Inline line icons (Tabler set, MIT). The renderer CSP blocks CDN webfonts,
@@ -1548,6 +1536,7 @@ export async function startRun(plan: RunPlan): Promise<void> {
   if (plan.unattended) await applyAutoRunPreset();
   else await window.sc.resources.restoreOperator().catch(() => undefined);
   state.runPlan = plan;
+  currentRun.automatic = plan.unattended;
   state.whenDone = plan.whenDone;
   setRunSizeBytes(state.channels.find((c) => c.selected)?.sizeBytes ?? 0);
   beginRunEta();
@@ -1968,12 +1957,16 @@ async function runRealExtract(): Promise<boolean> {
         buildNumber: channel.buildNumber ?? '',
       },
       state.forceAll,
+      currentRun.automatic,
     );
     state.subthemePlan = plan;
-    if (plan.reason === 'ledger') setOpenParts(plan.pending);
+    const gaveUp = plan.gaveUp?.map((g) => g.part) ?? [];
+    if (plan.reason === 'ledger') setOpenParts([...plan.pending, ...gaveUp]);
+    if (gaveUp.length) appendLog(gaveUpText(plan.gaveUp), 'warn');
     refreshRunEta();
-    if (plan.skip.length) {
-      appendLog(t('subthemes.skipping', { list: plan.skip.map(subthemeName).join(', ') }));
+    const same = plan.skip.filter((k) => !gaveUp.some((g) => g === k));
+    if (same.length) {
+      appendLog(t('subthemes.skipping', { list: same.map(subthemeName).join(', ') }));
     }
     if (plan.reason === 'ledger' && planContinuation(plan.pending, true)) {
       // Only silhouettes and/or 3D hulls are open: the catalogue, bundle and
@@ -2008,12 +2001,13 @@ async function runRealExtract(): Promise<boolean> {
     if (plan.reason === 'ledger' && plan.pending.length === 0) {
       // Same game build, nothing the uploader would now do differently — no
       // extraction, no upload. "Alles neu erzwingen" on the Install step overrides.
-      appendLog(t('subthemes.allCurrent'), 'success');
-      setStatus(t('subthemes.allCurrent'));
+      const verdict = gaveUpText(plan.gaveUp) || t('subthemes.allCurrent');
+      appendLog(verdict, gaveUp.length ? 'warn' : 'success');
+      setStatus(verdict);
       for (const key of ['extract', 'bundle', 'entries', 'silBuild', 'silUpload', 'skinsBuild', 'skinsUpload'] as const) {
         setStage(key, 'skipped');
       }
-      tipStage('extract', t('subthemes.allCurrent'));
+      tipStage('extract', verdict);
       progress.update({ overallPct: 100, indeterminate: false });
       progress.stop();
       noteOverallPct(100);
@@ -2133,8 +2127,10 @@ async function runRealExtract(): Promise<boolean> {
         },
       );
       appendLog(summary, 'success');
-      setStage('extract', 'done', totalEntities);
-      tipStage('extract', summary);
+      const skipped = skippedRecordsText(final.result.skipped_records);
+      if (skipped) appendLog(skipped, 'warn');
+      setStage('extract', skipped ? 'warn' : 'done', totalEntities);
+      tipStage('extract', [summary, skipped].filter(Boolean).join('\n'));
       return true;
     }
     return failExtract(final.error);
@@ -2534,8 +2530,9 @@ async function ensureResultForResume(): Promise<boolean> {
 /** Set while a resume is being set up, so a double click / Space cannot start it twice. */
 let resumeInFlight = false;
 
-async function doResumeUpload(): Promise<void> {
+async function doResumeUpload(automatic = false): Promise<void> {
   if (resumeInFlight) return;
+  currentRun.automatic = automatic;
   resumeInFlight = true;
   paintNav();
   const btn = $('#btn-resume-upload') as HTMLButtonElement | null;
@@ -2816,6 +2813,8 @@ async function doUploadAfterAuth(): Promise<void> {
   const sil = await runSilhouetteStep(result, skipped.has('silhouettes'));
   if (sil === 'paused') return leaveForResume();
   if (sil === 'ok') void window.sc.subthemes.record(ledgerKey, ['silhouettes']);
+  const silGivenUp = sil === 'warn' ? await noteIncomplete('silhouettes', (part, run) => window.sc.subthemes.incomplete(ledgerKey, part, run)) : '';
+  if (silGivenUp) drawerAppendLog(silGivenUp, 'warn');
 
   // ── Step 3 · 3D-Modelle: build → upload ──────────────────────────────────
   goStep('models');
@@ -2829,8 +2828,9 @@ async function doUploadAfterAuth(): Promise<void> {
     if (skipped.has('hulls')) {
       setStage('skinsBuild', 'skipped');
       setStage('skinsUpload', 'skipped');
-      drawerAppendLog(t('subthemes.skipped', { name: subthemeName('hulls') }));
-      notePart('models', { kind: 'skipped' });
+      const part = leftOutPart('hulls', state.subthemePlan?.gaveUp);
+      drawerAppendLog(part.kind === 'missing' ? part.warn : t('subthemes.skipped', { name: subthemeName('hulls') }));
+      notePart('models', part);
     } else {
       // True only when every ship landed — a lost ship, a pause or missing
       // tools leave the hulls unrecorded, so the next run uploads them again.
@@ -2859,6 +2859,7 @@ async function doUploadAfterAuth(): Promise<void> {
   // Every step confirmed — drop the job file so the next launch doesn't offer
   // to resume an upload that already finished.
   await window.sc.uploadJob.finish();
+  if (!hullsSettled && skins === 'warn') hullsSettled = await giveUpHulls(ledgerKey);
 
   // Upload confirmed — reclaim the run's extracted files so they don't fill
   // the disk. Best-effort: the main process guards + swallows failures.
@@ -2910,6 +2911,7 @@ async function runContinuation(
   markContinuationStages(cont);
   let silOk = !cont.steps.includes('silhouettes');
   let hullsOk = !cont.steps.includes('hulls');
+  let sil: Awaited<ReturnType<typeof runSilhouetteStep>> = 'skipped';
   let skins: SkinsOutcome = 'warn';
   if (cont.steps.includes('silhouettes')) {
     goStep('silhouettes');
@@ -2922,7 +2924,7 @@ async function runContinuation(
       setAuthStatus(t('subthemes.noLiveBuild'), 'warn');
       notePart('silhouettes', { kind: 'missing', warn: t('subthemes.noLiveBuild') });
     } else {
-      const sil = await runSilhouetteStep(result, false, buildId);
+      sil = await runSilhouetteStep(result, false, buildId);
       if (sil === 'paused') return leaveForResume();
       if (sil === 'ok') {
         silOk = true;
@@ -2949,17 +2951,32 @@ async function runContinuation(
   if (skins === 'interrupted' || (!(silOk && hullsOk) && (await pausedForResume()))) return leaveForResume();
   await window.sc.uploadJob.finish();
   state.continuation = null;
+  // Given up counts as settled here: nothing waits for the extract any more.
+  const silGivenUp = sil === 'warn' ? await noteIncomplete('silhouettes', (part, run) => window.sc.subthemes.incomplete(ledgerKey, part, run)) : '';
+  if (silGivenUp) silOk = true;
+  if (!hullsOk && skins === 'warn') hullsOk = await giveUpHulls(ledgerKey);
+  const given = [gaveUpText(state.subthemePlan?.gaveUp), silGivenUp, state.skinUploadStatus].filter(Boolean).join(' · ');
   if (silOk && hullsOk) {
     // Everything open is on the server: the extract has served its purpose.
     await window.sc.cleanup.extractDir(result.output_dir, { channel: result.channel, version: result.patch_version });
-    setAuthStatus(t('subthemes.contDone'), 'ok');
-    setOpenParts(null);
+    setAuthStatus(given || t('subthemes.contDone'), given ? 'warn' : 'ok');
+    if (!given) setOpenParts(null);
   } else {
     // Kept on disk: the next start continues from it — flagged, so the startup
     // sweep does not take it once it is a day old.
     void window.sc.cleanup.keepForContinuation(result.output_dir);
     if (!state.skinUploadStatus) setAuthStatus(t('subthemes.contOpen'), 'warn');
   }
+}
+
+/** The hulls did not land. True once automatic runs give them up; the warning then replaces the run's own. */
+async function giveUpHulls(ledgerKey: { channel: string; patchVersion: string; buildNumber: string }): Promise<boolean> {
+  const warn = await noteIncomplete('hulls', (part, run) => window.sc.subthemes.incomplete(ledgerKey, part, run));
+  if (!warn) return false;
+  state.skinUploadStatus = warn;
+  drawerAppendLog(warn, 'warn');
+  setAuthStatus(warn, 'warn');
+  return true;
 }
 
 /** Record a run part's outcome for the Done screen's tiles. */
@@ -2981,8 +2998,9 @@ async function runSilhouetteStep(
   if (skip) {
     setStage('silBuild', 'skipped');
     setStage('silUpload', 'skipped');
-    drawerAppendLog(t('subthemes.skipped', { name: subthemeName('silhouettes') }));
-    notePart('silhouettes', { kind: 'skipped' });
+    const part = leftOutPart('silhouettes', state.subthemePlan?.gaveUp);
+    drawerAppendLog(part.kind === 'missing' ? part.warn : t('subthemes.skipped', { name: subthemeName('silhouettes') }));
+    notePart('silhouettes', part);
     await window.sc.catalog.silhouettesSkipped();
     return 'skipped';
   }
@@ -2997,6 +3015,7 @@ async function runSilhouetteStep(
 
   // 1. build
   startStage('silBuild');
+  setLost('silhouettes', []);
   drawerAppendLog(`▶ ${t('pipeline.stage.silBuild')}`);
   const notes: string[] = [];
   let warned = false;
@@ -3551,8 +3570,10 @@ async function buildSilhouettes(
     hooks.report(t('silhouettes.buildFailed'), 'warn', { detail: built.error ?? undefined });
     return 'failed';
   }
-  const { written = 0, skipped = 0, cached = 0 } = built.result ?? {};
+  const { written = 0, skipped = 0, cached = 0, failed = [] } = built.result ?? {};
   hooks.report(t('silhouettes.done', { written, cached, skipped }), 'ok');
+  setLost('silhouettes', failed);
+  if (failed.length) hooks.report(t('silhouettes.failed', { n: failed.length, names: shortNames(failed) }), 'warn');
   // Coverage line (#643): a ship silhouette without anchors shows no hardpoint
   // pins on the website — say how many, so a silent regression is visible.
   const { ships = 0, shipsWithoutAnchors = 0 } = built.result ?? {};
@@ -3582,15 +3603,19 @@ async function pauseRequested(): Promise<boolean> {
   }
 }
 
-/** `ok` = every hull is on the server; only that may be recorded in the ledger. */
-type SkinsOutcome = 'ok' | 'warn' | 'interrupted';
+/**
+ * `ok` = every hull is on the server; only that may be recorded in the ledger.
+ * `held` = the cost gate or a missing session stopped it: nothing failed, so it is no attempt.
+ */
+type SkinsOutcome = 'ok' | 'warn' | 'held' | 'interrupted';
 
 async function buildAndUploadSkins(
   result: ExtractResultPayload,
   progress?: ProgressController | null,
 ): Promise<SkinsOutcome> {
   state.skinUploadStatus = null;
-  if (!state.authToken) return 'warn';
+  setLost('hulls', []);
+  if (!state.authToken) return 'held';
   const ch = installFor(result);
   startStage('skinsBuild');
 
@@ -3678,7 +3703,8 @@ async function buildAndUploadSkins(
   const ships = built.ships;
   state.skinResult = ships;
   const notBuilt = built.failedShips?.length ?? 0;
-  if (built.ships.length === 0 && notBuilt === 0) {
+  const lostPackages = built.failedPackages ?? [];
+  if (built.ships.length === 0 && notBuilt === 0 && lostPackages.length === 0) {
     progress?.update({ indeterminate: false });
     setStage('skinsBuild', 'done');
     tipStage('skinsBuild', t('skins.none'));
@@ -3751,7 +3777,9 @@ async function buildAndUploadSkins(
   // explained the gap was overwritten by the cleanup message moments later.
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
-  const tally = tallySkinUpload(outcome.results, built.ships.length, outcome.packages, notBuilt);
+  const tally = tallySkinUpload(outcome.results, built.ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt);
+  const notBuiltNames = [...(built.failedShips ?? []).map((s) => s.ship_id), ...lostPackages];
+  setLost('hulls', lostNames(outcome.results, outcome.packages, notBuiltNames));
   // Repaint into a terminal state BEFORE the caller stops the clock: the card
   // freezes on whatever this last frame says, so it must not still read
   // "uploading" with a phantom ETA.
@@ -3769,7 +3797,8 @@ async function buildAndUploadSkins(
   // The 3D-model tile on Done: ships whose models are live now (fresh + cached).
   notePart('models', { kind: 'count', n: tally.live, warn: status.level === 'warn' ? status.message : undefined });
   if (status.level === 'warn') setAuthStatus(status.message, status.level);
-  return status.level === 'warn' ? 'warn' : 'ok';
+  if (status.level !== 'warn') return 'ok';
+  return tally.gate ? 'held' : 'warn';
 }
 
 void init();
