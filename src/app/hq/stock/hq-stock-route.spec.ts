@@ -1,7 +1,7 @@
 import { placeOfName } from '../plan/map/hq-places';
 import { buildLocationCoords, pointOf } from './hq-location-coords';
 import { codexMinutes, flightMinutes, minutesTo, placeKind, planRoutes } from './hq-stock-route';
-import { parseOrt, searchStock } from './hq-stock-search.model';
+import { parseOrt, placeSuggestions, samePlace, searchStock } from './hq-stock-search.model';
 
 describe('hq-stock-route (#354)', () => {
   it('knows the approach kind of a place', () => {
@@ -58,6 +58,13 @@ describe('hq-stock-route (#354)', () => {
     const mt = searchStock(rows, 'iron', parseOrt('microTech', []));
     expect(mt[0].rows.map((r) => r.location)).toEqual(['Stanton4_NewBabbage']);
     expect(searchStock(rows, '', parseOrt('Lorville', [])).map((g) => g.name)).toEqual(['Copper']);
+  });
+
+  it('two places named in another script are two places: nothing is booked to the wrong one', () => {
+    const known = ['Мой склад', '仓库'];
+    expect(samePlace('Мой склад', '仓库')).toBe(false);
+    expect(placeSuggestions(known, '仓')).toEqual(['仓库']);
+    expect(searchStock([{ location: known[0], name: 'Gold', qty: 1, unit: 'scu' }], '', parseOrt('仓库', known))).toEqual([]);
   });
 
   it('finds the route when SCU fractions add up exactly to the wanted amount', () => {

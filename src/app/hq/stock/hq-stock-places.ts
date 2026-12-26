@@ -43,7 +43,7 @@ const SYSTEMS: Readonly<Record<string, string>> = { stanton: 'Stanton', pyro: 'P
 const fold = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Letters and digits of every script: a place named in Cyrillic or Chinese must not fold away to nothing. */
-const foldAny = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || s.trim();
+export const foldAny = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || s.trim();
 
 /** "Stanton3_Area18", "Area 18" and "Area18" are one place; a saved spot keeps its own identity. */
 export function placeKey(location: string): string {
