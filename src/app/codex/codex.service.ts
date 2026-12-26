@@ -385,7 +385,7 @@ const SEARCH_LIMIT = 60;
  * Everything else (hardpoint transforms, decks, item ports, skins,
  * description) is ~70 % of the row and never read there.
  */
-const RANK_PAYLOAD_KEYS: readonly string[] = ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats'];
+const RANK_PAYLOAD_KEYS: readonly string[] = ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'fuel'];
 
 /**
  * Ship-table records that are no ship a player can own or fly: salvage wrecks
