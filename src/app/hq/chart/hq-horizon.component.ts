@@ -71,6 +71,7 @@ export function horizonOf(events: readonly HorizonEvent[], now: number): Horizon
       .due b { color: var(--sc-warning); }
       .what { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; }
+      @media (min-width: 1024px) and (max-height: 819px) { a { padding-top: 8px; } h3 { padding-top: 8px; } .what { display: none; } }
       @media (max-width: 1023px) { .line { grid-template-columns: minmax(0, 1fr); gap: 12px; } h3 { padding: 0; } li { flex: 0 0 156px; } ol { overflow-y: hidden; padding-top: 4px; margin-top: -4px; border-top: 0; background: linear-gradient(color-mix(in srgb, var(--sc-accent) 35%, transparent) 0 0) 0 4px / 100% 1px no-repeat; } li::before { top: -3px; } }
     `,
   ],

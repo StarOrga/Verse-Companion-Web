@@ -141,12 +141,14 @@ import { wireChartPage } from './hq-chart-page';
       @media (min-width: 1024px) and (min-height: 640px) { :host { height: max(34rem, calc(100vh - var(--_hq-reserve, 224px))); height: max(34rem, calc(100dvh - var(--_hq-reserve, 224px))); } }
       @media (min-width: 1024px) { :host { padding-inline-start: var(--_rail-pad, 0px); } }
       @media (min-width: 1024px) and (max-width: 1399px) { .fleet li:nth-child(n + 5) { display: none; } }
+      /* A low window: the chart keeps its room, everything around it steps closer. */
+      @media (min-width: 1024px) and (max-height: 819px) { .win { margin-bottom: 0; } .low { padding-top: 8px; gap: 4px; } .fleet sc-hq-ship-art { height: 28px; --sc-img-max-h: 28px; } .base { min-height: 0; } .op { padding: 12px 16px; gap: 4px; } .op-foot { padding-inline-end: 32px; } }
       @media (max-width: 1023px) {
         :host { display: flex; flex-direction: column; gap: var(--sc-space-4, 16px); }
         .head { flex-direction: column; align-items: stretch; gap: 4px; padding-top: 0; }
         .title { display: flex; align-items: center; min-height: 40px; font-size: 1.75rem; }
         .slot[data-stage-slot] { flex: none; width: 100%; margin: 4px 0; }
-        .win { height: 46svh; min-height: 300px; margin-bottom: 0; margin-inline: calc(-1 * var(--sc-page-gutter, 16px)); }
+        .win { height: 38svh; min-height: 280px; margin-bottom: 0; margin-inline: calc(-1 * var(--sc-page-gutter, 16px)); }
         .next { max-width: none; }
         .low { order: 3; padding: 0; gap: var(--sc-space-5, 24px); }
         .side { order: 4; padding: 0; }

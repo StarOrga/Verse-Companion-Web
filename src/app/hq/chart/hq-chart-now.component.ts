@@ -282,6 +282,8 @@ interface RailStop {
       .undone .text { color: var(--sc-fg-2); text-decoration: line-through; }
       .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .toast { position: fixed; z-index: 50; left: 50%; bottom: var(--sc-lane-transient-bottom, 16px); transform: translateX(-50%); display: flex; align-items: center; gap: var(--sc-space-3, 12px); max-width: min(480px, calc(100vw - 24px)); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 8px 28px rgb(0 0 0 / 0.55); }
+      /* A low window: place and instruments share the height, nothing stands on the dials. */
+      @media (min-width: 1024px) and (max-height: 819px) { .here { gap: 2px; } .where { font-size: 1.75rem; } .zone { padding: 0 8px; } .dials { padding-bottom: 8px; } .step { gap: 4px; } .big h2 { font-size: 1.25rem; } .task { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } }
       @media (max-width: 1023px) {
         :host { grid-template: minmax(300px, 44svh) auto auto auto / minmax(0, 1fr); gap: var(--sc-space-4, 16px) 0; }
         .win { margin-inline: calc(-1 * var(--sc-page-gutter, 16px)); }
