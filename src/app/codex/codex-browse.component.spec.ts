@@ -327,6 +327,18 @@ describe('CodexBrowseComponent', () => {
       expect(cmp.searchInput()).toBe('gladius');
     });
 
+    it('Enter within the typing pause keeps the committed search as its own history entry', async () => {
+      const { cmp, location, settle } = await open('/?kind=ship&q=gladius');
+      cmp.onSearchInput('arrow');
+      cmp.commitSearch();
+      await settle();
+      expect(location.path()).toContain('q=arrow');
+      location.back();
+      await settle();
+      expect(location.path()).toContain('q=gladius');
+      expect(cmp.searchInput()).toBe('gladius');
+    });
+
     it('a parameter merged into the query (the cart) leaves the list alone and its URL complete', async () => {
       const { cmp, location, settle, router } = await open('/?kind=ship');
       cmp.setManufacturer('AEGS');

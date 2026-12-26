@@ -2367,6 +2367,8 @@ export class CodexBrowseComponent implements OnInit {
     this.searchTerm.set(term);
     const q = term || null;
     if (q === this.committedQuery) return;
+    // Enter within the typing pause: the address still holds the last committed search, which keeps its entry.
+    if (this.pushNextQuery) mirrorQueryParams(this.router, this.route, this.location, this.urlParams(), true);
     this.committedQuery = q;
     this.pushNextQuery = q !== null;
   }
