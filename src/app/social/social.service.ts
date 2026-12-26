@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal, Injector } from '@angular/core';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { FriendDuel, FriendDuelResult } from './social-duel.types';
 import {
   AdoptedLoadout,
   AdoptedShipConfig,
@@ -21,8 +22,11 @@ import {
   SharedEinsatz,
   SharedShipConfig,
   SocialCompare,
-  SocialVisibility,
-  VisibilityOverride,
+  VisibilityChange,
+  VisibilityFacet,
+  applyVisibilityChange,
+  normalizeVisibility,
+  overrideFor,
   socialErrorKey,
 } from './social.types';
 
@@ -83,8 +87,10 @@ export class SocialService {
   }
 
   async loadVisibility(): Promise<void> {
+    const writes = this.visibilityWrites;
     const data = await this.load<MySocialVisibility>('get_my_social_visibility');
-    if (data) this.visibility.set(data);
+    // A switch flipped meanwhile: this answer is older, and the last save reads again.
+    if (data && writes === this.visibilityWrites) this.visibility.set(normalizeVisibility(data));
   }
 
   async loadOnline(): Promise<void> {
@@ -114,6 +120,16 @@ export class SocialService {
       return data ? { kind: 'ok', data } : { kind: 'missing' };
     } catch (e) {
       return { kind: 'error', key: this.keyOf('friend_overview', e) };
+    }
+  }
+
+  /** The scored duel with one friend (#1414). `missing` = no friend any more, or an unavailable account. */
+  async friendDuel(friendId: string): Promise<FriendDuelResult> {
+    try {
+      const data = await this.call<FriendDuel | null>('friend_duel', { p_friend: friendId });
+      return data ? { kind: 'ok', data } : { kind: 'missing' };
+    } catch (e) {
+      return { kind: 'error', key: this.keyOf('friend_duel', e) };
     }
   }
 
@@ -188,28 +204,70 @@ export class SocialService {
 
   // --- Visibility ----------------------------------------------------------
 
-  async setVisibility(v: SocialVisibility): Promise<boolean> {
-    const ok = await this.done('set_my_social_visibility', {
-      p_hangar: v.hangar,
-      p_flagship: v.flagship,
-      p_presence: v.presence,
-      p_stats: v.stats,
-    });
-    if (ok) await this.loadVisibility();
+  /** Counts saved switches, so what depends on them (the duel) knows when to read again. */
+  readonly visibilitySaves = signal(0);
+  /** What the server holds, without the switches still on their way. */
+  private savedVisibility: MySocialVisibility | null = null;
+  private pendingVisibility: VisibilityChange[] = [];
+  private visibilityQueue: Promise<unknown> = Promise.resolve();
+  /** Grows with every switch: a read that started earlier is older than the screen. */
+  private visibilityWrites = 0;
+  private visibilityFailure: string | null = null;
+
+  setVisibility(facet: VisibilityFacet, on: boolean): Promise<boolean> {
+    return this.saveVisibility({ facet, on });
+  }
+
+  /** `null` inherits the general setting; all null removes the override. */
+  setFriendVisibility(friendId: string, facet: VisibilityFacet, on: boolean | null): Promise<boolean> {
+    return this.saveVisibility({ facet, on, friendId });
+  }
+
+  /**
+   * Shows the switch at once and saves one after the other. The four old facets
+   * travel together in one call, so each call is built from what the server
+   * confirmed last; built from the screen or in parallel, it would send the
+   * value of a neighbouring switch that is out of date.
+   */
+  private saveVisibility(change: VisibilityChange): Promise<boolean> {
+    if (this.pendingVisibility.length === 0) {
+      this.savedVisibility = this.visibility();
+      this.visibilityFailure = null;
+    }
+    this.visibilityWrites++;
+    this.pendingVisibility.push(change);
+    this.showPendingVisibility();
+    const run = this.visibilityQueue.then(() => this.sendVisibility(change));
+    this.visibilityQueue = run;
+    return run;
+  }
+
+  private async sendVisibility(change: VisibilityChange): Promise<boolean> {
+    // The account changed while the switch waited: it belongs to nobody on screen any more.
+    const gone = this.savedVisibility !== null && this.visibility() === null;
+    const request = gone ? null : visibilityRequest(this.savedVisibility, change);
+    const ok = request !== null && (await this.done(request.fn, request.args));
+    this.pendingVisibility.shift();
+    if (ok) {
+      if (this.savedVisibility) this.savedVisibility = applyVisibilityChange(this.savedVisibility, change);
+      this.visibilitySaves.update((n) => n + 1);
+    } else {
+      this.visibilityFailure = this.error() ?? 'errors.generic';
+    }
+    this.showPendingVisibility();
+    if (this.pendingVisibility.length === 0) {
+      // A later switch that saved must not hide that an earlier one did not.
+      this.error.set(this.visibilityFailure);
+      await this.loadVisibility();
+    }
     return ok;
   }
 
-  /** A `null` facet inherits the general setting; all null removes the override. */
-  async setFriendVisibility(friendId: string, o: VisibilityOverride): Promise<boolean> {
-    const ok = await this.done('set_friend_visibility', {
-      p_friend: friendId,
-      p_hangar: o.hangar,
-      p_flagship: o.flagship,
-      p_presence: o.presence,
-      p_stats: o.stats,
-    });
-    if (ok) await this.loadVisibility();
-    return ok;
+  private showPendingVisibility(): void {
+    // Null on screen = not loaded, or the account changed: nothing to bring back.
+    if (this.savedVisibility && this.visibility()) {
+      this.visibility.set(this.pendingVisibility.reduce(applyVisibilityChange, this.savedVisibility));
+    }
   }
 
   // --- Shares --------------------------------------------------------------
@@ -354,6 +412,23 @@ export class SocialService {
 
 function audienceArgs(to: Exclude<ShareAudience, { teamId: string }>): { p_friend: string | null; p_group: string | null } {
   return 'friendId' in to ? { p_friend: to.friendId, p_group: null } : { p_friend: null, p_group: to.groupId };
+}
+
+/** The call that saves one switch; null when the four old facets are not known yet. */
+function visibilityRequest(saved: MySocialVisibility | null, c: VisibilityChange): { fn: string; args: Record<string, unknown> } | null {
+  const friend = 'friendId' in c ? c.friendId : null;
+  if (c.facet === 'play') {
+    return friend === null
+      ? { fn: 'set_my_play_visibility', args: { p_on: c.on } }
+      : { fn: 'set_friend_play_visibility', args: { p_friend: friend, p_on: c.on } };
+  }
+  if (!saved) return null;
+  const next = applyVisibilityChange(saved, c);
+  const v = friend === null ? next.general : overrideFor(next, friend);
+  const facets = { p_hangar: v.hangar, p_flagship: v.flagship, p_presence: v.presence, p_stats: v.stats };
+  return friend === null
+    ? { fn: 'set_my_social_visibility', args: facets }
+    : { fn: 'set_friend_visibility', args: { p_friend: friend, ...facets } };
 }
 
 function messageOf(e: unknown): string {

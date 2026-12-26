@@ -9,7 +9,7 @@ import { SocialTeamsComponent } from './social-teams.component';
 import { SocialInviteBoxComponent } from './social-invite-box.component';
 import { SocialVisibilityDialogComponent } from './social-visibility-dialog.component';
 import { SocialService } from './social.service';
-import { VISIBILITY_FACETS } from './social.types';
+import { DEFAULT_ON_FACETS } from './social.types';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 
 export const SOCIAL_NOTICE_KEY = 'sc.social.visibility-notice.dismissed';
@@ -88,14 +88,15 @@ export class SocialComponent implements OnInit {
   private readonly dismissed = signal(readDismissed());
 
   /**
-   * One-time notice for an account that never changed what friends see: all
-   * four switches on, no override. Loaded state decides, so a failed load
+   * One-time notice for an account that never changed what friends see: the
+   * four facets that start on are on, and no friend has an exception for them.
+   * `play` starts off and is not what the notice is about. Loaded state decides, so a failed load
    * shows nothing rather than a wrong promise.
    */
   readonly showNotice = computed(() => {
     const v = this.social.visibility();
     if (!v || this.dismissed()) return false;
-    return v.overrides.length === 0 && VISIBILITY_FACETS.every((f) => v.general[f]);
+    return DEFAULT_ON_FACETS.every((f) => v.general[f] && v.overrides.every((o) => o[f] === null));
   });
 
   ngOnInit(): void {

@@ -79,7 +79,10 @@ export function isValidGroupName(raw: string): boolean {
 
 // --- Visibility ------------------------------------------------------------
 
-export const VISIBILITY_FACETS = ['hangar', 'flagship', 'presence', 'stats'] as const;
+/** On until the account switches them off (D9). */
+export const DEFAULT_ON_FACETS = ['hangar', 'flagship', 'presence', 'stats'] as const;
+/** `play` (the raw play values of the duel, #1414) is the only facet that is off by default. */
+export const VISIBILITY_FACETS = [...DEFAULT_ON_FACETS, 'play'] as const;
 export type VisibilityFacet = (typeof VISIBILITY_FACETS)[number];
 
 /** The general setting. */
@@ -102,7 +105,42 @@ export function effectiveVisibility(
   override: Partial<VisibilityOverride> | null | undefined,
 ): SocialVisibility {
   const pick = (f: VisibilityFacet) => override?.[f] ?? general[f];
-  return { hangar: pick('hangar'), flagship: pick('flagship'), presence: pick('presence'), stats: pick('stats') };
+  return { hangar: pick('hangar'), flagship: pick('flagship'), presence: pick('presence'), stats: pick('stats'), play: pick('play') };
+}
+
+/** A server without the `play` facet yet leaves the key out: that reads as "not shared" / "inherit". */
+export function normalizeVisibility(raw: MySocialVisibility): MySocialVisibility {
+  return {
+    general: { ...raw.general, play: raw.general.play ?? false },
+    overrides: raw.overrides.map((o) => ({ ...o, play: o.play ?? null })),
+  };
+}
+
+/** One switch: the general setting, or one friend's override (`on: null` = inherit). */
+export type VisibilityChange =
+  | { facet: VisibilityFacet; on: boolean }
+  | { facet: VisibilityFacet; on: boolean | null; friendId: string };
+
+export function overrideFor(v: MySocialVisibility | null, friendId: string): VisibilityOverride {
+  const row = v?.overrides.find((o) => o.user_id === friendId);
+  return {
+    hangar: row?.hangar ?? null,
+    flagship: row?.flagship ?? null,
+    presence: row?.presence ?? null,
+    stats: row?.stats ?? null,
+    play: row?.play ?? null,
+  };
+}
+
+/** The settings after one switch, exactly as the server stores it (an empty override is no row). */
+export function applyVisibilityChange(v: MySocialVisibility, c: VisibilityChange): MySocialVisibility {
+  if (!('friendId' in c)) return { ...v, general: { ...v.general, [c.facet]: c.on } };
+  const override: VisibilityOverride = { ...overrideFor(v, c.friendId), [c.facet]: c.on };
+  const old = v.overrides.find((o) => o.user_id === c.friendId);
+  const rest = v.overrides.filter((o) => o.user_id !== c.friendId);
+  if (isEmptyOverride(override)) return { ...v, overrides: rest };
+  const person: SocialPerson = old ?? { user_id: c.friendId, display_name: null, username: null };
+  return { ...v, overrides: [...rest, { ...person, ...override }] };
 }
 
 /** An override that changes nothing is deleted server-side rather than stored. */
