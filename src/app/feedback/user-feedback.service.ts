@@ -1,6 +1,6 @@
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { AuthService } from '../auth/auth.service';
 import { ImpersonationService } from '../auth/impersonation.service';
@@ -75,8 +75,31 @@ export class UserFeedbackService {
    */
   readonly newsSinceOpen = this._newsSinceOpen.asReadonly();
 
+  /** The account everything above belongs to. */
+  private loadedFor: string | null = null;
+
+  constructor() {
+    effect(() => {
+      const uid = this.uid;
+      untracked(() => this.switchAccount(uid));
+    });
+  }
+
   private get uid(): string | null {
     return this.auth.user()?.id ?? null;
+  }
+
+  /** Sign-out does not reload the page: the next account must not find the topics of the one before. */
+  private switchAccount(uid: string | null): void {
+    if (uid === this.loadedFor) return;
+    this.loadedFor = uid;
+    this._topics.set([]);
+    this._threads.set(new Map());
+    this._readState.set(new Map());
+    this._newsSinceOpen.set(new Set());
+    this._error.set(null);
+    this._busy.set(false);
+    this._loaded.set(false);
   }
 
   clearError(): void {
@@ -85,13 +108,9 @@ export class UserFeedbackService {
 
   /** Reload the caller's topics and their author-visible threads. */
   async refresh(): Promise<void> {
-    if (!this.uid) {
-      this._topics.set([]);
-      this._threads.set(new Map());
-      this._readState.set(new Map());
-      this._newsSinceOpen.set(new Set());
-      return;
-    }
+    const uid = this.uid;
+    this.switchAccount(uid);
+    if (!uid) return;
     this._busy.set(true);
     this._error.set(null);
     const base = 'id, body, created_at, updated_at, decision_note, author_status, area, can_delete';
@@ -102,6 +121,7 @@ export class UserFeedbackService {
       this.sb.client.from('my_feedback').select(cols).order('created_at', { ascending: false });
     let { data, error } = await read(`${base}, route, spot, user_status`);
     if (isMissingColumnError(error)) ({ data, error } = await read(base));
+    if (this.uid !== uid) return;
     if (error) {
       this._error.set(toErrorKey('feedback', 'list', error));
       this._busy.set(false);
@@ -110,12 +130,14 @@ export class UserFeedbackService {
     const rows = (data ?? []) as unknown as AuthorFeedbackRow[];
     this._topics.set(rows);
     await Promise.all([this.loadThreads(rows.map((r) => r.id)), this.loadReadState()]);
+    if (this.uid !== uid) return;
     this._loaded.set(true);
     this._busy.set(false);
   }
 
   /** Fetch every topic's author-visible replies in one query, grouped by topic. */
   private async loadThreads(ids: string[]): Promise<void> {
+    const uid = this.uid;
     if (ids.length === 0) {
       this._threads.set(new Map());
       return;
@@ -130,7 +152,7 @@ export class UserFeedbackService {
     let { data, error } = await read(`${base}, answer_options`);
     if (isMissingColumnError(error)) ({ data, error } = await read(base));
     // Threads are additive — a load failure must not blank the topic list.
-    if (error) return;
+    if (error || this.uid !== uid) return;
     this._threads.set(groupAuthorMessages((data ?? []) as unknown as AuthorFeedbackMessage[]));
   }
 
@@ -141,10 +163,11 @@ export class UserFeedbackService {
    * (a badge too many, never a missed reply).
    */
   private async loadReadState(): Promise<void> {
+    const uid = this.uid;
     const { data, error } = await this.sb.client
       .from('feedback_read_state')
       .select('feedback_id, last_read_at, last_seen_status');
-    if (error) return;
+    if (error || this.uid !== uid) return;
     const rows = (data ?? []) as unknown as FeedbackReadState[];
     this._readState.set(new Map(rows.map((r) => [r.feedback_id, r])));
   }
@@ -177,6 +200,7 @@ export class UserFeedbackService {
     // and an error banner for it would be noise.
     if (this.imp.activeOrPending()) return;
     if (!this._loaded()) await this.refresh();
+    if (this.uid !== uid) return;
 
     const news = topicsWithNews(this._topics(), this._threads(), this._readState());
     this._newsSinceOpen.set(new Set(news));
@@ -208,7 +232,7 @@ export class UserFeedbackService {
     // Read markers are a convenience, not content: a failed write must never
     // surface as an error over the panel the user just opened. The badge simply
     // stays up and the next open tries again.
-    if (error) return;
+    if (error || this.uid !== uid) return;
     const written = (data ?? []) as unknown as FeedbackReadState[];
     const merged = new Map(this._readState());
     for (const row of written) merged.set(row.feedback_id, row);
