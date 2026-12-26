@@ -5737,6 +5737,7 @@ export class CodexDetailComponent implements OnInit {
         draftState: overlay.state,
         draftPaths: draftEntry !== undefined ? [l.port] : [],
         deltaPct: overlay.state === 'changed' ? this.headlineStatDeltaPct(item, overlay.item) : null,
+        stockItem: overlay.state === 'changed' ? item : null,
         // Passive generator: desaturated, "nicht am Netz" (MASTER §6, B-C19).
         // `isPassiveShield` reads the resource block — or the port's own
         // `invisible` flag (4263fed1) — so on a schema-2 build (no
@@ -5790,7 +5791,8 @@ export class CodexDetailComponent implements OnInit {
     const to = equippedStats(draftItem)[0];
     if (!from || !to || from.labelKey !== to.labelKey) return null;
     if (from.value === 0 || !Number.isFinite(from.value) || !Number.isFinite(to.value)) return null;
-    const pct = Math.round(((to.value - from.value) / Math.abs(from.value)) * 100);
+    // Not rounded: the row turns it back into the absolute change.
+    const pct = ((to.value - from.value) / Math.abs(from.value)) * 100;
     return pct === 0 ? null : pct;
   }
 

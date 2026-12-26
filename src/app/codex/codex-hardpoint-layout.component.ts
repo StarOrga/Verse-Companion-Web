@@ -23,6 +23,8 @@ import {
   buildFoldPreview,
   FoldPeekChip,
   FoldPreview,
+  figureDeltaText,
+  stockFigure,
 } from './codex-fold-preview';
 import type { SummaryOccupant } from './ship-summary-panels';
 import {
@@ -45,7 +47,7 @@ import {
 } from './ship-module-sections';
 import { trackingSignalOf } from './codex-missile';
 import { overallQuality } from './codex-crafting';
-import { displayItemName, formatNumber } from './codex-format';
+import { displayItemName } from './codex-format';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { AreaSymbolComponent } from '../shared/area-symbol/area-symbol.component';
@@ -106,11 +108,6 @@ export interface LayoutChild {
   /** The dotted `parent.child` draft path(s) behind `draftState`, for the revert action. */
   draftPaths?: string[];
 }
-
-/** Fold-preview figures that name a card stat by another label (figure key → stat key). */
-const SAME_QUANTITY: Readonly<Record<string, string>> = {
-  'codex.energy.unit.segments': 'codex.equipped.powerOutput',
-};
 
 /** The stat scaled to `mult` units where that is a sum, unchanged where it is not. */
 /** Card rows only the classic view shows (the Holotable keeps its own look). */
@@ -207,6 +204,8 @@ export interface LayoutSlot {
    * when changed"). `null` when there is nothing to compare against.
    */
   deltaPct?: number | null;
+  /** The stock occupant of a `'changed'` row: prices the figure of the section's preview (DPS, jump range). */
+  stockItem?: Pick<SummaryOccupant, 'kind' | 'payload' | 'ammoPayload'> | null;
 }
 
 /**
@@ -2056,7 +2055,7 @@ export class CodexHardpointLayoutComponent {
   private groupFigure(
     sec: RenderSection,
     row: GroupedSlot<LayoutSlot>,
-  ): { stat: EquippedStat; summed: boolean } | null {
+  ): { stat: EquippedStat; summed: boolean; fromPreview?: true } | null {
     const chip = this.preview(sec).chips.find(
       (c) => c.count === row.count && c.id.startsWith(`${row.slot.className}:`),
     );
@@ -2064,6 +2063,7 @@ export class CodexHardpointLayoutComponent {
       return {
         stat: { labelKey: chip.unitKey, value: chip.figure, format: chip.format },
         summed: row.count > 1,
+        fromPreview: true,
       };
     }
     const stat = row.slot.stats?.[0];
@@ -2076,14 +2076,12 @@ export class CodexHardpointLayoutComponent {
    * quotes "279 Dauer-DPS" per gun and "837 Dauer-DPS" for the three of them
    * (concept/part-06.html:322 + :324).
    *
-   * The delta is the ABSOLUTE change (concept: `+81`, never a percentage),
-   * reconstructed from the exact percentage already computed for a changed
-   * row: given the figure `v` and its percent change `p` against stock, the
-   * stock value is `v / (1 + p/100)`, so the absolute delta is
-   * `v·p / (100 + p)` — an exact identity, not an estimate. The percentage is
-   * the change of `stats[0]`, so it only prices a figure of that same quantity:
-   * a gun with twice the alpha but half the fire rate gains no DPS, and a
-   * quantum drive's speed says nothing about its range.
+   * The delta is the ABSOLUTE change (concept: `+81`, never a percentage) of
+   * exactly the figure shown. A figure of the section's preview is priced
+   * against the stock part's figure of the same quantity; the fallback figure
+   * is `stats[0]`, whose percent change `p` gives `v·p / (100 + p)`. The one
+   * never prices the other: twice the alpha at half the fire rate is no DPS
+   * gain, and a quantum drive's speed says nothing about its range.
    */
   headlineFig(
     sec: RenderSection,
@@ -2092,11 +2090,15 @@ export class CodexHardpointLayoutComponent {
     const group = this.groupFigure(sec, row);
     if (!group) return null;
     const fig = group.stat;
-    const priced = row.slot.stats?.[0]?.labelKey;
-    const pct = priced === fig.labelKey || priced === SAME_QUANTITY[fig.labelKey] ? row.slot.deltaPct : null;
     let delta: number | null = null;
-    if (pct != null && Number.isFinite(pct) && 100 + pct !== 0) {
-      delta = Math.round((fig.value * pct) / (100 + pct));
+    if (group.fromPreview) {
+      const stock = row.slot.draftState === 'changed' && row.slot.stockItem
+        ? stockFigure(sec.section, row.slot.stockItem, row.count, fig.labelKey, this.fuelQuantum())
+        : null;
+      if (stock != null) delta = fig.value - stock;
+    } else {
+      const pct = row.slot.deltaPct;
+      if (pct != null && Number.isFinite(pct) && 100 + pct !== 0) delta = (fig.value * pct) / (100 + pct);
     }
     return {
       value: this.fmtStat(fig),
@@ -2106,7 +2108,7 @@ export class CodexHardpointLayoutComponent {
       // a beam's reach — is just one unit's value.
       total: group.summed,
       delta,
-      deltaText: delta == null || delta === 0 ? '' : `${delta > 0 ? '+' : ''}${formatNumber(delta)}`,
+      deltaText: figureDeltaText(delta, fig.format),
     };
   }
 }

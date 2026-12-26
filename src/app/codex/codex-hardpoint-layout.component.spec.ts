@@ -363,21 +363,39 @@ describe('CodexHardpointLayoutComponent', () => {
     expect(el.querySelector('.tag.dmg')).toBeTruthy(); // the ENERGY badge
   });
 
-  it('prices a swap only on the figure its percentage was measured on', () => {
-    const swapped = { ...PANTHER, draftState: 'changed' as const, deltaPct: 100 };
-    // The right-hand figure is DPS, the +100 % is alpha damage: a slower gun may have lost DPS.
-    fixture.componentRef.setInput('occupantsBySection', new Map([['weapons', [{
-      section: 'weapons', kind: 'weapon', count: 1,
-      payload: { className: 'KLWE_LaserRepeater_S3', size: 3, weaponParams: { fireRate: 60 } },
-      ammoPayload: { impactDamage: { energy: 43.65 } },
-    }]]]));
+  it('prices a swap on the figure shown: DPS against DPS, alpha only without one', () => {
+    const gun = (fireRate: number, energy: number) => ({
+      kind: 'weapon' as const,
+      payload: { className: 'KLWE_LaserRepeater_S3', size: 3, weaponParams: { fireRate } },
+      ammoPayload: { impactDamage: { energy } },
+    });
+    // Twice the alpha of the stock gun (+100 %) at a quarter of its fire rate: 43.65 DPS after 87.3.
+    const swapped = { ...PANTHER, draftState: 'changed' as const, deltaPct: 100, stockItem: gun(240, 21.825) };
+    fixture.componentRef.setInput('occupantsBySection', new Map([['weapons', [{ section: 'weapons', count: 1, ...gun(60, 43.65) }]]]));
     const el = render([{ section: 'weapons', slots: [swapped] }]);
     expect(el.querySelector('.fig .u')?.textContent?.trim()).toBe('codex.equipped.burstDps');
+    expect(el.querySelector('.dl.down')?.textContent).toBe('-44');
+    // No figure for the stock gun: no delta, and never the alpha one.
+    render([{ section: 'weapons', slots: [{ ...swapped, stockItem: { kind: null, payload: null, ammoPayload: undefined } }] }]);
     expect(el.querySelector('.dl.up, .dl.down')).toBeNull();
-    // Without a DPS the figure IS the alpha damage, and the change belongs to it.
+    // Without a DPS the figure IS the alpha damage, and the percentage belongs to it.
     fixture.componentRef.setInput('occupantsBySection', new Map());
-    fixture.detectChanges();
+    render([{ section: 'weapons', slots: [swapped] }]);
     expect(el.querySelector('.dl.up')?.textContent).toBe('+22');
+  });
+
+  it('prices a swapped quantum drive in the range shown, in Gm', () => {
+    const drive = (quantumFuelRequirement: number) => ({
+      kind: 'component' as const,
+      payload: { className: 'KLWE_LaserRepeater_S3', size: 1, stats: { SCItemQuantumDriveParams: { quantumFuelRequirement } } },
+      ammoPayload: undefined,
+    });
+    fixture.componentRef.setInput('fuelQuantum', 1);
+    fixture.componentRef.setInput('occupantsBySection', new Map([['quantum', [{ section: 'quantum', count: 1, ...drive(0.01) }]]]));
+    const el = render([{ section: 'quantum', slots: [{ ...PANTHER, draftState: 'changed', deltaPct: 100, stockItem: drive(0.02) }] }]);
+    const value = Number(el.querySelector('.fig .n')?.textContent?.replace(/[^\d]/g, ''));
+    expect(value).toBeGreaterThan(0);
+    expect(el.querySelector('.dl.up')?.textContent).toBe(`+${value / 2}`);
   });
 
   it('renders the group total as the right-hand figure and keeps every per-item stat in the dl', () => {
