@@ -725,7 +725,7 @@ export class HangarDashboardComponent implements OnInit {
     const ok = await this.confirmDialog.confirm({
       titleKey: 'hangar.detail.removeConfirm.title',
       messageKey: n === 0 ? 'hangar.detail.removeConfirm.bodyNone' : n === 1 ? 'hangar.detail.removeConfirm.bodyOne' : 'hangar.detail.removeConfirm.bodyMany',
-      params: { name: s.customName || s.shipClassName, count: n },
+      params: { name: s.customName || this.displayName(s), count: n },
       confirmKey: 'hangar.detail.remove',
       tone: 'danger',
     });

@@ -10,6 +10,7 @@ import { CodexListRow, CodexService } from '../codex/codex.service';
 import { UpcomingShipsService } from '../codex/upcoming-ships.service';
 import { LoadoutShareService } from '../social/loadout-share.service';
 import { FakeCall, FakeResult, fakeSupabase } from '../testing/fake-supabase';
+import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { HangarService } from './hangar.service';
 import { HangarDashboardComponent } from './hangar-dashboard.component';
 
@@ -132,5 +133,12 @@ describe('HangarDashboardComponent ship actions', () => {
     await settle();
     await settle();
     expect(el.querySelector('.shared-card [role="alert"]')?.textContent?.trim()).toBeTruthy();
+  });
+
+  it('asks about a ship by its name, not its class name', async () => {
+    const { page } = await setup();
+    const confirm = vi.spyOn(TestBed.inject(ScConfirmService), 'confirm').mockResolvedValue(false);
+    await page.removeShip(page.fleet()[0]);
+    expect(confirm.mock.lastCall![0].params).toEqual({ name: 'Aegis Gladius', count: 0 });
   });
 });
