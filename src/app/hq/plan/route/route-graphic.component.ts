@@ -337,10 +337,10 @@ export class HqRouteGraphicComponent {
       // Keep the point under the cursor where it is (view box coordinates).
       const cx = (ROUTE_W * this.ax()) / 2;
       const cy = ROUTE_H / 2;
-      this.tx.set(this.clampPan(at.x - cx - (z2 * (at.x - cx - this.tx())) / z, z2, ROUTE_W));
+      this.tx.set(this.clampPan(at.x - cx - (z2 * (at.x - cx - this.tx())) / z, z2, ROUTE_W * this.ax()));
       this.ty.set(this.clampPan(at.y - cy - (z2 * (at.y - cy - this.ty())) / z, z2, ROUTE_H));
     } else {
-      this.tx.set(this.clampPan((this.tx() * z2) / z, z2, ROUTE_W));
+      this.tx.set(this.clampPan((this.tx() * z2) / z, z2, ROUTE_W * this.ax()));
       this.ty.set(this.clampPan((this.ty() * z2) / z, z2, ROUTE_H));
     }
     this.zoom.set(z2);
@@ -349,7 +349,7 @@ export class HqRouteGraphicComponent {
 
   private fitIfNear(): void {
     if (this.zoom() <= 1) {
-      this.tx.set(this.clampPan(this.tx(), this.zoom(), ROUTE_W));
+      this.tx.set(this.clampPan(this.tx(), this.zoom(), ROUTE_W * this.ax()));
       this.ty.set(this.clampPan(this.ty(), this.zoom(), ROUTE_H));
     }
   }
@@ -389,7 +389,7 @@ export class HqRouteGraphicComponent {
   protected onMove(ev: PointerEvent): void {
     if (!this.drag || this.drag.id !== ev.pointerId) return;
     const u = this.unit();
-    this.tx.set(this.clampPan(this.tx() + (ev.clientX - this.drag.x) * u, this.zoom(), ROUTE_W));
+    this.tx.set(this.clampPan(this.tx() + (ev.clientX - this.drag.x) * u, this.zoom(), ROUTE_W * this.ax()));
     this.ty.set(this.clampPan(this.ty() + (ev.clientY - this.drag.y) * u, this.zoom(), ROUTE_H));
     this.drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
   }
@@ -413,10 +413,10 @@ export class HqRouteGraphicComponent {
         this.fit();
         break;
       case 'ArrowLeft':
-        this.tx.set(this.clampPan(this.tx() + step, this.zoom(), ROUTE_W));
+        this.tx.set(this.clampPan(this.tx() + step, this.zoom(), ROUTE_W * this.ax()));
         break;
       case 'ArrowRight':
-        this.tx.set(this.clampPan(this.tx() - step, this.zoom(), ROUTE_W));
+        this.tx.set(this.clampPan(this.tx() - step, this.zoom(), ROUTE_W * this.ax()));
         break;
       case 'ArrowUp':
         this.ty.set(this.clampPan(this.ty() + step, this.zoom(), ROUTE_H));

@@ -7255,7 +7255,8 @@
           "reserved": "Reservado",
           "scrap": "Desmontar",
           "actions": "Acciones"
-        }
+        },
+        "variantsOne": "1 variante"
       },
       "craftable": {
         "switch": "Solo fabricable con mi almacén",
@@ -7505,6 +7506,14 @@
         "empty": "Aún no hay nada planificado",
         "emptyHint": "De una Operación surge un Einsatz.",
         "open": "Abrir planificación"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Tiempo restante de misión"
+        }
+      },
+      "storage": {
+        "where": "Dónde está"
       }
     },
     "hotkey": "Atajo: {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "Deshecho",
       "event": {
         "shop": {
-          "purchase": "Compraste {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Compraste {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Vendido {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Refinería lista: {{count}} pedidos ({{location}})"
         },
         "contract": {
           "completed": "Misión completada: {{name}}",
-          "accepted": "Misión aceptada"
+          "accepted": "Misión aceptada",
+          "failed": "Misión fallida: {{name}}",
+          "abandoned": "Misión abandonada: {{name}}"
         },
         "qt": {
           "arrived": "Salto cuántico terminado",
           "target": "Destino cuántico establecido"
         },
         "hangar": {
-          "ready": "Hangar listo"
+          "ready": "Hangar listo",
+          "queue": "Hangar solicitado"
         },
         "inventory": {
           "opened": "Inventario abierto ({{location}})"
         },
         "other": "Evento: {{type}}",
         "armistice": {
-          "exited": "Saliste de la zona de armisticio"
+          "exited": "Saliste de la zona de armisticio",
+          "entered": "Entrada en zona de armisticio"
         },
         "jurisdiction": {
           "changed": "Cambio de jurisdicción"
         },
         "session": {
-          "quit": "Juego cerrado"
+          "quit": "Juego cerrado",
+          "joined": "Entrada en la partida"
         },
         "mobiglas": {
           "app": "App mobiGlas abierta"
@@ -7568,6 +7583,35 @@
         "disconnect": "Desconectado",
         "blueprint": {
           "received": "Plano recibido: {{name}}"
+        },
+        "restricted": {
+          "entered": "Entrada en zona restringida",
+          "exited": "Salida de zona restringida"
+        },
+        "monitored": {
+          "entered": "Entrada en espacio vigilado",
+          "exited": "Salida de espacio vigilado",
+          "down": "Matriz de comunicaciones caída",
+          "restored": "Matriz de comunicaciones restablecida"
+        },
+        "incapacitated": "Incapacitado",
+        "injury": "Herido",
+        "medbed": {
+          "healed": "Curado en una cama médica"
+        },
+        "vehicle": {
+          "destroyed": "Nave perdida: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Reclamación al seguro solicitada",
+          "claim_complete": "Reclamación al seguro completada"
+        },
+        "crime": {
+          "fined": "Multa pagada: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat ha subido"
+        },
+        "fuel": {
+          "low": "Combustible bajo"
         }
       }
     },
@@ -7819,6 +7863,14 @@
       "events": {
         "title": "Eventos completados",
         "doneOn": "completado el {{date}}"
+      },
+      "fact": {
+        "earned": "Ganado",
+        "spent": "Gastado",
+        "best": "Mejor día",
+        "worst": "Peor día",
+        "bestWeek": "Mejor semana",
+        "worstWeek": "Peor semana"
       }
     },
     "stock": {

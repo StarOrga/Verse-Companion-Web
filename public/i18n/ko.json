@@ -7255,7 +7255,8 @@
           "reserved": "예약됨",
           "scrap": "분해",
           "actions": "작업"
-        }
+        },
+        "variantsOne": "변형 1개"
       },
       "craftable": {
         "switch": "내 창고로 제작 가능한 것만",
@@ -7505,6 +7506,14 @@
         "empty": "아직 계획된 것이 없어요",
         "emptyHint": "작전이 출격으로 이어져요.",
         "open": "계획 열기"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "남은 임무 시간"
+        }
+      },
+      "storage": {
+        "where": "보관 위치"
       }
     },
     "hotkey": "단축키: {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "취소됨",
       "event": {
         "shop": {
-          "purchase": "{{item}} {{quantity}}개 구매 ({{shop}})"
+          "purchase": "{{item}} {{quantity}}개 구매 ({{shop}})",
+          "sale": "{{item}} {{quantity}}× 판매 ({{shop}})"
         },
         "refinery": {
           "complete": "정제소 완료: 주문 {{count}}건 ({{location}})"
         },
         "contract": {
           "completed": "미션 완료: {{name}}",
-          "accepted": "미션 수락함"
+          "accepted": "미션 수락함",
+          "failed": "임무 실패: {{name}}",
+          "abandoned": "임무 포기: {{name}}"
         },
         "qt": {
           "arrived": "퀀텀 점프 종료",
           "target": "퀀텀 목표 설정됨"
         },
         "hangar": {
-          "ready": "격납고 준비됨"
+          "ready": "격납고 준비됨",
+          "queue": "격납고 요청"
         },
         "inventory": {
           "opened": "인벤토리 열림 ({{location}})"
         },
         "other": "이벤트: {{type}}",
         "armistice": {
-          "exited": "휴전 구역을 벗어남"
+          "exited": "휴전 구역을 벗어남",
+          "entered": "휴전 구역 진입"
         },
         "jurisdiction": {
           "changed": "관할 구역 변경됨"
         },
         "session": {
-          "quit": "게임 종료됨"
+          "quit": "게임 종료됨",
+          "joined": "게임 접속"
         },
         "mobiglas": {
           "app": "mobiGlas 앱 열림"
@@ -7568,6 +7583,35 @@
         "disconnect": "연결 끊김",
         "blueprint": {
           "received": "블루프린트 획득: {{name}}"
+        },
+        "restricted": {
+          "entered": "제한 구역 진입",
+          "exited": "제한 구역 이탈"
+        },
+        "monitored": {
+          "entered": "감시 구역 진입",
+          "exited": "감시 구역 이탈",
+          "down": "통신 어레이 중단",
+          "restored": "통신 어레이 복구"
+        },
+        "incapacitated": "행동 불능",
+        "injury": "부상",
+        "medbed": {
+          "healed": "의료 침대에서 치료"
+        },
+        "vehicle": {
+          "destroyed": "함선 손실: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "보험 청구 신청",
+          "claim_complete": "보험 청구 완료"
+        },
+        "crime": {
+          "fined": "벌금 납부: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat 상승"
+        },
+        "fuel": {
+          "low": "연료 부족"
         }
       }
     },
@@ -7819,6 +7863,14 @@
       "events": {
         "title": "완료한 이벤트",
         "doneOn": "{{date}}에 완료"
+      },
+      "fact": {
+        "earned": "수입",
+        "spent": "지출",
+        "best": "최고의 날",
+        "worst": "최악의 날",
+        "bestWeek": "최고의 주",
+        "worstWeek": "최악의 주"
       }
     },
     "stock": {

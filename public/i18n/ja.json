@@ -7255,7 +7255,8 @@
           "reserved": "予約済み",
           "scrap": "分解",
           "actions": "操作"
-        }
+        },
+        "variantsOne": "1バリエーション"
       },
       "craftable": {
         "switch": "在庫から製作可能なもののみ",
@@ -7505,6 +7506,14 @@
         "empty": "まだ何も計画されていません",
         "emptyHint": "オペレーションが任務になります。",
         "open": "プランを開く"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "ミッション残り時間"
+        }
+      },
+      "storage": {
+        "where": "保管場所"
       }
     },
     "hotkey": "ホットキー：{{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "元に戻しました",
       "event": {
         "shop": {
-          "purchase": "{{item}}を{{quantity}}個購入しました({{shop}})"
+          "purchase": "{{item}}を{{quantity}}個購入しました({{shop}})",
+          "sale": "{{item}}を{{quantity}}×売却 ({{shop}})"
         },
         "refinery": {
           "complete": "精製所の処理完了：{{count}}件の注文({{location}})"
         },
         "contract": {
           "completed": "ミッション完了：{{name}}",
-          "accepted": "ミッションを受諾しました"
+          "accepted": "ミッションを受諾しました",
+          "failed": "ミッション失敗: {{name}}",
+          "abandoned": "ミッション放棄: {{name}}"
         },
         "qt": {
           "arrived": "量子ジャンプが終了しました",
           "target": "量子航行の目的地を設定しました"
         },
         "hangar": {
-          "ready": "ハンガーの準備ができました"
+          "ready": "ハンガーの準備ができました",
+          "queue": "ハンガーを要請"
         },
         "inventory": {
           "opened": "インベントリを開きました({{location}})"
         },
         "other": "イベント：{{type}}",
         "armistice": {
-          "exited": "休戦ゾーンを出ました"
+          "exited": "休戦ゾーンを出ました",
+          "entered": "休戦区域に進入"
         },
         "jurisdiction": {
           "changed": "管轄区域が変わりました"
         },
         "session": {
-          "quit": "ゲームを終了しました"
+          "quit": "ゲームを終了しました",
+          "joined": "ゲームに参加"
         },
         "mobiglas": {
           "app": "mobiGlasアプリを開きました"
@@ -7568,6 +7583,35 @@
         "disconnect": "接続が切断されました",
         "blueprint": {
           "received": "ブループリントを入手しました：{{name}}"
+        },
+        "restricted": {
+          "entered": "制限区域に進入",
+          "exited": "制限区域から退出"
+        },
+        "monitored": {
+          "entered": "監視空域に進入",
+          "exited": "監視空域から退出",
+          "down": "通信アレイが停止",
+          "restored": "通信アレイが復旧"
+        },
+        "incapacitated": "行動不能",
+        "injury": "負傷",
+        "medbed": {
+          "healed": "メディカルベッドで治療"
+        },
+        "vehicle": {
+          "destroyed": "船を喪失: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "保険請求を申請",
+          "claim_complete": "保険請求が完了"
+        },
+        "crime": {
+          "fined": "罰金を支払い: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStatが上昇"
+        },
+        "fuel": {
+          "low": "燃料残量低下"
         }
       }
     },
@@ -7819,6 +7863,14 @@
       "events": {
         "title": "完了したイベント",
         "doneOn": "{{date}}に完了"
+      },
+      "fact": {
+        "earned": "収入",
+        "spent": "支出",
+        "best": "最良の日",
+        "worst": "最悪の日",
+        "bestWeek": "最良の週",
+        "worstWeek": "最悪の週"
       }
     },
     "stock": {

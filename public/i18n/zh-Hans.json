@@ -7255,7 +7255,8 @@
           "reserved": "已预留",
           "scrap": "拆解",
           "actions": "操作"
-        }
+        },
+        "variantsOne": "1 个变体"
       },
       "craftable": {
         "switch": "仅显示可用我的库存制作的",
@@ -7505,6 +7506,14 @@
         "empty": "尚未规划任何内容",
         "emptyHint": "行动将转化为出动。",
         "open": "打开规划"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "任务剩余时间"
+        }
+      },
+      "storage": {
+        "where": "存放地点"
       }
     },
     "hotkey": "热键：{{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "已撤销",
       "event": {
         "shop": {
-          "purchase": "已购买 {{quantity}}× {{item}}（{{shop}}）"
+          "purchase": "已购买 {{quantity}}× {{item}}（{{shop}}）",
+          "sale": "已出售 {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "精炼完成：{{count}} 个订单（{{location}}）"
         },
         "contract": {
           "completed": "任务已完成：{{name}}",
-          "accepted": "已接受任务"
+          "accepted": "已接受任务",
+          "failed": "任务失败:{{name}}",
+          "abandoned": "任务已放弃:{{name}}"
         },
         "qt": {
           "arrived": "量子跃迁结束",
           "target": "量子目标已设定"
         },
         "hangar": {
-          "ready": "机库就绪"
+          "ready": "机库就绪",
+          "queue": "已请求机库"
         },
         "inventory": {
           "opened": "库存已打开（{{location}}）"
         },
         "other": "事件：{{type}}",
         "armistice": {
-          "exited": "已离开停火区"
+          "exited": "已离开停火区",
+          "entered": "进入停火区"
         },
         "jurisdiction": {
           "changed": "管辖区已变更"
         },
         "session": {
-          "quit": "游戏已退出"
+          "quit": "游戏已退出",
+          "joined": "加入游戏"
         },
         "mobiglas": {
           "app": "已打开 mobiGlas 应用"
@@ -7568,6 +7583,35 @@
         "disconnect": "连接已断开",
         "blueprint": {
           "received": "获得蓝图：{{name}}"
+        },
+        "restricted": {
+          "entered": "进入限制区域",
+          "exited": "离开限制区域"
+        },
+        "monitored": {
+          "entered": "进入监控空域",
+          "exited": "离开监控空域",
+          "down": "通信阵列已中断",
+          "restored": "通信阵列已恢复"
+        },
+        "incapacitated": "失去行动能力",
+        "injury": "受伤",
+        "medbed": {
+          "healed": "在医疗床上治愈"
+        },
+        "vehicle": {
+          "destroyed": "飞船损失:{{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "已申请保险理赔",
+          "claim_complete": "保险理赔完成"
+        },
+        "crime": {
+          "fined": "已缴罚款:{{amount}} aUEC",
+          "crimestat_increased": "CrimeStat 上升"
+        },
+        "fuel": {
+          "low": "燃料不足"
         }
       }
     },
@@ -7819,6 +7863,14 @@
       "events": {
         "title": "已完成的活动",
         "doneOn": "完成于 {{date}}"
+      },
+      "fact": {
+        "earned": "收入",
+        "spent": "支出",
+        "best": "最佳一天",
+        "worst": "最差一天",
+        "bestWeek": "最佳一周",
+        "worstWeek": "最差一周"
       }
     },
     "stock": {

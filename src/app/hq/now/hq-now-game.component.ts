@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { HqGaugesComponent } from '../ui/hq-gauges.component';
@@ -126,6 +126,7 @@ export class HqNowGameComponent {
     effect((stop) => {
       const v = this.view();
       if (this.part() === 'dials' || !v?.live || !(v.game.contract?.endsAt || (v.game.quantum?.state === 'traveling' && v.game.quantum.etaSeconds))) return;
+      untracked(() => this.second.set(Date.now()));
       const t = setInterval(() => this.second.set(Date.now()), 1000);
       stop(() => clearInterval(t));
     });

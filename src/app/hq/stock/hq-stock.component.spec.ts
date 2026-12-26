@@ -309,6 +309,17 @@ describe('HqStockComponent · Frachtdeck', () => {
     }
   });
 
+  it('emptying the search bar also takes away the word a link brought', () => {
+    const { chrome, qp, fixture } = mount({ q: 'eisen' });
+    const search = chrome.pageSearch()!;
+    search(''); // the shell hands over its empty field on the way in
+    expect(qp.value.get('q')).toBe('eisen');
+    search('eisen q>700');
+    search('');
+    fixture.detectChanges();
+    expect(qp.value.get('q')).toBeNull();
+  });
+
   it('the subheader search is the page search, with alternatives at up to three hits (I14, I15)', () => {
     const { el, fixture, chrome } = mount({ ort: 'Lorville' });
     chrome.pageSearch()!('eisen q>700');

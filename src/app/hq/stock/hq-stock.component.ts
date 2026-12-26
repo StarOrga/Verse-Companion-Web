@@ -879,7 +879,13 @@ export class HqStockComponent implements OnInit {
     });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.applyParams(q));
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(this.chrome.registerPageSearch(this, (term) => this.q.set(term || this.linkQ())));
+    // An empty term on the way in keeps the word of the link; one the reader emptied takes it out of the address too.
+    let typed = false;
+    destroyRef.onDestroy(this.chrome.registerPageSearch(this, (term) => {
+      if (term || typed) this.q.set(term);
+      if (!term && typed && this.linkQ()) this.nav({ [P_Q]: null });
+      typed ||= !!term;
+    }));
     // A new filter starts on page one; a filter never keeps a selection of what it hides.
     effect(() => {
       this.filter();

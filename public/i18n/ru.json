@@ -7255,7 +7255,8 @@
           "reserved": "Зарезервировано",
           "scrap": "Разобрать",
           "actions": "Действия"
-        }
+        },
+        "variantsOne": "1 вариант"
       },
       "craftable": {
         "switch": "Только то, что можно изготовить из моего склада",
@@ -7505,6 +7506,14 @@
         "empty": "Пока ничего не запланировано",
         "emptyHint": "Из операции получается вылет.",
         "open": "Открыть планирование"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Осталось на миссию"
+        }
+      },
+      "storage": {
+        "where": "Где лежит"
       }
     },
     "hotkey": "Горячая клавиша: {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "Отменено",
       "event": {
         "shop": {
-          "purchase": "Куплено {{quantity}}× {{item}} ({{shop}})"
+          "purchase": "Куплено {{quantity}}× {{item}} ({{shop}})",
+          "sale": "Продано {{quantity}}× {{item}} ({{shop}})"
         },
         "refinery": {
           "complete": "Переработка завершена: заказов — {{count}} ({{location}})"
         },
         "contract": {
           "completed": "Миссия выполнена: {{name}}",
-          "accepted": "Миссия принята"
+          "accepted": "Миссия принята",
+          "failed": "Миссия провалена: {{name}}",
+          "abandoned": "Миссия отменена: {{name}}"
         },
         "qt": {
           "arrived": "Квантовый прыжок завершён",
           "target": "Квантовая цель задана"
         },
         "hangar": {
-          "ready": "Ангар готов"
+          "ready": "Ангар готов",
+          "queue": "Запрошен ангар"
         },
         "inventory": {
           "opened": "Инвентарь открыт ({{location}})"
         },
         "other": "Событие: {{type}}",
         "armistice": {
-          "exited": "Покинута зона перемирия"
+          "exited": "Покинута зона перемирия",
+          "entered": "Вход в зону перемирия"
         },
         "jurisdiction": {
           "changed": "Юрисдикция сменилась"
         },
         "session": {
-          "quit": "Игра закрыта"
+          "quit": "Игра закрыта",
+          "joined": "Вход в игру"
         },
         "mobiglas": {
           "app": "Приложение mobiGlas открыто"
@@ -7568,6 +7583,35 @@
         "disconnect": "Соединение потеряно",
         "blueprint": {
           "received": "Получен чертёж: {{name}}"
+        },
+        "restricted": {
+          "entered": "Вход в запретную зону",
+          "exited": "Выход из запретной зоны"
+        },
+        "monitored": {
+          "entered": "Вход в контролируемое пространство",
+          "exited": "Выход из контролируемого пространства",
+          "down": "Узел связи отключён",
+          "restored": "Узел связи снова работает"
+        },
+        "incapacitated": "Недееспособен",
+        "injury": "Ранение",
+        "medbed": {
+          "healed": "Лечение в медкапсуле"
+        },
+        "vehicle": {
+          "destroyed": "Потерян корабль: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Запрошена страховка",
+          "claim_complete": "Страховка оформлена"
+        },
+        "crime": {
+          "fined": "Уплачен штраф: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat вырос"
+        },
+        "fuel": {
+          "low": "Мало топлива"
         }
       }
     },
@@ -7819,6 +7863,14 @@
       "events": {
         "title": "Выполненные события",
         "doneOn": "выполнено {{date}}"
+      },
+      "fact": {
+        "earned": "Заработано",
+        "spent": "Потрачено",
+        "best": "Лучший день",
+        "worst": "Худший день",
+        "bestWeek": "Лучшая неделя",
+        "worstWeek": "Худшая неделя"
       }
     },
     "stock": {
