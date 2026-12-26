@@ -686,8 +686,8 @@ let shipHardpointsSeq = 0;
                 <sc-codex-loadout-save-bar
                   class="draft-controls"
                   [compact]="true"
-                  [changed]="draftChangedCount()"
-                  [saveable]="saveableEntries().length"
+                  [changed]="draftStore.unsavedCount()"
+                  [saveable]="draftStore.saveableCount()"
                   [saving]="saving()"
                   [error]="saveError()"
                   [inHangar]="true"
@@ -953,7 +953,7 @@ let shipHardpointsSeq = 0;
             [kpiCells]="kpiCells()"
             [activeMissionId]="activeMissionId()"
             [shipCapabilities]="shipCapabilities()"
-            [draftChangedCount]="draftChangedCount()"
+            [draftChangedCount]="draftStore.unsavedCount()"
             [rankResult]="rankResult()"
             [rankLoading]="rankCohortLoading()"
             [rankFailed]="rankCohortFailed()"
@@ -980,7 +980,7 @@ let shipHardpointsSeq = 0;
             [hardpointFrame]="hardpointFrame()"
             [hardpointMarkers]="hardpointMarkers()"
             [shipClassName]="shipClassName()"
-            [saveableCount]="saveableEntries().length"
+            [saveableCount]="draftStore.saveableCount()"
             [saving]="saving()"
             [saveError]="saveError()"
             [inHangar]="personalMode()"
@@ -1523,7 +1523,7 @@ let shipHardpointsSeq = 0;
         [linkCopied]="linkCopied()"
         [signedIn]="!!currentUserId()"
         [inHangar]="inHangar()"
-        [unsavedChanges]="draftChangedCount()"
+        [unsavedChanges]="draftStore.unsavedCount()"
         [readOnly]="draftReadOnly()"
         [saveDraft]="saveDraftForShare"
         [copyHotkey]="holoView() ? 'L' : null"
@@ -4464,7 +4464,7 @@ export class CodexDetailComponent implements OnInit {
   readonly saveDraftForShare = async (): Promise<HangarShipConfig | null> => {
     // Codex mode never saves: sharing first takes the draft into HQ as a variant.
     if (!this.personalMode()) return this.adoptAndOpen();
-    if (this.draftStore.saveableEntries().length === 0) return this.activeHangarConfig();
+    if (this.draftStore.saveableCount() === 0) return this.activeHangarConfig();
     return this.draftStore.saveLoadoutDraft();
   };
 

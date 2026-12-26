@@ -153,6 +153,7 @@ interface HangarStub {
   peekSharedLoadout?: Mock;
   listConfigs?: Mock;
   listAllConfigs?: Mock;
+  updateConfig?: Mock;
 }
 
 /**
@@ -396,6 +397,33 @@ describe('CodexDetailComponent — shared link / own config on the Holotable (#6
     expect(c.foreignVariant()).toBe(false);
     const nav = TestBed.inject(Router).navigate as Mock;
     expect(vi.mocked(nav).mock.calls.some(([, extras]) => (extras as { queryParams?: Record<string, unknown> })?.queryParams?.['v'] === null), 'v stays').toBe(false);
+  }));
+
+  it('classic view: the last part of an own variant put back to stock keeps the save bar, and share saves it first', fakeAsync(() => {
+    const mine = { id: 'cfg-mine', hangarShipId: 'ship-1', name: 'Brawler', isActive: true,
+      loadout: [{ portName: GUN_PORT, className: SHARED_GUN, kind: 'weapon' }] };
+    ownedConfigs = [mine];
+    const updateConfig = vi.fn().mockName('updateConfig').mockImplementation(async (id: string, patch: object) => ({ ...mine, id, ...patch }));
+    const fixture = setup({ view: 'classic', v: 'cfg-mine' }, {
+      listConfigs: vi.fn().mockName('listConfigs').mockResolvedValue([mine]),
+      listAllConfigs: vi.fn().mockName('listAllConfigs').mockResolvedValue([mine]),
+      updateConfig,
+    });
+    const c = fixture.componentInstance;
+    const save = () => (fixture.nativeElement as HTMLElement).querySelector('sc-codex-loadout-save-bar .save');
+    expect(c.holoView()).toBe(false);
+    c.onRevertPaths([GUN_PORT]);
+    settle(fixture);
+    expect(c.draft().size, 'the table shows stock').toBe(0);
+    expect(updateConfig, 'nothing saves by itself in the classic view').not.toHaveBeenCalled();
+    expect(save(), 'the only save button stays').toBeTruthy();
+
+    let shared: { loadout: unknown[] } | null = null;
+    void c.saveDraftForShare().then((cfg) => (shared = cfg));
+    settle(fixture);
+    expect(updateConfig).toHaveBeenCalledWith('cfg-mine', { loadout: [] });
+    expect(shared!.loadout, 'the link carries the stock state').toEqual([]);
+    expect(save(), 'saved: nothing left to save').toBeNull();
   }));
 
   it('a foreign ?v= falls back to codex mode, drops v and says how variants are shared', fakeAsync(() => {
