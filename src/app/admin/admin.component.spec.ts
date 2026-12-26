@@ -504,6 +504,28 @@ describe('AdminComponent', () => {
     });
   });
 
+  describe('moderation errors', () => {
+    const refuse = () => ({ error: { message: 'boom' } });
+
+    it('a failed "reviewed" says so in the card although no form is open', async () => {
+      world.users = [user('u2', 'flagged@example.com', 'viewer', { report_count: 2 })];
+      world.override['resolve_reports_for_user'] = refuse;
+      const f = await mount();
+      button(el(f).querySelector('#reports')!, 'admin.moderation.markReviewed').click();
+      await settle(f);
+      expect(el(f).querySelector('#reports [role=alert]')?.textContent).toContain('admin.moderation.error');
+    });
+
+    it('a failed lift from the row menu says so when there is no such card', async () => {
+      world.users = [user('u2', 'gone@example.com', 'viewer', { suspended_at: T0 })];
+      world.override['unsuspend_user'] = refuse;
+      const f = await mount();
+      act(f, 'gone@example.com', 'unsuspend');
+      await settle(f);
+      expect(el(f).querySelector('#people [role=alert]')?.textContent).toContain('admin.moderation.error');
+    });
+  });
+
   describe('open invitations', () => {
     const invite = {
       email: 'invited@example.com',

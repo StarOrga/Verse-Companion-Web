@@ -498,6 +498,10 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
           @if (modMsg(); as m) {
             <p class="mod-flash" role="status">{{ m | translate }}</p>
           }
+          <!-- With the form open its own line says it; a refused button without a form says it here. -->
+          @if (!modTarget() && moderation.error(); as key) {
+            <p class="err" role="alert">{{ key | translate }}</p>
+          }
         </div>
       }
 
@@ -520,6 +524,11 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         <div class="err">
           <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ errorMsg()! | translate }}
           <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.retry' | translate }}</button>
+        </div>
+      }
+      @if (flaggedUsers().length === 0 && moderation.error(); as key) {
+        <div class="err" role="alert">
+          <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ key | translate }}
         </div>
       }
       @if (allowlistErrorMsg()) {
@@ -1266,6 +1275,8 @@ export class AdminComponent implements OnInit {
   private readonly pollBusy = signal(false);
 
   constructor() {
+    // The service outlives the page: a refusal of an earlier visit is not news.
+    this.moderation.error.set(null);
     // The copy confirmation fades on a timer; leaving the page cancels it.
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
