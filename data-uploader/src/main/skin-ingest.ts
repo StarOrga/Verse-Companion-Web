@@ -20,7 +20,7 @@ import {
   type StandalonePackageTally,
 } from '../lib/skin-upload-summary.js';
 import { isShipFolder, mapLimit, withRetry } from '../lib/asset-package.js';
-import { exportRootOf, uploadPackage, type PackageUploadResult } from './asset-package-ingest.js';
+import { exportRootOf, NO_STORAGE, uploadPackage, type PackageUploadResult } from './asset-package-ingest.js';
 import { uploadBlueprint, type BlueprintUploadResult } from './blueprint-ingest.js';
 
 interface SkinCatalogEntry {
@@ -296,6 +296,7 @@ export async function uploadSkins(
   const out: SkinUploadResult[] = [];
   // Parts shared across ships are PUT once per run: `type:sha` keys known stored.
   const knownObjects = new Set<string>();
+  const server = { noStorage: false };
   let packageGate = false;
   /** Ships' 3D package, after the hull is in storage. Never throws except pause. */
   const uploadShipPackage = async (shipId: string, dir: string): Promise<PackageUploadResult | undefined> => {
@@ -307,6 +308,7 @@ export async function uploadSkins(
         onLog,
         control: hooks.control,
         known: knownObjects,
+        server,
       },
     );
     if (r.gate) packageGate = true;
@@ -511,7 +513,8 @@ export async function uploadSkins(
       // Named by the build as not built already; counting them here would double them.
       let incomplete = 0;
       let gate: SkinGateCode | undefined;
-      const refused: string[] = [];
+      let noStorage = false;
+      const lost = { refused: [] as string[], damaged: [] as string[], waiting: [] as string[] };
       if (classes.length) hooks.onPackageProgress?.(kind, 0, classes.length, '');
       // Sequential, one package took ~4–5 s of round trips — 4435 armor
       // packages were ~5 h. A few at a time; the gate stops the remaining ones.
@@ -520,16 +523,17 @@ export async function uploadSkins(
         hooks.control?.checkpoint();
         const r = await uploadPackage(
           { kind, dir: resolve(kindDir, className), outRoot: root },
-          { call: (body) => callIngest(getToken, body), onLog, control: hooks.control, known: knownObjects },
+          { call: (body) => callIngest(getToken, body), onLog, control: hooks.control, known: knownObjects, server },
         );
         if (r.incomplete) incomplete++;
         else if (r.ok) ok++;
         if (r.gate) gate = r.gate;
-        else if (r.refused) refused.push(className);
+        else if (!r.ok) lost[r.refused ? 'refused' : r.damaged ? 'damaged' : 'waiting'].push(className);
+        if (r.error === NO_STORAGE) noStorage = true;
         hooks.onPackageProgress?.(kind, ++doneCount, classes.length, className);
       });
       if (classes.length) onLog(`${label} packages: ${ok}/${classes.length} live`, ok === classes.length ? 'info' : 'warn');
-      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}), ...(refused.length ? { refused } : {}) });
+      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}), ...lost, ...(noStorage ? { noStorage } : {}) });
       if (gate) break;
     }
   }

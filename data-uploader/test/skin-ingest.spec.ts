@@ -522,7 +522,7 @@ describe('uploadSkinsOutcome', () => {
   });
 
   it.each([
-    [400, true], [404, true], [409, true], [413, true],
+    [400, true], [404, true], [409, true], [413, true], [501, true],
     [401, false], [403, false], [408, false], [429, false], [500, false], [503, false],
   ])('a sign call answered with %i is final: %s', async (status, final) => {
     fetchMock.mockImplementation(async () => ({ ok: false, status, json: async () => ({ error: 'nope' }) }));
@@ -530,6 +530,46 @@ describe('uploadSkinsOutcome', () => {
     const res = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, { sleep: async () => {} });
     expect(res[0]).toMatchObject({ ok: false, error: 'nope' });
     expect(res[0]!.refused).toBe(final ? true : undefined);
+  });
+
+  it.each<[string, string | null, string]>([
+    ['is gone', null, 'package'],
+    ['has the wrong size', 'half', 'package'],
+    ['is fine but the manifest is cut off', 'whole', '{ "schemaVersion": 1,'],
+  ])('has a package built again whose part file %s', async (_name, part, manifest) => {
+    const root = await mkdtemp(join(tmpdir(), 'sc-skins-'));
+    const gun = join(root, '_items', 'gun');
+    const sha = 'a'.repeat(64);
+    const file = join(root, '_parts', `${sha}.glb`);
+    await mkdir(gun, { recursive: true });
+    await mkdir(join(root, '_parts'));
+    if (part) await writeFile(file, part);
+    const good = JSON.stringify({ schemaVersion: 1, kind: 'item', entity: { className: 'gun' }, root: { sha256: sha, bytes: 5 }, parts: {} });
+    await writeFile(join(gun, 'package.json'), manifest === 'package' ? good : manifest);
+    fetchMock.mockImplementation(async (_url: string, init?: { body?: unknown }) => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ uploads: (JSON.parse(String(init?.body)) as { objects?: object[] }).objects?.map((o) => ({ ...o, signedUrl: 'http://x/up' })) }),
+    }));
+    const outcome = await uploadSkinsOutcome('jwt', [], () => {}, { exportRoot: root });
+    expect(outcome).toMatchObject({ packages: [{ kind: 'item', total: 1, live: 0, damaged: ['gun'], waiting: [] }] });
+    // What the build looks at: the marker, and no file under the name of the part it would reuse.
+    expect(await exists(join(gun, 'package.retry'))).toBe(true);
+    expect(await exists(file)).toBe(part === 'whole');
+  });
+
+  it('asks a server without storage for packages once, and names every one as refused', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sc-skins-'));
+    for (const n of Array.from({ length: 12 }, (_, i) => `gun_${i}`)) {
+      await mkdir(join(root, '_items', n), { recursive: true });
+      await writeFile(join(root, '_items', n, 'package.json'), JSON.stringify({ schemaVersion: 1, kind: 'item', entity: { className: n }, parts: {} }));
+    }
+    fetchMock.mockImplementation(async () => ({ ok: false, status: 501, json: async () => ({ error: 'r2_required' }) }));
+    const outcome = await uploadSkinsOutcome('jwt', [], () => {}, { exportRoot: root });
+    if (outcome.interrupted) throw new Error('unreachable');
+    expect(outcome.packages[0]).toMatchObject({ total: 12, live: 0, noStorage: true });
+    expect(outcome.packages[0]!.refused).toHaveLength(12);
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(4); // the ones already under way
   });
 
   it('names a package and a file the server refused for good', async () => {

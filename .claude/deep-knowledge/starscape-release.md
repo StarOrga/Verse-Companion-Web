@@ -31,7 +31,7 @@ data-uploader's, so do not assume the Electron flow applies
    secrets `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, preflight-checked
    before the build). The baked release token never leaves the run (only its
    8-char fingerprint is logged); no token artefact. Refuses an already-registered
-   version. The SQL below is the manual fallback / what the script does. Promotion afterwards is
+   version. The SQL below shows what the script writes. Promotion afterwards is
    `select promote_starscape_channel('<X.Y.Z>','beta')` then `…,'stable')` — the
    same monotonic stable ⊆ beta ⊆ alpha rule as the uploader.
 
@@ -131,9 +131,7 @@ The differences that matter:
 - `starscape_latest_release()` (newest-by-`created_at`, anon) still exists and is
   the page's fallback when no ring pointer is registered.
 
-Register SQL (manual fallback; CI does this itself — compute it with `gh release download
-wallpaper-app-v<ver> --repo StarOrga/Verse-Companion-Binaries`, then
-`sha256sum` + byte size). All four platform keys share one sha256/size:
+What the CI registration writes, as SQL (all four platform keys share one sha256/size):
 
 ```sql
 with new_rel as (
@@ -235,23 +233,13 @@ them too:
   the next occurrence instead of another round of guessing.
 
 A failed mint falls back to posting the browser session rather than breaking the
-only way to connect an app. The uploader's `/uploader/auth` hand-off shared the
+only way to connect an app. The uploader's `/apps/uploader/auth` hand-off shared the
 same shape and uses the same function. A global `signOut()` on the website still
 revokes the minted session — signing out is supposed to disconnect the apps.
 
 After an interactive sign-in the app forces itself to the foreground
 (`util::force_foreground`, `AttachThreadInput`) and re-opens the tray menu, so the
 user lands back where they started instead of hunting for the tray icon.
-
-## Registration needs Supabase write — but the routine env is authenticated
-
-Steps 1–2 (bump, tag, CI build, mirror publish) are doable with `git` + `gh`
-alone. Step 3 (`desktop_releases` row) needs Supabase **write**. In the routine's
-session the Supabase MCP is authenticated, so register the row there (the usual
-headless blocker — see `data-uploader-release.md` — does not apply here). If a
-run ever lacks Supabase write, do steps 1–2, then flag the release as
-"built + mirrored but NOT live" and hand off the register SQL — never report done
-while the row is missing.
 
 ## Verify live before declaring done
 

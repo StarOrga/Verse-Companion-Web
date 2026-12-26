@@ -106,7 +106,7 @@ PostHog prüfen, ob das echte Nutzer betrifft, bevor man es angeht.
 ## 4. Offen — in dieser Reihenfolge
 
 Jeder Punkt: umsetzen → `npm run typecheck` → betroffene Specs
-(`node scripts/run-karma.mjs --include='src/app/<bereich>/**/*.spec.ts'`) →
+(`npm test -- --include=app/<bereich>/**/*.spec.ts`) →
 committen → pushen → hier abhaken.
 
 1. **`main` regelmäßig mergen** (`git fetch origin main && git merge origin/main`).

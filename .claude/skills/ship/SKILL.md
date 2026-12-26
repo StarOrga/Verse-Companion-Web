@@ -142,51 +142,28 @@ below is canonical — external docs cite it.)
    **default part of the ship**, not a manual afterthought. Merging to `main`
    only bumps the source + runs typecheck/test; a source bump alone is invisible
    to users. So after the merge, unless the user says otherwise, DO the release:
-   1. push the `data-uploader-v<binVersion>` tag (triggers CI build);
-   2. let CI publish the private source release **and** the **full** public
-      mirror (NOT a prerelease — else `/releases/latest` + the download page skip
-      it);
-   3. register the build in the catalog + point the **alpha** channel at it in
-      one statement: `WITH new_rel AS (INSERT INTO public.desktop_releases
-      (version, release_token, platforms, notes) VALUES (...) RETURNING id)
-      INSERT INTO public.desktop_channels (product, channel, release_id) SELECT
-      'uploader', 'alpha', id FROM new_rel ON CONFLICT (product, channel) DO
-      UPDATE SET release_id = EXCLUDED.release_id, updated_at = now();`.
-      `desktop_releases` is an immutable build catalog; `desktop_channels`
-      (**keyed `(product, channel)`** since Starscape got its own rings —
-      `ON CONFLICT (channel)` alone now errors) picks which build each ring serves. New releases default to the
-      **alpha** ring; promotion to beta/stable is a deliberate later step via the
-      `/admin/desktop-releases` panel or `promote_desktop_channel(version,
-      channel)` — never auto-promote on ship. The CI "Print catalog-register SQL"
-      step prints this ready CTE (URLs/sha512/sizes filled in); the
-      `release_token` UUID comes from `gh run download -n release-token`.
-      **Register only after that run is green, with THAT run's token, then run
-      `node scripts/verify-uploader-release.mjs --version <v> --run <id>`** —
-      why: `.claude/deep-knowledge/data-uploader-release.md` § One build per version.
-      `/desktop` + the in-app updater resolve the release through the channel
-      pointer (role-clamped: admin→alpha, collaborator→beta, viewer→stable) —
-      without the row + alpha pointer the page stays on the old version.
-   Then verify live in Edge (`/desktop` shows the new version + GitHub
-   `/releases/latest` = the new tag).
+   1. push the `data-uploader-v<binVersion>` tag — or, where tags cannot be
+      pushed, run the workflow by hand (`workflow_dispatch`);
+   2. CI does the rest: source release, **full** public mirror (not a
+      prerelease), catalog row in `desktop_releases`, **alpha** pointer in
+      `desktop_channels`, and `scripts/verify-uploader-release.mjs`. There is no
+      SQL to paste and no token to download. Promotion to beta/stable is a
+      deliberate later step via the `/admin/desktop-releases` panel or
+      `promote_desktop_channel(version, channel)` — never auto-promote on ship.
+   Then verify live in Edge (`/apps/uploader` shows the new version + GitHub
+   `/releases/latest` on the binaries repo = the new tag).
 
-   **Only deferral:** the catalog-register CTE needs Supabase **write**
-   access. When it is genuinely unavailable in the session (Supabase MCP
-   unauthenticated AND no linked `supabase` CLI), do steps 1–2, then **flag the
-   binary loudly as "built + mirrored but NOT live"** and hand off the
-   ready-to-run SQL (token already substituted). Never render a plain
-   `ship-successful` while the row + alpha pointer are missing.
-   `BINARIES_RELEASE_TOKEN` PAT must be ≤ 366 days (StarOrga org policy); if the
-   CI mirror step fails, mirror the built assets via admin `gh` (no PAT). Full
-   commands + the Supabase-auth blocker:
-   `.claude/deep-knowledge/data-uploader-release.md`.
+   A red run is not live: say so, never render a plain `ship-successful`.
+   `BINARIES_RELEASE_TOKEN` PAT must be ≤ 366 days (StarOrga org policy). Manual
+   fallbacks and their limits: `.claude/deep-knowledge/data-uploader-release.md`.
 
    **Do not stall this on a confirmation.** The Data Uploader is a
-   collaborator/admin tool — it is not a public download, and `/desktop`
+   collaborator/admin tool — it is not a public download, and `/apps/uploader`
    role-clamps the rings anyway (admin→alpha, collaborator→beta,
    viewer→stable). A new build lands on **alpha**, and alpha is alpha: the
    people who receive it are the same people who asked for the change. So the
-   tag push and the catalog-register CTE are ordinary ship steps, not
-   outward-facing publishing that needs sign-off. Treat "this reaches real
+   tag push is an ordinary ship step, not outward-facing
+   publishing that needs sign-off. Treat "this reaches real
    users" caution as belonging to *stable* promotion, which is a separate,
    deliberate act via `/admin/desktop-releases` or
    `promote_desktop_channel(version, channel)`.

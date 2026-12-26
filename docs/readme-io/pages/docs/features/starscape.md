@@ -4,7 +4,8 @@ excerpt: A gallery of original-resolution RSI artwork harvested from the news cr
 ---
 
 **Starscape** is the artwork side of the news crawl: high-resolution imagery
-from RSI Comm-Links, collected as the feed is indexed. The gallery is public.
+from RSI Comm-Links, collected as the feed is indexed. The gallery needs a
+signed-in account.
 
 Every tile links straight to the original on the **RSI CDN** — Verse Companion
 stores the metadata and the link, never the bytes. Click a tile for full
@@ -33,8 +34,7 @@ for an upvote. Hover a tile on a desktop to reveal it; on a phone or tablet it
 is simply always there, and it is also in the opened tile next to *Share*.
 
 One vote per person per image, and it is permanent until you take it back —
-tapping it again removes your vote. Signed-out visitors still see how many
-votes an image has; casting one needs an account.
+tapping it again removes your vote.
 
 **The number beside the thumbs up is the total across all users** — not your
 own vote. It is shown even when it is zero, and hovering (or focusing) the
@@ -87,7 +87,7 @@ background through the same gallery.
   switch never stalls on a download.
 - **No settings screen.** Everything is in the tray right-click menu.
 
-Download it from the [Starscape page](https://versecompanion-alpha.vercel.app/starscape)
+Download it from the [Starscape page](https://versecompanion-alpha.vercel.app/apps/starscape)
 in the app. It is Windows-only and unsigned, so SmartScreen will warn on first
 run (*More info → Run anyway*).
 

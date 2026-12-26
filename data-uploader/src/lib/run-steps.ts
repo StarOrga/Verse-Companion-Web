@@ -56,7 +56,7 @@ export interface StepCalls {
     get(): Promise<{
       signal: string;
       resumable: boolean;
-      state: { status: string; silhouettes?: { status: string } } | null;
+      state: { status: string; silhouettes?: { status: string; skipped?: true } } | null;
     }>;
     finish(): Promise<unknown>;
   };
@@ -73,7 +73,9 @@ export interface StepCalls {
     silhouettes(
       token: string,
       dir: string,
-      buildId?: string | null,
+      buildId: string | null,
+      /** False: some could not be built, so the step stays open for a resume. */
+      complete: boolean,
     ): Promise<{ ok: boolean; counts?: Record<string, number>; error?: string; refused?: true }>;
     silhouettesSkipped(): Promise<unknown>;
     onEvent(cb: (ev: { phase: string; current: number; total: number }) => void): Unsubscribe;

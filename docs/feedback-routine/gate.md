@@ -70,10 +70,9 @@ mir an, ob der PC erreichbar ist" — and pointed at the obvious source: the
 routine already polls this board on every tick, so **the poll itself is the
 proof of life**. It only ever needed somewhere to leave a mark.
 
-**Every cycle, as its FIRST action** — before STEP 1.5's reaper, before STEP 1's
-queue read, and above all before any "queue empty → stop" exit — the routine
-stamps `public.routine_heartbeat` (migration
-`20260730173500_routine_heartbeat.sql`):
+**Every cycle, before any "queue empty → stop" exit**, the gate
+(`routine-gate.mjs check`) stamps `public.routine_heartbeat` (migration
+`20260730173500_routine_heartbeat.sql`), in essence:
 
 ```sql
 insert into public.routine_heartbeat (id, last_seen_at, note, updated_at)
@@ -123,7 +122,7 @@ this one is a heading the admin looks at every day.
 
 **Colour is still never the only carrier.** The state rides on `aria-label`
 (`"Feedback — Dev-PC nicht erreichbar"`, composed from the title's own i18n key
-that `scRoutineStatus="…"` carries) plus the `title` attribute naming the last
+that `scRoutineStatus="…"` carries) plus the `[scTooltip]` naming the last
 check-in on hover. Both are read by assistive tech and neither can leak into the
 layout, whatever CSS does or fails to load.
 
@@ -137,7 +136,7 @@ no status light. Rows without `next_run_at` (stamped before migration
 20260913121500) still get the old 45-minute rule. Two more tints exist since
 that migration: **running** (accent) while a run holds the lock, **paused**
 (amber) while the usage brake is engaged — both alive, neither green-idle.
-The tooltip (native `title`, so no markup) is also the honest availability
+The tooltip is also the honest availability
 sentence: it names the last check-in, the last run's note (translated from the
 gate's keys) and says that the routine only runs while the dev PC is up.
 

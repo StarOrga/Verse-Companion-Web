@@ -470,12 +470,14 @@ export const api = {
       accessToken: string,
       outDir: string,
       buildId?: string | null,
+      /** False: some could not be built, so the step stays open for a resume. */
+      complete?: boolean,
     ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string; refused?: true }> =>
-      ipcRenderer.invoke('sc:catalog:silhouettes', accessToken, outDir, buildId ?? null),
+      ipcRenderer.invoke('sc:catalog:silhouettes', accessToken, outDir, buildId ?? null, complete ?? true),
     /** The published codex build of this identity — the target of a silhouettes-only continuation. */
     currentBuild: (key: { channel: string; patchVersion: string; buildNumber: string }): Promise<string | null> =>
       ipcRenderer.invoke('sc:catalog:currentBuild', key),
-    /** Mark the Silhouetten step as passed without sending (ledger skip / nothing built). */
+    /** Mark the Silhouetten step as passed without sending (left out by the plan). */
     silhouettesSkipped: (): Promise<void> => ipcRenderer.invoke('sc:catalog:silhouettesSkipped'),
     onEvent: (
       cb: (ev: { phase: string; current: number; total: number; phaseIndex?: number; phaseTotal?: number }) => void,

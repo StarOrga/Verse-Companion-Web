@@ -156,8 +156,7 @@ revision was made from (`revisionBase`, `_seed.ts`).
   languages, cut foreign bracket notes and let a clear majority win; languages no admin judges (P7,
   `translation_admin_langs`, default German) are decided by the KI and only offered for a veto. Cards store
   kind + parameters, never question prose. Answers, „Nicht meine Entscheidung“, veto and undo go through the
-  card RPCs and take effect at the next learn pass. RPC contract and lifecycle:
-  [concept contract](../concepts/20261121-1151-karteikarten-neu/contract.md).
+  card RPCs and take effect at the next learn pass.
 - **Karteikarten tab** (`/admin/translations?tab=cards`, `src/app/admin/translations/translation-cards.component.ts`
   + `cards/`): the deck as a game — box „Tagesziel & Sprachen“ (goal ring, one row per language, the KI row
   last; `&lang=<code>` opens that deck or veto list), the Duell-Karte in the middle, box „Statistik“ (place,

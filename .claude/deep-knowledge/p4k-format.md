@@ -29,12 +29,10 @@ The result row in `p4k_uploads.result` looks like:
 }
 ```
 
-## What we explicitly do NOT do (yet)
+## What the web upload does NOT do
 
-- **Full ZIP central-directory parsing.** Would need the last 64KB + size of central directory. Add when phase flips to beta.
-- **Decryption** of CryEngine-encrypted entries. The encryption key has been reverse-engineered by the SC community for read-only inspection but is not redistributed here.
-- **Manifest.xml extraction.** Phase 2 goal — once we have central-directory parsing.
-- **Ship/weapon catalog ingestion.** Phase 3 goal — feeds the loadout planner (erkul-style).
+`process-p4k` stops at the header check above (no central directory, no decryption). Full
+extraction and catalog ingest are the Data Uploader's job (`data-uploader/python/sc_extract/`).
 
 ## File size limits
 
