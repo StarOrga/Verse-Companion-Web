@@ -6,6 +6,9 @@
  *   node scripts/routine-review-capture.mjs after  --id <topic uuid> [--route /path?q=1] [--origin <url>] [--serve]
  *     [--out <file.png>]  capture only: write the image to a local file, no upload, no column written
  *     [--dry-run]         print the URL(s) that would be opened, open nothing
+ *     [--motion scroll|hover]  animated WebP instead of a still, for a behaviour topic (#1389):
+ *                         `scroll` steps through the spot, `hover` moves the pointer onto it. A
+ *                         recording in which nothing changes is not stored (lib/review-motion.mjs)
  *
  * WHEN (the choice, because the old state is gone once the deploy is live):
  *  - `before` runs in the routine's STEP 4, right BEFORE the squash-merge. Production still serves the
@@ -52,6 +55,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serviceKey } from './routine-gate.mjs';
 import { findPlaywrightChromium } from './lib/playwright-chromium.mjs';
+import { captureMotion, MOTION_MODES, MOTION_REASONS } from './lib/review-motion.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROJECT_REF = 'hcnqhvzlavdycidqyaai';
@@ -61,6 +65,9 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** The bucket's object ceiling is 5 MB; stay below it. */
 export const MAX_IMAGE_BYTES = 4_500_000;
 const PAD = 48;
+/** A hover effect (card lift, popover) reaches further than the element's own box. */
+const HOVER_PAD = 160;
+const CONTENT_TYPE = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
 
 /** Which review column an image kind fills. */
 export const COLUMN = { before: 'review_before_url', after: 'review_after_url' };
@@ -399,13 +406,16 @@ async function settleVisible(page, quiet, settle = SETTLE_MS) {
   await page.waitForTimeout(settle);
 }
 
-/** One attempt on one origin, in a fresh browser context. */
-async function shootOnce(browser, { url, spot, route }) {
+/**
+ * One attempt on one origin, in a fresh browser context. `session` replaces the test-account sign-in
+ * (a local page that needs none).
+ */
+export async function shootOnce(browser, { url, spot, route, motion = null, session = null }) {
   const viewport = {
     width: Math.min(Math.max(Number(spot?.viewport?.w) || 1280, 320), 1920),
     height: Math.min(Math.max(Number(spot?.viewport?.h) || 800, 480), 1200),
   };
-  const testSession = createRequire(import.meta.url)('./playwright/test-session.cjs');
+  const testSession = session ?? createRequire(import.meta.url)('./playwright/test-session.cjs');
   const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
   try {
     // Before any page script: the choices the topic was filed under, never overwriting a stored one.
@@ -447,11 +457,24 @@ async function shootOnce(browser, { url, spot, route }) {
         }
         if (framing === 'crop') {
           const box = await target.boundingBox();
-          if (box) clip = clipAround(box, viewport) ?? undefined;
+          if (box) clip = clipAround(box, viewport, motion === 'hover' ? HOVER_PAD : PAD) ?? undefined;
         }
       } catch {
         selectorMiss = true;
       }
+    }
+    if (motion) {
+      const res = await captureMotion(browser, page, {
+        mode: motion,
+        selector: selectorMiss || !isSafeSelector(spot?.selector) ? null : spot.selector,
+        viewport,
+        clip,
+        hideCss: HIDE_CSS,
+      });
+      if (!res.ok) return res;
+      // A scroll is always the whole viewport: what sticks or moves is judged against its edges.
+      const cropped = motion === 'hover' && !!clip;
+      return { ok: true, bytes: res.bytes, ext: 'webp', frames: res.frames, cropped, framing, selectorMiss };
     }
     const shot = (type) => page.screenshot({ type, ...(type === 'jpeg' ? { quality: 80 } : {}), clip, animations: 'disabled', style: HIDE_CSS, timeout: 30_000 });
     let bytes = await shot('png');
@@ -511,7 +534,7 @@ async function launchBrowser(chromium) {
 }
 
 /** Every origin of the chain, each with one retry, until one renders. */
-async function screenshot({ urls, spot, route }) {
+async function screenshot({ urls, spot, route, motion }) {
   const { chromium } = await import('playwright');
   process.chdir(REPO); // the init page resolves the Supabase config from the cwd
   const browser = await launchBrowser(chromium);
@@ -521,14 +544,14 @@ async function screenshot({ urls, spot, route }) {
       for (let attempt = 1; attempt <= 2; attempt++) {
         let res;
         try {
-          res = await shootOnce(browser, { url, spot, route });
+          res = await shootOnce(browser, { url, spot, route, motion });
         } catch (err) {
           res = { ok: false, reason: 'error', error: String(err.message).slice(0, 160) };
         }
         if (res.ok) return { ...res, origin: new URL(url).origin, tried };
         tried.push({ origin: new URL(url).origin, attempt, reason: res.reason, ...(res.error ? { error: res.error } : {}) });
         log(`${new URL(url).origin} attempt ${attempt}: ${res.reason}${res.error ? ` (${res.error})` : ''}`);
-        if (res.reason === 'signed-out') break; // a retry signs in no better
+        if (res.reason === 'signed-out' || MOTION_REASONS.includes(res.reason)) break; // a retry changes nothing
       }
     }
     return { ok: false, tried };
@@ -599,8 +622,9 @@ async function startDevServer() {
 async function main() {
   const kind = argv[0];
   const id = flag('id');
-  if (!(kind in COLUMN) || !id || !UUID_RE.test(id)) {
-    emit({ ok: false, error: 'usage: routine-review-capture.mjs before|after --id <uuid> [--route <path>] [--origin <url>[,<url>]] [--serve] [--out <file>] [--dry-run]' });
+  const motion = argv.includes('--motion') ? (flag('motion') ?? '') : null;
+  if (!(kind in COLUMN) || !id || !UUID_RE.test(id) || (motion !== null && !MOTION_MODES.includes(motion))) {
+    emit({ ok: false, error: 'usage: routine-review-capture.mjs before|after --id <uuid> [--route <path>] [--origin <url>[,<url>]] [--serve] [--motion scroll|hover] [--out <file>] [--dry-run]' });
     process.exitCode = 2;
     return;
   }
@@ -617,7 +641,7 @@ async function main() {
     const origins = originChain(flagValues(argv, 'origin'), serve ? 'http://127.0.0.1:4300' : null);
     const preview = origins.map((o) => targetUrl(route, o));
     if (preview.some((u) => !u)) return emit({ ok: false, reason: 'no-route', hint: 'pass --route /<the page the change lives on>' });
-    if (dryRun) return emit({ ok: true, dryRun: true, kind, urls: preview, serve, column: out ? null : COLUMN[kind] });
+    if (dryRun) return emit({ ok: true, dryRun: true, kind, urls: preview, serve, motion, column: out ? null : COLUMN[kind] });
 
     if (serve) {
       try {
@@ -629,19 +653,23 @@ async function main() {
     }
     const chain = originChain(flagValues(argv, 'origin'), server?.origin ?? null);
     const urls = chain.map((o) => targetUrl(route, o));
-    const shot = await screenshot({ urls, spot: row.spot, route });
-    if (!shot.ok) return emit({ ok: false, reason: 'not-rendered', tried: shot.tried });
+    const shot = await screenshot({ urls, spot: row.spot, route, motion });
+    if (!shot.ok) {
+      const last = shot.tried.at(-1)?.reason;
+      return emit({ ok: false, reason: MOTION_REASONS.includes(last) ? last : 'not-rendered', tried: shot.tried });
+    }
     const { bytes, ext, cropped, framing, selectorMiss, origin, tried } = shot;
+    const moving = motion ? { motion, frames: shot.frames } : {};
     const note = cropped ? 'cropped' : selectorMiss ? 'selector-miss' : framing === 'view' ? 'author-view' : 'viewport';
     if (out) {
       writeFileSync(resolve(out), bytes);
       log(`${kind}: ${row.seq ?? id} -> ${out} (${bytes.length} bytes, ${note}, ${origin})`);
-      return emit({ ok: true, kind, out: resolve(out), origin, bytes: bytes.length, cropped, selectorMiss, note, tried });
+      return emit({ ok: true, kind, out: resolve(out), origin, bytes: bytes.length, cropped, selectorMiss, note, ...moving, tried });
     }
     const path = reviewImagePath(id, kind, Date.now(), ext);
     const up = await fetch(`https://${PROJECT_REF}.supabase.co/storage/v1/object/${BUCKET}/${path}`, {
       method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': ext === 'png' ? 'image/png' : 'image/jpeg', 'x-upsert': 'true' },
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': CONTENT_TYPE[ext], 'x-upsert': 'true' },
       body: bytes,
       signal: AbortSignal.timeout(60_000),
     });
@@ -653,7 +681,7 @@ async function main() {
       body: JSON.stringify({ [COLUMN[kind]]: ref }),
     });
     log(`${kind}: ${row.seq ?? id} -> ${path} (${bytes.length} bytes, ${note}, ${origin})`);
-    emit({ ok: true, kind, path, ref, origin, bytes: bytes.length, cropped, selectorMiss, note, tried });
+    emit({ ok: true, kind, path, ref, origin, bytes: bytes.length, cropped, selectorMiss, note, ...moving, tried });
   } catch (err) {
     log(`${kind} failed: ${err.message}`);
     emit({ ok: false, reason: 'error', error: String(err.message).slice(0, 200) });

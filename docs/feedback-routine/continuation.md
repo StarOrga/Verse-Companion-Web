@@ -194,14 +194,23 @@ and opens the route in headless Chromium as the **test account**
 (`scripts/playwright/test-session.cjs`, `.claude/deep-knowledge/test-account.md`: a script reads
 the credential, the model never sees a password or token).
 
-**Stills only for a static look.** Two stills prove a change only when the change is visible in a
-single frame: a colour, a label, a layout, a spacing at rest. A **behaviour** topic (scroll, sticky,
-hover, animation, transition, focus/keyboard) shows nothing in a still; there the routine captures
-**no** Abnahme image and says in the review reply what to try on the live page (scroll past the spot,
-hover the element). Never two stills that look identical. An animated capture for those topics is the
-open follow-up: `routine-review-capture.mjs` has no motion mode yet (a Playwright video of a short
-scroll through the spot, converted to an animated WebP the card's `<img>` shows without a template
-change; it needs an encoder and the bucket to accept `image/webp`).
+**Still or animation.** A still proves a change only when the change is visible in a single
+frame: a colour, a label, a layout, a spacing at rest. A **behaviour** topic shows nothing in a
+still, so it is captured moving — the same `before` and `after` calls with `--motion`:
+
+| Topic is about | Call | What is recorded |
+|---|---|---|
+| scroll, sticky, something that appears or moves on scroll | `--motion scroll` | 24 evenly spaced steps through ¾ of the viewport height, centred on where the author stood; always the whole viewport |
+| hover: a lift, a highlight, a popover | `--motion hover` | the spot at rest, then the pointer on its middle; cut around the element (160 px padding) |
+| anything else (click- or load-driven animation, focus/keyboard) | no image | the review reply says what to try on the live page |
+
+The result is a looping animated WebP the card's `<img>` plays as it is, at most 1.5 MB (the
+width and quality step down, then frames are dropped). Frames are Playwright screenshots, encoded
+by Chromium itself and joined by `scripts/lib/webp-anim.mjs`; no encoder to install. A recording
+in which nothing changes is **not stored** (`reason: "no-motion"`), neither is a hover whose
+selector no longer resolves (`no-hover-target`) or a file that cannot be brought under the limit
+(`motion-too-large`). Then the review reply says what to try live; never attach a still instead,
+and never two stills that look identical.
 
 Incident: #458, 2026-12-13 — the topic was the gap above the sticky "Kennzahlen" bar of the classic
 ship view, which only shows while scrolling. The card carried "Vorher" and "Jetzt live" stills of
@@ -269,7 +278,8 @@ shell), and the thumbnails could not be enlarged.
 **Git Bash.** Git Bash rewrites `--route /news` to `C:/Program Files/Git/news` before node sees
 it; the script turns that back (it used to answer `no-route`).
 
-The image goes to `feedback-images/routine/<topic>-<kind>-<ms>-<rand>.png`; the bucket's public
+The image goes to `feedback-images/routine/<topic>-<kind>-<ms>-<rand>.png` (`.jpg` for an oversized still,
+`.webp` for an animation; the bucket has no MIME allow-list since 20260904040000); the bucket's public
 object URL (the stable reference the app signs at render time, like every attachment) is written
 to the column. Output is one JSON line, `{ok:true, origin, …}` or `{ok:false, reason, tried}`,
 exit 0 either way (2 only for a malformed call). `--out <file>` captures to a local file and
