@@ -271,6 +271,12 @@ def _load_localizer(p4k):
                                f"({len(tables[short])} keys)")
         except Exception as exc:  # noqa: BLE001
             events.log("warn", f"failed to read localization {entry}: {exc}")
+            if short == "en":
+                raise RuntimeError(f"English language table {entry} is unreadable: {exc}") from exc
+    # Every name and description comes from the English table. Without it a run
+    # would publish raw keys and still count as complete.
+    if not tables.get("en"):
+        raise RuntimeError("the archive has no usable English language table")
     return Localizer(tables)
 
 
