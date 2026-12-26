@@ -269,6 +269,27 @@ def _safe_filename(name: str) -> str:
     return keep[:180] or "unnamed"
 
 
+def _finite(v: Any) -> Any:
+    """``v`` with every NaN / Infinity replaced by None."""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, dict):
+        return {k: _finite(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_finite(x) for x in v]
+    return v
+
+
+def json_text(obj: Any, indent: Optional[int] = None) -> str:
+    """JSON the uploader can parse. ``json.dumps`` writes a non-finite float as
+    ``NaN`` / ``Infinity``, which ``JSON.parse`` rejects — one such number in
+    ``raw`` cost the whole entity. It becomes null instead."""
+    try:
+        return json.dumps(obj, ensure_ascii=False, indent=indent, allow_nan=False)
+    except ValueError:
+        return json.dumps(_finite(obj), ensure_ascii=False, indent=indent, allow_nan=False)
+
+
 def _classify_entity(filename: str, comps: List[Dict[str, Any]],
                      attach: Optional[Dict[str, Any]]) -> Optional[str]:
     """Which typed catalog an entity lands in — ``ships`` / ``weapons`` /
@@ -724,7 +745,7 @@ class CodexExtractor:
             if loc.get("Name"):
                 by_name_key.setdefault(loc["Name"], obj)
             (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                json_text(obj, indent=2), encoding="utf-8")
             n += 1
         # Alias the skipped records' guids to the real maker with the same name
         # key, so an item's AttachDef.Manufacturer still resolves to e.g. AEG.
@@ -775,7 +796,7 @@ class CodexExtractor:
                 "source": self.source,
             }
             (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                json_text(obj, indent=2), encoding="utf-8")
             n += 1
             # Ammunition silhouette (kind `ammo`): only when the AmmoParams
             # record itself points at a mesh (projectile/shell geometry). Most
@@ -1206,7 +1227,7 @@ class CodexExtractor:
                 "source": self.source,
             }
             (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                json_text(obj, indent=2), encoding="utf-8")
             n += 1
 
         if total_dangling:
@@ -1260,20 +1281,20 @@ class CodexExtractor:
             if kind == "ships":
                 obj = self._project_ship(r, resolved, comps, attach)
                 ships_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                    json_text(obj, indent=2), encoding="utf-8")
                 n_ship += 1
                 self._note_silhouette_candidate("ship", obj["className"], comps,
                                                 ground="/groundvehicles/" in fn)
             elif kind == "weapons":
                 obj = self._project_weapon(r, resolved, comps, attach, atype)
                 wpn_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                    json_text(obj, indent=2), encoding="utf-8")
                 n_wpn += 1
                 self._note_silhouette_candidate("weapon", obj["className"], comps)
             elif kind == "components":
                 obj = self._project_component(r, resolved, comps, attach, atype)
                 comp_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                    json_text(obj, indent=2), encoding="utf-8")
                 n_comp += 1
                 self._note_silhouette_candidate("component", obj["className"], comps)
             elif kind == "items":
@@ -1282,7 +1303,7 @@ class CodexExtractor:
                 # (SCItemSuitArmorParams / SCItemClothingParams via _component_stats).
                 obj = self._project_item(r, resolved, comps, attach, atype)
                 item_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                    json_text(obj, indent=2), encoding="utf-8")
                 n_item += 1
                 # Every item with a mesh gets a silhouette (tiles for armor,
                 # tools, consumables, ...). Silhouette kind is `item`, not
@@ -4000,7 +4021,7 @@ def _undefined_to_none(v: Any) -> Any:
 def _to_int(v: Any) -> Optional[int]:
     try:
         return int(v) if v is not None else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: Infinity
         return None
 
 
