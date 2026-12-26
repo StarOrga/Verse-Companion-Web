@@ -20,6 +20,8 @@ import {
   targetUrl,
   undoMsysPath,
 } from './routine-review-capture.mjs';
+import { mergeStill, scrollSteps, thinFrames } from './lib/review-motion.mjs';
+import { muxAnimatedWebp, webpChunks } from './lib/webp-anim.mjs';
 
 const ID = '0b5c2f7e-1d2a-4c3b-9e8f-123456789abc';
 
@@ -166,4 +168,66 @@ test('a route Git Bash rewrote into its install path is turned back into the app
   assert.equal(undoMsysPath('/news'), '/news');
   assert.equal(undoMsysPath(null), null);
   assert.equal(undoMsysPath('C:/Users/x/github/a'), 'C:/Users/x/github/a');
+});
+
+test('image path takes webp for an animation', () => {
+  assert.match(reviewImagePath(ID, 'after', 5, 'webp', 'abcdef01'), /^routine\/.+-after-5-abcdef01\.webp$/);
+});
+
+test('scroll steps are even, centred on the author offset and the same every time', () => {
+  assert.deepEqual(scrollSteps(1000, 5000, 600, 4), [700, 900, 1100, 1300]);
+  assert.deepEqual(scrollSteps(1000, 5000, 600, 4), scrollSteps(1000, 5000, 600, 4));
+  assert.deepEqual(scrollSteps(0, 5000, 600, 4), [0, 200, 400, 600]);
+  assert.deepEqual(scrollSteps(5000, 5000, 600, 4), [4400, 4600, 4800, 5000]);
+  assert.deepEqual(scrollSteps(0, 90, 600, 4), [0, 30, 60, 90]);
+  assert.equal(scrollSteps(0, 0, 600), null);
+  assert.equal(scrollSteps(0, 5, 600), null);
+  assert.equal(scrollSteps(1000, 5000, 600).length, 24);
+});
+
+test('identical neighbours merge into one longer frame, thinning keeps first, last and total time', () => {
+  const f = (s, ms) => ({ png: Buffer.from(s), ms });
+  assert.deepEqual(mergeStill([f('a', 10), f('a', 20), f('b', 5), f('a', 1)]), [f('a', 30), f('b', 5), f('a', 1)]);
+  const thinned = thinFrames([f('a', 1), f('b', 2), f('c', 3), f('d', 4), f('e', 5), f('f', 6)]);
+  assert.deepEqual(thinned.map((x) => x.png.toString()), ['a', 'c', 'e', 'f']);
+  assert.equal(thinned.reduce((n, x) => n + x.ms, 0), 21);
+});
+
+/** A still WebP with a stand-in bitstream of odd length, so padding is exercised. */
+function stillWebp(type, payload) {
+  const data = Buffer.from(payload);
+  const head = Buffer.alloc(8);
+  head.write(type, 0, 'latin1');
+  head.writeUInt32LE(data.length, 4);
+  const body = Buffer.concat([Buffer.from('WEBP'), head, data, Buffer.alloc(data.length & 1)]);
+  const riff = Buffer.alloc(8);
+  riff.write('RIFF', 0, 'latin1');
+  riff.writeUInt32LE(body.length, 4);
+  return Buffer.concat([riff, body]);
+}
+
+test('animated WebP: canvas header, endless loop, one full frame per still with its duration', () => {
+  const out = muxAnimatedWebp(
+    [{ webp: stillWebp('VP8 ', 'abc'), ms: 900 }, { webp: stillWebp('VP8 ', 'defg'), ms: 100 }],
+    { width: 640, height: 401 },
+  );
+  assert.equal(out.readUInt32LE(4), out.length - 8);
+  const chunks = webpChunks(out);
+  assert.deepEqual(chunks.map((c) => c.type), ['VP8X', 'ANIM', 'ANMF', 'ANMF']);
+  const [vp8x, anim, first] = chunks.map((c) => c.data);
+  assert.equal(vp8x[0], 0x02);
+  assert.deepEqual([vp8x.readUIntLE(4, 3) + 1, vp8x.readUIntLE(7, 3) + 1], [640, 401]);
+  assert.equal(anim.readUInt16LE(4), 0);
+  assert.deepEqual([first.readUIntLE(6, 3) + 1, first.readUIntLE(9, 3) + 1, first.readUIntLE(12, 3), first[15]], [640, 401, 900, 2]);
+  assert.equal(first.toString('latin1', 16, 20), 'VP8 ');
+  assert.equal(chunks[3].data.readUIntLE(12, 3), 100);
+});
+
+test('animated WebP refuses no frames, a bad canvas and input that is not a WebP image', () => {
+  const still = stillWebp('VP8L', 'ab');
+  assert.throws(() => muxAnimatedWebp([], { width: 1, height: 1 }));
+  assert.throws(() => muxAnimatedWebp([{ webp: still, ms: 1 }], { width: 0, height: 1 }));
+  assert.throws(() => muxAnimatedWebp([{ webp: Buffer.from('not a webp file'), ms: 1 }], { width: 1, height: 1 }));
+  assert.throws(() => muxAnimatedWebp([{ webp: stillWebp('EXIF', 'x'), ms: 1 }], { width: 1, height: 1 }));
+  assert.throws(() => webpChunks(still.subarray(0, still.length - 2)));
 });
