@@ -524,7 +524,7 @@ export const api = {
   silhouette: {
     // No `ensureTools` here — the silhouette build reuses the SAME
     // cgf-converter binary `sc.skin.ensureTools()` already downloaded (call
-    // that first; see `renderer/main.ts` `buildSilhouettes`).
+    // that first; see `lib/silhouette-step.ts` `buildSilhouettes`).
     start: (req: SilhouetteBuildRequest): Promise<SilhouetteBuildFinal> =>
       ipcRenderer.invoke('sc:silhouette:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>
