@@ -103,13 +103,14 @@ export class TeamsService {
 
   async remove(groupId: string, userId: string): Promise<boolean> {
     const ok = await this.mutate('remove_group_member', { p_group: groupId, p_member: userId }, false);
-    if (ok) await Promise.all([this.loadMembers(groupId), this.load()]);
+    if (ok || this.gone()) await Promise.all([this.loadMembers(groupId), this.load()]);
     return ok;
   }
 
   async setRole(groupId: string, userId: string, role: TeamRole): Promise<boolean> {
     const ok = await this.mutate('set_group_member_role', { p_group: groupId, p_member: userId, p_role: role }, false);
     if (ok) await this.loadMembers(groupId);
+    else if (this.gone()) await Promise.all([this.loadMembers(groupId), this.load()]);
     return ok;
   }
 
@@ -119,8 +120,13 @@ export class TeamsService {
 
   private async mutate(fn: string, args: Record<string, unknown>, reload = true): Promise<boolean> {
     const ok = await this.envelope(fn, () => this.call<unknown>(fn, args).then(() => true), false);
-    if (ok && reload) await this.load();
+    if (reload && (ok || this.gone())) await this.load();
     return ok;
+  }
+
+  /** The group was deleted, or the reader or the member left it: the lists on screen are out of date. */
+  private gone(): boolean {
+    return this.error() === 'social.error.groupNotFound';
   }
 
   private act<T>(fn: string, args: Record<string, unknown>, fallback: T): Promise<T> {
