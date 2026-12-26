@@ -71,7 +71,9 @@ Afterwards the **postflight** runs, whatever happened, without a model:
    survives a run.
 4. Book attempts, delete branches of finished items, release the lock.
 
-If the postflight cannot finish, `run.json` stays and the next tick repeats it.
+If the postflight cannot finish, `run.json` stays and the next tick repeats it. The
+claims (`claimedIds`) and the booking (`booked`) are kept in that file, so a repeat
+charges no second attempt.
 
 ## The end state of every item
 

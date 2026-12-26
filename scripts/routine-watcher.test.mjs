@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  BACKOFF_MIN, GATE_FETCH_TIMEOUT_MS, HARD_CAP_MIN, IDLE_KILL_MIN, MAX_ATTEMPTS, applyRun, ciVerdict, classifyBranch, classifyExit,
+  BACKOFF_MIN, GATE_FETCH_TIMEOUT_MS, HARD_CAP_MIN, IDLE_KILL_MIN, MAX_ATTEMPTS, applyRun, bookRun, ciVerdict, classifyBranch, classifyExit,
   describeSpawnFailure, emptyState, isHang, itemKey, mayRemoveRunFile, mergedSinceClaim, needsDeployCheck, parkMessage, planQueue,
   productionLive, runClaimVerdict, shortIdOfBranch, shouldNotify, watchdogStep,
 } from './lib/routine-watcher-core.mjs';
@@ -88,6 +88,17 @@ test('applyRun: a PC shutdown charges nothing', () => {
   assert.deepEqual(applyRun({ state: emptyState(), snapshot: [item('a')], unresolvedIds: ['a'], claimedIds: ['a'], outcome: { kind: 'interrupted' }, now: 0 }).charged, []);
 });
 
+test('bookRun: a repeated postflight charges a run once, and only who was claimed', () => {
+  const run = { sid: 's', snapshot: [item('a'), item('b')], claimedIds: ['a'] };
+  const outcome = { kind: 'crash', reason: 'x' };
+  const first = bookRun({ state: emptyState(), run, unresolvedIds: ['a', 'b'], outcome, now: 0 });
+  assert.deepEqual(first.charged, ['a']);
+  // end-run failed: the next tick reads the run file again, the items are open by now
+  const again = bookRun({ state: first.state, run: JSON.parse(JSON.stringify(first.run)), unresolvedIds: ['a', 'b'], outcome, now: 1 });
+  assert.deepEqual(again.charged, []);
+  assert.equal(again.state.items.a.attempts, 1);
+  assert.equal(again.state.items.b, undefined);
+});
 test('rescueWorktree: work that cannot be committed keeps its worktree', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'scc-rescue-'));
   const before = process.env.SCC_ROUTINE_HOME;
