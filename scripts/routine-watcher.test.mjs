@@ -122,6 +122,11 @@ test('rescueWorktree: work that cannot be committed keeps its worktree', async (
     writeFileSync(lock, '');
     assert.deepEqual(rescueWorktree(wt, 'sid', 'killed'), { branch: 'feat/feedback-12345678', pushed: false });
     rmSync(lock);
+    // git status fails: not the same as "nothing to save".
+    const index = join(wt, '.git', 'index');
+    writeFileSync(index, 'cut off');
+    assert.deepEqual(rescueWorktree(wt, 'sid', 'killed'), { branch: 'feat/feedback-12345678', pushed: false });
+    rmSync(index);
     assert.equal(rescueWorktree(wt, 'sid', 'killed').pushed, true);
     assert.equal(git(origin, 'show', 'feat/feedback-12345678:work.txt'), 'unsaved');
   } finally {

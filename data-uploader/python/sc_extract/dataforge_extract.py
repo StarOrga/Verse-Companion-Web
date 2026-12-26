@@ -721,8 +721,7 @@ class CodexExtractor(EntityOutput):
             self._manu_cache[r.guid] = obj
             if loc.get("Name"):
                 by_name_key.setdefault(loc["Name"], obj)
-            self._write_entity(d, obj)
-            n += 1
+            n += self._write_entity(d, obj)
 
         for r in self.df.records_by_type_name("SCItemManufacturer"):
             self._guard("manufacturers", r, write_one)
@@ -776,8 +775,7 @@ class CodexExtractor(EntityOutput):
                 "raw": rv,  # keep everything (ammo schema is small + valuable)
                 "source": self.source,
             }
-            self._write_entity(d, obj)
-            n += 1
+            n += self._write_entity(d, obj)
             # Ammunition silhouette (kind `ammo`): only when the AmmoParams
             # record itself points at a mesh (projectile/shell geometry). Most
             # ballistic rounds are pure physics with none — those are skipped.
@@ -1209,8 +1207,7 @@ class CodexExtractor(EntityOutput):
                 "raw": rv,
                 "source": self.source,
             }
-            self._write_entity(d, obj)
-            n += 1
+            n += self._write_entity(d, obj)
 
         # Ignore Legacy* record types (they are covered by the generic dump)
         for r in self.df.records_by_type_name("CraftingBlueprintRecord"):
@@ -1261,27 +1258,23 @@ class CodexExtractor(EntityOutput):
 
             if kind == "ships":
                 obj = self._project_ship(r, resolved, comps, attach)
-                self._write_entity(ships_d, obj)
-                n_ship += 1
+                n_ship += self._write_entity(ships_d, obj)
                 self._note_silhouette_candidate("ship", obj["className"], comps,
                                                 ground="/groundvehicles/" in fn)
             elif kind == "weapons":
                 obj = self._project_weapon(r, resolved, comps, attach, atype)
-                self._write_entity(wpn_d, obj)
-                n_wpn += 1
+                n_wpn += self._write_entity(wpn_d, obj)
                 self._note_silhouette_candidate("weapon", obj["className"], comps)
             elif kind == "components":
                 obj = self._project_component(r, resolved, comps, attach, atype)
-                self._write_entity(comp_d, obj)
-                n_comp += 1
+                n_comp += self._write_entity(comp_d, obj)
                 self._note_silhouette_candidate("component", obj["className"], comps)
             elif kind == "items":
                 # any other attachable item — generic item projection. Personal
                 # armor/clothing pieces additionally carry a generic stat block
                 # (SCItemSuitArmorParams / SCItemClothingParams via _component_stats).
                 obj = self._project_item(r, resolved, comps, attach, atype)
-                self._write_entity(item_d, obj)
-                n_item += 1
+                n_item += self._write_entity(item_d, obj)
                 # Every item with a mesh gets a silhouette (tiles for armor,
                 # tools, consumables, ...). Silhouette kind is `item`, not
                 # `armor` — these land in `items/`/`codex_items` on the website

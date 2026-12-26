@@ -10,6 +10,8 @@ import json
 import threading
 from pathlib import Path
 
+import pytest
+
 from sc_extract import silhouette_export
 from sc_extract.silhouette_build import build_rows, cache_dir_for
 from sc_extract.silhouette_export import MeshSource, SilhouetteExportConfig, SilhouetteExporter
@@ -243,3 +245,34 @@ def test_a_known_bad_lod0_is_not_converted_again_and_goes_straight_to_lod1(tmp_p
     assert exp.converted == ["s/big_lod1.cga"]  # LOD0 never attempted
     assert row["source"]["hullCga"] == "s/big_lod1.cga" and row["source"]["lodFallback"] == 1
     assert stats["written"] == 1
+
+
+NO_GLB = "RuntimeError: cgf-converter produced no usable glb for x.cga (rc=1)"
+TOO_SLOW = "time budget exceeded (1800s)"
+
+
+@pytest.mark.parametrize("known, lod0, lod1, final", [
+    (False, NO_GLB, None, True),     # the converter cannot, and there is no LOD1
+    (True, None, None, True),        # remembered from an earlier run
+    (True, None, NO_GLB, True),      # nor can it do the LOD1
+    (False, TOO_SLOW, None, False),  # may work on a calmer PC
+    (True, None, TOO_SLOW, False),
+])
+def test_a_mesh_the_converter_cannot_do_is_final(tmp_path, known, lod0, lod1, final):
+    class Fails(FakeExporter):
+        def source(self, mesh, tolerance_m, item=False):
+            if mesh.endswith("_lod1.cga") and lod1 is None:
+                raise FileNotFoundError(mesh)
+            return super().source(mesh, tolerance_m)
+
+        def known_bad(self, src):
+            return known
+
+        def compute(self, src, mesh_id, tolerance_m):
+            raise silhouette_export.SilhouetteSkip(
+                "convert_failed", lod1 if src.path.endswith("_lod1.cga") else lod0)
+
+    build_rows(Fails(), [{"kind": "ship", "class_name": "BIG", "mesh": "s/big.cga"}],
+               out_dir=tmp_path, build={}, workers=1)
+    [skip] = json.loads((tmp_path / "silhouettes" / "skips.json").read_text())["skips"]
+    assert skip["reason"] == "convert_failed" and skip.get("final", False) is final
