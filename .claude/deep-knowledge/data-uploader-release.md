@@ -15,7 +15,7 @@ A data-uploader release is not visible to users until ALL of:
    exists AND is a **full release, not a prerelease**. A prerelease leaves the
    prior `v*.*.0` as "Latest", and GitHub `/releases/latest` + the download page
    skip prereleases → users keep seeing the old version. `ship_release`'s
-   `prerelease: true` (a 0.x convention for the *private* source release) must
+   `prerelease: true` (a 0.x convention for the *source* release) must
    NOT leak into the public mirror.
 3. **`desktop_releases` row registered + `desktop_channels` alpha pointer set**
    in Supabase (`hcnqhvzlavdycidqyaai`). `desktop_releases` is an immutable build
@@ -44,7 +44,7 @@ A data-uploader release is not visible to users until ALL of:
    got its own rings). Naming `product` in an `ON CONFLICT` target is not optional: the
    old single-column constraint is gone, so `ON CONFLICT (channel)` now errors out.
 
-   The `/desktop` web page AND the in-app updater resolve the release through the
+   The `/apps/uploader` web page AND the in-app updater resolve the release through the
    channel pointer (role-clamped: admin→alpha, collaborator→beta, viewer→stable),
    NOT GitHub directly — without the row + pointer the page shows the previous
    version even when the GitHub release is correct.
@@ -111,8 +111,7 @@ be edited after creation — regenerate to change the lifetime.
 
 ## Manual-mirror fallback (CI public-publish failed on the token)
 
-The binary is also published to the private source-repo release (for
-maintainers), so when the public mirror step fails, do NOT rebuild via CI —
+The binary is also published to the source-repo release, so when the public mirror step fails, do NOT rebuild via CI —
 mirror the already-built assets directly with admin `gh` auth (no PAT, no
 ~15-min rebuild):
 
@@ -131,7 +130,7 @@ token gaps above all pass CI yet hide the version from users. So after any
 release, verify the actual user-facing surfaces live in Edge (Claude-in-Chrome)
 — not just that the merge/tag landed:
 
-- `versecompanion-alpha.vercel.app/desktop` shows the new version + correct hashes and
+- `versecompanion-alpha.vercel.app/apps/uploader` shows the new version + correct hashes and
   download links (the page is auth-gated → admin/collaborator session in Edge)
 - GitHub `/releases/latest` on the binaries repo returns the new tag
 
