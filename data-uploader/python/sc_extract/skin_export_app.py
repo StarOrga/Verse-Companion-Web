@@ -583,8 +583,9 @@ def _cached_catalog(out: Path, ship_id: str,
     # A hull lost to a timeout or a full disk is tried again, not remembered.
     if any(s.get("retry") or timed_out(s.get("error")) for s in prev.get("skins", [])):
         return None
-    # A hull that is gone from the disk cannot be uploaded: build it again.
-    if any(s.get("model") and not (out / ship_id / s["model"]).is_file() for s in prev.get("skins", [])):
+    # A hull or icon that is gone from the disk cannot be uploaded: build it again.
+    if any(s.get(kind) and not (out / ship_id / s[kind]).is_file()
+           for s in prev.get("skins", []) for kind in ("model", "icon")):
         return None
     # A hull left over budget by an older over-budget search goes back through
     # the build; its hull_src still matches, so this skip and the hull reuse

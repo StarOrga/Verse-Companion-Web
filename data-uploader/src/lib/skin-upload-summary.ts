@@ -57,12 +57,14 @@ export interface SkinUploadTallyInput {
   ship_id?: string;
   /** The server refused it for good; the ship counts as failed all the same. */
   refused?: true;
+  /** It failed on this PC, not on the way to the server; same for the two below. */
+  damaged?: true;
   cached?: boolean;
   empty?: boolean;
   gate?: SkinGateCode;
   /** 3D package and drawings of the ship: they never fail the ship, but they are not on the server either. */
   package?: { ok: boolean; gate?: SkinGateCode; refused?: true; damaged?: true; error?: string };
-  blueprint?: { ok: boolean; gate?: SkinGateCode; refused?: true };
+  blueprint?: { ok: boolean; gate?: SkinGateCode; refused?: true; damaged?: true };
 }
 
 /** One kind of package (FPS weapon, item, armor) uploaded after the ships. */
@@ -108,7 +110,7 @@ export interface SkinUploadTally {
   notBuilt: number;
   /** Ships and packages among the lost ones that the server refused for good, one entry per lost part. */
   refused: string[];
-  /** Packages with a missing or damaged file on disk, built again by the next run. */
+  /** Lost on this PC (a file gone or damaged, a drawing that fails); the next run tries again. */
   damaged: string[];
   /** Lost to a failure that may pass (network, 5xx); like `refused`, one entry per lost part. */
   waiting: string[];
@@ -140,7 +142,7 @@ export function tallySkinUpload(
     if (r.package?.error === 'r2_required') noStorage = true;
     for (const part of [r, r.package, r.blueprint]) {
       if (part?.ok !== false || part.gate) continue;
-      (part.refused ? refused : part === r.package && r.package.damaged ? damaged : waiting).push(r.ship_id ?? '?');
+      (part.refused ? refused : part.damaged ? damaged : waiting).push(r.ship_id ?? '?');
     }
     if (!r.ok) failed++;
     else if (r.empty) empty++;

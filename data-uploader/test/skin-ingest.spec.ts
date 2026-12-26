@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { mkdtemp, mkdir, writeFile, access } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -570,6 +570,28 @@ describe('uploadSkinsOutcome', () => {
     expect(outcome.packages[0]).toMatchObject({ total: 12, live: 0, noStorage: true });
     expect(outcome.packages[0]!.refused).toHaveLength(12);
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(4); // the ones already under way
+  });
+
+  it('tells a failure on this PC from one that waits for the server', async () => {
+    const parts = [{ id: 'red', name: 'Red', icon: 'icons/red.webp' }, { id: 'standard', name: 'Standard', model: 'models/standard.glb' }];
+    const noIcon = await makeShip('SHIP_A', parts);
+    const noHull = await makeShip('SHIP_B', parts);
+    await rm(join(noHull, 'models', 'standard.glb'));
+    const cutOff = await makeShip('SHIP_C', parts);
+    await writeFile(join(cutOff, 'skins.json'), '{ "ship":');
+    fetchMock.mockImplementation(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ uploads: ['red.webp', 'standard.glb'].map((f) => ({ path: `SHIP_A/${f}`, token: 't', signedUrl: 'http://x/up' })) }),
+    }));
+    for (const [shipId, dir] of [['SHIP_A', noIcon], ['SHIP_B', noHull], ['SHIP_C', cutOff]] as const) {
+      const [r] = await uploadSkins('jwt', [{ shipId, dir }], () => {});
+      expect(r, shipId).toMatchObject({ ok: false, damaged: true });
+    }
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    const [offline] = await uploadSkins('jwt', [{ shipId: 'SHIP_D', dir: await makeShip('SHIP_D', parts) }], () => {});
+    expect(offline!.ok).toBe(false);
+    expect(offline!.damaged).toBeUndefined();
   });
 
   it('names a package and a file the server refused for good', async () => {

@@ -12,6 +12,7 @@ import { resolve } from 'node:path';
 import { API_BASE, RELEASE_TOKEN, TOOL_VERSION } from '../lib/release-token.js';
 import { isInterrupt, PausedError, type PauseControl } from '../lib/pause-control.js';
 import { HttpError, refusalOf } from '../lib/http-refusal.js';
+import { damageOf, local } from '../lib/local-failure.js';
 import { fetchWithTimeout, isTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
 import {
   isSkinGateCode,
@@ -74,6 +75,8 @@ export interface SkinUploadResult {
   blueprint?: BlueprintUploadResult;
   /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
   refused?: true;
+  /** It failed on this PC: a file of the build is gone or cannot be read. */
+  damaged?: true;
 }
 
 type LogFn = (message: string, level?: 'info' | 'warn' | 'error') => void;
@@ -226,7 +229,7 @@ async function callIngestRetrying(
 async function putSigned(u: SignedUpload | undefined, file: string, contentType: string): Promise<void> {
   if (!u) throw new Error('no signed url for object');
   const url = u.signedUrl.startsWith('http') ? u.signedUrl : `${API_BASE}${u.signedUrl}`;
-  const bytes = readFileSync(file);
+  const bytes = await local(() => readFileSync(file));
   // Deadline scales with the object: 60 s + 1 s per 100 kB.
   const res = await fetchWithTimeout(
     url,
@@ -367,10 +370,10 @@ export async function uploadSkins(
       const catPath = resolve(dir, 'skins.json');
       if (!existsSync(catPath)) {
         onLog(`${shipId}: skins.json missing in ${dir}`, 'error');
-        out.push({ ok: false, ship_id: shipId, error: 'skins.json missing' });
+        out.push({ ok: false, ship_id: shipId, error: 'skins.json missing', damaged: true });
         continue;
       }
-      const cat = JSON.parse(readFileSync(catPath, 'utf-8')) as SkinCatalog;
+      const cat = await local(() => JSON.parse(readFileSync(catPath, 'utf-8')) as SkinCatalog);
       // The hull glb hangs off one entry; every other paint ships its store
       // icon only. An entry with neither has nothing to show.
       const { skins: built, dropped } = dropDuplicateSkins(cat.skins.filter((s) => s.model || s.icon));
@@ -400,7 +403,8 @@ export async function uploadSkins(
       const shas = new Map<string, string>();
       for (const s of built) {
         if (s.model) {
-          const sha = sha256Of(resolve(dir, s.model));
+          const file = resolve(dir, s.model);
+          const sha = await local(() => sha256Of(file));
           shas.set(s.id, sha);
           objects.push({ skin_id: s.id, ext: 'glb', sha256: sha });
         }
@@ -484,7 +488,7 @@ export async function uploadSkins(
       // recorded as a per-ship upload failure.
       if (isInterrupt(err)) throw err;
       onLog(`${shipId}: ${(err as Error).message}`, 'error');
-      out.push({ ok: false, ship_id: shipId, error: (err as Error).message, ...refusalOf(err) });
+      out.push({ ok: false, ship_id: shipId, error: (err as Error).message, ...refusalOf(err), ...damageOf(err) });
     } finally {
       // Every exit path counts — a run where most ships are skipped must still
       // move the bar, otherwise "no visible progress" reads as "hung".
