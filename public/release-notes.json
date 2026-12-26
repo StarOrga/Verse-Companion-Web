@@ -1,7 +1,60 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.325.10",
+  "current": "0.326.0",
   "releases": [
+    {
+      "version": "0.326.0",
+      "date": "2026-12-26",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: one star chart stands behind all five pages: your places, stock, route and refinery orders sit on their planets, and changing the page flies there.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "HQ: a button at the bottom right switches between the star chart and the previous view.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "HQ: Start shows what is coming next with its time: arrival, end of the mission, refinery and planned Einsätze.",
+              "topic": "HQ",
+              "link": "/hq"
+            },
+            {
+              "title": "",
+              "text": "HQ: Now shows ship and body values as instruments under the planet you are at.",
+              "topic": "HQ",
+              "link": "/hq/now"
+            }
+          ]
+        },
+        {
+          "category": "Fixed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "HQ: signing in with another account in the same tab no longer shows the storage of the one before.",
+              "topic": "HQ"
+            },
+            {
+              "title": "",
+              "text": "HQ: a link to an Einsatz switches to it when Plan is already open.",
+              "topic": "HQ",
+              "link": "/hq/plan"
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.325.10",
       "date": "2026-12-26",
