@@ -227,7 +227,7 @@ describe('HangarImportComponent', () => {
       codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
       let imported = -1;
       fixture.componentInstance.imported.subscribe((n) => (imported = n));
-      await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_name: 'Big Bertha', ship_code: 'ANVL_Carrack' }]);
+      await pickFile(JSON.stringify([{ name: 'Carrack', ship_name: 'Big Bertha', ship_code: 'ANVL_Carrack' }]));
       fixture.detectChanges();
 
       await fixture.componentInstance.runImport();
@@ -239,10 +239,23 @@ describe('HangarImportComponent', () => {
       expect(analytics.track).toHaveBeenCalled();
     });
 
+    it("never takes the extension's pledge label for a nickname", async () => {
+      setup();
+      codex.listByKind.mockResolvedValue({ rows: [row('ANVL_Carrack', 'Carrack')], count: 1 });
+      await fixture.componentInstance.loadRows([
+        { name: 'Carrack', ship_name: 'Standalone Ship - Carrack', ship_code: null, entity_type: 'ship' },
+      ]);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('.row .nick')).toBeNull();
+      await fixture.componentInstance.runImport();
+      expect(hangar.addShip).toHaveBeenCalledWith('ANVL_Carrack', 'owned', { qty: 1, customName: null });
+    });
+
     it('does not set a customName when the nickname equals the type name', async () => {
       setup();
       codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
-      await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_name: 'carrack', ship_code: 'ANVL_Carrack' }]);
+      await pickFile(JSON.stringify([{ name: 'Carrack', ship_name: 'carrack', ship_code: 'ANVL_Carrack' }]));
       await fixture.componentInstance.runImport();
       expect(hangar.addShip).toHaveBeenCalledWith('ANVL_Carrack', 'owned', { qty: 1, customName: null });
     });

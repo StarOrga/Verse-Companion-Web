@@ -39,7 +39,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 interface ImportEntry {
   /** display name from the file (core `name` = ship type) */
   sourceName: string;
-  /** user's nickname from `ship_name` when it differs from the type name */
+  /** user's nickname from a file's `ship_name` when it differs from the type name */
   customName: string | null;
   /** raw ship_code from the file, if any */
   shipCode: string | null;
@@ -52,6 +52,12 @@ interface ImportEntry {
 }
 
 const MAX_ENTRIES = 200;
+
+/**
+ * Where rows come from. In a file `ship_name` is the owner's nickname; the browser extension puts the pledge's
+ * label there ("Standalone Ship - Gladius"), which is nobody's nickname.
+ */
+type RowSource = 'file' | 'extension';
 
 /** Name search hits read per row: the server answers alphabetically, the best one is picked here. */
 const SEARCH_CANDIDATES = 50;
@@ -221,7 +227,7 @@ export class HangarImportComponent {
   readonly dragActive = signal(false);
   readonly doneCount = signal(0);
   /** The rows behind {@link loadError}, kept for its retry. */
-  private pendingRows: readonly unknown[] | null = null;
+  private pendingRows: { list: readonly unknown[]; source: RowSource } | null = null;
 
   constructor() {
     // untracked: buildEntries reads hangar.ships(), which would otherwise
@@ -294,18 +300,22 @@ export class HangarImportComponent {
         this.parseError.set('hangar.import.errParse');
         return;
       }
-      await this.buildEntries(Array.isArray(json) ? json : []);
+      await this.buildEntries(Array.isArray(json) ? json : [], 'file');
     } finally {
       this.parsing.set(false);
     }
   }
 
   /** Load rows handed in by the browser extension (no file involved). */
-  async loadRows(list: readonly unknown[]): Promise<void> {
+  loadRows(list: readonly unknown[]): Promise<void> {
+    return this.readRows(list, 'extension');
+  }
+
+  private async readRows(list: readonly unknown[], source: RowSource): Promise<void> {
     this.parsing.set(true);
     this.clearResult();
     try {
-      await this.buildEntries(list);
+      await this.buildEntries(list, source);
     } finally {
       this.parsing.set(false);
     }
@@ -313,10 +323,10 @@ export class HangarImportComponent {
 
   /** Retry of {@link loadError} with the same rows. */
   async retryRows(): Promise<void> {
-    if (this.pendingRows && !this.parsing()) await this.loadRows(this.pendingRows);
+    if (this.pendingRows && !this.parsing()) await this.readRows(this.pendingRows.list, this.pendingRows.source);
   }
 
-  private async buildEntries(list: readonly unknown[]): Promise<void> {
+  private async buildEntries(list: readonly unknown[], source: RowSource): Promise<void> {
     // Tolerant extraction: HTF core `name` is the ship type; `ship_code`
     // (e.g. ANVL_Carrack) matches our classNameSlug convention directly.
     const rawEntries = list
@@ -332,22 +342,25 @@ export class HangarImportComponent {
     await this.hangar.loadAll();
     const failed = this.hangar.error();
     if (failed) {
-      this.failLoad(failed, list);
+      this.failLoad(failed, list, source);
       return;
     }
     try {
-      this.entries.set(await this.matchRows(rawEntries));
+      this.entries.set(await this.matchRows(rawEntries, source));
     } catch (err) {
-      this.failLoad(toErrorKey('hangar', 'importMatch', err), list);
+      this.failLoad(toErrorKey('hangar', 'importMatch', err), list, source);
     }
   }
 
-  private failLoad(key: string, list: readonly unknown[]): void {
-    this.pendingRows = list;
+  private failLoad(key: string, list: readonly unknown[], source: RowSource): void {
+    this.pendingRows = { list, source };
     this.loadError.set(key);
   }
 
-  private async matchRows(rawEntries: readonly Record<string, unknown>[]): Promise<ImportEntry[]> {
+  private async matchRows(
+    rawEntries: readonly Record<string, unknown>[],
+    source: RowSource,
+  ): Promise<ImportEntry[]> {
     // A wished ship is not there yet: importing it turns the wish into an owned ship.
     const inHangar = new Set(
       this.hangar.ships().filter((s) => s.status === 'owned').map((s) => s.shipClassName),
@@ -360,7 +373,7 @@ export class HangarImportComponent {
     for (const r of rawEntries) {
       const sourceName = str(r['name']) || str(r['ship_name']) || str(r['ship_code']) || '?';
       const shipCode = str(r['ship_code']) || null;
-      const nick = str(r['ship_name']);
+      const nick = source === 'file' ? str(r['ship_name']) : '';
       const customName = nick && nick.toLowerCase() !== sourceName.toLowerCase() ? nick : null;
       let match: CodexListRow | null = shipCode ? (exact.get(shipCode) ?? null) : null;
       let matchKind: ImportEntry['matchKind'] = match ? 'exact' : null;
