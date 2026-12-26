@@ -440,6 +440,9 @@ const SEARCH_DEBOUNCE_MS = 250;
                     <button type="button" scAction tier="secondary" class="shared-toggle" [disabled]="social.busy()" (click)="adoptShared(s)">
                       {{ 'hq.friends.stock.adopt' | translate }}
                     </button>
+                    @if (adoptFailed(); as f) {
+                      @if (f.shareId === s.share_id) { <p class="hint" role="alert">{{ f.key | translate }}</p> }
+                    }
                   }
                   @if (openShare() === s.share_id) {
                     @if (sharedItems(s).length === 0) {
@@ -799,6 +802,8 @@ export class HangarDashboardComponent implements OnInit {
   }
 
   readonly social = inject(SocialService);
+  /** The shared set that could not be taken over, and why (i18n key). */
+  readonly adoptFailed = signal<{ shareId: string; key: string } | null>(null);
   readonly adoptedShares = signal<ReadonlySet<string>>(new Set());
 
   ownerPath(s: SharedWithMeRow): string[] {
@@ -807,7 +812,11 @@ export class HangarDashboardComponent implements OnInit {
 
   /** Makes a copy owned by the reader, then reloads the hangar so it shows in the list above. */
   async adoptShared(s: SharedWithMeRow): Promise<void> {
-    if (!(await this.social.adoptLoadout(s.share_id))) return;
+    this.adoptFailed.set(null);
+    if (!(await this.social.adoptLoadout(s.share_id))) {
+      this.adoptFailed.set({ shareId: s.share_id, key: this.social.error() ?? 'errors.generic' });
+      return;
+    }
     this.adoptedShares.update((a) => new Set(a).add(s.share_id));
     await this.hangar.loadAll();
   }

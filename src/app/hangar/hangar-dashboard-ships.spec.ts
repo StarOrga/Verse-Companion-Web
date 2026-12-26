@@ -123,4 +123,14 @@ describe('HangarDashboardComponent ship actions', () => {
     fixture.detectChanges();
     expect(el.querySelector('.add-ship')?.textContent).toContain('hangar.add.noResults');
   });
+
+  it('says so when a shared set cannot be taken over', async () => {
+    shared = [{ share_id: 'sh1', loadout_id: 'l1', name: 'Recon', role: 'fps', items: [], owner_id: 'u2', owner_name: 'Kes', owner_handle: 'kes' }];
+    const { el, settle } = await setup();
+    const button = Array.from(el.querySelectorAll<HTMLButtonElement>('.shared-card button')).find((b) => b.textContent?.includes('hq.friends.stock.adopt'))!;
+    button.click();
+    await settle();
+    await settle();
+    expect(el.querySelector('.shared-card [role="alert"]')?.textContent?.trim()).toBeTruthy();
+  });
 });
