@@ -15,6 +15,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CodexListRow, CodexService } from '../codex/codex.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { HangarService } from './hangar.service';
+import { HangarShip } from './hangar.types';
+import { WishlistStore } from '../hq/data/wishlist.store';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 
@@ -187,6 +189,7 @@ const MAX_ENTRIES = 200;
 export class HangarImportComponent {
   private readonly codex = inject(CodexService);
   private readonly hangar = inject(HangarService);
+  private readonly wishes = inject(WishlistStore);
   private readonly analytics = inject(AnalyticsService);
 
   /**
@@ -337,7 +340,10 @@ export class HangarImportComponent {
   }
 
   private async matchRows(rawEntries: readonly Record<string, unknown>[]): Promise<ImportEntry[]> {
-    const inHangar = new Set(this.hangar.ships().map((s) => s.shipClassName));
+    // A wished ship is not there yet: importing it turns the wish into an owned ship.
+    const inHangar = new Set(
+      this.hangar.ships().filter((s) => s.status === 'owned').map((s) => s.shipClassName),
+    );
     const codes = [...new Set(rawEntries.map((r) => str(r['ship_code'])).filter(Boolean))];
     const exact = codes.length ? await this.codex.getShipsByClassNames(codes) : new Map<string, CodexListRow>();
 
@@ -405,7 +411,7 @@ export class HangarImportComponent {
     for (const [slug, rows] of hulls) {
       const qty = countShips(rows);
       const customName = rows.find((e) => e.customName)?.customName ?? null;
-      if (await this.hangar.addShip(slug, 'owned', { qty, customName })) {
+      if (await this.writeShip(slug, qty, customName)) {
         written.add(slug);
         done += qty;
       }
@@ -425,6 +431,36 @@ export class HangarImportComponent {
       });
     }
     this.imported.emit(done);
+  }
+
+  /** True when the ship is owned afterwards. */
+  private async writeShip(slug: string, qty: number, customName: string | null): Promise<boolean> {
+    const ship =
+      this.hangar.ships().find((s) => s.shipClassName === slug) ??
+      (await this.hangar.addShip(slug, 'owned', { qty, customName }));
+    if (!ship) return false;
+    return ship.status === 'wishlist' ? this.fulfilWish(ship, qty, customName) : true;
+  }
+
+  /**
+   * The wished row becomes the owned one. `hangar_ships` holds one row per ship, so copies wished beyond the bought
+   * ones move to the wishlist table (as NachschubEdgeService does), and they move FIRST: when a write fails half-way
+   * the wish may count too much for a moment, but never gets lost.
+   */
+  private async fulfilWish(ship: HangarShip, qty: number, customName: string | null): Promise<boolean> {
+    const left = (ship.qty ?? 1) - qty;
+    const wish = { kind: 'ship', className: ship.shipClassName, name: ship.customName };
+    let before = 0;
+    if (left > 0) {
+      await this.wishes.ensureLoaded();
+      if (!this.wishes.loaded()) return false;
+      before = this.wishes.qtyOf('ship', ship.shipClassName);
+      if (!(await this.wishes.setQty(wish, before + left))) return false;
+    }
+    const patch = { status: 'owned' as const, qty, ...(customName && !ship.customName ? { customName } : {}) };
+    if (await this.hangar.updateShip(ship.id, patch)) return true;
+    if (left > 0) await this.wishes.setQty(wish, before);
+    return false;
   }
 }
 

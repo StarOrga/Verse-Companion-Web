@@ -5,6 +5,8 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HangarImportComponent } from './hangar-import.component';
 import { HangarService } from './hangar.service';
+import { HangarShip } from './hangar.types';
+import { WishlistStore } from '../hq/data/wishlist.store';
 import { CodexListRow, CodexService } from '../codex/codex.service';
 import { AnalyticsService } from '../core/analytics.service';
 
@@ -13,9 +15,10 @@ import { AnalyticsService } from '../core/analytics.service';
 // selected, matched rows that are not yet in the hangar.
 describe('HangarImportComponent', () => {
   let fixture: ComponentFixture<HangarImportComponent>;
-  let ships: ReturnType<typeof signal<{ shipClassName: string }[]>>;
+  let ships: ReturnType<typeof signal<Partial<HangarShip>[]>>;
   let codex: { getShipsByClassNames: Mock; listByKind: Mock };
   let hangar: { ships: unknown; error: ReturnType<typeof signal<string | null>>; loadAll: Mock; addShip: Mock; updateShip: Mock };
+  let wishes: { ensureLoaded: Mock; loaded: Mock; qtyOf: Mock; setQty: Mock };
   let analytics: { track: Mock };
 
   function row(slug: string, name: string): CodexListRow {
@@ -23,7 +26,7 @@ describe('HangarImportComponent', () => {
   }
 
   function setup(): void {
-    ships = signal<{ shipClassName: string }[]>([]);
+    ships = signal<Partial<HangarShip>[]>([]);
     codex = {
       getShipsByClassNames: vi.fn().mockName('exact').mockResolvedValue(new Map()),
       listByKind: vi.fn().mockName('fuzzy').mockResolvedValue({ rows: [], count: 0 }),
@@ -35,6 +38,12 @@ describe('HangarImportComponent', () => {
       addShip: vi.fn().mockName('addShip').mockImplementation(async (slug: string) => ({ id: 'id-' + slug })),
       updateShip: vi.fn().mockName('updateShip').mockResolvedValue(true),
     };
+    wishes = {
+      ensureLoaded: vi.fn().mockResolvedValue(undefined),
+      loaded: vi.fn().mockReturnValue(true),
+      qtyOf: vi.fn().mockReturnValue(0),
+      setQty: vi.fn().mockName('setWishQty').mockResolvedValue(true),
+    };
     analytics = { track: vi.fn().mockName('track') };
     TestBed.configureTestingModule({
       imports: [HangarImportComponent],
@@ -43,6 +52,7 @@ describe('HangarImportComponent', () => {
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: CodexService, useValue: codex },
         { provide: HangarService, useValue: hangar },
+        { provide: WishlistStore, useValue: wishes },
         { provide: AnalyticsService, useValue: analytics },
       ],
     });
@@ -96,7 +106,7 @@ describe('HangarImportComponent', () => {
 
     it('badges a ship already in the hangar and disables its checkbox', async () => {
       setup();
-      ships.set([{ shipClassName: 'ANVL_Carrack' }]);
+      ships.set([{ shipClassName: 'ANVL_Carrack', status: 'owned' }]);
       codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
       await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_code: 'ANVL_Carrack' }]);
       fixture.detectChanges();
@@ -110,7 +120,7 @@ describe('HangarImportComponent', () => {
       codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
       hangar.loadAll.mockImplementation(async () => {
         await Promise.resolve();
-        ships.set([{ shipClassName: 'ANVL_Carrack' }]);
+        ships.set([{ shipClassName: 'ANVL_Carrack', status: 'owned' }]);
       });
       await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_code: 'ANVL_Carrack' }]);
       fixture.detectChanges();
@@ -219,6 +229,52 @@ describe('HangarImportComponent', () => {
       expect(imported).toBe(0);
       expect(analytics.track).not.toHaveBeenCalled();
       expect(badges()).toEqual(['hangar.import.exact']);
+    });
+
+    describe('a wished ship that was bought', () => {
+      const wish = (qty: number): Partial<HangarShip> => ({
+        id: 'w1', shipClassName: 'ANVL_Carrack', status: 'wishlist', qty, customName: null,
+      });
+
+      async function load(qty: number): Promise<void> {
+        setup();
+        ships.set([wish(qty)]);
+        codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
+        await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_code: 'ANVL_Carrack' }]);
+        fixture.detectChanges();
+      }
+
+      it('is offered, and its row turns into an owned ship', async () => {
+        await load(1);
+        expect(badges()).toEqual(['hangar.import.exact']);
+        await fixture.componentInstance.runImport();
+        fixture.detectChanges();
+
+        expect(hangar.addShip).not.toHaveBeenCalled();
+        expect(hangar.updateShip).toHaveBeenCalledWith('w1', { status: 'owned', qty: 1 });
+        expect(wishes.setQty).not.toHaveBeenCalled();
+        expect(badges()).toEqual(['hangar.add.already']);
+      });
+
+      it('keeps the copies that are still wished', async () => {
+        await load(3);
+        await fixture.componentInstance.runImport();
+        expect(wishes.setQty.mock.calls.map((c) => c[1])).toEqual([2]);
+        expect(hangar.updateShip).toHaveBeenCalledWith('w1', { status: 'owned', qty: 1 });
+      });
+
+      it('leaves the wish as it was when a write fails', async () => {
+        await load(3);
+        hangar.updateShip.mockResolvedValue(false);
+        await fixture.componentInstance.runImport();
+        expect(wishes.setQty.mock.calls.map((c) => c[1])).toEqual([2, 0]);
+        expect(fixture.componentInstance.entries()[0].selected).toBe(true);
+
+        wishes.setQty.mockResolvedValue(false);
+        hangar.updateShip.mockClear();
+        await fixture.componentInstance.runImport();
+        expect(hangar.updateShip).not.toHaveBeenCalled();
+      });
     });
   });
 });

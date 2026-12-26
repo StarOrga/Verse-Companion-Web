@@ -10,6 +10,7 @@ import { AnalyticsService } from '../core/analytics.service';
 import { LocaleService } from '../core/locale/locale.service';
 import { CodexService } from '../codex/codex.service';
 import { HangarService } from './hangar.service';
+import { WishlistStore } from '../hq/data/wishlist.store';
 
 // Smoke for /hangar/import: waits for the extension, hands the rows to the
 // shared import UI, and shows the empty state when nothing arrives.
@@ -50,6 +51,7 @@ describe('HangarImportPageComponent', () => {
             listByKind: vi.fn().mockResolvedValue({ rows: [], count: 0 }),
           },
         },
+        { provide: WishlistStore, useValue: {} },
         { provide: HangarService, useValue: hangar },
       ],
     });
