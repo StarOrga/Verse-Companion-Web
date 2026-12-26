@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -131,6 +131,48 @@ test('rescueWorktree: work that cannot be committed keeps its worktree', async (
     assert.equal(git(origin, 'show', 'feat/feedback-12345678:work.txt'), 'unsaved');
   } finally {
     if (before === undefined) delete process.env.SCC_ROUTINE_HOME; else process.env.SCC_ROUTINE_HOME = before;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+test('a worktree whose git is damaged is never taken for an empty one', { skip: process.platform === 'win32' && 'needs a git stand-in on PATH' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scc-damaged-'));
+  const before = { home: process.env.SCC_ROUTINE_HOME, path: process.env.PATH };
+  process.env.SCC_ROUTINE_HOME = join(dir, 'home');
+  try {
+    const { rescueAndRemove, rescueWorktree } = await import('./routine-watcher.mjs');
+    const main = join(dir, 'main');
+    const wt = join(dir, 'scfb-12345678');
+    const git = (cwd, ...args) => { const r = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+    git(dir, 'init', '-q', '-b', 'main', main);
+    for (const [k, v] of [['user.email', 't@example.com'], ['user.name', 't'], ['commit.gpgsign', 'false']]) git(main, 'config', k, v);
+    git(main, 'commit', '-q', '--allow-empty', '-m', 'base');
+    git(main, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+    git(main, 'worktree', 'add', '-q', '-b', 'feat/feedback-12345678', wt);
+    writeFileSync(join(wt, 'work.txt'), 'unsaved');
+    const gitDir = git(wt, 'rev-parse', '--absolute-git-dir');
+    // What a power cut leaves of a file that was being written.
+    for (const name of ['HEAD', 'index']) {
+      const file = join(gitDir, name);
+      const good = readFileSync(file);
+      writeFileSync(file, 'cut off');
+      rescueAndRemove(wt, 'sid', 'killed', () => assert.fail(`removed with a damaged ${name}`));
+      writeFileSync(file, good);
+    }
+    // Only `rev-parse HEAD` fails, on a worktree that is clean otherwise.
+    rmSync(join(wt, 'work.txt'));
+    const bin = join(dir, 'bin');
+    mkdirSync(bin);
+    const real = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    writeFileSync(join(bin, 'git'), `#!/bin/sh\n[ "$3 $4" = "rev-parse HEAD" ] && exit 128\nexec ${real} "$@"\n`, { mode: 0o755 });
+    process.env.PATH = `${bin}:${before.path}`;
+    assert.deepEqual(rescueWorktree(wt, 'sid', 'killed'), { branch: 'feat/feedback-12345678', pushed: false });
+    process.env.PATH = before.path;
+    const removed = [];
+    rescueAndRemove(wt, 'sid', 'killed', (...args) => removed.push(args));
+    assert.deepEqual(removed, [[wt, 'feat/feedback-12345678']]);
+  } finally {
+    process.env.PATH = before.path;
+    if (before.home === undefined) delete process.env.SCC_ROUTINE_HOME; else process.env.SCC_ROUTINE_HOME = before.home;
     rmSync(dir, { recursive: true, force: true });
   }
 });
