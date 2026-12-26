@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, type Routes, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { NachschubService } from '../nachschub/nachschub.service';
 import { AuthService } from '../../auth/auth.service';
 import { HangarService } from '../../hangar/hangar.service';
 import { fakeSupabase } from '../../testing/fake-supabase';
@@ -179,6 +180,17 @@ describe('HqPlanComponent', () => {
     const { f, el } = make(false);
     click(f, el.querySelector('.board .archive'));
     expect(el.querySelector('sc-hq-nachschub-archive-dialog')).not.toBeNull();
+  });
+
+  it('an event Operation that cannot come back from the archive says why', async () => {
+    const { f, el } = make(false);
+    const cmp = f.componentInstance as unknown as { ns: NachschubService; events: { resume(id: string): Promise<boolean> }; reactivate(id: string): Promise<void> };
+    const n = { id: 'ev1', name: 'Ev', status: 'archived' as const, slot: null, snapshot: {}, createdAt: '2026-11-07T10:00:00Z', archivedAt: '2026-11-08T10:00:00Z', type: 'event' as const, eventId: 'e' };
+    cmp.ns.packages.set([n, ...Array.from({ length: 7 }, (_, i) => ({ ...n, id: `a${i}`, status: 'active' as const, slot: i + 1, archivedAt: null }))]);
+    vi.spyOn(cmp.events, 'resume').mockResolvedValue(false);
+    await cmp.reactivate('ev1');
+    f.detectChanges();
+    expect(el.querySelector('.notice')?.textContent).toContain('hq.nachschub.slotsFull');
   });
 
   it('H3: deleting an archived Operation asks first (danger) and only then deletes; "no" deletes nothing', async () => {

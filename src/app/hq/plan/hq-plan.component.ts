@@ -280,7 +280,7 @@ export class HqPlanComponent {
       if (ok) {
         this.archiveOpen.set(false);
         this.focus.select(id);
-      }
+      } else this.announce({ ok: false, key: this.ns.newBlock() ? 'hq.nachschub.slotsFull' : (this.ns.error() ?? 'errors.generic') });
       return;
     }
     const res = await this.ns.reactivate(id);
