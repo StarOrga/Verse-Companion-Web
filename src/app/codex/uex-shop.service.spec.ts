@@ -125,6 +125,28 @@ describe('UexShopService', () => {
     expect(result.length).toBe(1);
     expect(result[0].price).toBe(1200);
   });
+  it('a ship is matched by GUID or exact name only: an unlisted variant shows no price', async () => {
+    const pending = svc.whereToBuyShip({ guid: null, name: 'Aegis Gladius Pirate' });
+    await tick();
+    await flushEnvelope((u) => /resource=vehicles(&|$)/.test(u), [
+      { id: 1, name: 'Gladius', name_full: 'Aegis Gladius', uuid: '6135a874-4cb1-4f49-9f29-5781e5991f2b' },
+      { id: 2, name: 'Gladius Valiant', name_full: 'Aegis Gladius Valiant', uuid: null },
+    ]);
+    expect(await pending).toEqual([]);
+
+    // The three real matches: the GUID whatever the name, the full name, the name without its maker.
+    for (const [query, id] of [
+      [{ guid: '4cb14f49-a874-6135-2b1f-99e58157299f', name: 'Renamed' }, 1],
+      [{ name: 'AEGIS  Gladius-Valiant' }, 2],
+      [{ name: 'Gladius Valiant' }, 2],
+    ] as const) {
+      const hit = svc.whereToBuyShip(query);
+      await tick();
+      await flushEnvelope((u) => u.includes('resource=vehicles_purchases_prices') && u.includes(`id_vehicle=${id}`), []);
+      expect(await hit).toEqual([]);
+    }
+  });
+
   it('package D: reads every ship price in ONE request and answers each ship from it', async () => {
     const vehicles = [
       { id: 1, name: 'Gladius', name_full: 'Aegis Gladius', uuid: null },

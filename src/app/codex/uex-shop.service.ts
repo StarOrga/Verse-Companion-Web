@@ -83,7 +83,7 @@ export function codexGuidToUexUuid(guid: string | null | undefined): string {
   return `${m[3]}${m[2]}-${m[1].slice(0, 4)}-${m[1].slice(4)}-${tail.slice(0, 4)}-${tail.slice(4)}`;
 }
 
-/** The ship to look up: the game GUID (matches UEX `uuid`) and the English name as fallback. */
+/** The ship to look up: the game GUID (matches UEX `uuid`) and the exact English name as fallback. */
 export interface WhereToBuyShipQuery {
   guid?: string | null;
   name: string;
@@ -186,7 +186,7 @@ export class UexShopService {
   /**
    * Bezugsquelle for a ship (#832): where it is sold in game (UEX
    * `vehicles_purchases_prices`). Matched by the game GUID first (UEX keeps
-   * it as `uuid`), then by the English full name like items. Returns [] when
+   * it as `uuid`), then by the exact English name. Returns [] when
    * UEX does not know the ship or it is not sold anywhere; rejects when UEX could not be read.
    */
   async whereToBuyShip(query: WhereToBuyShipQuery, limit = MAX_RESULTS): Promise<BuyOption[]> {
@@ -215,12 +215,20 @@ export class UexShopService {
     return this.toOptions(byVehicle.get(match.id) ?? [], Infinity);
   }
 
-  /** The UEX vehicle for a codex ship: game GUID first (both byte orders), then the English name. */
+  /**
+   * The UEX vehicle for a codex ship: game GUID first (both byte orders), then the exact name, with or
+   * without the maker. Never the fuzzy item match: variants share their words ("Gladius" is in "Gladius
+   * Pirate"), so an unlisted variant would show another ship's price.
+   */
   private async matchShip(query: WhereToBuyShipQuery): Promise<{ id: number } | null> {
     const vehicles = await this.once('vehicles', () => this.fetchList<UexVehicle>('vehicles'));
     const guids = new Set([(query.guid ?? '').trim().toLowerCase(), codexGuidToUexUuid(query.guid)].filter(Boolean));
     const byGuid = guids.size ? vehicles.find((v) => guids.has((v.uuid ?? '').toLowerCase())) : undefined;
-    return byGuid ?? this.matchItem(vehicles.map((v) => ({ id: v.id, id_category: 0, name: v.name_full || v.name })), query.name) ?? null;
+    if (byGuid) return byGuid;
+    const target = normalizeName(query.name);
+    if (!target) return null;
+    const named = (name: string | null): boolean => !!name && normalizeName(name) === target;
+    return vehicles.find((v) => named(v.name_full)) ?? vehicles.find((v) => named(v.name)) ?? null;
   }
 
   /**
