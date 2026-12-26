@@ -95,4 +95,15 @@ describe('HangarDashboardComponent ship actions', () => {
     expect(el.querySelector<HTMLInputElement>('.manage input.m-in')?.value).toBe('Rusty');
     expect(el.querySelector('.manage [role="alert"]')?.textContent).toContain('errors.forbidden');
   });
+
+  it('names a ship that joins the hangar while the page is open', async () => {
+    const { el, settle } = await setup();
+    const hangar = TestBed.inject(HangarService);
+    answerWrite = () => ({ data: ship('s2', 'ANVL_Carrack') });
+    await hangar.addShip('ANVL_Carrack');
+    await settle();
+    await settle();
+    const names = Array.from(el.querySelectorAll('.fleet-card .name')).map((n) => n.textContent?.trim());
+    expect(names).toEqual(['Anvil Carrack', 'Aegis Gladius']);
+  });
 });

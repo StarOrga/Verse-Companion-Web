@@ -5,9 +5,11 @@ import {
   Component,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
   input,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -764,6 +766,13 @@ export class HangarDashboardComponent implements OnInit {
 
   /** codex card data per ship class name (preview/manufacturer/crew). */
   private readonly cards = signal<Map<string, CodexListRow>>(new Map());
+  /** Ships whose card was asked for: a hull the catalog lacks is not asked for again on every hangar change. */
+  private cardsAsked = new Set<string>();
+  /** Follows the hangar: a ship that arrives later (import, retry, "one more") gets its name and picture too. */
+  private readonly cardsOfNewShips = effect(() => {
+    this.hangar.ships();
+    untracked(() => void this.loadNewCards());
+  });
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private searchSeq = 0;
@@ -830,7 +839,7 @@ export class HangarDashboardComponent implements OnInit {
     this.wishes.ensureLoaded();
     void this.ownership.ensureLoaded();
     await Promise.all([this.hangar.loadAll(), this.codex.loadCurrentBuild()]);
-    await this.refreshCards();
+    await this.loadNewCards();
   }
 
   cardFor(s: HangarShip): CodexListRow | null {
@@ -955,6 +964,7 @@ export class HangarDashboardComponent implements OnInit {
 
   /** Retry of the banner card: loadAll() parks its failure in hangar.error again. */
   retryLoad(): void {
+    this.cardsAsked = new Set(this.cards().keys());
     void this.hangar.loadAll();
   }
 
@@ -993,9 +1003,11 @@ export class HangarDashboardComponent implements OnInit {
     }
   }
 
-  private async refreshCards(): Promise<void> {
-    const names = this.hangar.ships().map((s) => s.shipClassName);
+  private async loadNewCards(): Promise<void> {
+    const names = this.hangar.ships().map((s) => s.shipClassName).filter((n) => !this.cardsAsked.has(n));
     if (names.length === 0) return;
-    this.cards.set(await this.codex.getShipsByClassNames(names));
+    for (const n of names) this.cardsAsked.add(n);
+    const found = await this.codex.getShipsByClassNames(names);
+    this.cards.update((known) => new Map([...known, ...found]));
   }
 }
