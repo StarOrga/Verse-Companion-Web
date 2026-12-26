@@ -100,7 +100,8 @@ Every crew RPC returns the `EinsatzCrew` jsonb: `{slots: [{id, ord, label, taken
 
 | RPC | Args | Errors | Who |
 |---|---|---|---|
-| `set_einsatz_slots` | `p_einsatz uuid`, `p_labels text[]`, the whole list, at most 12, each 1-40 chars | `einsatz_not_found`, `too_many_slots`, `invalid_slot_label` | owner |
+| `save_einsatz_slots` | `p_einsatz uuid`, `p_slots jsonb` = `[{id: uuid or null, label}]`, the whole list in order, at most 12, each label 1-40 chars; a slot keeps its holder by id | `einsatz_not_found`, `too_many_slots`, `invalid_slot_label` | owner |
+| `set_einsatz_slots` (old clients) | `p_einsatz uuid`, `p_labels text[]`, the whole list, matched by label, then by position | `einsatz_not_found`, `too_many_slots`, `invalid_slot_label` | owner |
 | `respond_einsatz` | `p_einsatz uuid`, `p_answer text`, `p_slot uuid` (null = no slot, pass the current one to keep it; `no` always frees it) | `einsatz_not_found`, `einsatz_closed`, `invalid_answer`, `slot_not_found`, `slot_taken` | owner, friend with access |
 | `get_einsatz_crew` | `p_einsatz uuid` | `einsatz_not_found` (also: no access) | owner, friend with access |
 
@@ -149,7 +150,7 @@ Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds`
 | `adoptLoadout(shareId)` | `adopt_friend_loadout` | `AdoptedLoadout \| null` | caller runs `HangarService.loadAll()` |
 | `adoptShipConfig(shareId)` | `adopt_friend_ship_config` | `AdoptedShipConfig \| null` | caller runs `HangarService.loadAll()` before opening |
 | `crew(einsatzId)` | `get_einsatz_crew` | `EinsatzCrew \| null` | |
-| `setSlots(einsatzId, labels)` | `set_einsatz_slots` | `EinsatzCrew \| null` | |
+| `saveSlots(einsatzId, slots)` | `save_einsatz_slots` | `EinsatzCrew \| null` | |
 | `respond(einsatzId, answer, slotId = null)` | `respond_einsatz` | `EinsatzCrew \| null` | updates that row in `sharedEinsaetze` |
 
 `SocialPresenceService`: `init()`, `touch()`. Ticks every 3 minutes while the tab is visible, on the real session.
