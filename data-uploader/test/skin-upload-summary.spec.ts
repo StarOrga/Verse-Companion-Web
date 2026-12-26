@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   lostNames,
   packagesNotBuilt,
+  shipsToUpload,
   tallySkinUpload,
   skinUploadFrame,
   skinUploadStatus,
@@ -232,6 +233,12 @@ describe('3D packages and drawings that did not land', () => {
 });
 
 describe('ships the 3D build lost', () => {
+  it('are not sent, although their folder with the icons is there', () => {
+    const ships = [{ ship_id: 'FINE' }, { ship_id: 'TIMED_OUT' }];
+    expect(shipsToUpload(ships, [{ ship_id: 'TIMED_OUT' }, { ship_id: 'NEVER_BUILT' }])).toEqual([{ ship_id: 'FINE' }]);
+    expect(shipsToUpload(ships, undefined)).toEqual(ships);
+  });
+
   it('keep a run open whose every built ship is live', async () => {
     const tally = tallySkinUpload(fresh(3), 3, [], 2);
     expect(tally).toMatchObject({ live: 3, failed: 0, notBuilt: 2 });

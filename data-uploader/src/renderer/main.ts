@@ -20,7 +20,7 @@ import { connErrorText, relTime } from './connection-text.js';
 import { friendlyUploadError } from './upload-error.js';
 import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost, shortNames } from '../lib/retry-notice.js';
 import { initTooltips } from './tooltip.js';
-import { tallySkinUpload, lostNames, packagesNotBuilt, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
+import { tallySkinUpload, lostNames, packagesNotBuilt, shipsToUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
 import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
 import { emptyDoneParts, skippedRecordsText, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
@@ -3700,8 +3700,8 @@ async function buildAndUploadSkins(
     notePart('models', { kind: 'missing', warn: built.error ? `${msg}: ${built.error}` : msg });
     return 'warn';
   }
-  const ships = built.ships;
-  state.skinResult = ships;
+  state.skinResult = built.ships;
+  const ships = shipsToUpload(built.ships, built.failedShips);
   const notBuilt = built.failedShips?.length ?? 0;
   const lostPackages = built.failedPackages ?? [];
   if (built.ships.length === 0 && notBuilt === 0 && lostPackages.length === 0) {
@@ -3719,14 +3719,14 @@ async function buildAndUploadSkins(
   // await — the card kept the build stage's numbers, the bar never moved, and a
   // finished run was indistinguishable from a hung one.
   const uploadLabel = tOr('skins.stepUpload', 'Liveries werden hochgeladen');
-  setStage('skinsBuild', notBuilt > 0 ? 'warn' : 'done', built.ships.length.toLocaleString());
+  setStage('skinsBuild', notBuilt > 0 ? 'warn' : 'done', ships.length.toLocaleString());
   if (notBuilt > 0) tipStage('skinsBuild', t('skins.notBuilt', { n: notBuilt }));
   startStage('skinsUpload');
   progress?.update({
     phaseLabel: uploadLabel,
     indeterminate: false,
     current: 0,
-    total: built.ships.length,
+    total: ships.length,
     overallPct: 0,
     detail: '',
     hint: tOr('skins.hintUpload', 'Große Livery-Dateien werden übertragen — je nach Größe dauert das.'),
@@ -3762,7 +3762,7 @@ async function buildAndUploadSkins(
   const outcome = await window.sc.skin
     .upload(
       state.authToken,
-      built.ships.map((s) => ({ shipId: s.ship_id, dir: s.export_dir })),
+      ships.map((s) => ({ shipId: s.ship_id, dir: s.export_dir })),
     )
     .finally(unsubUpload);
   if (outcome.interrupted) {
@@ -3777,7 +3777,7 @@ async function buildAndUploadSkins(
   // explained the gap was overwritten by the cleanup message moments later.
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
-  const tally = tallySkinUpload(outcome.results, built.ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt);
+  const tally = tallySkinUpload(outcome.results, ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt);
   const notBuiltNames = [...(built.failedShips ?? []).map((s) => s.ship_id), ...lostPackages];
   setLost('hulls', lostNames(outcome.results, outcome.packages, notBuiltNames));
   // Repaint into a terminal state BEFORE the caller stops the clock: the card

@@ -130,6 +130,19 @@ export function tallySkinUpload(
   return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt };
 }
 
+/**
+ * The ships to send. One whose hull failed for a reason that may pass (time-out,
+ * full disk) still has its icons, but a commit without a model takes the hull
+ * that is live now off the server. It waits for the build that gets it done.
+ */
+export function shipsToUpload<S extends { ship_id: string }>(
+  ships: readonly S[],
+  failed: readonly { ship_id: string }[] = [],
+): S[] {
+  const lost = new Set(failed.map((f) => f.ship_id));
+  return ships.filter((s) => !lost.has(s.ship_id));
+}
+
 /** The ships and packages of this kind the 3D build itself lost, as one more tally of packages. */
 export function packagesNotBuilt(failed: readonly string[]): StandalonePackageTally {
   return { kind: 'not_built', total: failed.length, live: 0, failed: [...failed] };
