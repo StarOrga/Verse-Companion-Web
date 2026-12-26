@@ -1,8 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { HqEinsatzService } from '../hq/data/hq-einsatz.service';
+import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { SocialEinsatzComponent } from './social-einsatz.component';
 import { EinsatzCrew } from './social.types';
 
@@ -35,6 +37,7 @@ function setup(handlers: Record<string, Handler>, items: { id: string; title: st
   const client = { rpc };
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       provideTranslateService({}),
       { provide: SupabaseClientProvider, useValue: { client, realClient: client } },
       { provide: HqEinsatzService, useValue: { items: signal(items) } },
@@ -165,6 +168,71 @@ describe('SocialEinsatzComponent', () => {
       await settle(fixture);
       expect(rpc).toHaveBeenCalledWith('share_einsatz', expect.anything());
       expect(el.querySelector('.err')?.textContent).toContain('social.error.notFriends');
+    });
+  });
+
+  describe('who has access', () => {
+    const friendShare = { share_id: 'sf', shared_with: 'f1', friend_name: 'Ana', friend_handle: 'ana_test', group_id: null, group_name: null, group_kind: null, created_at: '' };
+    const listShare = { share_id: 'sl', shared_with: null, friend_name: null, friend_handle: null, group_id: 'l1', group_name: 'Wings', group_kind: 'org', created_at: '' };
+    const access = (el: HTMLElement) => el.querySelector('sc-social-einsatz-access') as HTMLElement;
+    const names = (el: HTMLElement) => Array.from(access(el).querySelectorAll('.who')).map((w) => w.textContent?.replace(/\s+/g, ' ').trim());
+
+    it('lists friends, friend lists and groups, and takes each back after a confirmation', async () => {
+      let shares = [friendShare, listShare];
+      let groups = [{ group_id: 'g1', name: 'Crew', created_at: '' }];
+      const rpc = setup({
+        list_friend_compare: compare,
+        get_einsatz_crew: () => crew(),
+        list_friend_shares: () => shares,
+        list_einsatz_group_shares: () => groups,
+        revoke_friend_share: (args) => { shares = shares.filter((s) => s.share_id !== args?.['p_share']); },
+        unshare_einsatz_from_group: () => { groups = []; },
+      }, [{ id: 'e1', title: 'Mining run', status: 'planned' }]);
+      const { fixture, el } = await mount();
+      const confirm = vi.spyOn(TestBed.inject(ScConfirmService), 'confirm').mockResolvedValue(false);
+      expect(names(el)).toEqual(['Ana', 'Wings social.group.kind.org', 'Crew social.einsatz.accessGroup']);
+      expect(access(el).querySelector('a')?.getAttribute('href')).toBe('/social/ana_test');
+
+      const buttons = () => Array.from(access(el).querySelectorAll<HTMLButtonElement>('li button'));
+      buttons()[0].click();
+      await settle(fixture);
+      expect(rpc).not.toHaveBeenCalledWith('revoke_friend_share', expect.anything());
+
+      confirm.mockResolvedValue(true);
+      buttons()[0].click();
+      await settle(fixture);
+      expect(rpc).toHaveBeenCalledWith('revoke_friend_share', { p_share: 'sf' });
+      buttons()[0].click();
+      await settle(fixture);
+      expect(rpc).toHaveBeenCalledWith('revoke_friend_share', { p_share: 'sl' });
+      buttons()[0].click();
+      await settle(fixture);
+      expect(rpc).toHaveBeenCalledWith('unshare_einsatz_from_group', { p_einsatz: 'e1', p_group: 'g1' });
+      expect(names(el)).toEqual([]);
+      expect(access(el).textContent).toContain('social.einsatz.accessNone');
+    });
+
+    it('a list that could not be read is an error, never "only you"', async () => {
+      setup({
+        list_friend_compare: compare,
+        get_einsatz_crew: () => crew(),
+        list_friend_shares: () => [],
+        list_einsatz_group_shares: () => { throw new Error('boom'); },
+      }, [{ id: 'e1', title: 'Mining run', status: 'planned' }]);
+      const { el } = await mount();
+      expect(access(el).querySelector('.load-error button')).not.toBeNull();
+      expect(access(el).textContent).not.toContain('social.einsatz.accessNone');
+    });
+
+    it('a finished Einsatz still has its access list, but no invite', async () => {
+      setup({ list_friend_compare: compare, get_einsatz_crew: () => crew(), list_friend_shares: () => [friendShare] }, [
+        { id: 'e1', title: 'Old run', status: 'done' },
+      ]);
+      const { el } = await mount();
+      expect(names(el)).toEqual(['Ana']);
+      expect(el.textContent).toContain('social.einsatz.closedNote');
+      expect(Array.from(el.querySelectorAll('button')).some((b) => b.textContent?.includes('social.einsatz.invite'))).toBe(false);
+      expect(el.querySelector('sc-social-einsatz-slots')).toBeNull();
     });
   });
 

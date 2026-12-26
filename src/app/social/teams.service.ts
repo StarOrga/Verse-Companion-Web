@@ -2,7 +2,7 @@ import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { accountScope } from './account-scope';
-import { Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKey } from './social.types';
+import { LoadResult, Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKey } from './social.types';
 
 /**
  * Real groups (#903): create, join with a code, rotate, leave, remove a member,
@@ -148,13 +148,16 @@ export class TeamsService {
     return data as unknown as T;
   }
 
-  /** The groups one of the caller's Einsatz is shared with. Empty on failure. */
-  async einsatzShares(einsatzId: string): Promise<TeamEinsatzShare[]> {
+  /** The groups one of the caller's Einsatz is shared with. A failure is no "shared with nobody". */
+  async einsatzShares(einsatzId: string): Promise<LoadResult<TeamEinsatzShare[]>> {
+    const account = this.account.now();
+    let res: LoadResult<TeamEinsatzShare[]>;
     try {
-      return (await this.call<TeamEinsatzShare[]>('list_einsatz_group_shares', { p_einsatz: einsatzId })) ?? [];
-    } catch {
-      return [];
+      res = { kind: 'ok', data: (await this.call<TeamEinsatzShare[]>('list_einsatz_group_shares', { p_einsatz: einsatzId })) ?? [] };
+    } catch (e) {
+      res = { kind: 'error', key: this.keyOf('list_einsatz_group_shares', e) };
     }
+    return this.account.still(account) ? res : null;
   }
 
   unshareEinsatz(einsatzId: string, groupId: string): Promise<boolean> {

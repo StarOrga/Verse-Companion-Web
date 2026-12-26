@@ -6,9 +6,13 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { edgeLabel } from './friends.types';
 import { SocialService } from './social.service';
+import { SocialEinsatzAccessComponent } from './social-einsatz-access.component';
 import { SocialEinsatzSlotsComponent } from './social-einsatz-slots.component';
 import { TeamsService } from './teams.service';
 import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer } from './social.types';
+
+/** Takes no more answers, so nobody new is invited either. */
+const isOver = (e: { status: string } | null): boolean => e?.status === 'done' || e?.status === 'archived';
 
 /**
  * A shared Einsatz as the shared goal (#938). No goal entity of its own: the
@@ -20,7 +24,7 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer } from './social.types';
 @Component({
   selector: 'sc-social-einsatz',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent],
+  imports: [NgTemplateOutlet, TranslatePipe, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent, SocialEinsatzAccessComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sc-card section" id="social-einsatz">
@@ -63,30 +67,38 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer } from './social.types';
         <div class="pick">
           <sc-select [options]="einsatzOptions()" [value]="einsatzId()" [allowEmpty]="false"
                      [ariaLabel]="'social.einsatz.pickEinsatz' | translate" (valueChange)="pickEinsatz($event)" />
-          @if (friendOptions().length > 0 && teamOptions().length > 0) {
-            <sc-select [options]="audienceOptions" [value]="audienceKind()" [allowEmpty]="false"
-                       [ariaLabel]="'social.einsatz.pickAudience' | translate" (valueChange)="audience.set($event === 'team' ? 'team' : 'friend')" />
+          @if (!closed()) {
+            @if (friendOptions().length > 0 && teamOptions().length > 0) {
+              <sc-select [options]="audienceOptions" [value]="audienceKind()" [allowEmpty]="false"
+                         [ariaLabel]="'social.einsatz.pickAudience' | translate" (valueChange)="audience.set($event === 'team' ? 'team' : 'friend')" />
+            }
+            @if (audienceKind() === 'team') {
+              <sc-select [options]="teamOptions()" [value]="teamId()" [allowEmpty]="false"
+                         [ariaLabel]="'social.einsatz.pickGroup' | translate" (valueChange)="team.set($event)" />
+            } @else {
+              <sc-select [options]="friendOptions()" [value]="friendId()" [allowEmpty]="false"
+                         [ariaLabel]="'social.einsatz.pickFriend' | translate" (valueChange)="friend.set($event)" />
+            }
+            <button type="button" scAction tier="secondary" [busy]="social.busy()" (click)="invite()">
+              {{ 'social.einsatz.invite' | translate }}
+            </button>
           }
-          @if (audienceKind() === 'team') {
-            <sc-select [options]="teamOptions()" [value]="teamId()" [allowEmpty]="false"
-                       [ariaLabel]="'social.einsatz.pickGroup' | translate" (valueChange)="team.set($event)" />
-          } @else {
-            <sc-select [options]="friendOptions()" [value]="friendId()" [allowEmpty]="false"
-                       [ariaLabel]="'social.einsatz.pickFriend' | translate" (valueChange)="friend.set($event)" />
-          }
-          <button type="button" scAction tier="secondary" [busy]="social.busy()" (click)="invite()">
-            {{ 'social.einsatz.invite' | translate }}
-          </button>
         </div>
+        @if (closed()) {
+          <p class="hint">{{ 'social.einsatz.closedNote' | translate }}</p>
+        }
         @if (invited(); as v) {
           <p class="ok" role="status">{{ (v === 'created' ? 'social.einsatz.invited' : 'social.einsatz.already') | translate }}</p>
         }
         @if (social.error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
+        <sc-social-einsatz-access [einsatzId]="einsatzId()!" [title]="einsatzTitle()" [version]="shareVersion()" (revoked)="reloadCrew()" />
         @if (crewError(); as key) {
           <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: key, retry: reloadCrew }" />
         }
         @if (ownCrew(); as crew) {
-          <sc-social-einsatz-slots [einsatzId]="einsatzId()!" [crew]="crew" (saved)="onSlotsSaved($event)" />
+          @if (!closed()) {
+            <sc-social-einsatz-slots [einsatzId]="einsatzId()!" [crew]="crew" (saved)="onSlotsSaved($event)" />
+          }
           <div class="crew" role="group" [attr.aria-label]="'social.einsatz.crew' | translate">
             <p class="counts">{{ 'social.einsatz.counts' | translate: crew.counts }}</p>
             <ng-container *ngTemplateOutlet="rsvpList; context: { $implicit: crew }" />
@@ -183,9 +195,14 @@ export class SocialEinsatzComponent implements OnInit {
   readonly ownCrew = computed(() => this.readOf(this.einsatzId())?.crew ?? null);
   readonly crewError = computed(() => this.readOf(this.einsatzId())?.error ?? null);
 
-  readonly einsatzOptions = computed<ScSelectOption[]>(() =>
-    this.hq.items().filter((e) => e.status !== 'done').map((e) => ({ value: e.id, labelKey: '', label: e.title }) as ScSelectOption),
-  );
+  /** The finished ones come last: friends still see them, so the owner must reach their access list. */
+  readonly einsatzOptions = computed<ScSelectOption[]>(() => {
+    const items = this.hq.items();
+    return [
+      ...items.filter((e) => !isOver(e)).map((e) => ({ value: e.id, labelKey: '', label: e.title })),
+      ...items.filter(isOver).map((e) => ({ value: e.id, labelKey: 'social.einsatz.closedOption', labelParams: { title: e.title } })),
+    ];
+  });
   readonly friendOptions = computed<ScSelectOption[]>(() =>
     (this.social.compare()?.friends ?? []).map((f) => ({ value: f.user_id, labelKey: '', label: edgeLabel(f) }) as ScSelectOption),
   );
@@ -193,6 +210,11 @@ export class SocialEinsatzComponent implements OnInit {
     const options = this.einsatzOptions();
     return (options.find((o) => o.value === this.einsatz()) ?? options[0])?.value ?? null;
   });
+  private readonly shown = computed(() => this.hq.items().find((e) => e.id === this.einsatzId()) ?? null);
+  readonly einsatzTitle = computed(() => this.shown()?.title ?? '');
+  readonly closed = computed(() => isOver(this.shown()));
+  /** Raised by an invite, so the access list reads again. */
+  readonly shareVersion = signal(0);
   readonly friendId = computed(() => this.friend() ?? this.friendOptions()[0]?.value ?? null);
 
   // Audience: one friend, or one real group (#903). Same invite path, same button.
@@ -278,7 +300,9 @@ export class SocialEinsatzComponent implements OnInit {
     const verdict = await this.social.inviteToEinsatz(id, 'teamId' in to ? { teamId: target } : { friendId: target });
     if (id !== this.einsatzId()) return;
     this.invited.set(verdict);
-    if (verdict) await this.loadOwnCrew();
+    if (!verdict) return;
+    this.shareVersion.update((v) => v + 1);
+    await this.loadOwnCrew();
   }
 
   onSlotsSaved({ einsatzId, crew }: { einsatzId: string; crew: EinsatzCrew }): void {
