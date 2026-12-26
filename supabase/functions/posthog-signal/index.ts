@@ -9,6 +9,8 @@
 // authenticated by the shared secret (constant-time compare, 401 otherwise); the cron modes only read PostHog and write
 // capped board items, and are throttled through guard_runs (the secret header bypasses the throttle for manual runs).
 // Missing POSTHOG_PERSONAL_API_KEY / POSTHOG_SIGNAL_SECRET → 200 {skipped:'no_key'} + a warning, never a 500.
+// A run that got nothing from PostHog answers 502, a broken one throws (500, reported by withPosthog). pg_cron does not
+// retry; a webhook PostHog delivers again meets the open item of the same issue (fileFinding), never a second one.
 // Secrets: POSTHOG_PERSONAL_API_KEY (read scopes + billing:read + feature_flag:write), POSTHOG_SIGNAL_SECRET,
 // optional POSTHOG_PROJECT_ID, optional POSTHOG_LOGIN_SUCCESS_SQL (HogQL predicate for the login-success event).
 // Board writes use the service role (SUPABASE_SERVICE_ROLE_KEY), no user token.
@@ -17,11 +19,12 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { fileFinding, throttled, type Db } from '../_shared/guard-board.ts';
 import { billing, hogql, personalKey, projectId, setSaverFlag, getSaverFlag } from '../_shared/posthog-api.ts';
-import { captureServerException, withPosthog } from '../_shared/posthog.ts';
+import { withPosthog } from '../_shared/posthog.ts';
 import {
   BILLING_URL, POSTHOG_HOST, buildItemBody, checkSignalSecret, funnelSignal, lcpSignal, parseBilling, quotaRef, quotaStatus,
   saverTarget, utcDay, type QuotaProduct,
 } from '../_shared/posthog-guard.ts';
+import { failedCompletely } from '../_shared/job-result.ts';
 import { parseSignal } from './_webhook.ts';
 
 const FN = 'posthog-signal';
@@ -91,13 +94,14 @@ async function trends(db: Db): Promise<Response> {
       line: `${title} (${r[3]}×) ${url}`,
     });
   }
+  if (failedCompletely([lcp, fun, errs].map((r) => (r == null ? 'failed' : 'ok')))) return json({ ok: false, error: 'posthog_unreachable', ...out }, 502);
   return json({ ok: true, ...out });
 }
 
 async function quota(db: Db): Promise<Response> {
   const now = new Date();
   const parsed = parseBilling(await billing());
-  if (!parsed) return json({ ok: false, error: 'billing_unavailable' });
+  if (!parsed) return json({ ok: false, error: 'billing_unavailable' }, 502);
   const forecasts: number[] = [];
   const filed: Record<string, string> = {};
   for (const row of parsed.rows) {
@@ -136,20 +140,14 @@ const handler = async (req: Request): Promise<Response> => {
   if (!url || !key) { console.warn(`[${FN}] service role not configured`); return json({ ok: true, skipped: 'no_key' }); }
   const db = createClient(url, key, { auth: { persistSession: false } });
 
-  try {
-    if (mode === 'trends' || mode === 'quota') {
-      if (!personalKey()) { console.warn(`[${FN}] POSTHOG_PERSONAL_API_KEY missing - ${mode} skipped`); return json({ ok: true, skipped: 'no_key' }); }
-      if (auth !== 'ok' && (await throttled(db, mode, mode === 'trends' ? 20 * 3600_000 : 5 * 3600_000))) return json({ ok: true, skipped: 'throttled' });
-      return mode === 'trends' ? await trends(db) : await quota(db);
-    }
-    if (auth === 'no_key') { console.warn(`[${FN}] POSTHOG_SIGNAL_SECRET missing - webhook skipped`); return json({ ok: true, skipped: 'no_key' }); }
-    if (auth !== 'ok') return json({ ok: false, error: 'unauthorized' }, 401);
-    return await webhook(db, req);
-  } catch (e) {
-    await captureServerException(FN, e);
-    console.warn(`[${FN}] ${(e as Error).message}`);
-    return json({ ok: false, error: 'internal' }, 200);
+  if (mode === 'trends' || mode === 'quota') {
+    if (!personalKey()) { console.warn(`[${FN}] POSTHOG_PERSONAL_API_KEY missing - ${mode} skipped`); return json({ ok: true, skipped: 'no_key' }); }
+    if (auth !== 'ok' && (await throttled(db, mode, mode === 'trends' ? 20 * 3600_000 : 5 * 3600_000))) return json({ ok: true, skipped: 'throttled' });
+    return mode === 'trends' ? await trends(db) : await quota(db);
   }
+  if (auth === 'no_key') { console.warn(`[${FN}] POSTHOG_SIGNAL_SECRET missing - webhook skipped`); return json({ ok: true, skipped: 'no_key' }); }
+  if (auth !== 'ok') return json({ ok: false, error: 'unauthorized' }, 401);
+  return await webhook(db, req);
 };
 
 Deno.serve(withPosthog(FN, handler, { cron: true }));

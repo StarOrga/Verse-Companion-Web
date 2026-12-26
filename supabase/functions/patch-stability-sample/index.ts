@@ -380,7 +380,7 @@ async function runDaily(force: boolean): Promise<Response> {
   if (!force) {
     const newest = await newestSampleAt();
     if (now.getTime() - newest.at < THROTTLE_MS) {
-      if (!newest.readable) return json({ ok: true, skipped: true, reason: 'throttle-unreadable' });
+      if (!newest.readable) return json({ ok: false, error: 'throttle_unreadable' }, 503);
       return json({ ok: true, skipped: true });
     }
   }
@@ -422,7 +422,11 @@ async function runDaily(force: boolean): Promise<Response> {
   } catch (err) {
     console.error(`patch-stability-sample versions: ${(err as Error).message}`);
   }
-  return json({ ok: true, lines: done, channelBuilds: channels, patchVersions: versions });
+  const result = { lines: done, channelBuilds: channels, patchVersions: versions };
+  // The samples are the job: with none stored the day is lost, whatever the by-products did. A repeat is safe,
+  // the throttle looks at the newest sample and every write is an upsert.
+  if (done.length === 0) return json({ ok: false, error: lines.length ? 'no_line_sampled' : 'no_live_threads', ...result }, 502);
+  return json({ ok: true, ...result });
 }
 
 /**
@@ -472,6 +476,7 @@ async function runBackfill(): Promise<Response> {
       console.error(`patch-stability backfill ${patch.line} failed:`, err);
     }
   }
+  if (registered === 0) return json({ ok: false, error: 'no_line_registered', registered }, 502);
   return json({ ok: true, registered });
 }
 

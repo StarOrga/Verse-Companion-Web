@@ -66,7 +66,8 @@ a scale, and the two middle ones were indistinguishable.
   (`sc-stability-badge`) on every shipped board card and in the dossier hero, the row
   chip (`sc-stability-chip`), and the full panel inside an expanded LIVE note.
 - Live velocity is measured as new replies per day across both threads; historical velocity is release-notes replies over the whole lifetime. The two are deliberately different bases, so older columns in the all-time chart read quieter than the newest one — don't "fix" that by making them match.
-- The plain daily path (no query params) is unauthenticated and self-throttled (6 h) — that is what pg_cron calls; a failed throttle lookup fails CLOSED (skips).
+- The plain daily path (no query params) is unauthenticated and self-throttled (6 h) — that is what pg_cron calls; a failed throttle lookup fails CLOSED (no run, 503).
+- A run that stored no sample at all answers 502 (`no_line_sampled`, `no_live_threads`), so the cron monitor shows it.
 
 ## Test channels (Hotfix / PTU / Evocati) — Verse hub rows
 

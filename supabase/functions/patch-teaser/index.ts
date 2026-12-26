@@ -14,15 +14,18 @@
 // Source text: the outline rsi-roadmap parses and caches ("?notes=<slug>").
 // Result: public.patch_teasers, read by the Verse hero; without a row the hero
 // shows "Neues in <version>". Graceful: every failure leaves the table untouched.
+// A run that achieved nothing answers 5xx (no key 503, sweep or every model call failed 502): the
+// cron monitor reads the status. Nothing retries it, and a repeat meets the claims above.
 // Key = ANTHROPIC_API_KEY secret; model override via PATCH_TEASER_MODEL.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { VERSION_RE, buildPrompt, parseTeaser, type OutlineNode } from './_teaser.ts';
-import { RETRY_COOLDOWN_MS, liveVersionOfSlug, pickSweepTargets, wantedVersions } from './_sweep.ts';
+import { RETRY_COOLDOWN_MS, liveVersionOfSlug, pickSweepTargets, teaserPart, wantedVersions } from './_sweep.ts';
 import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
+import { failedCompletely } from '../_shared/job-result.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 
 const MODEL = Deno.env.get('PATCH_TEASER_MODEL') ?? 'claude-sonnet-5-6';
@@ -67,7 +70,6 @@ async function generate(admin: Admin, version: string, slug: string, key: string
 
 async function sweep(admin: Admin, serviceKey: string): Promise<Response> {
   const key = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!key) return json({ ok: true, status: 'no_key', results: [] });
   try {
     const since = new Date(Date.now() - RETRY_COOLDOWN_MS).toISOString();
     const [pv, builds, have, tries, live] = await Promise.all([
@@ -86,6 +88,7 @@ async function sweep(admin: Admin, serviceKey: string): Promise<Response> {
     const haveSet = new Set(col(have).map(String));
     // Nothing missing: no Spectrum call, no model call.
     if (wanted.every((v) => haveSet.has(v))) return json({ ok: true, results: [] });
+    if (!key) return json({ ok: false, error: 'no_key', status: 'no_key', results: [] }, 503);
 
     // One Spectrum lookup per 5 min however many callers arrive (the sweep is open to the publishable key).
     if (!(await claimRun(admin, 'patch-teaser:sweep', SWEEP_CLAIM_MS))) return json({ ok: true, results: [], status: 'throttled' });
@@ -108,10 +111,11 @@ async function sweep(admin: Admin, serviceKey: string): Promise<Response> {
       await admin.from('patch_teaser_tries').upsert({ version: t.version, tried_at: new Date().toISOString() });
       results.push({ version: t.version, status: await generate(admin, t.version, t.slug, key, serviceKey) });
     }
+    if (failedCompletely(results.map((r) => teaserPart(r.status)))) return json({ ok: false, error: 'model_failed', results }, 502);
     return json({ ok: true, results });
   } catch (e) {
     console.error(`patch-teaser sweep: ${(e as Error).message}`);
-    return json({ ok: true, results: [], status: 'sweep_failed' });
+    return json({ ok: false, error: 'sweep_failed', results: [], status: 'sweep_failed' }, 502);
   }
 }
 
@@ -135,10 +139,11 @@ Deno.serve(withPosthog('patch-teaser', async (req) => {
       if (have) return json({ ok: true, status: 'exists' });
     }
     const key = Deno.env.get('ANTHROPIC_API_KEY');
-    if (!key) return json({ ok: true, status: 'no_key' });
-    return json({ ok: true, status: await generate(admin, version, slug, key, serviceKey) });
+    if (!key) return json({ ok: false, error: 'no_key', status: 'no_key' }, 503);
+    const status = await generate(admin, version, slug, key, serviceKey);
+    return status === 'model_failed' ? json({ ok: false, error: status, status }, 502) : json({ ok: true, status });
   } catch (e) {
     console.error(`patch-teaser ${version}: ${(e as Error).message}`);
-    return json({ ok: true, status: 'model_failed' });
+    return json({ ok: false, error: 'model_failed', status: 'model_failed' }, 502);
   }
 }, { cron: true }));
