@@ -138,6 +138,9 @@ def _clean_stale_output(out_dir: Path, *, include_records: bool) -> None:
         d = out_dir / sub
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)
+    # manifest.json says "this extract is complete" — true again only once this
+    # run has written its own; an aborted run must not inherit the old one.
+    (out_dir / "manifest.json").unlink(missing_ok=True)
 
 
 def run_extract(cfg: ExtractConfig) -> ExtractResult:
@@ -356,6 +359,7 @@ def _real_extract(cfg: ExtractConfig) -> ExtractResult:
         build_number=cfg.build_number,
         entity_counts=entity_counts,
         languages=localizer.languages,
+        warnings=list(extractor.failed_records),
     )
 
 
