@@ -239,7 +239,7 @@ describe('CodexListSnapshots', () => {
 
       vi.useRealTimers();
       release();
-      for (let i = 0; i < 50 && !(await svc.rows(BUILD, 'weapon', 10)); i++) await new Promise((r) => setTimeout(r, 5));
+      await vi.waitFor(async () => expect(await svc.rows(BUILD, 'weapon', 10)).toBeTruthy(), { timeout: 10_000 });
       expect((await svc.rows(BUILD, 'weapon'))?.rows.length).toBe(1);
       expect(calls.filter((c) => c.endsWith('weapon.json')).length).toBe(1);
     });

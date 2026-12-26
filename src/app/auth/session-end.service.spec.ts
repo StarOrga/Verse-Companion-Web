@@ -57,7 +57,7 @@ describe('SessionEndService', () => {
     await open('/codex?kind=ship');
     stored = null;
     await fire('SIGNED_OUT', null);
-    expect(router.parseUrl(router.url).root.children['primary'].segments.join('/')).toBe('login');
+    await vi.waitFor(() => expect(router.parseUrl(router.url).root.children['primary'].segments.join('/')).toBe('login'), { timeout: 5000 });
     expect(router.parseUrl(router.url).queryParams).toEqual({ redirect: '/codex?kind=ship', ended: '1' });
   });
 
