@@ -30,6 +30,8 @@ a scale, and the two middle ones were indistinguishable.
   partial / major / major-outage; `createdAt` is `'YYYY-MM-DD HH:MM:SS +0000 UTC'`, `resolvedAt`
   is `'YYYY-MM-DD HH:MM:SS'` (UTC). History back to 2020. "Live Deployment" maintenance rows mark
   exact deploy times.
+  Unreadable page (or an answer without `pages`): the sample carries over the newest stored
+  `outage_min_7d` / `open_incident`, and a stored `final_outage_min_per_day` stays.
 - **CIG Known Issues**: Zendesk Help Center API
   `https://support.robertsspaceindustries.com/api/v2/help_center/en-us/articles/360056254754.json`
   — ONE evergreen article retitled per patch; entries are anchored `h2/h3` (`id="h_…"`) under

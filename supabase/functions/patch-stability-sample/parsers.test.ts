@@ -5,10 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   detectLiveThreads,
+  finalOutage,
   kbSnapshot,
   parseCigFixSentence,
   parseHotfixEvents,
   patchLineOfTitle,
+  statusColumns,
+  statusIssuesOf,
   statusWindow,
   ticketIdsOf,
   topReplyMetrics,
@@ -138,4 +141,28 @@ test('kbSnapshot: anchored entries per h1 section, null when the title names ano
     editedAt: '2026-09-01T19:04:24Z',
   });
   assert.equal(kbSnapshot(article, '4.9'), null);
+});
+
+const OUTAGE = { is: 'issue', severity: 'major', createdAt: '2026-08-26 14:00:00 +0000 UTC', resolved: true, resolvedAt: '2026-08-26 16:00:00' };
+const FROM = '2026-08-25T00:00:00Z';
+const TO = '2026-09-01T00:00:00Z';
+
+test('an unread status page carries the previous values over instead of storing "0 minutes down"', () => {
+  const previous = { outage_min_7d: 340, open_incident: true };
+  assert.deepEqual(statusColumns(null, FROM, TO, previous), previous);
+  assert.equal(statusColumns(null, FROM, TO, null), null, 'nothing to carry: nothing is stored');
+  assert.deepEqual(statusColumns([OUTAGE], FROM, TO, previous), { outage_min_7d: 120, open_incident: false });
+  assert.deepEqual(statusColumns([], FROM, TO, previous), { outage_min_7d: 0, open_incident: false });
+});
+
+test('a status answer without pages is unread, one with an empty list is not', () => {
+  assert.equal(statusIssuesOf({}), null);
+  assert.equal(statusIssuesOf(null), null);
+  assert.deepEqual(statusIssuesOf({ pages: {} }), []);
+  assert.deepEqual(statusIssuesOf({ pages: { a: OUTAGE } }), [OUTAGE]);
+});
+
+test('an unread status page leaves the stored end-state alone', () => {
+  assert.deepEqual(finalOutage(null, FROM, TO, 7), {});
+  assert.deepEqual(finalOutage([OUTAGE], FROM, TO, 4), { final_outage_min_per_day: 30 });
 });
