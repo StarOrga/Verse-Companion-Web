@@ -4879,7 +4879,8 @@
         "scopes": "Scopes",
         "lastUsed": "Dernière utilisation",
         "created": "Créé",
-        "actions": "Actions"
+        "actions": "Actions",
+        "expires": "Expire"
       },
       "neverUsed": "jamais",
       "revoke": "Révoquer",
@@ -4894,7 +4895,12 @@
         "scopesLabel": "Scopes",
         "create": "Créer le jeton",
         "creating": "Création…",
-        "errorTitle": "Impossible de créer le jeton"
+        "errorTitle": "Impossible de créer le jeton",
+        "templatesLabel": "Modèle",
+        "templateCustom": "Sélection personnalisée",
+        "leastPrivilege": "N'accordez que ce dont le client a besoin. Un jeton ne gagne jamais de scopes plus tard — créez-en un nouveau.",
+        "expiryLabel": "Expire",
+        "neverWarning": "Un jeton sans expiration reste valide jusqu'à sa révocation. Préférez une durée et une rotation."
       },
       "scopeDescriptions": {
         "news:read": "Lit /v1/news",
@@ -4911,11 +4917,43 @@
         "copy": "Copier",
         "copied": "Copié",
         "ack": "Je l'ai sauvegardé",
-        "tokenLabel": "Jeton en clair"
+        "tokenLabel": "Jeton en clair",
+        "validUntil": "Valide jusqu'au {{date}}.",
+        "noExpiry": "Ce jeton n'expire jamais — révoquez-le dès qu'il n'est plus utile."
       },
       "revokeTitle": "Révoquer le jeton ?",
       "eyebrow": "Jetons d'API",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "thirdPartyHint": "L'API ne fournit que les données propres à Verse Companion. Prix, routes commerciales et autres données communautaires viennent directement de leurs sources (UEX et autres) — voir la documentation de l'API.",
+      "expired": "Expiré",
+      "expiry": {
+        "days": "Dans {{days}} jours",
+        "never": "Jamais"
+      },
+      "template": {
+        "codex": {
+          "title": "Données publiques du Codex uniquement",
+          "desc": "Vaisseaux, composants et raccourcis — lecture seule."
+        },
+        "patchWatch": {
+          "title": "Suivi des patchs et actualités",
+          "desc": "Versions de patch et actualités, p. ex. pour un bot Discord."
+        },
+        "readAll": {
+          "title": "Tout lire",
+          "desc": "Tous les scopes de lecture proposés aujourd'hui, 30 jours."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Données du jeu (Codex)",
+          "desc": "Données extraites des fichiers du jeu."
+        },
+        "verse": {
+          "title": "Verse et patchs",
+          "desc": "Canaux de patch et actualités agrégées."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Rechercher un nom, un pseudo ou un e-mail…",
@@ -5142,7 +5180,10 @@
         "job_cleanup_pending": "La tâche précédente est encore en cours de nettoyage. Réessaie dans une minute.",
         "resubmit_limit": "La création d'un batch est restée plusieurs fois sans réponse. La tâche a été arrêtée pour qu'aucun batch ne soit payé deux fois. Vérifie dans la console Anthropic s'il reste des batches orphelins.",
         "manual": "Terminé à la main, hors du pipeline.",
-        "transient": "La base de données a été injoignable un instant. Réessaie dans une minute."
+        "transient": "La base de données a été injoignable un instant. Réessaie dans une minute.",
+        "disabled": "La traduction par l'API Claude est désactivée.",
+        "month_cap": "La limite mensuelle est atteinte : la passe s'est arrêtée.",
+        "bad_params": "La requête n'était pas valide."
       },
       "glossary": {
         "title": "Glossaire",
@@ -5591,6 +5632,35 @@
       "rail": {
         "label": "Traduction IA : sections",
         "goto": "Aller à {{page}}"
+      },
+      "apps": {
+        "subtitle": "Traduction Claude de nos propres apps : couverture par langue, passes IA et export. Même limite mensuelle que les textes du jeu.",
+        "switchLabel": "Produit",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Extension de navigateur",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape n'a pas encore de table de textes : son menu de la barre système est compilé dans l'app ({{ path }}). Dès qu'il en aura une, il pourra être traduit ici comme les autres apps.",
+        "source": "{{ count }} textes anglais · {{ path }}",
+        "spendShared": "Dépenses ce mois-ci (UTC, tous produits)",
+        "disabled": "La traduction par l'API Claude est désactivée (vue Ingame). Les passes IA démarrent dès qu'elle est activée.",
+        "coverageDetail": "{{ shipped }} livrés, {{ pending }} traduits par l'IA en attente d'export, {{ missing }} manquants, sur {{ total }}.",
+        "pending": "{{ count }} en attente d'export",
+        "running": "Traduction … {{ done }} / {{ total }}",
+        "run": "Passe IA ({{ count }})",
+        "export": "Exporter",
+        "exportHint": "Télécharge le fichier de langue avec les traductions IA intégrées. Il remplace {{ path }} dans le dépôt.",
+        "runTitle": "Lancer une passe IA ?",
+        "runText": "Traduire {{ count }} textes manquants en {{ lang }} avec Claude ? La dépense compte dans la limite mensuelle commune ; la passe s'arrête une fois la limite atteinte.",
+        "runConfirm": "Traduire",
+        "runDone": "{{ accepted }} textes traduits, {{ rejected }} rejetés (espaces réservés non conservés).",
+        "ingameOnly": "Cette section ne concerne que les textes du jeu : sources communautaires, CIG et cartes de traduction n'existent pas pour nos apps.",
+        "toIngame": "Ouvrir pour Ingame",
+        "glossaryShared": "Le glossaire s'applique à tous les produits : les termes du jeu sont les mêmes dans le jeu et dans nos apps."
       }
     },
     "sections": {

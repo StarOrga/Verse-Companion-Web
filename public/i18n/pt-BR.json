@@ -4879,7 +4879,8 @@
         "scopes": "Scopes",
         "lastUsed": "Último uso",
         "created": "Criado",
-        "actions": "Ações"
+        "actions": "Ações",
+        "expires": "Expira"
       },
       "neverUsed": "nunca",
       "revoke": "Revogar",
@@ -4894,7 +4895,12 @@
         "scopesLabel": "Scopes",
         "create": "Criar token",
         "creating": "Criando…",
-        "errorTitle": "Não foi possível criar o token"
+        "errorTitle": "Não foi possível criar o token",
+        "templatesLabel": "Modelo",
+        "templateCustom": "Seleção personalizada",
+        "leastPrivilege": "Conceda só o que o cliente precisa. Um token nunca ganha escopos depois — crie um novo.",
+        "expiryLabel": "Expira",
+        "neverWarning": "Um token sem expiração continua válido até você revogá-lo. Prefira uma validade e faça rotação."
       },
       "scopeDescriptions": {
         "news:read": "Lê /v1/news",
@@ -4911,11 +4917,43 @@
         "copy": "Copiar",
         "copied": "Copiado",
         "ack": "Já salvei",
-        "tokenLabel": "Token em texto simples"
+        "tokenLabel": "Token em texto simples",
+        "validUntil": "Válido até {{date}}.",
+        "noExpiry": "Este token nunca expira — revogue-o quando não for mais necessário."
       },
       "revokeTitle": "Revogar token?",
       "eyebrow": "Tokens de API",
-      "retry": "Tentar de novo"
+      "retry": "Tentar de novo",
+      "thirdPartyHint": "A API fornece apenas os dados próprios do Verse Companion. Preços, rotas comerciais e outros dados da comunidade vêm direto das fontes (UEX e outras) — veja a documentação da API.",
+      "expired": "Expirado",
+      "expiry": {
+        "days": "Em {{days}} dias",
+        "never": "Nunca"
+      },
+      "template": {
+        "codex": {
+          "title": "Somente dados públicos do Códex",
+          "desc": "Naves, componentes e atalhos — somente leitura."
+        },
+        "patchWatch": {
+          "title": "Monitor de patches e notícias",
+          "desc": "Versões de patch e notícias, p. ex. para um bot do Discord."
+        },
+        "readAll": {
+          "title": "Ler tudo",
+          "desc": "Todos os escopos de leitura que a API oferece hoje, 30 dias."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Dados do jogo (Códex)",
+          "desc": "Dados extraídos dos arquivos do jogo."
+        },
+        "verse": {
+          "title": "Verse e patches",
+          "desc": "Canais de patch e notícias agregadas."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Buscar nome, usuário ou e-mail…",
@@ -5142,7 +5180,10 @@
         "job_cleanup_pending": "O job anterior ainda está sendo limpo. Tente novamente em um minuto.",
         "resubmit_limit": "A criação de um batch ficou sem resposta várias vezes. O job foi interrompido para que nenhum batch seja pago duas vezes. Verifique no Anthropic Console se há batches órfãos.",
         "manual": "Encerrado à mão, fora do pipeline.",
-        "transient": "Não foi possível acessar o banco de dados por um momento. Tente novamente em um minuto."
+        "transient": "Não foi possível acessar o banco de dados por um momento. Tente novamente em um minuto.",
+        "disabled": "A tradução pela API do Claude está desligada.",
+        "month_cap": "O limite mensal foi atingido: a execução parou.",
+        "bad_params": "A solicitação não era válida."
       },
       "glossary": {
         "title": "Glossário",
@@ -5591,6 +5632,35 @@
       "rail": {
         "label": "Tradução por IA: seções",
         "goto": "Ir para {{page}}"
+      },
+      "apps": {
+        "subtitle": "Tradução com Claude dos nossos próprios apps: cobertura por idioma, execuções de IA e exportação. Mesmo limite mensal dos textos do jogo.",
+        "switchLabel": "Produto",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Extensão do navegador",
+          "starscape": "Starscape"
+        },
+        "noTable": "O Starscape ainda não tem tabela de textos: o menu da bandeja está compilado no app ({{ path }}). Quando tiver uma, poderá ser traduzido aqui como os outros apps.",
+        "source": "{{ count }} textos em inglês · {{ path }}",
+        "spendShared": "Gasto deste mês (UTC, todos os produtos)",
+        "disabled": "A tradução pela API do Claude está desligada (visão Ingame). As execuções de IA começam quando ela estiver ligada.",
+        "coverageDetail": "{{ shipped }} publicados, {{ pending }} traduzidos por IA aguardando exportação, {{ missing }} faltando, de {{ total }}.",
+        "pending": "{{ count }} aguardando exportação",
+        "running": "Traduzindo … {{ done }} / {{ total }}",
+        "run": "Execução de IA ({{ count }})",
+        "export": "Exportar",
+        "exportHint": "Baixa o arquivo de idioma com as traduções de IA incorporadas. Ele substitui {{ path }} no repositório.",
+        "runTitle": "Iniciar execução de IA?",
+        "runText": "Traduzir {{ count }} textos faltantes para {{ lang }} com o Claude? O gasto conta no limite mensal compartilhado; a execução para quando ele é atingido.",
+        "runConfirm": "Traduzir",
+        "runDone": "{{ accepted }} textos traduzidos, {{ rejected }} descartados (marcadores não mantidos).",
+        "ingameOnly": "Esta seção trata só dos textos do jogo: fontes da comunidade, CIG e cartões de tradução não existem para nossos apps.",
+        "toIngame": "Abrir para Ingame",
+        "glossaryShared": "O glossário vale para todos os produtos: os termos do jogo são os mesmos no jogo e nos nossos apps."
       }
     },
     "sections": {

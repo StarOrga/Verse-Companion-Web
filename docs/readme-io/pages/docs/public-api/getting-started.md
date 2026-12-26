@@ -44,17 +44,24 @@ A token looks like `scc_live_<32 chars>`. It is **shown exactly once** at
 creation — Verse Companion stores only a SHA-256 hash, so it cannot be recovered
 later. Lost it? Revoke and create a new one.
 
-Each token carries one or more **scopes**, which decide what it may read:
+Each token carries one or more **scopes**, grouped by the kind of data they
+open, and a **lifetime** (90 days unless you pick another):
 
-| Scope | Grants |
-|---|---|
-| `news:read` | `GET /v1/news` |
-| `patch:read` | `GET /v1/patch` |
-| `ships:read` | `GET /v1/ships` |
-| `components:read` | `GET /v1/components` |
-| `keybinds:read` | `GET /v1/keybinds` |
-| `*:read` | all read endpoints above |
-| `admin:tokens` | token management endpoints |
+| Category | Scope | Grants |
+|---|---|---|
+| Game data (Codex) | `ships:read` | `GET /v1/ships` |
+| Game data (Codex) | `components:read` | `GET /v1/components` |
+| Game data (Codex) | `keybinds:read` | `GET /v1/keybinds` |
+| Verse & patches | `patch:read` | `GET /v1/patch` |
+| Verse & patches | `news:read` | `GET /v1/news` |
+
+The create dialog offers templates for the common jobs ("Public Codex data
+only", "Patch & news monitor", "Read everything") — see
+[Authentication](doc:authentication). `GET /v1/whoami`
+tells any valid token what it may do and when it expires.
+
+Need prices, trade routes or other community data? Those are not served here —
+see [Data Sources & Community APIs](doc:data-sources).
 
 ## 2. Make your first call
 

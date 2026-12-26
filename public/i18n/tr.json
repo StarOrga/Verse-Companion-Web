@@ -4879,7 +4879,8 @@
         "scopes": "Scope'lar",
         "lastUsed": "Son kullanım",
         "created": "Oluşturuldu",
-        "actions": "Eylemler"
+        "actions": "Eylemler",
+        "expires": "Bitiş"
       },
       "neverUsed": "hiç",
       "revoke": "İptal et",
@@ -4894,7 +4895,12 @@
         "scopesLabel": "Scope'lar",
         "create": "Token oluştur",
         "creating": "Oluşturuluyor…",
-        "errorTitle": "Token oluşturulamadı"
+        "errorTitle": "Token oluşturulamadı",
+        "templatesLabel": "Şablon",
+        "templateCustom": "Özel seçim",
+        "leastPrivilege": "Yalnızca istemcinin ihtiyacı olanı verin. Bir token sonradan yeni kapsam kazanmaz — yenisini oluşturun.",
+        "expiryLabel": "Bitiş",
+        "neverWarning": "Süresiz bir token siz iptal edene kadar geçerli kalır. Bir süre seçip yenilemek daha iyidir."
       },
       "scopeDescriptions": {
         "news:read": "/v1/news okur",
@@ -4911,11 +4917,43 @@
         "copy": "Kopyala",
         "copied": "Kopyalandı",
         "ack": "Kaydettim",
-        "tokenLabel": "Düz metin token"
+        "tokenLabel": "Düz metin token",
+        "validUntil": "{{date}} tarihine kadar geçerli.",
+        "noExpiry": "Bu token hiç sona ermez — artık gerekmediğinde iptal edin."
       },
       "revokeTitle": "Token iptal edilsin mi?",
       "eyebrow": "API token'ları",
-      "retry": "Tekrar dene"
+      "retry": "Tekrar dene",
+      "thirdPartyHint": "API yalnızca Verse Companion'ın kendi verilerini sunar. Fiyatlar, ticaret rotaları ve diğer topluluk verileri doğrudan kaynaklarından (UEX ve diğerleri) gelir — API belgelerine bakın.",
+      "expired": "Süresi doldu",
+      "expiry": {
+        "days": "{{days}} gün içinde",
+        "never": "Asla"
+      },
+      "template": {
+        "codex": {
+          "title": "Yalnızca herkese açık Codex verileri",
+          "desc": "Gemiler, bileşenler ve tuş atamaları — salt okunur."
+        },
+        "patchWatch": {
+          "title": "Yama ve haber izleyici",
+          "desc": "Yama sürümleri ve haberler, ör. bir Discord botu için."
+        },
+        "readAll": {
+          "title": "Her şeyi oku",
+          "desc": "API'nin bugün sunduğu tüm okuma kapsamları, 30 gün."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Oyun verileri (Codex)",
+          "desc": "Oyun dosyalarından çıkarılan veriler."
+        },
+        "verse": {
+          "title": "Verse ve yamalar",
+          "desc": "Yama kanalları ve derlenmiş haberler."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Ad, kullanıcı adı veya e-posta ara…",
@@ -5142,7 +5180,10 @@
         "job_cleanup_pending": "Önceki görev hâlâ temizleniyor. Lütfen bir dakika sonra tekrar dene.",
         "resubmit_limit": "Batch oluşturma birkaç kez yanıtsız kaldı. Hiçbir batch'in iki kez ücretlendirilmemesi için görev durduruldu. Lütfen Anthropic Console'da sahipsiz batch'leri kontrol et.",
         "manual": "İşlem hattı dışında elle sonlandırıldı.",
-        "transient": "Veritabanına kısa süre ulaşılamadı. Lütfen bir dakika sonra tekrar dene."
+        "transient": "Veritabanına kısa süre ulaşılamadı. Lütfen bir dakika sonra tekrar dene.",
+        "disabled": "Claude API çevirisi kapalı.",
+        "month_cap": "Aylık sınıra ulaşıldı: çalıştırma durdu.",
+        "bad_params": "İstek geçerli değildi."
       },
       "glossary": {
         "title": "Sözlük",
@@ -5591,6 +5632,35 @@
       "rail": {
         "label": "Yapay zekâ çevirisi: bölümler",
         "goto": "{{page}} bölümüne git"
+      },
+      "apps": {
+        "subtitle": "Kendi uygulamalarımızın Claude çevirisi: dil başına kapsam, yapay zekâ çalıştırmaları ve dışa aktarma. Oyun metinleriyle aynı aylık sınır.",
+        "switchLabel": "Ürün",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Tarayıcı eklentisi",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape'in henüz metin tablosu yok: tepsi menüsü uygulamaya derlenmiş durumda ({{ path }}). Bir tablosu olduğunda diğer uygulamalar gibi burada çevrilebilir.",
+        "source": "{{ count }} İngilizce metin · {{ path }}",
+        "spendShared": "Bu ayki harcama (UTC, tüm ürünler)",
+        "disabled": "Claude API çevirisi kapalı (Ingame genel bakışı). Açıldığında yapay zekâ çalıştırmaları başlar.",
+        "coverageDetail": "{{ total }} metinden {{ shipped }} yayımlandı, {{ pending }} yapay zekâ ile çevrildi ve dışa aktarılmayı bekliyor, {{ missing }} eksik.",
+        "pending": "{{ count }} dışa aktarılmayı bekliyor",
+        "running": "Çevriliyor … {{ done }} / {{ total }}",
+        "run": "Yapay zekâ çalıştırması ({{ count }})",
+        "export": "Dışa aktar",
+        "exportHint": "Yapay zekâ çevirileri eklenmiş dil dosyasını indirir. Depodaki {{ path }} dosyasının yerini alır.",
+        "runTitle": "Yapay zekâ çalıştırması başlatılsın mı?",
+        "runText": "Eksik {{ count }} metin Claude ile {{ lang }} diline çevrilsin mi? Harcama ortak aylık sınıra sayılır; sınıra ulaşılınca çalıştırma durur.",
+        "runConfirm": "Çevir",
+        "runDone": "{{ accepted }} metin çevrildi, {{ rejected }} reddedildi (yer tutucular korunmadı).",
+        "ingameOnly": "Bu bölüm yalnızca oyun metinleri içindir: topluluk kaynakları, CIG ve çeviri kartları kendi uygulamalarımız için yoktur.",
+        "toIngame": "Ingame için aç",
+        "glossaryShared": "Sözlük tüm ürünler için geçerlidir: oyun terimleri oyunda ve uygulamalarımızda aynıdır."
       }
     },
     "sections": {

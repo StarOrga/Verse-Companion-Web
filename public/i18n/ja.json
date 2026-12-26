@@ -4879,7 +4879,8 @@
         "scopes": "スコープ",
         "lastUsed": "最終使用",
         "created": "作成日",
-        "actions": "操作"
+        "actions": "操作",
+        "expires": "有効期限"
       },
       "neverUsed": "なし",
       "revoke": "無効化",
@@ -4894,7 +4895,12 @@
         "scopesLabel": "スコープ",
         "create": "トークンを作成",
         "creating": "作成中…",
-        "errorTitle": "トークンを作成できませんでした"
+        "errorTitle": "トークンを作成できませんでした",
+        "templatesLabel": "テンプレート",
+        "templateCustom": "カスタム選択",
+        "leastPrivilege": "クライアントに必要な権限だけを付与してください。トークンに後からスコープは追加できません。新しく作成してください。",
+        "expiryLabel": "有効期限",
+        "neverWarning": "期限なしのトークンは取り消すまで有効です。期限を設定してローテーションしてください。"
       },
       "scopeDescriptions": {
         "news:read": "/v1/news を読み取ります",
@@ -4911,11 +4917,43 @@
         "copy": "コピー",
         "copied": "コピーしました",
         "ack": "保存しました",
-        "tokenLabel": "平文のトークン"
+        "tokenLabel": "平文のトークン",
+        "validUntil": "{{date}} まで有効。",
+        "noExpiry": "このトークンは期限切れになりません。不要になったら取り消してください。"
       },
       "revokeTitle": "トークンを無効化しますか？",
       "eyebrow": "APIトークン",
-      "retry": "再試行"
+      "retry": "再試行",
+      "thirdPartyHint": "API は Verse Companion 独自のデータのみを提供します。価格、交易ルートなどのコミュニティデータは各提供元（UEX など）から直接取得してください。API ドキュメントを参照。",
+      "expired": "期限切れ",
+      "expiry": {
+        "days": "{{days}} 日後",
+        "never": "なし"
+      },
+      "template": {
+        "codex": {
+          "title": "公開 Codex データのみ",
+          "desc": "艦船、コンポーネント、キー割り当て（読み取りのみ）。"
+        },
+        "patchWatch": {
+          "title": "パッチ＆ニュース監視",
+          "desc": "パッチバージョンとニュース（Discord ボットなど向け）。"
+        },
+        "readAll": {
+          "title": "すべて読み取り",
+          "desc": "現在 API が提供するすべての読み取りスコープ、30 日。"
+        }
+      },
+      "category": {
+        "game": {
+          "title": "ゲームデータ（Codex）",
+          "desc": "ゲームファイルから抽出したデータ。"
+        },
+        "verse": {
+          "title": "Verse とパッチ",
+          "desc": "パッチチャンネルと集約ニュース。"
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "名前、ユーザー名、メールで検索…",
@@ -5142,7 +5180,10 @@
         "job_cleanup_pending": "前のジョブをまだクリーンアップ中です。1分後にもう一度お試しください。",
         "resubmit_limit": "バッチの作成が複数回応答なしでした。バッチが二重に課金されないよう、ジョブを停止しました。Anthropicコンソールで孤立したバッチがないか確認してください。",
         "manual": "パイプライン外で手動終了しました。",
-        "transient": "一時的にデータベースに接続できませんでした。1分後にもう一度お試しください。"
+        "transient": "一時的にデータベースに接続できませんでした。1分後にもう一度お試しください。",
+        "disabled": "Claude API 翻訳はオフです。",
+        "month_cap": "月間上限に達したため、実行を停止しました。",
+        "bad_params": "リクエストが無効でした。"
       },
       "glossary": {
         "title": "用語集",
@@ -5591,6 +5632,35 @@
       "rail": {
         "label": "AI翻訳：セクション",
         "goto": "{{page}} へ移動"
+      },
+      "apps": {
+        "subtitle": "自社アプリの Claude 翻訳：言語ごとのカバー率、AI 実行、エクスポート。ゲームテキストと同じ月間上限。",
+        "switchLabel": "プロダクト",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "ブラウザー拡張機能",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape にはまだ文字列テーブルがありません。トレイメニューはアプリに組み込まれています（{{ path }}）。テーブルができれば、他のアプリと同様にここで翻訳できます。",
+        "source": "英語テキスト {{ count }} 件 · {{ path }}",
+        "spendShared": "今月の支出（UTC、全プロダクト）",
+        "disabled": "Claude API 翻訳はオフです（Ingame の概要）。オンになると AI 実行が始まります。",
+        "coverageDetail": "{{ total }} 件中 {{ shipped }} 件が配信済み、{{ pending }} 件が AI 翻訳済みでエクスポート待ち、{{ missing }} 件が未翻訳。",
+        "pending": "{{ count }} 件がエクスポート待ち",
+        "running": "翻訳中 … {{ done }} / {{ total }}",
+        "run": "AI 実行（{{ count }}）",
+        "export": "エクスポート",
+        "exportHint": "AI 翻訳を反映した言語ファイルをダウンロードします。リポジトリの {{ path }} を置き換えます。",
+        "runTitle": "AI 実行を開始しますか？",
+        "runText": "未翻訳の {{ count }} 件を Claude で {{ lang }} に翻訳しますか？支出は共有の月間上限に含まれ、上限に達すると実行は停止します。",
+        "runConfirm": "翻訳する",
+        "runDone": "{{ accepted }} 件を翻訳、{{ rejected }} 件を破棄（プレースホルダーが保持されませんでした）。",
+        "ingameOnly": "このセクションはゲームテキスト専用です。コミュニティのソース、CIG、翻訳カードは自社アプリにはありません。",
+        "toIngame": "Ingame で開く",
+        "glossaryShared": "用語集は全プロダクト共通です。ゲーム用語はゲームでも自社アプリでも同じ表記です。"
       }
     },
     "sections": {
