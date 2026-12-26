@@ -18,6 +18,7 @@
 // the page applies a modifier only where the pilot set a quality.
 
 import { toFiniteNumber } from '../hangar/loadout-stats';
+import { tractorBeamKey } from './codex.types';
 import type { SummaryOccupant } from './ship-summary-panels';
 
 /** Lowest / highest quality the recipes use (all 1 632 records: 0 … 1000). */
@@ -241,6 +242,14 @@ function scaleDamage(ammo: unknown, m: number): unknown {
   return next;
 }
 
+/** What a crafted tractor beam changes, and the beam field each stat lands on. */
+const TRACTOR_FIELDS: readonly (readonly [CraftStat, string])[] = [
+  ['Weapon_Tractor_Force', 'maxForce'],
+  ['Weapon_Tractor_MaxDist', 'maxDistance'],
+  ['Weapon_Tractor_FullStrengthDist', 'fullStrengthDistance'],
+  ['Weapon_Tractor_MaxVolume', 'maxVolume'],
+];
+
 /**
  * The occupant as a crafted item of the given multipliers. Each stat lands on
  * the field the rest of the page already reads, so the KPI band, the analysis
@@ -258,6 +267,11 @@ export function applyCraftMultipliers(o: SummaryOccupant, mult: ReadonlyMap<Craf
     const wp = { ...(payload['weaponParams'] as Obj) };
     scaleKeys(wp, ['fireRate'], get('Weapon_FireRate'));
     payload = { ...payload, weaponParams: wp };
+  }
+  if (isObj(payload) && isObj(payload['weaponParams'])) {
+    const wp = { ...(payload['weaponParams'] as Obj) };
+    const scaled = TRACTOR_FIELDS.filter(([stat, field]) => get(stat) !== 1 && scaleKeys(wp, [tractorBeamKey(field)], get(stat)));
+    if (scaled.length > 0) payload = { ...payload, weaponParams: wp };
   }
   payload = scaleStats(payload, 'health', ['Health', 'MaxHealth'], get('Health_MaxHealth'));
   payload = scaleStats(payload, 'shieldgenerator', ['MaxShieldHealth'], get('Shield_MaxHealth'));

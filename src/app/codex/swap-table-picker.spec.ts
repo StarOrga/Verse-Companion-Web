@@ -158,6 +158,15 @@ describe('empty cells: not applicable vs. no source', () => {
     expect(missing).toEqual(['codex.picker.col.em']);
   });
 
+  it('gives the Δ column a source wherever the sustained DPS is known', () => {
+    const DELTA = 'codex.picker.col.deltaSustained';
+    const known = cand('KLWE_Known', 100);
+    known.stats['codex.equipped.sustainedDps'] = { value: 80, format: 'perSec' };
+    expect(swapCellState(known, DELTA)).toBe('value');
+    expect(swapMissingSourceColumns([known, panther], [DELTA])).toEqual([]);
+    expect(swapMissingSourceColumns([panther], [DELTA])).toEqual([DELTA]);
+  });
+
   it('reports a present value as a value', () => {
     expect(swapCellState(panther, DPS)).toBe('value');
   });
@@ -181,6 +190,14 @@ describe('percent bars', () => {
     expect(bars.get('KLWE_Panther')!.percent).toBe(100);
     expect(bars.get('KLWE_Panther')!.optimum).toBe(true);
     expect(bars.get('BEHR_Attrition')!.percent).toBeLessThan(100);
+  });
+
+  it('treats the push rate of a fuel intake as higher = better', () => {
+    const RATE = 'codex.equipped.fuelRate';
+    const intake = (cn: string, value: number) => ({ ...cand(cn, null), stats: { [RATE]: { value, format: 'perSec' as const } } });
+    const set = [intake('INTK_Slow', 10), intake('INTK_Fast', 40)];
+    expect(swapValueDef(RATE)!.lowerIsBetter).toBeFalsy();
+    expect(swapValueBars(set, set, RATE).get('INTK_Fast')).toEqual({ percent: 100, optimum: true });
   });
 
   it('paints nothing when there is no spread to show', () => {
