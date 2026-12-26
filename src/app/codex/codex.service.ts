@@ -350,6 +350,8 @@ export interface ResolvedEntity {
   manufacturerCode: string | null;
   size: number | null;
   grade: string | null;
+  /** Ships only: the game's entity GUID, what UEX knows a ship by even when it writes the name differently. */
+  guid?: string;
 }
 
 // One item that fits a given hardpoint (returned by the codex_compatible_items
@@ -2256,7 +2258,7 @@ export class CodexService {
       weapon: 'class_name, name_localized, manufacturer_code, size, grade, name:payload->name',
       component: 'class_name, name_localized, manufacturer_code, size, grade, name:payload->name',
       item: 'class_name, name_localized, manufacturer_code, size, grade, name:payload->name',
-      ship: 'class_name, name_localized, manufacturer_code, name:payload->name',
+      ship: 'class_name, guid, name_localized, manufacturer_code, name:payload->name',
       ammunition: 'class_name, name_localized, size, name:payload->name',
     };
 
@@ -2290,6 +2292,7 @@ export class CodexService {
           manufacturerCode: (r['manufacturer_code'] as string | null) ?? null,
           size: (r['size'] as number | null) ?? null,
           grade: (r['grade'] as string | null) ?? null,
+          ...(kind === 'ship' && r['guid'] ? { guid: r['guid'] as string } : {}),
         });
       }
     });

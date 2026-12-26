@@ -91,7 +91,7 @@ import {
 } from './hq-stock-deck';
 import { type LogLine, HqStockLogComponent } from './hq-stock-log.component';
 import { moveLines } from './hq-stock-move-log';
-import { placeInfo, placeSub } from './hq-stock-places';
+import { placeInfo, placeKey, placeSub } from './hq-stock-places';
 import { spotPlaceId } from './hq-spot-places';
 import { HqStockPopupComponent, StockStart } from './hq-stock-popup.component';
 import { parseStockRef } from './hq-stock-ref';
@@ -773,7 +773,8 @@ export class HqStockComponent implements OnInit {
     const f = this.filter();
     // `from`: a move line belongs to both of its places, so the place filter finds it under either.
     const keep = (location: string, name: string, className: string | null, unit: 'pcs' | 'scu', from?: string): boolean => {
-      if (f.place && location !== f.place && from !== f.place) return false;
+      // Every spelling of the place, as the crates beside it ({@link crateMatches}).
+      if (f.place && ![location, from].some((l) => l !== undefined && (l === f.place || placeKey(l) === placeKey(f.place!)))) return false;
       if (!textMatches(name, className, f.text)) return false;
       if (f.kind && f.kind !== 'sets') {
         const k = deckKindOf({ class_name: className, unit }, this.inv.kinds());

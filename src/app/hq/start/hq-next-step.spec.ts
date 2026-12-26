@@ -7,6 +7,7 @@ const base: HqNextStepInput = {
   ship: null,
   contracts: [],
   settled: true,
+  failed: false,
   storageEmpty: false,
   staleDays: 0,
   unplaced: 0,
@@ -14,6 +15,11 @@ const base: HqNextStepInput = {
 };
 
 describe('hqNextStep (fixed order Now, Storage, Plan, all set)', () => {
+  it('never says all set about something that could not be read', () => {
+    expect(hqNextStep({ ...base, failed: true })).toEqual({ kind: 'failed' });
+    expect(hqNextStep({ ...base, failed: true, staleDays: 9 })).toEqual({ kind: 'stale', days: 9 });
+  });
+
   it('leads with Now while the game sends live data, whatever else is open', () => {
     const step = hqNextStep({
       ...base,

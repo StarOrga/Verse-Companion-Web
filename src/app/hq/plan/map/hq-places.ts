@@ -47,6 +47,16 @@ const KNOWN: Readonly<Record<string, Home>> = {
 
 const compact = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Known names this short also sit inside other words ("milITAry", "hospITAl"): they count as a word of their own only. */
+const SHORT_NAME = 5;
+
+/** The known body or landing zone inside a plain name. */
+function knownIn(raw: string): string | undefined {
+  const key = compact(raw);
+  const words = raw.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+  return Object.keys(KNOWN).find((k) => (k.length < SHORT_NAME ? key === k || words.includes(k) : key.includes(k)));
+}
+
 function place(system: string, planet: string | null, location: string): MapPlace {
   return {
     id: [slug(system), planet ? slug(planet) : null, compact(location)].filter(Boolean).join('/'),
@@ -71,8 +81,7 @@ export function placeOfName(name: string, system: string | null = null): MapPlac
     const planet = sys === 'Stanton' ? (STANTON_PLANETS[Number(game[2]) - 1] ?? null) : null;
     return place(sys, planet, location);
   }
-  const key = compact(raw);
-  const hit = Object.keys(KNOWN).find((k) => key.includes(k));
+  const hit = knownIn(raw);
   if (hit) return place(system ?? KNOWN[hit].system, KNOWN[hit].planet, raw);
   return system ? place(system, null, raw) : null;
 }

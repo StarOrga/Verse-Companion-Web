@@ -17,6 +17,7 @@ import {
   mergePulled,
   newClientId,
   nextWatermark,
+  settleSignedOutCache,
 } from './data/hq-supplies-sync';
 
 /** Where a line came from (`hq_supplies.source`). */
@@ -545,26 +546,28 @@ export class HqSuppliesService {
     void this.sync();
   }
 
-  /** Sign-out on a shared browser: one last push attempt, then the account's cache is gone. */
+  /**
+   * Sign-out on a shared browser: one last push attempt, then the account's cache is gone. Edits the server did not
+   * take (the session usually ended before this runs) stay behind for that account's next sign-in.
+   */
   private async finalPush(prev: string, rows: readonly SupplyItem[]): Promise<void> {
+    let unsent = rows.filter((r) => r.dirty);
     try {
-      const dirty = rows.filter((r) => r.dirty).slice(0, PUSH_BATCH);
-      if (dirty.length) {
+      while (unsent.length) {
         const { error } = await this.sb.client
           .from('hq_supplies')
-          .upsert(dirty.map((r) => toRow(r, prev)), { onConflict: 'user_id,id' });
+          .upsert(unsent.slice(0, PUSH_BATCH).map((r) => toRow(r, prev)), { onConflict: 'user_id,id' });
         if (error) throw error;
+        unsent = unsent.slice(PUSH_BATCH);
       }
     } catch (err) {
       logWarn('hq', 'supplies final push failed', err);
-    } finally {
-      if (this.uid !== prev) {
-        try {
-          localStorage.removeItem(suppliesCacheKey(prev));
-        } catch (err) {
-          logWarn('hq', 'supplies cache removal failed', err);
-        }
-      }
+    }
+    if (this.uid === prev) return;
+    try {
+      settleSignedOutCache(suppliesCacheKey(prev), prev, unsent);
+    } catch (err) {
+      logWarn('hq', 'supplies cache removal failed', err);
     }
   }
 

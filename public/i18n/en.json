@@ -7819,6 +7819,8 @@
       "putBack": "Put back",
       "placeIs": "Place: {{place}}",
       "noMerchant": "No merchant known, so no buy step yet.",
+      "sourcesFailed": "Merchants and blueprints could not be loaded.",
+      "sourcesRetry": "Load merchants and blueprints for {{name}} again",
       "openCodex": "Open in Codex",
       "setPlace": "Set place",
       "setPlaceOf": "Place for {{name}}",
@@ -8516,6 +8518,10 @@
         },
         "plan": {
           "title": "“{{name}}” has no Einsätze yet"
+        },
+        "failed": {
+          "title": "Not everything could be loaded",
+          "sub": "Load the marked area again, then you see here what comes next."
         },
         "clear": {
           "title": "All set",

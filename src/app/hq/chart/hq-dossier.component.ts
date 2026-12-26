@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
@@ -37,7 +37,7 @@ const ITEMS = 12;
             {{ p.sub }}@if (p.system && p.system !== p.sub) { · {{ p.system }} }
           </p>
         </div>
-        <button type="button" scAction tier="tertiary" class="x" [attr.aria-label]="'hq.chart.all' | translate" (click)="chart.show(null)">
+        <button type="button" scAction tier="tertiary" class="x" [attr.aria-label]="'hq.chart.all' | translate" (click)="backToList(p.key)">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </header>
@@ -48,7 +48,7 @@ const ITEMS = 12;
           <section>
             <h3>{{ 'hq.chart.todo' | translate }}</h3>
             <ol class="steps">
-              @for (st of stepsOf(p); track st.ord) { <li><b class="step">{{ p.stops[0].n }}</b><span><span class="quiet">{{ 'hq.step.kind.' + st.kind | translate }}</span> {{ st.label }}@if (st.qty !== null) { ×{{ st.qty }} }</span></li> }
+              @for (st of stepsOf(p); track $index) { <li><b class="step">{{ st.n }}</b><span><span class="quiet">{{ 'hq.step.kind.' + st.kind | translate }}</span> {{ st.label }}@if (st.qty !== null) { ×{{ st.qty }} }</span></li> }
             </ol>
           </section>
         }
@@ -84,7 +84,7 @@ const ITEMS = 12;
         <ul class="list scroll">
           @for (p of places.places(); track p.key) {
             <li>
-              <button type="button" class="pick" [attr.data-pick]="p.key" (click)="chart.show(p.key)">
+              <button type="button" class="pick" [attr.data-pick]="p.key" (click)="openPlace(p.key)">
                 <i class="orb" aria-hidden="true" [style.background]="poster(look(p))" [style.--_air]="air(look(p))"></i>
                 <span class="who"><b>{{ title(p) }}</b><span class="quiet">{{ p.sub }}</span></span>
                 <span class="facts">
@@ -154,6 +154,8 @@ export class HqDossierComponent {
   protected readonly chart = inject(HqChartService);
   protected readonly inv = inject(HqInventoryService);
   private readonly i18n = inject(TranslateService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly lang = translateTick(this.i18n);
   /** Where "open in Storage" leads on the Storage page itself. */
   readonly tab = input('inventar');
@@ -167,6 +169,19 @@ export class HqDossierComponent {
   /** Entries without a place. */
   protected readonly loose = computed(() => this.inv.items().filter((i) => !i.location.trim()).length);
 
+  /** List and dossier replace each other, and with them the focused button: the keyboard goes on where the reader is. */
+  protected openPlace(key: string): void {
+    this.chart.show(key);
+    this.focusNext(() => this.host.querySelector<HTMLElement>('.x'));
+  }
+  protected backToList(key: string): void {
+    this.chart.show(null);
+    this.focusNext(() => [...this.host.querySelectorAll<HTMLElement>('[data-pick]')].find((b) => b.dataset['pick'] === key));
+  }
+  private focusNext(find: () => HTMLElement | null | undefined): void {
+    afterNextRender(() => find()?.focus({ preventScroll: true }), { injector: this.injector });
+  }
+
   protected look(p: ChartPlace): string {
     return p.body?.look ?? 'deep';
   }
@@ -175,7 +190,7 @@ export class HqDossierComponent {
     return p.location ? placeLabel(p.location, this.i18n.getCurrentLang()) : p.name;
   }
   protected stepsOf(p: ChartPlace) {
-    return p.stops.flatMap((s) => s.steps);
+    return p.stops.flatMap((stop) => stop.steps.map(({ kind, label, qty }) => ({ n: stop.n, kind, label, qty })));
   }
   protected inStock(location: string): Record<string, string> {
     return { [HQ_STOCK_TAB_PARAM]: this.tab(), [HQ_STOCK_PLACE_PARAM]: location };

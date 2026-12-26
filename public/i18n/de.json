@@ -7819,6 +7819,8 @@
       "putBack": "Zurücknehmen",
       "placeIs": "Ort: {{place}}",
       "noMerchant": "Kein Händler bekannt, daher noch kein Kaufschritt.",
+      "sourcesFailed": "Händler und Baupläne konnten nicht geladen werden.",
+      "sourcesRetry": "Händler und Baupläne für {{name}} erneut laden",
       "openCodex": "Im Codex öffnen",
       "setPlace": "Ort festlegen",
       "setPlaceOf": "Ort für {{name}}",
@@ -8516,6 +8518,10 @@
         },
         "plan": {
           "title": "„{{name}}“ hat noch keine Einsätze"
+        },
+        "failed": {
+          "title": "Nicht alles konnte geladen werden",
+          "sub": "Lade den markierten Bereich neu, dann siehst du hier, was als Nächstes kommt."
         },
         "clear": {
           "title": "Alles erledigt",

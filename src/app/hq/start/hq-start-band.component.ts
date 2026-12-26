@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { translateTick } from '../../shared/section-rail/translate-tick';
+import { loadPerAccount } from '../../auth/account-change';
 import { HQ_PAGE_ICONS } from '../hq-page-nav.service';
 import { hqPage } from '../hq-routes';
 import { HqInsight, HqInsightText, HqInsightValue, INSIGHT_SHOWN } from './hq-insights';
@@ -111,7 +112,7 @@ interface ShownInsight {
     `,
   ],
 })
-export class HqStartBandComponent implements OnInit {
+export class HqStartBandComponent {
   protected readonly svc = inject(HqStartInsightsService);
   private readonly i18n = inject(TranslateService);
   private readonly lang = translateTick(this.i18n);
@@ -126,8 +127,8 @@ export class HqStartBandComponent implements OnInit {
     return this.svc.insights().slice(0, INSIGHT_SHOWN).map((x) => this.render(x));
   });
 
-  ngOnInit(): void {
-    void this.svc.load();
+  constructor() {
+    loadPerAccount(() => void this.svc.load());
   }
 
   private render(x: HqInsight): ShownInsight {
