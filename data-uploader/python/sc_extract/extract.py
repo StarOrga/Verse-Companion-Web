@@ -123,13 +123,16 @@ def _clean_stale_output(out_dir: Path, *, include_records: bool) -> None:
     import shutil
 
     subs = ["ships", "weapons", "components", "items", "manufacturers",
-            "ammunition", "blueprints", "localization", "keybinds"]
+            "ammunition", "blueprints", "missions", "locations", "localization", "keybinds"]
     if include_records:
         subs.append("records")
     for sub in subs:
         d = out_dir / sub
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)
+    # manifest.json says "this extract is complete" — true again only once this
+    # run has written its own; an aborted run must not inherit the old one.
+    (out_dir / "manifest.json").unlink(missing_ok=True)
 
 
 def run_extract(cfg: ExtractConfig) -> ExtractResult:
