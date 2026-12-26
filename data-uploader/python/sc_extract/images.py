@@ -85,6 +85,9 @@ class AssetExtractor:
         self.dir.mkdir(parents=True, exist_ok=True)
         self._lower = {n.lower(): n for n in p4k.namelist()}
         self._cache: Dict[str, Optional[str]] = {}  # p4k_key -> webp filename|None
+        # Which source owns an output name in this run, both lower-cased
+        # (Windows file names ignore case).
+        self._owner: Dict[str, str] = {}
         self.converted = 0
         self.misses = 0
 
@@ -138,10 +141,18 @@ class AssetExtractor:
         except ImportError:
             self.on_log("warn", "Pillow not installed — preview images skipped")
             return None
+        source = real.lower()
         out_name = f"{_safe_stem(p4k_key)}{suffix}.webp"
+        if self._owner.get(out_name.lower(), source) != source:
+            # Another folder's icon has the same file name: its own output name,
+            # or this entity would show that other picture.
+            tail = hashlib.sha256(source.encode()).hexdigest()[:8]
+            out_name = f"{_safe_stem(p4k_key)}_{tail}{suffix}.webp"
         out_path = self.dir / out_name
-        if out_path.exists():
+        # A file of an earlier run may hold an older picture (or half of one).
+        if out_name.lower() in self._owner and out_path.exists():
             return out_name
+        self._owner[out_name.lower()] = source
         try:
             with self.p4k.open(self.p4k.getinfo(real)) as f:
                 raw = f.read()
