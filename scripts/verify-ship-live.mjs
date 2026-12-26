@@ -74,7 +74,12 @@
  * exact match never comes — #391 timed out after 888 s on a deployment that was
  * green. Main is linear, so a newer `current` carries the older merge.
  *
- * Exit code: 0 only when the deployment for the SHA was observed `success`.
+ * Strictly newer is even enough without a deployment of its own: a rate limit
+ * skips the production build of a merge, the next merge's build carries it, and
+ * waiting for the skipped one ended in a "not live yet" nobody corrected.
+ *
+ * Exit code: 0 only when the change was observed live: the deployment for the
+ * SHA is `success`, or the site already serves a newer version.
  */
 import { execFileSync } from 'node:child_process';
 
@@ -191,7 +196,8 @@ const version = explicitProbe ? null : versionAt(sha);
 const versionProbe = (wanted) => ({
   test: (text) => {
     const m = /"current"\s*:\s*"([^"]+)"/.exec(text);
-    return !!m && compareVersions(m[1], wanted) >= 0;
+    const order = m ? compareVersions(m[1], wanted) : -1;
+    return order > 0 ? 'newer' : order === 0;
   },
   toString: () => `"current" >= "${wanted}"`,
 });
@@ -256,7 +262,7 @@ function deploymentFor(commit) {
   };
 }
 
-/** Content probe: the strongest confirmation, because it reads what is served. */
+/** Content probe: the strongest confirmation, because it reads what is served. `'newer'` = a later version is out. */
 async function probeIsLive() {
   if (!probe) return null;
   const sep = probeUrl.includes('?') ? '&' : '?';
@@ -271,12 +277,22 @@ async function probeIsLive() {
   }
 }
 
+/** GitHub knows two final red states; Vercel reports `error` for a build that never got going. */
+const isFailed = (deployment) => deployment?.state === 'failure' || deployment?.state === 'error';
+
 const replyLive = (at, deployment) =>
   [
     `✅ Geshipped in ${pr}. Geändert: ${changed}`,
     '',
-    `Live seit ${at} auf \`${SITE}${route}\` — das Production-Deployment für die`,
-    `Merge-SHA \`${sha.slice(0, 7)}\` ist geprüft (${deployment.url}).`,
+    ...(deployment?.state === 'success'
+      ? [
+          `Live seit ${at} auf \`${SITE}${route}\` — das Production-Deployment für die`,
+          `Merge-SHA \`${sha.slice(0, 7)}\` ist geprüft (${deployment.url}).`,
+        ]
+      : [
+          `Live auf \`${SITE}${route}\` (geprüft ${at}): die Seite liefert schon eine neuere`,
+          `Version aus, die den Merge \`${sha.slice(0, 7)}\` enthält.`,
+        ]),
     '',
     'Siehst du noch den alten Stand: die Seite ist eine PWA und liefert dir zuerst',
     'den gecachten — einmal `Strg+Shift+R`, oder die Route mit `?ngsw-bypass=true`',
@@ -301,7 +317,7 @@ const replyNotLive = (at, deployment) =>
   [
     `✅ Gemerged in ${pr}. Geändert: ${changed}`,
     '',
-    deployment?.state === 'failure'
+    isFailed(deployment)
       ? `❌ Das Production-Deployment für \`${sha.slice(0, 7)}\` ist fehlgeschlagen (Stand ${at}, ${deployment.url}).`
       : `⏳ Das Production-Deployment für \`${sha.slice(0, 7)}\` ist noch nicht durch (Stand ${at}${deployment ? `, ${deployment.url}` : ', es existiert noch kein Deployment-Eintrag'}).`,
     'Ich schicke dich bewusst nicht auf eine Seite, auf der die Änderung noch nicht',
@@ -335,17 +351,17 @@ async function main() {
     const served = await probeIsLive();
     log(
       `   ${hhmm()}  deployment=${deployment ? deployment.state : 'none'}` +
-        (served === null ? '' : `  probe=${served ? 'hit' : 'miss'}`),
+        (served === null ? '' : `  probe=${served === 'newer' ? 'newer' : served ? 'hit' : 'miss'}`),
     );
 
-    if (deployment?.state === 'success' && served !== false) {
+    if (served === 'newer' || (deployment?.state === 'success' && served !== false)) {
       const at = hhmm();
       log(`   verified live at ${at}`);
       console.log(replyLive(at, deployment));
       process.exitCode = 0;
       return;
     }
-    if (deployment?.state === 'failure') break;
+    if (isFailed(deployment)) break;
     if (has('once') || Date.now() - started + intervalMs > timeoutMs) break;
     await sleep(intervalMs);
   }
