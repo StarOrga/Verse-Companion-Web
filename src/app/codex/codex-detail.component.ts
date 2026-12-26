@@ -4812,9 +4812,7 @@ export class CodexDetailComponent implements OnInit {
           slotKey: r.item.port,
         },
       ];
-      if (draftEntry === undefined) {
-        out.push(...this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, r.item.nested ?? [], configurable, draft));
-      }
+      out.push(...this.carriedDraftOccupants(r.section, r.item, draftEntry, r.item.nested ?? [], configurable, draft));
       return out;
     });
   }
@@ -5298,9 +5296,7 @@ export class CodexDetailComponent implements OnInit {
           passive: this.passiveByPort(r.section, r.item.port) || this.draftReserveShieldPorts().has(r.item.port),
         });
       }
-      if (draftEntry === undefined) {
-        for (const occ of this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, [], configurable)) push(occ);
-      }
+      for (const occ of this.carriedDraftOccupants(r.section, r.item, draftEntry, [], configurable)) push(occ);
     }
     const grouped = new Map<ShipModuleSection, readonly SummaryOccupant[]>();
     for (const [section, occupants] of out) grouped.set(section, groupOccupants(occupants));
@@ -5584,13 +5580,17 @@ export class CodexDetailComponent implements OnInit {
   /** `carriedOccupants` with the nested draft (`mount.gun`) applied — what the strip and panels aggregate (E9). */
   private carriedDraftOccupants(
     section: ShipModuleSection,
-    topPort: string,
-    carried: ReadonlyMap<string, string>,
+    { port: topPort, carried: stockCarried }: Pick<LoadoutItem, 'port' | 'carried'>,
+    mountDraft: string | null | undefined,
     nested: readonly string[],
     configurable: boolean,
     draft: ReadonlyMap<string, string | null> = this.draft(),
   ): SummaryOccupant[] {
-    if (!configurable) return this.carriedOccupants(section, carried, nested);
+    if (!configurable) return this.carriedOccupants(section, stockCarried, nested);
+    if (mountDraft === null) return [];
+    // A swapped mount leaves its stock guns behind; only what the draft put into it counts.
+    const carried: ReadonlyMap<string, string> = mountDraft === undefined ? stockCarried : new Map();
+    if (mountDraft !== undefined) nested = [];
     const ammo = this.ammoPayloads();
     const payloads = this.loadoutPayloads();
     const items = carriedWithDraft(

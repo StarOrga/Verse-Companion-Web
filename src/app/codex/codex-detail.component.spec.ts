@@ -1848,6 +1848,9 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
     return { cmp: fixture.componentInstance, entityReads };
   };
 
+  // A swap mirrors its draft into localStorage; left behind it opens in the next spec.
+  afterEach(() => localStorage.removeItem('scc-codex-loadout:v1'));
+
   it('a build compared with itself shows no delta, with its own parts read by its id', async () => {
     const { cmp, entityReads } = await open();
     const side = await cmp.resolvePatchComparisonSide(cmp.detail()!, build);
@@ -1873,6 +1876,27 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
     expect(cmp.savedKpiSheet()).toEqual(stock);
     expect(cmp.factoryDefensivePanel()!.shieldRegen).toBe(stock.shieldRegen);
     expect(cmp.factoryOffensivePanel()!.footerSustainedDps).toBeCloseTo(stock.sustainedDps!, 1);
+  });
+
+  it('a gimbal and the gun in it swapped together: the gun still counts, the stock one does not', async () => {
+    const gun = webPayloads().get('GUN')!;
+    const gunB = { ...gun, payload: { ...(gun.payload as object), className: 'GUN_B', weaponParams: { fireRate: 600, ammoClassName: 'GUN_AMMO' } } };
+    const fixture = await setup('ship', [], WEB_SHIP, {
+      resolveEntities: async (names) => new Map(names.map((n) => [n, { kind: 'weapon', className: n } as never])),
+      getEntityPayloads: async (names) => (names.includes('GUN_B') ? webPayloads(names).set('GUN_B', gunB) : webPayloads(names)),
+      getAmmoPayloads: async (names) => webAmmo(names),
+    });
+    const cmp = fixture.componentInstance;
+    const swap = async (port: string, className: string) => {
+      cmp.onSwapPicked({ className, target: { port, count: 1, className: null, kind: null, name: null, size: null, rawPorts: [port] } as SwapTarget });
+      await new Promise((r) => setTimeout(r));
+      return cmp.offensivePanel()!.footerAlpha;
+    };
+    expect(cmp.offensivePanel()!.footerAlpha, 'three guns of 20').toBe(60);
+    expect(await swap('hardpoint_weapon_top', 'TURRET'), 'the stock gun leaves with its mount').toBe(40);
+    expect(await swap('hardpoint_weapon_top.hardpoint_class_2', 'GUN_B')).toBe(60);
+    const chips = [...cmp.occupantsBySection().values()].flat().map((o) => (o.payload as { className?: string } | null)?.className);
+    expect(chips).toContain('GUN_B');
   });
 
   it('an untouched ship ranks with the sheet its own cohort row carries', async () => {
