@@ -15,6 +15,7 @@
 
 import type { ChannelTag, DiscoveredChannel } from './discovery.js';
 import type { CatalogSnapshot } from './sync.js';
+import type { GaveUpPart } from './retry-limit.js';
 import type { SubthemeKey, SubthemePlan } from './subthemes.js';
 
 export type SkipReason =
@@ -22,7 +23,9 @@ export type SkipReason =
   | 'no-snapshot'
   | 'no-channels'
   | 'unknown-local-version'
-  | 'already-uploaded';
+  | 'already-uploaded'
+  /** Only parts are open that automatic runs gave up on (lib/retry-limit). */
+  | 'gave-up';
 
 export interface AutoRunDecision {
   run: boolean;
@@ -42,6 +45,8 @@ export interface AutoRunDecision {
   /** The subthemes the run has to do — absent = all (ledger unknown). */
   pending?: SubthemeKey[];
   reason?: SkipReason;
+  /** Set with `gave-up`: the parts and what failed in them. */
+  gaveUp?: GaveUpPart[];
 }
 
 export interface AutoRunInputs {
@@ -133,8 +138,17 @@ export interface LedgerVerdict {
  * - otherwise → the decision as it was.
  *
  * Only a ledger actually read (`reason: 'ledger'`) may start or stop a run.
+ * When all that is left are parts automatic runs gave up on, the answer says so
+ * instead of "already uploaded".
  */
 export function applyLedger(base: AutoRunDecision, verdicts: readonly LedgerVerdict[]): AutoRunDecision {
+  const decision = decideByLedger(base, verdicts);
+  const gaveUp = verdicts.flatMap((v) => v.plan?.gaveUp ?? []);
+  if (decision.run || decision.reason !== 'already-uploaded' || gaveUp.length === 0) return decision;
+  return { run: false, reason: 'gave-up', gaveUp };
+}
+
+function decideByLedger(base: AutoRunDecision, verdicts: readonly LedgerVerdict[]): AutoRunDecision {
   const planOf = (c: DiscoveredChannel): SubthemePlan | null =>
     verdicts.find((v) => v.channel.installPath === c.installPath && v.channel.channel === c.channel)?.plan ?? null;
   if (base.run && base.channel) {

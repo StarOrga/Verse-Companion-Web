@@ -26,6 +26,8 @@
 
 import type { CatalogPhase } from './catalog-phases.js';
 
+import type { GaveUpPart } from './retry-limit.js';
+
 export type SubthemeKey =
   | 'strings'
   | 'ships'
@@ -304,6 +306,8 @@ export interface SubthemePlan {
   /** Subthemes this run extracts and uploads. */
   pending: SubthemeKey[];
   reason: SubthemePlanReason;
+  /** In `skip` although the server lacks them: automatic runs gave them up (lib/retry-limit). */
+  gaveUp?: GaveUpPart[];
 }
 
 /**

@@ -86,6 +86,8 @@ import { isInterrupt, PausedError } from '../lib/pause-control.js';
 import { ProgressHub } from '../lib/progress-hub.js';
 import { initTray, updateTray, destroyTray, notifyHidden, hasTray, type TrayMenuLabels } from './tray.js';
 import { applyLedger, decideAutoRun, describeDecision, formatIdentity, pickSubthemeCandidates, type AutoRunDecision, type LedgerVerdict } from '../lib/auto-run.js';
+import { withoutGaveUp } from '../lib/retry-limit.js';
+import { clearAttempts, registerRetryLimitIpc, retryLimit } from './retry-limit.js';
 import { planSubthemes, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
 import { fetchLedger, fetchLiveBuildId, recordLedger, type LedgerKey } from '../lib/subtheme-ledger.js';
 
@@ -537,7 +539,8 @@ ipcMain.handle('sc:autorun:decide', async (_e, signedIn: boolean): Promise<AutoR
   for (const channel of pickSubthemeCandidates(channels)) {
     const key = ledgerKeyOf(channel);
     const ledger = await fetchLedger({ apiBase: API_BASE, anonKey: SUPABASE_ANON_KEY, accessToken: token }, key);
-    verdicts.push({ channel, plan: planSubthemes({ buildNumber: key.buildNumber, ledger, force: false }) });
+    const plan = planSubthemes({ buildNumber: key.buildNumber, ledger, force: false });
+    verdicts.push({ channel, plan: withoutGaveUp(plan, retryLimit().gaveUp(key)) });
   }
   const final = applyLedger(decision, verdicts);
   log.info(`[autorun] ${describeDecision(final)}`);
@@ -603,19 +606,24 @@ ipcMain.handle(
  */
 ipcMain.handle(
   'sc:subthemes:plan',
-  async (_e, key: LedgerKey, force: boolean): Promise<SubthemePlan> => {
+  async (_e, key: LedgerKey, force: boolean, automatic: boolean): Promise<SubthemePlan> => {
     const { token } = await ensureAccessToken();
     const ledger = token
       ? await fetchLedger({ apiBase: API_BASE, anonKey: SUPABASE_ANON_KEY, accessToken: token }, key)
       : null;
-    const plan = planSubthemes({ buildNumber: key.buildNumber, ledger, force: Boolean(force) });
+    const open = planSubthemes({ buildNumber: key.buildNumber, ledger, force: Boolean(force) });
+    // Only a run the uploader started itself leaves out what it gave up on.
+    const plan = automatic ? withoutGaveUp(open, retryLimit().gaveUp(key)) : open;
     log.info(
       `[subthemes] ${key.channel} ${key.patchVersion} build ${key.buildNumber || '?'}: ` +
-        `skip [${plan.skip.join(', ')}] pending [${plan.pending.join(', ')}] (${plan.reason})`,
+        `skip [${plan.skip.join(', ')}] pending [${plan.pending.join(', ')}] ` +
+        `gave up [${(plan.gaveUp ?? []).map((g) => g.part).join(', ')}] (${plan.reason})`,
     );
     return plan;
   },
 );
+
+registerRetryLimitIpc();
 
 /** Note in the ledger that these subthemes fully landed for this build. */
 ipcMain.handle(
@@ -629,6 +637,7 @@ ipcMain.handle(
       subthemes,
       TOOL_VERSION,
     );
+    if (ok) clearAttempts(key, subthemes);
     log.info(
       `[subthemes] record [${subthemes.join(', ')}] for ${key.channel} ${key.patchVersion} ` +
         `build ${key.buildNumber}: ${ok ? 'ok' : 'failed'}`,

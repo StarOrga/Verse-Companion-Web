@@ -261,7 +261,14 @@ A package that fails (or that a closed cost gate stopped) never fails its ship,
 but the run ends as a warning and the hulls are not recorded in the ledger
 (`skinUploadComplete`, `src/lib/skin-upload-summary.ts`): the next run retries it.
 The same holds for ships the build itself lost (`failed_ships` in the result of
-`skin_export_app`; a ship without a hull mesh is not one of them).
+`skin_export_app`; a ship without a hull mesh is not one of them) and for packages
+whose build raised (`failed_packages`, and `package.failed` on a ship; a ship
+without a DataCore entity has no package and is not one of them).
+
+Automatic runs try an incomplete part (`hulls`, `silhouettes`) three times per game
+build and uploader version (`src/lib/retry-limit.ts`, `userData/auto-attempts.json`).
+After that they leave it out, name what failed, and the extract may be cleaned up.
+A run the operator starts always tries everything. A closed cost gate is no attempt.
 
 Orphan parts after a manifest change are left in place (see storage.md).
 

@@ -260,6 +260,12 @@ nicht wegwerfen.
   — „Upload fortsetzen" macht am gespeicherten Cursor weiter. Aufgeräumt wird
   ausschließlich nach einem vollständig bestätigten Lauf.
 
+**Grenze für automatische Versuche.** Bleiben 3D-Hüllen oder Silhouetten unvollständig
+(ein Schiff, Paket oder Umriss lässt sich nicht bauen oder hochladen), versuchen es
+automatische Läufe dreimal je Spiel-Build und Uploader-Version. Danach lassen sie den
+Teil aus, nennen beim Start, was fehlt, und geben den Extrakt zum Aufräumen frei. Ein
+von Hand gestarteter Lauf versucht immer alles erneut.
+
 ## Unveränderte Subthemen überspringen
 
 Jeder Kategorie-Balken ist ein **Subthema** (Strings, Schiffe, Komponenten,
