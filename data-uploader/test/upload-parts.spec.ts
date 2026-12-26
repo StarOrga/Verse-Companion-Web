@@ -27,7 +27,7 @@ type HullBuild = Awaited<ReturnType<StepCalls['skin']['start']>>;
 
 class World {
   extract: 'there' | 'kept' | 'gone' = 'there';
-  job: { status: string; silhouettes?: { status: string } } | null = { status: 'running' };
+  job: { status: string; silhouettes?: { status: string; skipped?: true } } | null = { status: 'running' };
   recorded: SubthemeKey[] = [];
   /** Every list of ships handed to the upload. */
   sent: string[][] = [];
@@ -76,12 +76,12 @@ class World {
       },
       catalog: {
         currentBuild: async () => 'build-1',
-        silhouettes: async () => {
+        silhouettes: async (_token, _dir, _build, complete) => {
           const res = await this.outlineUpload();
-          if (res.ok && this.job) this.job.silhouettes = { status: 'done' };
+          if (res.ok && complete !== false && this.job) this.job.silhouettes = { status: 'done' };
           return res;
         },
-        silhouettesSkipped: async () => {},
+        silhouettesSkipped: async () => void (this.job && (this.job.silhouettes = { status: 'done', skipped: true })),
         onEvent: () => off,
       },
       skin: {
@@ -323,6 +323,43 @@ describe('a shutdown or pause', () => {
     expect(pc.job).toBeNull();
     expect(pc.extract).toBe('gone');
     expect(pc.attempts).toBeNull();
+  });
+
+  it.each<[string, World['outlines']]>([
+    ['were uploaded with one missing', () => ({ ok: true, result: { failed: ['BIG'] } })],
+    ['could not be built at all', () => ({ ok: false, error: 'crash' })],
+  ])('after outlines that %s builds them again on the resume', async (_name, outlines) => {
+    pc.outlines = outlines;
+    pc.duringUpload = () => {
+      pc.job!.status = 'paused';
+      return 'paused';
+    };
+    expect(await pc.full()).toBe('paused');
+    pc.job!.status = 'running';
+    pc.duringUpload = () => null;
+    expect(await pc.full()).toBe('done');
+    expect(pc.recorded).toEqual(['hulls']);
+    expect(pc.extract).toBe('kept');
+    pc.outlines = () => ({ ok: true, result: { failed: [] } });
+    await pc.next();
+    expect(pc.recorded).toEqual(['hulls', 'silhouettes']);
+    expect(pc.extract).toBe('gone');
+  });
+
+  it('keeps outlines the plan left out from being recorded by the resume', async () => {
+    pc.duringUpload = () => {
+      pc.job!.status = 'paused';
+      return 'paused';
+    };
+    expect(await pc.full(['silhouettes'])).toBe('paused');
+    pc.job!.status = 'running';
+    pc.duringUpload = () => null;
+    pc.outlines = () => {
+      throw new Error('must not build');
+    };
+    expect(await pc.full()).toBe('done'); // a resume has no plan of its own
+    expect(pc.recorded).toEqual(['hulls']);
+    expect(pc.extract).toBe('gone');
   });
 
   it('during the outline build stops there', async () => {

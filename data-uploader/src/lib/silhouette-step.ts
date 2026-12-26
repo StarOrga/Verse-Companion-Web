@@ -41,6 +41,13 @@ export async function runSilhouetteStep(
   }
   const job = await sc.uploadJob.get();
   if (job.state?.silhouettes?.status === 'done') {
+    if (job.state.silhouettes.skipped) {
+      // The run this one resumes left them out: nothing was uploaded, nothing is due.
+      view.setStage('silBuild', 'skipped');
+      view.setStage('silUpload', 'skipped');
+      view.notePart('silhouettes', { kind: 'skipped' });
+      return 'skipped';
+    }
     // A resume past this step: its rows are on the server already.
     view.setStage('silBuild', 'done');
     view.setStage('silUpload', 'done');
@@ -83,7 +90,7 @@ export async function runSilhouetteStep(
     view.setStage('silBuild', 'warn');
     view.setStage('silUpload', 'skipped');
     view.notePart('silhouettes', { kind: 'missing', warn: notes.join('\n') || t('silhouettes.buildFailed') });
-    await sc.catalog.silhouettesSkipped();
+    // The job keeps the step open, so a resume tries it again.
     return built === 'held' ? 'held' : 'warn';
   }
   view.setStage('silBuild', warned ? 'warn' : 'done');
@@ -107,7 +114,7 @@ export async function runSilhouetteStep(
     });
   });
   try {
-    const res = await sc.catalog.silhouettes(state.authToken, result.output_dir, buildId ?? null);
+    const res = await sc.catalog.silhouettes(state.authToken, result.output_dir, buildId ?? null, built === 'ok');
     if (res.ok) {
       const n = res.counts?.['silhouettes'] ?? 0;
       view.progress?.update({ overallPct: 100, indeterminate: false });

@@ -93,7 +93,7 @@ interface JobViewLike {
   signal: string;
   resumeHint: string | null;
   resumeSummary: ResumeSummaryLike | null;
-  state: { status: string; silhouettes?: { status: string } } | null;
+  state: { status: string; silhouettes?: { status: string; skipped?: true } } | null;
   restartedAfterUpdate?: { changed: SubthemeKey[]; reason: 'extractor-changed' | 'unknown-origin' } | null;
 }
 
