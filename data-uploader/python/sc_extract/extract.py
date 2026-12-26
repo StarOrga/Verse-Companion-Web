@@ -351,6 +351,7 @@ def _real_extract(cfg: ExtractConfig) -> ExtractResult:
         build_number=cfg.build_number,
         entity_counts=entity_counts,
         languages=localizer.languages,
+        warnings=list(extractor.failed_records),
     )
 
 

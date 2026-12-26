@@ -88,11 +88,14 @@ def readable_text(localized: Callable[[Optional[str]], Optional[Dict[str, str]]]
 def extract_missions(df, localized: Callable[[Optional[str]], Optional[Dict[str, str]]],
                      out_dir: Path, source: Dict[str, str],
                      on_log: Callable[[str, str], None] = lambda lvl, m: None,
-                     contracts: Iterable[Dict[str, Any]] = ()) -> int:
+                     contracts: Iterable[Dict[str, Any]] = (),
+                     guard: Callable[[str, Any, Callable[[Any], None]], None]
+                     = lambda kind, r, project: project(r)) -> int:
     """Write one JSON per released MissionBrokerEntry; returns the count.
 
     ``contracts``: mission objects of the career/list contracts that award a
     blueprint (blueprint_sources.py). Same shape, so the same ingest and page.
+    ``guard`` runs the projection of one record (``CodexExtractor._guard``).
     """
     d = out_dir / "missions"
     d.mkdir(parents=True, exist_ok=True)
@@ -113,17 +116,19 @@ def extract_missions(df, localized: Callable[[Optional[str]], Optional[Dict[str,
 
     n = 0
     skipped = 0
-    for r in df.records_by_type_name("MissionBrokerEntry"):
+
+    def write_one(r: Any) -> None:
+        nonlocal n, skipped
         fn = (r.filename or "").replace("\\", "/").lower()
         try:
             rv = df.record_to_dict(r, max_depth=1).get("_RecordValue_", {})
         except Exception as exc:  # noqa: BLE001
             on_log("warn", f"missions: {r.name}: {exc}")
             skipped += 1
-            continue
+            return
         if rv.get("notForRelease") or any(s in fn for s in _SKIP_DIRS):
             skipped += 1
-            continue
+            return
 
         title = loc_text(rv.get("title"))
         type_ref = _ref(rv.get("type"))
@@ -158,7 +163,7 @@ def extract_missions(df, localized: Callable[[Optional[str]], Optional[Dict[str,
                 title_clean = None
         if not title_clean and not type_name:
             skipped += 1
-            continue
+            return
 
         class_name = _strip_type_prefix(r.name)
         obj = {
@@ -183,6 +188,9 @@ def extract_missions(df, localized: Callable[[Optional[str]], Optional[Dict[str,
         safe = re.sub(r"[^A-Za-z0-9_.-]", "_", class_name or r.guid)
         (d / f"{safe}.json").write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
         n += 1
+
+    for r in df.records_by_type_name("MissionBrokerEntry"):
+        guard("missions", r, write_one)
     for obj in contracts:
         (d / f"{obj['className']}.json").write_text(
             json.dumps({**obj, "source": source}, ensure_ascii=False), encoding="utf-8")
