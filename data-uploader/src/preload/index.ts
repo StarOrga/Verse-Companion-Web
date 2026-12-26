@@ -470,7 +470,7 @@ export const api = {
       accessToken: string,
       outDir: string,
       buildId?: string | null,
-    ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string }> =>
+    ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string; refused?: true }> =>
       ipcRenderer.invoke('sc:catalog:silhouettes', accessToken, outDir, buildId ?? null),
     /** The published codex build of this identity — the target of a silhouettes-only continuation. */
     currentBuild: (key: { channel: string; patchVersion: string; buildNumber: string }): Promise<string | null> =>
@@ -513,8 +513,12 @@ export const api = {
       ipcRenderer.invoke('sc:skin:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>
       ipcRenderer.invoke('sc:skin:cancel', jobId),
-    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadResult>> =>
-      ipcRenderer.invoke('sc:skin:upload', accessToken, ships),
+    /** `exportRoot`: the build's output folder; its FPS / item / armor packages follow the ships. */
+    upload: (
+      accessToken: string,
+      ships: { shipId: string; dir: string }[],
+      exportRoot: string,
+    ): Promise<SkinUploadOutcome<SkinUploadResult>> => ipcRenderer.invoke('sc:skin:upload', accessToken, ships, exportRoot),
     onEvent: (cb: (ev: ExtractEvent) => void): (() => void) => {
       const listener = (_e: unknown, payload: ExtractEvent): void => cb(payload);
       ipcRenderer.on('sc:skin:event', listener);
@@ -524,7 +528,7 @@ export const api = {
   silhouette: {
     // No `ensureTools` here — the silhouette build reuses the SAME
     // cgf-converter binary `sc.skin.ensureTools()` already downloaded (call
-    // that first; see `renderer/main.ts` `buildSilhouettes`).
+    // that first; see `lib/silhouette-step.ts` `buildSilhouettes`).
     start: (req: SilhouetteBuildRequest): Promise<SilhouetteBuildFinal> =>
       ipcRenderer.invoke('sc:silhouette:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>

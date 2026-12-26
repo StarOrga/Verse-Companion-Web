@@ -1,7 +1,7 @@
 /** What a finished outline build has to say: its lines for the log and what it could not build. */
 
 import type { t as translate } from './i18n.js';
-import { shortNames } from './retry-notice.js';
+import { shortNames } from './short-names.js';
 
 /** The subset of the sidecar's result the report reads. */
 export interface SilhouetteBuildNumbers {

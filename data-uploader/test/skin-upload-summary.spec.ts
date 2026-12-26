@@ -39,6 +39,7 @@ describe('tallySkinUpload', () => {
       packagesFailed: 0,
       blueprintsFailed: 0,
       notBuilt: 0,
+      refused: [],
     });
   });
 
@@ -281,6 +282,20 @@ describe('which run uses up an attempt', () => {
     }
     // Something not built as well: what was built still waits for the server.
     expect(skinsOutcome(tallySkinUpload(failed(1), 1, lostPackage, 1), 1)).toBe('held');
+  });
+
+  it('one that the server refused for good', () => {
+    const ship = { ship_id: 'IDRIS', ok: false, refused: true as const };
+    for (const tally of [
+      tallySkinUpload([...fresh(1), ship], 2),
+      tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, refused: true }, blueprint: { ok: false, refused: true } }], 1),
+      tallySkinUpload(fresh(1), 1, [{ kind: 'armor', total: 3, live: 2, refused: ['IDRIS'] }]),
+    ]) {
+      expect(skinsOutcome(tally, 0)).toBe('warn');
+      expect(skinUploadStatus(tally, echo).message).toContain('skins.refused{"names":"IDRIS"}');
+    }
+    // Another part only met an outage: it still waits for the server.
+    expect(skinsOutcome(tallySkinUpload([ship, ...failed(1)], 2), 0)).toBe('held');
   });
 
   it('nor one that sent everything', () => {
