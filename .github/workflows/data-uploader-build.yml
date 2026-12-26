@@ -97,6 +97,40 @@ jobs:
       - name: Run pytest
         run: python -m pytest tests/ -v
 
+  # Extract, outlines and 3D build in a row over a tiny archive the test writes,
+  # with everything the shipped sidecar has (only the mesh converter is a script).
+  python-end-to-end:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: data-uploader/python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: data-uploader/package-lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: data-uploader/python/requirements*.txt
+      # Only the optimizer (gltf-transform) is needed: no Electron download, no install scripts.
+      - run: npm ci --ignore-scripts
+        working-directory: data-uploader
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pip install --no-deps -r requirements-nodeps.txt
+      - name: Run the tests that need the full requirements
+        env:
+          SC_E2E: '1'
+        run: python -m pytest -v tests/test_end_to_end.py tests/test_p4k_index.py tests/test_p4k_compat_zstd.py
+
   # One version, one build. A manual dispatch creates the tag itself; when that
   # tag then also triggers a tag-push run, a second build would bake a NEW
   # release token into the same version and overwrite the mirror files — installs
@@ -128,7 +162,7 @@ jobs:
 
   build-windows:
     if: needs.release-guard.outputs.skip != 'true' && (startsWith(github.ref, 'refs/tags/data-uploader-v') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
-    needs: [release-guard, typecheck-and-test, python-sidecar-test]
+    needs: [release-guard, typecheck-and-test, python-sidecar-test, python-end-to-end]
     runs-on: windows-latest
     defaults:
       run:
