@@ -1,6 +1,6 @@
 name: db-push-once
 
-# One-time: applies the three migrations of #1508 to the live database (approved by the owner on
+# One-time run: applies the three migrations of #1508 to the live database (approved by the owner on
 # 2026-12-26). Removed again before the merge. A plain push only reads; "[apply]" in the commit
 # subject applies, and only when exactly these three are pending.
 on:
