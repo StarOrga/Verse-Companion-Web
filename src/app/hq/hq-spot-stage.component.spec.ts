@@ -62,6 +62,21 @@ describe('HqSpotStageComponent', () => {
     expect(hrefs).toEqual(['/hq/hangar', '/codex', '/hq/locker']);
   });
 
+  it('keeps the archive line on one row in a narrow stage, clear of the title above it', async () => {
+    const { el, fixture } = await setup();
+    el.style.width = '320px';
+    fixture.detectChanges();
+    const line = el.querySelector<HTMLElement>('.archive-line')!;
+    const links = Array.from(line.querySelectorAll('a'));
+    expect(line.scrollWidth).toBeGreaterThan(line.clientWidth);
+    const lineBox = line.getBoundingClientRect();
+    for (const a of links) {
+      const r = a.getBoundingClientRect();
+      expect(r.top + r.height / 2).toBeGreaterThanOrEqual(lineBox.top);
+      expect(r.top).toBeLessThan(links[0].getBoundingClientRect().bottom);
+    }
+  });
+
   it('keeps the archive quick-access links', async () => {
     const { el } = await setup();
     const hrefs = Array.from(el.querySelectorAll('a.archive-line__link')).map((a) => a.getAttribute('href') ?? '');

@@ -116,7 +116,9 @@ import { hqHangar, hqLocker, hqSet } from './hq-routes';
         border: 1px solid var(--sc-border);
       }
       .stage-ship, .stage-person { min-width: 0; min-height: 0; }
-      .archive-line { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+      /* One row that scrolls: a second row would run through the title above it. The 3px keep a focus ring unclipped. */
+      .archive-line { display: flex; gap: 12px; align-items: baseline; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
+      .archive-line > * { flex: none; }
       .archive-line__eyebrow {
         font-family: var(--sc-font-display);
         font-size: max(9px, var(--sc-fs-floor));
@@ -157,7 +159,12 @@ import { hqHangar, hqLocker, hqSet } from './hq-routes';
       .archive-line__link.stage-cta--ghost { background: transparent; border-color: var(--sc-border); }
       .archive-line.amber .archive-line__link.stage-cta { border-color: var(--amber, #f0c27b); background: color-mix(in srgb, var(--amber, #f0c27b) 14%, transparent); }
       .archive-line__link.stage-cta:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      @media (pointer: coarse) { .archive-line__link.stage-cta { min-height: 48px; align-items: center; } }
+      @media (pointer: coarse) {
+        /* The row is a touch target high: the title stands above it. */
+        .stage-split { --stage-text-bottom: calc(12px + var(--sc-tap-min) + 4px); }
+        .archive-line, .archive-line__link { align-items: center; }
+        .archive-line__link.stage-cta { min-height: 48px; }
+      }
       @media (max-width: 520px) {
         .stage-split { grid-template-columns: 1fr; grid-template-rows: 300px 300px; height: auto; }
       }
