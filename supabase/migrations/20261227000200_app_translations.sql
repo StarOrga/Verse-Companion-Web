@@ -1,4 +1,4 @@
--- AI translation of our own apps (admin feedback #522).
+-- 20261227000200 · AI translation of our own apps (admin feedback #522).
 --
 -- The KI-Übersetzung admin area gets a product switch: Ingame (the game-string pipeline, unchanged)
 -- and our own string tables — Verse Companion Web (public/i18n), the Verse Companion App packs

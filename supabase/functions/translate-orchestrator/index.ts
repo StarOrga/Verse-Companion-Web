@@ -45,6 +45,7 @@ import { writeAlerts } from './_alerts.ts';
 import { makeLearnDb } from './_learn_db.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { classifyToken, publicTickClaim } from './_auth.ts';
+import { callClaude } from '../_shared/ai-ledger.ts';
 import { claimRun } from '../_shared/claim-run.ts';
 import { appTranslate } from './_apps_run.ts';
 
@@ -124,7 +125,7 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
   // Our own apps need no R2 (no build, no overlay): answered before the storage check.
   if (op === 'app_translate') {
     try {
-      return json({ ok: true, ...(await appTranslate(admin, body, actor, (Deno.env.get('TRANSLATE_ANTHROPIC_API_KEY') ?? '').trim())) });
+      return json({ ok: true, ...(await appTranslate(admin, body, actor, (Deno.env.get('TRANSLATE_ANTHROPIC_API_KEY') ?? '').trim(), callClaude)) });
     } catch (e) {
       const res = failureResponse(e, op, CORS);
       if (res.status >= 500) logWarn('app_translate failed', { error: errMessage(e) });

@@ -8,7 +8,7 @@
 // Plain, erasable TypeScript (node --test + Deno).
 
 import { CASE_RULE, glossaryBlock, OUTPUT_SCHEMA, type GlossaryRow } from './_prompt.ts';
-import { priceOf, usageCostUsd, type Usage } from './_cost.ts';
+import { priceOf, THINKING_ROOM, usageCostUsd, type Usage } from './_cost.ts';
 import { TranslateError } from './_errors.ts';
 
 /** Our own products with a string table (Ingame is the build pipeline, not this op). */
@@ -130,9 +130,10 @@ export function appUserMessage(items: AppItem[]): { user: string; masks: { toks:
   return { user: JSON.stringify({ s }), masks };
 }
 
+/** max_tokens of one slice: twice the expected answer plus the room to think, like maxTokensFor of the game strings. */
 export function appMaxTokens(items: AppItem[]): number {
   const chars = items.reduce((a, it) => a + it.en.length, 0);
-  return Math.min(16_000, Math.ceil(1024 + chars * OUT_TOK_PER_CHAR * 2 + items.length * 8));
+  return Math.min(16_000, Math.ceil(1024 + chars * OUT_TOK_PER_CHAR * 2 + items.length * 8)) + THINKING_ROOM;
 }
 
 /** Upper bound of what one request may cost (list price), for the cap check before it is sent. */

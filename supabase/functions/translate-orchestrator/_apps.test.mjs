@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  APP_MAX_ITEMS, appCostUsd, appEstimateUsd, appMask, appSystem, appUnmask, appUserMessage, parseAppAnswer, parseAppRequest,
+  APP_MAX_ITEMS, appCostUsd, appEstimateUsd, appMask, appMaxTokens, appSystem, appUnmask, appUserMessage, parseAppAnswer, parseAppRequest,
 } from './_apps.ts';
-import { usageCostUsd } from './_cost.ts';
+import { THINKING_ROOM, usageCostUsd } from './_cost.ts';
 
 describe('parseAppRequest', () => {
   const ok = { product: 'web', lang: 'de', items: [{ k: 'a.b', en: 'Save' }] };
@@ -61,5 +61,9 @@ describe('app prompt and cost', () => {
     const u = { input_tokens: 1000, output_tokens: 500 };
     assert.equal(appCostUsd('claude-sonnet-5-5', u), usageCostUsd('claude-sonnet-5-5', u) * 2);
     assert.ok(appEstimateUsd('claude-sonnet-5-5', 'x'.repeat(1000), 'y'.repeat(1000), 2000) > 0);
+  });
+  it('leaves room to think on top of the answer, also at the upper limit', () => {
+    assert.ok(appMaxTokens([{ k: 'a', en: 'Save' }]) >= 1024 + THINKING_ROOM);
+    assert.equal(appMaxTokens([{ k: 'a', en: 'x'.repeat(40_000) }]), 16_000 + THINKING_ROOM);
   });
 });
