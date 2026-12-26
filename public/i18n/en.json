@@ -77,8 +77,10 @@
         "collab": "Visible to admins and collaborators only"
       }
     },
+    "loading": "Loading …",
     "deferError": {
       "message": "The 3D view could not be loaded.",
+      "panel": "This window could not be loaded.",
       "deckPlan": "The deck plan could not be loaded.",
       "reload": "Reload"
     },

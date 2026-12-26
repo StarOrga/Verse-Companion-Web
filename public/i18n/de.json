@@ -77,8 +77,10 @@
         "collab": "Nur für Admins und Collaborators sichtbar"
       }
     },
+    "loading": "Wird geladen …",
     "deferError": {
       "message": "Die 3D-Ansicht konnte nicht geladen werden.",
+      "panel": "Dieses Fenster konnte nicht geladen werden.",
       "deckPlan": "Der Deckplan konnte nicht geladen werden.",
       "reload": "Neu laden"
     },
