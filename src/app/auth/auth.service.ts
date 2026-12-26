@@ -175,7 +175,30 @@ export class AuthService {
   async signOut(navigate = true) {
     // Anonymous product event — no-op without statistics consent (#139).
     this.analytics.track('auth:user_sign_out');
-    await this.sb.realClient.auth.signOut();
+    await this.endSession();
     if (navigate) await this.router.navigate(['/login']);
+  }
+
+  /**
+   * The global sign-out needs the server: offline or on a 5xx it answers an error and leaves the session in
+   * place, so the click did nothing. The local one drops this device's session before it asks the server.
+   */
+  private async endSession(): Promise<void> {
+    const auth = this.sb.realClient.auth;
+    try {
+      const { error } = await auth.signOut();
+      if (!error) return;
+      logWarn('auth', 'sign-out failed, ending the session on this device only', error);
+    } catch (e) {
+      logWarn('auth', 'sign-out threw, ending the session on this device only', e);
+    }
+    try {
+      const { error } = await auth.signOut({ scope: 'local' });
+      if (error) logWarn('auth', 'the server did not hear of the local sign-out', error);
+    } catch (e) {
+      logWarn('auth', 'local sign-out threw', e);
+    }
+    // Whatever the server said: this page is signed out.
+    this._session.set(null);
   }
 }
