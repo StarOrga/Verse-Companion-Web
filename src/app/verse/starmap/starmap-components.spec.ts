@@ -566,6 +566,58 @@ describe('star map components', () => {
     expect(submitGuess).toHaveBeenCalledWith('4.4', 'RSI_Zeus');
   });
 
+  it('a pick waiting in the undo window stays marked after a look at another map', async () => {
+    const open = { state: 'open' as const, guessedClass: null, answerClass: null, answerName: null };
+    explorer.set({ ...STATE, patches: [patch('4.4', 2, { guess: open }), patch('4.3', 2, { guess: open })] });
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    const settle = async (): Promise<void> => {
+      f.detectChanges();
+      await Promise.resolve();
+      await Promise.resolve();
+      f.detectChanges();
+    };
+    await settle();
+    const toks = () => [...f.nativeElement.querySelectorAll('sc-guess-track .tok.ship')] as HTMLButtonElement[];
+    toks()[1].click();
+    await settle();
+
+    f.componentInstance.selectLine('4.3');
+    await settle();
+    expect(toks().some((t) => t.disabled), 'the other map is free').toBe(false);
+    f.componentInstance.selectLine('4.4');
+    await settle();
+    expect(toks()[1].classList).toContain('mine');
+    expect(toks().every((t) => t.disabled), 'one guess per patch').toBe(true);
+
+    // The next map's pick sends this one; its answer must not unmark the new pick.
+    f.componentInstance.selectLine('4.3');
+    await settle();
+    toks()[0].click();
+    await settle();
+    await new Promise((r) => setTimeout(r));
+    await settle();
+    expect(submitGuess).toHaveBeenCalledExactlyOnceWith('4.4', 'AEGS_Gladius');
+    expect(toks()[0].classList).toContain('mine');
+    TestBed.inject(UndoToastService).undo();
+  });
+
+  it('a tip waiting in the undo window stays marked after a look at another map', async () => {
+    explorer.set({ ...STATE, upcoming: { patchLine: '4.5', comet: { ...STATE.patches[0].comet } } });
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    f.detectChanges();
+    const on = () => f.nativeElement.querySelector('sc-comet-track .tok.on') as HTMLElement | null;
+    (f.nativeElement.querySelector('sc-comet-track .tok:not(.nav):not(:disabled)') as HTMLButtonElement).click();
+    f.detectChanges();
+    f.componentInstance.selectLine('4.3');
+    f.detectChanges();
+    expect(on()).toBeNull();
+    f.componentInstance.selectLine('4.4');
+    f.detectChanges();
+    expect(on()).not.toBeNull();
+    expect(f.nativeElement.querySelector('sc-comet-track .tok:not(.nav):not(:disabled)')).toBeNull();
+    TestBed.inject(UndoToastService).undo();
+  });
+
   it('series strip: one line, unlocked vs locked from the server, next marked', () => {
     const f = TestBed.createComponent(SeriesStripComponent);
     f.componentRef.setInput('state', STATE);
