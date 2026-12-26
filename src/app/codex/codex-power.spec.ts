@@ -465,6 +465,21 @@ describe('cooler units (590230e3, F1d)', () => {
     expect(s.facts.find((f) => f.key === 'coolant')!.value).toBe(50);
   });
 
+  it('overheats, instead of reading ready, once every cooler is off', () => {
+    const s = computePowerSheet({ occupants: twoCoolers, cutGroups: ['cooler1', 'cooler2'] });
+    expect(s.coolant.stalled).toBe(true);
+    expect(s.coolant.used).toBeGreaterThan(0);
+    expect(s.coolant.total).toBe(0);
+    expect(s.coolant.percent).toBeNull();
+    expect(s.ready).toBe(false);
+    // no running cooler → the model has no heat signature, and says why
+    const ir = s.facts.find((f) => f.key === 'ir')!;
+    expect(ir.value).toBeNull();
+    expect(ir.gapKey).toBe('codex.energy.gap.coolersOff');
+    // a ship without cooler data keeps the plain gap
+    expect(computePowerSheet({ occupants: noCoolers }).coolant.stalled).toBeUndefined();
+  });
+
   it('renders one column per installed cooler, in hardpoint order, after the seven groups', () => {
     const s = computePowerSheet({ occupants: twoCoolers });
     const cols = s.groups.filter((g) => g.group === 'coolers');
@@ -602,7 +617,9 @@ describe('cooling usage like in game (#352)', () => {
 
   it('a cooler below its minimum is off and cools nothing (#1316)', () => {
     const s = computePowerSheet({ occupants: nomad, levels: { cooler1: 1 } });
-    expect(s.coolant.total).toBeNull();
+    expect(s.coolant.total).toBe(0);
+    expect(s.coolant.stalled).toBe(true);
+    expect(s.ready).toBe(false);
     expect(s.coolant.percent).toBeNull();
   });
 

@@ -566,7 +566,9 @@ export interface PowerSheet {
   overBudget: boolean;
   groups: PowerGroupRow[];
   facts: PowerFact[];
-  coolant: { used: number | null; total: number | null; percent: number | null };
+  /** `stalled` = heat is made but no installed cooler runs: the load has no
+   * percentage (nothing to divide by) and the ship overheats. */
+  coolant: { used: number | null; total: number | null; percent: number | null; stalled?: boolean };
   /** true when the reactor can hold every group's minimum and coolant suffices. */
   ready: boolean;
   readinessKey: string;
@@ -1023,8 +1025,9 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
 
   const coolant = {
     used: hasCoolantData ? coolantUsedRaw : null,
-    total: coolantTotalRaw > 0 ? coolantTotalRaw : null,
+    total: hasCoolantData ? coolantTotalRaw : null,
     percent: hasCoolantData && coolantTotalRaw > 0 ? Math.round((coolantUsedRaw / coolantTotalRaw) * 100) : null,
+    ...(hasCoolantData && coolantTotalRaw <= 0 && coolantUsedRaw > 0 ? { stalled: true } : {}),
   };
 
   const current = emModelAssigned(
@@ -1071,10 +1074,17 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
   };
 
   const facts: PowerFact[] = [
-    fact('ir', hasSignature ? irRaw : null, true, 'codex.energy.gap.noSignatureData'),
+    // The model's heat signature is what the running coolers radiate. With all
+    // of them off it has no figure, and a 0 would read as "invisible".
+    fact(
+      'ir',
+      hasSignature && !coolant.stalled ? irRaw : null,
+      true,
+      coolant.stalled ? 'codex.energy.gap.coolersOff' : 'codex.energy.gap.noSignatureData',
+    ),
     fact('em', hasSignature ? emRaw : null, true, 'codex.energy.gap.noSignatureData'),
     fact('crossSection', cs, true, 'codex.summary.gap.noSignature'),
-    fact('coolant', coolant.percent, true, 'codex.energy.gap.noCoolingData'),
+    fact('coolant', coolant.percent, true, coolant.stalled ? 'codex.energy.gap.coolersOff' : 'codex.energy.gap.noCoolingData'),
   ];
 
   const ready =
@@ -1184,7 +1194,7 @@ export function stealthPowerState(
   }
   const coolerRows = base.groups.filter((g) => g.unit !== null && g.state !== 'absent');
   for (const g of coolerRows) levels[g.key] = g.minimum;
-  const over = (sheet: PowerSheet): boolean => sheet.coolant.percent !== null && sheet.coolant.percent > 100;
+  const over = (sheet: PowerSheet): boolean => sheet.coolant.stalled === true || (sheet.coolant.percent !== null && sheet.coolant.percent > 100);
   let sheet = run();
   while (over(sheet)) {
     const next = coolerRows.find((g) => (levels[g.key] ?? 0) < g.capacity);
