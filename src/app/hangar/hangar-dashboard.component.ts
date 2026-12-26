@@ -778,7 +778,8 @@ export class HangarDashboardComponent implements OnInit {
   private searchSeq = 0;
 
   readonly hangarClassNames = computed(
-    () => new Set(this.hangar.ships().map((s) => s.shipClassName)),
+    // A wish is not "in the hangar": it keeps its way to become an owned ship.
+    () => new Set(this.hangar.ships().filter((s) => s.status === 'owned').map((s) => s.shipClassName)),
   );
 
   // ── Loadouts friends shared with me (feedback cf0ddf7d phase 2) ───────────
@@ -890,6 +891,8 @@ export class HangarDashboardComponent implements OnInit {
       this.searching.set(false);
       return;
     }
+    // Nothing was searched yet, so "no results" would be a guess until the answer is there.
+    if (this.searchResults().length === 0) this.searching.set(true);
     this.searchTimer = setTimeout(() => void this.runSearch(value.trim()), SEARCH_DEBOUNCE_MS);
   }
 

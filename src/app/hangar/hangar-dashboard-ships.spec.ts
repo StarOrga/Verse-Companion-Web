@@ -106,4 +106,21 @@ describe('HangarDashboardComponent ship actions', () => {
     const names = Array.from(el.querySelectorAll('.fleet-card .name')).map((n) => n.textContent?.trim());
     expect(names).toEqual(['Anvil Carrack', 'Aegis Gladius']);
   });
+
+  it('does not call a wished ship "already in the hangar" in the search', async () => {
+    rows = [ship('s1', 'AEGS_Gladius', { status: 'wishlist' })];
+    const { page } = await setup();
+    expect(page.inHangar('AEGS_Gladius')).toBe(false);
+  });
+
+  it('does not say "no results" before the search has run', async () => {
+    const { page, el, fixture } = await setup();
+    page.onSearchInput('glad');
+    fixture.detectChanges();
+    expect(el.querySelector('.add-ship')?.textContent).not.toContain('hangar.add.noResults');
+    expect(el.querySelector('.add-ship')?.textContent).toContain('hangar.picker.loading');
+    await vi.waitFor(() => expect(page.searching()).toBe(false));
+    fixture.detectChanges();
+    expect(el.querySelector('.add-ship')?.textContent).toContain('hangar.add.noResults');
+  });
 });
