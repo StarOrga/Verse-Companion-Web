@@ -304,7 +304,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                     [ariaLabel]="'admin.col.role' | translate"
                     [disabled]="accessBusy()" />
                   <button type="button" scAction tier="secondary"
-                          (click)="acceptRequest(r)" [disabled]="accessBusy()">
+                          (click)="acceptRequest(r)" [disabled]="accessBusy() || !canAccept(r)">
                     {{ 'admin.requests.accept' | translate }}
                   </button>
                   <button type="button" scAction tier="secondary" tone="danger"
@@ -1657,13 +1657,22 @@ export class AdminComponent implements OnInit {
   /**
    * The picked role, else `viewer`; for an applicant whose account is already approved, the role that account
    * has: accepting writes the role, so the plain default would take an admin's or collaborator's access away.
+   * Else the role its allowlist entry carries, for the same reason.
    */
   requestRole(row: AccessRequestRow): Role {
     const picked = this.requestRoles()[row.id];
     if (picked) return picked;
     const email = row.email.toLowerCase();
     const account = this.users().find((u) => u.email.toLowerCase() === email);
-    return account && !isUnapprovedAccount(account) ? account.role : 'viewer';
+    if (account && !isUnapprovedAccount(account)) return account.role;
+    return this.allowedEmails().find((a) => a.email.toLowerCase() === email)?.role ?? 'viewer';
+  }
+
+  /** False while the row whose role {@link requestRole} has to suggest is not loaded: a guess could lower it. */
+  canAccept(row: AccessRequestRow): boolean {
+    const email = row.email.toLowerCase();
+    const inList = (rows: readonly { email: string }[]) => rows.some((r) => r.email.toLowerCase() === email);
+    return row.joined ? inList(this.users()) : !row.allowlisted || inList(this.allowedEmails());
   }
 
   setRequestRole(id: string, role: Role): void {
@@ -1691,6 +1700,7 @@ export class AdminComponent implements OnInit {
    * dropping someone.
    */
   async acceptRequest(row: AccessRequestRow) {
+    if (!this.canAccept(row)) return;
     const role = this.requestRole(row);
     // No mail for an address that already has an account: `inviteUserByEmail`
     // refuses those, and there is nothing to invite them TO — they can already
