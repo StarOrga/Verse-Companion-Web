@@ -11,6 +11,11 @@ describe('HQ star chart: scene', () => {
     expect(chartBodyOf('Stanton', 'New Babbage')?.name).toBe('microTech');
     expect(chartBodyOf('Stanton', 'ArcCorp', 'Area18')?.name).toBe('ArcCorp');
     expect(chartBodyOf('Nowhere at all')).toBeNull();
+    // The system's name is no planet of it.
+    expect(chartBodyOf('Pyro', 'Some Outpost')).toBeNull();
+    expect(chartBodyOf('Pyro', 'Pyro I')?.name).toBe('Pyro I');
+    // "Military" is not the moon Ita.
+    expect(chartBodyOf('Military Outpost')).toBeNull();
     expect(systemById('PYRO').id.toLowerCase()).toBe('pyro');
     expect(systemById('unknown')).toBe(CHART_SYSTEMS[0]);
     expect(bodyById(null)).toBeNull();

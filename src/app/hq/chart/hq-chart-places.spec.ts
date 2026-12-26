@@ -42,6 +42,11 @@ describe('HQ star chart: places', () => {
   });
 
 
+  it('an unknown place in Pyro is not put on its first planet', () => {
+    const [p] = buildPlaces(src({ items: [row('Pyro_JumpPoint', 'Gold')] })).places;
+    expect(p.body).toBeNull();
+    expect(p.system).toBe('Pyro');
+  });
 
   it('steps at one place in a row are one stop; coming back is a new one', () => {
     expect(stopsOf([step('Area18', 'a'), step('Area18', 'b'), step('Lorville', 'c'), step('Area18', 'd')]).map((s) => [s.n, s.steps.length])).toEqual([[1, 2], [2, 1], [3, 1]]);
