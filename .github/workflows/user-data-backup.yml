@@ -1,5 +1,5 @@
 name: user-data-backup
-run-name: user-data backup (${{ inputs.reason || 'nightly' }})
+run-name: user-data ${{ inputs.check && 'check, no backup' || 'backup' }} (${{ inputs.reason || 'nightly' }})
 
 # Nightly encrypted copy of what only users can give us (accounts, hangar, HQ,
 # feedback, private files) into a private R2 bucket, 30 days back; `npm run
@@ -19,6 +19,10 @@ on:
         description: Also run the trial restore
         type: boolean
         default: false
+      check:
+        description: Only read the database and the files, store nothing (works before the setup)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,8 +33,9 @@ concurrency:
 
 env:
   SUPABASE_PROJECT_REF: hcnqhvzlavdycidqyaai
-  BACKUP_R2_ACCOUNT_ID: ${{ secrets.BACKUP_R2_ACCOUNT_ID }}
-  BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+  # Names, not secrets (the account id is in .claude/deep-knowledge/storage.md). A secret of the same name wins.
+  BACKUP_R2_ACCOUNT_ID: ${{ secrets.BACKUP_R2_ACCOUNT_ID || '115d75098864fcf13d36dc1aec1d874a' }}
+  BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET || 'vc-user-backup' }}
   BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
   BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
   BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -56,14 +61,16 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           REASON: ${{ inputs.reason || 'nightly' }}
-        run: node scripts/backup/backup.mjs --reason="$REASON"
+          CHECK: ${{ inputs.check }}
+        run: |
+          if [ "$CHECK" = "true" ]; then node scripts/backup/backup.mjs --check; else node scripts/backup/backup.mjs --reason="$REASON"; fi
 
   # A backup nobody ever restored is a hope. Every Sunday the newest one goes
   # into an empty database built from the migrations, on this runner only.
   drill:
     name: trial restore
     needs: backup
-    if: inputs.drill || (github.event_name == 'schedule' && github.run_attempt == 1)
+    if: (inputs.drill && !inputs.check) || (github.event_name == 'schedule' && github.run_attempt == 1)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
