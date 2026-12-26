@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { TranslateService, TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { ConsentService } from '../core/consent.service';
 import { installFrameClock } from '../testing/frames';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
@@ -128,6 +129,9 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
     de = deCatalog;
   });
 
+  const user = signal<{ id: string } | null>({ id: 'a' });
+  const ensureBuilds = vi.fn();
+
   // `q` defaults to undefined on purpose: that is what the router binds for a
   // missing query param, and it overrides the input's own default of ''.
   async function render(line: string, q: string | undefined = undefined, roadmap: RoadmapPayload | null = ROADMAP, focus: string | undefined = undefined, noteId: string | undefined = undefined): Promise<void> {
@@ -144,7 +148,8 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
         { provide: RoadmapService, useValue: stub },
         // The dossier asks the cloud for running test builds (RPC patch_channel_build_vote_state); the spec has none.
-        { provide: ChannelBuildVotesService, useValue: { ensure: () => undefined, forLine: () => [] } },
+        { provide: ChannelBuildVotesService, useValue: { ensure: ensureBuilds, forLine: () => [] } },
+        { provide: AuthService, useValue: { user } },
       ],
     });
     const translate = TestBed.inject(TranslateService);
@@ -170,6 +175,15 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
 
   const root = () => fixture.nativeElement as HTMLElement;
   const text = (sel: string) => root().querySelector(sel)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+  it('asks for the build votes again when the account changes', async () => {
+    ensureBuilds.mockClear();
+    await render('4.10');
+    expect(ensureBuilds).toHaveBeenCalledTimes(1);
+    user.set({ id: 'b' });
+    TestBed.tick();
+    expect(ensureBuilds).toHaveBeenCalledTimes(2);
+  });
 
   it('renders the live patch in ONE order: contents, then first steps, next, search', async () => {
     await render('4.10');

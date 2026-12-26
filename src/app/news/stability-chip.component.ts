@@ -6,6 +6,7 @@ import { PatchStabilityService } from './patch-stability.service';
 import { PatchStabilityVotesService } from './patch-stability-votes.service';
 import { ChannelBuildVotesService, type VotableChannel } from './channel-build-votes.service';
 import { TREND_GLYPH, StabilityVerdict, TREND_THRESHOLD, stabilityTrend, stabilityWord, type CommunityCorrection } from './patch-stability';
+import { AuthService } from '../auth/auth.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 
 /** Everything a chip needs to say, independent of where the number came from (LIVE verdict or test-channel build). */
@@ -131,6 +132,7 @@ export function chipFromVerdict(
 export class StabilityChipComponent {
   private readonly votes = inject(PatchStabilityVotesService);
   private readonly buildVotes = inject(ChannelBuildVotesService);
+  private readonly auth = inject(AuthService);
   private readonly stability = inject(PatchStabilityService);
 
   readonly data = input<StabilityChipData | null>(null);
@@ -140,6 +142,7 @@ export class StabilityChipComponent {
   readonly live = input(false);
 
   private readonly loadVotes = effect(() => {
+    void this.auth.user()?.id; // a change of account empties the votes: ask again
     const d = this.data();
     if (d?.build && d.percent !== null) untracked(() => this.buildVotes.ensure());
     else if (this.live() && d?.line && d.percent !== null) untracked(() => this.votes.ensure(d.line as string));
