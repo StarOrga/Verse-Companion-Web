@@ -12,6 +12,9 @@ import { CodexHoloStageComponent } from './holo/codex-holo-stage.component';
 import { signal } from '@angular/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { provideRouter } from '@angular/router';
+import { compareKpiSheets } from './codex-build-compare';
+import { defaultRankSheet, stockOccupants } from './codex-stock-sheet';
+import { WEB_LOADOUT, WEB_SHIP, webAmmo, webPayloads } from './testing/web-nomad.fixture';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SilThumbsService } from '../shared/sil-thumb/sil-thumbs.service';
@@ -27,14 +30,14 @@ import { UpcomingShipsService } from './upcoming-ships.service';
 import { ShipLinkService } from './ship-link.service';
 import { ShipSkin, ShipSkinsService } from './ship-skins.service';
 import { AssetPackageService } from './asset-package/asset-package.service';
-import { RankShipInput } from './codex-rank';
+import { RankShipInput, rankTargetShipInput } from './codex-rank';
 import {
   NOMAD_POWER_FIXTURE,
   NOMAD_SHIP_STATS,
   fixtureOccupant,
   type OccupantFixture,
 } from './testing/nomad-power.fixture';
-import type { ShipPayload, LoadoutEntry, CodexItemPort } from './codex.types';
+import type { CodexBuild, ShipPayload, LoadoutEntry, CodexItemPort } from './codex.types';
 import type { CodexKind, CodexListRow } from './codex.service';
 import { CodexHoloForkGuard } from './holo/codex-holo-fork-guard';
 import { LOCAL_DRAFT_STORAGE_KEY } from './codex-loadout-draft';
@@ -1769,5 +1772,55 @@ describe('CodexDetailComponent — non-ship Klassisch / Holotisch', () => {
     localStorage.setItem('sc.codex.itemView', 'holo');
     const el: HTMLElement = (await missile()).nativeElement;
     expect(el.querySelector('.item-page sc-codex-item-stage')).not.toBeNull();
+  });
+});
+
+describe('CodexDetailComponent — every baseline is the same calculation', () => {
+  type Baselines = {
+    rankShipInput: () => RankShipInput | null;
+    draftStore: { savedDraftState: { set: (m: Map<string, string | null>) => void } };
+  };
+  const build = { id: 'older-build', schemaVersion: 3 } as CodexBuild;
+  const open = async (entityReads = vi.fn(async (names: string[]) => webPayloads(names))) => {
+    const fixture = await setup('ship', [], WEB_SHIP, {
+      resolveEntities: async () => new Map(),
+      getEntityPayloads: entityReads as unknown as CodexService['getEntityPayloads'],
+      getAmmoPayloads: async (names) => webAmmo(names),
+    });
+    return { cmp: fixture.componentInstance, entityReads };
+  };
+
+  it('a build compared with itself shows no delta, with its own parts read by its id', async () => {
+    const { cmp, entityReads } = await open();
+    const side = await cmp.resolvePatchComparisonSide(cmp.detail()!, build);
+    const active = cmp.stockKpiSheet();
+    expect(active.shieldRegen).toBeGreaterThan(0);
+    expect(active.alpha).toBe(60);
+    expect(side.kpiSheet).toEqual(active);
+    expect(compareKpiSheets(active, side.kpiSheet).filter((c) => c.changed)).toEqual([]);
+    expect(side.occupants).toEqual(cmp.patchActiveOccupants());
+    expect(entityReads.mock.lastCall![2 as never]).toBe('older-build');
+  });
+
+  it('a compared build that lost a part row fails the comparison instead of printing a drop', async () => {
+    const { cmp, entityReads } = await open();
+    entityReads.mockImplementation(async (names: string[]) => webPayloads(names.filter((n) => n !== 'WEB')));
+    await expect(cmp.resolvePatchComparisonSide(cmp.detail()!, build)).rejects.toThrow('incomplete');
+  });
+
+  it('saved configuration and factory panels leave the reserve generator out like the stock sheet', async () => {
+    const { cmp } = await open();
+    const stock = cmp.stockKpiSheet();
+    (cmp as unknown as Baselines).draftStore.savedDraftState.set(new Map());
+    expect(cmp.savedKpiSheet()).toEqual(stock);
+    expect(cmp.factoryDefensivePanel()!.shieldRegen).toBe(stock.shieldRegen);
+    expect(cmp.factoryOffensivePanel()!.footerSustainedDps).toBeCloseTo(stock.sustainedDps!, 1);
+  });
+
+  it('an untouched ship ranks with the sheet its own cohort row carries', async () => {
+    const { cmp } = await open();
+    const row = defaultRankSheet(stockOccupants(WEB_LOADOUT, webPayloads(), webAmmo()), rankTargetShipInput(WEB_SHIP), 3);
+    expect(cmp.poweredOccupants().length).toBeGreaterThan(0);
+    expect((cmp as unknown as Baselines).rankShipInput()!.sheet).toEqual(row);
   });
 });

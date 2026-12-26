@@ -226,6 +226,7 @@ import type { DockPosition } from './codex-power';
 import { CodexMissionBarComponent } from './codex-mission-bar.component';
 import { buildKpiStrip, buildKpiStripForKeys, KpiStripCell } from './codex-kpi-sets';
 import { applyPowerToOccupants, poweredPayloadQueues } from './codex-power-effects';
+import type { CodexBuild } from './codex.types';
 import { CodexCraftDialogComponent, CraftDialogEntry } from './codex-craft-dialog.component';
 import { dismantleView } from './detail/codex-dismantle';
 import { scrapInfo } from '../hq/data/scrap-info';
@@ -2350,39 +2351,10 @@ export class CodexDetailComponent implements OnInit {
   });
 
   /** Wave 2.5 (slot: patch-delta) — the `resolveComparisonSide` adapter
-   * `sc-codex-holo-patch` needs (wave2-patch-share.md §A): a pure-enough
-   * function of an ARBITRARY `CodexDetail`, generalised from this page's own
-   * `kpiShipInput`/`summaryOccupants` shaping. Simplification (discretion,
-   * reported in wave2-stage.md): top-level stock mounts only — a swapped
-   * mount's OWN nested sub-slots (`carriedOccupants`) and per-round ammo
-   * payloads are not resolved for the comparison side, since neither the
-   * KPI headline figures nor the port-occupant Δ (`comparePortOccupants`,
-   * which only ever needs one className per TOP-LEVEL port) depend on them.
-   */
-  readonly resolvePatchComparisonSide = async (detail: CodexDetail): Promise<HoloPatchComparisonSide> => {
-    const payload = detail.payload as ShipPayload;
-    const entries = payload.defaultLoadout ?? [];
-    const classNames = [...new Set(entries.map((e) => e.entityClassName).filter((c): c is string => !!c))];
-    const payloads = await this.svc.getEntityPayloads(classNames);
-    const occupants: Record<string, string | null> = {};
-    const summary: SummaryOccupant[] = [];
-    for (const e of entries) {
-      if (!e.itemPortName) continue;
-      occupants[e.itemPortName] = e.entityClassName ?? null;
-      const hit = e.entityClassName ? payloads.get(e.entityClassName) : undefined;
-      const pl = hit?.payload ?? null;
-      const occ = {
-        entityKind: (pl as { entityKind?: string } | null)?.entityKind ?? hit?.kind ?? null,
-        componentKind: (pl as { kind?: string } | null)?.kind ?? null,
-        subType: (pl as { subType?: string } | null)?.subType ?? null,
-        attachType: (pl as { attachType?: string } | null)?.attachType ?? null,
-      };
-      const section = classifyShipModule(e.itemPortName, occ) as ShipModuleSection;
-      summary.push({ section, kind: hit?.kind ?? null, payload: pl, ammoPayload: undefined, count: 1, passive: false });
-    }
-    const kpiShipInput: KpiShipInput = { flight: payload.flight, fuelQuantum: payload.fuel?.quantum ?? null, stats: payload.stats ?? null };
-    return { kpiSheet: computeKpiSheet(summary, kpiShipInput), occupants };
-  };
+   * `sc-codex-holo-patch` needs: the ship record of another build with THAT
+   * build's parts and rounds, read as `stockKpiSheet` reads this one's. */
+  readonly resolvePatchComparisonSide = (detail: CodexDetail, build: CodexBuild): Promise<HoloPatchComparisonSide> =>
+    stockSideOfBuild(detail, build, this.svc, this.loadoutPayloads());
 
   /** Wave 2.5 (slot: share) — this ship's active hangar config, loaded
    * best-effort so `sc-codex-holo-share` can offer a share link / follow
@@ -4761,13 +4733,6 @@ export class CodexDetailComponent implements OnInit {
         ammoPayload: r.ammoPayload,
         count: 1,
         passive: this.passiveByPort(r.section, r.item.port),
-  /** The factory loadout under the dock's own default deal (auto, no pins, SCM):
-   * what a fresh page shows, so opening a ship never shows a delta the pilot
-   * did not cause (shield regen -123 on the Nomad). */
-  private readonly factoryPowered = computed(() =>
-    defaultPoweredOccupants(this.summaryOccupants(), this.kpiShipInput(), this.build()?.schemaVersion),
-  );
-
       },
       ...this.carriedOccupants(r.section, r.item.carried, r.item.nested),
     ]),
@@ -4795,6 +4760,13 @@ export class CodexDetailComponent implements OnInit {
     const occ = this.savedSummaryOccupants();
     return occ ? defaultKpiSheet(occ, this.kpiShipInput(), this.build()?.schemaVersion) : null;
   });
+
+  /** The factory loadout under the dock's own default deal (auto, no pins, SCM):
+   * what a fresh page shows, so opening a ship never shows a delta the pilot
+   * did not cause (shield regen -123 on the Nomad). */
+  private readonly factoryPowered = computed(() =>
+    defaultPoweredOccupants(this.summaryOccupants(), this.kpiShipInput(), this.build()?.schemaVersion),
+  );
 
   /** The factory loadout's panels: the baseline of the Holotisch columns' "Alle Werte". */
   readonly factoryOffensivePanel = computed(() => (this.kind() === 'ship' ? buildOffensivePanel(this.factoryPowered()) : null));

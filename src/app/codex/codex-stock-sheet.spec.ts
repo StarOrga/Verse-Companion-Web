@@ -78,3 +78,23 @@ describe('ranking cohort under the default power deal', () => {
     expect(file.cutReads()).toBe(0);
   });
 });
+
+describe('build-scoped part reads', () => {
+  it('asks for the given build, never the current one', async () => {
+    const builds: unknown[] = [];
+    const query = {
+      select: () => query,
+      eq: (_col: string, id: unknown) => (builds.push(id), query),
+      in: async () => ({ data: [], error: null }),
+    };
+    TestBed.configureTestingModule({
+      providers: [CodexService, { provide: SupabaseClientProvider, useValue: { client: { from: () => query } } }],
+    });
+    const svc = TestBed.inject(CodexService);
+    const current = vi.spyOn(svc, 'loadCurrentBuild').mockResolvedValue(BUILD as never);
+    await svc.getEntityPayloads(['WEB'], undefined, 'older');
+    await svc.getAmmoPayloads(['GUN_AMMO'], undefined, 'older');
+    expect(new Set(builds)).toEqual(new Set(['older']));
+    expect(current).not.toHaveBeenCalled();
+  });
+});

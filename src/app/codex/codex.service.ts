@@ -2300,13 +2300,15 @@ export class CodexService {
    * Batch-fetch full payloads for a set of class names across the mountable
    * entity tables (weapon/component/item) — the hangar's loadout-stats input.
    * First table that owns a class name wins (mirrors resolveEntities).
+   * `buildId` reads another build than the current one (patch comparison).
    */
   async getEntityPayloads(
     classNames: string[],
     report?: FetchReport,
+    buildId?: string,
   ): Promise<Map<string, { kind: CodexKind; payload: unknown }>> {
     const out = new Map<string, { kind: CodexKind; payload: unknown }>();
-    const build = await this.loadCurrentBuild();
+    const build = buildId ? { id: buildId } : await this.loadCurrentBuild();
     const names = Array.from(new Set(classNames.filter(Boolean)));
     if (!build || names.length === 0) return out;
 
@@ -2350,9 +2352,9 @@ export class CodexService {
    * `ammoClassNameFor`. Missing names simply don't come back; the caller
    * renders no projectile stats for those.
    */
-  async getAmmoPayloads(classNames: string[], report?: FetchReport): Promise<Map<string, unknown>> {
+  async getAmmoPayloads(classNames: string[], report?: FetchReport, buildId?: string): Promise<Map<string, unknown>> {
     const out = new Map<string, unknown>();
-    const build = await this.loadCurrentBuild();
+    const build = buildId ? { id: buildId } : await this.loadCurrentBuild();
     const names = Array.from(new Set(classNames.filter(Boolean)));
     if (!build || names.length === 0) return out;
     await forEachLimited(chunk(names, 200), PAYLOAD_READS_IN_FLIGHT, async (slice) => {
