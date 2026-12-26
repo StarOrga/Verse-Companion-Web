@@ -78,7 +78,7 @@ describe('AppComponent — profile locale on account switch', () => {
         provideTranslateService({ fallbackLang: 'en' }),
         provideServiceWorker('ngsw-worker.js', { enabled: false }),
         // AppComponent.ngOnInit calls auth.init() and presence.init().
-        { provide: AuthService, useValue: { user, realUser: user, init: () => undefined } as Partial<AuthService> },
+        { provide: AuthService, useValue: { user, realUser: user, init: () => undefined, endedElsewhere: signal(false) } as Partial<AuthService> },
         // Real PresenceService would reach realClient.rpc through the stub below.
         { provide: PresenceService, useValue: { init: () => undefined } as Partial<PresenceService> },
         // The request counter and the 30-day presence mask belong to the social specs; the presence

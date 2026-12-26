@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, OnInit, untracked }
 import { RouterOutlet } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from './auth/auth.service';
+import { SessionEndService } from './auth/session-end.service';
 import { PresenceService } from './auth/presence.service';
 import { FriendsService } from './social/friends.service';
 import { emptyGraph } from './social/friends.types';
@@ -68,6 +69,7 @@ export class AppComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly auth = inject(AuthService);
   private readonly presence = inject(PresenceService);
+  private readonly sessionEnd = inject(SessionEndService);
   private readonly socialPresence = inject(SocialPresenceService);
   private readonly friends = inject(FriendsService);
   private readonly sb = inject(SupabaseClientProvider);
@@ -171,6 +173,8 @@ export class AppComponent implements OnInit {
     }
 
     this.auth.init();
+    // A session that ends in another tab sends this one to the login, with the way back.
+    this.sessionEnd.init();
     // Keeps the admin "last seen" honest for members who stay signed in.
     this.presence.init();
     // Online status and the 30-day activity mask (user_presence); without

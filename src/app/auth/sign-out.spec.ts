@@ -37,7 +37,7 @@ describe('AuthService.signOut against a failing server', () => {
       providers: [
         provideRouter([]),
         { provide: SupabaseClientProvider, useValue: { realClient: client, client } },
-        { provide: AnalyticsService, useValue: { track: (): void => {} } },
+        { provide: AnalyticsService, useValue: { track: () => undefined } },
       ],
     });
     const auth = TestBed.inject(AuthService);
