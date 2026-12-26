@@ -4784,6 +4784,7 @@
       "status": {
         "allowlisted": "{{email}} added to the allowlist.",
         "approved_existing": "{{email}} already had an account — approved.",
+        "role_kept": "{{email}} already had an account. The role stays {{role}}; you can change it in the people list.",
         "invited": "{{email}} added to the allowlist and invited."
       },
       "unknownError": "Registration failed.",

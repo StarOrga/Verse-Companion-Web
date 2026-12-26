@@ -4784,6 +4784,7 @@
       "status": {
         "allowlisted": "{{email}} zur Allowlist hinzugefügt.",
         "approved_existing": "{{email}} hatte bereits einen Account — freigegeben.",
+        "role_kept": "{{email}} hatte bereits einen Account. Die Rolle bleibt {{role}}, ändern kannst du sie in der Personenliste.",
         "invited": "{{email}} zur Allowlist hinzugefügt und eingeladen."
       },
       "unknownError": "Registrieren fehlgeschlagen.",

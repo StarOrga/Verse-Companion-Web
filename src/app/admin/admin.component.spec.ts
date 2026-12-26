@@ -452,6 +452,23 @@ describe('AdminComponent', () => {
       expect(f.componentInstance.requestRole(r)).toBe('viewer');
     });
 
+    it('says so when an account keeps its role although another one was picked', async () => {
+      world.requests = [request({ joined: true })];
+      world.override['invite-user'] = () => ({ data: { status: 'approved_existing', role: 'admin' } });
+      const f = await mount();
+      const c = f.componentInstance;
+      c.inviteEmail.set('boss@example.com');
+      c.inviteRole.set('collaborator');
+      await c.onRegisterSubmit(new Event('submit'));
+      expect(c.inviteMsg()?.key).toBe('admin.register.status.role_kept');
+      await c.acceptRequest(c.accessRequests()[0]);
+      expect(c.accessMsg()?.key).toBe('admin.register.status.role_kept');
+      c.inviteEmail.set('boss@example.com');
+      c.inviteRole.set('admin');
+      await c.onRegisterSubmit(new Event('submit'));
+      expect(c.inviteMsg()?.key).toBe('admin.register.status.approved_existing');
+    });
+
     it('accept gives an account nobody has approved yet the plain viewer role', async () => {
       world.requests = [request({ joined: true })];
       world.users = [user('u9', 'applicant@example.com', 'admin', { is_approved: false })];
