@@ -24,22 +24,19 @@ bundle* of extracted metadata.
    point at the folder manually.
 2. **Channel selection.** LIVE, PTU, EPTU and tech-preview installs are
    detected separately, so a bundle always knows which build it came from.
-3. **Scan with live progress.** Three performance profiles trade CPU against
-   wall-clock time, and they do it by changing how many worker processes the
-   record extraction runs in — from a single process pinned to one core up to
-   every core but one. The profile is switchable mid-run for the resource
-   knobs; the worker count itself is fixed when the scan starts.
+3. **Scan with live progress.** A performance dock sets limits for processor,
+   memory, disk and graphics card, with three presets; changes apply mid-run.
 4. **Quality score.** Every bundle gets a score describing how complete the
    extraction was, so a half-finished scan cannot quietly displace a good one.
 5. **Verified upload.** Sign-in happens over an OAuth loopback with a
    release-token header, so only genuine builds of the tool can upload.
 
-The tool speaks English and German, with stubs for ES / FR / PT / RU / ZH.
+The tool speaks English and German.
 
 ### Getting it
 
 Downloads live at
-[`/download`](https://versecompanion-alpha.vercel.app/download) in the web app and are
+[`/apps/uploader`](https://versecompanion-alpha.vercel.app/apps/uploader) in the web app and are
 restricted to **admin and collaborator** accounts. The page shows the current
 version, release date, notes, size and SHA-256, and lets admins promote a build
 across the *alpha → beta → stable* channels.
@@ -50,13 +47,13 @@ across the *alpha → beta → stable* channels.
 > device that could actually install them. This is decided from the device
 > itself — browser platform hints, the user agent and the pointer capabilities —
 > not from the window width, so a narrow desktop window still gets the download.
-> Following a shared `/download` or `/uploader` link on a phone still opens the
+> Following a shared `/apps/uploader` link on a phone still opens the
 > page; it explains the platform requirement instead of handing out an installer
 > that cannot run there.
 
 ### Bundle History
 
-`/p4k` (**Bundle History**) is the receiving end: every uploaded bundle with
+**Bundle History**, on the same `/apps/uploader` page, is the receiving end: every uploaded bundle with
 its channel, patch version, build number, quality score, entity counts, diff
 against the previous build, tool version, uploader and timestamp.
 

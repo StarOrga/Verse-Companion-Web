@@ -5,8 +5,8 @@ excerpt: Every ship, weapon, component, item, ammo, manufacturer and crafting bl
 
 The **Codex** is the reference half of Verse Companion: ships, weapons,
 components, items, ammunition, manufacturers and crafting blueprints, extracted
-from the live game build rather than transcribed by hand. It is public — no
-account needed.
+from the live game build rather than transcribed by hand. It needs a signed-in
+account.
 
 ## The headline: playable state and patch
 
@@ -142,10 +142,11 @@ where to start, and a back link returns to the hangar.
 
 ### Index mode
 
-`/codex/index` is the power-user escape hatch: the full filter list with kind
-tabs, every facet, a result grid, load-more paging and the compare tray. One
-click from the Bridge — and on a desktop, scrolling on past the end of the
-Codex landing page carries you straight into it.
+The lower part of the Codex page, **More in Codex** (`/codex#more`), is the
+power-user escape hatch: the full filter list with kind tabs, every facet, a
+result grid, load-more paging and the compare tray. Scrolling on past the end of
+the Codex landing carries you into it, and old `/codex/index` links redirect
+there.
 
 The page has two columns from the top: the title and the **area tree** on the
 left, the **filter bar** and the list on the right. The list head carries the
@@ -297,34 +298,9 @@ picker says when its list was inferred from a sibling bay.
   below the four, and are for reference only: the game gives you no way to
   change a launcher, so the block does not pretend to be a decision.
 
-### What the game data does not contain
-
-Some numbers you would expect are genuinely absent from the extracted build
-data, so the Codex omits them rather than showing a guess or a zero:
-
-- **Fire rate, DPS, burst DPS and magazine size.** The game stores a weapon's
-  fire action and ammo container in a record our extractor does not resolve
-  yet — every ship weapon reports a fire rate of `0`. Without a fire rate there
-  is no honest DPS.
-- **Cooling rate and power output** for coolers and power plants.
-- **Stock guns, on builds extracted by an older Verse Data Uploader.** Those hulls
-  show their gun mounts as unfitted, labelled "no stock weapon in this extract"
-  and counted in a note on the Weapons block. The gap was on our side — the game
-  names most factory-fitted items by an internal reference the extractor skipped
-  — and it closes for good the next time that build is uploaded with a current
-  uploader. A gun mount that is still genuinely empty keeps the label.
-- **Which round a countermeasure launcher fires.** Decoy and noise *rounds* do
-  carry their signature values (infrared, EM, cross section, cloud radius and
-  duration), but no launcher in the build points at its round — so the Codex
-  shows no per-launcher signature numbers rather than borrowing another
-  manufacturer's.
-
-These fill in by themselves as the extractor learns to resolve those records —
-the UI already has a slot for each of them.
-
 ## Blueprints
 
-Blueprints are a kind tab of the Index (`/codex/index?kind=blueprint`),
+Blueprints are a kind tab of the Index (`/codex?kind=blueprint#more`),
 alongside ships, weapons and the rest; the old `/codex/blueprint` address
 redirects there and keeps a search term. They list the game's **crafting
 blueprints** — the datamined recipes behind the crafting loop. The Bridge link
@@ -360,7 +336,7 @@ disappears when the app already runs in English.
 ## Upcoming Ships
 
 Upcoming ships are a **category of the Codex**, not a separate page: pick
-*Upcoming* in the category strip of the index (`/codex/index`, or the shortcut
+*Upcoming* in the category strip of the index (`/codex#more`, or the shortcut
 `/codex/upcoming`), or open the *Upcoming* lane on the Codex landing page.
 
 The category is the **difference between what RSI lists and what the live build

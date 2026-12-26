@@ -48,7 +48,7 @@ stays signed out.
 
 App origins (`APP_ORIGIN_RULES` in `scripts/lib/test-account.cjs`):
 `http://127.0.0.1|localhost` on ports 4200–4399, `https://versecompanion-alpha.vercel.app`,
-`https://star-citizen-companion-website*.vercel.app` (previews).
+`https://versecompanion-alpha-*.vercel.app` (previews) and the removed legacy hosts.
 
 The route answers only a page of the **same** origin (403 otherwise).
 Playwright adds `access-control-allow-origin` to every fulfilled response, so

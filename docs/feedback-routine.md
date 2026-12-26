@@ -184,8 +184,8 @@ area has its own verify + release path; use the one(s) the change touches:
 | Area | Verify (the gate) | Release / deploy |
 |------|-------------------|------------------|
 | **Web app** (`src/`, `public/`) | `npm run typecheck` locally, then the `web-ci` checks on the PR (typecheck, lint, unit tests, build, about 3 min) via `scripts/routine-ci-wait.mjs`; no local build or unit-test run, three workers on one PC starve each other | PR → squash-merge; Vercel auto-deploys on main-push — **5–10 min, and not guaranteed**: verify the Production deployment for the merge SHA before telling the admin it is live (step 5b) |
-| **Data-uploader** (`data-uploader/`, Electron) | `cd data-uploader && npm ci && npm run typecheck && npm run build && npm test` (nested project — needs its own `npm ci`) | after merge, tag `data-uploader-v<ver>` → `data-uploader-build.yml` builds the binary → register the `desktop_releases` row (`/ship` extension rule 6 + `.claude/deep-knowledge/data-uploader-release.md`) |
-| **Wallpaper-app / Starscape** (`wallpaper-app/`, Rust) | **no cargo in the routine env** — do NOT try `cargo build` locally; the gate is a **green CI build** | after merge: bump `wallpaper-app/Cargo.toml` + `Cargo.lock`, push the `wallpaper-app-v<ver>` tag → `wallpaper-app-build.yml` builds + publishes to the mirror + prints the register SQL, **THEN register the `desktop_releases` row (`product='starscape'`)** via the authenticated Supabase MCP — else `/starscape` stays on the old version. Full flow: `.claude/deep-knowledge/starscape-release.md` |
+| **Data-uploader** (`data-uploader/`, Electron) | `cd data-uploader && npm ci && npm run typecheck && npm run build && npm test` (nested project — needs its own `npm ci`) | after merge, tag `data-uploader-v<ver>` → `data-uploader-build.yml` builds the binary and registers the `desktop_releases` row itself (`.claude/deep-knowledge/data-uploader-release.md`) |
+| **Wallpaper-app / Starscape** (`wallpaper-app/`, Rust) | **no cargo in the routine env** — do NOT try `cargo build` locally; the gate is a **green CI build** | after merge: bump `wallpaper-app/Cargo.toml` + `Cargo.lock`, push the `wallpaper-app-v<ver>` tag → `wallpaper-app-build.yml` builds, publishes to the mirror and registers the `desktop_releases` row (`product='starscape'`) itself. Full flow: `.claude/deep-knowledge/starscape-release.md` |
 | **Supabase migrations** (`supabase/migrations/`) | additive change → apply headless `npm run db:push`; a **destructive** migration (drop/rename/data-loss) is a review-hold, never an auto-apply | `db push` to the cloud project IS the deploy — run it after/with the merge |
 | **Supabase edge functions** (`supabase/functions/`) | `npm run test:functions` (every function test under `node --test`), then the deploy is the test: `npm run functions:deploy` (or `supabase functions deploy <name>`; CLI creds are stored) | the deploy after merge |
 
@@ -363,21 +363,20 @@ poster's own words, a restatement, never a verdict. Write it once, on the claim
 continuation changed what the topic is about. `summary` is nullable (readers fall
 back to the body-derived `displayTitle`) and admin-only — not in `my_feedback`.
 
-**Complex topics (`complex = true`) are worked two reasoning/effort steps above
-the default.** The watcher pins the run to `--model opus --effort medium`
+**Complex topics (`complex = true`) are worked one effort step above the
+default.** The watcher pins the run to `--model opus --effort medium`
 (`scripts/routine-watcher.mjs`, `RUN_MODEL`/`RUN_EFFORT`), so a complex item's
-worker gets `effort: "xhigh"` on its Agent call — for the worker AND every
-sub-agent it fans out to, decided before the worker is spawned. Every worker is a
-devops domain agent (`devops:frontend` / `devops:core` / `devops:aix`) with
-`model: "opus"`; a complex worker may fan out to further devops agents (other
-area, `devops:qax`, `devops:redteam`). The prompt's STEP 3 "WORKER SHAPE" is the
-binding form; prose alone never reached the workers (runs before 2026-11-07 set
-no `effort` at all).
-Two steps up is the ceiling, not a licence to widen the item: scope, gates and
-ship rules are unchanged, one PR. With no adjustable level, read wider first and
-prefer a design pass over a first-guess patch. The flag is admin-only input
-(pinned to `false` for `source = 'user'` inserts by
-`admin_feedback_normalize_user_insert`); the routine never writes it.
+worker gets `effort: "high"` on its Agent call — for the worker AND every
+sub-agent it fans out to (never `xhigh`), decided before the worker is spawned.
+Every implementing worker is `devops:builder` with `model: "opus"`; it may fan
+out to further devops agents (`devops:qax`, `devops:redteam`). The prompt's
+STEP 3 "WORKER SHAPE" is the binding form; prose alone never reached the workers
+(runs before 2026-11-07 set no `effort` at all).
+It is not a licence to widen the item: scope, gates and ship rules are
+unchanged, one PR. With no adjustable level, read wider first and prefer a design
+pass over a first-guess patch. The flag is admin-only input (pinned to `false`
+for `source = 'user'` inserts by `admin_feedback_normalize_user_insert`); the
+routine never writes it.
 
 ### Per-item procedure
 
@@ -399,8 +398,8 @@ For each admitted `open` row (process independently, most-recent context wins):
 2. **Understand.** Read `body` (markdown) **and the topic's thread** (all
    `admin_feedback_messages` for this id, oldest first — the admin may have
    already answered a prior question). **Check `complex`** while you are there:
-   a `true` means this item is worked two reasoning steps above the default (see
-   "Complex topics are worked one gear higher"), and that has to be decided
+   a `true` means this item is worked one effort step above the default (see
+   "Complex topics" above), and that has to be decided
    *before* the implementing agent is spawned, not after. Having read it, **write the topic's title**
    if it has none — `update admin_feedback set summary='<one line>' where
    id=<id>` (see "The topic's title" above; that is the only moment anybody has
@@ -446,8 +445,7 @@ For each admitted `open` row (process independently, most-recent context wins):
      (rebase / update-branch) — on a clean rebase it squash-merges, then runs any
      **out-of-band deploy** the change needs — `npm run db:push` for a migration,
      `npm run functions:deploy` for an edge function, push the `*-v<ver>` tag so
-     CI builds the desktop binary + register `desktop_releases` (`/ship`
-     does this end-to-end). Only once the deploy is done:
+     CI builds the desktop binary and registers `desktop_releases`. Only once the deploy is done:
      `update admin_feedback set status='shipped', shipped_at=now(),
      ship_ref='<PR url>', processed_at=now(), processing_note=null,
      review_reply_pending=true where id=<id>` — the flag is what lets the NEXT
@@ -506,10 +504,10 @@ shared seam-file collisions (i18n keys, version bump) deterministically:
   after all) → don't force it: leave that item `open`, or hold it as a review-PR
   with a `ship_ref` if a human should look, and let the next cadence run redo it
   against the now-merged main. **Never merge two feedback PRs simultaneously.**
-- The merge itself goes through the `ship_release` MCP **with `tag: v<version>`**:
-  that is the alpha ring tag (`alpha/v<version>`) a later `ship_promote` re-tags.
-  A merge without it (#590, 2026-09-13) leaves `main` ahead of every ring and
-  has to be tagged by hand — pass it every time.
+- The merge itself goes through the `ship_release` MCP **without `tag`**, after a
+  version bump on the PR branch: `ship_release` tags `alpha/v<version>` from
+  `package.json` itself, the alpha ring tag a later `ship_promote` re-tags
+  (the prompt's STEP 4, 1c and 2).
   **Verify the tag after every `ship_release`, whatever it returned**:
   `git ls-remote --tags origin alpha/v<version>` — the call can merge and
   then die before tagging (2026-09-17, #613: `spawnSync cmd.exe ETIMEDOUT`
@@ -645,7 +643,7 @@ and worktrees, and retries what is unresolved
 | `status_before_author_question` | admin-only memo: the status a topic had when an admin asked its author something, restored by the answer |
 | `summary`        | the routine's one-line title for the topic (migration `20260906140000`, ≤ 120 chars) — written on the claim, `null` until then; the board falls back to the body. **Admin-only**, not in `my_feedback` — see "The topic's title" |
 | `review_reply_pending` | `true` from the `shipped` UPDATE until the ✅/⏳ review reply is actually posted (migration `20260913131500`); query (f) picks these up first thing in a working run — see `feedback-routine/continuation.md` |
-| `complex`        | admin opt-in (migration `20260907220000`, feedback `423e5130`): work this topic **two reasoning/effort steps above the default**. `not null default false`; ticked in the admin new-topic composer, pinned to `false` for `source = 'user'` inserts by `admin_feedback_normalize_user_insert`. Never written by the routine — see "Complex topics are worked one gear higher" |
+| `complex`        | admin opt-in (migration `20260907220000`, feedback `423e5130`): work this topic **one effort step above the default**. `not null default false`; ticked in the admin new-topic composer, pinned to `false` for `source = 'user'` inserts by `admin_feedback_normalize_user_insert`. Never written by the routine — see "Complex topics" |
 
 `public.routine_heartbeat` (see migration `20260730173500_routine_heartbeat.sql`)
 — one row per routine, overwritten in place; see `feedback-routine/gate.md`:
