@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScActionDirective } from '../../../shared/action/sc-action.directive';
 import { STEP_KINDS, type StepKind } from '../../../shared/step/sc-step.component';
 import { ScTooltipDirective } from '../../../shared/tooltip/sc-tooltip.directive';
 import { NACHSCHUB_ICON_PATHS, STEP_ICON_PATHS, TRANSPORT_WHEELS } from '../../nachschub/step-icons';
+import { placeInfo } from '../../stock/hq-stock-places';
+import { worldOf, worldStops } from '../../world/hq-world.model';
 import { RouteFilterStore } from './route-filter.store';
 import { ROUTE_H, ROUTE_W, type RouteGraphStep, kindsIn, layoutRoute } from './route-layout';
 
@@ -17,6 +19,9 @@ export interface RouteSharedStop {
 export const ROUTE_ZOOM_MIN = 0.6;
 export const ROUTE_ZOOM_MAX = 4;
 const ZOOM_STEP = 1.25;
+const MAX_STRETCH = 2;
+const MAX_MARK = 1.9;
+let count = 0;
 
 /**
  * The route of an Einsatz as a schematic map (concept round 4): one area per star system, a node per place with
@@ -39,7 +44,7 @@ const ZOOM_STEP = 1.25;
       <svg
         #svg
         class="route"
-        [attr.viewBox]="'0 0 ' + W + ' ' + H"
+        [attr.viewBox]="'0 0 ' + W * ax() + ' ' + H"
         preserveAspectRatio="xMidYMid meet"
         role="img"
         [attr.aria-label]="summary()"
@@ -48,25 +53,40 @@ const ZOOM_STEP = 1.25;
         (pointermove)="onMove($event)"
         (pointerup)="onUp($event)"
         (pointercancel)="onUp($event)">
-        <g [attr.transform]="transform()">
-          @for (s of layout().systems; track s.name; let i = $index) {
-            <ellipse class="sys" [class.alt]="i % 2 === 1" [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx" [attr.ry]="s.ry" />
-            <circle class="star" [attr.cx]="s.cx" [attr.cy]="s.cy" r="6" />
-            <text class="sysname" [attr.x]="s.cx" [attr.y]="s.cy + 30" text-anchor="middle">{{ s.name }}</text>
+        <defs>
+          @for (w of worlds(); track w.id) {
+            <radialGradient [attr.id]="uid + w.id" cx="0.32" cy="0.28" r="0.8">
+              <stop offset="0" [attr.stop-color]="w.high" /><stop offset="0.45" [attr.stop-color]="w.mid" /><stop offset="1" [attr.stop-color]="w.low" />
+            </radialGradient>
           }
-          @for (l of layout().legs; track $index) {
-            <path class="leg" [class.jump]="l.jump" [class.done]="l.done" [attr.d]="l.d" />
+        </defs>
+        <g [attr.transform]="transform()">
+          <!-- The field stretches with the panel; marks and words keep their shape and a readable size. -->
+          <g [attr.transform]="'scale(' + ax() + ' 1)'">
+            @for (s of layout().systems; track s.name; let i = $index) {
+              <ellipse class="sys" [class.alt]="i % 2 === 1" [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx" [attr.ry]="s.ry" />
+              <ellipse class="orbit" [class.alt]="i % 2 === 1" [attr.cx]="s.cx" [attr.cy]="s.cy" [attr.rx]="s.rx * 0.72" [attr.ry]="s.ry * 0.6" />
+            }
+            @for (l of layout().legs; track $index) {
+              <path class="leg" [class.jump]="l.jump" [class.done]="l.done" [attr.d]="l.d" />
+            }
+          </g>
+          @for (s of layout().systems; track s.name) {
+            <g [attr.transform]="at(s.cx, s.cy)">
+              <circle class="glow" r="16" /><circle class="star" r="5" />
+              <text class="sysname" y="26" text-anchor="middle">{{ s.name }}</text>
+            </g>
           }
           @for (n of layout().nodes; track n.id) {
-            <g class="node" [class.cur]="n.state === 'cur'" [class.done]="n.state === 'done'" [class.dim]="n.dim">
-              @if (n.state === 'cur') {
-                <circle class="halo" [attr.cx]="n.x" [attr.cy]="n.y" [attr.r]="n.r + 11" />
-              }
-              <circle class="dot" [attr.cx]="n.x" [attr.cy]="n.y" [attr.r]="n.r" />
-              @for (b of n.badges; track b.kind) {
-                <g class="badge" [class.k-done]="badgeDone(b.ords)">
-                  <rect [attr.x]="b.x" [attr.y]="b.y" width="22" height="22" rx="6" />
-                  <g [attr.transform]="'translate(' + (b.x + 3) + ' ' + (b.y + 3) + ') scale(0.667)'" class="ic">
+            @let top = n.y < H / 2;
+            <g class="node" [class.cur]="n.state === 'cur'" [class.done]="n.state === 'done'" [class.dim]="n.dim" [attr.transform]="at(n.x, n.y)">
+              @if (n.state === 'cur') { <circle class="halo" r="23" /> }
+              <circle class="dot" r="13" [attr.fill]="'url(#' + uid + worldFor(n) + ')'" />
+              @if (n.state === 'done') { <path class="tick" d="M-5 .5l3.5 3.5L5.5-4" /> }
+              @for (b of n.badges; track b.kind; let bi = $index) {
+                <g class="badge" [class.k-done]="badgeDone(b.ords)" [attr.transform]="'translate(' + (20 + bi * 24) + ' -11)'">
+                  <rect width="22" height="22" rx="4" />
+                  <g transform="translate(3 3) scale(0.667)" class="ic">
                     @for (p of paths[b.kind]; track p) {
                       <path [attr.d]="p" />
                     }
@@ -78,8 +98,7 @@ const ZOOM_STEP = 1.25;
                   </g>
                 </g>
               }
-              <text class="ords" [attr.x]="n.x" [attr.y]="n.ordsY" text-anchor="middle">{{ n.ords.join(' · ') }}</text>
-              <text class="name" [attr.x]="n.x" [attr.y]="n.nameY" text-anchor="middle">{{ n.name }}</text>
+              <text class="name" [attr.y]="top ? -28 : 38" text-anchor="middle"><tspan class="ords">{{ n.ords.join(' · ') }}</tspan><tspan dx="6">{{ n.name }}</tspan></text>
               @if (sharedFor(n.location); as sh) {
                 <g
                   class="shared"
@@ -90,8 +109,8 @@ const ZOOM_STEP = 1.25;
                   (click)="sharedPick.emit(sh)"
                   (keydown.enter)="sharedPick.emit(sh)"
                   (keydown.space)="sharedPick.emit(sh); $event.preventDefault()">
-                  <circle [attr.cx]="n.x + n.r + 8" [attr.cy]="n.y - n.r - 4" r="9" />
-                  <g [attr.transform]="'translate(' + (n.x + n.r + 2) + ' ' + (n.y - n.r - 10) + ') scale(0.5)'" class="ic">
+                  <circle cx="-17" cy="-13" r="9" />
+                  <g transform="translate(-23 -19) scale(0.5)" class="ic">
                     @for (p of tray; track p) {
                       <path [attr.d]="p" />
                     }
@@ -141,29 +160,34 @@ const ZOOM_STEP = 1.25;
   styles: [
     `
       :host { display: block; min-height: 0; min-width: 0; height: 100%; }
-      .map { position: relative; height: 100%; min-height: 160px; border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px); background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--sc-accent) 7%, var(--sc-bg-0)), var(--sc-bg-0)); overflow: hidden; touch-action: none; }
+      .map { position: relative; height: 100%; min-height: 160px; border-radius: 4px; background: radial-gradient(60% 80% at 50% 50%, color-mix(in srgb, var(--sc-accent) 8%, transparent), transparent); overflow: hidden; touch-action: none; }
       .map:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .route { display: block; width: 100%; height: 100%; cursor: grab; user-select: none; }
       .route:active { cursor: grabbing; }
-      .sys { fill: color-mix(in srgb, var(--sc-accent) 5%, transparent); stroke: color-mix(in srgb, var(--sc-accent) 28%, transparent); stroke-width: 1.2; }
+      .sys, .orbit { fill: color-mix(in srgb, var(--sc-accent) 4%, transparent); stroke: color-mix(in srgb, var(--sc-accent) 26%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+      .orbit { fill: none; stroke: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
       .sys.alt { stroke: color-mix(in srgb, var(--sc-warning) 30%, transparent); fill: color-mix(in srgb, var(--sc-warning) 4%, transparent); }
-      .star { fill: color-mix(in srgb, var(--sc-accent) 55%, transparent); }
-      .sysname { fill: var(--sc-fg-2); font: 600 13px var(--sc-font-display, inherit); letter-spacing: 0.18em; text-transform: uppercase; }
-      .leg { fill: none; stroke: color-mix(in srgb, var(--sc-accent) 50%, transparent); stroke-width: 2; stroke-dasharray: 6 6; }
-      .leg.done { stroke: var(--sc-accent); stroke-dasharray: none; stroke-width: 2.6; }
-      .leg.jump { stroke: color-mix(in srgb, var(--sc-warning) 70%, var(--sc-accent)); stroke-width: 3; stroke-dasharray: 2 5; }
+      .orbit.alt { stroke: color-mix(in srgb, var(--sc-warning) 16%, transparent); }
+      .star { fill: color-mix(in srgb, var(--sc-warning) 55%, var(--sc-fg-0)); }
+      .glow { fill: color-mix(in srgb, var(--sc-warning) 16%, transparent); }
+      .sysname { fill: var(--sc-fg-2); font: 600 11px var(--sc-font-display, inherit); letter-spacing: 0.18em; text-transform: uppercase; }
+      .leg { fill: none; stroke: color-mix(in srgb, var(--sc-accent) 60%, transparent); stroke-width: 1.6; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
+      .leg.done { stroke: var(--sc-accent); stroke-dasharray: none; stroke-width: 2; }
+      .leg.jump { stroke: color-mix(in srgb, var(--sc-warning) 70%, var(--sc-accent)); stroke-width: 2.4; stroke-dasharray: 2 5; }
       .leg.jump.done { stroke-dasharray: none; }
-      .dot { fill: var(--sc-bg-0); stroke: var(--sc-accent); stroke-width: 2; }
-      .node.done .dot { fill: var(--sc-accent); }
-      .node.cur .dot { fill: var(--sc-fg-0); stroke-width: 3; }
+      /* A stop is the body it lies on, in the colours of the HQ planet. */
+      .dot { stroke: color-mix(in srgb, var(--sc-accent) 55%, transparent); stroke-width: 1.2; }
+      .node.done .dot { stroke: var(--sc-accent); stroke-width: 2; }
+      .node.cur .dot { stroke: var(--sc-fg-0); stroke-width: 2.4; }
+      .tick { fill: none; stroke: var(--sc-fg-0); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
       .halo { fill: color-mix(in srgb, var(--sc-accent) 18%, transparent); stroke: var(--sc-accent); stroke-width: 1; animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
       @keyframes pulse { 50% { opacity: 0.35; } }
-      .node.dim .dot { stroke: color-mix(in srgb, var(--sc-accent) 35%, transparent); }
-      .badge rect { fill: var(--sc-bg-1); stroke: color-mix(in srgb, var(--sc-accent) 55%, transparent); stroke-width: 1; }
-      .badge.k-done rect { fill: color-mix(in srgb, var(--sc-accent) 22%, var(--sc-bg-1)); }
+      .node.dim { opacity: 0.45; }
+      .badge rect { fill: color-mix(in srgb, var(--sc-bg-0) 80%, transparent); stroke: color-mix(in srgb, var(--sc-accent) 45%, transparent); stroke-width: 1; }
+      .badge.k-done rect { fill: color-mix(in srgb, var(--sc-accent) 24%, var(--sc-bg-0)); }
       .ic { fill: none; stroke: var(--sc-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-      .name { fill: var(--sc-fg-0); font: 600 12px var(--sc-font-body, inherit); paint-order: stroke; stroke: var(--sc-bg-0); stroke-width: 3px; }
-      .ords { fill: var(--sc-fg-2); font: 11px var(--sc-font-mono, monospace); }
+      .name { fill: var(--sc-fg-0); font: 600 12px var(--sc-font-body, inherit); paint-order: stroke; stroke: color-mix(in srgb, var(--sc-bg-0) 70%, black); stroke-width: 3px; stroke-linejoin: round; }
+      .ords { fill: var(--sc-accent); font-weight: 400; }
       .shared { cursor: pointer; }
       .shared circle { fill: var(--sc-bg-1); stroke: var(--sc-accent); stroke-width: 1.2; }
       .shared .ic { stroke-width: 3; }
@@ -173,13 +197,13 @@ const ZOOM_STEP = 1.25;
       .ctl .g { background: color-mix(in srgb, var(--sc-bg-0) 89%, transparent); }
       .ctl .g svg { width: 18px; height: 18px; }
       .legend { position: absolute; right: 8px; bottom: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-      .lg-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: color-mix(in srgb, var(--sc-bg-0) 85%, transparent); color: var(--sc-fg-1); font: inherit; font-size: 0.8rem; cursor: pointer; }
+      .lg-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: color-mix(in srgb, var(--sc-bg-0) 85%, transparent); color: var(--sc-fg-1); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .lg-btn svg { width: 15px; height: 15px; }
-      .lg-btn i { font-style: normal; color: var(--sc-fg-2); font-size: 0.75rem; }
+      .lg-btn i { font-style: normal; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .lg-btn:hover, .legend.open .lg-btn { border-color: var(--sc-accent); color: var(--sc-fg-0); }
       .lg-btn:focus-visible, .row:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .pop { display: grid; grid-template-columns: repeat(2, auto); gap: 2px 12px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 94%, transparent); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45); }
-      .row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.8rem; text-align: start; cursor: pointer; }
+      .row { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 4px; border: 0; border-radius: 4px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.8125rem; text-align: start; cursor: pointer; }
       .row:hover { background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
       .lic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); }
       .lic svg { width: 13px; height: 13px; }
@@ -191,6 +215,8 @@ const ZOOM_STEP = 1.25;
       .row.off .eye { background: color-mix(in srgb, var(--sc-fg-2) 40%, transparent); }
       .row.off .eye::after { right: auto; left: 2px; }
       @media (prefers-reduced-motion: reduce) { .halo { animation: none; } .eye::after { transition: none; } }
+      /* Phones: the buttons lie in one row under the stops, not over them. */
+      @media (max-width: 760px) { .route { height: calc(100% - 56px); } .ctl { flex-direction: row; top: auto; bottom: 4px; right: auto; left: 4px; } .legend { bottom: 6px; } }
       @media (pointer: coarse) { .lg-btn { min-height: 44px; } .row { min-height: 44px; } }
     `,
   ],
@@ -233,10 +259,47 @@ export class HqRouteGraphicComponent {
     return n.map((x) => x.name).join(', ');
   });
   protected readonly transform = computed(() => {
-    const cx = ROUTE_W / 2;
+    const cx = (ROUTE_W * this.ax()) / 2;
     const cy = ROUTE_H / 2;
     return `translate(${cx + this.tx()} ${cy + this.ty()}) scale(${this.zoom()}) translate(${-cx} ${-cy})`;
   });
+
+  /** Pixel size of the drawing: decides how far the field stretches and how large the marks are drawn. */
+  private readonly box = signal({ w: ROUTE_W, h: ROUTE_H });
+  /** Horizontal stretch of the field in a panel wider than the layout (1 = as laid out). */
+  protected readonly ax = computed(() => Math.min(MAX_STRETCH, Math.max(1, this.box().w / this.box().h / (ROUTE_W / ROUTE_H))));
+  /** Counter scale of marks and words: 13px text on screen, as long as the stops do not run into each other. */
+  protected readonly k = computed(() => {
+    const px = Math.min(this.box().w / (ROUTE_W * this.ax()), this.box().h / ROUTE_H);
+    return Math.min(this.layout().nodes.length > 6 ? 1.5 : MAX_MARK, Math.max(1, 13 / 12 / Math.max(px, 0.1)));
+  });
+  protected readonly uid = `rw${++count}-`;
+  protected readonly worlds = computed(() =>
+    [...new Set(this.layout().nodes.map((n) => this.worldFor(n)))].map((id) => ({ id, ...worldStops(id) })),
+  );
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const measure = (): void => {
+        if (host.clientWidth && host.clientHeight) this.box.set({ w: host.clientWidth, h: host.clientHeight });
+      };
+      measure();
+      const ro = new ResizeObserver(measure);
+      ro.observe(host);
+      destroyRef.onDestroy(() => ro.disconnect());
+    });
+  }
+
+  protected at(x: number, y: number): string {
+    return `translate(${(x * this.ax()).toFixed(1)} ${y}) scale(${this.k().toFixed(2)})`;
+  }
+
+  protected worldFor(n: { readonly name: string; readonly location: string }): string {
+    const info = placeInfo(n.location);
+    return worldOf(info.body, info.name);
+  }
 
   private drag: { id: number; x: number; y: number } | null = null;
 
@@ -272,7 +335,7 @@ export class HqRouteGraphicComponent {
     if (z2 === z) return;
     if (at) {
       // Keep the point under the cursor where it is (view box coordinates).
-      const cx = ROUTE_W / 2;
+      const cx = (ROUTE_W * this.ax()) / 2;
       const cy = ROUTE_H / 2;
       this.tx.set(this.clampPan(at.x - cx - (z2 * (at.x - cx - this.tx())) / z, z2, ROUTE_W));
       this.ty.set(this.clampPan(at.y - cy - (z2 * (at.y - cy - this.ty())) / z, z2, ROUTE_H));
@@ -299,9 +362,9 @@ export class HqRouteGraphicComponent {
   /** Pixels to view box units of the rendered svg (the box is fitted with "meet"). */
   private unit(): number {
     const el = this.svgRef()?.nativeElement;
-    const w = el?.clientWidth || ROUTE_W;
+    const w = el?.clientWidth || ROUTE_W * this.ax();
     const h = el?.clientHeight || ROUTE_H;
-    return 1 / Math.min(w / ROUTE_W, h / ROUTE_H);
+    return 1 / Math.min(w / (ROUTE_W * this.ax()), h / ROUTE_H);
   }
 
   protected onWheel(ev: WheelEvent): void {

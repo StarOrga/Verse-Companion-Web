@@ -7,7 +7,11 @@ import { translateTick } from '../../shared/section-rail/translate-tick';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HQ_PAGE_ICONS } from '../hq-page-nav.service';
 import { hqHangar, hqPage, hqProposeLink, hqStockLink } from '../hq-routes';
-import { agoText, clockText } from './hq-start-format';
+import { mediaSignal } from '../ui/media-signal';
+import { agoText, clockText, durationParts } from './hq-start-format';
+import { HqGaugesComponent } from '../ui/hq-gauges.component';
+import { HqWorldComponent } from '../world/hq-world.component';
+import { DEEP_SPACE } from '../world/hq-world.model';
 import { HqStartState } from './hq-start-state';
 import { HQ_START_BLOCK_STYLES } from './hq-start.styles';
 
@@ -28,11 +32,14 @@ const ICON = {
 @Component({
   selector: 'sc-hq-start-next',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ScActionDirective, HqAppLaunchComponent],
+  imports: [RouterLink, TranslatePipe, ScActionDirective, HqAppLaunchComponent, HqGaugesComponent, HqWorldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let step = s.next();
-    <section class="next" [attr.data-step]="step.kind" [attr.aria-label]="'hq.start.next.kicker' | translate">
+    <section class="next plate" [attr.data-step]="step.kind" [attr.aria-label]="'hq.start.next.kicker' | translate">
+      <div class="sky" aria-hidden="true">
+        <sc-hq-world [world]="s.where()?.world ?? deep" [place]="s.where()?.place ?? null" [live]="s.gameLive()" [disc]="narrow() ? discPhone : disc" />
+      </div>
       <div class="main">
         <div class="top">
           <span class="kicker">{{ 'hq.start.next.kicker' | translate }}</span>
@@ -125,22 +132,50 @@ const ICON = {
           <a scAction tier="primary" class="go" [routerLink]="l.commands" [queryParams]="l.queryParams" (click)="track('plan', 'propose')">{{ 'hq.panel.proposeEinsaetze' | translate }}</a>
         }
       }
+      @if (step.kind === 'now' && s.game(); as g) {
+        <div class="inst">
+          @if (g.gauges.length) { <sc-hq-gauges class="dials" [gauges]="g.gauges" [shipOnly]="true" /> }
+          <dl class="reads">
+            @if (g.uec !== null) {
+              <div><dt>{{ 'hq.now.game.row.money' | translate }}</dt><dd>{{ fmt(g.uec) }} <small>aUEC</small></dd></div>
+            }
+            @if (g.contract?.endsAt; as end) {
+              <div><dt>{{ 'hq.start.next.now.missionEnds' | translate }}</dt><dd>{{ left(end) }}</dd></div>
+            }
+          </dl>
+        </div>
+      }
+      @if (s.where(); as w) {
+        <p class="where">
+          <span class="sc-sr-only">{{ (s.gameLive() ? 'hq.now.anchor.label' : 'hq.now.anchor.lastSeen') | translate }}</span>
+          @if (step.kind !== 'now') { <b>{{ w.place }}</b> }
+          @if (w.sub) { <span>{{ w.sub }}</span> }
+        </p>
+      }
     </section>
   `,
   styles: [
     HQ_START_BLOCK_STYLES,
     `
       :host { display: block; }
-      /* ds-new: Next-step card of HQ Start: one card, one primary action, source in the fixed order Now, Storage, Plan. */
+      /* ds-new: the hero of HQ Start. The Next-step card (one card, one primary action, source in the fixed order Now,
+         Storage, Plan) in front of the planet the player is at; text on the dark side, the planet runs out of the frame. */
       .next {
-        display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sc-space-5, 24px); align-items: center;
-        padding: 20px var(--sc-space-5, 24px);
-        border: 1px solid color-mix(in srgb, var(--sc-accent) 45%, transparent); border-radius: 8px;
-        background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 10%, transparent), transparent 70%), color-mix(in srgb, var(--sc-bg-0) 80%, transparent);
-        box-shadow: var(--sc-glow);
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 40%); align-content: center; justify-items: start; row-gap: var(--sc-space-4, 16px);
+        min-height: 312px; padding: var(--sc-space-5, 24px) var(--sc-space-6, 32px); overflow: hidden; isolation: isolate;
       }
-      /* Nothing to do: the card steps back to the columns' quiet frame. */
-      .next[data-step='clear'], .next[data-step='loading'] { border-color: var(--sc-border); box-shadow: none; }
+      .next > :not(.sky, .where) { grid-column: 1; }
+      .sky { position: absolute; inset: 0; z-index: -1; }
+      /* The text side stays readable whatever the planet shows. */
+      .sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--_deep) 30%, color-mix(in srgb, var(--_deep) 45%, transparent) 52%, transparent 68%); opacity: 0.85; }
+      .where { position: absolute; right: var(--sc-space-5, 24px); bottom: var(--sc-space-4, 16px); display: grid; justify-items: end; gap: var(--sc-space-1, 4px); margin: 0; color: var(--sc-fg-1); font-size: 0.8125rem; line-height: 1.2; text-shadow: 0 1px 6px var(--sc-bg-0), 0 0 2px var(--sc-bg-0); }
+      .where b { color: var(--sc-fg-0); font: 600 1rem / 1.2 var(--sc-font-display); letter-spacing: 0.04em; }
+      .inst { display: flex; align-items: center; gap: var(--sc-space-5, 24px); width: 100%; }
+      .dials { flex: 0 1 336px; }
+      .reads { display: grid; gap: var(--sc-space-2, 8px); margin: 0; min-width: 0; }
+      .reads dt { color: var(--sc-fg-2); font-size: 0.8125rem; line-height: 1.2; }
+      .reads dd { margin: 0; color: var(--sc-fg-0); font: 600 1.125rem / 1.25 var(--sc-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .reads small { color: var(--sc-fg-2); font: 400 0.8125rem / 1 var(--sc-font-body); }
       .main { min-width: 0; }
       .top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-4, 16px); }
       /* The quiet line that says why this is the next step (the message of the retired app pill). */
@@ -150,16 +185,23 @@ const ICON = {
       [data-app='missing'] .mark { border-style: dashed; }
       [data-app='ready'] .mark { border-color: var(--sc-success); }
       [data-app='live'] .mark { width: 8px; height: 8px; margin: 2px; border: 0; background: var(--sc-success); box-shadow: 0 0 8px var(--sc-success); }
-      .title { display: flex; align-items: center; gap: var(--sc-space-3, 12px); margin: var(--sc-space-3, 12px) 0 var(--sc-space-1, 4px); color: var(--sc-fg-0); font: 500 1.5rem / 1.25 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
-      .title .ico { width: 24px; height: 24px; }
+      .title { display: flex; align-items: center; gap: var(--sc-space-3, 12px); margin: var(--sc-space-3, 12px) 0 var(--sc-space-1, 4px); color: var(--sc-fg-0); font: 600 2rem / 1.15 var(--sc-font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+      .title .ico { width: 28px; height: 28px; }
       .ico.acc { color: var(--sc-accent); }
       .ico.ok { color: var(--sc-success); }
       .sub { display: flex; flex-wrap: wrap; gap: 0 var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-1); font-size: 0.875rem; line-height: 1.4; }
       .sub > span:not(:last-child)::after { content: '·'; margin-left: var(--sc-space-2, 8px); color: var(--sc-fg-2); }
       .go.sc-action, .go ::ng-deep .sc-action { min-height: 44px; padding: var(--sc-space-2, 8px) 20px; }
       @media (max-width: 720px) {
-        .next { grid-template-columns: minmax(0, 1fr); row-gap: var(--sc-space-4, 16px); padding: var(--sc-space-4, 16px); }
-        .title { align-items: flex-start; font-size: 1.25rem; }
+        /* The planet rises over the card's top right corner, the text starts under its dark limb. */
+        .next { grid-template-columns: minmax(0, 1fr); align-content: end; min-height: 336px; padding: 112px var(--sc-space-4, 16px) var(--sc-space-4, 16px); }
+        .sky::after { background: linear-gradient(0deg, var(--_deep) 48%, color-mix(in srgb, var(--_deep) 50%, transparent) 72%, transparent 90%); }
+        .where { left: var(--sc-space-4, 16px); right: auto; top: var(--sc-space-4, 16px); bottom: auto; justify-items: start; max-width: 50%; }
+        .title { align-items: flex-start; font-size: 1.5rem; }
+        .title .ico { width: 24px; height: 24px; margin-top: 2px; }
+        .inst { flex-direction: column-reverse; align-items: stretch; gap: var(--sc-space-3, 12px); }
+        .dials { flex: none; }
+        .reads { grid-auto-flow: column; justify-content: space-between; }
         .go.sc-action, .go ::ng-deep .sc-action { min-height: 48px; width: 100%; justify-content: center; }
         sc-hq-app-launch.go { display: flex; }
       }
@@ -172,6 +214,11 @@ export class HqStartNextComponent {
   private readonly analytics = inject(AnalyticsService);
   private readonly lang = translateTick(this.i18n);
 
+  protected readonly deep = DEEP_SPACE;
+  /** The disc stands right of the text and runs out of the card; on a phone it hangs in the top right corner. */
+  protected readonly disc = { x: 0.8, y: 0.62, r: 0.74 };
+  protected readonly discPhone = { x: 0.76, y: 0.2, r: 0.32 };
+  protected readonly narrow = mediaSignal('(max-width: 720px)');
   protected readonly icons = HQ_PAGE_ICONS;
   protected readonly icon = ICON;
   protected readonly now = hqPage('jetzt');
@@ -202,6 +249,17 @@ export class HqStartNextComponent {
     if (how !== 'manual') return 'hq.start.next.stale.sub.' + how;
     return this.s.appStatus() === 'ready' ? 'hq.start.next.stale.sub.ready' : 'hq.start.next.stale.sub.manual';
   });
+
+  protected fmt(n: number): string {
+    return new Intl.NumberFormat(this.i18n.getCurrentLang() || undefined, { maximumFractionDigits: 0 }).format(n);
+  }
+
+  /** Time left until an ISO time on the page clock, `h:mm` or minutes. */
+  protected left(iso: string): string {
+    this.lang();
+    const { h, m } = durationParts(Math.max(0, Date.parse(iso) - this.s.clock()));
+    return this.i18n.instant(h > 0 ? 'hq.logbook.durH' : 'hq.logbook.durM', { h, m }) as string;
+  }
 
   protected track(step: 'now' | 'empty' | 'stale' | 'unplaced' | 'plan', action: 'open' | 'launch' | 'download' | 'manual' | 'propose'): void {
     this.analytics.track('hq:next_step_select', { step, action });

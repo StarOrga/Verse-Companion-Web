@@ -9,6 +9,12 @@ import { HqOwnershipService } from '../hq-ownership.service';
 import { NachschubFocusService } from '../nachschub/nachschub-focus.service';
 import type { Nachschub } from '../nachschub/nachschub.model';
 import { NachschubService } from '../nachschub/nachschub.service';
+import { BLUEPRINT_PLACE } from '../nachschub/sammlung.model';
+import { HqEinsatzService, type EinsatzStep } from '../data/hq-einsatz.service';
+import { WorkOrdersService } from '../mining/data/work-orders.service';
+import { readGame } from '../now/hq-live-game.util';
+import { refineryTimers } from '../plan/hq-crew-orders.util';
+import { worldOf } from '../world/hq-world.model';
 import { HqAppConnectionService } from '../now/hq-app-connection.service';
 import { hqAppAction } from '../now/hq-app-status.util';
 import { HqLiveService } from '../now/hq-live.service';
@@ -18,9 +24,29 @@ import { placeInfo, placeSub } from '../stock/hq-stock-places';
 import { HqNextStep, hqNextStep, hqRecountAction } from './hq-next-step';
 
 const DAY_MS = 86_400_000;
+/** Bars of the "where it lies" list, steps of the Plan column, ships of the fleet strip. */
+const TOP_PLACES = 4;
+const NEXT_STEPS = 3;
+const FLEET = 5;
 const TICK_MS = 30_000;
 /** Below this width the desktop app is nothing to start from here (same limit as `sc-hq-app-launch`). */
 const NARROW_QUERY = '(max-width: 749px)';
+
+/** One place of the Storage column's distribution. */
+export interface HqStartPlace {
+  readonly location: string;
+  readonly sub: string | null;
+  readonly count: number;
+  /** Share of the largest place, 0..1 (the bar). */
+  readonly share: number;
+}
+
+/** What the planet of the hero shows: the body, the place on it and the names around it. */
+export interface HqStartWhere {
+  readonly world: string;
+  readonly place: string;
+  readonly sub: string | null;
+}
 
 /** The Operation the Plan column shows. */
 export interface HqStartOperation {
@@ -48,6 +74,8 @@ export class HqStartState {
   readonly ns = inject(NachschubService);
   private readonly focus = inject(NachschubFocusService);
   private readonly ownership = inject(HqOwnershipService);
+  private readonly einsaetze = inject(HqEinsatzService);
+  private readonly orders = inject(WorkOrdersService);
   private readonly live = inject(HqLiveService);
   private readonly conn = inject(HqAppConnectionService);
   private readonly launcher = inject(SccAppLauncherService);
@@ -63,16 +91,25 @@ export class HqStartState {
   readonly ships = computed(() => this.hangar.ships().filter((s) => s.status === 'owned').length);
   readonly sets = computed(() => this.ownership.configs().length + this.hangar.roleLoadouts().length);
   readonly items = computed(() => this.inv.items().length);
+  /** The blueprint list is stored like a place but is none: it never counts as "where most of it lies". */
+  private readonly placed = computed(() => this.inv.items().filter((i) => i.location !== BLUEPRINT_PLACE));
   private readonly overview = computed(() =>
-    buildOverview(this.inv.items(), this.inv.snapshots().map((s) => ({ location: s.location, takenAt: s.taken_at })), 1, this.clock()),
+    buildOverview(this.placed(), this.inv.snapshots().filter((s) => s.location !== BLUEPRINT_PLACE).map((s) => ({ location: s.location, takenAt: s.taken_at })), TOP_PLACES, this.clock()),
   );
-  /** The place that holds most entries, with its planet / system; null without placed stock. */
-  readonly topPlace = computed(() => {
-    const top = this.overview().top[0];
-    if (!top) return null;
-    const info = placeInfo(top.location);
-    return { location: top.location, sub: placeSub(info) };
+  /** Where the stock lies: the largest places with their number of entries. */
+  readonly places = computed<HqStartPlace[]>(() => {
+    const top = this.overview().top;
+    return top.map((t) => ({ location: t.location, sub: placeSub(placeInfo(t.location)), count: t.count, share: t.count / top[0].count }));
   });
+  /** The first ships of the hangar, the pinned ones ahead. */
+  readonly fleet = computed(() =>
+    this.hangar
+      .ships()
+      .filter((s) => s.status === 'owned')
+      .sort((a, b) => (a.pinnedRank ?? 99) - (b.pinnedRank ?? 99))
+      .slice(0, FLEET)
+      .map((s) => ({ id: s.id, className: s.shipClassName })),
+  );
   /** Entries without a place. */
   readonly unplaced = computed(() => this.overview().free);
   /** Age in whole days of the oldest stale count; 0 = none is stale. */
@@ -121,6 +158,23 @@ export class HqStartState {
     const n = this.focus.selected() ?? this.ns.active()[0] ?? null;
     return n ? this.operationOf(n) : null;
   });
+  /** The open steps of the shown Operation in the order its Einsätze run them. */
+  readonly steps = computed<EinsatzStep[]>(() => {
+    const op = this.operation();
+    if (!op) return [];
+    return this.einsaetze
+      .ofPackage(op.id)
+      .flatMap((e) => [...e.steps].sort((a, b) => a.ord - b.ord))
+      .filter((s) => s.state === 'todo')
+      .slice(0, NEXT_STEPS);
+  });
+  /** The other active Operations, by name and progress. */
+  readonly others = computed<HqStartOperation[]>(() => {
+    const shown = this.operation()?.id;
+    return this.ns.active().filter((n) => n.id !== shown).map((n) => this.operationOf(n));
+  });
+  /** Refinery jobs of the crew orders, the first one ready on top. */
+  readonly refinery = computed(() => refineryTimers(this.orders.orders(), this.clock()));
   /** The first active Operation that still needs its Einsätze. */
   private readonly operationWithoutEinsaetze = computed(() => {
     const shown = this.operation();
@@ -136,6 +190,21 @@ export class HqStartState {
   readonly lastSignAt = this.conn.lastSignAt;
   /** Time of the life sign the live state stands on ("as of …"). */
   readonly liveAt = computed(() => presenceAt(this.live.state()) ?? this.live.stateUpdatedAt());
+  /** Released game values of the running session (gauges, quantum, mission, money); null without them. */
+  readonly game = computed(() => {
+    const g = readGame(this.live.state(), this.live.events(), this.clock());
+    return g?.live ? g.game : null;
+  });
+  /** The place the planet shows: where the game says the player is, else where they were last. Null = nothing known. */
+  readonly where = computed<HqStartWhere | null>(() => {
+    const path = this.game()?.place ?? [];
+    if (path.length) return { world: worldOf(...path), place: path[path.length - 1], sub: path.slice(0, -1).reverse().join(' · ') || null };
+    const at = readLocation(this.live.state());
+    if (!at) return null;
+    const info = placeInfo(at.name);
+    const sub = [info.body, info.system ?? at.system].filter((x, i, l): x is string => !!x && l.indexOf(x) === i).join(' · ');
+    return { world: worldOf(info.system, info.body, info.name), place: formatLocationName(at.name), sub: sub || null };
+  });
   /** What the stale step offers: start / download the app, or the manual recount in Storage. */
   readonly recount = computed(() => hqRecountAction(hqAppAction(this.appStatus()), this.canInstall(), this.narrow()));
 
@@ -172,6 +241,7 @@ export class HqStartState {
       untracked(() => {
         void this.loadStock();
         void this.ns.ensureLoaded();
+        if (this.orders.state() === 'idle') void this.orders.load();
       });
     });
     // The running game seen here means the app is on this machine's account: the action may say "start" from now

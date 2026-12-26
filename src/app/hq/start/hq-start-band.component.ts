@@ -33,7 +33,7 @@ interface ShownInsight {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown().length; as n) {
-      <section class="band frame" [class.solo]="n === 1" [attr.aria-label]="'hq.pages.statistik' | translate">
+      <section class="band plate" [class.solo]="n === 1" [attr.aria-label]="'hq.pages.statistik' | translate">
         <div class="lead">
           <span class="kicker"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon" /></svg>{{ 'hq.pages.statistik' | translate }}</span>
           @let lead = shown()[0];

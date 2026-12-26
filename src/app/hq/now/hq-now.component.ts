@@ -40,6 +40,11 @@ import { HqMissionsPopoverComponent } from './hq-missions-popover.component';
 import { HqNowRefineryComponent } from './hq-now-refinery.component';
 import { HqNowGameComponent } from './hq-now-game.component';
 import { readGame, zonesWithGame } from './hq-live-game.util';
+import { placeInfo } from '../stock/hq-stock-places';
+import { HQ_PLATE_STYLES } from '../ui/hq-material';
+import { mediaSignal } from '../ui/media-signal';
+import { HqWorldComponent } from '../world/hq-world.component';
+import { worldOf } from '../world/hq-world.model';
 
 export const TOAST_MS = 6000;
 const PREVIEW = 3;
@@ -70,6 +75,7 @@ const UPCOMING = 4;
     HqRouteGraphicComponent,
     HqNowRefineryComponent,
     HqNowGameComponent,
+    HqWorldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -123,65 +129,13 @@ const UPCOMING = 4;
         <button type="button" scAction tier="secondary" (click)="waveOff()">{{ 'hq.events.offer.notNow' | translate }}</button>
       </div>
     }
-    <div class="now" [class.idle]="!graphSteps().length">
-      <section class="panel mapcol" [attr.aria-label]="'hq.panel.route' | translate">
-        @if (graphSteps().length) {
-          <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
-                               [openLabel]="'hq.route.open' | translate" [shared]="sharedStops()" (sharedPick)="choose($event.nachschubId)" />
-        } @else {
-          <div class="empty">
-            @if (nachschub(); as n) {
-              <p class="e-title">{{ 'hq.einsatz.noneYet.title' | translate: { name: n.name } }}</p>
-              <p class="muted">{{ 'hq.einsatz.noneYet.hint' | translate }}</p>
-            } @else {
-              <p class="e-title">{{ 'hq.run.emptyTitle' | translate }}</p>
-              <p class="muted">{{ 'hq.now.path.empty' | translate }}</p>
-            }
-            <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
+    <div class="now">
+      <!-- The stage: the planet you are at, what the game says about it, and the ship's instruments. Under it the route. -->
+      <div class="deck">
+        <section class="plate stage" [class.tall]="!graphSteps().length">
+          <div class="sky" aria-hidden="true">
+            <sc-hq-world [world]="world()" [place]="worldPlace()" [live]="gameLive()" [disc]="narrow() ? discPhone : graphSteps().length ? disc : discTall" />
           </div>
-        }
-      </section>
-
-      <section class="panel stepcol" [attr.aria-label]="'hq.now.path.title' | translate">
-        @if (nextStep(); as st) {
-          <p class="kicker">{{ 'hq.run.stepOf' | translate: { n: shownStep(), total: total() } }}@if (st.location) { · {{ st.location }} }</p>
-          <h3 class="now-h">{{ 'hq.step.kind.' + st.kind | translate }}: {{ st.label }}@if (st.qty !== null) { <b class="mono"> ×{{ st.qty }}</b> }</h3>
-          <div class="cta">
-            <button type="button" scAction tier="primary" (click)="finish(st.ord)">{{ 'hq.run.finish' | translate }}</button>
-            @if (lastDone(); as ld) {
-              <button type="button" scAction tier="secondary" (click)="undoLast(ld.ord)">{{ 'hq.log.undo' | translate }}</button>
-            }
-          </div>
-          @if (otherNachschubAt(st.location); as other) {
-            <p class="shared">
-              <svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg>
-              {{ 'hq.run.sharedStop' | translate: { name: other } }}
-            </p>
-          }
-          <div class="trail" role="list" [attr.aria-label]="'hq.now.path.title' | translate">
-            @for (s of upcoming(); track s.ord) {
-              <sc-step [kind]="s.kind" [label]="s.label" [qty]="s.qty" [location]="s.location" />
-            }
-          </div>
-        } @else if (graphSteps().length) {
-          <p class="kicker">{{ 'hq.run.doneKicker' | translate }}</p>
-          <h3 class="now-h">{{ 'hq.run.allDone' | translate }}</h3>
-          <p class="muted">{{ 'hq.run.allDoneHint' | translate }}</p>
-          <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
-        } @else if (!nachschub()) {
-          <p class="muted">{{ 'hq.now.path.empty' | translate }}</p>
-        }
-
-        @if (bundle().length > 1) {
-          <div class="etabs" role="group" [attr.aria-label]="'hq.run.einsaetze' | translate">
-            @for (e of bundle(); track e.id; let i = $index) {
-              <button type="button" class="etab" [attr.aria-pressed]="e.id === activeEinsatz()?.id" [class.fin]="e.status === 'done'" (click)="pickEinsatz(e.id)">
-                <b>E{{ i + 1 }}</b><span>{{ e.title }}</span>
-              </button>
-            }
-          </div>
-        }
-
         @if (live.loaded() && !live.state() && !live.error()) {
           <section class="connect">
             <!-- The same state words and action as the Next-step card on Start (HqAppConnectionService). -->
@@ -209,6 +163,7 @@ const UPCOMING = 4;
             } @else {
               <p class="where unknown">{{ 'hq.now.anchor.unknown' | translate }}</p>
             }
+            <div class="facts">
             @if (ship(); as s) {
               <p class="ship">{{ 'hq.now.anchor.ship' | translate }} <b class="ship-name">{{ s }}</b></p>
             }
@@ -230,6 +185,7 @@ const UPCOMING = 4;
                 }
               </p>
             }
+            </div>
             @if (lastSignal(); as at) {
               <p class="fresh">{{ (gameLive() ? 'hq.now.fresh.updated' : 'hq.now.fresh.ended') | translate: { at: (at | scDate: 'datetime') } }}</p>
             }
@@ -243,7 +199,66 @@ const UPCOMING = 4;
           </section>
         }
 
-        <sc-hq-now-game [view]="game()" />
+          <sc-hq-now-game class="dials" part="dials" [view]="game()" />
+        </section>
+        @if (graphSteps().length) {
+          <section class="plate mapcol" [attr.aria-label]="'hq.panel.route' | translate">
+            <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
+                                 [openLabel]="'hq.route.open' | translate" [shared]="sharedStops()" (sharedPick)="choose($event.nachschubId)" />
+          </section>
+        }
+      </div>
+
+      <section class="plate stepcol" [attr.aria-label]="'hq.now.path.title' | translate">
+        @if (nextStep(); as st) {
+          <p class="kicker">{{ 'hq.run.stepOf' | translate: { n: shownStep(), total: total() } }}@if (st.location) { · {{ st.location }} }</p>
+          <h3 class="now-h">{{ 'hq.step.kind.' + st.kind | translate }}: {{ st.label }}@if (st.qty !== null) { <b class="mono"> ×{{ st.qty }}</b> }</h3>
+          <div class="cta">
+            <button type="button" scAction tier="primary" (click)="finish(st.ord)">{{ 'hq.run.finish' | translate }}</button>
+            @if (lastDone(); as ld) {
+              <button type="button" scAction tier="secondary" (click)="undoLast(ld.ord)">{{ 'hq.log.undo' | translate }}</button>
+            }
+          </div>
+          @if (otherNachschubAt(st.location); as other) {
+            <p class="shared">
+              <svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg>
+              {{ 'hq.run.sharedStop' | translate: { name: other } }}
+            </p>
+          }
+          <div class="trail" role="list" [attr.aria-label]="'hq.now.path.title' | translate">
+            @for (s of upcoming(); track s.ord) {
+              <sc-step [kind]="s.kind" [label]="s.label" [qty]="s.qty" [location]="s.location" />
+            }
+          </div>
+        } @else if (graphSteps().length) {
+          <p class="kicker">{{ 'hq.run.doneKicker' | translate }}</p>
+          <h3 class="now-h">{{ 'hq.run.allDone' | translate }}</h3>
+          <p class="muted">{{ 'hq.run.allDoneHint' | translate }}</p>
+          <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
+        } @else {
+          <div class="empty">
+            @if (nachschub(); as n) {
+              <p class="e-title">{{ 'hq.einsatz.noneYet.title' | translate: { name: n.name } }}</p>
+              <p class="muted">{{ 'hq.einsatz.noneYet.hint' | translate }}</p>
+            } @else {
+              <p class="e-title">{{ 'hq.run.emptyTitle' | translate }}</p>
+              <p class="muted">{{ 'hq.now.path.empty' | translate }}</p>
+            }
+            <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
+          </div>
+        }
+
+        @if (bundle().length > 1) {
+          <div class="etabs" role="group" [attr.aria-label]="'hq.run.einsaetze' | translate">
+            @for (e of bundle(); track e.id; let i = $index) {
+              <button type="button" class="etab" [attr.aria-pressed]="e.id === activeEinsatz()?.id" [class.fin]="e.status === 'done'" (click)="pickEinsatz(e.id)">
+                <b>E{{ i + 1 }}</b><span>{{ e.title }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        <sc-hq-now-game class="rows" part="rows" [view]="game()" [at]="lastSignal()" />
 
         <!-- Crew-Auftraege: the running refinery timers, next to the log where the game's refinery event shows. -->
         <sc-hq-now-refinery [now]="clock()" />
@@ -290,6 +305,7 @@ const UPCOMING = 4;
     }
   `,
   styles: [
+    HQ_PLATE_STYLES,
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); height: var(--hq-page-h, auto); min-height: 0; }
       .offer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-accent); border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 10%, var(--sc-bg-1)); }
@@ -304,10 +320,10 @@ const UPCOMING = 4;
       .run-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); }
       .run-ic svg, .shared svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .run-t { display: grid; line-height: 1.15; min-width: 0; }
-      .run-t small { color: var(--sc-fg-2); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .run-t small { color: var(--sc-fg-2); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .run-t b { font: 700 0.95rem var(--sc-font-display, inherit); overflow-wrap: anywhere; }
       .run-e { color: var(--sc-fg-1); font-size: 0.82rem; }
-      .run-a { color: var(--sc-fg-2); font-size: 0.8rem; max-width: 44ch; }
+      .run-a { color: var(--sc-fg-2); font-size: 0.8125rem; max-width: 44ch; }
       .sw { position: relative; }
       .menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 240px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
       .menu li { display: block; padding: 0; border: 0; }
@@ -316,47 +332,52 @@ const UPCOMING = 4;
       .menu button[aria-checked='true'] { color: var(--sc-accent); }
       .menu button:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
       .now { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: var(--sc-space-3, 12px); }
-      .panel { min-height: 0; min-width: 0; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 92%, transparent); }
-      .mapcol { display: flex; flex-direction: column; padding: var(--sc-space-2, 8px); }
+      .deck { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-width: 0; min-height: 0; }
+      /* ds-new: the stage of Now: planet, place and instruments on one plate, no card in the card. */
+      .stage { flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sc-space-4, 16px); min-height: 224px; padding: var(--sc-space-4, 16px) var(--sc-space-5, 24px); overflow: hidden; isolation: isolate; }
+      .stage.tall { flex: 1; }
+      .sky { position: absolute; inset: 0; z-index: -1; }
+      .sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--_deep) 22%, transparent 62%), linear-gradient(0deg, var(--_deep), transparent 55%); opacity: 0.82; }
+      .mapcol { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: var(--sc-space-2, 8px); }
       .map { flex: 1; min-height: 0; }
-      .empty { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; padding: var(--sc-space-4, 16px); }
+      .empty { display: grid; justify-items: start; gap: var(--sc-space-2, 8px); }
       .e-title { margin: 0; font-weight: 600; }
       .stepcol { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow-y: auto; }
-      .kicker { margin: 0; font: 600 0.72rem var(--sc-font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-accent); }
-      .now-h { margin: 0; font: 600 1.35rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }
+      .kicker { margin: 0; font: 600 0.8125rem var(--sc-font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-accent); }
+      .now-h { margin: 0; color: var(--sc-fg-0); font: 600 1.35rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }
       .cta { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }
       .shared { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--sc-fg-2); font-size: 0.82rem; }
       .shared svg { width: 16px; height: 16px; color: var(--sc-accent); }
       .trail { opacity: 0.8; padding-left: var(--sc-space-3, 12px); border-left: 2px dashed var(--sc-border); }
       .etabs { display: flex; flex-wrap: wrap; gap: 6px; }
-      .etab { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
+      .etab { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .etab b { color: var(--sc-accent); font-family: var(--sc-font-display, inherit); }
       .etab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
       .etab[aria-pressed='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .etab.fin { text-decoration: line-through; }
       .etab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      .anchor { margin-top: auto; padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, var(--sc-border)); border-left-width: 3px; border-radius: var(--sc-radius, 10px); background: var(--sc-surface-2, var(--sc-bg-0)); }
+      .anchor { margin-block: auto 0; max-width: 68%; }
       .eyebrow { font-size: max(0.7rem, var(--sc-fs-floor)); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-2); }
-      .where { margin: 2px 0 0; font: 600 1.1rem / 1.2 var(--sc-font-display); overflow-wrap: anywhere; }
-      .where .sys, .where .sep { color: var(--sc-fg-2); font-weight: 400; }
+      .where { margin: var(--sc-space-1, 4px) 0 0; color: var(--sc-fg-0); font: 600 1.75rem / 1.15 var(--sc-font-display); overflow-wrap: anywhere; }
+      .where .sys, .where .sep { color: var(--sc-fg-1); font-size: 1rem; font-weight: 400; }
       .where.unknown { color: var(--sc-fg-2); font-size: 0.95rem; }
-      .ship { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.85rem; }
-      .zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.8rem; }
+      .facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-4, 16px); margin-top: var(--sc-space-1, 4px); }
+      .ship { margin: 0; color: var(--sc-fg-2); font-size: 0.85rem; }
+      .zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .zone { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
       .zone.warn { border-color: var(--sc-warning); color: var(--sc-warning); }
       .zone.unknown { border-color: var(--sc-border); color: var(--sc-fg-2); }
-      .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
+      .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .app-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: var(--sc-space-2, 8px) 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); }
       /* Phones cannot start the desktop app (the action hides itself): the state words alone say nothing new there. */
       @media (max-width: 749px) { .app-off { display: none; } }
-      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg-0); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
-      .connect-title { font-weight: 600; font-size: 1rem; color: var(--sc-accent); }
-      @media (max-width: 749px) { .connect { display: none; } }
+      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); max-width: 44ch; margin-block: auto; color: var(--sc-fg-0); }
+      .connect-title { font: 600 1.5rem / 1.2 var(--sc-font-display); color: var(--sc-fg-0); }
       .connect-go { margin-top: var(--sc-space-2, 8px); }
-      .h { margin: 0; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); }
+      .h { margin: 0; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); }
       .log-head { display: flex; align-items: center; justify-content: space-between; }
       ul { list-style: none; margin: 0; padding: 0; }
-      li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: 4px 0; border-bottom: 1px solid var(--sc-border); font-size: 0.85rem; }
+      li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: 4px 0; border-bottom: 1px solid var(--sc-border); font-size: 0.875rem; }
       li.undone .text { text-decoration: line-through; color: var(--sc-fg-2); }
       .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .toast {
@@ -365,10 +386,18 @@ const UPCOMING = 4;
         padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px);
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       }
-      @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 46svh) auto; } }
-      /* Nothing to draw yet (no Einsatz): the empty state is as tall as its three lines, not half a phone screen (concept hq-redesign, iteration 2). */
-      @media (max-width: 1023px) { .now.idle { grid-template-rows: auto auto; } .now.idle .empty { padding: var(--sc-space-5, 24px) var(--sc-space-4, 16px); } }
+      @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); } .mapcol { flex: none; height: clamp(260px, 46svh, 480px); } .stage.tall { min-height: 320px; } }
       @media (max-width: 760px) {
+        /* The step to do comes before the map; the run bar's words get the full width. */
+        .now { display: flex; flex-direction: column; }
+        .deck { display: contents; }
+        .mapcol { order: 3; }
+        .run { flex-wrap: wrap; width: 100%; }
+        .run-t { flex: 1; }
+        .run-e { order: 3; width: 100%; padding: 0 var(--sc-space-2, 8px) var(--sc-space-1, 4px); }
+        .stage { padding: 112px var(--sc-space-4, 16px) var(--sc-space-4, 16px); }
+        .anchor { max-width: none; }
+        .sky::after { background: linear-gradient(0deg, var(--_deep) 45%, transparent 90%); }
         .toast { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; }
       }
     `,
@@ -517,6 +546,21 @@ export class HqNowComponent {
     const path = g?.live ? g.game.place : [];
     return path.length ? { outer: path.slice(0, -1).join(' › '), name: path[path.length - 1] } : null;
   });
+  /** The body the planet of the stage shows, from the game's own path, else from the place the log named. */
+  readonly world = computed(() => {
+    const g = this.game();
+    if (g?.live && g.game.place.length) return worldOf(...g.game.place);
+    const at = this.location();
+    if (!at) return worldOf();
+    const info = placeInfo(at.name);
+    return worldOf(info.system, info.body, info.name);
+  });
+  readonly worldPlace = computed(() => this.gamePlace()?.name ?? this.location()?.name ?? null);
+  protected readonly narrow = mediaSignal('(max-width: 760px)');
+  /** Beside the route the planet runs out of a low stage; alone it fills the page's height. */
+  protected readonly disc = { x: 0.82, y: 0.58, r: 0.72 };
+  protected readonly discTall = { x: 0.7, y: 0.45, r: 0.4 };
+  protected readonly discPhone = { x: 0.76, y: 0.2, r: 0.34 };
   readonly zones = computed(() => {
     const g = this.game();
     return zonesWithGame(readZones(this.live.events()), g?.live ? g.game.armistice : null);

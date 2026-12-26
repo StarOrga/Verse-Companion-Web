@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
+import { HqGaugesComponent } from '../ui/hq-gauges.component';
 import { gameWordKey, type LiveGameView } from './hq-live-game.util';
 
 /**
@@ -11,26 +12,16 @@ import { gameWordKey, type LiveGameView } from './hq-live-game.util';
 @Component({
   selector: 'sc-hq-now-game',
   standalone: true,
-  imports: [TranslatePipe, ScDatePipe],
+  imports: [TranslatePipe, ScDatePipe, HqGaugesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (view(); as v) {
-      <section class="game" aria-labelledby="hq-now-game">
-        <h3 id="hq-now-game" class="h">{{ 'hq.now.game.title' | translate }}</h3>
+      <section class="game" [attr.aria-label]="'hq.now.game.title' | translate">
+        @if (part() !== 'dials') { <h3 class="h">{{ 'hq.now.game.title' | translate }}</h3> }
         @if (v.live) {
           @let g = v.game;
-          @if (g.gauges.length) {
-            <ul class="gauges">
-              @for (x of g.gauges; track x.key) {
-                @let name = 'hq.now.game.gauge.' + x.key | translate;
-                <li [class.low]="x.low" [attr.data-gauge]="x.key">
-                  <span class="g-n">{{ name }}</span>
-                  <span class="g-v">{{ x.pct }} %</span>
-                  <span class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="x.pct" [attr.aria-label]="name"><i [style.width.%]="x.pct"></i></span>
-                </li>
-              }
-            </ul>
-          }
+          @if (g.gauges.length && part() !== 'rows') { <sc-hq-gauges class="gauges" [gauges]="g.gauges" /> }
+          @if (part() !== 'dials') {
           <dl>
             @if (g.quantum; as q) {
               <div data-row="quantum">
@@ -38,7 +29,7 @@ import { gameWordKey, type LiveGameView } from './hq-live-game.util';
                 <dd>
                   @if (wordKey('quantum', q.state); as k) { {{ k | translate }} } @else { {{ q.state }} }
                   @if (q.destination) { <span class="sub">→ {{ q.destination }}</span> }
-                  @if (q.etaSeconds !== null) { <span class="sub">· {{ 'hq.now.game.eta' | translate: { time: clock(q.etaSeconds) } }}</span> }
+                  @if (q.etaSeconds !== null) { <span class="sub">· {{ 'hq.now.game.eta' | translate: { time: clock(eta(q)) } }}</span> }
                 </dd>
               </div>
             }
@@ -49,7 +40,8 @@ import { gameWordKey, type LiveGameView } from './hq-live-game.util';
                   {{ c.title }}
                   @if (c.completed !== null && c.total !== null && c.total > 0) { <span class="sub">{{ c.completed }}/{{ c.total }}</span> }
                   @if (c.objective) { <span class="sub line">{{ c.objective }}</span> }
-                  @if (c.endsAt) { <span class="sub line">{{ 'hq.now.game.endsAt' | translate: { at: (c.endsAt | scDate: 'datetime') } }}</span> }
+                  @if (c.endsAt) { <span class="sub line">{{ 'hq.now.game.endsAt' | translate: { at: (c.endsAt | scDate: 'datetime') } }}</span>
+                    <b class="count" role="timer" aria-live="off">{{ countdown(c.endsAt) }}</b> }
                 </dd>
               </div>
             }
@@ -90,7 +82,8 @@ import { gameWordKey, type LiveGameView } from './hq-live-game.util';
               </div>
             }
           </dl>
-        } @else {
+          }
+        } @else if (part() !== 'dials') {
           <p class="off" role="status">{{ 'hq.now.game.off' | translate }}</p>
         }
       </section>
@@ -102,33 +95,54 @@ import { gameWordKey, type LiveGameView } from './hq-live-game.util';
       .game { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); min-width: 0; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }
       .h { margin: 0; font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); font-weight: 400; }
       .off { margin: 0; color: var(--sc-fg-2); }
-      .gauges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); }
-      .gauges li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sc-space-2, 8px); row-gap: 4px; align-content: end; }
-      .g-n { color: var(--sc-fg-2); overflow-wrap: anywhere; }
-      .g-v { color: var(--sc-fg-0); font-variant-numeric: tabular-nums; }
-      .bar { grid-column: 1 / -1; display: block; height: 4px; border-radius: 2px; overflow: hidden; background: var(--sc-border); }
-      .bar i { display: block; height: 100%; background: var(--sc-accent); transition: width 300ms ease; }
-      .low .g-v { color: var(--sc-warning); }
-      .low .bar i { background: var(--sc-warning); }
       dl { margin: 0; display: grid; gap: 4px; }
+      .count { display: block; font: 600 1rem / 1.4 var(--sc-font-display); font-variant-numeric: tabular-nums; }
       dl > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--sc-space-2, 8px); }
       dt { color: var(--sc-fg-2); }
       dd { margin: 0; color: var(--sc-fg-0); overflow-wrap: anywhere; }
       dd.warn { color: var(--sc-warning); }
       .sub { color: var(--sc-fg-2); margin-inline-start: 4px; }
       .sub.line { display: block; margin-inline-start: 0; }
-      @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
     `,
   ],
 })
 export class HqNowGameComponent {
   readonly view = input.required<LiveGameView>();
+  /** Only the instruments (`dials`, on the stage) or only the rows beside it; both by default. */
+  readonly part = input<'all' | 'dials' | 'rows'>('all');
+  /** When the values were written (ISO): the quantum time counts down from there. */
+  readonly at = input<string | null>(null);
+  /** Second hand of the two countdowns; runs only while one of them is on screen. */
+  private readonly second = signal(Date.now());
   protected readonly wordKey = gameWordKey;
   private readonly i18n = inject(TranslateService);
 
   /** Whole aUEC in the reader's number format. */
   protected amount(n: number): string {
     return new Intl.NumberFormat(this.i18n.getCurrentLang() || undefined, { maximumFractionDigits: 0 }).format(n);
+  }
+
+  constructor() {
+    effect((stop) => {
+      const v = this.view();
+      if (this.part() === 'dials' || !v?.live || !(v.game.contract?.endsAt || (v.game.quantum?.state === 'traveling' && v.game.quantum.etaSeconds))) return;
+      const t = setInterval(() => this.second.set(Date.now()), 1000);
+      stop(() => clearInterval(t));
+    });
+  }
+
+  /** The app writes every few seconds: between two writes a running jump counts on by itself. */
+  protected eta(q: { state: string; etaSeconds: number | null }): number {
+    const left = q.etaSeconds ?? 0;
+    const at = q.state === 'traveling' ? Date.parse(this.at() ?? '') : NaN;
+    return Number.isFinite(at) ? Math.max(0, left - Math.max(0, this.second() - at) / 1000) : left;
+  }
+
+  /** Time to an ISO time, `h:mm:ss` above an hour, else `m:ss`. */
+  protected countdown(iso: string): string {
+    const left = Math.max(0, (Date.parse(iso) - this.second()) / 1000);
+    const h = Math.floor(left / 3600);
+    return h ? `${h}:${this.clock(left - h * 3600).padStart(5, '0')}` : this.clock(left);
   }
 
   /** Seconds as `m:ss`. */

@@ -8389,7 +8389,8 @@
           "ship": "Schiff: {{ship}}",
           "contract": "Mission: {{name}}",
           "more": "+{{n}} weitere",
-          "go": "Jetzt öffnen"
+          "go": "Jetzt öffnen",
+          "missionEnds": "Mission noch"
         },
         "empty": {
           "title": "Dein Lager ist noch leer",
@@ -8428,7 +8429,7 @@
         "sets": "Sets",
         "item": "Item",
         "items": "Items",
-        "topPlace": "Größter Ort"
+        "where": "Wo es liegt"
       },
       "plan": {
         "einsaetze": "{{done}} von {{total}} Einsätzen erledigt"
@@ -8511,34 +8512,40 @@
       "undone": "Rückgängig gemacht",
       "event": {
         "shop": {
-          "purchase": "{{quantity}}× {{item}} gekauft ({{shop}})"
+          "purchase": "{{quantity}}× {{item}} gekauft ({{shop}})",
+          "sale": "{{quantity}}× {{item}} verkauft ({{shop}})"
         },
         "refinery": {
           "complete": "Raffinerie fertig: {{count}} Aufträge ({{location}})"
         },
         "contract": {
           "completed": "Mission abgeschlossen: {{name}}",
-          "accepted": "Mission angenommen"
+          "accepted": "Mission angenommen",
+          "failed": "Mission gescheitert: {{name}}",
+          "abandoned": "Mission abgebrochen: {{name}}"
         },
         "qt": {
           "arrived": "Quantum-Sprung beendet",
           "target": "Quantum-Ziel gesetzt"
         },
         "hangar": {
-          "ready": "Hangar bereit"
+          "ready": "Hangar bereit",
+          "queue": "Hangar angefragt"
         },
         "inventory": {
           "opened": "Inventar geöffnet ({{location}})"
         },
         "other": "Ereignis: {{type}}",
         "armistice": {
-          "exited": "Waffenstillstandszone verlassen"
+          "exited": "Waffenstillstandszone verlassen",
+          "entered": "Waffenstillstandszone betreten"
         },
         "jurisdiction": {
           "changed": "Rechtsgebiet gewechselt"
         },
         "session": {
-          "quit": "Spiel beendet"
+          "quit": "Spiel beendet",
+          "joined": "Spiel gestartet"
         },
         "mobiglas": {
           "app": "mobiGlas-App geöffnet"
@@ -8546,6 +8553,35 @@
         "disconnect": "Verbindung getrennt",
         "blueprint": {
           "received": "Blaupause erhalten: {{name}}"
+        },
+        "restricted": {
+          "entered": "Sperrgebiet betreten",
+          "exited": "Sperrgebiet verlassen"
+        },
+        "monitored": {
+          "entered": "Überwachter Raum erreicht",
+          "exited": "Überwachter Raum verlassen",
+          "down": "Comm-Array ausgefallen",
+          "restored": "Comm-Array wieder an"
+        },
+        "incapacitated": "Kampfunfähig",
+        "injury": "Verletzt",
+        "medbed": {
+          "healed": "Im Medbed geheilt"
+        },
+        "vehicle": {
+          "destroyed": "Schiff verloren: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Schiff bei der Versicherung angefordert",
+          "claim_complete": "Schiff von der Versicherung zurück"
+        },
+        "crime": {
+          "fined": "Strafe gezahlt: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat gestiegen"
+        },
+        "fuel": {
+          "low": "Treibstoff knapp"
         }
       }
     },

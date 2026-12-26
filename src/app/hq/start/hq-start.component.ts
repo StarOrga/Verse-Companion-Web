@@ -38,7 +38,7 @@ import { HqStartState } from './hq-start-state';
   styles: [
     `
       :host { display: flex; justify-content: center; }
-      .wrap { width: min(100%, 1120px); display: flex; flex-direction: column; gap: var(--sc-space-4, 16px); padding-top: var(--sc-space-5, 24px); text-align: left; }
+      .wrap { width: min(100%, var(--sc-page-max, 1280px)); display: flex; flex-direction: column; gap: var(--sc-space-4, 16px); padding-top: var(--sc-space-5, 24px); text-align: left; }
       /* The title row: the h1 left, the search slot right, both on one line. */
       .head { display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-5, 24px); min-height: var(--sc-sub-h, 60px); }
       .title { margin: 0; font: 700 2rem / 1.1 var(--sc-font-display); letter-spacing: 0.04em; color: var(--sc-fg-0); }

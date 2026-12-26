@@ -13,6 +13,7 @@ import { NachschubService } from './nachschub/nachschub.service';
 import { HqNowComponent } from './now/hq-now.component';
 import { HqPlanComponent } from './plan/hq-plan.component';
 import { HqStatsComponent } from './stats/hq-stats.component';
+import { HQ_SURFACE_STYLES } from './ui/hq-material';
 import { HqStockComponent } from './stock/hq-stock.component';
 
 /**
@@ -46,6 +47,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
     </div>
   `,
   styles: [
+    HQ_SURFACE_STYLES,
     `
       :host { display: block; padding-bottom: var(--sc-fab-clear-block, 0px); }
       /* The rail hangs on the left screen edge (>= 1024px). Where the page frame starts under it (windows narrower

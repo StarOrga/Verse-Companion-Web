@@ -141,26 +141,26 @@ interface AreaView {
       .ev-head h4 { margin: 0; font: 600 1.05rem var(--sc-font-display, inherit); }
       .sp { flex: 1; }
       .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sc-space-4, 16px); margin-top: var(--sc-space-2, 8px); }
-      h5 { margin: var(--sc-space-2, 8px) 0 4px; color: var(--sc-fg-2); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      h5 { margin: var(--sc-space-2, 8px) 0 4px; color: var(--sc-fg-2); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
       .chip, .gear { padding: 3px 10px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.85rem; }
       .chip.ac { border-color: var(--sc-accent); color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 10%, transparent); }
       .mute, .quiet { color: var(--sc-fg-2); font-size: 0.85rem; margin: 0; }
       .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border: 1px dashed var(--sc-border); border-radius: 8px; }
-      .op { font-style: normal; color: var(--sc-accent); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+      .op { font-style: normal; color: var(--sc-accent); font-weight: 600; font-size: 0.8125rem; text-transform: uppercase; }
       .track { display: grid; grid-template-columns: 1fr auto auto auto; gap: 4px 8px; align-items: center; margin-bottom: var(--sc-space-2, 8px); }
       .num { width: 6rem; }
-      .live { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sc-success) 18%, transparent); color: var(--sc-success); font-size: 0.72rem; }
+      .live { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--sc-success) 18%, transparent); color: var(--sc-success); font-size: 0.8125rem; }
       .tiers { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-      .tiers li { padding: 2px 8px; border-radius: 8px; border: 1px solid var(--sc-border); font-size: 0.8rem; color: var(--sc-fg-2); }
+      .tiers li { padding: 2px 8px; border-radius: 8px; border: 1px solid var(--sc-border); font-size: 0.8125rem; color: var(--sc-fg-2); }
       .tiers li.on { border-color: var(--sc-success); color: var(--sc-success); }
       .rewards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
       .rewards li { display: flex; align-items: center; gap: var(--sc-space-2, 8px); }
       .rewards .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-      .state { color: var(--sc-fg-2); font-size: 0.8rem; }
+      .state { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .st-claimed .state { color: var(--sc-success); }
       .st-waiting .state { color: var(--sc-warning); }
-      .done-tag { color: var(--sc-success); font-size: 0.8rem; }
+      .done-tag { color: var(--sc-success); font-size: 0.8125rem; }
       .err { color: var(--sc-warning); margin: 0; }
     `,
   ],
