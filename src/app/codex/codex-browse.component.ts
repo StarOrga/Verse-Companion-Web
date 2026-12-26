@@ -135,6 +135,7 @@ import {
 } from './codex-area-taxonomy';
 import { CodexPrefsService } from './codex-prefs.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
+import { BrowseOffers, OfferRow } from './codex-browse-offers';
 import { shopRouteOf } from './shops/data/shop.util';
 
 /**
@@ -459,6 +460,9 @@ export function blueprintCategoriesForGroup(
                             } @else {
                               <p class="buy-note">{{ 'codex.buy.none' | translate }}</p>
                             }
+                          } @else if (rowOffers.failed().has(r.classNameSlug)) {
+                            <p class="buy-note" role="alert">{{ 'codex.buy.error' | translate }}</p>
+                            <button type="button" scAction tier="secondary" class="buy-retry" (click)="loadOffers(r)">{{ 'codex.error.retry' | translate }}</button>
                           } @else {
                             <p class="buy-note" role="status">{{ 'codex.buy.loading' | translate }}</p>
                           }
@@ -1668,10 +1672,10 @@ export class CodexBrowseComponent implements OnInit {
   private areaCountsBuild = '';
   /** Ship manufacturers for the "Hersteller" sub list. */
   private readonly shipMakers = signal<readonly { code: string; label: string }[]>([]);
-  private readonly uex = inject(UexShopService);
-  /** Package D: in-game offers per ship row (cheapest first), from one shared UEX price table. */
-  readonly shipOffers = signal<ReadonlyMap<string, BuyOption[]>>(new Map());
-  private readonly shipOffersAsked = new Set<string>();
+  /** Package D: in-game offers per row, ships from one shared UEX price table. */
+  protected readonly rowOffers = new BrowseOffers(inject(UexShopService));
+  /** Offers per ship row that is sold somewhere, cheapest first. */
+  readonly shipOffers = computed(() => new Map([...this.rowOffers.ships()].filter(([, o]) => o.length > 0)));
   /** The row whose "where to buy" panel is open. */
   readonly buyOpen = signal<string | null>(null);
   /** The row whose action line is unfolded on a phone (one at a time). */
@@ -1679,18 +1683,10 @@ export class CodexBrowseComponent implements OnInit {
   toggleActs(slug: string): void {
     this.actsOpen.update((cur) => (cur === slug ? null : slug));
   }
-  /** Offers per row for the open panel (ships reuse `shipOffers`); absent = loading. */
-  private readonly entityOffers = signal<ReadonlyMap<string, BuyOption[]>>(new Map());
   /** Rows of these kinds can be bought in game (UEX). */
   readonly buyable = computed(() => ['ship', 'weapon', 'component', 'item', 'ammunition'].includes(this.kind()));
-  readonly buyOffers = computed(() => (this.kind() === 'ship' ? this.shipOffersOrEmpty() : this.entityOffers()));
-  /** Ship offers with an explicit [] for a ship UEX does not sell, so the panel can say so. */
-  private readonly shipOffersOrEmpty = computed(() => {
-    const out = new Map(this.shipOffers());
-    for (const slug of this.shipOffersDone()) if (!out.has(slug)) out.set(slug, []);
-    return out;
-  });
-  private readonly shipOffersDone = signal<ReadonlySet<string>>(new Set());
+  /** Offers per row for the open panel ([] = sold nowhere); absent = loading or failed. */
+  readonly buyOffers = computed(() => (this.kind() === 'ship' ? this.rowOffers.ships() : this.rowOffers.entities()));
   private readonly auecFormat = computed(() => new Intl.NumberFormat(this.dataLang() === 'de' ? 'de-DE' : 'en-US', { maximumFractionDigits: 0 }));
   /** Ship-only facet (package B): RSI role, '' = all roles. */
   readonly shipRole = signal<ShipRole | ''>('');
@@ -2175,7 +2171,7 @@ export class CodexBrowseComponent implements OnInit {
     effect(() => {
       const rows = this.rows();
       if (this.kind() !== 'ship') return;
-      untracked(() => void this.loadShipOffers(rows));
+      untracked(() => void this.rowOffers.loadShips(rows.map((r) => this.offerRow(r))));
     });
     // Package C: the tree's finer counts for the open part of the tree.
     effect(() => {
@@ -2891,20 +2887,13 @@ export class CodexBrowseComponent implements OnInit {
     return this.auecFormat().format(n);
   }
 
-  /** Offers for the ship rows on screen: one shared UEX table, matched per row (package D). */
-  private async loadShipOffers(rows: readonly CodexGridRow[]): Promise<void> {
-    const todo = rows.filter((r) => !this.shipOffersAsked.has(r.classNameSlug));
-    if (!todo.length) return;
-    for (const r of todo) this.shipOffersAsked.add(r.classNameSlug);
-    const results = await Promise.all(
-      todo.map(async (r) => [r.classNameSlug, await this.uex.shipOffers({ guid: r.guid ?? null, name: r.nameLocalized ?? this.cardName(r) })] as const),
-    );
-    this.shipOffers.update((m) => {
-      const next = new Map(m);
-      for (const [slug, offers] of results) if (offers.length) next.set(slug, offers);
-      return next;
-    });
-    this.shipOffersDone.update((done) => new Set([...done, ...results.map(([slug]) => slug)]));
+  private offerRow(r: CodexGridRow): OfferRow {
+    return { slug: r.classNameSlug, guid: r.guid ?? null, name: r.nameLocalized ?? this.cardName(r) };
+  }
+
+  /** The offers of one row: on the panel's first opening, and again after a failed read. */
+  loadOffers(r: CodexGridRow): void {
+    void this.rowOffers.load(this.kind(), this.offerRow(r));
   }
 
   /** Open/close a row's "where to buy" panel; non-ship rows fetch their offers on first open. */
@@ -2915,11 +2904,7 @@ export class CodexBrowseComponent implements OnInit {
       return;
     }
     this.buyOpen.set(slug);
-    if (this.kind() === 'ship' || this.entityOffers().has(slug)) return;
-    const kind = this.kind();
-    void this.uex.whereToBuyEntity(kind, r.nameLocalized ?? this.cardName(r)).then((offers) =>
-      this.entityOffers.update((m) => new Map(m).set(slug, offers)),
-    );
+    this.loadOffers(r);
   }
 
   closeBuy(slug: string): void {

@@ -836,6 +836,7 @@
       "title": "Where to buy {{name}}",
       "loading": "Loading shops …",
       "none": "No in-game shop known.",
+      "error": "The shops could not be loaded.",
       "from": "from {{price}} aUEC",
       "placeOne": "1 place",
       "places": "{{count}} places",

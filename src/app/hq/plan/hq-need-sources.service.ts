@@ -120,13 +120,19 @@ export class HqNeedSourcesService {
         let options: readonly BuyOption[] = [];
         if (e) {
           const name = (e.name ? pickLocalized(e.name, 'en') : '') || e.nameLocalized || c;
-          options = e.kind === 'ship' ? await this.uex.whereToBuyShip({ name }, Infinity) : await this.uex.whereToBuyEntity(e.kind, name);
+          options = await this.shopsOf(e.kind, name);
         }
         const recipe = e && e.kind !== 'ship' && e.kind !== 'blueprint' ? await this.recipeOf(c) : null;
         this.set(c, { state: 'ready', kind: e?.kind ?? null, options: toNeedSources(options), craftable: recipe !== null, recipe });
       }
     };
     await Promise.all(Array.from({ length: IN_FLIGHT }, worker));
+  }
+
+  /** Every shop that sells it. A failed lookup reads as "no shop known"; the UEX service has logged it. */
+  private shopsOf(kind: string, name: string): Promise<BuyOption[]> {
+    const read = kind === 'ship' ? this.uex.whereToBuyShip({ name }, Infinity) : this.uex.whereToBuyEntity(kind, name);
+    return read.catch(() => []);
   }
 
   /** The blueprint that produces this class, with its ingredients. A failed lookup reads as "none". */

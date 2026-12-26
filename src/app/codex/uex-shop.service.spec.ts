@@ -69,8 +69,9 @@ describe('UexShopService', () => {
     expect(result).toEqual([]);
   });
 
-  it('never throws when the upstream call fails', async () => {
+  it('rejects when the upstream call fails, and asks again next time instead of keeping "nothing for sale"', async () => {
     const pending = svc.whereToBuy({ name: 'Whatever Rifle', weaponClass: 'FPS', subType: 'Rifle' });
+    const outcome = pending.then(() => 'answered', () => 'failed');
     await tick();
     // FPS weapons search both Personal Weapons (18) and Gadgets (28).
     const reqs = http.match(
@@ -80,8 +81,24 @@ describe('UexShopService', () => {
     );
     expect(reqs.length).toBe(2);
     reqs.forEach((req) => req.flush({ error: 'upstream error' }, { status: 502, statusText: 'Bad Gateway' }));
-    const result = await pending;
-    expect(result).toEqual([]);
+    expect(await outcome).toBe('failed');
+
+    const again = svc.whereToBuy({ name: 'Whatever Rifle', weaponClass: 'FPS', subType: 'Rifle' });
+    await tick();
+    await flushEnvelope((u) => u.includes('resource=items') && u.includes('id_category=18'), []);
+    await flushEnvelope((u) => u.includes('resource=items') && u.includes('id_category=28'), []);
+    expect(await again).toEqual([]);
+  });
+
+  it('a failed ship list is not cached: the next ship lookup reads it again', async () => {
+    const first = svc.shipOffers({ name: 'Aegis Gladius' }).then(() => 'answered', () => 'failed');
+    await tick();
+    http.expectOne((r) => /resource=vehicles(&|$)/.test(r.url)).flush('down', { status: 503, statusText: 'Unavailable' });
+    expect(await first).toBe('failed');
+    const next = svc.whereToBuyShip({ name: 'Aegis Gladius' });
+    await tick();
+    await flushEnvelope((u) => /resource=vehicles(&|$)/.test(u), []);
+    expect(await next).toEqual([]);
   });
 
   it('matches a livery variant by token-subset (extra paint word in our name)', async () => {

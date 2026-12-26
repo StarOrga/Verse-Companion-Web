@@ -126,6 +126,8 @@ describe('CodexBrowseComponent', () => {
       crossCounts?: Map<string, number>;
       /** UEX offers per row (package D). */
       offers?: BuyOption[];
+      /** UEX does not answer. */
+      offersDown?: boolean;
       /** The build diff behind `?fresh=1`. */
       diff?: { added: string[]; changed: string[] };
       /** Beta shell flag; undefined = the real BetaService (shell off). */
@@ -146,6 +148,7 @@ describe('CodexBrowseComponent', () => {
       shipOffers: vi.fn().mockName('shipOffers').mockResolvedValue(opts.offers ?? []),
       whereToBuyEntity: vi.fn().mockName('whereToBuyEntity').mockResolvedValue(opts.offers ?? []),
     };
+    if (opts.offersDown) for (const read of Object.values(uex)) read.mockRejectedValue(new Error('uex down'));
     const listByKind = vi.fn().mockName('listByKind').mockResolvedValue({ rows: opts.rows ?? [], count: (opts.rows ?? []).length });
     const silhouettes = vi.fn().mockName('silhouettes').mockResolvedValue(opts.silhouettes ?? new Map());
     const codex: Partial<CodexService> = {
@@ -610,6 +613,28 @@ describe('CodexBrowseComponent', () => {
     const path = panel.querySelector('sc-item-path');
     expect(path).not.toBeNull();
     expect(panel.querySelector('.to-sup')).toBeNull();
+  });
+
+  it('a failed offers read says so with a retry, never "sold nowhere", and the retry asks again', async () => {
+    const offer: BuyOption = { price: 900, priceAvg: null, terminal: 'New Deal', location: 'Lorville', place: 'Lorville' };
+    for (const [kind, read] of [['ship', 'shipOffers'], ['weapon', 'whereToBuyEntity']] as const) {
+      TestBed.resetTestingModule();
+      const { fixture, uex } = await setup({ query: { kind }, rows: [row('thing', { nameLocalized: 'Thing' })], offers: [offer], offersDown: true });
+      const el = fixture.nativeElement as HTMLElement;
+      const settle = async () => {
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      el.querySelector<HTMLButtonElement>('.act.shop')!.click();
+      await settle();
+      expect(el.querySelector('.buy [role="alert"]')?.textContent, kind).toContain('codex.buy.error');
+      expect(el.querySelector('.buy')!.textContent).not.toContain('codex.buy.none');
+      uex[read].mockResolvedValue([offer]);
+      el.querySelector<HTMLButtonElement>('.buy .buy-retry')!.click();
+      await settle();
+      expect(el.querySelector('.buy [role="alert"]')).toBeNull();
+      expect(el.querySelectorAll('.buy .offer').length).toBe(1);
+    }
   });
 
   it('package D: compare is an icon button, not a star', async () => {
