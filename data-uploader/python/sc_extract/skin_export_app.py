@@ -596,6 +596,16 @@ class _WorkerSink:
         self.queue.put(event)
 
 
+def _build_one(run: "_ShipRun", ref: ShipRef) -> Tuple[Optional[dict], Optional[dict]]:
+    """``run.build(ref)``; one ship never costs the run — serial or parallel."""
+    try:
+        return run.build(ref)
+    except Exception as exc:  # noqa: BLE001
+        log("warn", f"{ref.ship_id}: build failed: {type(exc).__name__}: {exc}")
+        return None, {"ship_id": ref.ship_id, "paints": 0,
+                      "reason": f"build failed: {type(exc).__name__}"}
+
+
 def _worker_main(args, wid: int, tasks, events_q, active=None) -> None:
     """Spawned process: build ships from the shared queue until the sentinel,
     or until the live limits no longer leave room for this worker (checked
@@ -618,12 +628,7 @@ def _worker_main(args, wid: int, tasks, events_q, active=None) -> None:
         idx, ref_fields = item
         ref = ShipRef(**ref_fields)
         events_q.put({"type": "__start", "worker": wid, "idx": idx})
-        try:
-            entry, barren = run.build(ref)
-        except Exception as exc:  # noqa: BLE001 — one ship never costs the worker
-            log("warn", f"{ref.ship_id}: build failed: {type(exc).__name__}: {exc}")
-            entry, barren = None, {"ship_id": ref.ship_id, "paints": 0,
-                                   "reason": f"build failed: {type(exc).__name__}"}
+        entry, barren = _build_one(run, ref)
         events_q.put({"type": "__ship", "worker": wid, "idx": idx,
                       "entry": entry, "barren": barren})
     pkg = run.pkg
@@ -763,6 +768,20 @@ def _build_parallel(args, jobs: List[Tuple[int, ShipRef]], workers: int, total: 
     return {**stats, "peak": peak}
 
 
+def _failed_ships(refs: List[ShipRef],
+                  results: Dict[int, Tuple[Optional[dict], Optional[dict]]]) -> List[dict]:
+    """Requested ships the run lost: their build raised, their worker died, or no
+    worker was left to try them. ``(None, None)`` is not one of them — that is
+    the build's own answer for a ship without a hull mesh, and it stays so on
+    every retry."""
+    out: List[dict] = []
+    for i, ref in enumerate(refs):
+        entry, why = results.get(i, (None, {"reason": "never built: no worker left"}))
+        if entry is None and why is not None:
+            out.append({"ship_id": ref.ship_id, "reason": str(why.get("reason") or "build failed")})
+    return out
+
+
 def main() -> int:
     ap = _parser()
     args = ap.parse_args()
@@ -843,6 +862,11 @@ def main() -> int:
                                         results, pkg_parts, timing,
                                         live_workers=lambda: live.workers, max_workers=cap)
             workers = max(workers, pkg_stats.pop("peak", workers))
+            # Every worker ended before these were taken from the queue: they
+            # belong in the verdict, not only in a warning line.
+            for i, ref in jobs:
+                results.setdefault(i, (None, {"ship_id": ref.ship_id, "paints": 0,
+                                              "reason": "not built (no worker left)"}))
         elif jobs:
             assert run is not None
             for n, (i, ref) in enumerate(jobs):
@@ -852,7 +876,7 @@ def main() -> int:
                 # show during this loop (only the phase-level pct above), so a
                 # whole-catalog build of many ships looked frozen ship-to-ship.
                 progress("ships", current=done_now + 1, total=len(refs))
-                results[i] = run.build(ref)
+                results[i] = _build_one(run, ref)
 
         ships_out: list[dict] = []
         # Ships that were admitted to the manifest but wrote no model (#512).
@@ -864,8 +888,14 @@ def main() -> int:
             if why is not None:
                 barren.append(why)
 
+        failed = _failed_ships(refs, results)
+        if failed:
+            head = ", ".join(f"{f['ship_id']} ({f['reason']})" for f in failed[:20])
+            log("warn", f"{len(failed)} ship(s) were not built: {head}"
+                        + (f" … +{len(failed) - 20}" if len(failed) > 20 else ""))
         if refs and not ships_out:
-            error("no ships exported (no hull mesh found for any requested ship)")
+            error(f"no ships exported ({len(failed)} ship(s) failed to build)" if failed
+                  else "no ships exported (no hull mesh found for any requested ship)")
             return 1
 
         # ---- run-level verdict (#512) ---------------------------------------
@@ -888,7 +918,8 @@ def main() -> int:
             for reason, ids in verdict["reasons"].items():
                 head = ", ".join(ids[:5]) + (f" … +{len(ids) - 5}" if len(ids) > 5 else "")
                 log("warn", f"  {len(ids)}x {reason}: {head}")
-        run_result: Dict[str, Any] = {"ships": ships_out, "verdict": verdict}
+        run_result: Dict[str, Any] = {"ships": ships_out, "verdict": verdict,
+                                      "failed_ships": failed}
         if run is not None and run.pkg and args.fps:
             run_result["fpsPackages"] = run.pkg.standalone("fps", args.weapon, args.max_packages)
         if run is not None and run.pkg and args.items:

@@ -18,6 +18,7 @@ const {
   markPartsPending,
   purgeExtracts,
   purgeAllExtracts,
+  reclaimAfterUpload,
   scanAndCleanupOrphans,
   scanAndCleanupDiscovered,
 } = await import('../src/main/cleanup.js');
@@ -80,7 +81,7 @@ describe('purgeExtracts', () => {
 
   it('reclaims only the livery caches of other patch versions', async () => {
     const root = await makeInstall(['LIVE-4.2', 'skins-4.2', 'skins-4.1']);
-    const res = await purgeExtracts([root], [], { keepSkinsVersion: '4.2' });
+    const res = await purgeExtracts([root], [], { currentSkins: { root, label: '4.2' } });
     expect(res.removed).toBe(2);
     expect(res.kept).toBe(1);
     expect(await extractDirs(root)).toEqual(['skins-4.2']);
@@ -88,7 +89,7 @@ describe('purgeExtracts', () => {
 
   it('never removes the content-keyed caches — the next patch builds from them', async () => {
     const root = await makeInstall(['LIVE-4.2', 'preview-cache', 'silhouette-cache', 'skins-4.1']);
-    const res = await purgeExtracts([root], [], { keepSkinsVersion: '4.2' });
+    const res = await purgeExtracts([root], [], { currentSkins: { root, label: '4.2' } });
     expect(res.removed).toBe(2);
     expect(await extractDirs(root)).toEqual(['preview-cache', 'silhouette-cache']);
     await scanAndCleanupOrphans([root]);
@@ -234,5 +235,30 @@ describe('purgeAllExtracts', () => {
     discoverAll.mockResolvedValue([]);
     const res = await purgeAllExtracts();
     expect(res).toEqual({ ok: true, removed: 0, kept: 0 });
+  });
+});
+
+describe('reclaimAfterUpload', () => {
+  it('keeps the 3D cache the build used when the extract carries an older label', async () => {
+    // A models-only run reuses the extract folder of the same build although the
+    // launcher shows another version by now: the hulls were built into skins-4.2.
+    const root = await makeInstall(['LIVE-4.2', 'skins-4.2', 'skins-4.1']);
+    await reclaimAfterUpload(join(root, EXTRACTS_DIR_NAME, 'LIVE-4.2'), { channel: 'LIVE', version: '4.2.1' });
+    expect(await extractDirs(root)).toEqual(['skins-4.2']);
+  });
+
+  it('leaves the 3D caches of every other install alone', async () => {
+    const live = await makeInstall(['LIVE-4.2', 'skins-4.2', 'skins-4.1']);
+    const ptu = await makeInstall(['PTU-4.3', 'skins-4.3']);
+    discoverAll.mockResolvedValue([{ installPath: live }, { installPath: ptu }]);
+    await reclaimAfterUpload(join(live, EXTRACTS_DIR_NAME, 'LIVE-4.2'), { channel: 'LIVE', version: '4.2' });
+    expect(await extractDirs(live)).toEqual(['skins-4.2']);
+    expect(await extractDirs(ptu)).toEqual(['skins-4.3']);
+  });
+
+  it('touches no 3D cache when it is not told which one is in use', async () => {
+    const root = await makeInstall(['LIVE-4.2', 'skins-4.2', 'skins-4.1']);
+    await reclaimAfterUpload(join(root, EXTRACTS_DIR_NAME, 'LIVE-4.2'), {});
+    expect(await extractDirs(root)).toEqual(['skins-4.1', 'skins-4.2']);
   });
 });

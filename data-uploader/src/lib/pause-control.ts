@@ -57,12 +57,18 @@ export interface PauseControl {
    * {@link CancelledError} otherwise.
    */
   checkpoint(): void;
+  /**
+   * True once a checkpoint threw: the run on this control is unwinding and
+   * cannot be continued. Until then a pause can simply be taken back.
+   */
+  tripped(): boolean;
   /** Subscribe to signal changes; returns an unsubscribe fn. */
   onChange(cb: (s: RunSignal) => void): () => void;
 }
 
 export function createPauseControl(initial: RunSignal = 'running'): PauseControl {
   let signal: RunSignal = initial;
+  let tripped = false;
   const listeners = new Set<(s: RunSignal) => void>();
 
   const set = (next: RunSignal): void => {
@@ -89,7 +95,9 @@ export function createPauseControl(initial: RunSignal = 'running'): PauseControl
       set('running');
     },
     cancel: () => set('cancelled'),
+    tripped: () => tripped,
     checkpoint: () => {
+      if (signal !== 'running') tripped = true;
       if (signal === 'cancelled') throw new CancelledError();
       if (signal === 'paused') throw new PausedError();
     },
@@ -103,4 +111,17 @@ export function createPauseControl(initial: RunSignal = 'running'): PauseControl
 /** True for the two control-flow signals, so callers can tell them from real failures. */
 export function isInterrupt(err: unknown): err is PausedError | CancelledError {
   return err instanceof PausedError || err instanceof CancelledError;
+}
+
+/**
+ * Whether a run that just ended has to be started over: it stopped on a pause,
+ * but "resume" was asked for while it was still unwinding. The job then says
+ * `running` although nobody drives it any more. The request itself is needed:
+ * a build killed because the app quits also stops with the signal at `running`.
+ */
+export function mustRestartAfterUnwind(
+  run: { interrupted: boolean; resumeRequested: boolean },
+  job: { signal: string; resumable: boolean } | null,
+): boolean {
+  return run.interrupted && run.resumeRequested && job?.signal === 'running' && job.resumable;
 }

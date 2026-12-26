@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { environment } from '../../environments/environment';
@@ -138,13 +138,14 @@ export class FeedbackDraftService {
   /** Location of a pin whose first keystroke has not arrived yet (see `placePin`). */
   private readonly pinLocations = new Map<string, PinLocation>();
 
+  /** The account the drafts in memory belong to, with the last token it had. */
+  private writer: { uid: string; token: string | null } | null = null;
+  /** What an account had not stored yet when its session ended; staged again if the same account comes back. */
+  private parked: { uid: string; entries: readonly DraftEntry[] } | null = null;
+
   constructor() {
     // A sign-out/sign-in must not leak one account's drafts into the next.
-    effect(() => {
-      const uid = this.auth.user()?.id ?? null;
-      if (uid === this.loadedFor) return;
-      this.reset();
-    });
+    effect(() => this.syncAccount());
 
     if (typeof window !== 'undefined') {
       const onHide = () => this.flushBeacon();
@@ -167,6 +168,18 @@ export class FeedbackDraftService {
     return this.auth.user()?.id ?? null;
   }
 
+  /** Follows the session. `ready` calls it too: it can run before the effect, and must not load on top of another account's text. */
+  private syncAccount(): void {
+    const uid = this.auth.user()?.id ?? null;
+    const token = uid ? (this.auth.session()?.access_token ?? null) : null;
+    untracked(() => {
+      const changed = uid !== (this.writer?.uid ?? null);
+      if (changed) this.rescue();
+      this.writer = uid ? { uid, token } : null;
+      if (changed) this.reset();
+    });
+  }
+
   // ---- Loading -----------------------------------------------------------
 
   /**
@@ -175,6 +188,7 @@ export class FeedbackDraftService {
    * of appearing under the user's cursor a moment later.
    */
   ready(): Promise<void> {
+    untracked(() => this.syncAccount());
     const uid = this.uid;
     if (!uid) {
       this._loaded.set(true);
@@ -207,17 +221,29 @@ export class FeedbackDraftService {
       // block writing feedback. The next caller (a composer, a write) tries again.
       this.loadFailed = true;
       this.loadPromise = null;
+      if (forUid) this.unpark(forUid);
       return;
     }
     // What was typed before the rows arrived stays; a stored draft it never saw is joined below it.
     const next = new Map([...this._entries()].filter(([, e]) => e.dirty));
     const late = new Map<string, DraftEntry>();
     const joined: string[] = [];
+    const known = new Map<string, DraftEntry>();
     for (const row of (data ?? []) as unknown as FeedbackDraftRow[]) {
       const stored: DraftEntry = { ...parseDraftRow(row), dirty: false, failed: false };
+      known.set(stored.scope, stored);
+    }
+    // Text of this account that its last session could not store stands in for an older row.
+    const back = this.takeParked(forUid);
+    for (const e of back) {
+      const stored = known.get(e.scope);
+      if (!stored || Date.parse(stored.updatedAt) < Date.parse(e.updatedAt)) known.set(e.scope, { ...e, failed: false });
+    }
+    for (const stored of known.values()) {
       const typed = next.get(stored.scope);
       if (!typed) {
         next.set(stored.scope, stored);
+        if (stored.dirty) joined.push(stored.scope);
         if (this.loadFailed) late.set(stored.scope, stored);
         continue;
       }
@@ -233,6 +259,43 @@ export class FeedbackDraftService {
     this._loaded.set(true);
     for (const scope of joined) this.schedule(scope, SAVE_DEBOUNCE_MS);
     this.importLegacyDrafts();
+  }
+
+  /**
+   * The session ended with text that is not stored yet (it can end at any moment, see SessionEndService). The access
+   * token outlives the session for a while, so the text goes to the account of its author with that; a refused write
+   * leaves the copy in memory, for a sign-in with the same account in this tab.
+   */
+  private rescue(): void {
+    const writer = this.writer;
+    if (!writer) return;
+    const entries = [...this._entries().values()].filter((e) => e.dirty && !isEmptyDraft(e.body, e.images));
+    if (entries.length === 0) return;
+    // A session that ended again before its drafts were read still has the parked text of the one before.
+    const all = new Map(this.takeParked(writer.uid).map((e) => [e.scope, e]));
+    for (const e of entries) {
+      const older = all.get(e.scope);
+      all.set(e.scope, older ? { ...e, ...joinDrafts(e, older) } : e);
+    }
+    this.parked = { uid: writer.uid, entries: [...all.values()] };
+    if (writer.token) this.sendDirty(writer.uid, writer.token);
+  }
+
+  /** The parked text of this account, once. Somebody else's is dropped. */
+  private takeParked(uid: string | null): readonly DraftEntry[] {
+    const parked = this.parked;
+    this.parked = null;
+    return parked && parked.uid === uid ? parked.entries : [];
+  }
+
+  /** The stored rows cannot be read right now: the parked text is back on screen at once, a later load joins the row. */
+  private unpark(uid: string): void {
+    for (const e of this.takeParked(uid)) {
+      const typed = this._entries().get(e.scope);
+      this.put({ ...e, ...(typed ? { ...typed, ...joinDrafts(typed, e) } : {}), dirty: true, failed: false });
+      this._late.set(new Map(this._late()).set(e.scope, e));
+      this.schedule(e.scope, SAVE_DEBOUNCE_MS);
+    }
   }
 
   /** Drop everything in memory — a different account is signing in. */
@@ -569,8 +632,11 @@ export class FeedbackDraftService {
   flushBeacon(): void {
     const uid = this.uid;
     const token = this.auth.session()?.access_token;
-    if (!uid || !token || typeof fetch === 'undefined') return;
+    if (uid && token) this.sendDirty(uid, token);
+  }
 
+  private sendDirty(uid: string, token: string): void {
+    if (typeof fetch === 'undefined') return;
     const dirty = [...this._entries().values()].filter((e) => e.dirty && !isEmptyDraft(e.body, e.images));
     const row = (e: DraftEntry) => ({
       user_id: uid,

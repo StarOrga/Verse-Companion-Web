@@ -1,7 +1,8 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { AuthService } from '../../auth/auth.service';
+import { accountScope } from '../../core/account-scope';
 import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { starEarnedEvent } from '../starmap/starmap.model';
@@ -96,8 +97,16 @@ export class VerseApiService {
   /** The one {@link fillConstellations} run of this session; overlapping loads await the same run. */
   private constellationsFill: Promise<void> | null = null;
   private readonly _explorerError = signal<string | null>(null);
-  /** Counts account changes: an answer that was asked for by the previous account is dropped. */
-  private account = 0;
+
+  /** Stars, seen marks and the last star belong to one account; the digest is the same for everyone and stays. */
+  private readonly account = accountScope(() => {
+    this.constellationsFill = null;
+    this._explorer.set(null);
+    this._explorerState.set('idle');
+    this._explorerError.set(null);
+    this._seen.set(new Set());
+    this._lastStar.set(null);
+  });
 
   readonly digest = this._digest.asReadonly();
   readonly digestState = this._digestState.asReadonly();
@@ -117,27 +126,6 @@ export class VerseApiService {
   private readonly _lastStar = signal<StarEarnedEvent | null>(null);
   /** The most recent star event (signal twin of {@link starEarned$}). */
   readonly lastStarEarned = this._lastStar.asReadonly();
-
-  constructor() {
-    // Stars, rank and seen marks belong to one account: a sign-out or another account in the same tab starts empty.
-    let last: string | null = null;
-    effect(() => {
-      const id = this.auth.user()?.id ?? null;
-      const left = last !== null && id !== last;
-      last = id;
-      if (left) untracked(() => this.forgetAccount());
-    });
-  }
-
-  private forgetAccount(): void {
-    this.account++;
-    this.constellationsFill = null;
-    this._seen.set(new Set());
-    this._lastStar.set(null);
-    this._explorer.set(null);
-    this._explorerError.set(null);
-    this._explorerState.set('idle');
-  }
 
   /** Loads the briefing payload (GET, so the service worker / CDN can cache it 60 s). */
   async loadDigest(): Promise<void> {
@@ -162,10 +150,10 @@ export class VerseApiService {
       this._seen.set(new Set());
       return;
     }
-    const account = this.account;
+    const stillMine = this.account.capture();
     try {
       const { data, error } = await this.sb.client.from('verse_seen').select('item_key').limit(500);
-      if (account !== this.account) return;
+      if (!stillMine()) return;
       if (error) throw error;
       this._seen.set(new Set((data ?? []).map((r: { item_key: string }) => r.item_key)));
       // Session rollover: what the PREVIOUS session showed counts as seen from now on.
@@ -261,13 +249,14 @@ export class VerseApiService {
   async markSeen(keys: readonly string[]): Promise<VerseResult<void>> {
     const fresh = keys.filter((k) => k && !this._seen().has(k));
     if (!fresh.length || !this.auth.isAuthenticated()) return { ok: true, data: undefined };
+    const stillMine = this.account.capture();
     const before = this._seen();
     this._seen.set(new Set([...before, ...fresh]));
     const { error } = await this.sb.client
       .from('verse_seen')
       .upsert(fresh.map((item_key) => ({ item_key })), { onConflict: 'user_id,item_key' });
     if (error) {
-      this._seen.set(before);
+      if (stillMine()) this._seen.set(before);
       return { ok: false, errorKey: toErrorKey(SCOPE, 'markSeen', error) };
     }
     return { ok: true, data: undefined };
@@ -454,9 +443,10 @@ export class VerseApiService {
 
   /** Reloads the explorer and emits the star event with the milestones this star crossed. */
   private async announceStar(key: VerseStarKey, patchLine: string, before: VerseExplorerState | null): Promise<void> {
+    const stillMine = this.account.capture();
     await this.loadExplorer();
     const after = this._explorer();
-    if (!after) return;
+    if (!after || !stillMine()) return;
     // Without a prior state a reward diff would claim everything: report no unlocks then.
     const ev = starEarnedEvent(key, patchLine, before ?? after, after);
     if (!ev) return;
@@ -479,7 +469,7 @@ export class VerseApiService {
       this._explorerState.set('idle');
       return;
     }
-    const account = this.account;
+    const stillMine = this.account.capture();
     this._explorerState.set('loading');
     this._explorerError.set(null);
     try {
@@ -498,12 +488,12 @@ export class VerseApiService {
         await this.fillConstellations();
         ({ data, error, status } = await fetchState());
       }
-      if (account !== this.account) return;
+      if (!stillMine()) return;
       if (error) throw error;
       this._explorer.set(mapExplorer(data));
       this._explorerState.set('ready');
     } catch (err) {
-      if (account !== this.account) return;
+      if (!stillMine()) return;
       this._explorerError.set(toErrorKey(SCOPE, 'loadExplorer', err));
       this._explorerState.set('error');
     }

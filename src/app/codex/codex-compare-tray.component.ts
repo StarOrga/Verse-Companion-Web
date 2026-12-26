@@ -273,13 +273,15 @@ export class CodexCompareTrayComponent {
   readonly diffOnly = signal(false);
   /** One read per pin (null = read, nothing found): the chips need the names, the table the stats. */
   private readonly loaded = signal<ReadonlyMap<string, CodexDetail | null>>(new Map());
+  /** Pins whose last read failed: the table shows without them, the next pin change or opening reads them again. */
+  private readonly failed = signal<ReadonlySet<string>>(new Set());
   private readonly pending = new Set<string>();
   private readonly details = computed(() =>
     this.refs()
       .map((r) => this.loaded().get(r.key))
       .filter((d): d is CodexDetail => !!d),
   );
-  readonly loading = computed(() => this.refs().some((r) => !this.loaded().has(r.key)));
+  readonly loading = computed(() => this.refs().some((r) => !this.loaded().has(r.key) && !this.failed().has(r.key)));
 
   /** The most entries the tray holds; pinning one more replaces the oldest. */
   readonly max = CodexService.COMPARE_MAX;
@@ -306,7 +308,9 @@ export class CodexCompareTrayComponent {
       .subscribe((e) => this.dataLang.set(toLang(e.lang)));
     // Read each new pin once, already while the tray is collapsed: the chips show the real names
     // instead of raw class names, and opening the comparison needs no second round trip.
+    // A read that failed is tried again whenever the pins change or the comparison opens.
     effect(() => {
+      this.open();
       const known = untracked(this.loaded);
       for (const r of this.refs()) {
         if (known.has(r.key) || this.pending.has(r.key)) continue;
@@ -317,15 +321,26 @@ export class CodexCompareTrayComponent {
 
   private async loadDetail(r: PinnedRef): Promise<void> {
     this.pending.add(r.key);
-    let detail: CodexDetail | null = null;
+    this.setFailed(r.key, false);
     try {
-      detail = await this.svc.getDetail(r.kind, r.className);
+      const detail = await this.svc.getDetail(r.kind, r.className);
+      this.loaded.update((m) => new Map(m).set(r.key, detail));
     } catch {
       // Unreadable pin: its chip keeps the readable class name, the table leaves the column out.
+      this.setFailed(r.key, true);
     } finally {
       this.pending.delete(r.key);
-      this.loaded.update((m) => new Map(m).set(r.key, detail));
     }
+  }
+
+  private setFailed(key: string, failed: boolean): void {
+    if (untracked(this.failed).has(key) === failed) return;
+    this.failed.update((s) => {
+      const next = new Set(s);
+      if (failed) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   }
 
   readonly columns = computed<CompareColumn[]>(() =>

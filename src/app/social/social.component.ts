@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../auth/auth.service';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { FriendsComponent } from './friends.component';
 import { SocialCompareComponent } from './social-compare.component';
@@ -9,7 +10,7 @@ import { SocialTeamsComponent } from './social-teams.component';
 import { SocialInviteBoxComponent } from './social-invite-box.component';
 import { SocialVisibilityDialogComponent } from './social-visibility-dialog.component';
 import { SocialService } from './social.service';
-import { VISIBILITY_FACETS } from './social.types';
+import { DEFAULT_ON_FACETS } from './social.types';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 
 export const SOCIAL_NOTICE_KEY = 'sc.social.visibility-notice.dismissed';
@@ -59,15 +60,19 @@ export const SOCIAL_NOTICE_KEY = 'sc.social.visibility-notice.dismissed';
         </div>
       }
 
-      <sc-friends (inviteRequested)="invite()?.reveal()" />
-      <sc-social-invite-box />
-      <sc-social-groups />
-      <sc-social-teams />
-      <sc-social-einsatz />
-      <sc-social-compare />
+      <!-- Built anew for another account: every section loads its own data and
+           keeps picks and half-typed text, neither may outlive the account. -->
+      @for (account of [userId()]; track account) {
+        <sc-friends (inviteRequested)="invite()?.reveal()" />
+        <sc-social-invite-box />
+        <sc-social-groups />
+        <sc-social-teams />
+        <sc-social-einsatz />
+        <sc-social-compare />
 
-      @if (visibilityOpen()) {
-        <sc-social-visibility-dialog (closed)="visibilityOpen.set(false)" />
+        @if (visibilityOpen()) {
+          <sc-social-visibility-dialog (closed)="visibilityOpen.set(false)" />
+        }
       }
     </section>
   `,
@@ -80,27 +85,37 @@ export const SOCIAL_NOTICE_KEY = 'sc.social.visibility-notice.dismissed';
     .notice-actions { display: flex; gap: 10px; flex-wrap: wrap; }
   `],
 })
-export class SocialComponent implements OnInit {
+export class SocialComponent {
+  private readonly auth = inject(AuthService);
   private readonly social = inject(SocialService);
+
+  protected readonly userId = computed(() => this.auth.user()?.id ?? null);
 
   readonly invite = viewChild(SocialInviteBoxComponent);
   readonly visibilityOpen = signal(false);
   private readonly dismissed = signal(readDismissed());
 
   /**
-   * One-time notice for an account that never changed what friends see: all
-   * four switches on, no override. Loaded state decides, so a failed load
+   * One-time notice for an account that never changed what friends see: the
+   * four facets that start on are on, and no friend has an exception for them.
+   * `play` starts off and is not what the notice is about. Loaded state decides, so a failed load
    * shows nothing rather than a wrong promise.
    */
   readonly showNotice = computed(() => {
     const v = this.social.visibility();
     if (!v || this.dismissed()) return false;
-    return v.overrides.length === 0 && VISIBILITY_FACETS.every((f) => v.general[f]);
+    return DEFAULT_ON_FACETS.every((f) => v.general[f] && v.overrides.every((o) => o[f] === null));
   });
 
-  ngOnInit(): void {
-    void this.social.loadVisibility();
-    void this.social.loadOnline();
+  constructor() {
+    effect(() => {
+      this.userId();
+      untracked(() => {
+        this.visibilityOpen.set(false);
+        void this.social.loadVisibility();
+        void this.social.loadOnline();
+      });
+    });
   }
 
   openVisibility(): void {

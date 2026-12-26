@@ -5,7 +5,7 @@
 -- strangers, suspended accounts and anon. begin ... rollback, real roles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(46);
 
 insert into auth.users (id, email, created_at)
 select ('00000000-0000-4000-a000-0000000d000' || i)::uuid, 'pgtap-duel-' || i || '@example.test', now() - interval '90 days'
@@ -125,6 +125,21 @@ select is(pg_temp.pick(public.friend_duel('00000000-0000-4000-a000-0000000d0004'
 -- Today's play does not count
 insert into public.hq_live_events (id, type, data, at) select 'today-' || g, 'contract.completed', '{}', now() from generate_series(1, 20) g;
 select is(pg_temp.pick(public.friend_duel('00000000-0000-4000-a000-0000000d0004'), 'contracts_completed') ->> 'me', '42', 'events of today are not counted');
+
+-- No probing: an own number changed on the same day changes nothing, tomorrow it counts
+reset role;
+delete from public.social_visibility_overrides;
+set local role authenticated;
+select is(pg_temp.pick(public.friend_duel('00000000-0000-4000-a000-0000000d0002'), 'refinery') ->> 'friend_points', '2', 'before the probe the friend leads');
+insert into public.hq_live_events (id, type, data, at)
+select 'probe-' || g, 'refinery.complete', '{"count":999999}', ((now() at time zone 'utc')::date - 1)::timestamp at time zone 'utc' from generate_series(1, 2200) g;
+select is(pg_temp.pick(public.friend_duel('00000000-0000-4000-a000-0000000d0002'), 'refinery') ->> 'friend_points', '2', 'changing an own number does not change today''s points');
+select throws_ok($$ select * from public.social_duel_daily $$, '42501', null, 'the daily numbers are internal');
+reset role;
+update public.social_duel_daily set day = day - 1;
+set local role authenticated;
+select is(pg_temp.pick(public.friend_duel('00000000-0000-4000-a000-0000000d0002'), 'refinery') ->> 'me', '2147483647', 'the next day counts it, capped instead of failing');
+select is(pg_temp.pick(public.friend_duel('00000000-0000-4000-a000-0000000d0002'), 'refinery') ->> 'me_points', '2', 'and scores it');
 
 -- Nobody else
 select is(public.friend_duel('00000000-0000-4000-a000-0000000d0003'), null, 'a stranger gives null');

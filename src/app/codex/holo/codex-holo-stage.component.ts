@@ -1470,7 +1470,7 @@ export class CodexHoloStageComponent implements DetailSlotSource {
   readonly activeKpiSheet = input<KpiSheet>({} as KpiSheet);
   readonly activeOccupants = input<PortOccupantMap>({});
   readonly resolveComparisonSide =
-    input<(detail: CodexDetail) => HoloPatchComparisonSide | Promise<HoloPatchComparisonSide>>(async () => ({
+    input<(detail: CodexDetail, build: CodexBuild) => HoloPatchComparisonSide | Promise<HoloPatchComparisonSide>>(async () => ({
       kpiSheet: {} as KpiSheet,
       occupants: {},
     }));

@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { CommunityCorrection, StabilityWord, VoteAggregate, communityCorrection } from './patch-stability';
@@ -52,6 +53,13 @@ export class PatchStabilityVotesService {
   private readonly _saving = signal(false);
   private readonly _error = signal<string | null>(null);
 
+  /** The aggregate carries the reader's own verdict; forgetting the line too makes `ensure` ask again. */
+  private readonly account = accountScope(() => {
+    this._line.set(null);
+    this._aggregate.set(null);
+    this._error.set(null);
+  });
+
   readonly line = this._line.asReadonly();
   /** Null until the first successful load for `line`. */
   readonly aggregate = this._aggregate.asReadonly();
@@ -80,15 +88,17 @@ export class PatchStabilityVotesService {
     if (this._line() !== line) this._aggregate.set(null);
     this._line.set(line);
     this._loading.set(true);
+    const stillMine = this.account.capture();
     try {
       const { data, error } = await this.sb.client.rpc('patch_stability_vote_state', { p_line: line });
+      if (!stillMine()) return;
       if (error) throw error;
       if (this._line() !== line) return; // a newer load took over
       const row = (Array.isArray(data) ? data[0] : data) as VoteStateRow | null;
       this._aggregate.set(toVoteAggregate(row));
       this._error.set(null);
     } catch (err) {
-      this._error.set(toErrorKey('news', 'stability vote state load', err, { line }));
+      if (stillMine()) this._error.set(toErrorKey('news', 'stability vote state load', err, { line }));
     } finally {
       this._loading.set(false);
     }

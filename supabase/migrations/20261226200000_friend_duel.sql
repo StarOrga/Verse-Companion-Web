@@ -1,7 +1,7 @@
 -- Friend duel (#1414, phase 1): a scored comparison of two friends over the last
 -- 30 complete UTC days, plus the `play` visibility facet.
 --
--- ADDITIVE: two columns, no row or column is dropped. Clients of the previous
+-- ADDITIVE: two columns and one small table, no row or column is dropped. Clients of the previous
 -- build keep working: the four-argument setters keep their signatures and never
 -- touch `play`, which has its own setters below.
 --
@@ -13,6 +13,8 @@
 --   * A hidden value never leaves this function, and its row says at most
 --     "not_comparable", never why. What the points still reveal (who is ahead,
 --     at 1 : 1 a range of 5 %) is named in the visibility dialog.
+--     Numbers are taken once per UTC day (social_duel_daily), so nobody can
+--     find a hidden value by changing an own number and asking again.
 --   * Only aggregates are returned: no event, time, place or play-day count.
 --
 -- Players can write their own hq_live_events rows, so a score can be faked. That
@@ -136,7 +138,7 @@ $$;
 
 -- One row: every raw metric over the 30 UTC days before today. `live` = any
 -- event in the window; without it the Game.log metrics are unknown, not zero.
-create or replace function public.social_duel_values(p_user uuid)
+create or replace function public.social_duel_values_now(p_user uuid)
 returns table (
   live boolean, recent boolean, play_days integer,
   completed integer, finished integer, sales numeric, refinery integer,
@@ -164,8 +166,9 @@ language sql security definer set search_path = '' stable as $$
     -- Same numeric guards as hq_stats(); a negative or garbage amount adds nothing.
     coalesce(sum(case when ev.data ->> 'price' ~ '^[0-9]{1,15}(\.[0-9]+)?$' then (ev.data ->> 'price')::numeric else 0 end)
       filter (where ev.type = 'shop.purchase' and ev.data ->> 'kind' = 'sell'), 0),
-    coalesce(sum(case when ev.data ->> 'count' ~ '^[0-9]{1,6}$' then (ev.data ->> 'count')::integer else 1 end)
-      filter (where ev.type = 'refinery.complete'), 0)::integer,
+    -- Capped: a player's own absurd counts must not overflow and break the friend's page.
+    least(coalesce(sum(case when ev.data ->> 'count' ~ '^[0-9]{1,6}$' then (ev.data ->> 'count')::integer else 1 end)
+      filter (where ev.type = 'refinery.complete'), 0), 2147483647)::integer,
     (count(*) filter (where ev.type = 'incapacitated'))::integer,
     (count(*) filter (where ev.type = 'vehicle.destroyed'))::integer,
     (count(distinct nullif(btrim(ev.data ->> 'target'), '')) filter (where ev.type = 'qt.arrived'))::integer,
@@ -178,6 +181,46 @@ language sql security definer set search_path = '' stable as $$
   from ev;
 $$;
 
+-- What a duel is scored with: each player's numbers, taken once per UTC day.
+-- Without this a player could change an own event, ask again and narrow down a
+-- friend's hidden number exactly from the points (audit 2026-12-26: 20 calls).
+-- A day taken before the player had any live event is taken again, so a new sync
+-- shows at once; hidden metrics are never scored without live events.
+create table if not exists public.social_duel_daily (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  day date not null,
+  v jsonb not null
+);
+alter table public.social_duel_daily enable row level security;
+revoke all on public.social_duel_daily from public, anon, authenticated;
+comment on table public.social_duel_daily is
+  'Friend duel: the numbers of one player as of today, one row per player. Internal, no policy on purpose.';
+
+create or replace function public.social_duel_values(p_user uuid)
+returns table (
+  live boolean, recent boolean, play_days integer,
+  completed integer, finished integer, sales numeric, refinery integer,
+  downed integer, ships_lost integer, destinations integer, blueprints integer,
+  kartograph_rank integer, einsaetze_done integer
+)
+language sql security definer set search_path = '' volatile as $$
+  insert into public.social_duel_daily as d (user_id, day, v)
+  select p_user, (now() at time zone 'utc')::date, to_jsonb(n)
+    from public.social_duel_values_now(p_user) n
+   where not exists (
+     select 1 from public.social_duel_daily x
+      where x.user_id = p_user and x.day = (now() at time zone 'utc')::date and (x.v ->> 'live')::boolean)
+  on conflict (user_id) do update set day = excluded.day, v = excluded.v
+    where d.day < excluded.day or not (d.v ->> 'live')::boolean;
+  select r.* from public.social_duel_daily d,
+    lateral jsonb_to_record(d.v) as r (
+      live boolean, recent boolean, play_days integer,
+      completed integer, finished integer, sales numeric, refinery integer,
+      downed integer, ships_lost integer, destinations integer, blueprints integer,
+      kartograph_rank integer, einsaetze_done integer)
+   where d.user_id = p_user;
+$$;
+
 -- Scores a against b. Points follow the DISPLAYED (rounded) numbers, so every
 -- point can be checked by eye: 2 : 0, or 1 : 1 within 5 % of the larger value.
 -- p_sales: see friend_duel(). p_reveal: may a see b's play values.
@@ -186,7 +229,7 @@ $$;
 create or replace function public.social_duel_score(
   p_a uuid, p_b uuid, p_reveal boolean, p_presence boolean, p_sales boolean
 )
-returns jsonb language sql security definer set search_path = '' stable as $$
+returns jsonb language sql security definer set search_path = '' volatile as $$
   with a as (select * from public.social_duel_values(p_a)),
        b as (select * from public.social_duel_values(p_b)),
   raw (ord, category, metric, better, facet, va, vb, state_a, state_b, need_positive) as (
@@ -275,7 +318,7 @@ $$;
 -- NULL for a non-friend, a suspended and a missing account alike, as in
 -- friend_overview(). `stats` is checked before anything is calculated.
 create or replace function public.friend_duel(p_friend uuid)
-returns jsonb language plpgsql security definer set search_path = public stable as $$
+returns jsonb language plpgsql security definer set search_path = public volatile as $$
 declare
   caller uuid := public.social_actor();
   -- Off until real sell events were checked for a plausible price (#900: no
@@ -311,6 +354,7 @@ end;
 $$;
 
 revoke all on function public.social_visible(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public.social_duel_values_now(uuid) from public, anon, authenticated;
 revoke all on function public.social_duel_values(uuid) from public, anon, authenticated;
 revoke all on function public.social_duel_score(uuid, uuid, boolean, boolean, boolean) from public, anon, authenticated;
 revoke all on function public.get_my_social_visibility() from public, anon;

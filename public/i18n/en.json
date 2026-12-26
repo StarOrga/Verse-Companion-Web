@@ -836,6 +836,7 @@
       "title": "Where to buy {{name}}",
       "loading": "Loading shops …",
       "none": "No in-game shop known.",
+      "error": "The shops could not be loaded.",
       "from": "from {{price}} aUEC",
       "placeOne": "1 place",
       "places": "{{count}} places",
@@ -5838,7 +5839,9 @@
         "title": "Friends and visibility",
         "p1": "Friends are accounts you connected with through a request or a personal invite link; an invite link expires and you can revoke it. While you are friends, they see your hangar, your flagship, whether you are online and the comparison numbers on the Social page (for example how often you use Verse Companion) by default. You can switch each of these off in the visibility popup on the Social page, in general or for a single friend.",
         "p2": "For this the user_presence table stores, per account, the time of your last visit and an activity mask for the last 30 days (active or not per day) — no browsing history. \"Online\" means seen within the last few minutes.",
-        "p3": "Groups (for example orgs or squads) are a private list of yours: the members see neither the group nor its name. Einsätze, loadouts and ship variants are only visible to whom you explicitly share them with. Ending a friendship ends all visibility at once."
+        "p3": "Groups (for example orgs or squads) are a private list of yours: the members see neither the group nor its name. Einsätze, loadouts and ship variants are only visible to whom you explicitly share them with. Ending a friendship ends all visibility at once.",
+        "p4": "On the Social page you can measure yourself against a friend in a duel. For this we calculate values from the game events your VC app uploads through live sync and from what you keep in Verse Companion: contracts completed, success rate, sales, refinery jobs, times downed and ships lost per play day, number of destinations, Kartograph rank, finished missions and blueprints received. Your friend never gets single events, times or places. We store the state of these values under your account once a day; the next one replaces it, and it is deleted with the account. The result of a duel is not stored.",
+        "p5": "The numbers of your play values (success rate, sales, refinery, times downed, ships lost, destinations, blueprints) are hidden from the start. A friend sees them only when you both show them to each other. They still always count for the points. So even with hidden numbers the points reveal who is ahead, and at 1 : 1 that you are at most 5 % apart, which lets a friend estimate your number, or even read it off when the numbers are small. If you do not want that, switch off the comparison numbers in the visibility popup, for everyone or for one friend. Then there is no duel."
       }
     },
     "imprint": {
@@ -6018,6 +6021,10 @@
       "dropHint": "or drop the .json file here",
       "errParse": "Could not read this file — expected a JSON export.",
       "errNoShips": "No ship entries found in this file.",
+      "failed": "Not saved",
+      "errSave": "Not saved: {{count}}. Try again – what is already saved is not added twice.",
+      "retry": "Try again ({{count}})",
+      "finishWithout": "Finish without these",
       "matched": "{{matched}} of {{total}} entries matched to the catalog",
       "chooseOther": "Choose another file",
       "exact": "Match",
@@ -6754,6 +6761,7 @@
       "done": {
         "title": "{{count}} ships imported",
         "text": "The extension has been told about this state, so it will stay quiet until your hangar actually changes again.",
+        "textPartly": "Some ships could not be saved. The extension will offer the import again the next time you visit your RSI hangar.",
         "hangarLink": "Open my hangar"
       }
     },
@@ -9032,23 +9040,6 @@
         "duplicate": "Already shared.",
         "setDone": "Shared with {{n}} friends."
       },
-      "crew": {
-        "open": "Crew slots and RSVPs",
-        "hint": "Name the slots friends can take.",
-        "slotLabel": "Slot name",
-        "removeSlot": "Remove slot",
-        "addSlot": "Add slot",
-        "save": "Save slots",
-        "counts": "Yes {{yes}} · Maybe {{maybe}} · No {{no}}"
-      },
-      "shared": {
-        "title": "Shared by friends",
-        "by": "by",
-        "readOnly": "View only",
-        "answer": "Your answer",
-        "slot": "Crew slot",
-        "noSlot": "No slot"
-      },
       "stock": {
         "adopt": "Create a copy",
         "adopted": "Copy created",
@@ -10556,9 +10547,6 @@
       "ships": "Ships",
       "sets": "Sets",
       "einsaetze_planned": "Planned missions",
-      "einsaetze_done": "Finished missions",
-      "missions_30d": "Missions (30 days)",
-      "kartograph_rank": "Kartograph rank",
       "active_days_30": "Active days (30 days)"
     },
     "group": {
@@ -10572,7 +10560,8 @@
         "hangar": "Hangar",
         "flagship": "Flagship",
         "presence": "Online status",
-        "stats": "Comparison numbers"
+        "stats": "Comparison numbers",
+        "play": "Play values"
       },
       "title": "What friends see",
       "general": "In general",
@@ -10581,7 +10570,8 @@
         "hangar": "Your ships (including wishes), without notes and without configurations.",
         "flagship": "The ship you pinned at the top of your hangar.",
         "presence": "Whether you are online right now. Never an exact time.",
-        "stats": "Numbers such as ships, sets, missions, active days and Kartograph rank."
+        "stats": "Numbers such as ships, sets, missions, active days and Kartograph rank. With this off there is no duel either.",
+        "play": "Success rate, sales, refinery, times downed, ships lost, destinations and blueprints. You only see the numbers once you both show them."
       },
       "perFriend": "Per friend",
       "perFriendHint": "Pick a friend and decide whether they see something different from the rest.",
@@ -10592,7 +10582,8 @@
       "off": "Off",
       "result": "This friend sees:",
       "nothing": "none of it",
-      "eyebrow": "Social"
+      "eyebrow": "Social",
+      "duelNote": "Play values always count in the duel, even when they are off. The points tell a friend who is ahead on a value. At 1 : 1 they know you are at most 5 % apart; for small numbers that means the same number. If you do not want that, switch off the comparison numbers."
     },
     "teams": {
       "title": "Groups",
@@ -10643,11 +10634,24 @@
       "noFriends": "Once you have friends you can invite them into a mission here.",
       "noneShared": "No friend has shared a mission with you yet.",
       "pickEinsatz": "Mission",
+      "closedOption": "{{title}} (finished)",
+      "closedNote": "This mission is finished. You can no longer invite anyone, but you can still revoke access.",
       "pickFriend": "Friend",
       "invite": "Invite",
       "invited": "Friend invited.",
       "already": "This friend is already part of this mission.",
-      "slotsLabel": "Crew slots, separated by commas (at most {{max}})",
+      "accessTitle": "Who has access",
+      "accessNone": "Only you. You have not shared this mission with anyone yet.",
+      "accessGroup": "Group",
+      "revoke": "Revoke",
+      "revokeFor": "Revoke access of {{name}}",
+      "revokeTitle": "Revoke access?",
+      "revokeFriend": "{{name}} will no longer see \"{{title}}\", unless you also share the mission with a group {{name}} is in. A crew slot held by {{name}} becomes free.",
+      "revokeGroup": "Everyone in \"{{name}}\" will no longer see \"{{title}}\", unless the mission is shared with them another way too. Their crew slots become free.",
+      "slotsTitle": "Crew slots (at most {{max}})",
+      "slotName": "Name of slot {{n}}",
+      "slotAdd": "Add slot",
+      "slotRemove": "Remove slot",
       "slotsSave": "Save slots",
       "crew": "Crew",
       "counts": "{{yes}} accepted, {{maybe}} maybe, {{no}} declined",
@@ -10656,8 +10660,10 @@
       "taken": "Taken",
       "you": "You",
       "take": "Take slot",
+      "release": "Give up slot",
       "answer": "Your answer",
-      "from": "from {{name}}"
+      "from": "from",
+      "steps": "Steps"
     },
     "rsvp": {
       "yes": "Yes",
@@ -10708,20 +10714,14 @@
       "friendPageHint": "A friend's page shows which of your groups they are in, for example"
     },
     "comparePanel": {
-      "title": "Comparison",
-      "hint": "How you use Verse Companion and what you each do, compared with you. Only what the friend shows you appears.",
       "loading": "Loading …",
       "noFriends": "Once you have friends you can compare yourself with them here.",
       "with": "Compare with",
-      "metric": "Value",
       "me": "You",
       "hidden": "not shared",
       "desktop": "Desktop app connected",
       "yes": "Yes",
-      "no": "No",
-      "friendHides": "This friend does not show you their comparison numbers.",
-      "webNote": "How often someone uses the website is not recorded. \"Active days\" is the closest real number.",
-      "tally": "You lead in {{me}} values, {{name}} in {{friend}}."
+      "no": "No"
     },
     "friendPage": {
       "loading": "Loading …",
@@ -10766,6 +10766,74 @@
         "already_friends": "You are already friends with {{name}}."
       },
       "toFriend": "{{name}}'s page"
+    },
+    "duel": {
+      "title": "Duel",
+      "lead": {
+        "me": "You are ahead",
+        "friend": "{{name}} is ahead",
+        "level": "Level"
+      },
+      "few": "Not enough comparable values yet",
+      "compared": "{{scored}} of {{total}} values compared · last {{days}} days",
+      "points": "Points: you {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: you {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "fewer is better",
+      "missing": "This duel is not available right now. You may no longer be friends.",
+      "recent": "Your play data only started recently. It does not cover the whole period yet.",
+      "also": "Also, without points (you / {{name}})",
+      "off": {
+        "byMe": "You do not show {{name}} your comparison numbers, so there is no duel.",
+        "byFriend": "{{name}} does not show you comparison numbers, so there is no duel."
+      },
+      "hidden": {
+        "friend": "All values count. {{name}} does not show you every number.",
+        "shareBack": "All values count. {{name}} shows you their play values. Show yours too and you both see every number."
+      },
+      "share": {
+        "button": "Show {{name}} my play values",
+        "title": "Show {{name}} your play values?",
+        "message": "These are success rate, sales, refinery jobs, times downed, ships lost, destinations and blueprints. You see each other's numbers once you both show them. This applies to {{name}} only, and you can switch it off any time under \"What friends see\".",
+        "confirm": "Show"
+      },
+      "connect": {
+        "hint": "Your play data is missing. Connect the VC app and turn on live sync there. What you play from then on counts from the next day.",
+        "button": "Connect the app"
+      },
+      "category": {
+        "contracts": "Contracts",
+        "trade": "Trade and industry",
+        "survival": "Survival",
+        "exploration": "Exploration",
+        "crew": "Crew and collection"
+      },
+      "metric": {
+        "contracts_completed": "Contracts completed",
+        "success_rate": "Success rate",
+        "sales": "Sales proceeds in aUEC",
+        "refinery": "Refinery jobs",
+        "downed_rate": "Times downed per play day",
+        "ships_lost_rate": "Ships lost per play day",
+        "destinations": "Different destinations",
+        "kartograph_rank": "Kartograph rank",
+        "einsaetze_done": "Finished missions",
+        "blueprints": "Blueprints received"
+      },
+      "status": {
+        "not_comparable": "not comparable",
+        "no_data": "no data",
+        "below_minimum": "not scored yet"
+      },
+      "rules": {
+        "title": "How are the points counted?",
+        "points": "Every value is worth 2 points. The better one takes both. If you are at most 5 % apart, you get one each.",
+        "window": "The last {{days}} full days count, today counts from tomorrow. Kartograph rank and finished missions count from the beginning. The numbers update once a day.",
+        "fewer": "For times downed and ships lost, fewer is better, counted per play day. That way playing less does not win.",
+        "missing": "Missing data is not a defeat. The value then counts for neither of you. The same goes when you both are at 0, except for times downed and ships lost.",
+        "minimum": "The success rate needs 5 finished contracts from each of you, times downed and ships lost need 3 play days each. There is a result from 3 compared values on.",
+        "hidden": "Numbers you do not show each other count as well.",
+        "info": "Ships, sets, planned missions and active days earn no points."
+      }
     }
   },
   "itemPath": {

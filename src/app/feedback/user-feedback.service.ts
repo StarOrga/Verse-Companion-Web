@@ -1,8 +1,9 @@
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { ImpersonationService } from '../auth/impersonation.service';
 import type { ComposerPayload } from '../admin/feedback/feedback-composer.component';
 import { buildFeedbackBody, uploadFeedbackImages } from './feedback-images.util';
@@ -75,31 +76,23 @@ export class UserFeedbackService {
    */
   readonly newsSinceOpen = this._newsSinceOpen.asReadonly();
 
-  /** The account everything above belongs to. */
-  private loadedFor: string | null = null;
+  /** Topics, answers and read marks belong to one account; `loaded` goes too, or the next one marks foreign topics read. */
+  private readonly account = accountScope(() => {
+    this.empty();
+    this._loaded.set(false);
+    this._busy.set(false);
+    this._error.set(null);
+  });
 
-  constructor() {
-    effect(() => {
-      const uid = this.uid;
-      untracked(() => this.switchAccount(uid));
-    });
-  }
-
-  private get uid(): string | null {
-    return this.auth.user()?.id ?? null;
-  }
-
-  /** Sign-out does not reload the page: the next account must not find the topics of the one before. */
-  private switchAccount(uid: string | null): void {
-    if (uid === this.loadedFor) return;
-    this.loadedFor = uid;
+  private empty(): void {
     this._topics.set([]);
     this._threads.set(new Map());
     this._readState.set(new Map());
     this._newsSinceOpen.set(new Set());
-    this._error.set(null);
-    this._busy.set(false);
-    this._loaded.set(false);
+  }
+
+  private get uid(): string | null {
+    return this.auth.user()?.id ?? null;
   }
 
   clearError(): void {
@@ -108,11 +101,13 @@ export class UserFeedbackService {
 
   /** Reload the caller's topics and their author-visible threads. */
   async refresh(): Promise<void> {
-    const uid = this.uid;
-    this.switchAccount(uid);
-    if (!uid) return;
+    if (!this.uid) {
+      this.empty();
+      return;
+    }
     this._busy.set(true);
     this._error.set(null);
+    const stillMine = this.account.capture();
     const base = 'id, body, created_at, updated_at, decision_note, author_status, area, can_delete';
     // `route, spot, user_status` arrived with "Feedback am Ort" (migration
     // 20261129010000). Until that migration is live the old projection is
@@ -121,7 +116,7 @@ export class UserFeedbackService {
       this.sb.client.from('my_feedback').select(cols).order('created_at', { ascending: false });
     let { data, error } = await read(`${base}, route, spot, user_status`);
     if (isMissingColumnError(error)) ({ data, error } = await read(base));
-    if (this.uid !== uid) return;
+    if (!stillMine()) return;
     if (error) {
       this._error.set(toErrorKey('feedback', 'list', error));
       this._busy.set(false);
@@ -130,14 +125,13 @@ export class UserFeedbackService {
     const rows = (data ?? []) as unknown as AuthorFeedbackRow[];
     this._topics.set(rows);
     await Promise.all([this.loadThreads(rows.map((r) => r.id)), this.loadReadState()]);
-    if (this.uid !== uid) return;
+    if (!stillMine()) return;
     this._loaded.set(true);
     this._busy.set(false);
   }
 
   /** Fetch every topic's author-visible replies in one query, grouped by topic. */
   private async loadThreads(ids: string[]): Promise<void> {
-    const uid = this.uid;
     if (ids.length === 0) {
       this._threads.set(new Map());
       return;
@@ -149,10 +143,11 @@ export class UserFeedbackService {
         .select(cols)
         .in('feedback_id', ids)
         .order('created_at', { ascending: true });
+    const stillMine = this.account.capture();
     let { data, error } = await read(`${base}, answer_options`);
     if (isMissingColumnError(error)) ({ data, error } = await read(base));
     // Threads are additive — a load failure must not blank the topic list.
-    if (error || this.uid !== uid) return;
+    if (error || !stillMine()) return;
     this._threads.set(groupAuthorMessages((data ?? []) as unknown as AuthorFeedbackMessage[]));
   }
 
@@ -163,11 +158,11 @@ export class UserFeedbackService {
    * (a badge too many, never a missed reply).
    */
   private async loadReadState(): Promise<void> {
-    const uid = this.uid;
+    const stillMine = this.account.capture();
     const { data, error } = await this.sb.client
       .from('feedback_read_state')
       .select('feedback_id, last_read_at, last_seen_status');
-    if (error || this.uid !== uid) return;
+    if (error || !stillMine()) return;
     const rows = (data ?? []) as unknown as FeedbackReadState[];
     this._readState.set(new Map(rows.map((r) => [r.feedback_id, r])));
   }

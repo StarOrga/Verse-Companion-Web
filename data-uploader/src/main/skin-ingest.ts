@@ -10,9 +10,14 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { API_BASE, RELEASE_TOKEN, TOOL_VERSION } from '../lib/release-token.js';
-import { isInterrupt, type PauseControl } from '../lib/pause-control.js';
+import { isInterrupt, PausedError, type PauseControl } from '../lib/pause-control.js';
 import { fetchWithTimeout, isTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
-import { isSkinGateCode, type SkinGateCode } from '../lib/skin-upload-summary.js';
+import {
+  isSkinGateCode,
+  type SkinGateCode,
+  type SkinUploadOutcome,
+  type StandalonePackageTally,
+} from '../lib/skin-upload-summary.js';
 import { isShipFolder, mapLimit, withRetry } from '../lib/asset-package.js';
 import { exportRootOf, uploadPackage, type PackageUploadResult } from './asset-package-ingest.js';
 import { uploadBlueprint, type BlueprintUploadResult } from './blueprint-ingest.js';
@@ -110,6 +115,8 @@ export interface SkinUploadHooks {
    * "312 / 312" and reads as hung.
    */
   onPackageProgress?: (kind: PackageKind, done: number, total: number, className: string) => void;
+  /** Fired once per package kind: how many of its packages are live now, and the gate that stopped it. */
+  onPackagesDone?: (tally: StandalonePackageTally) => void;
 }
 
 /** Package kinds uploaded after the ships, in run order. */
@@ -254,6 +261,26 @@ export function dropDuplicateSkins<T extends { id: string; model?: string | null
 function describeReply(r: IngestReply): string {
   const message = r.json['message'];
   return typeof message === 'string' && message ? `${r.error}: ${message}` : String(r.error);
+}
+
+/** {@link uploadSkins} for the IPC boundary: a pause or a discard is an answer of its own, never an empty list. */
+export async function uploadSkinsOutcome(
+  accessToken: SkinToken,
+  ships: { shipId: string; dir: string }[],
+  onLog: LogFn,
+  hooks: Omit<SkinUploadHooks, 'onPackagesDone'> = {},
+): Promise<SkinUploadOutcome<SkinUploadResult>> {
+  const packages: StandalonePackageTally[] = [];
+  try {
+    const results = await uploadSkins(accessToken, ships, onLog, {
+      ...hooks,
+      onPackagesDone: (tally) => packages.push(tally),
+    });
+    return { interrupted: null, results, packages };
+  } catch (err) {
+    if (!isInterrupt(err)) throw err;
+    return { interrupted: err instanceof PausedError ? 'paused' : 'cancelled' };
+  }
 }
 
 /** Upload every exported ship (one <out>/<ship_id> dir each) to Supabase. */
@@ -488,23 +515,24 @@ export async function uploadSkins(
         : [];
       let ok = 0;
       let doneCount = 0;
-      let gated = false;
+      let gate: SkinGateCode | undefined;
       if (classes.length) hooks.onPackageProgress?.(kind, 0, classes.length, '');
       // Sequential, one package took ~4–5 s of round trips — 4435 armor
       // packages were ~5 h. A few at a time; the gate stops the remaining ones.
       await mapLimit(classes, PACKAGE_CONCURRENCY, async (className) => {
-        if (gated) return;
+        if (gate) return;
         hooks.control?.checkpoint();
         const r = await uploadPackage(
           { kind, dir: resolve(kindDir, className), outRoot: root },
           { call: (body) => callIngest(getToken, body), onLog, control: hooks.control, known: knownObjects },
         );
         if (r.ok) ok++;
-        if (r.gate) gated = true;
+        if (r.gate) gate = r.gate;
         hooks.onPackageProgress?.(kind, ++doneCount, classes.length, className);
       });
       if (classes.length) onLog(`${label} packages: ${ok}/${classes.length} live`, ok === classes.length ? 'info' : 'warn');
-      if (gated) break;
+      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length, live: ok, ...(gate ? { gate } : {}) });
+      if (gate) break;
     }
   }
   return out;

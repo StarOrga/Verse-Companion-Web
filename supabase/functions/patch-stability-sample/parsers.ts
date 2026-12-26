@@ -209,6 +209,30 @@ export function statusWindow(issues: StatusIssue[], fromIso: string, toIso: stri
   return { unplannedMinutes: Math.round(minutes), unplannedCount: count, openIncident: open };
 }
 
+/** The issue list of the status page, or null when the answer has none (its shape changed): unread is not "no outage". */
+export function statusIssuesOf(payload: unknown): StatusIssue[] | null {
+  const pages = (payload as { pages?: unknown } | null)?.pages;
+  return pages && typeof pages === 'object' ? Object.values(pages as Record<string, StatusIssue>) : null;
+}
+
+export interface StatusColumns { outage_min_7d: number; open_incident: boolean; }
+
+/**
+ * The two status columns of a sample. When the status page could not be read,
+ * `previous` stands in (the newest stored sample of any line: the page is one
+ * for all of them). Null = neither is there, so there is no honest value to store.
+ */
+export function statusColumns(issues: StatusIssue[] | null, fromIso: string, toIso: string, previous: StatusColumns | null): StatusColumns | null {
+  if (!issues) return previous;
+  const win = statusWindow(issues, fromIso, toIso);
+  return { outage_min_7d: win.unplannedMinutes, open_incident: win.openIncident };
+}
+
+/** The end-state's outage column; left out when the status page was unread, so the stored value stays. */
+export function finalOutage(issues: StatusIssue[] | null, fromIso: string, toIso: string, days: number): { final_outage_min_per_day?: number } {
+  return issues ? { final_outage_min_per_day: statusWindow(issues, fromIso, toIso).unplannedMinutes / days } : {};
+}
+
 export interface KbArticle { title?: string; edited_at?: string; body?: string; }
 
 /**

@@ -119,17 +119,28 @@ def _clean_stale_output(out_dir: Path, *, include_records: bool) -> None:
     patches, so a partial/aborted run leaves a misleading mix on disk. Asset
     caches (icons/, previews/) are content-deduped and kept. `records/` is kept
     when --skip-generic is set (that mode deliberately reuses the prior dump).
+
+    ``skins`` and ``silhouettes`` hold the build manifests (and outlines) of the
+    follow-on builds; the outlines come back from the silhouette cache. The
+    top-level files say how far a run got: without dropping them, a run that
+    dies halfway still looks like the finished extract of the run before it.
     """
     import shutil
 
+    for name in ("manifest.json", "_uploaded.json", "_parts_pending.json"):
+        (out_dir / name).unlink(missing_ok=True)
     subs = ["ships", "weapons", "components", "items", "manufacturers",
-            "ammunition", "blueprints", "localization", "keybinds"]
+            "ammunition", "blueprints", "missions", "locations", "localization",
+            "keybinds", "skins", "silhouettes"]
     if include_records:
         subs.append("records")
     for sub in subs:
         d = out_dir / sub
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)
+    # manifest.json says "this extract is complete" — true again only once this
+    # run has written its own; an aborted run must not inherit the old one.
+    (out_dir / "manifest.json").unlink(missing_ok=True)
 
 
 def run_extract(cfg: ExtractConfig) -> ExtractResult:
@@ -348,6 +359,7 @@ def _real_extract(cfg: ExtractConfig) -> ExtractResult:
         build_number=cfg.build_number,
         entity_counts=entity_counts,
         languages=localizer.languages,
+        warnings=list(extractor.failed_records),
     )
 
 

@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .. import glb_materials, stage_timing
+from ..build_cache import copy_whole
 
 LogFn = Callable[[str, str], None]
 # (in_glb, out_glb, texture_size, simplify_error) -> None; raises on failure.
@@ -90,6 +91,13 @@ class PartRef:
 
 def _mtl_key(material_path: Optional[str]) -> Optional[str]:
     return material_path.replace("\\", "/").lower() if material_path else None
+
+
+def _transient(exc: Exception) -> bool:
+    """A failure of the machine (disk full, file locked, converter gone, no
+    memory), not of the mesh. A missing P4K entry is the mesh's own: the reader
+    raises it without an errno, the operating system always sets one."""
+    return isinstance(exc, MemoryError) or (isinstance(exc, OSError) and exc.errno is not None)
 
 
 def publish_blob(src: Path, dest: Path) -> None:
@@ -345,6 +353,8 @@ class PartStore:
             ref = PartRef(sha256=None, geometry_path=geometry_path,
                           error=f"{type(exc).__name__}: {exc}"[:300])
             self.log("warn", f"  part {geometry_path}: {ref.error}")
+            if _transient(exc):  # remembering it would drop the part for good
+                return ref
         self.index[key] = {"sha256": ref.sha256, "bytes": ref.bytes,
                            "bounds": ref.bounds, "error": ref.error, "src": src}
         return ref
@@ -491,6 +501,8 @@ class PartStore:
                 try:
                     raws.append((self.convert_raw(geo, mtl, sub), matrix))
                 except Exception as exc:  # noqa: BLE001 — one missing piece != no body
+                    if _transient(exc):
+                        raise  # the piece exists; a body without it must not be cached
                     # Debug-level: if NOTHING converts the part's own warning
                     # below carries the first reason; one line, not one per mesh.
                     why = why or f"{geo.rsplit('/', 1)[-1]}: {type(exc).__name__}: {exc}"
@@ -504,6 +516,8 @@ class PartStore:
         except Exception as exc:  # noqa: BLE001 — a part failure never costs the package
             ref = PartRef(sha256=None, geometry_path=key, error=f"{type(exc).__name__}: {exc}"[:300])
             self.log("warn", f"  part {key}: {ref.error}")
+            if _transient(exc):
+                return ref
         finally:
             if not self.keep_work:
                 shutil.rmtree(scratch, ignore_errors=True)
@@ -534,7 +548,7 @@ class PartStore:
             try:
                 if not target.exists():
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(still, target)
+                    copy_whole(still, target)
             except OSError as exc:
                 self.log("warn", f"  render {geometry_path}: {exc}")
         return PartRef(sha256=sha, bytes=dest.stat().st_size, geometry_path=geometry_path,

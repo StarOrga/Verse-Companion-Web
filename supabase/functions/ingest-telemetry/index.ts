@@ -40,7 +40,7 @@ import { RateLimiter, clamp, isJobDiagnostics, logTextOf, mapEvent, type StoredL
 import { clientIp } from '../_shared/client-ip.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 import { captureBatch, withPosthog, type BatchEvent } from '../_shared/posthog.ts';
-import { diagR2, purgeExpiredDiagLogs, uploadDiagLog } from '../_shared/diag-log.ts';
+import { diagLogWriter, diagR2, purgeExpiredDiagLogs } from '../_shared/diag-log.ts';
 import type { R2Config } from '../ingest-skins/_r2.ts';
 
 const CORS = {
@@ -175,19 +175,14 @@ Deno.serve(withPosthog('ingest-telemetry', async (req: Request): Promise<Respons
   };
 
   // D2: a job-diagnostics transcript goes to R2 (30 days); the event keeps only the reference.
+  // The writer asks the R2 cost guard and never throws: without a stored log the event goes out all the same.
   const r2 = diagR2();
+  const storeLog = diagLogWriter(r2);
   const batch: BatchEvent[] = [];
   for (const raw of events as Record<string, unknown>[]) {
     const ev = raw && typeof raw === 'object' ? raw : {};
-    let log: StoredLogRef | null = null;
     const text = isJobDiagnostics(type, ev) ? logTextOf(ev) : null;
-    if (text && r2) {
-      try {
-        log = await uploadDiagLog(r2, text);
-      } catch (err) {
-        console.warn(`[ingest-telemetry] diag log upload failed: ${(err as Error).message}`);
-      }
-    }
+    const log: StoredLogRef | null = text ? await storeLog(text) : null;
     batch.push(mapEvent(ctx, ev, log));
   }
   await captureBatch(batch);

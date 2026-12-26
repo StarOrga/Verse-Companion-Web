@@ -40,7 +40,9 @@ and uploads two small vector files: one file serves every size.
      costs no call. A hull uploaded in the same run forces a re-commit.
 3. A failed blueprint never fails the ship. A closed cost gate, a function
    without R2 or an older function (unknown action) stop the blueprint step
-   for the rest of the run; the log ends with one `Blueprints: …` line.
+   for the rest of the run; the log ends with one `Blueprints: …` line. The
+   run then ends as a warning and the hulls stay open in the ledger, so the
+   next run sends what is missing.
 
 Drawing a hull takes ~0.5-1 s for the hulls live today (Gladius 36k triangles
 ~0.5 s, Idris 89k ~0.9 s) and ~3 s for a fresh 0.41 export (Gladius 338k

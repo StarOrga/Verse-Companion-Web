@@ -1,5 +1,6 @@
 // Sweep selection for patch-teaser: which versions get a model call this run.
 // Pure, no Deno APIs (node --test runs it).
+import type { PartResult } from '../_shared/job-result.ts';
 
 export interface Thread { slug: string; subject: string }
 export interface Target { version: string; slug: string }
@@ -65,4 +66,10 @@ export function pickSweepTargets(args: {
     if (slug) out.push({ version, slug });
   }
   return out;
+}
+
+/** What one version's status means for the run (_shared/job-result.ts). No note yet = nothing to do. */
+export function teaserPart(status: string): PartResult {
+  if (status === 'model_failed') return 'failed';
+  return status === 'no_note' ? 'idle' : 'ok';
 }

@@ -71,6 +71,39 @@ const gun = (): SummaryOccupant => ({
 describe('codex-crafting', () => {
   const recipe = parseCraftRecipe(PANTHER_BP)!;
 
+  it('scales the force, ranges and volume of a crafted tractor beam', () => {
+    const beam: SummaryOccupant = {
+      section: 'pod',
+      kind: 'weapon',
+      count: 1,
+      payload: {
+        className: 'GRIN_TractorBeam_S1',
+        weaponParams: {
+          'tractorBeam.maxForce': 1000,
+          'tractorBeam.maxDistance': 200,
+          'tractorBeam.fullStrengthDistance': 50,
+          'tractorBeam.maxVolume': 8,
+          'tractorBeam.maxAngle': 30,
+        },
+      },
+      ammoPayload: null,
+    };
+    const crafted = applyCraftMultipliers(beam, new Map([
+      ['Weapon_Tractor_Force', 1.1],
+      ['Weapon_Tractor_MaxDist', 1.2],
+      ['Weapon_Tractor_FullStrengthDist', 1.5],
+      ['Weapon_Tractor_MaxVolume', 2],
+    ]));
+    const wp = (crafted.payload as { weaponParams: Record<string, number> }).weaponParams;
+    expect(wp['tractorBeam.maxForce']).toBeCloseTo(1100, 6);
+    expect(wp['tractorBeam.maxDistance']).toBeCloseTo(240, 6);
+    expect(wp['tractorBeam.fullStrengthDistance']).toBeCloseTo(75, 6);
+    expect(wp['tractorBeam.maxVolume']).toBeCloseTo(16, 6);
+    expect(wp['tractorBeam.maxAngle']).toBe(30);
+    // The stock item keeps its own numbers.
+    expect((beam.payload as { weaponParams: Record<string, number> }).weaponParams['tractorBeam.maxForce']).toBe(1000);
+  });
+
   it('reads the three slots, their materials and their ranges', () => {
     expect(recipe.outputClassName).toBe('KLWE_LaserRepeater_S3');
     expect(recipe.slots.map((s) => s.name)).toEqual(['REINFORCED FRAME', 'EMITTER', 'THERMAL SINK']);

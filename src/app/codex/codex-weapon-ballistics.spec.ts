@@ -1,5 +1,6 @@
 import { mountShotDamage, pelletsPerShot, shotDamage, weaponBallisticRows } from './codex-weapon-ballistics';
-import { computeKpiSheet } from './codex-loadout-stats';
+import { equippedStats } from './codex-equipped-stats';
+import { buildOffensivePanel, computeKpiSheet } from './codex-loadout-stats';
 import type { SummaryOccupant } from './ship-summary-panels';
 
 // BR-2 shotgun (build 4.10.3): the ammo holds ONE 11-damage pellet, the weapon fires 8 per shot at 90 rpm.
@@ -46,6 +47,21 @@ describe('ship page shot damage', () => {
     const sheet = computeKpiSheet([mount, { ...mount, count: 2 }], null);
     expect(sheet.alpha).toBe(3 * 88);
     expect(sheet.burstDps).toBe(3 * 132);
+  });
+
+  it('prints the weapon page\'s alpha and DPS on the loadout card', () => {
+    const card = equippedStats({ kind: 'weapon', payload: mount.payload, ammoPayload: BR2_AMMO });
+    const page = weaponBallisticRows(BR2_PARAMS, BR2_AMMO);
+    const onCard = (key: string) => card.find((r) => r.labelKey === key)?.value;
+    expect(onCard('codex.equipped.alphaDamage')).toBe(88);
+    expect(String(onCard('codex.equipped.alphaDamage'))).toBe(page.find((r) => r.key === 'Alpha Damage')?.value);
+    expect(String(onCard('codex.equipped.dps'))).toBe(page.find((r) => r.key === 'Burst DPS')?.value);
+  });
+
+  it('damage-type bars add up to the alpha total, every pellet counted', () => {
+    const panel = buildOffensivePanel([mount, { ...mount, count: 2 }]);
+    expect(panel.damageChannelTotals).toEqual([{ channel: 'physical', value: 264 }]);
+    expect(panel.damageChannelTotals[0].value).toBe(panel.footerAlpha);
   });
 });
 

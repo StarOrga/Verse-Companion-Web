@@ -9,7 +9,7 @@ import type { PresetId, ResourceLimits, ResourceSample } from '../lib/resource-l
 import type { AutoRunDecision } from '../lib/auto-run.js';
 import type { SubthemeKey, SubthemePlan } from '../lib/subthemes.js';
 import type { LedgerKey } from '../lib/subtheme-ledger.js';
-import type { SkinGateCode } from '../lib/skin-upload-summary.js';
+import type { SkinGateCode, SkinUploadOutcome } from '../lib/skin-upload-summary.js';
 import type { ReleaseRing, RingPref } from '../lib/update-ring.js';
 
 /** The settings subset the UI is allowed to see (no installId). */
@@ -201,6 +201,8 @@ interface SkinShipResult {
 interface SkinExportFinal {
   ok: boolean;
   ships?: SkinShipResult[];
+  /** Ships the build lost — they never reach the upload. */
+  failedShips?: { ship_id: string; reason: string }[];
   error?: string;
 }
 interface SkinUploadResult {
@@ -214,6 +216,9 @@ interface SkinUploadResult {
   empty?: boolean;
   /** The R2 cost gate refused this ship; the run stopped here. */
   gate?: SkinGateCode;
+  /** 3D package / drawings of the ship: may be missing on the server although the ship is live. */
+  package?: { ok: boolean; gate?: SkinGateCode };
+  blueprint?: { ok: boolean; gate?: SkinGateCode };
 }
 
 interface SilhouetteBuildRequest {
@@ -498,7 +503,7 @@ export const api = {
       ipcRenderer.invoke('sc:skin:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>
       ipcRenderer.invoke('sc:skin:cancel', jobId),
-    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadResult[]> =>
+    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadResult>> =>
       ipcRenderer.invoke('sc:skin:upload', accessToken, ships),
     onEvent: (cb: (ev: ExtractEvent) => void): (() => void) => {
       const listener = (_e: unknown, payload: ExtractEvent): void => cb(payload);

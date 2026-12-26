@@ -69,8 +69,9 @@ describe('UexShopService', () => {
     expect(result).toEqual([]);
   });
 
-  it('never throws when the upstream call fails', async () => {
+  it('rejects when the upstream call fails, and asks again next time instead of keeping "nothing for sale"', async () => {
     const pending = svc.whereToBuy({ name: 'Whatever Rifle', weaponClass: 'FPS', subType: 'Rifle' });
+    const outcome = pending.then(() => 'answered', () => 'failed');
     await tick();
     // FPS weapons search both Personal Weapons (18) and Gadgets (28).
     const reqs = http.match(
@@ -80,8 +81,24 @@ describe('UexShopService', () => {
     );
     expect(reqs.length).toBe(2);
     reqs.forEach((req) => req.flush({ error: 'upstream error' }, { status: 502, statusText: 'Bad Gateway' }));
-    const result = await pending;
-    expect(result).toEqual([]);
+    expect(await outcome).toBe('failed');
+
+    const again = svc.whereToBuy({ name: 'Whatever Rifle', weaponClass: 'FPS', subType: 'Rifle' });
+    await tick();
+    await flushEnvelope((u) => u.includes('resource=items') && u.includes('id_category=18'), []);
+    await flushEnvelope((u) => u.includes('resource=items') && u.includes('id_category=28'), []);
+    expect(await again).toEqual([]);
+  });
+
+  it('a failed ship list is not cached: the next ship lookup reads it again', async () => {
+    const first = svc.shipOffers({ name: 'Aegis Gladius' }).then(() => 'answered', () => 'failed');
+    await tick();
+    http.expectOne((r) => /resource=vehicles(&|$)/.test(r.url)).flush('down', { status: 503, statusText: 'Unavailable' });
+    expect(await first).toBe('failed');
+    const next = svc.whereToBuyShip({ name: 'Aegis Gladius' });
+    await tick();
+    await flushEnvelope((u) => /resource=vehicles(&|$)/.test(u), []);
+    expect(await next).toEqual([]);
   });
 
   it('matches a livery variant by token-subset (extra paint word in our name)', async () => {
@@ -108,6 +125,28 @@ describe('UexShopService', () => {
     expect(result.length).toBe(1);
     expect(result[0].price).toBe(1200);
   });
+  it('a ship is matched by GUID or exact name only: an unlisted variant shows no price', async () => {
+    const pending = svc.whereToBuyShip({ guid: null, name: 'Aegis Gladius Pirate' });
+    await tick();
+    await flushEnvelope((u) => /resource=vehicles(&|$)/.test(u), [
+      { id: 1, name: 'Gladius', name_full: 'Aegis Gladius', uuid: '6135a874-4cb1-4f49-9f29-5781e5991f2b' },
+      { id: 2, name: 'Gladius Valiant', name_full: 'Aegis Gladius Valiant', uuid: null },
+    ]);
+    expect(await pending).toEqual([]);
+
+    // The three real matches: the GUID whatever the name, the full name, the name without its maker.
+    for (const [query, id] of [
+      [{ guid: '4cb14f49-a874-6135-2b1f-99e58157299f', name: 'Renamed' }, 1],
+      [{ name: 'AEGIS  Gladius-Valiant' }, 2],
+      [{ name: 'Gladius Valiant' }, 2],
+    ] as const) {
+      const hit = svc.whereToBuyShip(query);
+      await tick();
+      await flushEnvelope((u) => u.includes('resource=vehicles_purchases_prices') && u.includes(`id_vehicle=${id}`), []);
+      expect(await hit).toEqual([]);
+    }
+  });
+
   it('package D: reads every ship price in ONE request and answers each ship from it', async () => {
     const vehicles = [
       { id: 1, name: 'Gladius', name_full: 'Aegis Gladius', uuid: null },

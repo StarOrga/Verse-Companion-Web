@@ -20,6 +20,7 @@ import { TranslatePipe } from '@ngx-translate/core';
  *    and `ConsentService`'s three categories,
  *  - third parties → the `Content-Security-Policy` in `vercel.json`,
  *  - desktop sync → `hq_live_state` (docs/contracts/hq-live.md) and the `game-telemetry-recordings` bucket,
+ *  - duel with a friend → `friend_duel()` over `hq_live_events`, its daily values in `social_duel_daily`, the `play` facet of `social_visibility`,
  *  - deletion → `supabase/functions/delete-user` (admin-gated today).
  */
 @Component({
@@ -61,6 +62,8 @@ import { TranslatePipe } from '@ngx-translate/core';
         <p>{{ 'legal.privacy.social.p1' | translate }}</p>
         <p>{{ 'legal.privacy.social.p2' | translate }}</p>
         <p>{{ 'legal.privacy.social.p3' | translate }}</p>
+        <p>{{ 'legal.privacy.social.p4' | translate }}</p>
+        <p>{{ 'legal.privacy.social.p5' | translate }}</p>
       </div>
 
       <div class="sc-card">

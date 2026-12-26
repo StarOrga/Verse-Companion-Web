@@ -8055,23 +8055,6 @@
         "duplicate": "Zaten paylaşıldı.",
         "setDone": "{{n}} arkadaşla paylaşıldı."
       },
-      "crew": {
-        "open": "Mürettebat yerleri ve katılım yanıtları",
-        "hint": "Arkadaşlarının alabileceği yerleri adlandır.",
-        "slotLabel": "Yer adı",
-        "removeSlot": "Yeri kaldır",
-        "addSlot": "Yer ekle",
-        "save": "Yerleri kaydet",
-        "counts": "Evet {{yes}} · Belki {{maybe}} · Hayır {{no}}"
-      },
-      "shared": {
-        "title": "Arkadaşlar tarafından paylaşılanlar",
-        "by": "paylaşan:",
-        "readOnly": "Sadece görüntüle",
-        "answer": "Yanıtın",
-        "slot": "Mürettebat yeri",
-        "noSlot": "Yer yok"
-      },
       "stock": {
         "adopt": "Kopya oluştur",
         "adopted": "Kopya oluşturuldu",
@@ -9558,9 +9541,6 @@
       "ships": "Gemiler",
       "sets": "Setler",
       "einsaetze_planned": "Planlanan Einsatz'lar",
-      "einsaetze_done": "Tamamlanan Einsatz'lar",
-      "missions_30d": "Görevler (30 gün)",
-      "kartograph_rank": "Kartograf rütbesi",
       "active_days_30": "Aktif günler (30 gün)"
     },
     "group": {
@@ -9574,7 +9554,8 @@
         "hangar": "Hangar",
         "flagship": "Amiral gemisi",
         "presence": "Çevrimiçi durumu",
-        "stats": "Karşılaştırma değerleri"
+        "stats": "Karşılaştırma değerleri",
+        "play": "Oyun karnesi"
       },
       "title": "Arkadaşların ne gördüğü",
       "general": "Genel",
@@ -9645,11 +9626,21 @@
       "noFriends": "Arkadaşların olunca onları burada bir Einsatz'a davet edebilirsin.",
       "noneShared": "Henüz hiçbir arkadaş seninle Einsatz paylaşmadı.",
       "pickEinsatz": "Einsatz",
+      "closedOption": "{{title}} (tamamlandı)",
       "pickFriend": "Arkadaş",
       "invite": "Davet et",
       "invited": "Arkadaş davet edildi.",
       "already": "Bu arkadaş zaten bu Einsatz'ın parçası.",
-      "slotsLabel": "Mürettebat yerleri, virgülle ayır (en fazla {{max}})",
+      "accessTitle": "Kimler erişebilir",
+      "accessNone": "Yalnızca sen. Bu Einsatz henüz kimseyle paylaşılmadı.",
+      "accessGroup": "Grup",
+      "revoke": "Paylaşımı kaldır",
+      "revokeFor": "{{name}} için erişimi kaldır",
+      "revokeTitle": "Erişim kaldırılsın mı?",
+      "slotsTitle": "Mürettebat yerleri (en fazla {{max}})",
+      "slotName": "{{n}}. yerin adı",
+      "slotAdd": "Yer ekle",
+      "slotRemove": "Yeri kaldır",
       "slotsSave": "Yerleri kaydet",
       "crew": "Mürettebat",
       "counts": "{{yes}} kabul etti, {{maybe}} belki, {{no}} reddetti",
@@ -9658,8 +9649,10 @@
       "taken": "Dolu",
       "you": "Sen",
       "take": "Yeri al",
+      "release": "Yeri bırak",
       "answer": "Yanıtın",
-      "from": "{{name}} tarafından"
+      "from": "paylaşan:",
+      "steps": "Adımlar"
     },
     "rsvp": {
       "yes": "Evet",
@@ -9710,20 +9703,14 @@
       "friendPageHint": "Bir arkadaşın sayfası, onun hangi gruplarında olduğunu gösterir, örneğin"
     },
     "comparePanel": {
-      "title": "Karşılaştırma",
-      "hint": "Verse Companion'ı nasıl kullandığınız ve neler yaptığınız, seninle karşılaştırmalı. Yalnızca arkadaşın sana gösterdikleri görünür.",
       "loading": "Yükleniyor …",
       "noFriends": "Arkadaşların olunca kendini burada onlarla karşılaştırabilirsin.",
       "with": "Karşılaştır:",
-      "metric": "Değer",
       "me": "Sen",
       "hidden": "paylaşılmıyor",
       "desktop": "Masaüstü uygulaması bağlı",
       "yes": "Evet",
-      "no": "Hayır",
-      "friendHides": "Bu arkadaş karşılaştırma değerlerini sana göstermiyor.",
-      "webNote": "Birinin web sitesini ne sıklıkla kullandığı kaydedilmez. \"Aktif günler\" gerçeğe en yakın sayıdır.",
-      "tally": "{{me}} değerde sen öndesin, {{name}} {{friend}} değerde."
+      "no": "Hayır"
     },
     "friendPage": {
       "loading": "Yükleniyor …",
@@ -9768,6 +9755,69 @@
         "already_friends": "{{name}} ile zaten arkadaşsınız."
       },
       "toFriend": "{{name}} kişisinin sayfası"
+    },
+    "duel": {
+      "title": "Düello",
+      "lead": {
+        "me": "Öndesin",
+        "friend": "{{name}} önde",
+        "level": "Berabere"
+      },
+      "few": "Henüz yeterli karşılaştırılabilir değer yok",
+      "compared": "{{total}} değerden {{scored}} tanesi karşılaştırıldı · son {{days}} gün",
+      "points": "Puan: sen {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: sen {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "azı daha iyi",
+      "missing": "Bu düello şu anda yok. Artık arkadaş olmayabilirsiniz.",
+      "recent": "Oyun verilerin yeni başladı. Henüz tüm dönemi kapsamıyor.",
+      "also": "Ayrıca, puansız (sen / {{name}})",
+      "off": {
+        "byMe": "{{name}} karşılaştırma değerlerini göremiyor, bu yüzden düello yok.",
+        "byFriend": "{{name}} sana karşılaştırma değerlerini göstermiyor, bu yüzden düello yok."
+      },
+      "hidden": {
+        "friend": "Tüm değerler sayılır. {{name}} sana her sayıyı göstermiyor.",
+        "shareBack": "Tüm değerler sayılır. {{name}} sana oyun karnesini gösteriyor. Sen de göster, ikiniz de tüm sayıları görün."
+      },
+      "share": {
+        "button": "Oyun karnemi göster: {{name}}",
+        "title": "Oyun karnen gösterilsin mi? Görecek kişi: {{name}}",
+        "confirm": "Göster"
+      },
+      "connect": {
+        "hint": "Oyun verilerin eksik. VC uygulamasını bağla ve orada canlı senkronizasyonu aç. Sonrasında oynadıkların ertesi günden itibaren sayılır.",
+        "button": "Uygulamayı bağla"
+      },
+      "category": {
+        "contracts": "Sözleşmeler",
+        "trade": "Ticaret ve sanayi",
+        "survival": "Hayatta kalma",
+        "exploration": "Keşif",
+        "crew": "Mürettebat ve koleksiyon"
+      },
+      "metric": {
+        "contracts_completed": "Tamamlanan sözleşmeler",
+        "success_rate": "Başarı oranı",
+        "sales": "aUEC olarak satış geliri",
+        "refinery": "Rafineri işleri",
+        "downed_rate": "Oyun günü başına saf dışı kalma",
+        "ships_lost_rate": "Oyun günü başına kaybedilen gemi",
+        "destinations": "Farklı varış noktaları",
+        "kartograph_rank": "Kartograf rütbesi",
+        "einsaetze_done": "Tamamlanan Einsatz'lar",
+        "blueprints": "Alınan planlar"
+      },
+      "status": {
+        "not_comparable": "karşılaştırılamaz",
+        "no_data": "veri yok",
+        "below_minimum": "henüz puanlanmadı"
+      },
+      "rules": {
+        "title": "Puanlar nasıl sayılıyor?",
+        "points": "Her değer 2 puandır. İyi olan ikisini de alır. Fark en fazla %5 ise herkes bir puan alır.",
+        "hidden": "Birbirinize göstermediğiniz sayılar da sayılır.",
+        "info": "Gemiler, setler, planlanan Einsatz'lar ve aktif günler puan getirmez."
+      }
     }
   },
   "itemPath": {

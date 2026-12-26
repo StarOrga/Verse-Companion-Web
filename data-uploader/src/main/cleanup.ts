@@ -21,9 +21,10 @@
  */
 
 import { promises as fs } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import log from 'electron-log';
 import { discoverAll } from '../lib/discovery.js';
+import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
 
 export const EXTRACTS_DIR_NAME = '.sc-companion-extracts';
 export const UPLOAD_MARKER = '_uploaded.json';
@@ -37,8 +38,6 @@ export const UPLOAD_MARKER = '_uploaded.json';
  * (LIVE 4.10.3, 2026-11-21: P4K read, catalog transfer and silhouettes again).
  */
 export const PARTS_PENDING_MARKER = '_parts_pending.json';
-/** Dir-name prefix of a 3D-livery build cache (`skins-<patch version>`). */
-export const SKINS_CACHE_PREFIX = 'skins-';
 /**
  * The silhouette cache (`sc_extract/silhouette_build.py` `cache_dir_for`):
  * one small JSON per distinct mesh, keyed by the mesh's content and the
@@ -347,7 +346,7 @@ export async function scanAndCleanupDiscovered(keep: string[] = []): Promise<Cle
  * Full purge: delete EVERY `<root>/.sc-companion-extracts/*` dir, with no
  * marker and no age gate — the only thing that survives is a dir listed in
  * `keep` (the run that is about to start, plus any job that is live right now)
- * and, unless `opts.keepSkinsVersion` says otherwise, every `skins-<version>`
+ * and, unless `opts.currentSkins` says otherwise, every `skins-<version>`
  * build cache.
  *
  * This is deliberately more aggressive than `scanAndCleanupOrphans`, which
@@ -365,12 +364,13 @@ export async function scanAndCleanupDiscovered(keep: string[] = []): Promise<Cle
  */
 export interface PurgeOptions {
   /**
-   * Patch version whose livery build cache must survive. Caches for OTHER
-   * versions are then reclaimed; without this the caches are left alone
-   * entirely, because a caller that cannot name the current version cannot
-   * tell a stale cache from the one the next run needs.
+   * The livery build cache in use: its install root and its label
+   * (`skinsCacheLabel`). Caches with OTHER labels under that root are then
+   * reclaimed. Every other install (PTU next to LIVE) keeps all of its caches,
+   * because this says nothing about the version it is on, and so does every
+   * install when the option is missing.
    */
-  keepSkinsVersion?: string;
+  currentSkins?: { root: string; label: string };
 }
 
 export async function purgeExtracts(
@@ -379,6 +379,7 @@ export async function purgeExtracts(
   opts: PurgeOptions = {},
 ): Promise<PurgeResult> {
   const protectedDirs = new Set(keep.filter(Boolean).map(pathKey));
+  const skinsRoot = opts.currentSkins ? pathKey(opts.currentSkins.root) : null;
   const removed: string[] = [];
   let kept = 0;
   try {
@@ -402,7 +403,7 @@ export async function purgeExtracts(
           continue;
         }
         const skinsVersion = skinsCacheVersion(ent.name);
-        if (skinsVersion !== null && (!opts.keepSkinsVersion || skinsVersion === opts.keepSkinsVersion)) {
+        if (skinsVersion !== null && (pathKey(root) !== skinsRoot || skinsVersion === opts.currentSkins?.label)) {
           kept++;
           continue;
         }
@@ -444,4 +445,26 @@ export async function purgeAllExtracts(
     return { ok: true, removed: 0, kept: 0 };
   }
   return purgeExtracts(all, keep, opts);
+}
+
+/**
+ * After the WHOLE upload (bundle + codex + skins) is confirmed: drop the run's
+ * extract and sweep what earlier runs left behind. The one place that knows which
+ * livery build cache is current, so the only one that reclaims stale ones, and
+ * only under the install the upload came from. `keep` = dirs a live job owns.
+ */
+export async function reclaimAfterUpload(
+  outDir: string,
+  info: UploadMarkerInfo,
+  keep: string[] = [],
+): Promise<CleanupResult> {
+  const own = await cleanupAfterUpload(outDir, info);
+  const root = outDir ? dirname(dirname(outDir)) : '';
+  const known = root && root !== '.';
+  await purgeAllExtracts(keep, known ? [root] : [], {
+    ...(known && info.channel && info.version
+      ? { currentSkins: { root, label: skinsCacheLabel(outDir, info.channel, info.version) } }
+      : {}),
+  });
+  return own;
 }

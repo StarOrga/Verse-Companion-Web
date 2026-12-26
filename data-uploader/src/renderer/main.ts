@@ -15,8 +15,11 @@ import { catalogAlreadyLanded } from '../lib/resume-compat.js';
 import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from './countdown-banner.js';
 import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
 import { isSettingsDialogOpen } from './settings-dialog.js';
+import { mustRestartAfterUnwind } from '../lib/pause-control.js';
+import { friendlyUploadError } from './upload-error.js';
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
+import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
 import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
 import { CATALOG_SUBTHEMES, phasesOf, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
@@ -86,6 +89,7 @@ interface ResumeSummaryLike {
 
 interface JobViewLike {
   resumable: boolean;
+  signal: string;
   resumeHint: string | null;
   resumeSummary: ResumeSummaryLike | null;
   state: { status: string; silhouettes?: { status: string } } | null;
@@ -443,9 +447,15 @@ async function init(): Promise<void> {
   // upload stages, so it has to do the actual resuming.
   window.sc.autoRun.onResumeRequested(() => {
     // The tray flips to "Fortsetzen" the moment a pause is requested, while this
-    // renderer is still unwinding the stage — resuming then would start a second
-    // pipeline on the same job. Only an idle renderer may pick it up.
-    if (uploadRunning || resumeInFlight) return;
+    // renderer is still in the stage. Starting here would put a second pipeline on
+    // the same job: main took the pause back, so the stage either just goes on or,
+    // already unwinding, is started over at the end of `doStartUpload`.
+    if (uploadRunning) {
+      resumeRequested = true;
+      notePauseTakenBack();
+      return;
+    }
+    if (resumeInFlight) return;
     if (!isPipelineView()) {
       state.view = resumeStep();
       render();
@@ -2453,6 +2463,17 @@ async function confirmLeave(risk: boolean, messageKey: string, fallbackMsg: stri
   });
 }
 
+/** A pause was resumed before the run stopped for it: the "Pausiere…" feedback is no longer true. */
+function notePauseTakenBack(): void {
+  const btn = $('#btn-pause-upload') as HTMLButtonElement | null;
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = `⏸ ${tOr('upload.job.pause', 'Pause')}`;
+  }
+  uploadProgress?.update({ hint: '' });
+  setAuthStatus(t('upload.job.resumed'), 'ok');
+}
+
 async function doPauseUpload(): Promise<void> {
   // Feedback FIRST, before awaiting the IPC. A pause can only take effect at the
   // next safe boundary, so the button has to say "heard you" immediately —
@@ -2585,6 +2606,8 @@ async function doStartUpload(): Promise<void> {
   const btn = $('#btn-start-upload') as HTMLButtonElement | null;
   if (btn) btn.disabled = true;
   uploadRunning = true;
+  runInterrupted = false;
+  resumeRequested = false;
   paintNav();
   // Fresh attempt: drop any stale status/diff from a previous attempt so a landed
   // bundle's "first upload" message can't coexist with a new "duplicate" error.
@@ -2658,58 +2681,27 @@ async function doStartUpload(): Promise<void> {
     // or interrupted) or nothing at all (finished).
     await refreshJobView();
   }
+  const run = { interrupted: runInterrupted, resumeRequested };
+  if (!uploadRunning && mustRestartAfterUnwind(run, state.resumableJob)) await doStartUpload();
 }
 
-// Server-side error codes the ingest-bundle edge function can return. Anything
-// NOT in this set is a transport-layer message (network down, timeout, …).
-const KNOWN_UPLOAD_ERRORS = new Set([
-  'unauthorized', 'forbidden', 'missing_release_token', 'unknown_release_token',
-  'release_token_revoked', 'duplicate', 'ingest_failed', 'invalid_body',
-  'invalid_json', 'server_misconfigured', 'method_not_allowed',
-]);
+/** The current run stopped on a pause instead of ending (see `leaveForResume`). */
+let runInterrupted = false;
+/** Resume was pressed in the tray while the current run still held or unwound. */
+let resumeRequested = false;
 
-// Turn a raw upload failure (server error code + optional server `message`, or
-// a network/timeout message) into a sentence a non-technical operator can act
-// on, while still surfacing the technical detail for support.
-function friendlyUploadError(r: { error?: string; details?: unknown }): string {
-  const code = r.error ?? 'unknown';
-  const serverMsg =
-    r.details && typeof r.details === 'object'
-      ? (r.details as { message?: unknown }).message
-      : undefined;
+/** A stage unwound on a pause: leave the job and the extract as they are for a resume. */
+function leaveForResume(): void {
+  runInterrupted = true;
+  uploadProgress?.stop();
+  pauseActiveStage();
+  setAuthStatus(t('upload.job.paused'), 'warn');
+}
 
-  let friendly: string;
-  switch (code) {
-    case 'unauthorized':
-      friendly = t('upload.err.unauthorized'); break;
-    case 'forbidden':
-      friendly = t('upload.err.forbidden'); break;
-    case 'missing_release_token':
-    case 'unknown_release_token':
-    case 'release_token_revoked':
-      friendly = t('upload.err.releaseToken'); break;
-    case 'duplicate':
-      friendly = t('upload.err.duplicate'); break;
-    case 'ingest_failed':
-      friendly = t('upload.err.ingestFailed'); break;
-    case 'invalid_body':
-    case 'invalid_json':
-      friendly = t('upload.err.invalidBody'); break;
-    case 'server_misconfigured':
-      friendly = t('upload.err.serverMisconfigured'); break;
-    case 'timeout':
-      friendly = t('upload.err.timeout'); break;
-    default:
-      // Unknown code === a raw fetch/timeout message from the transport layer.
-      friendly = KNOWN_UPLOAD_ERRORS.has(code) ? t('upload.err.generic') : t('upload.err.network');
-  }
-
-  const detail =
-    (typeof serverMsg === 'string' && serverMsg) ||
-    (KNOWN_UPLOAD_ERRORS.has(code) ? code : r.error);
-  return detail && detail !== friendly
-    ? t('upload.err.withDetail', { friendly, detail })
-    : friendly;
+/** Paused with work left — a pause that came in after the last upload has nothing to hold. */
+async function pausedForResume(): Promise<boolean> {
+  const job = await window.sc.uploadJob.get();
+  return job.state?.status === 'paused' && job.resumable;
 }
 
 async function doUploadAfterAuth(): Promise<void> {
@@ -2798,11 +2790,7 @@ async function doUploadAfterAuth(): Promise<void> {
   const codex = codexDone ? 'ok' : await promoteToCodex(result.output_dir, uploadProgress, gameP4kFor(result));
   // Stop the whole run on a pause. Falling through would reach the cleanup
   // below, deleting the out_dir that a resume needs.
-  if (codex === 'paused') {
-    pauseActiveStage();
-    setAuthStatus(tOr('upload.job.paused', 'Upload pausiert — der Fortschritt ist gespeichert.'), 'warn');
-    return;
-  }
+  if (codex === 'paused') return leaveForResume();
   // A failed codex step is NOT "every stage confirmed": the next steps attach
   // to its build row, and cleaning up would destroy the extract a retry needs.
   // Keep the job resumable and stop; `promoteToCodex` already said why.
@@ -2826,11 +2814,7 @@ async function doUploadAfterAuth(): Promise<void> {
   // ── Step 2 · Silhouetten: build → send to that build ─────────────────────
   goStep('silhouettes');
   const sil = await runSilhouetteStep(result, skipped.has('silhouettes'));
-  if (sil === 'paused') {
-    pauseActiveStage();
-    setAuthStatus(t('upload.job.paused'), 'warn');
-    return;
-  }
+  if (sil === 'paused') return leaveForResume();
   if (sil === 'ok') void window.sc.subthemes.record(ledgerKey, ['silhouettes']);
 
   // ── Step 3 · 3D-Modelle: build → upload ──────────────────────────────────
@@ -2838,6 +2822,7 @@ async function doUploadAfterAuth(): Promise<void> {
   // The extract stays on disk until the hulls landed: a later start continues
   // the models from it instead of reading the P4K again (models-only run).
   let hullsSettled = skipped.has('hulls');
+  let skins: SkinsOutcome = 'warn';
   // Reads the extract's build manifest, cached per patch version. Fully
   // non-fatal: the codex is already confirmed.
   try {
@@ -2849,7 +2834,8 @@ async function doUploadAfterAuth(): Promise<void> {
     } else {
       // True only when every ship landed — a lost ship, a pause or missing
       // tools leave the hulls unrecorded, so the next run uploads them again.
-      if (await buildAndUploadSkins(result, uploadProgress)) {
+      skins = await buildAndUploadSkins(result, uploadProgress);
+      if (skins === 'ok') {
         hullsSettled = true;
         void window.sc.subthemes.record(ledgerKey, ['hulls']);
       }
@@ -2866,12 +2852,9 @@ async function doUploadAfterAuth(): Promise<void> {
   uploadProgress?.stop();
 
   // Paused during the model step — never clean up an out_dir a resume needs.
-  const jobAfterSkins = await window.sc.uploadJob.get();
-  if (jobAfterSkins.state?.status === 'paused') {
-    pauseActiveStage();
-    setAuthStatus(t('upload.job.paused'), 'warn');
-    return;
-  }
+  // The step's own answer decides: by now the job may already say "running"
+  // again (tray Resume), and finishing it here would end the run half done.
+  if (skins === 'interrupted' || (!hullsSettled && (await pausedForResume()))) return leaveForResume();
 
   // Every step confirmed — drop the job file so the next launch doesn't offer
   // to resume an upload that already finished.
@@ -2927,6 +2910,7 @@ async function runContinuation(
   markContinuationStages(cont);
   let silOk = !cont.steps.includes('silhouettes');
   let hullsOk = !cont.steps.includes('hulls');
+  let skins: SkinsOutcome = 'warn';
   if (cont.steps.includes('silhouettes')) {
     goStep('silhouettes');
     const buildId = await window.sc.catalog.currentBuild(ledgerKey).catch(() => null);
@@ -2939,12 +2923,7 @@ async function runContinuation(
       notePart('silhouettes', { kind: 'missing', warn: t('subthemes.noLiveBuild') });
     } else {
       const sil = await runSilhouetteStep(result, false, buildId);
-      if (sil === 'paused') {
-        pauseActiveStage();
-        setAuthStatus(t('upload.job.paused'), 'warn');
-        uploadProgress?.stop();
-        return;
-      }
+      if (sil === 'paused') return leaveForResume();
       if (sil === 'ok') {
         silOk = true;
         void window.sc.subthemes.record(ledgerKey, ['silhouettes']);
@@ -2954,7 +2933,8 @@ async function runContinuation(
   if (cont.steps.includes('hulls')) {
     goStep('models');
     try {
-      hullsOk = await buildAndUploadSkins(result, uploadProgress);
+      skins = await buildAndUploadSkins(result, uploadProgress);
+      hullsOk = skins === 'ok';
       if (hullsOk) void window.sc.subthemes.record(ledgerKey, ['hulls']);
     } catch (err) {
       uploadProgress?.update({ indeterminate: false });
@@ -2966,12 +2946,7 @@ async function runContinuation(
     }
   }
   uploadProgress?.stop();
-  const after = await window.sc.uploadJob.get();
-  if (after.state?.status === 'paused') {
-    pauseActiveStage();
-    setAuthStatus(t('upload.job.paused'), 'warn');
-    return;
-  }
+  if (skins === 'interrupted' || (!(silOk && hullsOk) && (await pausedForResume()))) return leaveForResume();
   await window.sc.uploadJob.finish();
   state.continuation = null;
   if (silOk && hullsOk) {
@@ -3607,21 +3582,21 @@ async function pauseRequested(): Promise<boolean> {
   }
 }
 
+/** `ok` = every hull is on the server; only that may be recorded in the ledger. */
+type SkinsOutcome = 'ok' | 'warn' | 'interrupted';
+
 async function buildAndUploadSkins(
   result: ExtractResultPayload,
   progress?: ProgressController | null,
-): Promise<boolean> {
+): Promise<SkinsOutcome> {
   state.skinUploadStatus = null;
-  if (!state.authToken) return false;
+  if (!state.authToken) return 'warn';
   const ch = installFor(result);
   startStage('skinsBuild');
 
   const manifest = `${result.output_dir}/skins/_build_manifest.json`;
-  // The hull cache follows the extract folder's label (`LIVE-4.10.0` →
-  // `skins-4.10.0`), not the identity: a models-only run that reuses an extract
-  // made under an older label continues the hulls already built next to it.
-  const extractLabel = (result.output_dir.split(/[\\/]/).pop() ?? '').replace(`${result.channel}-`, '');
-  const skinsOut = `${ch.installPath}/.sc-companion-extracts/skins-${extractLabel || result.patch_version}`;
+  const cacheLabel = skinsCacheLabel(result.output_dir, result.channel, result.patch_version);
+  const skinsOut = `${ch.installPath}/.sc-companion-extracts/${SKINS_CACHE_PREFIX}${cacheLabel}`;
   const label = t('skins.building');
 
   // 1. ensure cgf-converter (first-use download ~117 MB).
@@ -3635,14 +3610,14 @@ async function buildAndUploadSkins(
   // The tool download is a single long fetch with no checkpoint of its own, so
   // honour a pause that arrived while it ran instead of starting a multi-hour
   // build the operator just asked us to stop.
-  if (await pauseRequested()) return false;
+  if (await pauseRequested()) return 'interrupted';
   if (!tools.ok) {
     progress?.update({ indeterminate: false });
     const msg = `${t('skins.toolsFailed')}: ${tools.error ?? '—'}`;
     setAuthStatus(msg, 'warn');
     setStage('skinsBuild', 'warn');
     notePart('models', { kind: 'missing', warn: msg });
-    return false;
+    return 'warn';
   }
 
   // 2. build glbs (streams; first run per patch is long, cached runs are quick).
@@ -3690,7 +3665,7 @@ async function buildAndUploadSkins(
   if (!built.ok && (built.error === 'paused' || built.error === 'cancelled')) {
     progress?.update({ indeterminate: false });
     progress?.stop();
-    return false;
+    return 'interrupted';
   }
   if (!built.ok || !built.ships) {
     progress?.update({ indeterminate: false });
@@ -3698,17 +3673,18 @@ async function buildAndUploadSkins(
     setAuthStatus(msg, 'warn', { detail: built.error ?? undefined });
     setStage('skinsBuild', 'warn');
     notePart('models', { kind: 'missing', warn: built.error ? `${msg}: ${built.error}` : msg });
-    return false;
+    return 'warn';
   }
   const ships = built.ships;
   state.skinResult = ships;
-  if (built.ships.length === 0) {
+  const notBuilt = built.failedShips?.length ?? 0;
+  if (built.ships.length === 0 && notBuilt === 0) {
     progress?.update({ indeterminate: false });
     setStage('skinsBuild', 'done');
     tipStage('skinsBuild', t('skins.none'));
     setStage('skinsUpload', 'skipped');
     notePart('models', { kind: 'missing', warn: t('skins.none') });
-    return true;
+    return 'ok';
   }
 
   // 3. upload (upload-cache skips ships already shipped in a prior run).
@@ -3717,7 +3693,8 @@ async function buildAndUploadSkins(
   // await — the card kept the build stage's numbers, the bar never moved, and a
   // finished run was indistinguishable from a hung one.
   const uploadLabel = tOr('skins.stepUpload', 'Liveries werden hochgeladen');
-  setStage('skinsBuild', 'done', built.ships.length.toLocaleString());
+  setStage('skinsBuild', notBuilt > 0 ? 'warn' : 'done', built.ships.length.toLocaleString());
+  if (notBuilt > 0) tipStage('skinsBuild', t('skins.notBuilt', { n: notBuilt }));
   startStage('skinsUpload');
   progress?.update({
     phaseLabel: uploadLabel,
@@ -3756,12 +3733,16 @@ async function buildAndUploadSkins(
       progress?.update({ detail: ev.message ?? '' });
     }
   });
-  const results = await window.sc.skin
+  const outcome = await window.sc.skin
     .upload(
       state.authToken,
       built.ships.map((s) => ({ shipId: s.ship_id, dir: s.export_dir })),
     )
     .finally(unsubUpload);
+  if (outcome.interrupted) {
+    progress?.stop();
+    return 'interrupted';
+  }
   // One tally feeds the card AND the status line (lib/skin-upload-summary):
   // `current / total` is live / attempted, the percentage is that same
   // fraction, and skipped (no livery model) or failed ships are named in the
@@ -3770,7 +3751,7 @@ async function buildAndUploadSkins(
   // explained the gap was overwritten by the cleanup message moments later.
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
-  const tally = tallySkinUpload(results, built.ships.length);
+  const tally = tallySkinUpload(outcome.results, built.ships.length, outcome.packages, notBuilt);
   // Repaint into a terminal state BEFORE the caller stops the clock: the card
   // freezes on whatever this last frame says, so it must not still read
   // "uploading" with a phantom ETA.
@@ -3788,7 +3769,7 @@ async function buildAndUploadSkins(
   // The 3D-model tile on Done: ships whose models are live now (fresh + cached).
   notePart('models', { kind: 'count', n: tally.live, warn: status.level === 'warn' ? status.message : undefined });
   if (status.level === 'warn') setAuthStatus(status.message, status.level);
-  return status.level !== 'warn';
+  return status.level === 'warn' ? 'warn' : 'ok';
 }
 
 void init();

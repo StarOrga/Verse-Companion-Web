@@ -128,6 +128,10 @@ export class AccessUnavailableComponent {
   async signOut(): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
-    await this.auth.signOut();
+    try {
+      await this.auth.signOut();
+    } finally {
+      this.busy.set(false);
+    }
   }
 }
