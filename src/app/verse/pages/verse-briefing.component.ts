@@ -727,6 +727,7 @@ export class VerseBriefingComponent {
     });
     effect(() => {
       const line = this.hubLive()?.line;
+      void this.auth.user()?.id; // a change of account empties the votes: ask again
       if (on() && line) untracked(() => this.votes.ensure(line));
     });
     // Auto switch every HERO_MS; any switch (chevron or auto) restarts the clock. Without the

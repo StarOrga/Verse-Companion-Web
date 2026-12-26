@@ -260,6 +260,20 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     admin.set(false);
   });
 
+  it('asks for the votes on the LIVE line again after a change of account', () => {
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    const ensure = vi.fn();
+    TestBed.overrideProvider(AuthService, { useValue: { isAuthenticated: signal(false), user } });
+    TestBed.overrideProvider(PatchStabilityVotesService, { useValue: { line: () => null, correctionFor: () => null, ensure } });
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    expect(ensure).toHaveBeenCalledWith('4.3');
+    ensure.mockClear();
+    user.set({ id: 'u2' });
+    fixture.detectChanges();
+    expect(ensure).toHaveBeenCalledWith('4.3');
+  });
+
   it('builds in steps: the stage first, then doors and beacons, the hub last, and the page keeps its height meanwhile', async () => {
     TestBed.overrideProvider(VERSE_STAGED_BUILD, { useValue: true });
     const fixture = TestBed.createComponent(VerseBriefingComponent);
