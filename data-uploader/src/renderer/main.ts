@@ -18,6 +18,7 @@ import { isSettingsDialogOpen } from './settings-dialog.js';
 import { mustRestartAfterUnwind } from '../lib/pause-control.js';
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
+import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
 import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
 import { CATALOG_SUBTHEMES, phasesOf, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
@@ -3645,11 +3646,8 @@ async function buildAndUploadSkins(
   startStage('skinsBuild');
 
   const manifest = `${result.output_dir}/skins/_build_manifest.json`;
-  // The hull cache follows the extract folder's label (`LIVE-4.10.0` →
-  // `skins-4.10.0`), not the identity: a models-only run that reuses an extract
-  // made under an older label continues the hulls already built next to it.
-  const extractLabel = (result.output_dir.split(/[\\/]/).pop() ?? '').replace(`${result.channel}-`, '');
-  const skinsOut = `${ch.installPath}/.sc-companion-extracts/skins-${extractLabel || result.patch_version}`;
+  const cacheLabel = skinsCacheLabel(result.output_dir, result.channel, result.patch_version);
+  const skinsOut = `${ch.installPath}/.sc-companion-extracts/${SKINS_CACHE_PREFIX}${cacheLabel}`;
   const label = t('skins.building');
 
   // 1. ensure cgf-converter (first-use download ~117 MB).

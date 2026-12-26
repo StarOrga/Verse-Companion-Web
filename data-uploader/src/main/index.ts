@@ -49,7 +49,7 @@ import {
   type PythonExtractEvent,
 } from './python-bridge.js';
 import {
-  cleanupAfterUpload,
+  reclaimAfterUpload,
   markPartsPending,
   scanAndCleanupDiscovered,
   purgeAllExtracts,
@@ -1656,21 +1656,9 @@ ipcMain.handle('sc:cleanup:keepForContinuation', (_e, outDir: string): Promise<C
 ipcMain.handle(
   'sc:cleanup:extractDir',
   async (_e, outDir: string, info: UploadMarkerInfo): Promise<CleanupResult> => {
-    const own = await cleanupAfterUpload(outDir, info ?? {});
-    // The renderer only reaches this once the WHOLE upload (bundle + codex +
-    // skins) is confirmed, so nothing on disk is needed any more — sweep the
-    // leftovers of earlier runs too, not just this run's dir. Best-effort: the
-    // per-run result is what the operator's status line reports.
-    //
-    // Except the livery build cache: this is the ONE call site that knows which
-    // patch is current, so it is the only one allowed to reclaim a stale
-    // `skins-<version>` dir. Purging this patch's cache here would throw away
-    // the hours of glb work that make the next attempt cheap — and every ship
-    // that failed to upload would have to be rebuilt from scratch.
-    await purgeAllExtracts(liveJobOutDirs(), installRootOf(outDir), {
-      keepSkinsVersion: info?.version,
-    });
-    return own;
+    // The renderer only reaches this once the WHOLE upload is confirmed, so
+    // nothing on disk is needed any more, except the livery build cache in use.
+    return reclaimAfterUpload(outDir, info ?? {}, liveJobOutDirs());
   },
 );
 
