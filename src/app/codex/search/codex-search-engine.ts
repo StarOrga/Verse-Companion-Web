@@ -8,6 +8,8 @@ import { TranslateService } from '@ngx-translate/core';
 import { toErrorKey } from '../../core/describe-error';
 import { CodexService, PolySearchResult, SearchAllFilters, toLang } from '../codex.service';
 import { AuthService } from '../../auth/auth.service';
+import { preferenceStorage } from '../../core/consent.service';
+import { onRecentHistoryCleared } from '../../core/recent-history.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { HangarService } from '../../hangar/hangar.service';
 import { HqOwnershipService } from '../../hq/hq-ownership.service';
@@ -125,7 +127,7 @@ export class CodexSearchEngine {
    * closest name is within the typo budget, so its hits stand in (ranked below any real match).
    */
   readonly correction = signal<string | null>(null);
-  readonly recent = signal<string[]>(readRecentSearches(storage()));
+  readonly recent = signal<string[]>(readRecentSearches(preferenceStorage()));
   /** Ships new in this patch, offered while the field is empty. */
   readonly fresh = signal<PolySearchHit[]>([]);
   /** Index into `options()`, or -1 for "nothing active". */
@@ -351,6 +353,7 @@ export class CodexSearchEngine {
   private freshRequested = false;
 
   constructor() {
+    onRecentHistoryCleared(() => this.recent.set([]));
     inject(DestroyRef).onDestroy(() => this.cancelTimer());
     const sub = this.router.events.subscribe((e) => {
       if (e instanceof NavigationEnd) this.here.set(pageLocationOf(e.urlAfterRedirects));
@@ -481,7 +484,7 @@ export class CodexSearchEngine {
 
   /** Remember the current term — called when a hit is opened from it. */
   remember(term = this.term()): void {
-    if (term.trim()) this.recent.set(pushRecentSearch(storage(), this.recent(), term));
+    if (term.trim()) this.recent.set(pushRecentSearch(preferenceStorage(), this.recent(), term));
   }
 
   /**

@@ -13,6 +13,7 @@ import { ConsentBannerComponent } from './core/consent-banner.component';
 import { LocaleService } from './core/locale/locale.service';
 import { dismissBootSplash } from './core/boot-splash';
 import { claimRootAttr } from './core/root-var';
+import { RecentHistoryService } from './core/recent-history.service';
 import { RouteLoadRecoveryService } from './core/route-load-recovery.service';
 import { SupabaseClientProvider } from './core/supabase.client';
 import { SwUpdateService } from './core/sw-update.service';
@@ -69,6 +70,7 @@ export class AppComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly presence = inject(PresenceService);
   private readonly sessionEnd = inject(SessionEndService);
+  private readonly recentHistory = inject(RecentHistoryService);
   private readonly socialPresence = inject(SocialPresenceService);
   private readonly friends = inject(FriendsService);
   private readonly sb = inject(SupabaseClientProvider);
@@ -177,6 +179,8 @@ export class AppComponent implements OnInit {
     this.auth.init();
     // A session that ends in another tab sends this one to the login, with the way back.
     this.sessionEnd.init();
+    // Recent searches and opened pages go with the account that left them.
+    this.recentHistory.init();
     // Keeps the admin "last seen" honest for members who stay signed in.
     this.presence.init();
     // Online status and the 30-day activity mask (user_presence); without
