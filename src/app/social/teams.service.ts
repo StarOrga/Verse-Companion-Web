@@ -1,7 +1,7 @@
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
-import { accountScope } from './account-scope';
+import { accountScope } from '../core/account-scope';
 import { LoadResult, Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKey } from './social.types';
 
 /**
@@ -44,28 +44,28 @@ export class TeamsService {
   }
 
   async load(): Promise<void> {
-    const account = this.account.now();
+    const stillMine = this.account.capture();
     try {
       const rows = await this.call<Team[]>('list_my_groups');
-      if (!this.account.still(account)) return;
+      if (!stillMine()) return;
       this.teams.set(rows ?? []);
       this.loadError.set(null);
     } catch (e) {
-      if (!this.account.still(account)) return;
+      if (!stillMine()) return;
       this.loadError.set(this.keyOf('list_my_groups', e));
     }
     this.loaded.set(true);
   }
 
   async loadMembers(groupId: string): Promise<void> {
-    const account = this.account.now();
+    const stillMine = this.account.capture();
     try {
       const rows = await this.call<TeamMember[]>('list_group_members', { p_group: groupId });
-      if (!this.account.still(account)) return;
+      if (!stillMine()) return;
       this.members.update((m) => new Map(m).set(groupId, rows ?? []));
       this.memberErrors.update((m) => new Map([...m].filter(([id]) => id !== groupId)));
     } catch (e) {
-      if (!this.account.still(account)) return;
+      if (!stillMine()) return;
       this.memberErrors.update((m) => new Map(m).set(groupId, this.keyOf('list_group_members', e)));
     }
   }
@@ -126,17 +126,17 @@ export class TeamsService {
   }
 
   private async envelope<T>(fn: string, run: () => Promise<T>, fallback: T): Promise<T> {
-    const account = this.account.now();
+    const stillMine = this.account.capture();
     this.busy.set(true);
     this.error.set(null);
     try {
       const data = await run();
-      return this.account.still(account) ? data : fallback;
+      return stillMine() ? data : fallback;
     } catch (e) {
-      if (this.account.still(account)) this.error.set(this.keyOf(fn, e));
+      if (stillMine()) this.error.set(this.keyOf(fn, e));
       return fallback;
     } finally {
-      if (this.account.still(account)) this.busy.set(false);
+      if (stillMine()) this.busy.set(false);
     }
   }
 
@@ -150,14 +150,14 @@ export class TeamsService {
 
   /** The groups one of the caller's Einsatz is shared with. A failure is no "shared with nobody". */
   async einsatzShares(einsatzId: string): Promise<LoadResult<TeamEinsatzShare[]>> {
-    const account = this.account.now();
+    const stillMine = this.account.capture();
     let res: LoadResult<TeamEinsatzShare[]>;
     try {
       res = { kind: 'ok', data: (await this.call<TeamEinsatzShare[]>('list_einsatz_group_shares', { p_einsatz: einsatzId })) ?? [] };
     } catch (e) {
       res = { kind: 'error', key: this.keyOf('list_einsatz_group_shares', e) };
     }
-    return this.account.still(account) ? res : null;
+    return stillMine() ? res : null;
   }
 
   unshareEinsatz(einsatzId: string, groupId: string): Promise<boolean> {

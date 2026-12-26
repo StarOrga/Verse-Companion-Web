@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal, Injector } from '@angular/core';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
-import { accountScope } from './account-scope';
+import { accountScope } from '../core/account-scope';
 import {
   AdoptedLoadout,
   AdoptedShipConfig,
@@ -98,7 +98,7 @@ export class SocialService {
 
   /** Single-flight: several share entries on one page ask at once and share the one request. */
   loadGroups(): Promise<void> {
-    this.account.now(); // a request of the previous account is not joined
+    this.account.sync(); // a request of the previous account is not joined
     if (this.groupsInFlight) return this.groupsInFlight;
     const run: Promise<void> = this.load<FriendGroup[]>('groups', 'list_my_friend_groups')
       .then((rows) => {
@@ -171,7 +171,7 @@ export class SocialService {
    * `error` set, so the caller can tell the two apart.
    */
   async peekInvite(token: string): Promise<{ display_handle: string | null } | null> {
-    this.account.now(); // a sign-in noticed only later would clear the error below
+    this.account.sync(); // a sign-in noticed only later would clear the error below
     this.error.set(null);
     try {
       const { data, error } = await this.sb.realClient.rpc('peek_friend_invite' as never, { p_token: token } as never);
@@ -355,14 +355,14 @@ export class SocialService {
 
   /** A read that leaves `busy` and `error` alone, those belong to actions. */
   private async read<T>(fn: string, args?: Record<string, unknown>): Promise<LoadResult<T>> {
-    const account = this.account.now();
+    const stillMine = this.account.capture();
     let res: LoadResult<T>;
     try {
       res = { kind: 'ok', data: await this.call<T>(fn, args) };
     } catch (e) {
       res = { kind: 'error', key: this.keyOf(fn, e) };
     }
-    return this.account.still(account) ? res : null;
+    return stillMine() ? res : null;
   }
 
   /** An action: `busy` while it runs, failure goes to `error` and resolves to `fallback`. */
@@ -376,17 +376,17 @@ export class SocialService {
   }
 
   private async envelope<T>(fn: string, run: () => Promise<T>, fallback: T): Promise<T> {
-    const account = this.account.now();
+    const stillMine = this.account.capture();
     this.busy.set(true);
     this.error.set(null);
     try {
       const data = await run();
-      return this.account.still(account) ? data : fallback;
+      return stillMine() ? data : fallback;
     } catch (e) {
-      if (this.account.still(account)) this.error.set(this.keyOf(fn, e));
+      if (stillMine()) this.error.set(this.keyOf(fn, e));
       return fallback;
     } finally {
-      if (this.account.still(account)) this.busy.set(false);
+      if (stillMine()) this.busy.set(false);
     }
   }
 }
