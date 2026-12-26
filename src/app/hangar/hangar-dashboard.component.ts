@@ -848,6 +848,8 @@ export class HangarDashboardComponent implements OnInit {
     // fail) the hangar itself. One CDN-cached GET, shared with the Codex.
     void this.rsi.ensureLoaded();
     this.wishes.ensureLoaded();
+    // Variants saved or adopted in the Codex since the last visit belong on the cards.
+    this.ownership.invalidate();
     void this.ownership.ensureLoaded();
     await Promise.all([this.hangar.loadAll(), this.codex.loadCurrentBuild()]);
     await this.loadNewCards();

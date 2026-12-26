@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { HqOwnershipService } from '../hq/hq-ownership.service';
 import { HangarService } from './hangar.service';
 import { SharedLoadoutAdopter, holoConfigLink, holoSharedLink } from './shared-loadout-adopter.service';
 
@@ -25,6 +26,7 @@ describe('SharedLoadoutAdopter (#646)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: HangarService, useValue: { adoptSharedLoadout, loadAll } },
+        { provide: HqOwnershipService, useValue: { invalidate: () => order.push('variants') } },
         { provide: Router, useValue: { navigate } },
       ],
     });
@@ -33,7 +35,7 @@ describe('SharedLoadoutAdopter (#646)', () => {
   it('adopts, reloads the hangar, THEN opens the adopted config as the Holotable draft', async () => {
     const ok = await TestBed.inject(SharedLoadoutAdopter).adoptAndOpen('tok', 'AEGS_Gladius');
     expect(ok).toBe(true);
-    expect(order).toEqual(['adopt', 'loadAll', 'navigate']);
+    expect(order).toEqual(['adopt', 'loadAll', 'variants', 'navigate']);
     expect(navigate).toHaveBeenCalledWith(['/codex', 'ship', 'AEGS_Gladius'], { queryParams: { view: 'holo', config: 'cfg-9' } });
   });
 
