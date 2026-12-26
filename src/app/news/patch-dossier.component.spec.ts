@@ -6,6 +6,7 @@ import { TranslateService, TranslationObject, provideTranslateService } from '@n
 import { of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { ConsentService } from '../core/consent.service';
+import { fakeSupabase } from '../testing/fake-supabase';
 import { installFrameClock } from '../testing/frames';
 import { NewsService, VerseFeed, VerseNewsItem } from './news.service';
 import { PatchDossierComponent, sectionOrder } from './patch-dossier.component';
@@ -143,13 +144,14 @@ describe('Patch dossier — one patch, opened (rethink Ⓚ)', () => {
       providers: [
         provideTranslateService(),
         provideRouter([]),
+        fakeSupabase({}).provider,
         NewsService,
         { provide: HttpClient, useValue: { get: () => of(FEED) } },
         { provide: ConsentService, useValue: { preferencesAllowed: () => false, statisticsAllowed: () => false } },
         { provide: RoadmapService, useValue: stub },
         // The dossier asks the cloud for running test builds (RPC patch_channel_build_vote_state); the spec has none.
         { provide: ChannelBuildVotesService, useValue: { ensure: ensureBuilds, forLine: () => [] } },
-        { provide: AuthService, useValue: { user } },
+        { provide: AuthService, useValue: { user, realUser: user, ready: () => true, session: () => null, isAuthenticated: () => true } },
       ],
     });
     const translate = TestBed.inject(TranslateService);
