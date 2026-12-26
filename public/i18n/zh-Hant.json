@@ -9629,8 +9629,6 @@
       "closedOption": "{{title}}（已完成）",
       "pickFriend": "好友",
       "invite": "邀請",
-      "invited": "已邀請好友。",
-      "already": "這位好友已經是此任務的一員。",
       "accessTitle": "誰可以檢視",
       "accessNone": "只有你。你尚未與任何人分享此任務。",
       "accessGroup": "團體",

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { useAutoRefresh } from '../../core/auto-refresh';
 import { AuthService } from '../../auth/auth.service';
 import { FriendsService } from '../../social/friends.service';
 import { FriendEdgeRow, edgeLabel } from '../../social/friends.types';
@@ -65,6 +66,7 @@ export class HqNowFriendsComponent {
       const id = this.userId();
       if (id) untracked(() => void this.load(id));
     });
+    useAutoRefresh(() => this.social.loadOnline(), { intervalMs: 60_000, enabled: () => this.friends.friendCount() > 0 });
   }
 
   private async load(account: string): Promise<void> {

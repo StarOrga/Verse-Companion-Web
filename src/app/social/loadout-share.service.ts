@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../core/analytics.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import {
   LoadoutShareRow,
@@ -20,6 +21,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class LoadoutShareService {
   private readonly sb = inject(SupabaseClientProvider);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -41,18 +43,20 @@ export class LoadoutShareService {
    * behind that the owner does not know about.
    */
   async createLink(loadoutId: string): Promise<string | null> {
-    return this.run(async () => {
+    const token = await this.run(async () => {
       const { data, error } = await this.sb.client.rpc('create_loadout_link', {
         target_loadout: loadoutId,
       });
       if (error) throw error;
       return (data as string | null) ?? null;
     }, null);
+    if (token) this.analytics.track('social:share_create', { kind: 'loadout' });
+    return token;
   }
 
   /** `created` on the first share, `duplicate` when the friend already has it. */
   async shareWithFriend(loadoutId: string, friendId: string): Promise<string | null> {
-    return this.run(async () => {
+    const verdict = await this.run(async () => {
       const { data, error } = await this.sb.client.rpc('share_loadout_with_friend', {
         target_loadout: loadoutId,
         friend: friendId,
@@ -60,14 +64,18 @@ export class LoadoutShareService {
       if (error) throw error;
       return (data as string | null) ?? 'created';
     }, null);
+    if (verdict === 'created') this.analytics.track('social:share_create', { kind: 'loadout' });
+    return verdict;
   }
 
   async revoke(shareId: string): Promise<boolean> {
-    return this.run(async () => {
+    const ok = await this.run(async () => {
       const { error } = await this.sb.client.rpc('revoke_loadout_share', { share_id: shareId });
       if (error) throw error;
       return true;
     }, false);
+    if (ok) this.analytics.track('social:share_revoke', { kind: 'loadout' });
+    return ok;
   }
 
   /** Everything friends have shared with me, friendship re-checked server-side. */

@@ -83,12 +83,61 @@ describe('SocialEinsatzComponent', () => {
       await fixture.whenStable();
     }
     expect(rpc).toHaveBeenCalledWith('share_einsatz', { p_einsatz: 'e1', p_friend: 'f1', p_group: null });
-    expect(el.textContent).toContain('social.einsatz.invited');
+    expect(el.textContent).toContain('social.einsatz.invitedName');
     // S2: who accepted, who declined, which slots are open
     const rows = Array.from(el.querySelectorAll('.rsvps li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(rows).toEqual(['Anasocial.rsvp.yes', 'bo_testsocial.rsvp.no']);
     const slots = Array.from(el.querySelectorAll('.crew .slots li')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
     expect(slots).toEqual(['PilotAna', 'Gunnersocial.einsatz.open']);
+  });
+
+  describe('who can be invited', () => {
+    const items = [{ id: 'e1', title: 'Mining run', status: 'planned' }];
+    const list = (id: string, members: string[]) => ({
+      id, kind: 'org', name: 'List ' + id,
+      members: members.map((m) => ({ user_id: m, display_name: null, username: m })),
+    });
+
+    it('a private friend list goes through share_einsatz as the group; an empty one is not offered', async () => {
+      const rpc = setup({
+        list_friend_compare: compare,
+        list_my_friend_groups: () => [list('l0', []), list('l1', ['f1'])],
+        share_einsatz: () => 'created',
+        get_einsatz_crew: () => crew(),
+      }, items);
+      const { fixture } = await mount();
+      const c = fixture.componentInstance;
+      expect(c.audienceOptions().map((o) => o.value)).toEqual(['friend', 'list']);
+      expect(c.listOptions().map((o) => o.value)).toEqual(['l1']);
+      c.pickAudience('list');
+      await c.invite();
+      expect(rpc).toHaveBeenCalledWith('share_einsatz', { p_einsatz: 'e1', p_friend: null, p_group: 'l1' });
+      expect(c.invited()).toEqual({ verdict: 'created', name: 'List l1' });
+    });
+
+    it('a failed read of the lists is an error with retry, never a silently missing choice', async () => {
+      setup({
+        list_friend_compare: compare,
+        list_my_friend_groups: () => { throw new Error('account_suspended'); },
+        get_einsatz_crew: () => crew(),
+      }, items);
+      const { fixture } = await mount();
+      expect(fixture.componentInstance.audienceError()).toBe('social.error.accountSuspended');
+    });
+
+    it('a picked friend who is gone is not invited any more', async () => {
+      let friends = [...compare().friends, { user_id: 'f2', display_name: 'Bo', username: 'bo_test', stats: null }];
+      const rpc = setup({ list_friend_compare: () => ({ me: {}, friends }), share_einsatz: () => 'created', get_einsatz_crew: () => crew() }, items);
+      const { fixture } = await mount();
+      const c = fixture.componentInstance;
+      c.friend.set('f2');
+      expect(c.friendId()).toBe('f2');
+      friends = compare().friends;
+      c.reload();
+      await settle(fixture);
+      await c.invite();
+      expect(rpc).toHaveBeenCalledWith('share_einsatz', { p_einsatz: 'e1', p_friend: 'f1', p_group: null });
+    });
   });
 
   describe('the crew of the shown Einsatz', () => {

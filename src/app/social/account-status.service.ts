@@ -65,7 +65,7 @@ export class AccountStatusService {
   private readonly _notice = signal<{ reason: string | null; until: string | null } | null>(null);
   readonly suspensionNotice = this._notice.asReadonly();
 
-  private inFlight: Promise<void> | null = null;
+  private inFlight: { user: string | null; run: Promise<void> } | null = null;
   private pollHandle: ReturnType<typeof setInterval> | null = null;
   private lastUserId: string | null = null;
 
@@ -83,6 +83,8 @@ export class AccountStatusService {
       // `realUser()` changes identity on every token rotation. Only a real
       // account switch should reset what we already know.
       if (this.lastUserId === user.id) return;
+      // Straight from one account to another: nothing of the first may show or eject the second.
+      if (this.lastUserId !== null) this._status.set(clearAccountStatus());
       this.lastUserId = user.id;
       this._loaded.set(false);
       void this.refresh();
@@ -100,13 +102,15 @@ export class AccountStatusService {
     await this.refresh();
   }
 
-  /** One read. Concurrent callers share the in-flight request. */
+  /** One read. Concurrent callers of the same account share the in-flight request. */
   async refresh(): Promise<void> {
-    if (this.inFlight) return this.inFlight;
-    this.inFlight = this.read().finally(() => {
-      this.inFlight = null;
+    const user = this.auth.realUser()?.id ?? null;
+    if (this.inFlight?.user === user) return this.inFlight.run;
+    const run: Promise<void> = this.read().finally(() => {
+      if (this.inFlight?.run === run) this.inFlight = null;
     });
-    return this.inFlight;
+    this.inFlight = { user, run };
+    return run;
   }
 
   private async read(): Promise<void> {

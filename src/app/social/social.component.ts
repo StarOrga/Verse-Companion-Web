@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { useAutoRefresh } from '../core/auto-refresh';
 import { AuthService } from '../auth/auth.service';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { FriendsComponent } from './friends.component';
+import { FriendsService } from './friends.service';
 import { SocialCompareComponent } from './social-compare.component';
 import { SocialEinsatzComponent } from './social-einsatz.component';
 import { SocialGroupsComponent } from './social-groups.component';
@@ -88,6 +90,7 @@ export const SOCIAL_NOTICE_KEY = 'sc.social.visibility-notice.dismissed';
 export class SocialComponent {
   private readonly auth = inject(AuthService);
   private readonly social = inject(SocialService);
+  private readonly friends = inject(FriendsService);
 
   protected readonly userId = computed(() => this.auth.user()?.id ?? null);
 
@@ -116,6 +119,29 @@ export class SocialComponent {
         void this.social.loadOnline();
       });
     });
+
+    // Somebody became or stopped being a friend, here or from their side: what the
+    // sections below read from the friendship is out of date with it.
+    let known: string | null = null;
+    effect(() => {
+      const ids = this.friends.loaded() ? this.friends.graph().friends.map((f) => f.user_id).sort().join() : null;
+      const changed = ids !== null && known !== null && ids !== known;
+      known = ids;
+      if (changed) untracked(() => this.reloadShared());
+    });
+
+    // "Online" means seen within five minutes; a dot from when the page was opened would claim more.
+    useAutoRefresh(() => {
+      void this.social.loadOnline();
+      void this.friends.refresh();
+    }, { intervalMs: 60_000 });
+  }
+
+  private reloadShared(): void {
+    void this.social.loadCompare();
+    void this.social.loadGroups();
+    void this.social.loadOnline();
+    void this.social.loadSharedEinsaetze();
   }
 
   openVisibility(): void {

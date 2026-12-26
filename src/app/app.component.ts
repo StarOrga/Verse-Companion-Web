@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from './auth/auth.service';
 import { SessionEndService } from './auth/session-end.service';
 import { PresenceService } from './auth/presence.service';
+import { useAutoRefresh } from './core/auto-refresh';
 import { FriendsService } from './social/friends.service';
 import { SocialPresenceService } from './social/social-presence.service';
 import { AnalyticsService } from './core/analytics.service';
@@ -114,6 +115,8 @@ export class AppComponent implements OnInit {
         if (id) void this.friends.load();
       });
     });
+    // A tab stays open for days: without this the counter never shows a new request.
+    useAutoRefresh(() => this.friends.refresh(), { intervalMs: 5 * 60_000, enabled: () => !!this.auth.realUser() });
     // After auth is ready and a user appears, load their stored locale
     // preferences and apply them — once per account, so a switch made in the
     // current session is never overridden (see appliedProfileFor).
