@@ -98,6 +98,25 @@ realUser: () => (email ? { email, id: userId } : null),
     expect(f.componentInstance.account()).toBe('j***@g***.test');
   });
 
+  it('offers another try when the look-up failed on the way, not when the code is spent', async () => {
+    const f = create(`c=${CODE}`);
+    handoff.peek.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    handoff.errorKey.mockResolvedValueOnce('errors.network');
+    await f.componentInstance.ngOnInit();
+    f.detectChanges();
+    const retry = (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button')!;
+    expect(retry.textContent).toContain('errors.retry');
+    await f.componentInstance.retry();
+    expect(handoff.peek).toHaveBeenLastCalledWith(CODE);
+    expect(f.componentInstance.errorKey()).toBeNull();
+    expect(f.componentInstance.account()).toBe('j***@g***.test');
+
+    handoff.peek.mockRejectedValueOnce(new Error('spent'));
+    await f.componentInstance.retry();
+    expect(f.componentInstance.errorKey()).toBe('handoff.errors.invalidCode');
+    expect(f.componentInstance.canRetry()).toBe(false);
+  });
+
   it('rejects a malformed code without any request', async () => {
     const f = create('c=short');
     await f.componentInstance.ngOnInit();
