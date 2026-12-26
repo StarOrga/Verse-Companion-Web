@@ -415,7 +415,8 @@ export class AdminTranslationsComponent implements OnInit {
   saveCap(field: 'upload_cap_usd' | 'monthly_cap_usd', ev: Event): Promise<void> {
     const input = ev.target as HTMLInputElement;
     const v = Number(input.value);
-    if (!Number.isFinite(v) || v < 0) {
+    // An emptied field (or one the browser cannot read as a number) is '', and Number('') is a cap of 0.
+    if (!input.value.trim() || !Number.isFinite(v) || v < 0) {
       input.value = String(this.settings()[field]);
       return Promise.resolve();
     }
