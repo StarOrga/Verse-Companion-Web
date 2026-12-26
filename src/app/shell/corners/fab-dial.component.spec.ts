@@ -33,6 +33,13 @@ describe('FabDialComponent viewport modes', () => {
     }
   });
 
+  it('lets a tap through where nothing is drawn: only the button itself takes it while folded', () => {
+    const el = setup({ phone: true });
+    expect(getComputedStyle(el.querySelector('.dial')!).pointerEvents).toBe('none');
+    expect(getComputedStyle(el.querySelector('.items li')!).pointerEvents).toBe('none');
+    expect(getComputedStyle(el.querySelector('.main')!).pointerEvents).toBe('auto');
+  });
+
   it('is not drawn on a desktop (fine pointer, wide window)', () => {
     expect(setup({}).querySelector('.dial')).toBeNull();
   });
