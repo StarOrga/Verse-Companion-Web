@@ -1067,7 +1067,7 @@ export class HqNachschubFlowComponent {
       const picks: WishPick[] = [...this.picks()].map(([key, qty]) => ({ key, qty }));
       const name = clampName(this.name(), NACHSCHUB_NAME_MAX);
       // The proposal reads the wishlist: taking the picks empties it. Hold the Einsaetze and their lines BEFORE the write.
-      const plan: EinsatzPlan = { drafts: this.drafts(), lines: this.proposalLines(), names: this.names() };
+      const plan: EinsatzPlan = { drafts: this.drafts(), lines: this.proposalLines(), names: this.names(), events: this.eventDraftList() };
       let result: NachschubResult;
       let id: string | undefined;
       if (this.mode() === 'new') {
@@ -1096,7 +1096,7 @@ export class HqNachschubFlowComponent {
         return;
       }
       await this.writeEinsaetze(id, plan);
-      this.writeEventEinsaetze(id);
+      this.writeEventEinsaetze(id, plan.events);
       this.done.emit(result);
     } finally {
       this.busy.set(false);
@@ -1104,9 +1104,9 @@ export class HqNachschubFlowComponent {
   }
 
   /** One Einsatz per chosen event: a single event step carrying the area instead of a place. */
-  private writeEventEinsaetze(id: string): void {
+  private writeEventEinsaetze(id: string, drafts: EinsatzPlan['events']): void {
     const lines = this.svc.linesOf(id);
-    for (const d of this.eventDraftList()) {
+    for (const d of drafts) {
       this.einsatz.create({
         title: clampName(d.label, EINSATZ_NAME_MAX),
         packageId: id,
@@ -1153,4 +1153,5 @@ interface EinsatzPlan {
   readonly drafts: readonly DraftEinsatz[];
   readonly lines: readonly ProposalLine[];
   readonly names: ReadonlyMap<string, string>;
+  readonly events: ReturnType<typeof eventDrafts>;
 }

@@ -10,7 +10,7 @@ import { EventHqService } from '../events/event-hq.service';
 import { normalizeSheet } from '../events/event-sheet';
 import { NachschubFocusService } from '../nachschub/nachschub-focus.service';
 import { NachschubNamingService } from '../nachschub/nachschub-naming';
-import type { Nachschub, WishPosition } from '../nachschub/nachschub.model';
+import { type Nachschub, type WishPosition, positionKey } from '../nachschub/nachschub.model';
 import { NachschubService } from '../nachschub/nachschub.service';
 import { litCubes } from '../nachschub/nachschub-crate.component';
 import { HqNeedSourcesService } from './hq-need-sources.service';
@@ -551,6 +551,29 @@ describe('HqNachschubFlowComponent', () => {
     expect(args[2].map((r) => [r.eventId, r.className])).toEqual([['ev', 'ARGO_KEELBACK']]);
     const steps = vi.mocked(create).mock.lastCall![0].steps;
     expect(steps.map((s) => [s.kind, s.eventId, s.className])).toEqual([['event', 'ev', 'ARGO_KEELBACK']]);
+  });
+
+  it('a wish sent to its event keeps its event step, although saving takes the wish off the free list', async () => {
+    const { f, fake } = setupEdit({ plain: true });
+    const free = signal<WishPosition[]>([{ kind: 'item', className: 'HELM', name: 'Helm', qty: 1, forClassName: null }]);
+    fake.freeWishPositions = () => free();
+    const again = TestBed.createComponent(HqNachschubFlowComponent);
+    f.destroy();
+    fake.linesOf = () => [];
+    fake.addFromWishlist.mockImplementation(async () => {
+      free.set([]);
+      return { ok: true, key: 'hq.nachschub.done.added', id: 'n1' };
+    });
+    again.componentRef.setInput('mode', 'edit');
+    again.componentRef.setInput('nachschubId', 'n1');
+    again.detectChanges();
+    const create = vi.spyOn(TestBed.inject(HqEinsatzService), 'create').mockReturnValue(null);
+    const cmp = again.componentInstance as unknown as { picks: { set(v: unknown): void }; name: { set(v: string): void }; save(): Promise<void> };
+    cmp.picks.set(new Map([[positionKey({ kind: 'item', className: 'HELM', forClassName: null }), 1]]));
+    cmp.name.set('Bestehend');
+    await cmp.save();
+    const steps = create.mock.calls.flatMap(([e]) => e.steps);
+    expect(steps.map((x) => [x.kind, x.eventId, x.className])).toEqual([['event', 'ev', 'HELM']]);
   });
 
   it('edit: an event chosen for a plain Nachschub binds it to the event (type + event id)', async () => {
