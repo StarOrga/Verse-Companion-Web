@@ -1,12 +1,15 @@
 // #354 storage search (concept d83b72d8, round 4 a): "Mein Standort" — live from the app, else set by hand.
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AuthService } from '../../auth/auth.service';
 import { AccountPrefsService } from '../../core/account-prefs.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { formatLocationName, readLocation } from '../now/hq-live.util';
 import { placeOfName } from '../plan/map/hq-places';
 import type { MapPlace } from '../plan/map/hq-map.types';
 
+/** One copy per account; the key without an account is from before and belongs to nobody we know. */
 const LOCAL_KEY = 'sc.hq.here';
+const localKey = (uid: string): string => `${LOCAL_KEY}.${uid}`;
 const PREF_KEY = 'hq.here';
 
 export type HereSource = 'app' | 'manual';
@@ -28,7 +31,8 @@ export interface Here {
 export class HqHereService {
   private readonly live = inject(HqLiveService);
   private readonly prefs = inject(AccountPrefsService);
-  private readonly manualState = signal<string | null>(readLocal());
+  private readonly auth = inject(AuthService);
+  private readonly manualState = signal<string | null>(null);
 
   readonly manual = this.manualState.asReadonly();
 
@@ -40,6 +44,14 @@ export class HqHereService {
   });
 
   constructor() {
+    writeLocal(LOCAL_KEY, null);
+    const uid = computed(() => this.auth.user()?.id ?? null);
+    this.manualState.set(this.stored(uid()));
+    // Before the account's prefs below: another account starts from its own copy, never from the one before.
+    effect(() => {
+      const id = uid();
+      untracked(() => this.manualState.set(this.stored(id)));
+    });
     effect(() => {
       const p = this.prefs.prefs();
       if (!p || !(PREF_KEY in p)) return;
@@ -48,7 +60,7 @@ export class HqHereService {
       untracked(() => {
         if (next !== this.manualState()) {
           this.manualState.set(next);
-          writeLocal(next);
+          this.store(next);
         }
       });
     });
@@ -57,23 +69,32 @@ export class HqHereService {
   setManual(name: string | null): void {
     const v = name?.trim() || null;
     this.manualState.set(v);
-    writeLocal(v);
+    this.store(v);
     this.prefs.set(PREF_KEY, v);
+  }
+
+  private stored(uid: string | null): string | null {
+    return uid ? readLocal(localKey(uid)) : null;
+  }
+
+  private store(v: string | null): void {
+    const uid = this.auth.user()?.id;
+    if (uid) writeLocal(localKey(uid), v);
   }
 }
 
-function readLocal(): string | null {
+function readLocal(key: string): string | null {
   try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(LOCAL_KEY);
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeLocal(v: string | null): void {
+function writeLocal(key: string, v: string | null): void {
   try {
-    if (v) localStorage.setItem(LOCAL_KEY, v);
-    else localStorage.removeItem(LOCAL_KEY);
+    if (v) localStorage.setItem(key, v);
+    else localStorage.removeItem(key);
   } catch {
     /* private mode — the signal still holds it this session */
   }
