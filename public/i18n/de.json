@@ -9703,7 +9703,8 @@
       "thumbAria": "Sternkarten-Wallpaper von Patch {{patch}}",
       "download": "4K herunterladen",
       "share": "Teilen",
-      "copied": "Link kopiert."
+      "copied": "Link kopiert.",
+      "copyFailed": "Der Browser hat das Kopieren nicht erlaubt. Bitte versuch es noch einmal."
     },
     "badge": {
       "share": "Abzeichen teilen",

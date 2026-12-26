@@ -9703,7 +9703,8 @@
       "thumbAria": "Star map wallpaper of patch {{patch}}",
       "download": "Download 4K",
       "share": "Share",
-      "copied": "Link copied."
+      "copied": "Link copied.",
+      "copyFailed": "The browser did not allow copying. Please try again."
     },
     "badge": {
       "share": "Share badge",

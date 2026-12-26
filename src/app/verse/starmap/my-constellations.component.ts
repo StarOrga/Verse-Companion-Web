@@ -167,8 +167,9 @@ export class MyConstellationsComponent implements AfterViewInit {
         `${BRAND_NAME} · ${p.patchLine}`,
         `${location.origin}/verse/explorer`,
       );
-      if (channel) this.analytics.track('verse:starscape_share', { image_id: `constellation-${p.patchLine}`, channel });
+      if (channel && channel !== 'failed') this.analytics.track('verse:starscape_share', { image_id: `constellation-${p.patchLine}`, channel });
       if (channel === 'copy') this.status.set('starmap.gallery.copied');
+      else if (channel === 'failed') this.status.set('starmap.gallery.copyFailed');
     } catch (err) {
       logWarn('starmap', 'share render failed', err);
       this.status.set('starmap.export.failed');
