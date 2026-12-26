@@ -592,7 +592,12 @@ export class VerseBriefingComponent {
     effect(() => claimRootAttr('data-sc-brief-world', this, this.enabled() && this.shell() ? '' : null));
     inject(DestroyRef).onDestroy(() => claimRootAttr('data-sc-brief-world', this, null));
     if (this.api.digestState() === 'idle') void this.api.loadDigest();
-    void this.api.loadSeen();
+    // The hub is public: on a cold load the stored session is read after it is built, and another account can follow.
+    const account = computed(() => this.auth.user()?.id ?? null);
+    effect(() => {
+      account();
+      untracked(() => void this.api.loadSeen());
+    });
     if (this.shell()) void this.galleryFill.load();
     void this.teasers.load();
     void this.teasers.loadLive();
