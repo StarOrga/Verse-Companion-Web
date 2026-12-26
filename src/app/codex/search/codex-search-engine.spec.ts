@@ -311,7 +311,8 @@ describe('CodexSearchEngine', () => {
     expect(engine.open(engine.enterOption()!)).toBe('navigated');
     expect(nav).toHaveBeenCalledWith(['/codex', 'ship', 'AEGS_Gladius'], { queryParams: undefined });
     expect(engine.recent()).toEqual(['gladius']);
-    expect(readRecentSearches(localStorage)).toEqual(['gladius']);
+    // On the device only with the preferences consent (recent-history.service.spec.ts).
+    expect(readRecentSearches(localStorage)).toEqual([]);
 
     engine.clear();
     const recent = engine.options().find((o) => o.type === 'recent')!;

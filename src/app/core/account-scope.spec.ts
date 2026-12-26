@@ -81,15 +81,18 @@ describe('two accounts in one tab', () => {
     expect(clear).toHaveBeenCalledTimes(2);
   });
 
-  it('a load right after the switch clears first, and keeps what it fetches', () => {
+  it('does not wipe what a request loads before the effect ran', () => {
     const clear = vi.fn();
     const scope = TestBed.runInInjectionContext(() => accountScope(clear));
-    user.set({ id: 'b' }); // the effect has not run yet
-    const stillMine = scope.capture();
+    TestBed.tick();
+    const ofA = scope.capture();
+    user.set({ id: 'b' });
+    const ofB = scope.capture();
     expect(clear).toHaveBeenCalledTimes(1);
     TestBed.tick();
     expect(clear).toHaveBeenCalledTimes(1);
-    expect(stillMine()).toBe(true);
+    expect(ofA()).toBe(false);
+    expect(ofB()).toBe(true);
   });
 
   describe('hangar', () => {

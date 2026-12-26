@@ -106,7 +106,7 @@ export class SocialService {
 
   /** Single-flight: several share entries on one page ask at once and share the one request. */
   loadGroups(): Promise<void> {
-    this.account.capture(); // a request of the previous account is not joined
+    this.account.sync(); // a request of the previous account is not joined
     if (this.groupsInFlight) return this.groupsInFlight;
     const run: Promise<void> = this.load<FriendGroup[]>('groups', 'list_my_friend_groups')
       .then((rows) => {
@@ -120,7 +120,7 @@ export class SocialService {
   }
 
   async loadVisibility(): Promise<void> {
-    this.account.capture(); // an account switch noticed here counts as a write
+    this.account.sync(); // an account switch noticed here counts as a write
     const writes = this.visibilityWrites;
     const data = await this.load<MySocialVisibility>('visibility', 'get_my_social_visibility');
     // A switch flipped meanwhile: this answer is older, and the last save reads again.
@@ -192,7 +192,7 @@ export class SocialService {
    * `error` set, so the caller can tell the two apart.
    */
   async peekInvite(token: string): Promise<{ display_handle: string | null } | null> {
-    this.account.capture(); // a sign-in noticed only later would clear the error below
+    this.account.sync(); // a sign-in noticed only later would clear the error below
     this.error.set(null);
     try {
       const { data, error } = await this.sb.realClient.rpc('peek_friend_invite' as never, { p_token: token } as never);

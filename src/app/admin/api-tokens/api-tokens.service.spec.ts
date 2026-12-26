@@ -54,7 +54,10 @@ describe('ApiTokensService', () => {
   });
 
   it('create POSTs name and scopes and returns the created token', async () => {
-    const created = { plaintext: 'scc_abc', token: { id: 't2' } };
+    const created = {
+      plaintext: 'scc_abc',
+      token: { id: 't2', created_at: '2026-12-27T00:00:00Z', expires_at: '2027-03-27T00:00:00Z' },
+    };
     reply(201, { data: created });
     const out = await setup().create('CI', ['news:read']);
     expect(out).toEqual(created as never);
@@ -63,6 +66,54 @@ describe('ApiTokensService', () => {
     expect(init.method).toBe('POST');
     expect(JSON.parse(init.body as string)).toEqual({ name: 'CI', scopes: ['news:read'] });
     expect(init.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer jwt-1' }));
+  });
+
+  it('create sends the chosen lifetime, null for no expiry', async () => {
+    reply(201, { data: { plaintext: 'scc_abc', token: { id: 't3' } } });
+    await setup().create('CI', ['patch:read'], null);
+    const init = fetchSpy.mock.lastCall![1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ name: 'CI', scopes: ['patch:read'], expires_in_days: null });
+  });
+
+  /** POST answers `token`, DELETE answers `revokeStatus` — an `api` function that ignores the lifetime. */
+  function createAgainst(token: object, revokeStatus = 200): void {
+    fetchSpy.mockImplementation((_url: string, init: RequestInit) => {
+      const post = init.method === 'POST';
+      const status = post ? 201 : revokeStatus;
+      const body = post ? { data: { plaintext: 'scc_abc', token } } : { ok: true };
+      return Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) } as unknown as Response);
+    });
+  }
+  const T = { id: 't4', created_at: '2026-12-27T00:00:00Z' };
+
+  it.each([
+    ['no expires_at at all', T],
+    ['a null expires_at', { ...T, expires_at: null }],
+    ['another lifetime', { ...T, expires_at: '2027-03-27T00:00:00Z' }],
+  ])('create revokes a token that came back with %s instead of 30 days', async (_what, token) => {
+    createAgainst(token);
+    const err = await setup()
+      .create('CI', ['news:read'], 30)
+      .catch((e) => e);
+    expect(err.code).toBe('expiry_not_applied');
+    const [url, init] = fetchSpy.mock.lastCall! as [string, RequestInit];
+    expect(url).toBe(`${base}/t4`);
+    expect(init.method).toBe('DELETE');
+  });
+
+  it('create says so when the token without expiry could not be revoked', async () => {
+    createAgainst(T, 500);
+    const err = await setup()
+      .create('CI', ['news:read'], 30)
+      .catch((e) => e);
+    expect(err.code).toBe('expiry_not_applied_active');
+  });
+
+  it('create accepts the lifetime it asked for', async () => {
+    createAgainst({ ...T, expires_at: '2027-01-26T00:00:00Z' });
+    const out = await setup().create('CI', ['news:read'], 30);
+    expect(out.token.id).toBe('t4');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   it('revoke DELETEs the token id route', async () => {

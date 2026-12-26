@@ -126,6 +126,9 @@ export class PwaInstallService {
       e.preventDefault();
       this.deferred = e as BeforeInstallPromptEvent;
       this.canInstall.set(true);
+      // The browser only offers an install while the app is not installed: it was removed since. The menu entry
+      // comes back; the automatic card stays off (`state.installed`).
+      this.installed.set(this.env.standalone());
       this.platform.set('android-native');
       this.maybeArmIdle();
     };

@@ -13,8 +13,6 @@ const CONSENT = 'core/consent.service.ts';
 const BUILT_KEYS = {
   revealSeenKey: ['sc.reveal.seen.gallery', 'sc.reveal.seen.patches', 'sc.reveal.seen.news'],
 };
-/** Written through a `storage` parameter, but never handed the consent-gated storage. */
-const NOT_GATED = new Set(['sc.codex.recentSearches']);
 
 const files = new Map(
   readdirSync(APP, { recursive: true })
@@ -59,7 +57,7 @@ test('every consent-gated key is purged when preferences are declined', () => {
   const purged = purgeList();
   const found = [...files].filter(([f]) => f !== CONSENT).flatMap(([f, src]) => gatedKeys(src).map((key) => ({ f, key })));
   assert.ok(found.length >= 10, `only ${found.length} gated writes found: the search pattern no longer fits the code`);
-  assert.deepEqual(found.filter(({ key }) => !purged.has(key) && !NOT_GATED.has(key)), []);
+  assert.deepEqual(found.filter(({ key }) => !purged.has(key)), []);
 });
 
 test('a new gated key is seen, whatever form it is written in', () => {

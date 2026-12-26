@@ -144,6 +144,7 @@
     "continueDiscord": "Continue with Discord",
     "inviteOnly": "Access is invite-only. Ask an admin to invite you.",
     "deniedInvite": "This account hasn't been invited yet. The site is invite-only — ask an admin to send you an invitation.",
+    "sessionEnded": "Your session expired or was ended elsewhere. Sign in to pick up where you left off.",
     "deniedSignup": "This account is not approved yet. Access is invite-only — request access first, then sign in again.",
     "unavailable": {
       "title": "We couldn't verify your access",
@@ -4612,6 +4613,15 @@
       "errTaken": "That username is already taken.",
       "errGeneric": "Could not save username. Please try again."
     },
+    "rsiHandle": {
+      "title": "RSI handle",
+      "hint": "Lets the VC app match event progress to the right game account. Optional; clear the field to remove it.",
+      "placeholder": "Your_Handle",
+      "saved": "RSI handle saved.",
+      "removed": "RSI handle removed.",
+      "errInvalid": "Invalid RSI handle. 3–60 characters: letters, digits, _ and -.",
+      "errLoad": "Your RSI handle could not be loaded."
+    },
     "locale": {
       "title": "Language & region",
       "hint": "The language picks the translation and the spelled-out month names; the region picks the order of the date fields and the clock convention. “Automatic” follows whatever your browser reports.",
@@ -4732,10 +4742,10 @@
     },
     "reset": {
       "title": "Reset account",
-      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, friends, groups and uploads stay. This cannot be undone.",
+      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, RSI handle, friends, groups and uploads stay. This cannot be undone.",
       "resetBtn": "Reset account",
       "resetting": "Resetting…",
-      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, friends and uploads stay. This cannot be undone. Are you sure?"
+      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, RSI handle, friends and uploads stay. This cannot be undone. Are you sure?"
     },
     "danger": {
       "title": "Delete account",
@@ -4892,7 +4902,8 @@
         "scopes": "Scopes",
         "lastUsed": "Last used",
         "created": "Created",
-        "actions": "Actions"
+        "actions": "Actions",
+        "expires": "Expires"
       },
       "neverUsed": "never",
       "revoke": "Revoke",
@@ -4902,19 +4913,29 @@
       "revokeError": "Revoke failed",
       "dialog": {
         "title": "Create API token",
-        "subtitle": "Pick a friendly name + one or more scopes. The plaintext token is shown ONCE — save it before closing.",
+        "subtitle": "Name it, pick a template or single scopes and choose a lifetime. The plaintext token is shown ONCE — save it before closing.",
         "nameLabel": "Name",
         "scopesLabel": "Scopes",
         "create": "Create token",
         "creating": "Creating…",
-        "errorTitle": "Could not create token"
+        "errorTitle": "Could not create token",
+        "templatesLabel": "Template",
+        "templateCustom": "Custom selection",
+        "leastPrivilege": "Grant only what the client needs. A token never gains scopes later — create a new one instead.",
+        "expiryLabel": "Expires",
+        "neverWarning": "A token without expiry stays valid until you revoke it. Prefer a lifetime and rotate.",
+        "error": {
+          "duplicateName": "You already used this name, maybe for a revoked token. Pick another one.",
+          "expiryNotApplied": "The server did not apply the lifetime, so the token was revoked again. Try again after the next server update.",
+          "expiryNotAppliedActive": "The server did not apply the lifetime and the token could not be revoked. It is in the list: revoke it there."
+        }
       },
       "scopeDescriptions": {
-        "news:read": "Read /v1/news",
-        "patch:read": "Read /v1/patch",
-        "ships:read": "Read /v1/ships",
-        "components:read": "Read /v1/components",
-        "keybinds:read": "Read /v1/keybinds (keybindings + categories)",
+        "news:read": "Comm-Links, patch notes, videos (/v1/news)",
+        "patch:read": "Current LIVE / PTU / EPTU versions (/v1/patch)",
+        "ships:read": "Ships with their stats (/v1/ships)",
+        "components:read": "Ship components (/v1/components)",
+        "keybinds:read": "Keybindings + categories (/v1/keybinds)",
         "*:read": "Shortcut: all read endpoints",
         "admin:tokens": "Manage tokens (admin role still required)"
       },
@@ -4924,10 +4945,42 @@
         "copy": "Copy",
         "copied": "Copied",
         "ack": "I have saved it",
-        "tokenLabel": "Plaintext token"
+        "tokenLabel": "Plaintext token",
+        "validUntil": "Valid until {{date}}.",
+        "noExpiry": "This token never expires — revoke it when it is no longer needed."
       },
       "revokeTitle": "Revoke token?",
-      "eyebrow": "API tokens"
+      "eyebrow": "API tokens",
+      "thirdPartyHint": "The API serves only Verse Companion's own data. Prices, trade routes and other community data come straight from their sources (UEX and others) — see the API documentation.",
+      "expired": "Expired",
+      "expiry": {
+        "days": "In {{days}} days",
+        "never": "Never"
+      },
+      "template": {
+        "codex": {
+          "title": "Public Codex data only",
+          "desc": "Ships, components and keybinds — read only."
+        },
+        "patchWatch": {
+          "title": "Patch & news monitor",
+          "desc": "Patch versions and news, e.g. for a Discord bot."
+        },
+        "readAll": {
+          "title": "Read everything",
+          "desc": "Every read scope the API offers today, 30 days."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Game data (Codex)",
+          "desc": "Data extracted from the game files."
+        },
+        "verse": {
+          "title": "Verse & patches",
+          "desc": "Patch channels and aggregated news."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Search name, username or email…",
@@ -5154,7 +5207,11 @@
         "nothing_to_do": "There was nothing to translate.",
         "phase_unknown": "The job is in an unknown step.",
         "job_cleanup_pending": "The previous job is still being cleaned up. Please try again in a minute.",
-        "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches."
+        "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches.",
+        "disabled": "Claude API translation is switched off.",
+        "month_cap": "The monthly limit is reached: the run stopped.",
+        "answer_truncated": "The answer was cut off because the texts are too long for one step. The cost is booked. Start the run again; if it stops here again, translate this language in the file.",
+        "bad_params": "The request was not valid."
       },
       "glossary": {
         "title": "Glossary",
@@ -5603,6 +5660,35 @@
       "rail": {
         "label": "AI translation: sections",
         "goto": "Go to {{page}}"
+      },
+      "apps": {
+        "subtitle": "Claude translation of our own apps: coverage per language, AI runs and export. Same monthly limit as the game texts.",
+        "switchLabel": "Product",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Browser extension",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape has no string table yet: its tray menu is compiled into the app ({{ path }}). Once it gets one, it can be translated here like the other apps.",
+        "source": "{{ count }} English strings · {{ path }}",
+        "spendShared": "Spend this month (UTC, all products)",
+        "disabled": "Claude API translation is switched off (Ingame overview). AI runs start once it is on.",
+        "coverageDetail": "{{ shipped }} shipped, {{ pending }} AI-translated and waiting for export, {{ missing }} missing, of {{ total }}.",
+        "pending": "{{ count }} waiting for export",
+        "running": "Translating … {{ done }} / {{ total }}",
+        "run": "AI run ({{ count }})",
+        "export": "Export",
+        "exportHint": "Downloads the language file with the AI translations merged in. It replaces {{ path }} in the repo.",
+        "runTitle": "Start AI run?",
+        "runText": "Translate {{ count }} missing strings into {{ lang }} with Claude? The spend counts against the shared monthly limit; the run stops when the limit is reached.",
+        "runConfirm": "Translate",
+        "runDone": "{{ accepted }} strings translated, {{ rejected }} rejected (placeholders not kept).",
+        "ingameOnly": "This section is about the game texts only: community sources, CIG and the translation cards do not exist for our own apps.",
+        "toIngame": "Open for Ingame",
+        "glossaryShared": "The glossary applies to every product: game terms read the same in the game and in our apps."
       }
     }
   },
@@ -6028,6 +6114,7 @@
       "chooseOther": "Choose another file",
       "exact": "Match",
       "fuzzy": "Best guess: {{name}}",
+      "raise": "In hangar: {{have}}, will be raised to {{qty}}",
       "noMatch": "No catalog match",
       "confirm": "Import {{count}} ships",
       "importing": "Importing…",
@@ -6074,6 +6161,7 @@
       "loadError": "The shared loadout could not be loaded"
     },
     "errors": {
+      "adoptOwn": "This is your own link. The loadout is already in your hangar.",
       "adoptFailed": "A copy of the shared loadout could not be created."
     }
   },

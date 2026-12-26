@@ -144,6 +144,7 @@
     "continueDiscord": "Mit Discord fortfahren",
     "inviteOnly": "Zugang nur auf Einladung. Bitte einen Admin um eine Einladung.",
     "deniedInvite": "Dieser Account wurde noch nicht eingeladen. Die Seite ist nur auf Einladung zugänglich — bitte einen Admin um eine Einladung.",
+    "sessionEnded": "Deine Sitzung ist abgelaufen oder wurde anderswo beendet. Melde dich an, dann geht es weiter, wo du warst.",
     "deniedSignup": "Dieses Konto ist noch nicht freigeschaltet. Der Zugang ist nur auf Einladung möglich — bitte zuerst Zugang anfragen und dich danach erneut anmelden.",
     "unavailable": {
       "title": "Dein Zugang konnte nicht geprüft werden",
@@ -4612,6 +4613,15 @@
       "errTaken": "Dieser Benutzername ist bereits vergeben.",
       "errGeneric": "Benutzername konnte nicht gespeichert werden. Bitte erneut versuchen."
     },
+    "rsiHandle": {
+      "title": "RSI-Handle",
+      "hint": "Damit die VC-App Event-Fortschritt dem richtigen Spielkonto zuordnet. Freiwillig; leer lassen entfernt es.",
+      "placeholder": "Dein_Handle",
+      "saved": "RSI-Handle gespeichert.",
+      "removed": "RSI-Handle entfernt.",
+      "errInvalid": "Ungültiges RSI-Handle. 3–60 Zeichen: Buchstaben, Ziffern, _ und -.",
+      "errLoad": "Dein RSI-Handle konnte nicht geladen werden."
+    },
     "locale": {
       "title": "Sprache & Region",
       "hint": "Die Sprache bestimmt die Übersetzung und die ausgeschriebenen Monatsnamen, die Region bestimmt die Reihenfolge im Datum und die Uhrzeit-Schreibweise. „Automatisch“ übernimmt, was dein Browser meldet.",
@@ -4732,10 +4742,10 @@
     },
     "reset": {
       "title": "Account zurücksetzen",
-      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
+      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, RSI-Handle, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
       "resetBtn": "Account zurücksetzen",
       "resetting": "Setze zurück…",
-      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
+      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, RSI-Handle, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
     },
     "danger": {
       "title": "Account löschen",
@@ -4892,7 +4902,8 @@
         "scopes": "Scopes",
         "lastUsed": "Zuletzt verwendet",
         "created": "Erstellt",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "expires": "Läuft ab"
       },
       "neverUsed": "nie",
       "revoke": "Widerrufen",
@@ -4902,19 +4913,29 @@
       "revokeError": "Widerruf fehlgeschlagen",
       "dialog": {
         "title": "API-Token erstellen",
-        "subtitle": "Namen + ein oder mehrere Scopes wählen. Der Klartext-Token wird EINMALIG angezeigt — vor dem Schließen sichern.",
+        "subtitle": "Namen vergeben, Vorlage oder einzelne Scopes wählen, Laufzeit festlegen. Der Token wird EINMALIG im Klartext angezeigt — vor dem Schließen sichern.",
         "nameLabel": "Name",
         "scopesLabel": "Scopes",
         "create": "Token erstellen",
         "creating": "Erstelle…",
-        "errorTitle": "Token konnte nicht erstellt werden"
+        "errorTitle": "Token konnte nicht erstellt werden",
+        "templatesLabel": "Vorlage",
+        "templateCustom": "Eigene Auswahl",
+        "leastPrivilege": "Nur freigeben, was der Client braucht. Ein Token bekommt nachträglich keine Scopes dazu — dann einen neuen erstellen.",
+        "expiryLabel": "Läuft ab",
+        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren.",
+        "error": {
+          "duplicateName": "Diesen Namen hast du schon einmal vergeben, vielleicht für einen widerrufenen Token. Nimm einen anderen.",
+          "expiryNotApplied": "Der Server hat die Laufzeit nicht übernommen, der Token wurde deshalb gleich widerrufen. Versuch es nach dem nächsten Server-Update erneut.",
+          "expiryNotAppliedActive": "Der Server hat die Laufzeit nicht übernommen, und der Token ließ sich nicht widerrufen. Er steht in der Liste: Widerrufe ihn dort."
+        }
       },
       "scopeDescriptions": {
-        "news:read": "Liest /v1/news",
-        "patch:read": "Liest /v1/patch",
-        "ships:read": "Liest /v1/ships",
-        "components:read": "Liest /v1/components",
-        "keybinds:read": "Liest /v1/keybinds (Tastenbelegung + Kategorien)",
+        "news:read": "Comm-Links, Patchnotes, Videos (/v1/news)",
+        "patch:read": "Aktuelle LIVE- / PTU- / EPTU-Versionen (/v1/patch)",
+        "ships:read": "Schiffe mit Werten (/v1/ships)",
+        "components:read": "Schiffskomponenten (/v1/components)",
+        "keybinds:read": "Tastenbelegungen + Kategorien (/v1/keybinds)",
         "*:read": "Kürzel: alle Read-Endpoints",
         "admin:tokens": "Token-Verwaltung (Admin-Rolle bleibt erforderlich)"
       },
@@ -4924,10 +4945,42 @@
         "copy": "Kopieren",
         "copied": "Kopiert",
         "ack": "Ich hab's gesichert",
-        "tokenLabel": "Klartext-Token"
+        "tokenLabel": "Klartext-Token",
+        "validUntil": "Gültig bis {{date}}.",
+        "noExpiry": "Dieser Token läuft nie ab — widerrufe ihn, sobald er nicht mehr gebraucht wird."
       },
       "revokeTitle": "Token widerrufen?",
-      "eyebrow": "API-Tokens"
+      "eyebrow": "API-Tokens",
+      "thirdPartyHint": "Die API liefert nur Verse Companions eigene Daten. Preise, Handelsrouten und andere Community-Daten kommen direkt von ihren Quellen (UEX und weitere) — siehe API-Dokumentation.",
+      "expired": "Abgelaufen",
+      "expiry": {
+        "days": "In {{days}} Tagen",
+        "never": "Nie"
+      },
+      "template": {
+        "codex": {
+          "title": "Nur öffentliche Codex-Daten",
+          "desc": "Schiffe, Komponenten und Tastenbelegungen — nur lesen."
+        },
+        "patchWatch": {
+          "title": "Patch- & News-Monitor",
+          "desc": "Patch-Versionen und News, z. B. für einen Discord-Bot."
+        },
+        "readAll": {
+          "title": "Alles lesen",
+          "desc": "Alle Lese-Scopes, die die API heute bietet, 30 Tage."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Spieldaten (Codex)",
+          "desc": "Aus den Spieldateien extrahierte Daten."
+        },
+        "verse": {
+          "title": "Verse & Patches",
+          "desc": "Patch-Kanäle und gesammelte News."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Name, Username oder E-Mail suchen…",
@@ -5154,7 +5207,11 @@
         "nothing_to_do": "Es gab nichts zu übersetzen.",
         "phase_unknown": "Der Auftrag steht in einem unbekannten Schritt.",
         "job_cleanup_pending": "Der vorige Auftrag wird noch aufgeräumt. Bitte in einer Minute erneut versuchen.",
-        "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen."
+        "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen.",
+        "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet.",
+        "month_cap": "Das Monatslimit ist erreicht: der Lauf wurde gestoppt.",
+        "answer_truncated": "Die Antwort wurde abgeschnitten, weil die Texte für einen Schritt zu lang sind. Die Kosten sind verbucht. Starte den Lauf erneut. Bricht er wieder hier ab, übersetze diese Sprache in der Datei.",
+        "bad_params": "Die Anfrage war ungültig."
       },
       "glossary": {
         "title": "Glossar",
@@ -5603,6 +5660,35 @@
       "rail": {
         "label": "KI-Übersetzung: Bereiche",
         "goto": "Zu {{page}}"
+      },
+      "apps": {
+        "subtitle": "Claude-Übersetzung unserer eigenen Apps: Abdeckung pro Sprache, KI-Läufe und Export. Gleiches Monatslimit wie die Spieltexte.",
+        "switchLabel": "Produkt",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Browser-Erweiterung",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape hat noch keine Texttabelle: sein Tray-Menü ist fest in die App kompiliert ({{ path }}). Sobald es eine bekommt, lässt es sich hier wie die anderen Apps übersetzen.",
+        "source": "{{ count }} englische Texte · {{ path }}",
+        "spendShared": "Ausgaben diesen Monat (UTC, alle Produkte)",
+        "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet (Ingame-Übersicht). KI-Läufe starten, sobald sie an ist.",
+        "coverageDetail": "{{ shipped }} ausgeliefert, {{ pending }} KI-übersetzt und warten auf Export, {{ missing }} fehlen, von {{ total }}.",
+        "pending": "{{ count }} warten auf Export",
+        "running": "Übersetze … {{ done }} / {{ total }}",
+        "run": "KI-Lauf ({{ count }})",
+        "export": "Export",
+        "exportHint": "Lädt die Sprachdatei mit den eingearbeiteten KI-Übersetzungen herunter. Sie ersetzt {{ path }} im Repo.",
+        "runTitle": "KI-Lauf starten?",
+        "runText": "{{ count }} fehlende Texte mit Claude nach {{ lang }} übersetzen? Die Ausgaben zählen auf das gemeinsame Monatslimit; der Lauf stoppt, wenn es erreicht ist.",
+        "runConfirm": "Übersetzen",
+        "runDone": "{{ accepted }} Texte übersetzt, {{ rejected }} verworfen (Platzhalter nicht erhalten).",
+        "ingameOnly": "Dieser Bereich betrifft nur die Spieltexte: Community-Quellen, CIG und die Übersetzungskarten gibt es für unsere eigenen Apps nicht.",
+        "toIngame": "Für Ingame öffnen",
+        "glossaryShared": "Das Glossar gilt für alle Produkte: Spielbegriffe lauten im Spiel und in unseren Apps gleich."
       }
     }
   },
@@ -6028,6 +6114,7 @@
       "chooseOther": "Andere Datei wählen",
       "exact": "Treffer",
       "fuzzy": "Beste Vermutung: {{name}}",
+      "raise": "Im Hangar: {{have}}, wird auf {{qty}} erhöht",
       "noMatch": "Kein Katalog-Treffer",
       "confirm": "{{count}} Schiffe importieren",
       "importing": "Importiere…",
@@ -6074,6 +6161,7 @@
       "loadError": "Das geteilte Loadout konnte nicht geladen werden"
     },
     "errors": {
+      "adoptOwn": "Das ist dein eigener Link. Das Loadout liegt schon in deinem Hangar.",
       "adoptFailed": "Von dem geteilten Loadout konnte keine Kopie angelegt werden."
     }
   },

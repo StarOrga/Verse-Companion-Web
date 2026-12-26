@@ -18,7 +18,8 @@ export function isGated(root: ActivatedRouteSnapshot): boolean {
 /**
  * Leaves a gated page whose session ended without this tab asking for it: signed out in another tab, revoked, or a
  * refresh token the server refused. The guards only run on a navigation, so the page used to stay up with every
- * read and write failing. The login page brings the reader back to where they were.
+ * read and write failing. The login page says why (`ended`) and brings the
+ * reader back to where they were.
  *
  * A refresh that merely failed (offline, 5xx) keeps the session: Supabase does not report it as a sign-out.
  */
@@ -47,6 +48,6 @@ export class SessionEndService {
     const url = this.router.url;
     if (!isGated(this.router.routerState.snapshot.root)) return;
     if (CONNECT_PAGES.includes(url.split(/[?#]/)[0])) return;
-    await this.router.navigate(['/login'], { queryParams: { redirect: url } });
+    await this.router.navigate(['/login'], { queryParams: { redirect: url, ended: 1 } });
   }
 }
