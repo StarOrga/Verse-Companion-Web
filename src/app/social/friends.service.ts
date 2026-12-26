@@ -1,5 +1,6 @@
 import { AnalyticsService } from '../core/analytics.service';
 import { Injectable, computed, inject, signal, Injector } from '@angular/core';
+import { accountScope } from '../core/account-scope';
 import { logWarn } from '../core/log';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import {
@@ -33,6 +34,8 @@ export class FriendsService {
     return this.injector.get(SupabaseClientProvider);
   }
 
+  private readonly account = accountScope(() => this.reset());
+
   readonly graph = signal<FriendGraph>(emptyGraph());
   readonly loading = signal(false);
   readonly busy = signal(false);
@@ -44,12 +47,7 @@ export class FriendsService {
   readonly incomingCount = computed(() => this.graph().incoming.length);
   readonly friendCount = computed(() => this.graph().friends.length);
 
-  /** Counts account changes, so an answer for the previous account is dropped. */
-  private epoch = 0;
-
-  /** Another account signed in, or nobody: nothing of the previous one stays (called by AppComponent). */
-  reset(): void {
-    this.epoch++;
+  private reset(): void {
     this.graph.set(emptyGraph());
     this.loading.set(false);
     this.busy.set(false);
@@ -63,10 +61,10 @@ export class FriendsService {
   private shownRead = 0;
 
   private async read(): Promise<void> {
-    const epoch = this.epoch;
+    const mine = this.account.capture();
     const read = ++this.reads;
     const { data, error } = await this.sb.client.rpc('list_my_friend_edges');
-    if (epoch !== this.epoch) return;
+    if (!mine()) return;
     if (error) throw error;
     if (read < this.shownRead) return;
     this.shownRead = read;
@@ -87,14 +85,14 @@ export class FriendsService {
 
   /** Reloads the whole graph in one round trip. */
   async load(): Promise<void> {
-    const epoch = this.epoch;
+    const mine = this.account.capture();
     this.loading.set(true);
     try {
       await this.read();
     } catch (e) {
-      if (epoch === this.epoch) this.loadError.set(friendErrorKey(messageOf(e)));
+      if (mine()) this.loadError.set(friendErrorKey(messageOf(e)));
     } finally {
-      if (epoch === this.epoch) this.loading.set(false);
+      if (mine()) this.loading.set(false);
     }
   }
 
@@ -202,17 +200,17 @@ export class FriendsService {
 
   /** Shared busy/error envelope — `fallback` is what a failed call resolves to. */
   private async run<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
-    const epoch = this.epoch;
+    const mine = this.account.capture();
     this.busy.set(true);
     this.error.set(null);
     try {
       const result = await fn();
-      return epoch === this.epoch ? result : fallback;
+      return mine() ? result : fallback;
     } catch (e) {
-      if (epoch === this.epoch) this.error.set(friendErrorKey(messageOf(e)));
+      if (mine()) this.error.set(friendErrorKey(messageOf(e)));
       return fallback;
     } finally {
-      if (epoch === this.epoch) this.busy.set(false);
+      if (mine()) this.busy.set(false);
     }
   }
 }
