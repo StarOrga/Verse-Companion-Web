@@ -73,6 +73,29 @@ describe('HangarService writes and loads', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
+  describe('addShip', () => {
+    const wrote = (c: FakeCall) => c.chain.some(([m]) => m === 'insert');
+
+    it('writes the copies in the one insert', async () => {
+      const { svc, calls } = setup(() => ({ data: shipRow({ qty: 2 }) }));
+
+      const ship = await svc.addShip('aegs_gladius', 'owned', { qty: 2 });
+
+      expect(chainArgs(only(calls, 'hangar_ships'), 'insert')).toEqual([
+        { user_id: 'u1', ship_class_name: 'aegs_gladius', status: 'owned', qty: 2 },
+      ]);
+      expect(ship?.qty).toBe(2);
+    });
+
+    it('reads the row when a duplicate is not in the cache', async () => {
+      const { svc } = setup((c) => (wrote(c) ? { error: { code: '23505', message: 'duplicate key' } } : { data: shipRow() }));
+
+      expect((await svc.addShip('aegs_gladius'))?.id).toBe('ship-1');
+      expect(svc.shipByClassName('aegs_gladius')?.id).toBe('ship-1');
+      expect(svc.error()).toBeNull();
+    });
+  });
+
   describe('createConfig', () => {
     it('inserts the config for the signed-in user and returns the mapped row', async () => {
       const { svc, calls } = setup(() => ({ data: configRow({ loadout: [{ port: 'a' }] }) }));

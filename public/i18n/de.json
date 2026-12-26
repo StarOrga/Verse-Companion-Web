@@ -6018,6 +6018,7 @@
       "failed": "Nicht gespeichert",
       "errSave": "Nicht gespeichert: {{count}}. Versuche es noch einmal – was schon gespeichert ist, wird nicht doppelt angelegt.",
       "retry": "Erneut versuchen ({{count}})",
+      "finishWithout": "Ohne diese abschließen",
       "matched": "{{matched}} von {{total}} Einträgen im Katalog gefunden",
       "chooseOther": "Andere Datei wählen",
       "exact": "Treffer",
@@ -6754,6 +6755,7 @@
       "done": {
         "title": "{{count}} Schiffe importiert",
         "text": "Die Erweiterung kennt diesen Stand jetzt und bleibt still, bis sich dein Hangar wirklich wieder ändert.",
+        "textPartly": "Einige Schiffe konnten nicht gespeichert werden. Die Erweiterung bietet dir den Import beim nächsten Besuch deines RSI-Hangars wieder an.",
         "hangarLink": "Meinen Hangar öffnen"
       }
     },
