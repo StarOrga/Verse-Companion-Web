@@ -1258,6 +1258,13 @@
         "followedSince": "Stand {{date}}",
         "refresh": "Aktualisieren",
         "refreshing": "Wird aktualisiert …",
+        "refreshed": {
+          "updated": "Du hast den neuesten Stand.",
+          "own": "Diese Konfiguration gehört inzwischen dir. Sie wird nicht mehr aktualisiert.",
+          "stopped": "Es kommen keine Änderungen mehr: Das Original wurde gelöscht oder ist für dich nicht mehr freigegeben. Deine Kopie bleibt, wie sie ist.",
+          "gone": "Diese Konfiguration liegt nicht mehr in deinem Hangar.",
+          "failed": "Aktualisieren hat nicht geklappt. Deine Kopie ist unverändert."
+        },
         "copy": "Kopieren",
         "copied": "Kopiert",
         "revoke": "Teilen beenden",

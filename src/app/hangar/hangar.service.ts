@@ -9,6 +9,7 @@ import { SupabaseClientProvider } from '../core/supabase.client';
 import { isMissingColumnError } from './exemplar-ai.service';
 import {
   ConfigLoadoutEntry,
+  FollowRefresh,
   HangarRoleLoadout,
   HangarRoleLoadoutRow,
   HangarShareLink,
@@ -1030,38 +1031,43 @@ export class HangarService {
    * sync-write itself (through the trusted internal-write path, so the
    * migration's share-guard trigger does not mistake this pull for the
    * recipient's own edit and auto-fork it — see the migration comment).
-   * Returns `null` — and leaves the config untouched — once the copy has
-   * forked, the owner's config is gone, or the owner is suspended; the
-   * caller then simply keeps showing what it already has. The follow-up
-   * read still carries `.eq('follows_owner', true)` as a belt-and-braces
-   * guard against a concurrent fork racing this call.
+   * The RPC answers null for every reason updates have stopped (owner's config
+   * deleted, owner suspended, either side blocked) and deliberately does not
+   * say which; the re-read below only tells a copy that forked in another tab
+   * ('own') from those ('stopped'). Throws when the pull itself failed.
    */
-  async refreshFollowedLoadout(configId: string): Promise<HangarShipConfig | null> {
+  async refreshFollowedLoadout(configId: string): Promise<FollowRefresh> {
     const { data, error } = await this.sb.client.rpc('hangar_follow_snapshot', {
       p_config_id: configId,
     });
-    if (error || !data) return null;
+    if (error?.code === 'P0002') return { kind: 'gone' };
+    if (error) throw error;
     const snapshot = data as {
       ownerName: string | null;
       ownerUserId: string | null;
       ownerUpdatedAt: string | null;
       channel: string | null;
       patchVersion: string | null;
-    };
+    } | null;
     const { data: row, error: readErr } = await this.sb.client
       .from('hangar_ship_configs')
       .select('*')
       .eq('id', configId)
-      .eq('follows_owner', true)
       .maybeSingle();
-    if (readErr || !row) return null;
+    if (readErr) throw readErr;
+    if (!row) return { kind: 'gone' };
     const config = mapHangarShipConfig(row as HangarShipConfigRow & Record<string, unknown>);
+    if (!config.followsOwner) return { kind: 'own', config };
+    if (!snapshot) return { kind: 'stopped' };
     return {
-      ...config,
-      ownerName: snapshot.ownerName,
-      ownerUpdatedAt: snapshot.ownerUpdatedAt,
-      sharedChannel: snapshot.channel ?? config.sharedChannel,
-      sharedPatchVersion: snapshot.patchVersion ?? config.sharedPatchVersion,
+      kind: 'updated',
+      config: {
+        ...config,
+        ownerName: snapshot.ownerName,
+        ownerUpdatedAt: snapshot.ownerUpdatedAt,
+        sharedChannel: snapshot.channel ?? config.sharedChannel,
+        sharedPatchVersion: snapshot.patchVersion ?? config.sharedPatchVersion,
+      },
     };
   }
 

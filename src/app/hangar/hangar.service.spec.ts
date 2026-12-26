@@ -103,6 +103,34 @@ describe('HangarService writes and loads', () => {
     expect(svc.error()).toBe('hangar.errors.adoptOwn');
   });
 
+  describe('refreshFollowedLoadout', () => {
+    const row = (follows_owner: boolean) => ({
+      id: 'cfg-1', hangar_ship_id: 'ship-1', name: 'Kurier', role: 'cargo', loadout: [], is_active: true, follows_owner,
+      source_config_id: null, owner_user_id: 'u2', forked_at: null, created_at: '2026-09-01', updated_at: '2026-09-01',
+    });
+    const answers = (rpc: object, read: object = { data: row(true) }) => {
+      TestBed.resetTestingModule(); // several answers per spec
+      return setup((c) => (c.target === 'hangar_follow_snapshot' ? rpc : read)).svc.refreshFollowedLoadout('cfg-1');
+    };
+    const snapshot = { data: { ownerName: 'Kestrel', ownerUserId: 'u2', ownerUpdatedAt: '2026-09-02', channel: 'LIVE', patchVersion: '4.10' } };
+
+    it('hands back the pulled config with its owner', async () => {
+      expect(await answers(snapshot)).toMatchObject({ kind: 'updated', config: { id: 'cfg-1', ownerName: 'Kestrel' } });
+    });
+
+    it('tells updates that have stopped, a copy that became the own one and a removed copy apart', async () => {
+      expect(await answers({ data: null })).toEqual({ kind: 'stopped' });
+      expect(await answers({ data: null }, { data: row(false) })).toMatchObject({ kind: 'own', config: { followsOwner: false } });
+      expect(await answers({ error: { code: 'P0002', message: 'config not found' } })).toEqual({ kind: 'gone' });
+    });
+
+    it('throws a failed pull instead of passing it off as "nothing new"', async () => {
+      const down = { code: '57014', message: 'canceling statement due to statement timeout' };
+      await expect(answers({ error: down })).rejects.toMatchObject(down);
+      await expect(answers(snapshot, { error: down })).rejects.toMatchObject(down);
+    });
+  });
+
   describe('addShip', () => {
     const wrote = (c: FakeCall) => c.chain.some(([m]) => m === 'insert');
 
