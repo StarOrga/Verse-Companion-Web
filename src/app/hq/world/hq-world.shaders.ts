@@ -1,5 +1,5 @@
 /**
- * GLSL of the HQ planet (WebGL2). Two programs:
+ * GLSL of the HQ planet (WebGL2), shared file with the desktop app. Two programs:
  *  - BAKE writes a body's surface once into two equirectangular maps: `surface` (rgb ground, a height) and `detail`
  *    (r night lights, g clouds, b gloss). All noise lives here.
  *  - VIEW draws the sphere from those maps every frame: texture reads only, so a phone GPU draws it for free.
@@ -111,7 +111,7 @@ uniform vec3 disc;     // centre x, y and radius, in canvas heights
 uniform mat3 turn;     // view -> body
 uniform vec3 sun;      // view space
 uniform vec3 air, glow, accent;
-uniform float airDepth, glowAmount, drift, grid, time, reveal;
+uniform float airDepth, glowAmount, drift, grid, time, reveal, fade;
 const float PI = 3.14159265;
 vec2 uvOf(vec3 d){ return vec2(atan(d.x, d.z) / (2. * PI) + .5, asin(clamp(d.y, -1., 1.)) / PI + .5); }
 // The map wraps at 180 degrees: read with the smaller of two gradients, or a seam of mip 9 runs down the planet.
@@ -178,5 +178,5 @@ void main(){
   }
   col = col * (1. + col * .12) / (1. + col * .62) * 1.24;
   col += (grain(gl_FragCoord.xy + time) - .5) / 255.;
-  o = vec4(max(col, 0.), clamp(a, 0., 1.)) * vec4(vec3(1.), 1.);
+  o = vec4(max(col, 0.), clamp(a, 0., 1.)) * fade;
 }`;

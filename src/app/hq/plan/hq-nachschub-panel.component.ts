@@ -21,7 +21,6 @@ import { EventHqService } from '../events/event-hq.service';
 import { isEventNachschub } from '../events/event-nachschub';
 import { HqEventSectionComponent } from '../events/hq-event-section.component';
 import { HqNachschubGatherComponent } from './hq-nachschub-gather.component';
-import { HQ_PLATE_STYLES } from '../ui/hq-material';
 import { HqRouteGraphicComponent, type RouteSharedStop } from './route/route-graphic.component';
 import { HqEinsatzOrdersComponent } from './hq-einsatz-orders.component';
 import { routeFilterKey } from './route/route-filter.store';
@@ -76,7 +75,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
   imports: [NgTemplateOutlet, TranslatePipe, FormsModule, ScActionDirective, ScSelectComponent, ScTooltipDirective, ScQtyStepperComponent, ScSegmentedComponent, HqRouteGraphicComponent, HqEventSectionComponent, HqNachschubGatherComponent, HqEinsatzOrdersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="panel plate" [attr.aria-label]="nachschub().name">
+    <section class="panel" [attr.aria-label]="nachschub().name">
       <header class="head">
         <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg></span>
         @if (renaming()) {
@@ -160,7 +159,6 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
                     {{ 'hq.panel.steps' | translate: { done: doneOf(e), n: e.steps.length } }}
                     @for (s of systems(e); track s) { · {{ s }} }
                   </p>
-                  <span class="e-bar" aria-hidden="true"><i [style.transform]="'scaleX(' + (e.steps.length ? doneOf(e) / e.steps.length : 0) + ')'"></i></span>
                   <p class="goods">
                     <span class="lbl">{{ 'hq.panel.gets' | translate }}</span>
                     @for (g of goods(e); track $index) {
@@ -222,14 +220,13 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
     </ng-template>
   `,
   styles: [
-    HQ_PLATE_STYLES,
     `
       :host { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-      .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow-y: auto; overscroll-behavior: contain; }
+      .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 92%, transparent); }
       .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-3, 12px); margin-bottom: var(--sc-space-2, 8px); flex: none; }
       .ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); flex: none; }
       .ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-      .name { display: flex; align-items: center; gap: 4px; margin: 0; color: var(--sc-fg-0); font: 700 1.25rem var(--sc-font-display, inherit); letter-spacing: 0.02em; min-width: 0; overflow-wrap: anywhere; }
+      .name { display: flex; align-items: center; gap: 4px; margin: 0; font: 700 1.1rem var(--sc-font-display, inherit); letter-spacing: 0.02em; min-width: 0; overflow-wrap: anywhere; }
       .rename { min-height: 36px; width: min(28ch, 100%); padding: 0 10px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: 700 1.05rem var(--sc-font-display, inherit); }
       .rename:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .pen svg, .acts svg, .good svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -239,16 +236,16 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .track i { display: block; height: 100%; background: var(--sc-accent); border-radius: inherit; transition: width 0.3s; }
       .acts { display: flex; align-items: center; gap: var(--sc-space-2, 8px); margin-left: auto; flex-wrap: wrap; }
       .acts button[scAction] svg { margin-right: 4px; }
-      .body { flex: 1 0 auto; height: 0; min-height: 240px; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: var(--sc-space-4, 16px); }
+      .body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: var(--sc-space-4, 16px); }
       .elist, .mapcol { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-      .h4 { margin: 0 0 6px; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); flex: none; }
+      .h4 { margin: 0 0 6px; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); flex: none; }
       .h4 small { text-transform: none; letter-spacing: 0; margin-left: 6px; color: var(--sc-fg-2); }
       .cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding-right: 4px; }
       .ecard { padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, var(--sc-border)); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 70%, transparent); flex: none; transition: border-color var(--sc-t-fast) var(--sc-e-out), background var(--sc-t-fast) var(--sc-e-out); }
       .ecard.on { border-color: color-mix(in srgb, var(--sc-accent) 70%, var(--sc-border)); background: color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg-0)); box-shadow: inset 3px 0 0 var(--sc-accent); }
       .ecard.fin .pick { text-decoration: line-through; color: var(--sc-fg-2); }
       .ecard header { display: flex; align-items: center; gap: 8px; }
-      .eid { padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); font: 700 0.8125rem var(--sc-font-display, inherit); }
+      .eid { padding: 0 6px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); font: 700 0.72rem var(--sc-font-display, inherit); }
       .pick { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--sc-fg-0); font: 600 0.9rem var(--sc-font-body, inherit); text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .erename { flex: 1; min-width: 0; min-height: 36px; padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 8px; background: var(--sc-bg-0); color: var(--sc-fg-0); font: 600 0.9rem var(--sc-font-body, inherit); }
       .erename[aria-invalid='true'] { border-color: var(--sc-warning); }
@@ -260,16 +257,14 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       .kinds { display: inline-flex; gap: 3px; }
       .kic { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 12%, transparent); color: var(--sc-accent); }
       .kic svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-      .meta { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
-      .e-bar { display: block; height: 2px; margin: 4px 0; border-radius: 2px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); overflow: hidden; }
-      .e-bar i { display: block; height: 100%; background: var(--sc-accent); transform-origin: 0 50%; }
+      .meta { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
       .goods { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-      .lbl { color: var(--sc-fg-2); font-size: 0.8125rem; margin-right: 2px; }
-      .good { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.8125rem; color: var(--sc-fg-1); }
+      .lbl { color: var(--sc-fg-2); font-size: 0.72rem; margin-right: 2px; }
+      .good { display: inline-flex; align-items: center; gap: 3px; padding: 0 8px; border: 1px solid var(--sc-border); border-radius: 999px; font-size: 0.76rem; color: var(--sc-fg-1); }
       .good svg { width: 12px; height: 12px; stroke-width: 2.4; }
       .good.done { border-color: color-mix(in srgb, var(--sc-success) 55%, var(--sc-border)); color: var(--sc-success); }
       .map { flex: 1; min-height: 0; }
-      .none { flex: 1 0 auto; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; }
+      .none { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; }
       .add-wrap { width: min(100%, 420px); text-align: start; }
       .add-e { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px dashed color-mix(in srgb, var(--sc-accent) 40%, var(--sc-border)); border-radius: 8px; background: transparent; color: var(--sc-fg-1); font: inherit; font-size: 0.85rem; cursor: pointer; width: 100%; }
       .add-e:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); background: color-mix(in srgb, var(--sc-accent) 6%, transparent); }
@@ -295,7 +290,7 @@ export function systemsOf(e: Pick<Einsatz, 'steps'>): string[] {
       @media (pointer: coarse) { .plain-acts > button { min-height: 48px; } }
       .n-title { margin: 0; font-weight: 600; }
       .n-hint { margin: 0; color: var(--sc-fg-2); max-width: 52ch; }
-      @media (max-width: 1023px) { .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; height: auto; } .panel { overflow: visible; } .map { height: 300px; flex: none; } }
+      @media (max-width: 1023px) { .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(220px, 1fr); } }
       @media (prefers-reduced-motion: reduce) { .track i, .ecard { transition: none; } }
     `,
   ],

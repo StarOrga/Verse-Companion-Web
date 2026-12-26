@@ -85,7 +85,7 @@ export const LOG_VISIBLE = 3;
   `,
   styles: [
     `
-      :host { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); }
+      :host { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px 14px; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
       .h { margin: 0; color: var(--sc-fg-2); font: 600 0.8125rem / 1.2 var(--sc-font-display, inherit); letter-spacing: .12em; text-transform: uppercase; }
       .flt { display: flex; align-items: center; gap: 6px; margin: 0; padding: 5px 8px; border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 10%, transparent); font-size: 0.8125rem; }
       .flt span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

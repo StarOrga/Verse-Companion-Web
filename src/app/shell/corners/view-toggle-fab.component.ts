@@ -10,7 +10,7 @@ export const VIEW_FAB_LANE_VAR = '--sc-view-fab-lane';
 /**
  * Klassisch | Holotisch as one round toggle in the launcher's column: directly above the feedback
  * launcher, below the β FAB (concept codex-kopf-besitz, round 2 pin). Drawn only while a Codex detail page
- * registered its switch (`PageCornerService.setView`); a click is exactly the page's old segment
+ * or the HQ registered its switch (`PageCornerService.setView`); a click is exactly the page's old segment
  * click, so the `?view=` URL behaviour does not change. The label and tooltip name the view the
  * click leads to; the icon shows it.
  */
@@ -30,7 +30,7 @@ export const VIEW_FAB_LANE_VAR = '--sc-view-fab-lane';
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v14H4zM14 5h6v6h-6zM14 14h6v5h-6z" /></svg>
           } @else {
             <!-- Next: Holotisch - the ship on its table. -->
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l7 4-7 4-7-4 7-4zM5 8v6l7 4 7-4V8M3 20h18" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="v.holoIcon ?? HOLO" /></svg>
           }
         </button>
       </div>
@@ -66,7 +66,11 @@ export const VIEW_FAB_LANE_VAR = '--sc-view-fab-lane';
 export class ViewToggleFabComponent {
   private readonly corner = inject(PageCornerService);
   protected readonly view = this.corner.view;
-  protected readonly label = computed(() => (this.view()?.holo() ? 'corner.view.toClassic' : 'corner.view.toHolo'));
+  protected readonly HOLO = 'M12 4l7 4-7 4-7-4 7-4zM5 8v6l7 4 7-4V8M3 20h18';
+  protected readonly label = computed(() => {
+    const v = this.view();
+    return v?.holo() ? (v.labels?.toClassic ?? 'corner.view.toClassic') : (v?.labels?.toHolo ?? 'corner.view.toHolo');
+  });
 
   constructor() {
     const root = inject(DOCUMENT).documentElement;

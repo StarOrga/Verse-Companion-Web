@@ -42,7 +42,7 @@ import { dayKey, eventLabel } from './hq-live.util';
   `,
   styles: [
     `
-      .day { margin: var(--sc-space-3, 12px) 0 var(--sc-space-1, 4px); font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sc-fg-2); }
+      .day { margin: var(--sc-space-3, 12px) 0 var(--sc-space-1, 4px); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sc-fg-2); }
       ul { list-style: none; margin: 0; padding: 0; }
       li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) 0; border-bottom: 1px solid var(--sc-border); }
       li.undone .text { text-decoration: line-through; color: var(--sc-fg-2); }

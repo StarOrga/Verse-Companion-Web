@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -8,13 +8,13 @@ import { PageHeaderComponent } from '../shared/page-header/page-header.component
 import type { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { HqInventoryService } from './data/hq-inventory.service';
+import { fitToWindow } from './chart/hq-chart-page';
 import { HQ_ROOT, HqPageId } from './hq-routes';
+export { HQ_RAIL_CLEAR_PX, hqReserve, railClearance } from './hq-page-measure';
 import { NachschubService } from './nachschub/nachschub.service';
 import { HqNowComponent } from './now/hq-now.component';
 import { HqPlanComponent } from './plan/hq-plan.component';
-import { HqStatsRangeComponent } from './stats/hq-stats-range.component';
 import { HqStatsComponent } from './stats/hq-stats.component';
-import { HQ_SURFACE_STYLES } from './ui/hq-material';
 import { HqStockComponent } from './stock/hq-stock.component';
 
 /**
@@ -28,7 +28,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
 @Component({
   selector: 'sc-hq-page-frame',
   standalone: true,
-  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent, HqStatsRangeComponent],
+  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -37,9 +37,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
       [crumbs]="crumbs"
       [title]="'hq.pages.' + page() | translate"
       [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
-      [rememberAs]="'hq.pages.' + page() | translate">
-      @if (page() === 'statistik') { <sc-hq-stats-range phActions /> }
-    </sc-page-header>
+      [rememberAs]="'hq.pages.' + page() | translate" />
     <div class="body" [class.fit]="page() !== 'statistik'">
       @switch (page()) {
         @case ('inventar') { <sc-hq-stock [headless]="true" /> }
@@ -50,7 +48,6 @@ import { HqStockComponent } from './stock/hq-stock.component';
     </div>
   `,
   styles: [
-    HQ_SURFACE_STYLES,
     `
       :host { display: block; padding-bottom: var(--sc-fab-clear-block, 0px); }
       /* The rail hangs on the left screen edge (>= 1024px). Where the page frame starts under it (windows narrower
@@ -131,49 +128,6 @@ export class HqPageFrameComponent {
     inject(DestroyRef).onDestroy(() => this.chrome.setHqPage(null));
 
     // Keep the page clear of the left-edge rail: the host's own left edge does not move with its padding.
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
-      const place = () => {
-        host.style.setProperty('--_rail-pad', `${railClearance(host.getBoundingClientRect().left)}px`);
-        host.style.setProperty('--_hq-reserve', `${hqReserve(host)}px`);
-      };
-      place();
-      window.addEventListener('resize', place, { passive: true });
-      // The header, a banner above the page or the footer can change height after the first paint.
-      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => place()) : null;
-      const footer = document.querySelector('sc-footer > footer') ?? document.querySelector('sc-footer');
-      if (ro) {
-        if (footer) ro.observe(footer);
-        // The body changes size when a banner or the header above the page does; the value it yields is stable.
-        ro.observe(document.body);
-      }
-      destroyRef.onDestroy(() => {
-        window.removeEventListener('resize', place);
-        ro?.disconnect();
-      });
-    });
+    fitToWindow(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, inject(DestroyRef));
   }
-}
-
-/** Right edge of the HQ rail: its inset (24px), one 36px stop and a 12px gap to the page. */
-export const HQ_RAIL_CLEAR_PX = 72;
-
-/** How far a page whose frame starts at `left` has to step aside so nothing of it lies under the rail. */
-export function railClearance(left: number, clear: number = HQ_RAIL_CLEAR_PX): number {
-  return Math.max(0, Math.ceil(clear - left));
-}
-
-/**
- * The height outside the HQ page frame that has to stay in the window: everything above the frame (its top in the
- * document) plus the main area's bottom padding and the footer below it. The frame takes the rest of the window.
- */
-export function hqReserve(host: HTMLElement): number {
-  const top = host.getBoundingClientRect().top + window.scrollY;
-  const main = host.closest('main');
-  const pad = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
-  // The footer's host lays out as contents: its own <footer> carries the height.
-  const footer = document.querySelector('sc-footer > footer') ?? document.querySelector('sc-footer');
-  const foot = footer ? footer.getBoundingClientRect().height : 0;
-  return Math.max(0, Math.ceil(top + pad + foot));
 }

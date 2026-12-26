@@ -1,4 +1,3 @@
-import { HQ_PLATE_STYLES, HQ_SURFACE_STYLES } from '../ui/hq-material';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -71,24 +70,24 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
 
     @if (id() && !loaded()) {
       @if (orders.state() === 'error') {
-        <div class="sc-card plate state error" role="alert" data-state="error">
+        <div class="sc-card state error" role="alert" data-state="error">
           <p class="s-title">{{ 'mining.list.loadError' | translate }}</p>
           <p class="hint">{{ (orders.error() ?? 'errors.generic') | translate }}</p>
           <button type="button" scAction tier="secondary" (click)="orders.load()">{{ 'errors.retry' | translate }}</button>
         </div>
       } @else if (orders.state() === 'ready') {
-        <div class="sc-card plate state" role="status" data-state="missing">
+        <div class="sc-card state" role="status" data-state="missing">
           <p class="s-title">{{ 'mining.detail.missingTitle' | translate }}</p>
           <p class="hint">{{ 'mining.detail.missingBody' | translate }}</p>
           <a scAction tier="secondary" [routerLink]="listLink">{{ 'mining.detail.backToList' | translate }}</a>
         </div>
       } @else {
-        <div class="sc-card plate state" role="status" aria-busy="true" data-state="loading"><p class="hint">{{ 'mining.list.loading' | translate }}</p></div>
+        <div class="sc-card state" role="status" aria-busy="true" data-state="loading"><p class="hint">{{ 'mining.list.loading' | translate }}</p></div>
       }
     } @else {
     <form class="form" (submit)="$event.preventDefault(); save()">
       <!-- 1 · Art -->
-      <section class="sc-card plate sec" aria-labelledby="mo-kind">
+      <section class="sc-card sec" aria-labelledby="mo-kind">
         <h2 id="mo-kind" class="sec-h"><span class="n">1</span>{{ 'mining.edit.sec.kind' | translate }}</h2>
         <sc-segmented variant="chips" [options]="kinds" [value]="kind()" [ariaLabel]="'mining.edit.sec.kind' | translate" (valueChange)="setKind($any($event))" />
         <p class="hint">{{ 'mining.edit.kindHint.' + kind() | translate }}</p>
@@ -112,7 +111,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
       </section>
 
       <!-- 2 · Crew -->
-      <section class="sc-card plate sec" aria-labelledby="mo-crew">
+      <section class="sc-card sec" aria-labelledby="mo-crew">
         <h2 id="mo-crew" class="sec-h"><span class="n">2</span>{{ 'mining.edit.sec.crew' | translate }}</h2>
         <ul class="crew">
           @for (m of crew(); track m.id) {
@@ -157,7 +156,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
       </section>
 
       <!-- 3 · Ausbeute -->
-      <section class="sc-card plate sec" aria-labelledby="mo-lines">
+      <section class="sc-card sec" aria-labelledby="mo-lines">
         <h2 id="mo-lines" class="sec-h"><span class="n">3</span>{{ 'mining.edit.sec.lines' | translate }}</h2>
         <ul class="lines">
           @for (l of lines(); track $index; let i = $index) {
@@ -192,7 +191,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
 
       <!-- 4 · Raffinerie (ship: always; salvage: behind the switch) -->
       @if (canRefine()) {
-        <section class="sc-card plate sec" aria-labelledby="mo-ref" [attr.data-refines]="refines()">
+        <section class="sc-card sec" aria-labelledby="mo-ref" [attr.data-refines]="refines()">
           <h2 id="mo-ref" class="sec-h"><span class="n">4</span>{{ 'mining.edit.sec.refinery' | translate }}</h2>
           @if (kind() === 'salvage') {
             <sc-segmented variant="chips" data-field="refine-step" [options]="refineSteps" [value]="salvageRefines() ? 'on' : 'off'"
@@ -258,7 +257,7 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
       }
 
       <!-- 5 · Kosten & Aufteilung -->
-      <section class="sc-card plate sec" aria-labelledby="mo-split">
+      <section class="sc-card sec" aria-labelledby="mo-split">
         <h2 id="mo-split" class="sec-h"><span class="n">{{ canRefine() ? 5 : 4 }}</span>{{ 'mining.edit.sec.split' | translate }}</h2>
         <h3 class="sub-h">{{ 'mining.edit.expenses' | translate }}</h3>
         @if (expenses().length) {
@@ -319,8 +318,6 @@ const KINDS: readonly WorkOrderKind[] = ['ship', 'roc', 'fps', 'salvage'];
     }
   `,
   styles: [
-    HQ_SURFACE_STYLES,
-    HQ_PLATE_STYLES,
     MINING_HOST_STYLES,
     MINING_SECTION_STYLES,
     `

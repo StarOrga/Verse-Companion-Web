@@ -5,16 +5,9 @@ import { RouterLink } from '@angular/router';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScPopoverDismissDirective } from '../../shared/popover/sc-popover-dismiss.directive';
 import { ScStepComponent } from '../../shared/step/sc-step.component';
-import { type Einsatz, type EinsatzStep, HqEinsatzService } from '../data/hq-einsatz.service';
 import { hqPage } from '../hq-routes';
-import { NachschubFocusService } from '../nachschub/nachschub-focus.service';
-import { NachschubService } from '../nachschub/nachschub.service';
-import { gatherStopIndex } from '../nachschub/nachschub-target.util';
-import { HqSuppliesService } from '../hq-supplies.service';
 import { NACHSCHUB_ICON_PATHS } from '../nachschub/step-icons';
-import { routeFilterKey } from '../plan/route/route-filter.store';
-import { HqRouteGraphicComponent, type RouteSharedStop } from '../plan/route/route-graphic.component';
-import type { RouteGraphStep } from '../plan/route/route-layout';
+import { HqRouteGraphicComponent } from '../plan/route/route-graphic.component';
 import { HqAppConnectionService } from './hq-app-connection.service';
 import { hqAppAction } from './hq-app-status.util';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
@@ -34,24 +27,18 @@ import {
   readZones,
   type HangarQueueHint,
 } from './hq-live.util';
-import { HQ_NOW_PATH, currentEinsatz } from './hq-now-path';
+import { HQ_NOW_PATH } from './hq-now-path';
+import { HqRun } from './hq-run';
 import { EventHqService } from '../events/event-hq.service';
 import { HqMissionsPopoverComponent } from './hq-missions-popover.component';
 import { HqNowRefineryComponent } from './hq-now-refinery.component';
 import { HqNowGameComponent } from './hq-now-game.component';
 import { readGame, zonesWithGame } from './hq-live-game.util';
-import { placeInfo } from '../stock/hq-stock-places';
-import { HQ_PLATE_STYLES } from '../ui/hq-material';
-import { mediaSignal } from '../ui/media-signal';
-import { HqWorldComponent } from '../world/hq-world.component';
-import { worldOf } from '../world/hq-world.model';
 
 export const TOAST_MS = 6000;
 const PREVIEW = 3;
 /** The page clock: presence, fuel / hangar hints and the refinery timers (the order page's 15 s cadence). */
 const PRESENCE_TICK_MS = 15_000;
-/** Steps shown after the next one. */
-const UPCOMING = 4;
 
 /**
  * HQ page "Jetzt": where you are (location anchor), what is next (main path), active missions
@@ -61,6 +48,7 @@ const UPCOMING = 4;
 @Component({
   selector: 'sc-hq-now',
   standalone: true,
+  providers: [HqRun],
   imports: [
     ScPopoverDismissDirective,
     TranslatePipe,
@@ -75,7 +63,6 @@ const UPCOMING = 4;
     HqRouteGraphicComponent,
     HqNowRefineryComponent,
     HqNowGameComponent,
-    HqWorldComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -129,13 +116,65 @@ const UPCOMING = 4;
         <button type="button" scAction tier="secondary" (click)="waveOff()">{{ 'hq.events.offer.notNow' | translate }}</button>
       </div>
     }
-    <div class="now">
-      <!-- The stage: the planet you are at, what the game says about it, and the ship's instruments. Under it the route. -->
-      <div class="deck">
-        <section class="plate stage" [class.tall]="!graphSteps().length">
-          <div class="sky" aria-hidden="true">
-            <sc-hq-world [world]="world()" [place]="worldPlace()" [live]="gameLive()" [disc]="narrow() ? discPhone : graphSteps().length ? disc : discTall" />
+    <div class="now" [class.idle]="!graphSteps().length">
+      <section class="panel mapcol" [attr.aria-label]="'hq.panel.route' | translate">
+        @if (graphSteps().length) {
+          <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
+                               [openLabel]="'hq.route.open' | translate" [shared]="sharedStops()" (sharedPick)="choose($event.nachschubId)" />
+        } @else {
+          <div class="empty">
+            @if (nachschub(); as n) {
+              <p class="e-title">{{ 'hq.einsatz.noneYet.title' | translate: { name: n.name } }}</p>
+              <p class="muted">{{ 'hq.einsatz.noneYet.hint' | translate }}</p>
+            } @else {
+              <p class="e-title">{{ 'hq.run.emptyTitle' | translate }}</p>
+              <p class="muted">{{ 'hq.now.path.empty' | translate }}</p>
+            }
+            <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
           </div>
+        }
+      </section>
+
+      <section class="panel stepcol" [attr.aria-label]="'hq.now.path.title' | translate">
+        @if (nextStep(); as st) {
+          <p class="kicker">{{ 'hq.run.stepOf' | translate: { n: shownStep(), total: total() } }}@if (st.location) { · {{ st.location }} }</p>
+          <h3 class="now-h">{{ 'hq.step.kind.' + st.kind | translate }}: {{ st.label }}@if (st.qty !== null) { <b class="mono"> ×{{ st.qty }}</b> }</h3>
+          <div class="cta">
+            <button type="button" scAction tier="primary" (click)="finish(st.ord)">{{ 'hq.run.finish' | translate }}</button>
+            @if (lastDone(); as ld) {
+              <button type="button" scAction tier="secondary" (click)="undoLast(ld.ord)">{{ 'hq.log.undo' | translate }}</button>
+            }
+          </div>
+          @if (otherNachschubAt(st.location); as other) {
+            <p class="shared">
+              <svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg>
+              {{ 'hq.run.sharedStop' | translate: { name: other } }}
+            </p>
+          }
+          <div class="trail" role="list" [attr.aria-label]="'hq.now.path.title' | translate">
+            @for (s of upcoming(); track s.ord) {
+              <sc-step [kind]="s.kind" [label]="s.label" [qty]="s.qty" [location]="s.location" />
+            }
+          </div>
+        } @else if (graphSteps().length) {
+          <p class="kicker">{{ 'hq.run.doneKicker' | translate }}</p>
+          <h3 class="now-h">{{ 'hq.run.allDone' | translate }}</h3>
+          <p class="muted">{{ 'hq.run.allDoneHint' | translate }}</p>
+          <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
+        } @else if (!nachschub()) {
+          <p class="muted">{{ 'hq.now.path.empty' | translate }}</p>
+        }
+
+        @if (bundle().length > 1) {
+          <div class="etabs" role="group" [attr.aria-label]="'hq.run.einsaetze' | translate">
+            @for (e of bundle(); track e.id; let i = $index) {
+              <button type="button" class="etab" [attr.aria-pressed]="e.id === activeEinsatz()?.id" [class.fin]="e.status === 'done'" (click)="pickEinsatz(e.id)">
+                <b>E{{ i + 1 }}</b><span>{{ e.title }}</span>
+              </button>
+            }
+          </div>
+        }
+
         @if (live.loaded() && !live.state() && !live.error()) {
           <section class="connect">
             <!-- The same state words and action as the Next-step card on Start (HqAppConnectionService). -->
@@ -163,7 +202,6 @@ const UPCOMING = 4;
             } @else {
               <p class="where unknown">{{ 'hq.now.anchor.unknown' | translate }}</p>
             }
-            <div class="facts">
             @if (ship(); as s) {
               <p class="ship">{{ 'hq.now.anchor.ship' | translate }} <b class="ship-name">{{ s }}</b></p>
             }
@@ -185,7 +223,6 @@ const UPCOMING = 4;
                 }
               </p>
             }
-            </div>
             @if (lastSignal(); as at) {
               <p class="fresh">{{ (gameLive() ? 'hq.now.fresh.updated' : 'hq.now.fresh.ended') | translate: { at: (at | scDate: 'datetime') } }}</p>
             }
@@ -199,66 +236,7 @@ const UPCOMING = 4;
           </section>
         }
 
-          <sc-hq-now-game class="dials" part="dials" [view]="game()" />
-        </section>
-        @if (graphSteps().length) {
-          <section class="plate mapcol" [attr.aria-label]="'hq.panel.route' | translate">
-            <sc-hq-route-graphic class="map" [steps]="graphSteps()" [current]="nextStep()?.ord ?? null" [filterKey]="filterKey()"
-                                 [openLabel]="'hq.route.open' | translate" [shared]="sharedStops()" (sharedPick)="choose($event.nachschubId)" />
-          </section>
-        }
-      </div>
-
-      <section class="plate stepcol" [attr.aria-label]="'hq.now.path.title' | translate">
-        @if (nextStep(); as st) {
-          <p class="kicker">{{ 'hq.run.stepOf' | translate: { n: shownStep(), total: total() } }}@if (st.location) { · {{ st.location }} }</p>
-          <h3 class="now-h">{{ 'hq.step.kind.' + st.kind | translate }}: {{ st.label }}@if (st.qty !== null) { <b class="mono"> ×{{ st.qty }}</b> }</h3>
-          <div class="cta">
-            <button type="button" scAction tier="primary" (click)="finish(st.ord)">{{ 'hq.run.finish' | translate }}</button>
-            @if (lastDone(); as ld) {
-              <button type="button" scAction tier="secondary" (click)="undoLast(ld.ord)">{{ 'hq.log.undo' | translate }}</button>
-            }
-          </div>
-          @if (otherNachschubAt(st.location); as other) {
-            <p class="shared">
-              <svg viewBox="0 0 24 24" aria-hidden="true">@for (p of tray; track p) { <path [attr.d]="p" /> }</svg>
-              {{ 'hq.run.sharedStop' | translate: { name: other } }}
-            </p>
-          }
-          <div class="trail" role="list" [attr.aria-label]="'hq.now.path.title' | translate">
-            @for (s of upcoming(); track s.ord) {
-              <sc-step [kind]="s.kind" [label]="s.label" [qty]="s.qty" [location]="s.location" />
-            }
-          </div>
-        } @else if (graphSteps().length) {
-          <p class="kicker">{{ 'hq.run.doneKicker' | translate }}</p>
-          <h3 class="now-h">{{ 'hq.run.allDone' | translate }}</h3>
-          <p class="muted">{{ 'hq.run.allDoneHint' | translate }}</p>
-          <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
-        } @else {
-          <div class="empty">
-            @if (nachschub(); as n) {
-              <p class="e-title">{{ 'hq.einsatz.noneYet.title' | translate: { name: n.name } }}</p>
-              <p class="muted">{{ 'hq.einsatz.noneYet.hint' | translate }}</p>
-            } @else {
-              <p class="e-title">{{ 'hq.run.emptyTitle' | translate }}</p>
-              <p class="muted">{{ 'hq.now.path.empty' | translate }}</p>
-            }
-            <a scAction tier="secondary" [routerLink]="planen.commands" [fragment]="planen.fragment">{{ 'hq.run.toPlanen' | translate }}</a>
-          </div>
-        }
-
-        @if (bundle().length > 1) {
-          <div class="etabs" role="group" [attr.aria-label]="'hq.run.einsaetze' | translate">
-            @for (e of bundle(); track e.id; let i = $index) {
-              <button type="button" class="etab" [attr.aria-pressed]="e.id === activeEinsatz()?.id" [class.fin]="e.status === 'done'" (click)="pickEinsatz(e.id)">
-                <b>E{{ i + 1 }}</b><span>{{ e.title }}</span>
-              </button>
-            }
-          </div>
-        }
-
-        <sc-hq-now-game class="rows" part="rows" [view]="game()" [at]="lastSignal()" />
+        <sc-hq-now-game [view]="game()" />
 
         <!-- Crew-Auftraege: the running refinery timers, next to the log where the game's refinery event shows. -->
         <sc-hq-now-refinery [now]="clock()" />
@@ -305,7 +283,6 @@ const UPCOMING = 4;
     }
   `,
   styles: [
-    HQ_PLATE_STYLES,
     `
       :host { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); height: var(--hq-page-h, auto); min-height: 0; }
       .offer { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-accent); border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 10%, var(--sc-bg-1)); }
@@ -320,10 +297,10 @@ const UPCOMING = 4;
       .run-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: color-mix(in srgb, var(--sc-accent) 16%, transparent); color: var(--sc-accent); }
       .run-ic svg, .shared svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .run-t { display: grid; line-height: 1.15; min-width: 0; }
-      .run-t small { color: var(--sc-fg-2); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .run-t small { color: var(--sc-fg-2); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .run-t b { font: 700 0.95rem var(--sc-font-display, inherit); overflow-wrap: anywhere; }
       .run-e { color: var(--sc-fg-1); font-size: 0.82rem; }
-      .run-a { color: var(--sc-fg-2); font-size: 0.8125rem; max-width: 44ch; }
+      .run-a { color: var(--sc-fg-2); font-size: 0.8rem; max-width: 44ch; }
       .sw { position: relative; }
       .menu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 240px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); }
       .menu li { display: block; padding: 0; border: 0; }
@@ -332,52 +309,47 @@ const UPCOMING = 4;
       .menu button[aria-checked='true'] { color: var(--sc-accent); }
       .menu button:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring-inset); }
       .now { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: var(--sc-space-3, 12px); }
-      .deck { display: flex; flex-direction: column; gap: var(--sc-space-3, 12px); min-width: 0; min-height: 0; }
-      /* ds-new: the stage of Now: planet, place and instruments on one plate, no card in the card. */
-      .stage { flex: none; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sc-space-4, 16px); min-height: 224px; padding: var(--sc-space-4, 16px) var(--sc-space-5, 24px); overflow: hidden; isolation: isolate; }
-      .stage.tall { flex: 1; }
-      .sky { position: absolute; inset: 0; z-index: -1; }
-      .sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--_deep) 22%, transparent 62%), linear-gradient(0deg, var(--_deep), transparent 55%); opacity: 0.82; }
-      .mapcol { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: var(--sc-space-2, 8px); }
+      .panel { min-height: 0; min-width: 0; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-1) 92%, transparent); }
+      .mapcol { display: flex; flex-direction: column; padding: var(--sc-space-2, 8px); }
       .map { flex: 1; min-height: 0; }
-      .empty { display: grid; justify-items: start; gap: var(--sc-space-2, 8px); }
+      .empty { flex: 1; display: grid; align-content: center; justify-items: center; gap: var(--sc-space-2, 8px); text-align: center; padding: var(--sc-space-4, 16px); }
       .e-title { margin: 0; font-weight: 600; }
       .stepcol { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); overflow-y: auto; }
-      .kicker { margin: 0; font: 600 0.8125rem var(--sc-font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-accent); }
-      .now-h { margin: 0; color: var(--sc-fg-0); font: 600 1.35rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }
+      .kicker { margin: 0; font: 600 0.72rem var(--sc-font-display, inherit); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-accent); }
+      .now-h { margin: 0; font: 600 1.35rem / 1.25 var(--sc-font-display, inherit); overflow-wrap: anywhere; }
       .cta { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }
       .shared { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--sc-fg-2); font-size: 0.82rem; }
       .shared svg { width: 16px; height: 16px; color: var(--sc-accent); }
       .trail { opacity: 0.8; padding-left: var(--sc-space-3, 12px); border-left: 2px dashed var(--sc-border); }
       .etabs { display: flex; flex-wrap: wrap; gap: 6px; }
-      .etab { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+      .etab { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 0 10px; border: 1px solid var(--sc-border); border-radius: 999px; background: transparent; color: var(--sc-fg-2); font: inherit; font-size: 0.8rem; cursor: pointer; }
       .etab b { color: var(--sc-accent); font-family: var(--sc-font-display, inherit); }
       .etab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; }
       .etab[aria-pressed='true'] { color: var(--sc-fg-0); border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 16%, transparent); }
       .etab.fin { text-decoration: line-through; }
       .etab:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
-      .anchor { margin-block: auto 0; max-width: 68%; }
+      .anchor { margin-top: auto; padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid color-mix(in srgb, var(--sc-accent) 50%, var(--sc-border)); border-left-width: 3px; border-radius: var(--sc-radius, 10px); background: var(--sc-surface-2, var(--sc-bg-0)); }
       .eyebrow { font-size: max(0.7rem, var(--sc-fs-floor)); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sc-fg-2); }
-      .where { margin: var(--sc-space-1, 4px) 0 0; color: var(--sc-fg-0); font: 600 1.75rem / 1.15 var(--sc-font-display); overflow-wrap: anywhere; }
-      .where .sys, .where .sep { color: var(--sc-fg-1); font-size: 1rem; font-weight: 400; }
+      .where { margin: 2px 0 0; font: 600 1.1rem / 1.2 var(--sc-font-display); overflow-wrap: anywhere; }
+      .where .sys, .where .sep { color: var(--sc-fg-2); font-weight: 400; }
       .where.unknown { color: var(--sc-fg-2); font-size: 0.95rem; }
-      .facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-4, 16px); margin-top: var(--sc-space-1, 4px); }
-      .ship { margin: 0; color: var(--sc-fg-2); font-size: 0.85rem; }
-      .zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .ship { margin: 2px 0 0; color: var(--sc-fg-2); font-size: 0.85rem; }
+      .zones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.8rem; }
       .zone { padding: 0 8px; border: 1px solid var(--sc-accent); border-radius: 999px; color: var(--sc-fg-2); font-size: max(0.75rem, var(--sc-fs-floor)); }
       .zone.warn { border-color: var(--sc-warning); color: var(--sc-warning); }
       .zone.unknown { border-color: var(--sc-border); color: var(--sc-fg-2); }
-      .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
+      .fresh { margin: 4px 0 0; color: var(--sc-fg-2); font-size: 0.78rem; }
       .app-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin: var(--sc-space-2, 8px) 0 0; font-size: max(0.8125rem, var(--sc-fs-floor)); }
       /* Phones cannot start the desktop app (the action hides itself): the state words alone say nothing new there. */
       @media (max-width: 749px) { .app-off { display: none; } }
-      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); max-width: 44ch; margin-block: auto; color: var(--sc-fg-0); }
-      .connect-title { font: 600 1.5rem / 1.2 var(--sc-font-display); color: var(--sc-fg-0); }
+      .connect { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); margin-top: auto; padding: var(--sc-space-3, 12px); color: var(--sc-fg-0); border: 1px dashed var(--sc-accent); border-radius: var(--sc-radius, 10px); }
+      .connect-title { font-weight: 600; font-size: 1rem; color: var(--sc-accent); }
+      @media (max-width: 749px) { .connect { display: none; } }
       .connect-go { margin-top: var(--sc-space-2, 8px); }
-      .h { margin: 0; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); }
+      .h { margin: 0; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sc-fg-2); }
       .log-head { display: flex; align-items: center; justify-content: space-between; }
       ul { list-style: none; margin: 0; padding: 0; }
-      li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: 4px 0; border-bottom: 1px solid var(--sc-border); font-size: 0.875rem; }
+      li { display: flex; align-items: center; gap: var(--sc-space-3, 12px); padding: 4px 0; border-bottom: 1px solid var(--sc-border); font-size: 0.85rem; }
       li.undone .text { text-decoration: line-through; color: var(--sc-fg-2); }
       .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
       .toast {
@@ -386,20 +358,10 @@ const UPCOMING = 4;
         padding: var(--sc-space-2, 8px) var(--sc-space-3, 12px); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 10px);
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       }
-      @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); } .mapcol { flex: none; height: clamp(260px, 46svh, 480px); } .stage.tall { min-height: 320px; } }
-      @media (min-width: 761px) and (max-width: 1099px) { .sky::after { background: linear-gradient(90deg, var(--_deep) 22%, transparent 72%), linear-gradient(0deg, var(--_deep) 30%, transparent 78%); opacity: 0.9; } }
+      @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 46svh) auto; } }
+      /* Nothing to draw yet (no Einsatz): the empty state is as tall as its three lines, not half a phone screen (concept hq-redesign, iteration 2). */
+      @media (max-width: 1023px) { .now.idle { grid-template-rows: auto auto; } .now.idle .empty { padding: var(--sc-space-5, 24px) var(--sc-space-4, 16px); } }
       @media (max-width: 760px) {
-        /* The step to do comes before the map; the run bar's words get the full width. */
-        .now { display: flex; flex-direction: column; }
-        .deck { display: contents; }
-        .phead { min-height: 0; }
-        .mapcol { order: 3; }
-        .run { flex-wrap: wrap; width: 100%; }
-        .run-t { flex: 1; }
-        .run-e { order: 3; width: 100%; padding: 0 var(--sc-space-2, 8px) var(--sc-space-1, 4px); }
-        .stage { padding: 112px var(--sc-space-4, 16px) var(--sc-space-4, 16px); }
-        .anchor { max-width: none; }
-        .sky::after { background: linear-gradient(0deg, var(--_deep) 45%, transparent 90%); }
         .toast { left: var(--sc-fab-clear-inline, 12px); right: var(--sc-fab-clear-inline, 12px); transform: none; max-width: none; }
       }
     `,
@@ -412,119 +374,51 @@ export class HqNowComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly toastEl = viewChild<ElementRef<HTMLElement>>('toast');
 
-  private readonly focus = inject(NachschubFocusService);
-  private readonly ns = inject(NachschubService);
-  private readonly einsatzSvc = inject(HqEinsatzService);
-  private readonly supplies = inject(HqSuppliesService);
+  /** The run Jetzt serves: Nachschub, Einsatz, steps and what ticks them. */
+  protected readonly run = inject(HqRun);
 
   readonly tray = NACHSCHUB_ICON_PATHS;
   /** Under the HQ page frame (beta, concept hq-redesign-prototype) the frame's page header carries the title. */
   readonly headless = input(false);
   readonly planen = hqPage('planen');
   readonly menuOpen = signal(false);
-  private readonly pickedEinsatz = signal<string | null>(null);
 
-  /** The Nachschub Jetzt serves (the one in focus in Planen). */
-  readonly nachschub = computed(() => this.focus.current());
-  /** The focused Nachschub finished and sits in the archive: Jetzt keeps its route and says so (it does not jump to another one). */
-  readonly archivedFocus = computed(() => this.nachschub()?.status === 'archived');
-  /** Its Einsatz bundle; without a Nachschub bundle the current loose Einsatz (planned the older way) still runs here. */
-  readonly bundle = computed<Einsatz[]>(() => {
-    const n = this.nachschub();
-    const own = n ? this.einsatzSvc.ofPackage(n.id) : [];
-    if (own.length) return own;
-    const loose = currentEinsatz(this.einsatzSvc.upcoming().filter((e) => !e.packageId));
-    return loose ? [loose] : [];
-  });
-  readonly activeEinsatz = computed<Einsatz | null>(() => {
-    const list = this.bundle();
-    return list.find((e) => e.id === this.pickedEinsatz()) ?? list.find((e) => e.steps.some((s) => s.state === 'todo')) ?? list[list.length - 1] ?? null;
-  });
-  readonly activeIndex = computed(() => this.bundle().findIndex((e) => e.id === this.activeEinsatz()?.id));
-  private readonly steps = computed<readonly EinsatzStep[]>(() => [...(this.activeEinsatz()?.steps ?? [])].sort((a, b) => a.ord - b.ord));
-  readonly total = computed(() => this.steps().length);
-  readonly doneCount = computed(() => this.steps().filter((s) => s.state === 'done').length);
-  readonly shownStep = computed(() => Math.min(this.doneCount() + 1, this.total()));
-  readonly nextStep = computed(() => this.steps().find((s) => s.state === 'todo') ?? null);
-  readonly upcoming = computed(() => {
-    const next = this.nextStep();
-    return this.steps().filter((s) => s.state === 'todo' && s.ord !== next?.ord).slice(0, UPCOMING);
-  });
-  /** The step finished last, so one tap takes it back (by hand or by the SCC-App). */
-  readonly lastDone = computed(() =>
-    this.steps()
-      .filter((s) => s.state === 'done' && s.doneAt)
-      .sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''))[0] ?? null,
-  );
-  readonly graphSteps = computed<RouteGraphStep[]>(() =>
-    this.steps().map((s) => ({ ord: s.ord, kind: s.kind, label: s.label, location: s.location, system: s.system, state: s.state })),
-  );
-  readonly filterKey = computed(() => routeFilterKey(this.nachschub()?.id ?? null, this.activeEinsatz()?.id ?? null));
-  readonly switchable = computed(() =>
-    this.ns.active().map((n) => {
-      const p = this.ns.evaluation(n.id)?.progress ?? { done: 0, total: 0 };
-      return { id: n.id, name: n.name, done: p.done, total: p.total };
-    }),
-  );
-  /** Places of this route that another active Nachschub also needs (a quiet clickable hint on the route). */
-  readonly sharedStops = computed<RouteSharedStop[]>(() => {
-    const mine = this.nachschub();
-    const here = new Set(this.steps().filter((s) => s.state === 'todo' && s.location).map((s) => (s.location as string).toLowerCase()));
-    if (!mine || !here.size) return [];
-    const out: RouteSharedStop[] = [];
-    for (const n of this.ns.active()) {
-      if (n.id === mine.id) continue;
-      for (const e of this.einsatzSvc.ofPackage(n.id)) {
-        for (const s of e.steps) {
-          const loc = (s.location ?? '').toLowerCase();
-          if (s.state === 'todo' && loc && here.has(loc) && !out.some((o) => o.location.toLowerCase() === loc)) {
-            out.push({ location: s.location as string, nachschubId: n.id, name: n.name });
-          }
-        }
-      }
-    }
-    return out;
-  });
+  readonly nachschub = this.run.nachschub;
+  readonly archivedFocus = this.run.archivedFocus;
+  readonly bundle = this.run.bundle;
+  readonly activeEinsatz = this.run.activeEinsatz;
+  readonly activeIndex = this.run.activeIndex;
+  readonly total = this.run.total;
+  readonly doneCount = this.run.doneCount;
+  readonly shownStep = this.run.shownStep;
+  readonly nextStep = this.run.nextStep;
+  readonly upcoming = this.run.upcoming;
+  readonly lastDone = this.run.lastDone;
+  readonly graphSteps = this.run.graphSteps;
+  readonly filterKey = this.run.filterKey;
+  readonly switchable = this.run.switchable;
+  readonly sharedStops = this.run.sharedStops;
 
   otherNachschubAt(location: string | null): string | null {
-    if (!location) return null;
-    return this.sharedStops().find((s) => s.location.toLowerCase() === location.toLowerCase())?.name ?? null;
+    return this.run.otherNachschubAt(location);
   }
 
   choose(id: string): void {
-    this.focus.select(id);
-    this.pickedEinsatz.set(null);
+    this.run.choose(id);
     this.menuOpen.set(false);
   }
 
   pickEinsatz(id: string): void {
-    this.pickedEinsatz.set(id);
+    this.run.pickEinsatz(id);
   }
 
-  /** "Schritt erledigt": ticks the step (the SCC-App ticks the same steps by itself, both land in the same state). */
   finish(ord: number): void {
-    const e = this.activeEinsatz();
-    if (!e) return;
-    this.syncGather(e, ord, true);
-    this.einsatzSvc.toggleStep(e.id, ord);
+    this.run.finish(ord);
   }
 
   undoLast(ord: number): void {
-    const e = this.activeEinsatz();
-    if (!e) return;
-    this.syncGather(e, ord, false);
-    this.einsatzSvc.unmarkStep(e.id, ord);
+    this.run.undoLast(ord);
   }
-
-  /** A pickup step of a gather line ticks (or un-ticks) that stop on the line, so Planen shows the same progress. */
-  private syncGather(e: Einsatz, ord: number, done: boolean): void {
-    const st = e.steps.find((x) => x.ord === ord);
-    if (!st?.supplyId || st.kind !== 'pickup' || (st.state === 'done') === done) return;
-    const line = this.supplies.items().find((i) => i.id === st.supplyId);
-    const idx = line?.gather ? gatherStopIndex(line.gather, st.location, done) : null;
-    if (line && idx !== null) this.supplies.tickGatherStop(line.id, idx, done);
-  }
-
 
   readonly PREVIEW = PREVIEW;
   readonly label = eventLabel;
@@ -539,7 +433,7 @@ export class HqNowComponent {
   readonly preview = computed(() => this.live.events().slice(0, PREVIEW));
   readonly placeName = formatLocationName;
   /** Re-evaluates the life sign's age while the page stays open without new data. */
-  private readonly clock = signal(Date.now());
+  protected readonly clock = signal(Date.now());
   readonly gameLive = computed(() => isGameLive(this.live.state(), this.live.events(), this.clock()));
   /** Released Game Telemetry values (`state.game`); while they are live, their ship and place outrank the log's. */
   readonly game = computed(() => readGame(this.live.state(), this.live.events(), this.clock()));
@@ -548,21 +442,6 @@ export class HqNowComponent {
     const path = g?.live ? g.game.place : [];
     return path.length ? { outer: path.slice(0, -1).join(' › '), name: path[path.length - 1] } : null;
   });
-  /** The body the planet of the stage shows, from the game's own path, else from the place the log named. */
-  readonly world = computed(() => {
-    const g = this.game();
-    if (g?.live && g.game.place.length) return worldOf(...g.game.place);
-    const at = this.location();
-    if (!at) return worldOf();
-    const info = placeInfo(at.name);
-    return worldOf(info.system, info.body, info.name);
-  });
-  readonly worldPlace = computed(() => this.gamePlace()?.name ?? this.location()?.name ?? null);
-  protected readonly narrow = mediaSignal('(max-width: 760px)');
-  /** Beside the route the planet runs out of a low stage; alone it fills the page's height. */
-  protected readonly disc = { x: 0.82, y: 0.58, r: 0.72 };
-  protected readonly discTall = { x: 0.7, y: 0.45, r: 0.4 };
-  protected readonly discPhone = { x: 0.76, y: 0.2, r: 0.34 };
   readonly zones = computed(() => {
     const g = this.game();
     return zonesWithGame(readZones(this.live.events()), g?.live ? g.game.armistice : null);
@@ -595,13 +474,12 @@ export class HqNowComponent {
   private readonly eventHq = inject(EventHqService);
   /** The place the reader waved off with "Nicht jetzt"; the offer stays away until the position changes. */
   private readonly waved = signal<string | null>(null);
-  readonly offer = computed(() => this.eventHq.offer(this.waved(), this.focus.selected()?.id ?? null, this.clock()));
+  readonly offer = computed(() => this.eventHq.offer(this.waved(), this.run.selectedId() ?? null, this.clock()));
   readonly offerName = computed(() => this.location() ? formatLocationName(this.location()!.name) : '');
   readonly offerEventName = computed(() => this.eventHq.eventById(this.offer()?.eventId)?.name ?? '');
 
   takeOffer(id: string): void {
-    this.focus.select(id);
-    this.pickedEinsatz.set(null);
+    this.run.choose(id);
   }
 
   waveOff(): void {

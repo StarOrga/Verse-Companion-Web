@@ -33,7 +33,7 @@ interface ShownInsight {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown().length; as n) {
-      <section class="band plate" [class.solo]="n === 1" [attr.aria-label]="'hq.pages.statistik' | translate">
+      <section class="band frame" [class.solo]="n === 1" [attr.aria-label]="'hq.pages.statistik' | translate">
         <div class="lead">
           <span class="kicker"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon" /></svg>{{ 'hq.pages.statistik' | translate }}</span>
           @let lead = shown()[0];
@@ -93,18 +93,20 @@ interface ShownInsight {
       /* ds-new: the banner's empty state: one tertiary line, no card. */
       .quiet { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-1, 4px) var(--sc-space-3, 12px); margin: 0; color: var(--sc-fg-2); font: 400 0.8125rem / 1.4 var(--sc-font-body); }
       .quiet .more { font-size: inherit; }
+      /* On the star chart: one quiet line, the lead insight and the way to the page. */
+      :host-context(.hq-chart) .band { display: flex; align-items: baseline; justify-content: flex-end; gap: var(--sc-space-3, 12px); padding: 0; border: 0; background: none; }
+      :host-context(.hq-chart) :is(.rest, .kicker, .label, .basis) { display: none; }
+      :host-context(.hq-chart) .top { margin: 0; }
+      :host-context(.hq-chart) .lead-line { color: var(--sc-fg-1); font: 400 0.875rem / 1.4 var(--sc-font-body); letter-spacing: 0; }
+      :host-context(.hq-chart) .band > .more { align-self: auto; padding: 0; }
       @media (max-width: 720px) {
+        :host-context(.hq-chart) .band { justify-content: space-between; }
         .band, .band.solo { grid-template-columns: minmax(0, 1fr); row-gap: var(--sc-space-3, 12px); padding: var(--sc-space-4, 16px); }
         .rest { flex-direction: column; }
         .rest > li { gap: var(--sc-space-1, 4px); padding: var(--sc-space-2, 8px) 0; border-left: 0; border-top: 1px solid var(--sc-border); }
         .band > .more { align-self: flex-start; padding: 0; display: inline-flex; align-items: center; min-height: 48px; }
         .quiet { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
         .quiet .more { display: inline-flex; align-items: center; min-height: 48px; }
-      }
-      @media (min-width: 1100px) and (max-height: 1079px) {
-        .band { padding-block: var(--sc-space-3, 12px); }
-        .top { margin-top: var(--sc-space-1, 4px); gap: var(--sc-space-1, 4px); }
-        .rest > li { gap: var(--sc-space-1, 4px); }
       }
     `,
   ],

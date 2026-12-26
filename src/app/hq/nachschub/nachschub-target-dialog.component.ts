@@ -99,7 +99,7 @@ import type { NachschubTargetIntent, NachschubTargetResult } from './nachschub-t
       .amt, .route { color: var(--sc-fg-2); font-size: 0.82rem; margin-left: 6px; }
       .stops { counter-reset: stop; gap: 2px; }
       .stops li { counter-increment: stop; display: flex; align-items: center; gap: var(--sc-space-2, 8px); min-height: 32px; }
-      .stops li::before { content: counter(stop); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--sc-accent) 18%, transparent); color: var(--sc-accent); font-size: 0.8125rem; flex: none; }
+      .stops li::before { content: counter(stop); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--sc-accent) 18%, transparent); color: var(--sc-accent); font-size: 0.75rem; flex: none; }
       .stops li > span:not(.mv) { color: var(--sc-fg-2); font-size: 0.82rem; flex: 1; }
       .mv { display: inline-flex; margin-left: auto; }
       button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

@@ -8430,7 +8430,8 @@
         "sets": "Sets",
         "item": "Item",
         "items": "Items",
-        "where": "Wo es liegt"
+        "where": "Wo es liegt",
+        "topPlace": "Größter Ort"
       },
       "plan": {
         "einsaetze": "{{done}} von {{total}} Einsätzen erledigt"
@@ -9216,6 +9217,32 @@
       },
       "spots": {
         "subtitle": "Deine gespeicherten Orte aus der Desktop-App."
+      }
+    },
+    "chart": {
+      "aria": "Sternkarte deiner Orte",
+      "systems": "Sternsystem",
+      "stop": "Halt {{n}}",
+      "places": "Deine Orte",
+      "all": "Alle Orte zeigen",
+      "unplaced": "Ohne Ort",
+      "off": "Dieser Ort ist auf der Karte nicht verzeichnet.",
+      "todo": "Hier zu tun",
+      "refining": "In der Raffinerie",
+      "stored": "Eingelagert",
+      "nothing": "Hier liegt gerade nichts von dir.",
+      "counted": "Gezählt {{ago}}",
+      "openStock": "Im Lager öffnen",
+      "noPlaces": "Noch keine Orte. Sie erscheinen, sobald etwas in deinem Lager liegt oder ein Einsatz geplant ist.",
+      "toChart": "Zur Sternkarte wechseln",
+      "toClassic": "Zur bisherigen Ansicht wechseln",
+      "horizon": {
+        "title": "Als Nächstes",
+        "now": "Jetzt",
+        "quantum": "Ankunft",
+        "contract": "Mission endet",
+        "refinery": "Raffinerie fertig",
+        "einsatz": "Einsatz geplant"
       }
     }
   },

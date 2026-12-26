@@ -101,6 +101,8 @@ export class HqStartState {
     const top = this.overview().top;
     return top.map((t) => ({ location: t.location, sub: placeSub(placeInfo(t.location)), count: t.count, share: t.count / top[0].count }));
   });
+  /** The place that holds the most entries. */
+  readonly topPlace = computed(() => this.places()[0] ?? null);
   /** The first ships of the hangar, the pinned ones ahead. */
   readonly fleet = computed(() =>
     this.hangar

@@ -125,19 +125,19 @@ export interface WishRemovalChoice {
     .wr-bar { display: flex; gap: 3px; min-width: 0; margin: 0; padding: 0; list-style: none; }
     .wr-sg { position: relative; flex: var(--w) 1 0; min-inline-size: 56px; display: flex; align-items: center; gap: 6px; block-size: 30px; padding: 0 10px;
       border: 1px solid var(--sc-border); border-radius: 4px; background: color-mix(in srgb, var(--sc-accent) 8%, transparent);
-      color: var(--sc-fg-1); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
+      color: var(--sc-fg-1); font-size: 0.75rem; font-weight: 500; white-space: nowrap; overflow: hidden; }
     .wr-sl { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
     /* A label that does not fit hangs under its segment on a tick. */
     .wr-sg.out { justify-content: center; }
     .wr-hangs { margin-block-start: 4px; min-inline-size: 0; }
     /* The nested element's left border is the tick; the label sits at its foot, wraps, is never cut. */
     .wr-hg { border-inline-start: 1px solid var(--sc-accent); padding-inline-start: 8px; padding-block-end: 6px; min-inline-size: 0; }
-    .wr-hl { display: block; color: var(--sc-fg-1); font-size: 0.8125rem; overflow-wrap: anywhere; }
+    .wr-hl { display: block; color: var(--sc-fg-1); font-size: 0.75rem; overflow-wrap: anywhere; }
     .wr-rows { display: flex; flex-direction: column; gap: 6px; }
     .wr-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 10px; border: 1px solid var(--sc-border); border-radius: 8px; }
     .wr-rn { flex: 1 1 8rem; min-inline-size: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
     .wr-rn b { color: var(--sc-fg-0); font-weight: 500; }
-    .wr-rn small { color: var(--sc-fg-2); font-size: 0.8125rem; }
+    .wr-rn small { color: var(--sc-fg-2); font-size: 0.75rem; }
     .wr-sum { color: var(--sc-fg-1); font-size: 0.8125rem; font-weight: 600; }
     .wr-sum.bad { color: var(--sc-warning); }
     .wr-hint { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 10px; border-inline-start: 2px solid var(--sc-accent);

@@ -36,11 +36,11 @@ export interface BoardSlot {
           <li class="slot" [class.event]="n.type === 'event' || n.type === 'sightseeing'" [class.on]="n.id === selectedId()" [class.done]="s.total > 0 && s.done >= s.total">
             <button type="button" class="hit" [attr.aria-pressed]="n.id === selectedId()" (click)="selectNachschub.emit(n.id)">
               <sc-nachschub-crate [done]="s.done" [total]="s.total" [open]="n.id === selectedId()" />
-              <span class="words"><span class="name">{{ n.name }}</span>
+              <span class="name">{{ n.name }}</span>
               <small>
                 @if (s.total > 0 && s.done >= s.total) { {{ 'hq.slots.finished' | translate }} · }
                 {{ s.done }}/{{ s.total }} · {{ (s.einsaetze === 1 ? 'hq.slots.einsatzOne' : 'hq.slots.einsaetze') | translate: { n: s.einsaetze } }}
-              </small></span>
+              </small>
             </button>
             <button type="button" scAction tier="tertiary" tone="danger" class="del" [attr.aria-label]="'hq.slots.delete' | translate: { name: n.name }"
                     [scTooltip]="'hq.slots.delete' | translate: { name: n.name }" scTooltipTier="label" (click)="remove.emit(n.id)">
@@ -75,8 +75,8 @@ export interface BoardSlot {
       :host { display: block; }
       .board { list-style: none; margin: 0; padding: 4px 0 6px; display: flex; align-items: stretch; gap: var(--sc-space-3, 12px); }
       .slot { position: relative; flex: 1 1 0; min-width: 0; display: flex; border: 1px solid var(--sc-border); border-radius: 8px;
-        background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 9%, var(--sc-bg-1)), var(--sc-bg-1));
-        box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sc-accent) 45%, transparent), 0 12px 24px -16px rgb(0 0 0 / 0.8); container-type: inline-size; transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
+        background: linear-gradient(180deg, color-mix(in srgb, var(--sc-accent) 5%, var(--sc-bg-1)), var(--sc-bg-1));
+        box-shadow: 0 6px 14px rgb(0 0 0 / 0.28); transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s; }
       .slot:hover { border-color: color-mix(in srgb, var(--sc-accent) 60%, var(--sc-border)); transform: translateY(-1px); }
       .slot.on { border-color: var(--sc-accent); box-shadow: 0 0 0 1px var(--sc-accent), 0 0 24px color-mix(in srgb, var(--sc-accent) 30%, transparent), 0 8px 18px rgb(0 0 0 / 0.35); }
       .slot.event .name::before { content: '✦ '; color: var(--sc-accent); }
@@ -85,34 +85,25 @@ export interface BoardSlot {
       .hit { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 9px; border: 0; border-radius: inherit; background: transparent; color: var(--sc-fg-0); font: inherit; text-align: center; cursor: pointer; }
       .hit:focus-visible, .archive:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); }
       .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.5em; font-size: 0.82rem; font-weight: 600; line-height: 1.25; }
-      .words { display: flex; flex-direction: column; gap: var(--sc-space-1, 4px); }
-      small { font-size: 0.8125rem; color: var(--sc-fg-2); }
+      small { font-size: 0.74rem; color: var(--sc-fg-2); }
       .del { position: absolute; top: 4px; right: 4px; opacity: 0; transition: opacity 0.15s; }
       .slot:hover .del, .slot:focus-within .del { opacity: 1; }
       .del svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .free { border-style: dashed; border-color: color-mix(in srgb, var(--sc-accent) 38%, var(--sc-border)); background: color-mix(in srgb, var(--sc-bg-0) 60%, transparent); box-shadow: none; }
-      .free .hit { justify-content: center; }
+      .free .hit { justify-content: center; min-height: 128px; }
       .plus { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--sc-accent) 60%, transparent); color: var(--sc-accent); transition: background 0.2s, transform 0.2s; }
       .plus svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
       .free:hover .plus, .free .hit:focus-visible .plus { background: color-mix(in srgb, var(--sc-accent) 16%, transparent); transform: scale(1.06); }
-      .teaser { margin-top: 2px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); font-size: 0.8125rem; font-weight: 600; }
+      .teaser { margin-top: 2px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 14%, transparent); color: var(--sc-accent); font-size: 0.72rem; font-weight: 600; }
       .ghost { border-style: dashed; border-color: color-mix(in srgb, var(--sc-border) 70%, transparent); background: transparent; box-shadow: none; }
       .ghost:hover { border-color: color-mix(in srgb, var(--sc-border) 70%, transparent); transform: none; }
-      .ghost .hit { justify-content: center; padding: 0; cursor: default; }
+      .ghost .hit { justify-content: center; min-height: 128px; cursor: default; }
       .gnum { font: 600 0.9rem var(--sc-font-display, inherit); color: var(--sc-fg-2); opacity: 0.55; }
       .archive-li { flex: 0 0 84px; display: flex; }
       .archive { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--sc-border); border-radius: 8px; background: color-mix(in srgb, var(--sc-bg-0) 60%, transparent); color: var(--sc-fg-1); font: inherit; font-size: 0.8125rem; cursor: pointer; }
       .archive:hover { border-color: var(--sc-accent); color: var(--sc-fg-0); }
       .archive svg { width: 26px; height: 26px; fill: none; stroke: var(--sc-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-      .archive b { font-family: var(--sc-font-display, inherit); font-size: 0.8125rem; }
-      /* Room beside the crate: name and progress stand next to it and the row stays low, so the plan below gets the height. */
-      @container (min-width: 184px) {
-        .hit { flex-direction: row; gap: var(--sc-space-3, 12px); padding: var(--sc-space-3, 12px); text-align: start; }
-        .hit > sc-nachschub-crate { flex: 0 0 76px; }
-        .words { flex: 1; min-width: 0; }
-        .name { min-height: 0; padding-right: var(--sc-space-4, 16px); font-size: 0.9375rem; }
-      }
-      @media (min-width: 1024px) { .free { flex: 0 0 116px; } .ghost { flex: 0 0 40px; } .plus { width: 40px; height: 40px; } .hit { min-height: 92px; } }
+      .archive b { font-family: var(--sc-font-display, inherit); font-size: 0.8rem; }
       @media (hover: none) { .del { opacity: 1; } }
       @media (max-width: 1023px) { .board { overflow-x: auto; scroll-snap-type: x proximity; } .slot { flex: 0 0 132px; scroll-snap-align: start; } .archive-li { flex: 0 0 84px; } }
       @media (prefers-reduced-motion: reduce) { .slot, .plus, .del { transition: none; } }

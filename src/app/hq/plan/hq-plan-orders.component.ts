@@ -110,23 +110,12 @@ const TICK_MS = 15_000;
       .card sc-mining-status { grid-area: status; justify-self: end; }
       .fig { grid-area: fig; justify-self: end; text-align: right; color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
       .fig[data-figure='ready'] { color: var(--sc-warning); }
-      /* Desktop: title, cards and links share one line, the plan below gets the height. */
-      @media (min-width: 1024px) {
-        .orders { flex-direction: row; align-items: center; gap: var(--sc-space-4, 16px); }
-        .head { display: contents; }
-        .h { margin: 0; }
-        .cards, .quiet { flex: 1; order: 1; }
-        .cards { grid-template-columns: repeat(auto-fit, minmax(16rem, 26rem)); }
-        .all, .more, .head [scAction] { order: 2; white-space: nowrap; }
-      }
       /* Phones: name, then crew size, then status and figure side by side, all free to wrap. */
       @media (max-width: 560px) {
         .card { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'icon name name' 'icon meta meta' 'icon status fig'; }
         .card sc-mining-status { justify-self: start; }
         .fig { justify-self: start; text-align: left; }
       }
-      /* Phones: title and action share the row, the way to the list stands under them. */
-      @media (max-width: 720px) { .all { order: 1; flex-basis: 100%; display: flex; align-items: center; min-height: 48px; } }
     `,
   ],
 })

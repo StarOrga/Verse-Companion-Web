@@ -8430,7 +8430,8 @@
         "sets": "sets",
         "item": "item",
         "items": "items",
-        "where": "Where it lies"
+        "where": "Where it lies",
+        "topPlace": "Top place"
       },
       "plan": {
         "einsaetze": "{{done}} of {{total}} Einsätze done"
@@ -9216,6 +9217,32 @@
       },
       "spots": {
         "subtitle": "Your saved places from the desktop app."
+      }
+    },
+    "chart": {
+      "aria": "Star chart of your places",
+      "systems": "Star system",
+      "stop": "Stop {{n}}",
+      "places": "Your places",
+      "all": "Show all places",
+      "unplaced": "No place",
+      "off": "This place is not on the chart.",
+      "todo": "To do here",
+      "refining": "Refining",
+      "stored": "Stored",
+      "nothing": "Nothing of yours is here right now.",
+      "counted": "Counted {{ago}}",
+      "openStock": "Open in Storage",
+      "noPlaces": "No places yet. They appear as soon as something is in your storage or an Einsatz is planned.",
+      "toChart": "Switch to the star chart",
+      "toClassic": "Switch to the previous view",
+      "horizon": {
+        "title": "Coming up",
+        "now": "Now",
+        "quantum": "Arrival",
+        "contract": "Mission ends",
+        "refinery": "Refinery ready",
+        "einsatz": "Einsatz planned"
       }
     }
   },

@@ -2,7 +2,7 @@
  * Every HQ page of the beta shell as a screenshot plus its load figures, against scripts/perf/hq-fixtures.cjs.
  *
  *   npm start                                      # or any served build
- *   node scripts/perf/hq-shots.cjs --out=/tmp/hq [--mode=live|off|empty] [--pages=start,storage] [--views=desktop,phone] [--full] [--de] [--seq]
+ *   node scripts/perf/hq-shots.cjs --out=/tmp/hq [--mode=live|off|empty] [--pages=start,storage] [--views=desktop,phone] [--view=chart|classic] [--full] [--de] [--seq]
  *
  * Needs `playwright` (preinstalled in claude.ai cloud sessions). Prints per page: LCP, long tasks, DOM size,
  * horizontal overflow, page errors and the requests no fixture answers.
@@ -43,13 +43,14 @@ const fonts = {};
   const img = fs.readFileSync(path.resolve(__dirname, '../../public/icons/brand/vc-og-1200x630.png'));
   const shoot = async (view) => {
     const ctx = await b.newContext({ ...VIEWS[view], serviceWorkers: 'block', locale: has('de') ? 'de-DE' : 'en-US', reducedMotion: has('reduced') ? 'reduce' : 'no-preference' });
-    await ctx.addInitScript(([s, consent]) => {
+    await ctx.addInitScript(([s, consent, hqView]) => {
+      localStorage.setItem('sc.hq.view', hqView);
       localStorage.setItem('sc.auth', s); localStorage.setItem('sc.consent', consent);
       localStorage.setItem('sc.beta', JSON.stringify({ verse: true, shell: true, codex: true }));
       window.__lt = []; window.__lcp = 0;
       new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__lt.push(e.duration))).observe({ type: 'longtask', buffered: true });
       new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.__lcp = e.startTime))).observe({ type: 'largest-contentful-paint', buffered: true });
-    }, [JSON.stringify(session), JSON.stringify({ v: 1, essential: true, preferences: true, statistics: false, at: new Date().toISOString() })]);
+    }, [JSON.stringify(session), JSON.stringify({ v: 1, essential: true, preferences: true, statistics: false, at: new Date().toISOString() }), opt('view', 'chart')]);
     const one = async (name) => {
       const page = await ctx.newPage();
       const errors = [], unknown = new Set();
@@ -83,7 +84,7 @@ const fonts = {};
         return rt.fulfill({ status: 200, contentType: 'application/json', body: single ? 'null' : '[]' });
       });
       await page.goto(origin + (PAGES[name] || name), { waitUntil: 'commit' });
-      await page.waitForSelector('sc-hq-landing sc-hq-start .title, sc-hq-page-frame h1, sc-hq-shell h1', { timeout: 45_000 }).catch(() => errors.push('no HQ page after 45 s'));
+      await page.waitForSelector('sc-hq-landing h1.title, sc-hq-page-frame h1, sc-hq-shell h1', { timeout: 45_000 }).catch(() => errors.push('no HQ page after 45 s'));
       await page.waitForTimeout(+opt('wait', 3500));
       const info = await page.evaluate(() => ({ lcp: Math.round(window.__lcp), lt: Math.round(window.__lt.reduce((a, x) => a + x, 0)), dom: document.getElementsByTagName('*').length, over: document.documentElement.scrollWidth - innerWidth, h: document.documentElement.scrollHeight, path: location.pathname, anims: document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity).length }));
       await page.screenshot({ path: path.join(out, `${name.replace(/\W+/g, '-')}-${view}.png`), fullPage: has('full') });

@@ -7,7 +7,6 @@ import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HqLiveService } from '../now/hq-live.service';
 import { HqLiveStore } from '../now/hq-live.store';
 import { isGameLive } from '../now/hq-live.util';
-import { HQ_PLATE_STYLES } from '../ui/hq-material';
 import type { HqLiveEventRow } from '../data/hq-db.types';
 import { LOGBOOK_EVENT_TYPES, groupSessions, type LogbookSession } from './hq-sessions.util';
 
@@ -48,12 +47,11 @@ const FIRST_CARDS = 6;
       } @else {
         <ul class="cards">
           @for (s of shown(); track s.startedAt) {
-            <li class="card plate" [class.live]="s.end === 'live'">
+            <li class="card" [class.live]="s.end === 'live'">
               <div class="c-head">
                 <span class="c-when">{{ when(s) }}</span>
                 <span class="c-dur">{{ duration(s.durationMs) }}</span>
               </div>
-              <span class="c-bar" aria-hidden="true"><i [style.transform]="'scaleX(' + share(s) + ')'"></i></span>
               @if (s.end !== 'quit') {
                 <span class="c-end">{{ 'hq.logbook.end.' + s.end | translate }}</span>
               }
@@ -89,7 +87,6 @@ const FIRST_CARDS = 6;
     </section>
   `,
   styles: [
-    HQ_PLATE_STYLES,
     `
       :host { display: block; margin-top: var(--sc-space-5, 24px); }
       h3 { margin: 0 0 var(--sc-space-3, 12px); font: 600 1.1rem / 1.3 var(--sc-font-display); }
@@ -97,9 +94,7 @@ const FIRST_CARDS = 6;
       .state p { margin: 0; }
       .muted { color: var(--sc-fg-2); }
       .cards { list-style: none; margin: 0 0 var(--sc-space-3, 12px); padding: 0; display: grid; gap: var(--sc-space-3, 12px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
-      .card { display: grid; gap: var(--sc-space-2, 8px); align-content: start; padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); }
-      .c-bar { height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
-      .c-bar i { display: block; height: 100%; border-radius: 2px; background: var(--sc-accent); transform-origin: 0 50%; }
+      .card { display: grid; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px); background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius); }
       .card.live { border-color: var(--sc-accent); }
       .c-head { display: flex; justify-content: space-between; gap: var(--sc-space-2, 8px); align-items: baseline; }
       .c-when { font-weight: 600; }
@@ -154,12 +149,6 @@ export class HqLogbookComponent implements OnInit {
     } catch (err) {
       this.error.set(toErrorKey('hq', 'logbook.load', err));
     }
-  }
-
-  /** How long the session ran against the longest one shown: the cards read as a row of bars. */
-  protected share(s: LogbookSession): number {
-    const max = Math.max(1, ...this.shown().map((x) => x.durationMs));
-    return Math.max(0.02, s.durationMs / max);
   }
 
   losses(s: LogbookSession): number {
