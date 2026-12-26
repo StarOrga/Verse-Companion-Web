@@ -273,3 +273,30 @@ learning step and the arbiter) with
 Reads `<channel dir>/build_manifest.id` (JSON: Branch, BuildId/RequestedP4ChangeNum …)
 when present and sends it with the catalog `init` so the build carries the real
 change number; stored as `codex_builds.game_build_manifest jsonb`.
+
+## Our own apps (admin feedback #522)
+
+`/admin/translations` carries a product switch (`?product=`, default Ingame = everything above). The
+other products are our own string tables, translated with the same model (`translation_settings.rest_model`),
+house rules (case rule, placeholders) and the shared glossary, but without CIG tables, community sources,
+batches or learning:
+
+| product | source (English) | targets |
+|---|---|---|
+| `web` | `public/i18n/en.json` (served as `/i18n/en.json`) | the 14 non-English `APP_LANGUAGES` |
+| `app` | `public/i18n/scc-app/en.json` (`strings`) | same; zh-Hans/zh-Hant files are `zh-CN`/`zh-TW` |
+| `uploader` | `data-uploader/src/i18n/en.json` (lazy chunk of the admin page) | same |
+| `extension` | `browser-extension/_locales/en/messages.json` | same |
+| `starscape` | none yet: the tray menu is compiled into `wallpaper-app/src` | registered only |
+
+- Coverage per language = shipped file + current AI rows (`app_translations`, `source_en` equal to today's
+  English); a row made from older English counts as missing again.
+- "KI-Lauf" sends the missing strings in slices of 40 to `translate-orchestrator` `{op:'app_translate'}`
+  (admin only, synchronous Messages call, list price). It refuses when the switch is off
+  (`translate.disabled`) or when the month's ledger plus the request's upper bound would pass
+  `monthly_cap_usd` (`translate.month_cap`). The spend is a job-less ledger row `kind = 'app'` with
+  `product`, so the ONE monthly cap covers every product; there is no second limit.
+- Results stay in the DB. "Export" downloads the shipped language file with the AI rows merged in, in the
+  product's own format, to replace the repo file in a normal PR (no commit pipeline from the server).
+- Sections that only exist for the game strings (cards, sources, outreach, alerts) show a link back to
+  Ingame; the glossary is shared by all products.
