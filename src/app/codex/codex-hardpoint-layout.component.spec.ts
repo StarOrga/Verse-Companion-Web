@@ -12,6 +12,7 @@ import {
   LayoutTarget,
 } from './codex-hardpoint-layout.component';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 // Renders the real component, so these guard the *structure* the reference
 // layout asked for — the mounted item's name as the headline, its size class
@@ -118,7 +119,7 @@ describe('CodexHardpointLayoutComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CodexHardpointLayoutComponent],
-      providers: [{ provide: ItemPathService, useValue: fakeItemPath() }, provideRouter([]), provideTranslateService({})],
+      providers: [fakeSupabase().provider, { provide: ItemPathService, useValue: fakeItemPath() }, provideRouter([]), provideTranslateService({})],
     }).compileComponents();
     fixture = TestBed.createComponent(CodexHardpointLayoutComponent);
   });

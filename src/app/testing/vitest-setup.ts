@@ -23,6 +23,7 @@
  *    HangarPicker spec).
  */
 import 'zone.js/plugins/vitest-patch';
+import { TestBed } from '@angular/core/testing';
 
 interface LinkClick {
   event: MouseEvent;
@@ -87,7 +88,8 @@ if (!fetchHost[FETCH_GUARD]) {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
     if (isCloud(method, url)) {
-      return Promise.resolve(new Response('{"message":"blocked by vitest-setup"}', { status: 503 }));
+      // Not a 5xx: supabase-js would ask again seconds later and blame a spec that comes after.
+      return Promise.resolve(new Response('{"message":"blocked by vitest-setup"}', { status: 403 }));
     }
     // 4. Codex list snapshots (CodexListSnapshots) never come from the live
     //    assets Worker in a spec: every CodexService a spec builds sees "not
@@ -124,6 +126,8 @@ beforeEach(() => {
 afterEach(() => {
   const requests = cloudRequests.splice(0);
   if (requests.length === 0) return;
+  // The throw ends the hooks of this spec: reset here, or the next spec fails over the leftover module.
+  TestBed.resetTestingModule();
   throw new Error(
     `This spec sent a request to the live Supabase project (${requests.join(', ')}). It was blocked. ` +
       'Provide fakeSupabase().provider (src/app/testing/fake-supabase.ts) instead of the real client.',

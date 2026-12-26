@@ -35,6 +35,7 @@ import {
   splitChars,
   uniqueStories,
 } from './briefing.model';
+import { RoadmapService } from '../../../news/roadmap.service';
 
 /**
  * A middle click the page code sees, but the browser never acts on: without the
@@ -191,6 +192,8 @@ describe('Verse briefing — component', () => {
         { provide: VERSE_DOCUMENT_ENTRY, useValue: () => ({ bare: true, revisit: false }) },
         provideRouter([]),
         provideTranslateService({}),
+        // Its edge function belongs to the live project.
+        { provide: RoadmapService, useValue: { roadmap: signal(null), loadRoadmap: () => Promise.resolve() } },
         // A real download settles outside fakeAsync's clock: generate the planet in fake time instead.
         { provide: PLANET_SOURCES, useValue: () => Promise.reject(new Error('specs generate the planet')) },
         { provide: AnalyticsService, useValue: { track, flags: () => ({}) } },
