@@ -1,5 +1,5 @@
 {
-  "src/app/codex/codex-detail.component.ts": 6130,
+  "src/app/codex/codex-detail.component.ts": 6157,
   "data-uploader/python/sc_extract/dataforge_extract.py": 5001,
   "src/app/codex/codex.service.ts": 3817,
   "data-uploader/src/renderer/main.ts": 3794,
@@ -16,7 +16,7 @@
   "data-uploader/src/main/index.ts": 1818,
   "src/app/shell/fusion-bar/fusion-search.component.ts": 1761,
   "src/app/shell/shell.component.ts": 1655,
-  "src/app/codex/codex-energy-dock.component.ts": 1648,
+  "src/app/codex/codex-energy-dock.component.ts": 1671,
   "src/app/admin/feedback/feedback-composer.component.ts": 1628,
   "src/app/codex/fps-list.component.ts": 1599,
   "data-uploader/src/renderer/resource-dock.ts": 1528,
