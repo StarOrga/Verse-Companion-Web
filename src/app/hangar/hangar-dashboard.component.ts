@@ -319,7 +319,7 @@ const SEARCH_DEBOUNCE_MS = 250;
             <input class="ld-name" type="text" [ngModel]="newLoadoutName()" (ngModelChange)="newLoadoutName.set($event)"
                    [attr.placeholder]="'hangar.roleLoadouts.namePlaceholder' | translate"
                    [attr.aria-label]="'hangar.roleLoadouts.namePlaceholder' | translate" />
-            <button scAction tier="secondary" type="button" [disabled]="!newLoadoutName().trim()" (click)="createLoadout()">
+            <button scAction tier="secondary" type="button" [disabled]="!newLoadoutName().trim() || creatingLoadout()" (click)="createLoadout()">
               {{ 'hangar.roleLoadouts.create' | translate }}
             </button>
           </div>
@@ -762,6 +762,7 @@ export class HangarDashboardComponent implements OnInit {
   /** The catalog search failed. i18n key, never raw text; cleared by the next search. */
   readonly searchError = signal<string | null>(null);
   readonly newLoadoutName = signal('');
+  readonly creatingLoadout = signal(false);
   readonly newLoadoutRole = signal<RoleLoadoutRole>('fps');
 
   /** codex card data per ship class name (preview/manufacturer/crew). */
@@ -905,8 +906,9 @@ export class HangarDashboardComponent implements OnInit {
 
   async createLoadout(): Promise<void> {
     const name = this.newLoadoutName().trim();
-    if (!name) return;
-    const created = await this.hangar.createRoleLoadout(name, this.newLoadoutRole());
+    if (!name || this.creatingLoadout()) return; // a second click must not create a second set
+    this.creatingLoadout.set(true);
+    const created = await this.hangar.createRoleLoadout(name, this.newLoadoutRole()).finally(() => this.creatingLoadout.set(false));
     if (!created) return;
     this.newLoadoutName.set('');
     // A new set is empty — open it, so the next step (pick gear for a slot) is
