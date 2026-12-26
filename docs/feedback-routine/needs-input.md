@@ -26,7 +26,7 @@ so it leaves the active queue and the admin can see it's on them.
 **Why this is load-bearing (the 2026-07-23 starvation).** The queue is
 oldest-first and a run admits only a small batch (up to 3 disjoint-area items).
 A bare `in_progress` item (`ship_ref IS NULL`) the routine can't finish jams the
-**head** of the queue: the reaper reopens it every ~30 min (it looks orphaned —
+**head** of the queue: the reaper reopens it every ~60 min (it looks orphaned —
 see the reaper's `ship_ref IS NULL` guard), oldest-first re-admits it first, and
 a usage-limit abort then never reaches the newer, immediately-shippable items
 behind it. Three trivially-actionable

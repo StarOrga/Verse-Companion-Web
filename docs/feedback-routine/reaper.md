@@ -14,14 +14,13 @@ crash — leaves the item stranded in `in_progress`. Nothing looks at
 feedback item `253da974` ("die letzte Nachricht die in Arbeit ist wurde nicht
 wieder aufgenommen").
 
-The fix is a **reaper that runs first, every cycle** (STEP 1.5 in the task).
+The fix is a **reaper that runs first, every cycle** (`routine-gate.mjs check`).
 Because the reaper is part of the routine, the interruption naturally heals on
-the next cron tick after the machine/Claude is back — no PC-independent
+the next watcher tick after the machine/Claude is back — no PC-independent
 infrastructure required (that was declined 2026-07-07).
 
-**Run the reaper FIRST — before the queue read, before any empty-stop.** The
-task numbers the queue read as STEP 1 and the reaper as STEP 1.5, but the
-reaper *executes first* every cycle. This ordering is load-bearing: the queue
+**Run the reaper FIRST — before the queue read, before any empty-stop.** This
+ordering is load-bearing: the queue
 read looks only at `open`/`needs_input` and never at `in_progress`, so a run
 that reads the queue first, finds it empty, and takes the "No open feedback →
 stop" exit strands every `in_progress` item **without ever reaping it**. That
@@ -29,7 +28,7 @@ is precisely the `b5e070df` failure — the item sat `in_progress` for hours
 while later runs kept stopping at the empty-queue check.
 
 **No recency cap — resume back to the last successful ship, not just recent
-runs.** The reaper's only age gate is the 30-minute *lower* bound; there is
+runs.** The reaper's only age gate is the 60-minute *lower* bound; there is
 deliberately **no upper bound**. One sweep reopens *every* stranded
 `in_progress` row regardless of how many cadence cycles ago it stranded, so the
 first run after a multi-hour downtime gap (PC off / usage-limit / Claude not
@@ -44,7 +43,7 @@ set status = 'open',
     processed_at = now()
 where status = 'in_progress'
   and ship_ref is null                             -- no PR was ever opened → incomplete, not a review hold
-  and processed_at < now() - interval '30 minutes' -- older than ~1.5 cadence cycles → not a run in flight
+  and processed_at < now() - interval '60 minutes' -- old enough → not a run in flight
 returning id;
 ```
 
@@ -55,15 +54,15 @@ Why the two guards:
   sensitive/broad change — e.g. PR #108) always carries a `ship_ref` (its PR)
   and a `processing_note`; a human owns it, so the reaper must leave it alone.
   An orphaned claim never got as far as opening a PR, so `ship_ref` is null.
-- **`processed_at < now() - interval '30 minutes'`** protects a *currently
+- **`processed_at < now() - interval '60 minutes'`** protects a *currently
   overlapping run* that legitimately claimed the item and is still
-  implementing/building. The gate script uses 60 minutes AND a liveness
+  implementing/building. The gate script also runs a liveness
   check on the item's worktree (see [`gate.md`](gate.md)), because a bare timer reopened
   live claims — memory `feedback-reaper-reopens-live-claims`.
 
-### The 30-minute window is too short — and the collateral damage is silent
+### Why the 30-minute window was too short — and the collateral damage is silent
 
-The guard above assumes 30 min exceeds a real item. It does not always: a codex
+The old 30-minute guard assumed that exceeds a real item. It does not always: a codex
 item (`2c88a788`) needed ~40 min of worker time on 2026-07-26, so an
 **overlapping run's reaper reset it to `open` while the work was still in flight
 and already merging**. This is not merely "wasted effort" — it corrupts the
@@ -91,7 +90,7 @@ owning run's bookkeeping, silently:
    `git log -1 --format=%ci origin/feat/feedback-<short-id>`, `gh pr list --limit 5
    --json updatedAt`, and file mtimes in `scfb-<short-id>`. Activity in the last
    few minutes ⇒ a **live owner**: leave the row `in_progress` with a *fresh*
-   `processed_at` — that re-stamp protects the owner for another 30 min and keeps
+   `processed_at` — that re-stamp protects the owner for another 60 min and keeps
    its `where status='in_progress'` ship-update valid — set a truthful
    `processing_note`, and pick a different item instead.
 
@@ -191,9 +190,9 @@ Bottom line: a usage-limit abort is self-healing on a later cron tick once
 Claude is back under limit — just not on the immediately following run, and not
 by picking up where it left off.
 
-## In-flight claims inside the 30-minute window — report the work, don't assume liveness
+## In-flight claims inside the 60-minute window — report the work, don't assume liveness
 
-The reaper's `processed_at < now() - interval '30 minutes'` guard protects a run
+The reaper's `processed_at < now() - interval '60 minutes'` guard protects a run
 that is legitimately still working. But it is a **timer, not a liveness check**:
 at minute 29 an item that is being actively implemented and an item whose owner
 died 29 minutes ago are *indistinguishable in the database*. Reporting such a row
@@ -227,7 +226,7 @@ gh pr list --state all --head feat/feedback-<short-id> --json number,state,url
 ```
 
 For every `in_progress` row with `ship_ref IS NULL` that the reaper skipped
-because it is younger than 30 minutes, name in the STEP 5 report:
+because it is younger than 60 minutes, name in the STEP 5 report:
 
 - its age (so "29 min" reads as "about to be reaped", not "just started"),
 - whether a branch/PR exists — **an open PR with green checks means the item is
@@ -235,7 +234,7 @@ because it is younger than 30 minutes, name in the STEP 5 report:
 - whether a worktree holds uncommitted work (that is unpersisted work, the only
   state a crash actually destroys).
 
-Do **not** claim or touch such a row — the 30-minute guard stays, and taking an
+Do **not** claim or touch such a row — the 60-minute guard stays, and taking an
 item from a live owner is the failure it exists to prevent. Reporting is the
 whole intervention. The next tick then reaps and resumes it with the
 `feedback-reaped-items-keep-worktree-work` procedure (check for a pushed branch

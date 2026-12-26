@@ -98,7 +98,7 @@ values ('<id>', '<question, du-form, <= 2000 chars>', '["C8 Pisces","C8X Pisces"
 
 `options` are 0-6 short answers (`'[]'` = free text only). One open draft per topic (unique
 partial index), so replacing a proposal means deleting the open one first. The admin sees it
-in the dock's "Alle Themen" sheet under "Wartet auf dich" (`sc-feedback-admin-turn`) and sends it
+on the topic's card in the panel's "Du bist dran" tab (`sc-topic-card`) and sends it
 with one click, "An Nutzer senden" = RPC `publish_feedback_author_question(draft_id)`: the
 draft becomes an admin question with `routine_drafted = true` and `answer_options`, the
 trigger parks the topic on `needs_input_author`, the draft turns `sent`. "Verwerfen" sets it
