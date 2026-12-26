@@ -1,4 +1,3 @@
-import { logWarn } from '../core/log';
 import { toErrorKey } from '../core/describe-error';
 import {
   ChangeDetectionStrategy,
@@ -12,7 +11,9 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CodexListRow, CodexService } from '../codex/codex.service';
+import { CodexListRow, CodexService, manufacturerLabel } from '../codex/codex.service';
+import { withoutMaker } from '../codex/codex-poly-search';
+import { normalizeSearch, rankBySearch, recordScore } from '../codex/codex-search';
 import { AnalyticsService } from '../core/analytics.service';
 import { HangarService } from './hangar.service';
 import { HangarShip } from './hangar.types';
@@ -27,8 +28,9 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
  * format HangarXPLOR and friends emit: the user runs the export themselves
  * in their browser). We NEVER touch RSI credentials or scrape the RSI
  * account — the file is the only input. Entries are matched to the codex
- * catalog (exact ship_code first, name search as fuzzy fallback), previewed
- * with their match state, and only user-confirmed rows are added.
+ * catalog (exact ship_code first, then the name search), previewed with their
+ * match state, and only user-confirmed rows are added. Only a row whose code or
+ * name matches exactly comes preselected; a best guess waits for the user's tick.
  *
  * The same matching + confirm UI is reused for the browser-extension handover
  * (`preloadedRows`, see browser-extension/README.md): the extension emits rows
@@ -50,6 +52,12 @@ interface ImportEntry {
 }
 
 const MAX_ENTRIES = 200;
+
+/** Name search hits read per row: the server answers alphabetically, the best one is picked here. */
+const SEARCH_CANDIDATES = 50;
+
+/** {@link recordScore} of a name that IS the term, case, diacritics and separators aside. */
+const EXACT_NAME = 4;
 
 @Component({
   selector: 'sc-hangar-import',
@@ -347,6 +355,7 @@ export class HangarImportComponent {
     const codes = [...new Set(rawEntries.map((r) => str(r['ship_code'])).filter(Boolean))];
     const exact = codes.length ? await this.codex.getShipsByClassNames(codes) : new Map<string, CodexListRow>();
 
+    const guesses = new Map<string, Pick<ImportEntry, 'match' | 'matchKind'>>();
     const entries: ImportEntry[] = [];
     for (const r of rawEntries) {
       const sourceName = str(r['name']) || str(r['ship_name']) || str(r['ship_code']) || '?';
@@ -356,16 +365,9 @@ export class HangarImportComponent {
       let match: CodexListRow | null = shipCode ? (exact.get(shipCode) ?? null) : null;
       let matchKind: ImportEntry['matchKind'] = match ? 'exact' : null;
       if (!match && sourceName !== '?') {
-        // Fuzzy fallback: catalog name search, first hit wins — the preview
-        // shows the resolved name so the user can deselect bad matches.
-        try {
-          const res = await this.codex.listByKind('ship', { search: sourceName, limit: 1 });
-          match = res.rows[0] ?? null;
-          matchKind = match ? 'fuzzy' : null;
-        } catch (error) {
-          logWarn('hangar', 'import match search failed', { sourceName, error });
-          /* search unavailable → entry stays unmatched */
-        }
+        let guess = guesses.get(sourceName);
+        if (!guess) guesses.set(sourceName, (guess = await this.searchByName(sourceName)));
+        ({ match, matchKind } = guess);
       }
       const slug = match?.classNameSlug;
       // One more pledge of the same hull. Guesses only join under the same source name: each stays a decision.
@@ -391,10 +393,22 @@ export class HangarImportComponent {
         matchKind,
         qty: 1,
         alreadyInHangar: already,
-        selected: !!match && !already,
+        selected: matchKind === 'exact' && !already,
       });
     }
     return entries;
+  }
+
+  /**
+   * The catalog ship a name stands for. The server orders alphabetically, so the hits are ranked here ("Gladius" leads
+   * with the Gladius, not with the "Gladius Blade"). A failed search throws: it is not "no match".
+   */
+  private async searchByName(name: string): Promise<Pick<ImportEntry, 'match' | 'matchKind'>> {
+    const res = await this.codex.listByKind('ship', { search: name, limit: SEARCH_CANDIDATES });
+    const ids = (r: CodexListRow) => [r.classNameSlug];
+    const best = rankBySearch(name, res.rows, shipNames, ids)[0];
+    if (!best) return { match: null, matchKind: null };
+    return { match: best, matchKind: recordScore(name, shipNames(best), ids(best)) === EXACT_NAME ? 'exact' : 'fuzzy' };
   }
 
   async runImport(): Promise<void> {
@@ -467,6 +481,22 @@ export class HangarImportComponent {
 /** Ships behind a set of rows: every copy counts. */
 function countShips(rows: readonly ImportEntry[]): number {
   return rows.reduce((n, e) => n + e.qty, 0);
+}
+
+/** The catalog says "Anvil Carrack" or "RSI Aurora MR", a hangar "Carrack" or "Aurora MR": both are the ship's name. */
+function shipNames(r: CodexListRow): (string | null)[] {
+  const maker = manufacturerLabel(r, 'en');
+  return [r.nameLocalized, withoutMaker(r.nameLocalized, maker) ?? withoutMakerShortForm(r, maker)];
+}
+
+/** The name behind the maker's code or initials ("MISC", "RSI", "C.O."), or null when it does not start with them. */
+function withoutMakerShortForm(r: CodexListRow, maker: string | null): string | null {
+  const [first, ...rest] = (r.nameLocalized ?? '').trim().split(/\s+/);
+  if (rest.length === 0) return null;
+  const short = [r.manufacturerCode, (maker ?? '').split(/\s+/).map((w) => w.charAt(0)).join('')]
+    .map((s) => normalizeSearch(s ?? ''))
+    .filter(Boolean);
+  return short.includes(normalizeSearch(first).replace(/\./g, '')) ? rest.join(' ') : null;
 }
 
 function str(v: unknown): string {

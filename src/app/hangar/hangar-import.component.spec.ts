@@ -94,14 +94,45 @@ describe('HangarImportComponent', () => {
       expect(codex.listByKind).not.toHaveBeenCalled();
     });
 
-    it('falls back to a name search and badges it fuzzy', async () => {
+    it('falls back to a name search; a guess is shown but not preselected', async () => {
       setup();
       codex.listByKind.mockResolvedValue({ rows: [row('ANVL_Carrack', 'Carrack')], count: 1 });
       await fixture.componentInstance.loadRows([{ name: 'Carak' }]);
       fixture.detectChanges();
 
-      expect(codex.listByKind).toHaveBeenCalledWith('ship', { search: 'Carak', limit: 1 });
       expect(badges()).toEqual(['hangar.import.fuzzy']);
+      const box = fixture.nativeElement.querySelector('.row input[type="checkbox"]') as HTMLInputElement;
+      expect(box.checked).toBe(false);
+      expect(box.disabled).toBe(false);
+    });
+
+    it('picks the exact name over an alphabetically earlier hit', async () => {
+      setup();
+      const aegis = { manufacturerCode: 'AEGS', payload: { manufacturer: { name: { en: 'Aegis Dynamics', de: 'Aegis Dynamics' } } } };
+      const rsi = { manufacturerCode: 'RSI', payload: { manufacturer: { name: { en: 'Roberts Space Industries', de: '' } } } };
+      const catalog = [
+        { ...row('AEGS_Gladius_Blade', 'Aegis Gladius Blade'), ...aegis },
+        { ...row('AEGS_Gladius', 'Aegis Gladius'), ...aegis },
+        { ...row('RSI_Aurora_MR', 'RSI Aurora MR'), ...rsi },
+      ];
+      codex.listByKind.mockImplementation(async (_kind: string, f: { search: string; limit: number }) => {
+        const rows = catalog.filter((r) => r.nameLocalized!.toLowerCase().includes(f.search.toLowerCase()));
+        return { rows: rows.slice(0, f.limit), count: rows.length };
+      });
+      await fixture.componentInstance.loadRows([{ name: 'gladius' }, { name: 'Aurora MR' }]);
+
+      const picked = fixture.componentInstance.entries().map((e) => [e.match?.classNameSlug, e.matchKind, e.selected]);
+      expect(picked).toEqual([['AEGS_Gladius', 'exact', true], ['RSI_Aurora_MR', 'exact', true]]);
+    });
+
+    it('a failed name search is an error with a retry, not a missing ship', async () => {
+      setup();
+      codex.listByKind.mockRejectedValue(new TypeError('Failed to fetch'));
+      await fixture.componentInstance.loadRows([{ name: 'Carrack' }]);
+      fixture.detectChanges();
+
+      expect(badges()).toEqual([]);
+      expect(fixture.nativeElement.querySelector('.err')?.textContent).toContain('errors.');
     });
 
     it('badges a ship already in the hangar and disables its checkbox', async () => {
