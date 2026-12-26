@@ -24,14 +24,18 @@ export class ProfileService {
   readonly username = this._username.asReadonly();
   readonly loaded = this._loaded.asReadonly();
 
+  private shownFor: string | null = null;
+
   constructor() {
     effect(() => {
       const user = this.auth.user();
-      if (!user) {
+      // Not on a token refresh (same account): the name would flicker.
+      if (this.shownFor !== (user?.id ?? null)) {
+        this.shownFor = user?.id ?? null;
         this._username.set(null);
         this._loaded.set(false);
-        return;
       }
+      if (!user) return;
       this.refresh().catch(() => null);
     });
   }
@@ -48,6 +52,7 @@ export class ProfileService {
       .select('username')
       .eq('id', user.id)
       .maybeSingle();
+    if (this.auth.user()?.id !== user.id) return; // a late answer for the account that left
     if (error) logWarn('profile', 'username read failed', error);
     this._username.set((data?.['username'] as string | null) ?? null);
     this._loaded.set(true);

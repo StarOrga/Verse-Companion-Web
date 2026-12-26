@@ -448,6 +448,14 @@ additionally removes objects with no cache row (only when older than `--orphan-a
 hours, default 24, because live ingest uploads objects seconds before it writes the
 row).
 
+## Per-account state in root services
+
+A root service outlives a sign-out, and the account can change without one (phone hand-off, another tab). Whatever
+it holds per account registers `accountScope(clear)` (`src/app/core/account-scope.ts`): `clear` runs when the account
+is left, `capture()` before a request tells afterwards whether the answer still belongs to the signed-in account.
+"Not empty" must never mean "loaded" across accounts. A session that ends elsewhere sends gated pages to the login
+(`src/app/auth/session-end.service.ts`); `AuthService.signOut()` always ends the session on the device, also offline.
+
 ## MCP access
 
 Use the no-OAuth shared MCP `mcp__10628b5d-14d2-4872-a01b-5c41055eb300__*`. Tools used in this project:
