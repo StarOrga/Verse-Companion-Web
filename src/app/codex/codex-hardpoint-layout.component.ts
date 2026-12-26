@@ -47,6 +47,7 @@ import {
 } from './ship-module-sections';
 import { trackingSignalOf } from './codex-missile';
 import { overallQuality } from './codex-crafting';
+import { craftKey } from './detail/codex-craft-quality.store';
 import { displayItemName } from './codex-format';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
@@ -1409,13 +1410,13 @@ export class CodexHardpointLayoutComponent {
   readonly occupantsBySection = input<ReadonlyMap<ShipModuleSection, readonly SummaryOccupant[]>>(new Map());
   /** Output class names that have a crafting recipe (they get a quality chip). */
   readonly craftable = input<ReadonlyMap<string, string>>(new Map());
-  /** The pilot's crafting qualities per hardpoint key (`port` / `port>Class`). */
+  /** The pilot's crafting qualities per item in a hardpoint (`port>Class`). */
   readonly craftQualities = input<ReadonlyMap<string, readonly number[]>>(new Map());
   /** A quality chip was clicked: the hardpoints it stands for and the part. */
   readonly craftRequested = output<{ slotKeys: string[]; className: string; name: string }>();
 
   private rowCraftKeys(row: GroupedSlot<LayoutSlot>): string[] {
-    return this.rawPorts(row);
+    return this.rawPorts(row).map((p) => craftKey(p, row.slot.className));
   }
 
   private kidCraftKeys(row: GroupedSlot<LayoutSlot>, kid: LayoutChild): string[] {

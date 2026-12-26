@@ -837,6 +837,64 @@ describe('CodexDetailComponent — crafting recipe (#187)', () => {
   });
 });
 
+describe('CodexDetailComponent — crafting quality', () => {
+  const STOCK = 'KLWE_LaserRepeater_S3_SCItem';
+  const PORT = NOMAD_PAYLOAD.defaultLoadout!.find((e) => e.entityClassName === STOCK)!.itemPortName!;
+  const KEY = 'sc.craftQuality.cnou_nomad';
+  // The swap mirrors its draft into localStorage; left behind it opens in the next spec.
+  afterEach(() => [KEY, 'scc-codex-loadout:v1'].forEach((k) => localStorage.removeItem(k)));
+
+  it('gives a value saved per port to the stock gun there, and leaves it with that gun on a swap', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ [PORT]: [900] }));
+    const recipe = {
+      raw: { blueprint: { tiers: [{ recipe: { costs: { mandatoryCost: { options: [{
+        nameInfo: { debugName: 'EMITTER' },
+        context: [{ gameplayPropertyModifiers: { gameplayPropertyModifiers: [{
+          gameplayPropertyRecord: { _RecordName_: 'CraftingGameplayPropertyDef.GPP_Weapon_FireRate' },
+          valueRanges: [{ startQuality: 0, endQuality: 1000, modifierAtStart: 0.5, modifierAtEnd: 1.5 }],
+        }] } }],
+        options: [],
+      }] } } } }] } },
+    };
+    const fixture = await setup('ship', [], NOMAD_PAYLOAD, {
+      craftableOutputs: async () => new Map([[STOCK, 'BP_A'], ['BEHR_LaserCannon_S3', 'BP_B']]),
+      blueprintPayload: async () => recipe,
+      resolveEntities: async () => {
+        const all = resolvedEntitiesFrom(NOMAD_POWER_FIXTURE);
+        return all.set('BEHR_LaserCannon_S3', { ...all.get(STOCK)!, className: 'BEHR_LaserCannon_S3' });
+      },
+      getEntityPayloads: async (names) => {
+        const all = entityPayloadsFrom(NOMAD_POWER_FIXTURE);
+        const gun = all.get(STOCK)!;
+        for (const className of [STOCK, 'BEHR_LaserCannon_S3']) {
+          if (names.includes(className)) all.set(className, { ...gun, payload: { ...(gun.payload as object), className, weaponParams: { fireRate: 100 } } });
+        }
+        return all;
+      },
+    });
+    const cmp = fixture.componentInstance;
+    cmp.holoView.set(false); // crafting is a classic-view feature
+    // The recipe index, then the recipe its stored qualities need.
+    for (let i = 0; i < 2; i++) {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    }
+    expect(Object.keys(JSON.parse(localStorage.getItem(KEY)!))).toEqual([`${PORT}>${STOCK}`]);
+    const fireRate = () =>
+      (cmp.craftedOccupants().find((o) => o.slotKey === PORT)?.payload as { weaponParams: { fireRate: number } }).weaponParams.fireRate;
+    expect(fireRate(), 'the stock gun is crafted').toBeCloseTo(140);
+    cmp.onSwapPicked({
+      className: 'BEHR_LaserCannon_S3',
+      target: { port: 'Weapon', count: 1, className: STOCK, kind: 'weapon', name: null, size: 3, rawPorts: [PORT] } as SwapTarget,
+    });
+    await new Promise((r) => setTimeout(r));
+    fixture.detectChanges();
+    expect((cmp.craftedOccupants().find((o) => o.slotKey === PORT)?.payload as { className: string }).className).toBe('BEHR_LaserCannon_S3');
+    expect(fireRate(), 'the other gun is not').toBe(100);
+    expect(Object.keys(JSON.parse(localStorage.getItem(KEY)!)), 'the value stays with its gun').toEqual([`${PORT}>${STOCK}`]);
+  });
+});
+
 describe('CodexDetailComponent — stale follow-up answers', () => {
   it('keeps a late recipe of an earlier load off the page', async () => {
     // A quick livery switch re-enters load(); the first load's recipe read

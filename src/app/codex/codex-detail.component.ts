@@ -231,7 +231,7 @@ import { CodexCraftDialogComponent, CraftDialogEntry } from './codex-craft-dialo
 import { dismantleView } from './detail/codex-dismantle';
 import { scrapInfo } from '../hq/data/scrap-info';
 import { CraftRecipe, applyCraftMultipliers, craftMultipliers, parseCraftRecipe } from './codex-crafting';
-import { CraftQualityStore } from './detail/codex-craft-quality.store';
+import { CraftQualityStore, craftKey } from './detail/codex-craft-quality.store';
 import { withReserveShields } from './codex-power';
 import { defaultKpiSheet, defaultPoweredOccupants, isPassiveShieldPort, stockSideOfBuild } from './codex-stock-sheet';
 import { isPassiveShield, withPowerSignature } from './codex-power';
@@ -3401,6 +3401,18 @@ export class CodexDetailComponent implements OnInit {
           .catch((err) => logWarn('codex-detail', 'craftable outputs failed to load', err));
       });
     });
+    // Qualities saved per port alone belong to the part shown there once the reader's loadout is on the table.
+    effect(() => {
+      const craftable = this.craftable();
+      if (!this.craftSettled() || craftable.size === 0) return;
+      untracked(() =>
+        this.craftStore.assignPortKeys((port) => {
+          const stock = this.draftStore.stockValueForPath(port);
+          // Not the part of a stranger's shared loadout.
+          return [this.draftReadOnly() ? null : this.draft().get(port), stock].find((cls) => !!cls && craftable.has(cls)) ?? null;
+        }),
+      );
+    });
     effect(() => {
       const q = this.craftQualities();
       const craftable = this.craftable();
@@ -3408,9 +3420,9 @@ export class CodexDetailComponent implements OnInit {
       const occ = this.draftSummaryOccupants();
       untracked(() => {
         for (const o of occ) {
-          if (!o.slotKey || !q.has(o.slotKey)) continue;
           const cls = (o.payload as { className?: string } | null)?.className;
-          const bp = cls ? craftable.get(cls) : undefined;
+          if (!o.slotKey || !cls || !q.has(craftKey(o.slotKey, cls))) continue;
+          const bp = craftable.get(cls);
           if (bp) this.loadCraftRecipe(bp);
         }
       });
@@ -3638,7 +3650,10 @@ export class CodexDetailComponent implements OnInit {
         }
         if (kind === 'ship') {
           this.pinnedConfigId = null;
-          void this.applyLoadoutSource(d.classNameSlug, seq);
+          this.craftSettled.set(false);
+          void this.applyLoadoutSource(d.classNameSlug, seq).then(() => {
+            if (seq === this.loadSeq) this.craftSettled.set(true);
+          });
         }
         if (kind === 'weapon') void this.loadWeaponAmmo(d, seq);
         if (kind === 'item' || kind === 'weapon' || kind === 'ship') void this.loadWhereToBuy(d);
@@ -4887,6 +4902,8 @@ export class CodexDetailComponent implements OnInit {
   private readonly craftRecipes = signal<ReadonlyMap<string, CraftRecipe | null>>(new Map());
   private readonly craftRecipeFailed = signal<ReadonlySet<string>>(new Set());
   readonly craftQualities = this.craftStore.qualities;
+  /** The stored, linked or stock loadout of the open ship is on the table. */
+  private readonly craftSettled = signal(false);
   /** The card whose quality dialog is open. */
   readonly craftTarget = signal<{ slotKeys: string[]; className: string; name: string } | null>(null);
 
@@ -4899,8 +4916,8 @@ export class CodexDetailComponent implements OnInit {
     const craftable = this.craftable();
     const recipes = this.craftRecipes();
     return occ.map((o) => {
-      const qualities = o.slotKey ? q.get(o.slotKey) : undefined;
       const cls = (o.payload as { className?: string } | null)?.className;
+      const qualities = o.slotKey ? q.get(craftKey(o.slotKey, cls)) : undefined;
       const bp = cls ? craftable.get(cls) : undefined;
       const recipe = bp ? recipes.get(bp) : undefined;
       return qualities && recipe ? applyCraftMultipliers(o, craftMultipliers(recipe, qualities)) : o;

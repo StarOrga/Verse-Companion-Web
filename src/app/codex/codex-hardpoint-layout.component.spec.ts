@@ -398,6 +398,14 @@ describe('CodexHardpointLayoutComponent', () => {
     expect(el.querySelector('.dl.up')?.textContent).toBe(`+${value / 2}`);
   });
 
+  it('keeps a crafting quality with the item it was set for', () => {
+    fixture.componentRef.setInput('craftQualities', new Map([['hp>GUN_A', [900]]]));
+    const quality = (className: string) =>
+      fixture.componentInstance.rowQuality({ count: 1, ports: [{ rawPort: 'hp' }], slot: { ...PANTHER, rawPort: 'hp', className } } as never);
+    expect(quality('GUN_A')).toBe(900);
+    expect(quality('GUN_B')).toBeNull();
+  });
+
   it('renders the group total as the right-hand figure and keeps every per-item stat in the dl', () => {
     const el = render([{ section: 'weapons', slots: [PANTHER] }]);
     // MASTER §6: "right figure (…) with delta chip when changed". The figure is
