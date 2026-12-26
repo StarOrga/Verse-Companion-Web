@@ -494,7 +494,7 @@ class _ShipRun:
                                          and not _package_done(cfg.out_dir / ref.ship_id)):
                 log("info", f"{ref.ship_id}: cached — skipping build")
                 count(ref.ship_id, _cached_model_count(prev))
-                return _cached_entry(cfg.out_dir, ref.ship_id), None
+                return _cached_entry(cfg.out_dir, ref.ship_id, prev), None
         spec = self.disco.discover(ref)
         if args.limit_skins:
             spec.paints = spec.paints[: args.limit_skins]
@@ -523,6 +523,9 @@ class _ShipRun:
             "export_dir": str((cfg.out_dir / ref.ship_id).resolve()),
             "skins": skins,
         }
+        hull_error = _hull_error(result["skins"])
+        if hull_error:
+            entry["hull_error"] = hull_error
         if pkg and args.package:
             model = next((s.get("model") for s in result["skins"] if s.get("model")), None)
             entry["package"] = pkg.build(
@@ -580,6 +583,9 @@ def _cached_catalog(out: Path, ship_id: str,
     # A hull lost to a timeout or a full disk is tried again, not remembered.
     if any(s.get("retry") or timed_out(s.get("error")) for s in prev.get("skins", [])):
         return None
+    # A hull that is gone from the disk cannot be uploaded: build it again.
+    if any(s.get("model") and not (out / ship_id / s["model"]).is_file() for s in prev.get("skins", [])):
+        return None
     # A hull left over budget by an older over-budget search goes back through
     # the build; its hull_src still matches, so this skip and the hull reuse
     # in hull3d are the two places that must let it through.
@@ -614,9 +620,20 @@ def _cached_model_count(prev: dict) -> int:
     return sum(1 for s in prev.get("skins", []) if s.get("model") or s.get("has_model"))
 
 
-def _cached_entry(out: Path, ship_id: str) -> dict:
-    return {"ship_id": ship_id, "export_dir": str((out / ship_id).resolve()),
-            "skins": [], "cached": True}
+def _hull_error(skins: List[dict]) -> Optional[str]:
+    """Why the ship has no hull although its build tried; None = it has one, or
+    there was nothing to build one from. Sent without it, the commit would take
+    the hull that is live now off the server."""
+    if any(s.get("model") for s in skins):
+        return None
+    return next((str(s["error"]) for s in skins if s.get("error")), None)
+
+
+def _cached_entry(out: Path, ship_id: str, prev: dict) -> dict:
+    entry = {"ship_id": ship_id, "export_dir": str((out / ship_id).resolve()),
+             "skins": [], "cached": True}
+    error = _hull_error(prev.get("skins", []))
+    return {**entry, "hull_error": error} if error else entry
 
 
 def _fully_cached(args, ref: ShipRef) -> Optional[dict]:
@@ -633,7 +650,7 @@ def _fully_cached(args, ref: ShipRef) -> Optional[dict]:
     # cap and hid every later line (3D cache, package summary). The caller
     # logs one summary instead.
     count(ref.ship_id, _cached_model_count(prev))
-    return _cached_entry(args.out.resolve(), ref.ship_id)
+    return _cached_entry(args.out.resolve(), ref.ship_id, prev)
 
 
 # ---- parallel workers ------------------------------------------------------
@@ -828,12 +845,15 @@ def _failed_ships(refs: List[ShipRef],
     """Requested ships the run lost: their build raised, their worker died, or no
     worker was left to try them. ``(None, None)`` is not one of them — that is
     the build's own answer for a ship without a hull mesh, and it stays so on
-    every retry. A hull that ran out of time may build next time: listed too."""
+    every retry. A hull that failed is listed too, also one remembered from an
+    earlier run: the host sends no ship that lost its hull."""
     out: List[dict] = []
     for i, ref in enumerate(refs):
         entry, why = results.get(i, (None, {"reason": "never built: no worker left"}))
-        if why is not None and (entry is None or why.get("retry")):
-            out.append({"ship_id": ref.ship_id, "reason": str(why.get("reason") or "build failed")})
+        hull_error = (entry or {}).get("hull_error")
+        if hull_error or (why is not None and (entry is None or why.get("retry"))):
+            reason = (why or {}).get("reason") or hull_error or "build failed"
+            out.append({"ship_id": ref.ship_id, "reason": str(reason)})
     return out
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 from sc_extract import skin_export_app as app
 from sc_extract.ship_discovery import ShipRef
@@ -47,3 +48,28 @@ def test_a_run_whose_workers_all_die_names_the_ships_it_lost(tmp_path: Path, mon
     result = next(e["result"] for e in events if e["type"] == "done")
     assert [s["ship_id"] for s in result["ships"]] == ["CACHED"]
     assert [f["ship_id"] for f in result["failed_ships"]] == ["LOST_A", "LOST_B"]
+
+
+def _catalog(out: Path, ship_id: str, **hull) -> None:
+    (out / ship_id).mkdir(parents=True)
+    (out / ship_id / "skins.json").write_text(json.dumps({"format": app.EXPORT_FORMAT, "skins": [
+        {"id": "standard", "icon": None, **hull}, {"id": "red", "icon": "icons/red.webp"}]}), encoding="utf-8")
+
+
+def test_a_hull_that_failed_for_good_keeps_its_ship_from_being_sent_on_every_run(tmp_path: Path):
+    """Its commit without a model would take the hull that is live off the server."""
+    _catalog(tmp_path, "FAILED", model=None, error="converter crashed")
+    _catalog(tmp_path, "NO_PAINT", model=None)
+    args = SimpleNamespace(skip_existing=True, out=tmp_path, package=False)
+    refs = [_ref("FAILED"), _ref("NO_PAINT")]
+    results = {i: (app._fully_cached(args, r), None) for i, r in enumerate(refs)}
+    assert all(entry for entry, _ in results.values())  # neither goes through the build again
+    assert app._failed_ships(refs, results) == [{"ship_id": "FAILED", "reason": "converter crashed"}]
+
+
+def test_a_ship_whose_hull_file_is_gone_is_built_again(tmp_path: Path):
+    _catalog(tmp_path, "SHIP", model="models/a.glb")
+    assert app._cached_catalog(tmp_path, "SHIP") is None
+    (tmp_path / "SHIP" / "models").mkdir()
+    (tmp_path / "SHIP" / "models" / "a.glb").write_bytes(b"glb")
+    assert app._cached_catalog(tmp_path, "SHIP") is not None
