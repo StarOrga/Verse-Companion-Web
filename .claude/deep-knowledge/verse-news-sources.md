@@ -277,10 +277,14 @@ interface VerseNewsItem {
   title: string;
   url: string;
   publishedAt: string;     // ISO
-  channel: 'comm-link' | 'spectrum' | 'status' | 'patch';
+  channel: 'comm-link' | 'spectrum' | 'status' | 'patch' | 'youtube';
   summary?: string;
   thumbnail?: string;
+  images?: string[];
   category?: string;       // series name
+  source: 'comm-link' | 'patch-notes' | 'spectrum' | 'youtube' | 'status';
+  reward?: 'ingame' | 'account' | 'both';
+  rewardWindow?: { start: string; end: string };
 }
 ```
 
