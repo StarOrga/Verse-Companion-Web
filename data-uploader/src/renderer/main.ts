@@ -16,6 +16,7 @@ import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from
 import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
 import { isSettingsDialogOpen } from './settings-dialog.js';
 import { mustRestartAfterUnwind } from '../lib/pause-control.js';
+import { connErrorText, relTime } from './connection-text.js';
 import { friendlyUploadError } from './upload-error.js';
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
@@ -975,24 +976,6 @@ async function ensureUploadToken(): Promise<string | null> {
 function setConnBusy(busy: boolean): void {
   const btn = $('#conn-connect') as HTMLButtonElement | null;
   if (btn) btn.disabled = busy;
-}
-
-function relTime(unixSeconds: number): string {
-  const deltaSec = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
-  if (deltaSec < 60) return t('sync.justNow');
-  const mins = Math.floor(deltaSec / 60);
-  if (mins < 60) return t('sync.minutesAgo', { n: String(mins) });
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return t('sync.hoursAgo', { n: String(hours) });
-  const days = Math.floor(hours / 24);
-  return t('sync.daysAgo', { n: String(days) });
-}
-
-function connErrorText(code: string): string {
-  if (code === 'reconnect') return t('session.expiredHint');
-  if (code === 'not_connected') return t('session.offline');
-  if (code === 'sync_failed') return t('sync.failed');
-  return code;
 }
 
 // Inline line icons (Tabler set, MIT). The renderer CSP blocks CDN webfonts,
