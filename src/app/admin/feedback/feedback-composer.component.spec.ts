@@ -413,6 +413,25 @@ describe('FeedbackComposerComponent — account-bound drafts', () => {
     expect(cmp.draft()).toBe('second topic');
   });
 
+  it('a send that lands after the reader moved on leaves the next topic\'s draft alone', async () => {
+    drafts.seed(SCOPE, { body: 'first topic' });
+    drafts.seed(OTHER, { body: 'second topic' });
+    await mount();
+    let land!: (ok: boolean) => void;
+    fixture.componentRef.setInput('onSubmit', () => new Promise<boolean>((r) => (land = r)));
+    fixture.detectChanges();
+    const sending = cmp.submit();
+
+    fixture.componentRef.setInput('draftScope', OTHER);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(cmp.draft()).toBe('second topic'));
+    land(true);
+    await sending;
+
+    expect(drafts.cleared).toEqual([SCOPE]);
+    expect(cmp.draft()).toBe('second topic');
+  });
+
   it('reports the store state in the action row', async () => {
     await mount();
     expect(cmp.draftLabel()).toBeNull();
