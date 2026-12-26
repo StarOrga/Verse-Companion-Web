@@ -118,6 +118,11 @@ if (!fetchHost[FETCH_GUARD]) {
   });
 }
 
+// 5. The page counts as online. `navigator.onLine` is false on a machine whose only network is loopback (a container, a
+//    laptop without Wi-Fi), and code that waits for a connection then behaves differently: the Nachschub reconcile
+//    ran nothing, transport errors read "offline". Configurable, so a spec about being offline can set its own value.
+Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+
 beforeEach(() => {
   linkClicks.length = 0;
   cloudRequests.length = 0;
