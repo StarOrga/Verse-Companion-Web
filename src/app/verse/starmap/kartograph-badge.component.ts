@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -76,8 +77,11 @@ export class KartographBadgeComponent {
   constructor() {
     effect(() => {
       const b = this.badge();
+      // Another badge in the same page (the menu's own one after a friend's link) starts without the old figure.
+      untracked(() => this.points.set(SINGLE_STAR));
       if (!b) return;
       void this.api.constellation(b.patch).then((r) => {
+        if (this.badge()?.patch !== b.patch) return;
         if (r.ok && r.data?.points.length === 7) this.points.set(r.data.points);
       });
     });
