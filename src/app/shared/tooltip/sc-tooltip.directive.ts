@@ -386,6 +386,8 @@ export class ScTooltipDirective implements OnDestroy {
 
   @HostListener('pointerdown', ['$event'])
   onPointerDown(ev: PointerEvent): void {
+    // A long-press the browser took over (link menu, drag) never sent its click: a new press is a new tap.
+    this.suppressNextClick = false;
     if (this.isHelpTier()) return;
     if (ev.pointerType !== 'touch') {
       // Pressed before the tooltip came: a button that opens something has
@@ -550,6 +552,8 @@ export class ScTooltipDirective implements OnDestroy {
 
   private disposeOverlay(): void {
     if (!this.overlayRef) return;
+    // Its mouseleave listener goes with the pane: a pointer on it would count as hovering for good.
+    this.hoveringBubble = false;
     // The CDK nulls the pane once the overlay is disposed from outside (a
     // route change tears the overlay container down before ngOnDestroy runs).
     const pane = this.overlayRef.overlayElement as HTMLElement | null;

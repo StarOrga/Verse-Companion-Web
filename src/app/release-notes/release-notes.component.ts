@@ -71,7 +71,7 @@ const APP_AREAS: ReadonlySet<string> = new Set(['uploader', 'starscape', 'extens
             <li class="release" [id]="'v' + r.version">
               <div class="rel-head">
                 <a class="ver mono" routerLink="." [fragment]="'v' + r.version">v{{ r.version }}</a>
-                @if (r.date) { <time class="date">{{ toDate(r.date) | scDate }}</time> }
+                @if (r.date) { <time class="date">{{ r.date | scDate }}</time> }
                 <button type="button" class="expander"
                         [attr.aria-expanded]="isOpen(r.version, i)"
                         [attr.aria-controls]="isOpen(r.version, i) ? 'rel-' + r.version : null"
@@ -343,11 +343,5 @@ export class ReleaseNotesComponent implements OnInit {
 
   isApp(area: string): boolean {
     return APP_AREAS.has(area);
-  }
-
-  /** CHANGELOG dates are ISO (YYYY-MM-DD); parse for the ScDatePipe. */
-  toDate(iso: string): Date | string {
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? iso : d;
   }
 }

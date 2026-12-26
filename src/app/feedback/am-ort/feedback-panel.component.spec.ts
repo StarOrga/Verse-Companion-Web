@@ -77,7 +77,7 @@ describe('FeedbackPanelComponent', () => {
         { provide: AdminTurnService, useValue: board },
         { provide: FeedbackAttachmentSignerService, useValue: { urlFor: () => null, failed: () => false } },
         { provide: LocaleService, useValue: { intlLocale: signal('de-DE') } },
-        { provide: FeedbackDraftService, useValue: { entries: signal(new Map()), ready: () => Promise.resolve(), flush: () => Promise.resolve() } },
+        { provide: FeedbackDraftService, useValue: { entries: signal(new Map()), loaded: signal(true), ready: () => Promise.resolve(), flush: () => Promise.resolve() } },
         {
           provide: UserFeedbackService,
           useValue: {

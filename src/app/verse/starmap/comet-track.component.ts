@@ -134,8 +134,13 @@ export class CometTrackComponent {
   readonly rimK = RIM_K;
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
-  /** The tipped day while its undo window is open — nothing sent yet. */
-  readonly pending = signal<string | null>(null);
+  /** The tip in its undo window or on its way, with its patch: the reader may look at other maps meanwhile. */
+  private readonly heldTip = signal<{ readonly line: string; readonly ymd: string } | null>(null);
+  /** The tipped day of the shown patch while the server has not taken it yet. */
+  readonly pending = computed(() => {
+    const p = this.heldTip();
+    return p?.line === this.target() ? p.ymd : null;
+  });
   private readonly start = signal(addDays(this.today, 1));
   readonly interactive = computed(() => !this.idle() && this.cur().state === 'none' && !this.cur().locked);
   readonly days = computed(() => cometDays(this.start(), COMET_DAYS, this.cur().tippedDate ?? this.pending()));
@@ -185,12 +190,6 @@ export class CometTrackComponent {
       this.start.set(cometWindowStart(c.tippedDate ?? c.announcedDate, this.today, COMET_DAYS));
       this.error.set(null);
     });
-    // A tip stays marked through state refreshes of the same patch (its offer
-    // is still queued); only another patch line clears the marker.
-    effect(() => {
-      this.target();
-      this.pending.set(null);
-    });
   }
 
   shift(days: number): void {
@@ -204,16 +203,23 @@ export class CometTrackComponent {
     if (!this.interactive() || this.busy() || this.pending() !== null) return;
     const line = this.target();
     this.error.set(null);
-    this.pending.set(ymd);
+    const tip = { line, ymd };
+    this.heldTip.set(tip);
     this.undo.offer({
       messageKey: 'starmap.comet.undoToast',
       messageParams: { patch: this.patchName(), date: this.day(ymd, true) },
-      commit: () => this.send(line, ymd),
-      onUndo: () => this.pending.set(null),
+      commit: () => this.send(tip),
+      onUndo: () => this.release(tip),
     });
   }
 
-  private async send(line: string, ymd: string): Promise<void> {
+  /** Drops the marker of `tip`, never the one of a newer tip on another map. */
+  private release(tip: { readonly line: string; readonly ymd: string }): void {
+    if (this.heldTip() === tip) this.heldTip.set(null);
+  }
+
+  private async send(tip: { readonly line: string; readonly ymd: string }): Promise<void> {
+    const { line, ymd } = tip;
     this.busy.set(true);
     try {
       const isVersion = /^\d+\.\d+\.\d+$/.test(line);
@@ -225,7 +231,7 @@ export class CometTrackComponent {
     } finally {
       // A thrown request must never leave the rail disabled for good.
       this.busy.set(false);
-      this.pending.set(null);
+      this.release(tip);
     }
   }
 
