@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from './auth.service';
+import { stashRedirectQuery } from './oauth-return';
 import { consumeAuthReturnError, type AuthReturnError } from './auth-return-error';
 import { AccessRequestService } from './access-request.service';
 import { ImpersonationService } from './impersonation.service';
@@ -858,22 +859,8 @@ export class LoginComponent {
     }
     this.busy.set(true);
     this.errorMsg.set(null);
-    let target = this.safeRedirectTarget();
-    // Supabase's URL allowlist matches the full redirect URL — entries
-    // configured without explicit wildcards reject query strings on the
-    // OAuth callback ("Invalid redirect URL"). Stash any query string,
-    // pass the bare path to the provider, and let the destination route
-    // (currently only /uploader/auth) restore cb/state from sessionStorage.
-    const qIdx = target.indexOf('?');
-    if (qIdx !== -1) {
-      try {
-        sessionStorage.setItem('sc.oauth-redirect-qs', JSON.stringify({
-          path: target.slice(0, qIdx),
-          qs: target.slice(qIdx + 1),
-        }));
-      } catch { /* private mode / disabled storage — fall back to URL */ }
-      target = target.slice(0, qIdx);
-    }
+    // The provider only accepts a bare path; oauth-return.ts brings the query back on the way in.
+    const target = stashRedirectQuery(this.safeRedirectTarget());
     const { error } = provider === 'discord'
       ? await this.auth.signInWithDiscord(target)
       : await this.auth.signInWithGoogle(target);
