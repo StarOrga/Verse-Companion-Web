@@ -42,6 +42,10 @@ interface ImportEntry {
   matchKind: 'exact' | 'fuzzy' | null;
   alreadyInHangar: boolean;
   selected: boolean;
+  /** the last import run could not save this row; it stays selected for a retry */
+  failed: boolean;
+  /** hangar id once the ship is saved but its nickname is not: a retry only writes the name */
+  savedId: string | null;
 }
 
 const MAX_ENTRIES = 200;
@@ -109,7 +113,9 @@ const MAX_ENTRIES = 200;
                 @if (e.customName) { <span class="nick">„{{ e.customName }}"</span> }
               </label>
               <span class="state">
-                @if (e.alreadyInHangar) {
+                @if (e.failed) {
+                  <span class="badge miss">{{ 'hangar.import.failed' | translate }}</span>
+                } @else if (e.alreadyInHangar) {
                   <span class="badge muted">{{ 'hangar.add.already' | translate }}</span>
                 } @else if (e.match && e.matchKind === 'exact') {
                   <span class="badge ok">{{ 'hangar.import.exact' | translate }}</span>
@@ -122,11 +128,14 @@ const MAX_ENTRIES = 200;
             </li>
           }
         </ul>
+        @if (failedCount() > 0 && !importing()) {
+          <div class="err" role="alert">{{ 'hangar.import.errSave' | translate: { count: failedCount() } }}</div>
+        }
         <div class="actions">
           <button type="button" scAction tier="primary"
                   [disabled]="selectedCount() === 0 || importing()"
                   (click)="runImport()">
-            {{ (importing() ? 'hangar.import.importing' : 'hangar.import.confirm') | translate: { count: selectedCount() } }}
+            {{ (importing() ? 'hangar.import.importing' : failedCount() > 0 ? 'hangar.import.retry' : 'hangar.import.confirm') | translate: { count: selectedCount() } }}
           </button>
           @if (doneCount() > 0) {
             <span class="done-note">{{ 'hangar.import.done' | translate: { count: doneCount() } }}</span>
@@ -187,7 +196,11 @@ export class HangarImportComponent {
   readonly embedded = input(false);
 
   readonly closed = output<void>();
-  /** Number of ships actually written, emitted after a confirmed import. */
+  /**
+   * Number of ships written from this list, over all tries. Emitted once every
+   * selected row is saved, never while one failed: the host tells the extension
+   * the list is done, and it is never offered again after that.
+   */
   readonly imported = output<number>();
 
   readonly entries = signal<ImportEntry[]>([]);
@@ -211,6 +224,9 @@ export class HangarImportComponent {
   }
   selectedCount(): number {
     return this.entries().filter((e) => e.selected).length;
+  }
+  failedCount(): number {
+    return this.entries().filter((e) => e.failed).length;
   }
   matchName(e: ImportEntry): string {
     return e.match?.nameLocalized ?? e.match?.classNameSlug ?? '';
@@ -332,29 +348,51 @@ export class HangarImportComponent {
           matchKind,
           alreadyInHangar: already,
           selected: !!match && !already,
+          failed: false,
+          savedId: null,
         });
       }
       this.entries.set(entries);
     }
   }
 
+  /** Saves the selected rows. After a failure the same call is the retry: saved rows are no longer selected. */
   async runImport(): Promise<void> {
     if (this.importing()) return;
     this.importing.set(true);
     let done = 0;
     const next = [...this.entries()];
+    const save = async (i: number, id: string, customName: string | null): Promise<void> => {
+      const e = next[i];
+      if (!e.savedId) done++;
+      const named = !customName || (await this.hangar.updateShip(id, { customName }));
+      next[i] = named
+        ? { ...e, selected: false, alreadyInHangar: true, failed: false, savedId: id }
+        : { ...e, failed: true, savedId: id };
+    };
     for (let i = 0; i < next.length; i++) {
       const e = next[i];
-      if (!e.selected || !e.match || e.alreadyInHangar) continue;
-      const ship = await this.hangar.addShip(e.match.classNameSlug, 'owned');
-      if (ship) {
-        if (e.customName) await this.hangar.updateShip(ship.id, { customName: e.customName });
-        next[i] = { ...e, selected: false, alreadyInHangar: true };
-        done++;
+      if (!e.match || e.alreadyInHangar) continue;
+      if (!e.selected) {
+        next[i] = { ...e, failed: false };
+        continue;
+      }
+      const id = e.savedId ?? (await this.hangar.addShip(e.match.classNameSlug, 'owned'))?.id;
+      if (id) await save(i, id, e.customName);
+      else next[i] = { ...e, failed: true };
+    }
+    if (next.some((e) => e.failed && !e.savedId)) {
+      // addShip answers null as well for a ship the hangar holds but this page has not
+      // loaded, or whose answer got lost. The fresh hangar tells those from real failures.
+      await this.hangar.loadAll();
+      for (let i = 0; i < next.length; i++) {
+        const e = next[i];
+        const ship = e.failed && !e.savedId && e.match ? this.hangar.shipByClassName(e.match.classNameSlug) : null;
+        if (ship) await save(i, ship.id, ship.customName ? null : e.customName);
       }
     }
     this.entries.set(next);
-    this.doneCount.set(done);
+    this.doneCount.update((n) => n + done);
     this.importing.set(false);
     if (done > 0) {
       this.analytics.track('hangar:fleet_import', {
@@ -363,7 +401,7 @@ export class HangarImportComponent {
         source: this.embedded() ? 'extension' : 'file',
       });
     }
-    this.imported.emit(done);
+    if (!next.some((e) => e.failed)) this.imported.emit(this.doneCount());
   }
 }
 

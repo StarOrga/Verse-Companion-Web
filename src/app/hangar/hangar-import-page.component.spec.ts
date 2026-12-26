@@ -19,7 +19,7 @@ describe('HangarImportPageComponent', () => {
 
   const SHIPS = [{ name: 'Carrack', ship_name: null, ship_code: 'ANVL_Carrack', entity_type: 'ship' }];
 
-  async function setup(payload: unknown): Promise<void> {
+  async function setup(payload: unknown, addShip: Mock = vi.fn()): Promise<void> {
     bridge = {
       waitForExtension: vi.fn().mockResolvedValue(true),
       requestPayload: vi.fn().mockResolvedValue(payload),
@@ -37,11 +37,11 @@ describe('HangarImportPageComponent', () => {
         {
           provide: CodexService,
           useValue: {
-            getShipsByClassNames: vi.fn().mockResolvedValue(new Map()),
+            getShipsByClassNames: vi.fn().mockResolvedValue(new Map([['ANVL_Carrack', { classNameSlug: 'ANVL_Carrack' }]])),
             listByKind: vi.fn().mockResolvedValue({ rows: [], count: 0 }),
           },
         },
-        { provide: HangarService, useValue: { ships: signal([]), addShip: vi.fn(), updateShip: vi.fn() } },
+        { provide: HangarService, useValue: { ships: signal([]), addShip, updateShip: vi.fn(), loadAll: vi.fn(), shipByClassName: () => null } },
       ],
     });
     fixture = TestBed.createComponent(HangarImportPageComponent);
@@ -67,6 +67,33 @@ describe('HangarImportPageComponent', () => {
     await setup(null);
     expect(fixture.nativeElement.querySelector('sc-hangar-import')).toBeNull();
     expect(fixture.nativeElement.querySelector('.state.empty')).toBeTruthy();
+  });
+
+  it('stays on the review and tells the extension nothing while a ship is not saved', async () => {
+    const addShip = vi.fn().mockResolvedValueOnce(null).mockResolvedValue({ id: 'x' });
+    await setup({ version: 1, source: 'rsi', capturedAt: 1700000000000, fingerprint: 'fp', ships: SHIPS }, addShip);
+    const click = async (): Promise<void> => {
+      (fixture.nativeElement.querySelector('sc-hangar-import .actions button') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('sc-hangar-import .actions button')).toBeTruthy();
+    });
+    await click();
+    await vi.waitFor(() => expect(addShip).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeTruthy();
+    });
+    expect(bridge.confirmImported).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.state.done')).toBeNull();
+
+    await click();
+    await vi.waitFor(() => expect(bridge.confirmImported).toHaveBeenCalledWith('fp', 1));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.state.done')).toBeTruthy();
   });
 
   it('cancel discards the stash and shows the empty state', async () => {
