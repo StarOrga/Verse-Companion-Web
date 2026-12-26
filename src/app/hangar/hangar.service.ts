@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { onAccountChange } from '../auth/account-change';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
@@ -78,6 +79,14 @@ export class HangarService {
 
   constructor() {
     this.flagshipClassName.set(this.readFlagship());
+    // The next account in this tab must not see (or plan with) the ships of the one before.
+    onAccountChange(() => {
+      this.loadAllInFlight = null;
+      this.ships.set([]);
+      this.roleLoadouts.set([]);
+      this.loading.set(false);
+      this.error.set(null);
+    });
   }
 
   /**
@@ -162,14 +171,16 @@ export class HangarService {
    * callers (a page's own load + a dependent lookup) share one round trip. */
   loadAll(): Promise<void> {
     if (!this.loadAllInFlight) {
-      this.loadAllInFlight = this.loadAllOnce().finally(() => {
-        this.loadAllInFlight = null;
+      const run: Promise<void> = this.loadAllOnce().finally(() => {
+        if (this.loadAllInFlight === run) this.loadAllInFlight = null;
       });
+      this.loadAllInFlight = run;
     }
     return this.loadAllInFlight;
   }
 
   private async loadAllOnce(): Promise<void> {
+    const uid = this.userId;
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -186,6 +197,7 @@ export class HangarService {
       ]);
       if (shipsRes.error) throw shipsRes.error;
       if (loadoutsRes.error) throw loadoutsRes.error;
+      if (this.userId !== uid) return; // another account signed in meanwhile
       this.ships.set(((shipsRes.data ?? []) as HangarShipRow[]).map(mapHangarShip));
       this.roleLoadouts.set(
         ((loadoutsRes.data ?? []) as HangarRoleLoadoutRow[]).map(mapHangarRoleLoadout),
@@ -194,9 +206,9 @@ export class HangarService {
       // constructor may have run before auth resolved). DB-first, see below.
       await this.syncFlagship();
     } catch (err) {
-      this.error.set(toErrorKey('hangar', 'loadAll', err));
+      if (this.userId === uid) this.error.set(toErrorKey('hangar', 'loadAll', err));
     } finally {
-      this.loading.set(false);
+      if (this.userId === uid) this.loading.set(false);
     }
   }
 

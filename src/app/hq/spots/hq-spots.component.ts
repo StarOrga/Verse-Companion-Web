@@ -5,7 +5,7 @@ import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
-import { loadPerAccount } from '../data/hq-account-change';
+import { loadPerAccount } from '../../auth/account-change';
 import { HQ_SPOT_NAME_MAX, HqSpot, HqSpotsService } from './hq-spots.service';
 
 /** HQ "Spots": the reader's saved spots from the desktop app, renamed or deleted here. */

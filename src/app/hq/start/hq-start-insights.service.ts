@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import type { HqLiveEventRow, HqStats } from '../data/hq-db.types';
-import { onAccountChange } from '../data/hq-account-change';
+import { onAccountChange } from '../../auth/account-change';
 import { HqStatsService } from '../data/hq-stats.service';
 import { HqAppConnectionService } from '../now/hq-app-connection.service';
 import { HqLiveStore } from '../now/hq-live.store';

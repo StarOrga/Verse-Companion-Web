@@ -1,5 +1,5 @@
 import { computed, effect, inject, untracked } from '@angular/core';
-import { AuthService } from '../../auth/auth.service';
+import { AuthService } from './auth.service';
 
 /**
  * Calls `reset` when the signed-in account goes away or becomes another one. Root services outlive a sign-out: without

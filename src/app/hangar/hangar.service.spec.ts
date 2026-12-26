@@ -73,6 +73,32 @@ describe('HangarService writes and loads', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
+  it('another account in the same tab sees no ship of the one before, not even from a late answer', async () => {
+    let open: () => void = () => undefined;
+    let wait: Promise<void> | null = null;
+    const fake = fakeSupabase({
+      answer: async (call) => {
+        await wait;
+        return { data: call.target === 'hangar_ships' ? [shipRow()] : call.target === 'hangar_role_loadouts' ? [setRow()] : null };
+      },
+    });
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    TestBed.configureTestingModule({ providers: [HangarService, fake.provider, { provide: AuthService, useValue: { user } }, { provide: AnalyticsService, useValue: { track: vi.fn() } }] });
+    const svc = TestBed.inject(HangarService);
+    TestBed.tick();
+    await svc.loadAll();
+    expect([svc.ships().length, svc.roleLoadouts().length]).toEqual([1, 1]);
+
+    wait = new Promise<void>((r) => (open = r));
+    const late = svc.loadAll();
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect([svc.ships().length, svc.roleLoadouts().length, svc.loading()]).toEqual([0, 0, false]);
+    open();
+    await late;
+    expect(svc.ships().length).toBe(0);
+  });
+
   describe('createConfig', () => {
     it('inserts the config for the signed-in user and returns the mapped row', async () => {
       const { svc, calls } = setup(() => ({ data: configRow({ loadout: [{ port: 'a' }] }) }));

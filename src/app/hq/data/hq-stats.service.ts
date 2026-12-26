@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from './hq-account-change';
+import { onAccountChange } from '../../auth/account-change';
 import type { HqStats, HqStatsPoint, HqStatsRange } from './hq-db.types';
 
 export const HQ_STATS_RANGES: readonly HqStatsRange[] = ['7d', '30d', '90d'];

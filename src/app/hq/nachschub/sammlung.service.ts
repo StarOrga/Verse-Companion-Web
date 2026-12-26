@@ -4,7 +4,7 @@ import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { readMigrated, removeWithLegacy } from '../../core/storage-keys';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from '../data/hq-account-change';
+import { onAccountChange } from '../../auth/account-change';
 import { HqInventoryService } from '../data/hq-inventory.service';
 import { BLUEPRINT_PLACE, NEWS_FAVORITES_STORAGE_KEY, SammlungEntry, bookmarksToCopy } from './sammlung.model';
 

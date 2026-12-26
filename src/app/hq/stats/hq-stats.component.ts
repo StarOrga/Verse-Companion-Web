@@ -6,7 +6,7 @@ import { AuthService } from '../../auth/auth.service';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
 import { ScSegmentedComponent, ScSegmentOption } from '../../shared/segmented-control.component';
 import type { HqStats, HqStatsRange } from '../data/hq-db.types';
-import { loadPerAccount } from '../data/hq-account-change';
+import { loadPerAccount } from '../../auth/account-change';
 import { HQ_STATS_RANGES, HqStatsService } from '../data/hq-stats.service';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HqLogbookComponent } from './hq-logbook.component';

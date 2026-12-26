@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from '../data/hq-account-change';
+import { onAccountChange } from '../../auth/account-change';
 import {
   USER_EVENT_STATUSES,
   emptyState,

@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from '../data/hq-account-change';
+import { onAccountChange } from '../../auth/account-change';
 import { TranslateService } from '@ngx-translate/core';
 import { registerSpotPlaces, setGoneSpotLabel } from '../stock/hq-spot-places';
 
