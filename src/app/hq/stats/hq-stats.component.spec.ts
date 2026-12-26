@@ -135,6 +135,21 @@ describe('HqStatsComponent', () => {
     expect(el.querySelector('[role="dialog"]')).toBeTruthy();
   });
 
+  it('the table lists a day that ended with a loss, and the curve goes below its baseline there', async () => {
+    const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+    const series = [{ bucket: day(2), value: -400 }, { bucket: day(1), value: 1000 }];
+    const fixture = mount(vi.fn().mockName('rpc').mockResolvedValue({ data: { bucket: 'day', auec: { earned: 1000, spent: 400, net: 600, series } }, error: null }));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    (el.querySelector('button.tile') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('.d-body tbody .num')).map((c) => c.textContent?.replace(/[.,]/g, ''))).toEqual(['-400', '1000']);
+    const base = Number(el.querySelector('.d-spark .base')!.getAttribute('y1'));
+    const ys = el.querySelector('.d-spark .line')!.getAttribute('points')!.split(' ').map((p) => Number(p.split(',')[1]));
+    expect(Math.max(...ys)).toBeGreaterThan(base);
+  });
+
   it('shows an error state with retry when the load fails', async () => {
     const fixture = mount(vi.fn().mockName('rpc').mockResolvedValue({ data: null, error: new Error('boom') }));
     await fixture.whenStable();

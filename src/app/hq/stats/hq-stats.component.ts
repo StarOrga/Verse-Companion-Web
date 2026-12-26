@@ -149,7 +149,7 @@ export interface HqTile {
               </thead>
               <tbody>
                 @for (b of d.buckets; track b; let i = $index) {
-                  @if (d.series[i] > 0 || (d.series2 && d.series2[i] > 0)) {
+                  @if (d.series[i] || d.series2?.[i]) {
                     <tr>
                       <td>{{ b }}</td>
                       <td class="num">{{ fmt(d.series[i]) }}</td>
