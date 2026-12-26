@@ -490,7 +490,7 @@ describe('uploadSkinsOutcome', () => {
     await mkdir(join(ship, '..', '_items', 'broken'), { recursive: true });
     await writeFile(join(ship, '..', '_items', 'broken', 'package.json'), '{ not json');
     const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_EMPTY', dir: ship }], () => {});
-    expect(outcome).toMatchObject({ interrupted: null, packages: [{ kind: 'item', total: 2, live: 1, failed: ['broken'] }] });
+    expect(outcome).toMatchObject({ interrupted: null, packages: [{ kind: 'item', total: 2, live: 1 }] });
   });
 
   it('sends no package that lacks parts, and does not count it: the build named it already', async () => {

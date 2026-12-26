@@ -506,7 +506,6 @@ export async function uploadSkins(
       // Named by the build as not built already; counting them here would double them.
       let incomplete = 0;
       let gate: SkinGateCode | undefined;
-      const failed: string[] = [];
       if (classes.length) hooks.onPackageProgress?.(kind, 0, classes.length, '');
       // Sequential, one package took ~4–5 s of round trips — 4435 armor
       // packages were ~5 h. A few at a time; the gate stops the remaining ones.
@@ -520,11 +519,10 @@ export async function uploadSkins(
         if (r.incomplete) incomplete++;
         else if (r.ok) ok++;
         if (r.gate) gate = r.gate;
-        else if (!r.ok) failed.push(className);
         hooks.onPackageProgress?.(kind, ++doneCount, classes.length, className);
       });
       if (classes.length) onLog(`${label} packages: ${ok}/${classes.length} live`, ok === classes.length ? 'info' : 'warn');
-      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}), ...(failed.length ? { failed } : {}) });
+      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}) });
       if (gate) break;
     }
   }

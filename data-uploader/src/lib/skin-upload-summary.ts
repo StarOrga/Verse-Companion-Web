@@ -20,6 +20,8 @@
  * failed ships are named separately instead of vanishing into the gap.
  */
 
+import { partOutcome, type PartOutcome } from './part-outcome.js';
+
 /**
  * Refusals of the R2 cost gate in `ingest-skins` (sign step). They close the
  * gate for every ship, so the upload stops at the first one. Lives here (pure,
@@ -65,8 +67,6 @@ export interface StandalonePackageTally {
   total: number;
   live: number;
   gate?: SkinGateCode;
-  /** Class names of the ones that failed. */
-  failed?: string[];
 }
 
 export interface SkinUploadTally {
@@ -145,17 +145,7 @@ export function shipsToUpload<S extends { ship_id: string }>(
 
 /** The ships and packages of this kind the 3D build itself lost, as one more tally of packages. */
 export function packagesNotBuilt(failed: readonly string[]): StandalonePackageTally {
-  return { kind: 'not_built', total: failed.length, live: 0, failed: [...failed] };
-}
-
-/** Names of everything that is missing on the server after the run, for the warning. */
-export function lostNames(
-  results: readonly (SkinUploadTallyInput & { ship_id: string })[],
-  packages: readonly StandalonePackageTally[],
-  notBuilt: readonly string[],
-): string[] {
-  const ships = results.filter((r) => !r.ok || r.package?.ok === false || r.blueprint?.ok === false);
-  return [...new Set([...notBuilt, ...ships.map((r) => r.ship_id), ...packages.flatMap((p) => p.failed ?? [])])];
+  return { kind: 'not_built', total: failed.length, live: 0 };
 }
 
 /**
@@ -164,6 +154,17 @@ export function lostNames(
  */
 export function skinUploadComplete(tally: SkinUploadTally): boolean {
   return !tally.gate && lostParts(tally).every((p) => p.n === 0) && tally.failed === 0;
+}
+
+/**
+ * What the run means for the hulls. `packagesNotBuilt` of the tally's lost
+ * packages failed in the build, the rest on the way to the server.
+ */
+export function skinsOutcome(tally: SkinUploadTally, packagesNotBuilt: number): PartOutcome {
+  return partOutcome({
+    notBuilt: tally.notBuilt + packagesNotBuilt > 0,
+    notUploaded: !skinUploadComplete({ ...tally, notBuilt: 0, packagesFailed: tally.packagesFailed - packagesNotBuilt }),
+  });
 }
 
 /** What is missing on the server besides failed ships, each with its line. */

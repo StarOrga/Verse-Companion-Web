@@ -18,9 +18,11 @@ import { isSettingsDialogOpen } from './settings-dialog.js';
 import { mustRestartAfterUnwind } from '../lib/pause-control.js';
 import { connErrorText, relTime } from './connection-text.js';
 import { friendlyUploadError } from './upload-error.js';
-import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost, shortNames } from '../lib/retry-notice.js';
+import { partOutcome, type PartOutcome } from '../lib/part-outcome.js';
+import { silhouetteReport } from '../lib/silhouette-report.js';
+import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost } from '../lib/retry-notice.js';
 import { initTooltips } from './tooltip.js';
-import { tallySkinUpload, lostNames, packagesNotBuilt, shipsToUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
+import { tallySkinUpload, skinsOutcome, packagesNotBuilt, shipsToUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
 import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
 import { emptyDoneParts, skippedRecordsText, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
@@ -2821,7 +2823,7 @@ async function doUploadAfterAuth(): Promise<void> {
   // The extract stays on disk until the hulls landed: a later start continues
   // the models from it instead of reading the P4K again (models-only run).
   let hullsSettled = skipped.has('hulls');
-  let skins: SkinsOutcome = 'warn';
+  let skins: SkinsOutcome = 'held';
   // Reads the extract's build manifest, cached per patch version. Fully
   // non-fatal: the codex is already confirmed.
   try {
@@ -2912,7 +2914,7 @@ async function runContinuation(
   let silOk = !cont.steps.includes('silhouettes');
   let hullsOk = !cont.steps.includes('hulls');
   let sil: Awaited<ReturnType<typeof runSilhouetteStep>> = 'skipped';
-  let skins: SkinsOutcome = 'warn';
+  let skins: SkinsOutcome = 'held';
   if (cont.steps.includes('silhouettes')) {
     goStep('silhouettes');
     const buildId = await window.sc.catalog.currentBuild(ledgerKey).catch(() => null);
@@ -2994,7 +2996,7 @@ async function runSilhouetteStep(
   result: ExtractResultPayload,
   skip: boolean,
   buildId?: string,
-): Promise<'ok' | 'warn' | 'skipped' | 'paused'> {
+): Promise<PartOutcome | 'skipped' | 'paused'> {
   if (skip) {
     setStage('silBuild', 'skipped');
     setStage('silUpload', 'skipped');
@@ -3019,7 +3021,7 @@ async function runSilhouetteStep(
   drawerAppendLog(`▶ ${t('pipeline.stage.silBuild')}`);
   const notes: string[] = [];
   let warned = false;
-  let built: SilhouetteOutcome = 'failed';
+  let built: SilhouetteOutcome = 'held';
   try {
     built = await buildSilhouettes(result, uploadProgress, {
       shouldStop: pauseRequested,
@@ -3044,19 +3046,19 @@ async function runSilhouetteStep(
     setStage('silBuild', 'paused');
     return 'paused';
   }
-  if (built !== 'ok') {
+  if (built === 'failed' || built === 'held') {
     setStage('silBuild', 'warn');
     setStage('silUpload', 'skipped');
     notePart('silhouettes', { kind: 'missing', warn: notes.join('\n') || t('silhouettes.buildFailed') });
     await window.sc.catalog.silhouettesSkipped();
-    return 'warn';
+    return built === 'held' ? 'held' : 'warn';
   }
   setStage('silBuild', warned ? 'warn' : 'done');
 
   // 2. upload
   if (!state.authToken) {
     notePart('silhouettes', { kind: 'missing', warn: t('pipeline.silUploadFailed') });
-    return 'warn';
+    return 'held';
   }
   startStage('silUpload');
   uploadProgress?.update({ phaseLabel: t('pipeline.stage.silUpload'), indeterminate: true, detail: '', hint: '' });
@@ -3078,7 +3080,7 @@ async function runSilhouetteStep(
       uploadProgress?.update({ overallPct: 100, indeterminate: false });
       setStage('silUpload', 'done', n.toLocaleString());
       notePart('silhouettes', { kind: 'count', n, warn: warned ? notes.join('\n') : undefined });
-      return warned ? 'warn' : 'ok';
+      return partOutcome({ notBuilt: built === 'incomplete', notUploaded: false });
     }
     if (res.error === 'paused' || res.error === 'cancelled') return 'paused';
     const msg = `${t('pipeline.silUploadFailed')}: ${res.error ?? '—'}`;
@@ -3086,13 +3088,13 @@ async function runSilhouetteStep(
     tipStage('silUpload', msg);
     drawerAppendLog(msg, 'warn');
     notePart('silhouettes', { kind: 'missing', warn: msg });
-    return 'warn';
+    return 'held';
   } catch (err) {
     const msg = `${t('pipeline.silUploadFailed')}: ${(err as Error).message}`;
     setStage('silUpload', 'warn');
     tipStage('silUpload', msg);
     notePart('silhouettes', { kind: 'missing', warn: msg });
-    return 'warn';
+    return 'held';
   } finally {
     unsub();
     uploadProgress?.update({ indeterminate: false });
@@ -3462,8 +3464,8 @@ function gameP4kFor(result: ExtractResultPayload): string | null {
   }
 }
 
-/** How a silhouette build ended — `stopped` is a pause/abort, not a failure. */
-type SilhouetteOutcome = 'ok' | 'failed' | 'stopped';
+/** How a silhouette build ended: `held` = it could not start, `stopped` = a pause/abort. */
+type SilhouetteOutcome = 'ok' | 'incomplete' | 'failed' | 'held' | 'stopped';
 
 interface SilhouetteBuildHooks {
   /** True once the operator paused/aborted — checked at stage boundaries. */
@@ -3506,7 +3508,7 @@ async function buildSilhouettes(
   if (!tools.ok) {
     progress?.update({ indeterminate: false });
     hooks.report(`${t('silhouettes.toolsFailed')}: ${tools.error ?? '—'}`, 'warn');
-    return 'failed';
+    return 'held';
   }
 
   // 2. build silhouettes (streams; per-entity progress + cache-hit/error logs
@@ -3570,20 +3572,10 @@ async function buildSilhouettes(
     hooks.report(t('silhouettes.buildFailed'), 'warn', { detail: built.error ?? undefined });
     return 'failed';
   }
-  const { written = 0, skipped = 0, cached = 0, failed = [] } = built.result ?? {};
-  hooks.report(t('silhouettes.done', { written, cached, skipped }), 'ok');
+  const { lines, failed } = silhouetteReport(built.result, t);
+  for (const line of lines) hooks.report(line.text, line.level);
   setLost('silhouettes', failed);
-  if (failed.length) hooks.report(t('silhouettes.failed', { n: failed.length, names: shortNames(failed) }), 'warn');
-  // Coverage line (#643): a ship silhouette without anchors shows no hardpoint
-  // pins on the website — say how many, so a silent regression is visible.
-  const { ships = 0, shipsWithoutAnchors = 0 } = built.result ?? {};
-  if (ships > 0) {
-    hooks.report(
-      t('silhouettes.anchorCoverage', { withAnchors: ships - shipsWithoutAnchors, ships, without: shipsWithoutAnchors }),
-      shipsWithoutAnchors > 0 ? 'warn' : 'ok',
-    );
-  }
-  return 'ok';
+  return failed.length ? 'incomplete' : 'ok';
 }
 
 // ============= 3D liveries (built + uploaded inside the normal upload) =======
@@ -3603,11 +3595,7 @@ async function pauseRequested(): Promise<boolean> {
   }
 }
 
-/**
- * `ok` = every hull is on the server; only that may be recorded in the ledger.
- * `held` = the cost gate or a missing session stopped it: nothing failed, so it is no attempt.
- */
-type SkinsOutcome = 'ok' | 'warn' | 'held' | 'interrupted';
+type SkinsOutcome = PartOutcome | 'interrupted';
 
 async function buildAndUploadSkins(
   result: ExtractResultPayload,
@@ -3642,7 +3630,7 @@ async function buildAndUploadSkins(
     setAuthStatus(msg, 'warn');
     setStage('skinsBuild', 'warn');
     notePart('models', { kind: 'missing', warn: msg });
-    return 'warn';
+    return 'held';
   }
 
   // 2. build glbs (streams; first run per patch is long, cached runs are quick).
@@ -3778,8 +3766,7 @@ async function buildAndUploadSkins(
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
   const tally = tallySkinUpload(outcome.results, ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt);
-  const notBuiltNames = [...(built.failedShips ?? []).map((s) => s.ship_id), ...lostPackages];
-  setLost('hulls', lostNames(outcome.results, outcome.packages, notBuiltNames));
+  setLost('hulls', [...(built.failedShips ?? []).map((s) => s.ship_id), ...lostPackages]);
   // Repaint into a terminal state BEFORE the caller stops the clock: the card
   // freezes on whatever this last frame says, so it must not still read
   // "uploading" with a phantom ETA.
@@ -3797,8 +3784,7 @@ async function buildAndUploadSkins(
   // The 3D-model tile on Done: ships whose models are live now (fresh + cached).
   notePart('models', { kind: 'count', n: tally.live, warn: status.level === 'warn' ? status.message : undefined });
   if (status.level === 'warn') setAuthStatus(status.message, status.level);
-  if (status.level !== 'warn') return 'ok';
-  return tally.gate ? 'held' : 'warn';
+  return skinsOutcome(tally, lostPackages.length);
 }
 
 void init();
