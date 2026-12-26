@@ -15,6 +15,7 @@ import { catalogAlreadyLanded } from '../lib/resume-compat.js';
 import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from './countdown-banner.js';
 import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
 import { isSettingsDialogOpen } from './settings-dialog.js';
+import { mustRestartAfterUnwind } from '../lib/pause-control.js';
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
 import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
@@ -86,6 +87,7 @@ interface ResumeSummaryLike {
 
 interface JobViewLike {
   resumable: boolean;
+  signal: string;
   resumeHint: string | null;
   resumeSummary: ResumeSummaryLike | null;
   state: { status: string; silhouettes?: { status: string } } | null;
@@ -443,9 +445,15 @@ async function init(): Promise<void> {
   // upload stages, so it has to do the actual resuming.
   window.sc.autoRun.onResumeRequested(() => {
     // The tray flips to "Fortsetzen" the moment a pause is requested, while this
-    // renderer is still unwinding the stage — resuming then would start a second
-    // pipeline on the same job. Only an idle renderer may pick it up.
-    if (uploadRunning || resumeInFlight) return;
+    // renderer is still in the stage. Starting here would put a second pipeline on
+    // the same job: main took the pause back, so the stage either just goes on or,
+    // already unwinding, is started over at the end of `doStartUpload`.
+    if (uploadRunning) {
+      resumeRequested = true;
+      notePauseTakenBack();
+      return;
+    }
+    if (resumeInFlight) return;
     if (!isPipelineView()) {
       state.view = resumeStep();
       render();
@@ -2453,6 +2461,17 @@ async function confirmLeave(risk: boolean, messageKey: string, fallbackMsg: stri
   });
 }
 
+/** A pause was resumed before the run stopped for it: the "Pausiere…" feedback is no longer true. */
+function notePauseTakenBack(): void {
+  const btn = $('#btn-pause-upload') as HTMLButtonElement | null;
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = `⏸ ${tOr('upload.job.pause', 'Pause')}`;
+  }
+  uploadProgress?.update({ hint: '' });
+  setAuthStatus(t('upload.job.resumed'), 'ok');
+}
+
 async function doPauseUpload(): Promise<void> {
   // Feedback FIRST, before awaiting the IPC. A pause can only take effect at the
   // next safe boundary, so the button has to say "heard you" immediately —
@@ -2585,6 +2604,8 @@ async function doStartUpload(): Promise<void> {
   const btn = $('#btn-start-upload') as HTMLButtonElement | null;
   if (btn) btn.disabled = true;
   uploadRunning = true;
+  runInterrupted = false;
+  resumeRequested = false;
   paintNav();
   // Fresh attempt: drop any stale status/diff from a previous attempt so a landed
   // bundle's "first upload" message can't coexist with a new "duplicate" error.
@@ -2658,6 +2679,8 @@ async function doStartUpload(): Promise<void> {
     // or interrupted) or nothing at all (finished).
     await refreshJobView();
   }
+  const run = { interrupted: runInterrupted, resumeRequested };
+  if (!uploadRunning && mustRestartAfterUnwind(run, state.resumableJob)) await doStartUpload();
 }
 
 // Server-side error codes the ingest-bundle edge function can return. Anything
@@ -2712,8 +2735,14 @@ function friendlyUploadError(r: { error?: string; details?: unknown }): string {
     : friendly;
 }
 
+/** The current run stopped on a pause instead of ending (see `leaveForResume`). */
+let runInterrupted = false;
+/** Resume was pressed in the tray while the current run still held or unwound. */
+let resumeRequested = false;
+
 /** A stage unwound on a pause: leave the job and the extract as they are for a resume. */
 function leaveForResume(): void {
+  runInterrupted = true;
   uploadProgress?.stop();
   pauseActiveStage();
   setAuthStatus(t('upload.job.paused'), 'warn');

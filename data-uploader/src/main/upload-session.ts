@@ -226,9 +226,17 @@ export function rehydrate(): RehydrateResult {
   return res;
 }
 
-/** Clear the pause signal so the renderer can re-drive the stages. */
+/**
+ * Clear the pause signal. A run that has not reached a checkpoint since the
+ * pause still holds this control and simply goes on; a fresh one would leave it
+ * paused behind the back of a job that says "running". Once it unwound (or was
+ * cancelled) its control stays as it is, so late workers of the old run stop,
+ * and the renderer re-drives the stages on a new one.
+ */
 export function resume(): JobView {
-  _control = createPauseControl('running');
+  const current = control();
+  if (current.tripped() || current.state() === 'cancelled') _control = createPauseControl('running');
+  else current.resume();
   update((s) => ({ ...s, status: 'running', error: null }));
   log.info('[upload-job] resume requested');
   return view();
