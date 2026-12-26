@@ -71,8 +71,6 @@ export class SocialService {
   readonly error = signal<string | null>(null);
   /** One entry per list, cleared only by that list's own next success. */
   readonly loadErrors = signal<Partial<Record<SocialLoad, string>>>({});
-  /** Comparison and visibility only: the two screens that do not read {@link loadErrors} yet. */
-  readonly loadError = computed(() => this.loadErrors().compare ?? this.loadErrors().visibility ?? null);
 
   readonly orgs = computed(() => this.groups().filter((g) => g.kind === 'org'));
   readonly einsatzgruppen = computed(() => this.groups().filter((g) => g.kind === 'einsatzgruppe'));

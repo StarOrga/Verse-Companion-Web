@@ -32,7 +32,7 @@ import {
         @if (social.error(); as key) {
           <div class="flash error" role="alert">{{ key | translate }}</div>
         }
-        @if (social.loadError(); as key) {
+        @if (social.loadErrors().visibility; as key) {
           <div class="flash error" role="alert">
             {{ key | translate }}
             <button type="button" scAction (click)="reload()">{{ 'errors.retry' | translate }}</button>
@@ -87,7 +87,7 @@ import {
               </p>
             }
           }
-        } @else if (!social.loadError()) {
+        } @else if (!social.loadErrors().visibility) {
           <p class="hint">{{ 'social.visibility.loading' | translate }}</p>
         }
       </div>
