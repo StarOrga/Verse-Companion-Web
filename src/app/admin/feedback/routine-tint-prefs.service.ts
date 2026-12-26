@@ -23,7 +23,7 @@ export class RoutineTintPrefsService {
   private readonly account = inject(AccountPrefsService);
 
   /** `true` → the title is only ever green, red or (unknown) grey. */
-  readonly binary = computed(() => this.account.prefs()?.[ROUTINE_TINT_BINARY_KEY] === true);
+  readonly binary = computed(() => this.account.value(ROUTINE_TINT_BINARY_KEY) === true);
 
   setBinary(on: boolean): void {
     // `null` removes the key: the default stays the absence of a value.

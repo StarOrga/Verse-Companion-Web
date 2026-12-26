@@ -2,7 +2,8 @@ import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
-import { AccountPrefsService, PREFS_RETRY_MS } from './account-prefs.service';
+import { ItemArtPrefsService } from '../codex/item-art-prefs.service';
+import { AccountPrefsService, PREFS_RETRY_MAX_MS, PREFS_RETRY_MS } from './account-prefs.service';
 import { SupabaseClientProvider } from './supabase.client';
 
 /**
@@ -16,9 +17,11 @@ describe('AccountPrefsService', () => {
   let rpc: Mock;
   let stored: Record<string, unknown> | null;
   let failReads = 0;
+  let reads = 0;
 
   function setup(initial: { id: string } | null) {
     user = signal<{ id: string } | null>(initial);
+    reads = 0;
     stored = { 'codex.rankScope': 'career' };
     rpc = vi.fn().mockName('rpc').mockResolvedValue({ data: null, error: null });
     const query = {
@@ -26,7 +29,7 @@ describe('AccountPrefsService', () => {
       eq: () => query,
       maybeSingle: () =>
         Promise.resolve(
-          failReads-- > 0
+          (reads++, failReads-- > 0)
             ? { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } }
             : { data: stored ? { ui_prefs: stored } : null, error: null },
         ),
@@ -107,6 +110,81 @@ describe('AccountPrefsService', () => {
     svc.set('codex.rankScope', 'role');
     await settle();
     expect(svc.prefs()).toEqual({ 'codex.rankScope': 'role' });
+  });
+
+  it('a choice before the read counts at once, but the map stays unknown', async () => {
+    const svc = setup({ id: 'u1' });
+    const art = TestBed.inject(ItemArtPrefsService);
+    TestBed.tick();
+    art.set('icons');
+    art.set('icons');
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(art.art()).toBe('icons');
+    expect(svc.prefs()).toBeNull();
+    await settle();
+    expect(svc.prefs()).toEqual({ 'codex.rankScope': 'career', 'codex.itemArt': 'icons' });
+    art.set('renders');
+    expect(art.art()).toBe('renders');
+  });
+
+  describe('the retry of a failed read', () => {
+    let hidden = false;
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'warn').mockReturnValue(undefined as never);
+      hidden = false;
+      vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+      failReads = Infinity;
+    });
+    afterEach(() => {
+      failReads = 0;
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('backs off up to a cap', async () => {
+      setup({ id: 'u1' });
+      await settle();
+      expect(reads).toBe(1);
+      await vi.advanceTimersByTimeAsync(PREFS_RETRY_MS);
+      expect(reads).toBe(2);
+      await vi.advanceTimersByTimeAsync(PREFS_RETRY_MS);
+      expect(reads).toBe(2);
+      await vi.advanceTimersByTimeAsync(PREFS_RETRY_MS);
+      expect(reads).toBe(3);
+      await vi.advanceTimersByTimeAsync(10 * PREFS_RETRY_MAX_MS);
+      const before = reads;
+      await vi.advanceTimersByTimeAsync(3 * PREFS_RETRY_MAX_MS);
+      expect(reads - before).toBe(3);
+    });
+
+    it('waits while the tab is hidden and reads once when it is back', async () => {
+      setup({ id: 'u1' });
+      await settle();
+      hidden = true;
+      await vi.advanceTimersByTimeAsync(5 * PREFS_RETRY_MAX_MS);
+      expect(reads).toBe(1);
+      hidden = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(reads).toBe(2);
+    });
+
+    it('runs one chain only, also after A, B, A', async () => {
+      setup({ id: 'a' });
+      await settle();
+      for (const id of ['b', 'a']) {
+        user.set({ id });
+        await settle();
+      }
+      expect(reads).toBe(3);
+      await vi.advanceTimersByTimeAsync(PREFS_RETRY_MS);
+      expect(reads).toBe(4);
+      user.set(null);
+      await settle();
+      await vi.advanceTimersByTimeAsync(5 * PREFS_RETRY_MAX_MS);
+      expect(reads).toBe(4);
+    });
   });
 
   it('writes nothing while signed out', async () => {
