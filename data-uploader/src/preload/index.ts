@@ -470,7 +470,7 @@ export const api = {
       accessToken: string,
       outDir: string,
       buildId?: string | null,
-    ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string }> =>
+    ): Promise<{ ok: boolean; buildId?: string; counts?: Record<string, number>; error?: string; errorCode?: string; refused?: true }> =>
       ipcRenderer.invoke('sc:catalog:silhouettes', accessToken, outDir, buildId ?? null),
     /** The published codex build of this identity — the target of a silhouettes-only continuation. */
     currentBuild: (key: { channel: string; patchVersion: string; buildNumber: string }): Promise<string | null> =>

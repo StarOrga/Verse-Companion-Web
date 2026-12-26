@@ -113,7 +113,7 @@ export async function runSilhouetteStep(
       view.progress?.update({ overallPct: 100, indeterminate: false });
       view.setStage('silUpload', 'done', n.toLocaleString());
       view.notePart('silhouettes', { kind: 'count', n, warn: warned ? notes.join('\n') : undefined });
-      return partOutcome({ notBuilt: built === 'incomplete', notUploaded: false });
+      return partOutcome({ notBuilt: built === 'incomplete', refused: false, notUploaded: false });
     }
     if (res.error === 'paused' || res.error === 'cancelled') return 'paused';
     const msg = `${t('pipeline.silUploadFailed')}: ${res.error ?? '—'}`;
@@ -121,7 +121,9 @@ export async function runSilhouetteStep(
     view.tipStage('silUpload', msg);
     view.log(msg, 'warn');
     view.notePart('silhouettes', { kind: 'missing', warn: msg });
-    return 'held';
+    // None of them is there, so the warning after the last attempt names the answer.
+    if (res.refused) setLost('silhouettes', [res.error ?? 'HTTP 4xx']);
+    return partOutcome({ notBuilt: false, refused: !!res.refused, notUploaded: !res.refused });
   } catch (err) {
     const msg = `${t('pipeline.silUploadFailed')}: ${(err as Error).message}`;
     view.setStage('silUpload', 'warn');

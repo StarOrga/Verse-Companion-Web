@@ -261,8 +261,8 @@ nicht wegwerfen.
   ausschließlich nach einem vollständig bestätigten Lauf.
 
 **Grenze für automatische Versuche.** Bleiben 3D-Hüllen oder Silhouetten unvollständig
-(ein Schiff, Paket oder Umriss lässt sich nicht bauen), versuchen es automatische
-Läufe dreimal je Spiel-Build und Uploader-Version. Danach lassen sie den Teil aus,
+(ein Schiff, Paket oder Umriss lässt sich nicht bauen, oder der Server lehnt es
+endgültig ab), versuchen es automatische Läufe dreimal je Spiel-Build und Uploader-Version. Danach lassen sie den Teil aus,
 nennen beim Start, was fehlt, und geben den Extrakt zum Aufräumen frei; bis dahin
 bleibt er liegen, solange Hüllen oder Silhouetten offen sind. Ein Lauf, den Download,
 Netz, Server, Anmeldung oder die Kostensperre aufhält, zählt nicht mit, und ein von

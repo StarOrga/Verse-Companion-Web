@@ -439,6 +439,7 @@
     "notBuilt": "{{n}} Schiff(e) nicht gebaut",
     "packagesFailed": "{{n}} 3D-Paket(e) nicht hochgeladen",
     "drawingsFailed": "{{n}} Schiffszeichnung(en) nicht hochgeladen",
+    "refused": "Vom Server endgültig abgelehnt: {{names}}",
     "partialStatus": "{{live}} / {{attempted}} Schiffe hochgeladen — {{failed}} fehlgeschlagen (siehe Protokoll)",
     "gate": {
       "r2UsageUnknown": "Upload angehalten: Die R2-Kostenbremse kann den Monatsverbrauch gerade nicht lesen. Bereits hochgeladene Schiffe bleiben erhalten – später erneut starten.",

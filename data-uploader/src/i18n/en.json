@@ -439,6 +439,7 @@
     "notBuilt": "{{n}} ship(s) not built",
     "packagesFailed": "{{n}} 3D package(s) not uploaded",
     "drawingsFailed": "{{n}} ship drawing(s) not uploaded",
+    "refused": "Refused by the server for good: {{names}}",
     "partialStatus": "{{live}} / {{attempted}} ships uploaded — {{failed}} failed (see log)",
     "gate": {
       "r2UsageUnknown": "Upload stopped: the R2 cost gate cannot read this month's usage right now. Ships already uploaded stay live — start again later.",

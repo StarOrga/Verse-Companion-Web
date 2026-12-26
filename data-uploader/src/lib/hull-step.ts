@@ -193,7 +193,7 @@ export async function buildAndUploadSkins(ctx: StepContext, result: StepExtract)
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
   const tally = tallySkinUpload(outcome.results, ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt);
-  setLost('hulls', [...(built.failedShips ?? []).map((s) => s.ship_id), ...lostPackages]);
+  setLost('hulls', [...(built.failedShips ?? []).map((s) => s.ship_id), ...lostPackages, ...tally.refused]);
   // Repaint into a terminal state BEFORE the caller stops the clock: the card
   // freezes on whatever this last frame says, so it must not still read
   // "uploading" with a phantom ETA.

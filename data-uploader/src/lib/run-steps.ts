@@ -74,7 +74,7 @@ export interface StepCalls {
       token: string,
       dir: string,
       buildId?: string | null,
-    ): Promise<{ ok: boolean; counts?: Record<string, number>; error?: string }>;
+    ): Promise<{ ok: boolean; counts?: Record<string, number>; error?: string; refused?: true }>;
     silhouettesSkipped(): Promise<unknown>;
     onEvent(cb: (ev: { phase: string; current: number; total: number }) => void): Unsubscribe;
   };

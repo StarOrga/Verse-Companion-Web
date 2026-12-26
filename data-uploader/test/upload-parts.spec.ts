@@ -98,7 +98,7 @@ class World {
           this.sent.push(ships.map((s) => s.shipId));
           const interrupted = this.duringUpload();
           if (interrupted) return { interrupted };
-          return { interrupted: null, results: ships.map((s) => ({ ok: true, ...this.uploadShip(s.shipId) })), packages: [] };
+          return { interrupted: null, results: ships.map((s) => ({ ok: true, ship_id: s.shipId, ...this.uploadShip(s.shipId) })), packages: [] };
         },
         onEvent: () => off,
       },
@@ -271,6 +271,34 @@ describe('an outage', () => {
     await pc.next();
     expect(pc.recorded).toEqual(['silhouettes', 'hulls']);
     expect(pc.extract).toBe('gone');
+  });
+});
+
+describe('an upload the server refuses for good', () => {
+  it('ends after the third automatic run and is named', async () => {
+    pc.outlineUpload = async () => ({ ok: false, error: 'silhouettes → HTTP 400 invalid_body', refused: true });
+    pc.uploadShip = (id) => (id === 'IDRIS' ? { ok: false, refused: true } : {});
+    await pc.full();
+    expect(pc.status).toContain('endgültig abgelehnt: IDRIS');
+    expect(pc.extract).toBe('kept');
+    await pc.next();
+    expect(pc.extract).toBe('kept');
+    await pc.next();
+    expect(pc.extract).toBe('gone');
+    expect(pc.status).toContain('IDRIS');
+    expect(pc.status).toContain('HTTP 400 invalid_body');
+    expect(pc.recorded).toEqual([]);
+  });
+
+  it('counts next to a hull that could not be built, but not next to an outage', async () => {
+    pc.hulls = () => ({ ok: true, failedShips: [{ ship_id: 'AURORA', reason: 'timed out' }] });
+    pc.uploadShip = () => ({ ok: false, refused: true });
+    await pc.full(['silhouettes']);
+    expect(JSON.parse(pc.attempts!)).toMatchObject([{ attempts: 1, failed: ['AURORA', 'IDRIS'] }]);
+    pc.hulls = () => ({ ok: true });
+    pc.uploadShip = (id) => (id === 'IDRIS' ? { ok: false, refused: true } : { ok: false });
+    await pc.next();
+    expect(JSON.parse(pc.attempts!)).toMatchObject([{ attempts: 1 }]);
   });
 });
 

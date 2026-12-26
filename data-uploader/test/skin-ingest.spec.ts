@@ -520,4 +520,32 @@ describe('uploadSkinsOutcome', () => {
     const outcome = await uploadSkinsOutcome('jwt', [], () => {}, { exportRoot: root });
     expect(outcome).toMatchObject({ interrupted: null, results: [], packages: [{ kind: 'item', total: 1 }] });
   });
+
+  it.each([
+    [400, true], [404, true], [409, true], [413, true],
+    [401, false], [403, false], [408, false], [429, false], [500, false], [503, false],
+  ])('a sign call answered with %i is final: %s', async (status, final) => {
+    fetchMock.mockImplementation(async () => ({ ok: false, status, json: async () => ({ error: 'nope' }) }));
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+    const res = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, { sleep: async () => {} });
+    expect(res[0]).toMatchObject({ ok: false, error: 'nope' });
+    expect(res[0]!.refused).toBe(final ? true : undefined);
+  });
+
+  it('names a package and a file the server refused for good', async () => {
+    fetchMock.mockImplementation(async (url: string | URL, init?: { body?: unknown }) => {
+      if (!String(url).includes('ingest-skins')) return { ok: false, status: 413, json: async () => ({}) };
+      if (String(init?.body).includes('package_')) return { ok: false, status: 400, json: async () => ({ error: 'invalid_body' }) };
+      return { ok: true, status: 200, json: async () => ({ uploads: [{ path: 'SHIP_A/standard.glb', token: 't', signedUrl: 'http://x/upload' }] }) };
+    });
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+    const gun = join(dir, '..', '_items', 'gun');
+    await mkdir(gun, { recursive: true });
+    await writeFile(join(gun, 'package.json'), JSON.stringify({ schemaVersion: 1, kind: 'item', entity: { className: 'gun' }, parts: {} }));
+    const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_A', dir }], () => {});
+    expect(outcome).toMatchObject({
+      results: [{ ok: false, refused: true, error: expect.stringContaining('413') }],
+      packages: [{ kind: 'item', total: 1, live: 0, refused: ['gun'] }],
+    });
+  });
 });
