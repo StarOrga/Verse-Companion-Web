@@ -9,7 +9,7 @@ import type { PresetId, ResourceLimits, ResourceSample } from '../lib/resource-l
 import type { AutoRunDecision } from '../lib/auto-run.js';
 import type { SubthemeKey, SubthemePlan } from '../lib/subthemes.js';
 import type { LedgerKey } from '../lib/subtheme-ledger.js';
-import type { SkinGateCode } from '../lib/skin-upload-summary.js';
+import type { SkinGateCode, SkinUploadOutcome } from '../lib/skin-upload-summary.js';
 import type { ReleaseRing, RingPref } from '../lib/update-ring.js';
 
 /** The settings subset the UI is allowed to see (no installId). */
@@ -498,7 +498,7 @@ export const api = {
       ipcRenderer.invoke('sc:skin:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>
       ipcRenderer.invoke('sc:skin:cancel', jobId),
-    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadResult[]> =>
+    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadResult>> =>
       ipcRenderer.invoke('sc:skin:upload', accessToken, ships),
     onEvent: (cb: (ev: ExtractEvent) => void): (() => void) => {
       const listener = (_e: unknown, payload: ExtractEvent): void => cb(payload);

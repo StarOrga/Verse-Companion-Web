@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
-import { uploadSkins, type SkinUploadResult } from '../src/main/skin-ingest.js';
+import { createPauseControl } from '../src/lib/pause-control.js';
+import { uploadSkins, uploadSkinsOutcome, type SkinUploadResult } from '../src/main/skin-ingest.js';
 
 interface CatalogSkin {
   id: string;
@@ -439,5 +440,25 @@ describe('uploadSkins', () => {
     expect(seen[0]).toEqual(['armor', 0, 6]);
     expect(seen.map(([, done]) => done)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(seen.every(([kind, , total]) => kind === 'armor' && total === 6)).toBe(true);
+  });
+});
+
+describe('uploadSkinsOutcome', () => {
+  it('answers a pause or a discard as such, never with an empty result list', async () => {
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+    const ships = [{ shipId: 'SHIP_A', dir }];
+    const paused = createPauseControl('paused');
+    expect(await uploadSkinsOutcome('jwt', ships, () => {}, { control: paused })).toEqual({ interrupted: 'paused' });
+    const cancelled = createPauseControl('cancelled');
+    expect(await uploadSkinsOutcome('jwt', ships, () => {}, { control: cancelled })).toEqual({ interrupted: 'cancelled' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('hands the results through when nothing interrupted it', async () => {
+    const dir = await makeShip('SHIP_EMPTY', [{ id: 'standard', name: 'Standard', model: null }]);
+    expect(await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_EMPTY', dir }], () => {})).toEqual({
+      interrupted: null,
+      results: [expect.objectContaining({ ok: true, empty: true })],
+    });
   });
 });

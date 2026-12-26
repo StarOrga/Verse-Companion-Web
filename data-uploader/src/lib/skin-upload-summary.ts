@@ -39,6 +39,15 @@ const GATE_KEY: Record<SkinGateCode, string> = {
   storage_quota_exceeded: 'skins.gate.storageQuotaExceeded',
 };
 
+/**
+ * What `sc:skin:upload` answers. An upload stopped by a pause or a discard says
+ * so: it used to answer with an empty list, which reads as "nothing was lost"
+ * and recorded the hulls as uploaded.
+ */
+export type SkinUploadOutcome<R extends SkinUploadTallyInput = SkinUploadTallyInput> =
+  | { interrupted: 'paused' | 'cancelled' }
+  | { interrupted: null; results: R[] };
+
 /** The subset of `SkinUploadResult` the tally reads. */
 export interface SkinUploadTallyInput {
   ok: boolean;
@@ -64,7 +73,7 @@ export interface SkinUploadTally {
   pct: number;
   /** The R2 cost gate that stopped the run, if any (first one reported). */
   gate: SkinGateCode | null;
-  /** Ships handed to the upload but never tried because the gate stopped it. */
+  /** Ships handed to the upload but never tried (the gate stopped it, or no result came back). */
   notAttempted: number;
 }
 
@@ -87,6 +96,14 @@ export function tallySkinUpload(results: readonly SkinUploadTallyInput[], shipsT
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
   return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted };
+}
+
+/**
+ * True when everything the run set out to upload is on the server. Only then
+ * may the hulls be recorded as done (ledger, job file) and the extract go.
+ */
+export function skinUploadComplete(tally: SkinUploadTally): boolean {
+  return !tally.gate && tally.failed === 0 && tally.notAttempted === 0;
 }
 
 /** Minimal translate signature — `lib/i18n.t` fits, tests pass a stub. */
@@ -144,6 +161,8 @@ export function skinUploadStatus(
     tally.failed > 0
       ? t('skins.partialStatus', { live: tally.live, attempted: tally.attempted, failed: tally.failed })
       : t('skins.done', { n: tally.live });
-  const message = tally.empty > 0 ? `${head} · ${t('skins.noModels', { n: tally.empty })}` : head;
-  return { message, level: tally.failed > 0 ? 'warn' : 'ok' };
+  const notes: string[] = [];
+  if (tally.notAttempted > 0) notes.push(t('skins.gate.notAttempted', { n: tally.notAttempted }));
+  if (tally.empty > 0) notes.push(t('skins.noModels', { n: tally.empty }));
+  return { message: [head, ...notes].join(' · '), level: skinUploadComplete(tally) ? 'ok' : 'warn' };
 }

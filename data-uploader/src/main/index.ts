@@ -62,13 +62,13 @@ import {
   type SkinExportRequest,
   type SkinExportFinal,
 } from './skin-bridge.js';
-import { uploadSkins, type SkinUploadResult } from './skin-ingest.js';
+import { uploadSkinsOutcome, type SkinUploadResult } from './skin-ingest.js';
 import {
   startSilhouetteBuild,
   type SilhouetteBuildRequest,
   type SilhouetteBuildFinal,
 } from './silhouette-bridge.js';
-import { tallySkinUpload } from '../lib/skin-upload-summary.js';
+import { skinUploadComplete, tallySkinUpload, type SkinUploadOutcome } from '../lib/skin-upload-summary.js';
 import { uploadCatalog, type CatalogUploadResult } from './catalog-bridge.js';
 import {
   persistAuthResult,
@@ -1367,10 +1367,10 @@ ipcMain.handle('sc:skin:cancel', (_e, jobId: string) => {
 
 ipcMain.handle(
   'sc:skin:upload',
-  async (event, accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadResult[]> => {
+  async (event, accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadResult>> => {
     const timer = runs.startPhase('skin_upload');
     try {
-      const results = await uploadSkins(
+      const outcome = await uploadSkinsOutcome(
         // Getter, not a static token: multi-GB ships take long enough that the
         // captured JWT would expire; re-read a fresh one per ingest call.
         () => freshToken(accessToken),
@@ -1411,10 +1411,18 @@ ipcMain.handle(
           },
         },
       );
-      uploadJob.update((s) => ({ ...s, skins: { ...s.skins, status: 'done' } }));
+      if (outcome.interrupted) {
+        timer.finish(outcome.interrupted);
+        safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
+        return outcome;
+      }
+      const { results } = outcome;
       // Same tally the renderer paints, so main.log and the card agree.
       const tally = tallySkinUpload(results, ships.length);
-      timer.finish(tally.failed > 0 || tally.gate ? 'error' : 'ok', {
+      const complete = skinUploadComplete(tally);
+      // Anything lost keeps the stage open: a job that dies here is still offered for a resume.
+      if (complete) uploadJob.update((s) => ({ ...s, skins: { ...s.skins, status: 'done' } }));
+      timer.finish(complete ? 'ok' : 'error', {
         items: tally.total,
         live: tally.live,
         fresh: tally.fresh,
@@ -1436,15 +1444,9 @@ ipcMain.handle(
         const failed = results.filter((r) => !r.ok);
         log.warn(`[skin-upload] failed ships: ${failed.map((r) => `${r.ship_id} (${r.error})`).join(', ')}`);
       }
-      return results;
+      return outcome;
     } catch (err) {
-      timer.finish(isInterrupt(err) ? (err instanceof PausedError ? 'paused' : 'cancelled') : 'error');
-      if (isInterrupt(err)) {
-        // Paused/cancelled between ships — the renderer reads the job view to
-        // learn that, so an empty result here is not an error.
-        safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
-        return [];
-      }
+      timer.finish('error');
       throw err;
     }
   },

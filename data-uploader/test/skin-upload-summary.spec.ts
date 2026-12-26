@@ -3,6 +3,7 @@ import {
   tallySkinUpload,
   skinUploadFrame,
   skinUploadStatus,
+  skinUploadComplete,
   type SkinUploadTallyInput,
 } from '../src/lib/skin-upload-summary.js';
 import { load as loadI18n, t } from '../src/lib/i18n.js';
@@ -173,3 +174,21 @@ describe('R2 cost gate', () => {
   });
 });
 
+
+describe('ships the upload never reached', () => {
+  it('are a warning and never "complete", with or without a gate', () => {
+    // A pause used to answer with an empty result list for 300 ships: nothing
+    // failed, so the hulls were recorded as uploaded.
+    const tally = tallySkinUpload([], 300);
+    expect(skinUploadComplete(tally)).toBe(false);
+    expect(skinUploadStatus(tally, echo)).toEqual({
+      level: 'warn',
+      message: 'skins.done{"n":0} · skins.gate.notAttempted{"n":300}',
+    });
+  });
+
+  it('a run that sent everything is complete', () => {
+    expect(skinUploadComplete(tallySkinUpload([...fresh(2), ...empty(1)], 3))).toBe(true);
+    expect(skinUploadComplete(tallySkinUpload([...fresh(2), ...failed(1)], 3))).toBe(false);
+  });
+});

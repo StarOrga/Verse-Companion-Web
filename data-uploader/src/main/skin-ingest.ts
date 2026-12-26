@@ -10,9 +10,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { API_BASE, RELEASE_TOKEN, TOOL_VERSION } from '../lib/release-token.js';
-import { isInterrupt, type PauseControl } from '../lib/pause-control.js';
+import { isInterrupt, PausedError, type PauseControl } from '../lib/pause-control.js';
 import { fetchWithTimeout, isTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
-import { isSkinGateCode, type SkinGateCode } from '../lib/skin-upload-summary.js';
+import { isSkinGateCode, type SkinGateCode, type SkinUploadOutcome } from '../lib/skin-upload-summary.js';
 import { isShipFolder, mapLimit, withRetry } from '../lib/asset-package.js';
 import { exportRootOf, uploadPackage, type PackageUploadResult } from './asset-package-ingest.js';
 import { uploadBlueprint, type BlueprintUploadResult } from './blueprint-ingest.js';
@@ -254,6 +254,18 @@ export function dropDuplicateSkins<T extends { id: string; model?: string | null
 function describeReply(r: IngestReply): string {
   const message = r.json['message'];
   return typeof message === 'string' && message ? `${r.error}: ${message}` : String(r.error);
+}
+
+/** {@link uploadSkins} for the IPC boundary: a pause or a discard is an answer of its own, never an empty list. */
+export async function uploadSkinsOutcome(
+  ...args: Parameters<typeof uploadSkins>
+): Promise<SkinUploadOutcome<SkinUploadResult>> {
+  try {
+    return { interrupted: null, results: await uploadSkins(...args) };
+  } catch (err) {
+    if (!isInterrupt(err)) throw err;
+    return { interrupted: err instanceof PausedError ? 'paused' : 'cancelled' };
+  }
 }
 
 /** Upload every exported ship (one <out>/<ship_id> dir each) to Supabase. */
