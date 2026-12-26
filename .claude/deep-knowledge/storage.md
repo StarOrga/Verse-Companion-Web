@@ -527,6 +527,8 @@ browser pays the requests once per package.
   decides while Analytics is down (`usageGate`). That reading lives per warm
   isolate only, so a cold start during an outage stays fail-closed. The
   uploader stops the whole livery run at the first gate refusal.
+  - Every other function that writes to R2 asks the same gate: ingest-catalog, the news pictures and the
+    diagnostic logs of ingest-telemetry (`_shared/diag-log.ts`; refused = the event goes out without its log).
   - Only the edge function holds the R2 secret, so "stop signing" works as
     "stop writing".
   - **Deliberately not a token-deleting switch.** Deleting or disabling a

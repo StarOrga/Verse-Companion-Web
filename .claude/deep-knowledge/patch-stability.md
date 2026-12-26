@@ -30,6 +30,8 @@ a scale, and the two middle ones were indistinguishable.
   partial / major / major-outage; `createdAt` is `'YYYY-MM-DD HH:MM:SS +0000 UTC'`, `resolvedAt`
   is `'YYYY-MM-DD HH:MM:SS'` (UTC). History back to 2020. "Live Deployment" maintenance rows mark
   exact deploy times.
+  Unreadable page (or an answer without `pages`): the sample carries over the newest stored
+  `outage_min_7d` / `open_incident`, and a stored `final_outage_min_per_day` stays.
 - **CIG Known Issues**: Zendesk Help Center API
   `https://support.robertsspaceindustries.com/api/v2/help_center/en-us/articles/360056254754.json`
   — ONE evergreen article retitled per patch; entries are anchored `h2/h3` (`id="h_…"`) under
@@ -64,7 +66,8 @@ a scale, and the two middle ones were indistinguishable.
   (`sc-stability-badge`) on every shipped board card and in the dossier hero, the row
   chip (`sc-stability-chip`), and the full panel inside an expanded LIVE note.
 - Live velocity is measured as new replies per day across both threads; historical velocity is release-notes replies over the whole lifetime. The two are deliberately different bases, so older columns in the all-time chart read quieter than the newest one — don't "fix" that by making them match.
-- The plain daily path (no query params) is unauthenticated and self-throttled (6 h) — that is what pg_cron calls; a failed throttle lookup fails CLOSED (skips).
+- The plain daily path (no query params) is unauthenticated and self-throttled (6 h) — that is what pg_cron calls; a failed throttle lookup fails CLOSED (no run, 503).
+- A run that stored no sample at all answers 502 (`no_line_sampled`, `no_live_threads`), so the cron monitor shows it.
 
 ## Test channels (Hotfix / PTU / Evocati) — Verse hub rows
 

@@ -12,7 +12,7 @@
 // function `authorization`). One retry; the caller decides what a failure means.
 
 export interface SelfCallDeps {
-  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{
+  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal }) => Promise<{
     ok: boolean;
     status: number;
     text(): Promise<string>;
@@ -27,6 +27,9 @@ const DEFAULT_DEPS: SelfCallDeps = {
   wait: (ms) => new Promise((r) => setTimeout(r, ms)),
   log: (message) => console.error(message),
 };
+
+/** Longest wait for an answer, the same as for the other calls between functions. */
+export const SELF_CALL_TIMEOUT_MS = 120_000;
 
 /** Pause before the one retry. */
 export const SELF_CALL_RETRY_MS = 2000;
@@ -64,6 +67,7 @@ export async function callOwnOp(
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${serviceKey}`, apikey: serviceKey },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(SELF_CALL_TIMEOUT_MS),
       });
     } catch (e) {
       deps.log(`ingest-catalog: own call ${what} failed: ${(e as Error).message}`);
