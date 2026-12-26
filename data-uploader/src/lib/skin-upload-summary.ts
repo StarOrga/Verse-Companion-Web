@@ -116,6 +116,8 @@ export interface SkinUploadTally {
   waiting: string[];
   /** The server has no storage for packages (`r2_required`). */
   noStorage: boolean;
+  /** Ships and packages whose model the tools cannot make. Named; nothing waits for them. */
+  withheld: string[];
 }
 
 export function tallySkinUpload(
@@ -123,6 +125,7 @@ export function tallySkinUpload(
   shipsTotal?: number,
   packages: readonly StandalonePackageTally[] = [],
   notBuilt = 0,
+  withheld: readonly string[] = [],
 ): SkinUploadTally {
   let gate: SkinGateCode | null = null;
   let fresh = 0;
@@ -162,7 +165,7 @@ export function tallySkinUpload(
   const live = fresh + cached;
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
-  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt, refused, damaged, waiting, noStorage };
+  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt, refused, damaged, waiting, noStorage, withheld: [...withheld] };
 }
 
 /**
@@ -223,6 +226,7 @@ function lostNotes(tally: SkinUploadTally, t: SkinUploadTranslate): string[] {
   const notes = lostParts(tally)
     .filter((p) => p.n > 0)
     .map((p) => t(p.key, { n: p.n }));
+  if (tally.withheld.length) notes.push(t('skins.withheld', { names: shortNames(tally.withheld) }));
   if (tally.noStorage) notes.push(t('skins.noStorage'));
   const damaged = [...new Set(tally.damaged)];
   if (damaged.length) notes.push(t('skins.damaged', { names: shortNames(damaged) }));

@@ -108,6 +108,8 @@ class _PackageBuilder:
         self.rows: list[dict] = []
         # Packages whose build raised; the host must not take the run for complete.
         self.failed: list[dict] = []
+        # Packages whose model the converter cannot make: named, not tried for.
+        self.withheld: list[dict] = []
         # The hull exporter hands over its raw, un-rigged hull: its node tree
         # places the ship's ports and (with --interior) it IS the interior's
         # source — without it the same hull is converted twice more.
@@ -245,17 +247,16 @@ class _PackageBuilder:
                 # most of this loop's time (`parts.INDEX_SAVE_INTERVAL_S`).
                 self.store.checkpoint()
             missing = _distinct(self.store.unfinished[unfinished:])
-            cause = f"part(s) not built: {', '.join(missing)}"
+            lost, cause = self.failed, f"part(s) not built: {', '.join(missing)}"
             if not missing and res is not None and res.manifest["root"] is None:
                 # The converter cannot make the model itself. Sent anyway, the empty
                 # package would replace one with a model that is live now.
                 missing = _distinct(self.store.broken[broken:])
-                cause = f"no model: {'; '.join(missing)}"
+                lost, cause = self.withheld, f"no model: {'; '.join(missing)}"
             built = res.manifest["entity"]["className"] if res is not None else cls
             _mark_incomplete(self.out / folder / built, missing)
             if missing:
-                self.failed.append({"kind": kind, "className": cls,
-                                    "reason": cause[:300]})
+                lost.append({"kind": kind, "className": cls, "reason": cause[:300]})
             if res is None and missing:
                 continue
             if res is None:
@@ -846,15 +847,25 @@ def _failed_ships(refs: List[ShipRef],
     """Requested ships the run lost: their build raised, their worker died, or no
     worker was left to try them. ``(None, None)`` is not one of them — that is
     the build's own answer for a ship without a hull mesh, and it stays so on
-    every retry. A hull that failed is listed too, also one remembered from an
-    earlier run: the host sends no ship that lost its hull."""
+    every retry. A hull that ran out of time may build next time: listed too."""
     out: List[dict] = []
     for i, ref in enumerate(refs):
         entry, why = results.get(i, (None, {"reason": "never built: no worker left"}))
-        hull_error = (entry or {}).get("hull_error")
-        if hull_error or (why is not None and (entry is None or why.get("retry"))):
-            reason = (why or {}).get("reason") or hull_error or "build failed"
-            out.append({"ship_id": ref.ship_id, "reason": str(reason)})
+        if why is not None and (entry is None or why.get("retry")):
+            out.append({"ship_id": ref.ship_id, "reason": str(why.get("reason") or "build failed")})
+    return out
+
+
+def _withheld_ships(refs: List[ShipRef],
+                    results: Dict[int, Tuple[Optional[dict], Optional[dict]]]) -> List[dict]:
+    """Ships whose hull the tools cannot make, now or remembered from an earlier
+    run. Trying again ends the same way, so the host names them without counting
+    an attempt, and sends their icons only where the live hull survives that."""
+    out: List[dict] = []
+    for i, ref in enumerate(refs):
+        entry, why = results.get(i, (None, None))
+        if entry and entry.get("hull_error") and not (why or {}).get("retry"):
+            out.append({"ship_id": ref.ship_id, "reason": str(entry["hull_error"])[:300]})
     return out
 
 
@@ -972,6 +983,7 @@ def main() -> int:
         # The other packages of this run do not depend on a ship: build them even
         # when every ship failed, and report the ships as `failed_ships`.
         others = bool(failed) and (args.fps or args.items or args.armor)
+        withheld = _withheld_ships(refs, results)
         if refs and not ships_out and not others:
             error(f"no ships exported ({len(failed)} ship(s) failed to build)" if failed
                   else "no ships exported (no hull mesh found for any requested ship)")
@@ -998,7 +1010,7 @@ def main() -> int:
                 head = ", ".join(ids[:5]) + (f" … +{len(ids) - 5}" if len(ids) > 5 else "")
                 log("warn", f"  {len(ids)}x {reason}: {head}")
         run_result: Dict[str, Any] = {"ships": ships_out, "verdict": verdict,
-                                      "failed_ships": failed}
+                                      "failed_ships": failed, "withheld_ships": withheld}
         if run is not None and run.pkg and args.fps:
             run_result["fpsPackages"] = run.pkg.standalone("fps", args.weapon, args.max_packages)
         if run is not None and run.pkg and args.items:
@@ -1007,6 +1019,7 @@ def main() -> int:
             run_result["armorPackages"] = run.pkg.standalone("armor", args.armor_class, args.max_packages)
         if run is not None and run.pkg:
             run_result["failed_packages"] = run.pkg.failed
+            run_result["withheld_packages"] = run.pkg.withheld
             run.pkg.store.flush()  # rows of in-process ships since the last checkpoint
         if args.package or args.fps or args.items:
             if run is not None and run.pkg:

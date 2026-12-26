@@ -33,6 +33,8 @@ interface SkinCatalogEntry {
   model?: string | null; // relative path inside the export dir, e.g. models/X.glb
   icon?: string | null; // relative path, e.g. icons/X.webp
   model_mb?: number;
+  /** Why the build has no hull; next to `model`, on the paint it hangs off. */
+  error?: string;
 }
 
 interface SkinCatalog {
@@ -263,6 +265,19 @@ export function dropDuplicateSkins<T extends { id: string; model?: string | null
   return { skins: out, dropped };
 }
 
+function readCatalog(dir: string): SkinCatalog | null {
+  try {
+    return JSON.parse(readFileSync(resolve(dir, 'skins.json'), 'utf-8')) as SkinCatalog;
+  } catch {
+    return null;
+  }
+}
+
+/** The build tried to make a hull and could not (a ship without materials has no error). */
+function hullLost(cat: SkinCatalog | null): boolean {
+  return !!cat?.skins?.some((s) => s.error) && !cat.skins.some((s) => s.model);
+}
+
 /** `code: server message`, so main.log names the cause and not only the code. */
 function describeReply(r: IngestReply): string {
   const message = r.json['message'];
@@ -304,6 +319,8 @@ export async function uploadSkins(
   /** Ships' 3D package, after the hull is in storage. Never throws except pause. */
   const uploadShipPackage = async (shipId: string, dir: string): Promise<PackageUploadResult | undefined> => {
     if (packageGate || !existsSync(resolve(dir, 'package.json'))) return undefined;
+    // Without its hull the package would replace a complete one.
+    if (hullLost(readCatalog(dir))) return undefined;
     const r = await uploadPackage(
       { kind: 'ship', dir, outRoot: exportRootOf(dir), shipId },
       {
@@ -376,6 +393,10 @@ export async function uploadSkins(
       const cat = await local(() => JSON.parse(readFileSync(catPath, 'utf-8')) as SkinCatalog);
       // The hull glb hangs off one entry; every other paint ships its store
       // icon only. An entry with neither has nothing to show.
+      // The tools could not make the hull: only the icons go up, and only to a
+      // function that leaves the live model alone. One that does not know
+      // `keep_model` would take it away, so there the ship is left as it is.
+      const keepModel = hullLost(cat);
       const { skins: built, dropped } = dropDuplicateSkins(cat.skins.filter((s) => s.model || s.icon));
       if (dropped.length) {
         onLog(
@@ -410,7 +431,7 @@ export async function uploadSkins(
         }
         if (s.icon) objects.push({ skin_id: s.id, ext: 'webp' });
       }
-      const signed = await callIngestRetrying(getToken, { action: 'sign', ship_id: cat.ship, objects }, hooks.sleep);
+      const signed = await callIngestRetrying(getToken, { action: 'sign', ship_id: cat.ship, objects, ...(keepModel ? { keep_model: true } : {}) }, hooks.sleep);
       if (!signed.ok && isSkinGateCode(signed.error)) {
         const code = signed.error;
         onLog(
@@ -423,6 +444,11 @@ export async function uploadSkins(
       if (!signed.ok) {
         onLog(`${shipId}: sign failed — ${describeReply(signed)}`, 'error');
         out.push({ ok: false, ship_id: shipId, error: signed.error, ...refusalOf(signed) });
+        continue;
+      }
+      if (keepModel && signed.json['keep_model'] !== true) {
+        onLog(`${shipId}: no hull, and the server cannot keep the live one yet — nothing sent`, 'warn');
+        out.push({ ok: true, ship_id: shipId, uploaded: 0, committed: 0, empty: true });
         continue;
       }
       const uploads = (signed.json['uploads'] as SignedUpload[] | undefined) ?? [];
@@ -464,7 +490,7 @@ export async function uploadSkins(
         model_bytes: s.model_mb ? Math.round(s.model_mb * 1e6) : null,
         ...(s.model && shas.has(s.id) ? { model_sha256: shas.get(s.id) } : {}),
       }));
-      const committed = await callIngestRetrying(getToken, { action: 'commit', ship_id: cat.ship, skins }, hooks.sleep);
+      const committed = await callIngestRetrying(getToken, { action: 'commit', ship_id: cat.ship, skins, ...(keepModel ? { keep_model: true } : {}) }, hooks.sleep);
       if (!committed.ok) {
         onLog(`${shipId}: commit failed after ${n} object(s) — ${describeReply(committed)}`, 'error');
         out.push({ ok: false, ship_id: shipId, uploaded: n, error: committed.error, ...refusalOf(committed) });

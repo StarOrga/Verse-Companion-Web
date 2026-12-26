@@ -14,6 +14,7 @@ interface CatalogSkin {
   name: string;
   model?: string | null;
   icon?: string | null;
+  error?: string;
 }
 
 /** One exported ship dir: `skins.json` plus a stand-in glb per built skin. */
@@ -592,6 +593,31 @@ describe('uploadSkinsOutcome', () => {
     const [offline] = await uploadSkins('jwt', [{ shipId: 'SHIP_D', dir: await makeShip('SHIP_D', parts) }], () => {});
     expect(offline!.ok).toBe(false);
     expect(offline!.damaged).toBeUndefined();
+  });
+
+  it.each([true, false])('sends the icons of a ship without a hull only to a function that keeps the live one: %s', async (knows) => {
+    const bodies: Record<string, unknown>[] = [];
+    fetchMock.mockImplementation(async (url: string | URL, init?: { body?: unknown }) => {
+      if (String(url).includes('ingest-skins')) bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ uploads: [{ path: 'SHIP_A/red.webp', token: 't', signedUrl: 'http://x/up' }], count: 1, ...(knows ? { keep_model: true } : {}) }),
+      };
+    });
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: null, error: 'converter crashed' }, { id: 'red', name: 'Red', icon: 'icons/red.webp' }]);
+    await mkdir(join(dir, 'icons'));
+    await writeFile(join(dir, 'icons', 'red.webp'), 'webp');
+    await writeFile(join(dir, 'package.json'), JSON.stringify({ schemaVersion: 1, kind: 'ship', entity: { className: 'SHIP_A' }, root: null, parts: {} }));
+    for (let run = 0; run < 2; run++) {
+      const [r] = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {});
+      expect(r!.ok).toBe(true);
+      expect(r!.package).toBeUndefined();
+    }
+    expect(bodies.every((b) => b['keep_model'] === true)).toBe(true);
+    // Known: sent once and marked. Unknown: only asked, and asked again next time.
+    expect(bodies.map((b) => b['action'])).toEqual(knows ? ['sign', 'commit'] : ['sign', 'sign']);
+    expect(await exists(join(dir, '.uploaded'))).toBe(knows);
   });
 
   it('names a package and a file the server refused for good', async () => {

@@ -208,6 +208,8 @@ interface SkinExportFinal {
   failedShips?: { ship_id: string; reason: string }[];
   /** 3D packages whose build raised (class names, ship ids). */
   failedPackages?: string[];
+  /** Ships and packages whose model the tools cannot make; no attempt. */
+  withheld?: string[];
   error?: string;
 }
 interface SkinUploadResult {

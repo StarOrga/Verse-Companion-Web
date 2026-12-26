@@ -106,6 +106,8 @@ export interface SkinExportFinal {
   failedShips?: { ship_id: string; reason: string }[];
   /** 3D packages whose build raised: FPS weapon / item / armor classes, and ships. */
   failedPackages?: string[];
+  /** Ships and packages whose model the tools cannot make: named, but no attempt (`failed*` are). */
+  withheld?: string[];
   error?: string;
 }
 
@@ -114,6 +116,8 @@ interface SidecarResult {
   ships?: SkinShipResult[];
   failed_ships?: SkinExportFinal['failedShips'];
   failed_packages?: { kind: string; className: string; reason: string }[];
+  withheld_ships?: { ship_id: string; reason: string }[];
+  withheld_packages?: { kind: string; className: string; reason: string }[];
 }
 
 export interface SkinExportHandle {
@@ -333,6 +337,7 @@ export function startSkinExport(
   let ships: SkinShipResult[] | undefined;
   let failedShips: SkinExportFinal['failedShips'];
   let failedPackages: string[] = [];
+  let withheld: string[] = [];
   let lastError: string | undefined;
   let cancelled = false;
 
@@ -353,6 +358,10 @@ export function startSkinExport(
       const r = (ev as { result?: SidecarResult }).result;
       if (r?.ships) ships = r.ships;
       failedShips = r?.failed_ships ?? [];
+      withheld = [
+        ...(r?.withheld_ships ?? []).map((s) => s.ship_id),
+        ...(r?.withheld_packages ?? []).map((p) => p.className),
+      ];
       failedPackages = [
         ...(r?.failed_packages ?? []).map((p) => p.className),
         ...(r?.ships ?? []).filter((s) => s.package?.failed).map((s) => s.ship_id),
@@ -389,7 +398,7 @@ export function startSkinExport(
     );
     onChildEnd(child, (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
-      if (code === 0 && ships) return resolveP({ ok: true, ships, failedShips, failedPackages });
+      if (code === 0 && ships) return resolveP({ ok: true, ships, failedShips, failedPackages, withheld });
       const error = sidecarExitError({ lastError, code, signal, tail: stderrTail });
       log.error(`[skin-bridge] skin export ended without a result: ${error}`);
       return resolveP({ ok: false, error });
