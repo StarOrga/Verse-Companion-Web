@@ -222,4 +222,19 @@ describe('QuickSearchComponent', () => {
     tick();
     expect(fixture.componentInstance.visible()).toBe(false);
   }));
+
+  it('leaves the keys of an open IME alone', fakeAsync(() => {
+    const fixture = create();
+    fixture.componentInstance.open();
+    fixture.componentInstance.engine.setInput('ぐら');
+    fixture.detectChanges();
+    const input = document.querySelector<HTMLInputElement>('.cdk-overlay-container .qs-input')!;
+    const open = vi.spyOn(fixture.componentInstance.engine, 'enterOption');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true }));
+    tick();
+    expect(open).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.visible()).toBe(true);
+    fixture.componentInstance.close();
+  }));
 });
