@@ -208,13 +208,13 @@ export class HangarService {
   // ── ships ──────────────────────────────────────────────────────────────────
 
   /**
-   * Adds a ship; `extra` lands in the same insert, so a new row never exists without its copies and name.
+   * Adds a ship; `extra` lands in the same insert, so a new row never exists without its copies.
    * A ship that is already there comes back as it is (`extra` is not applied): check its `status`.
    */
   async addShip(
     shipClassName: string,
     status: HangarShipStatus = 'owned',
-    extra: { qty?: number; customName?: string | null } = {},
+    extra: { qty?: number } = {},
   ): Promise<HangarShip | null> {
     const userId = this.userId;
     if (!userId) return null;
@@ -223,7 +223,6 @@ export class HangarService {
       ship_class_name: shipClassName,
       status,
       ...(extra.qty !== undefined && extra.qty > 1 ? { qty: clampShipQty(extra.qty) } : {}),
-      ...(extra.customName ? { custom_name: extra.customName } : {}),
     };
     const { data, error } = await this.sb.client
       .from('hangar_ships')

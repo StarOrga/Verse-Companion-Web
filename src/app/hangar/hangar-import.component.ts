@@ -49,6 +49,10 @@ interface ImportEntry {
   qty: number;
   alreadyInHangar: boolean;
   selected: boolean;
+  /** the last import run could not save this row; it stays selected for a retry */
+  failed: boolean;
+  /** hangar id once the ship is saved but its nickname is not: a retry only writes the name */
+  savedId: string | null;
 }
 
 const MAX_ENTRIES = 200;
@@ -136,7 +140,9 @@ const EXACT_NAME = 4;
                 @if (e.customName) { <span class="nick">„{{ e.customName }}"</span> }
               </label>
               <span class="state">
-                @if (e.alreadyInHangar) {
+                @if (e.failed) {
+                  <span class="badge miss">{{ 'hangar.import.failed' | translate }}</span>
+                } @else if (e.alreadyInHangar) {
                   <span class="badge muted">{{ 'hangar.add.already' | translate }}</span>
                 } @else if (e.match && e.matchKind === 'exact') {
                   <span class="badge ok">{{ 'hangar.import.exact' | translate }}</span>
@@ -149,11 +155,14 @@ const EXACT_NAME = 4;
             </li>
           }
         </ul>
+        @if (failedCount() > 0 && !importing()) {
+          <div class="err" role="alert">{{ 'hangar.import.errSave' | translate: { count: failedCount() } }}</div>
+        }
         <div class="actions">
           <button type="button" scAction tier="primary"
                   [disabled]="selectedCount() === 0 || importing()"
                   (click)="runImport()">
-            {{ (importing() ? 'hangar.import.importing' : 'hangar.import.confirm') | translate: { count: selectedCount() } }}
+            {{ (importing() ? 'hangar.import.importing' : failedCount() > 0 ? 'hangar.import.retry' : 'hangar.import.confirm') | translate: { count: selectedCount() } }}
           </button>
           @if (doneCount() > 0) {
             <span class="done-note">{{ 'hangar.import.done' | translate: { count: doneCount() } }}</span>
@@ -215,7 +224,11 @@ export class HangarImportComponent {
   readonly embedded = input(false);
 
   readonly closed = output<void>();
-  /** Number of ships actually written, emitted after a confirmed import. */
+  /**
+   * Number of ships written from this list, over all tries. Emitted once every
+   * selected row is saved, never while one failed: the host tells the extension
+   * the list is done, and it is never offered again after that.
+   */
   readonly imported = output<number>();
 
   readonly entries = signal<ImportEntry[]>([]);
@@ -246,6 +259,9 @@ export class HangarImportComponent {
   }
   selectedCount(): number {
     return countShips(this.entries().filter((e) => e.selected));
+  }
+  failedCount(): number {
+    return countShips(this.entries().filter((e) => e.failed));
   }
   matchName(e: ImportEntry): string {
     return e.match?.nameLocalized ?? e.match?.classNameSlug ?? '';
@@ -407,6 +423,8 @@ export class HangarImportComponent {
         qty: 1,
         alreadyInHangar: already,
         selected: matchKind === 'exact' && !already,
+        failed: false,
+        savedId: null,
       });
     }
     return entries;
@@ -424,31 +442,53 @@ export class HangarImportComponent {
     return { match: best, matchKind: recordScore(name, shipNames(best), ids(best)) === EXACT_NAME ? 'exact' : 'fuzzy' };
   }
 
+  /** Saves the selected rows. After a failure the same call is the retry: saved rows are no longer selected. */
   async runImport(): Promise<void> {
     if (this.importing()) return;
     this.importing.set(true);
     let done = 0;
-    // One write per hull: a confirmed guess may name the ship another row already holds.
-    const hulls = new Map<string, ImportEntry[]>();
-    for (const e of this.entries()) {
-      if (!e.selected || !e.match || e.alreadyInHangar) continue;
-      hulls.set(e.match.classNameSlug, [...(hulls.get(e.match.classNameSlug) ?? []), e]);
+    const next = foldHulls(this.entries());
+    const save = async (i: number, id: string, customName: string | null): Promise<void> => {
+      const e = next[i];
+      if (!e.savedId) done += e.qty;
+      const named = !customName || (await this.hangar.updateShip(id, { customName }));
+      next[i] = named
+        ? { ...e, selected: false, alreadyInHangar: true, failed: false, savedId: id }
+        : { ...e, failed: true, savedId: id };
+    };
+    for (let i = 0; i < next.length; i++) {
+      const e = next[i];
+      if (!e.match || e.alreadyInHangar) continue;
+      if (!e.selected) {
+        next[i] = { ...e, failed: false };
+        continue;
+      }
+      if (e.savedId) {
+        await save(i, e.savedId, e.customName);
+        continue;
+      }
+      const ship = await this.writeShip(e.match.classNameSlug, e.qty);
+      if (ship) await save(i, ship.id, ship.customName ? null : e.customName);
+      else next[i] = { ...e, failed: true };
     }
-    const written = new Set<string>();
-    for (const [slug, rows] of hulls) {
-      const qty = countShips(rows);
-      const customName = rows.find((e) => e.customName)?.customName ?? null;
-      if (await this.writeShip(slug, qty, customName)) {
-        written.add(slug);
-        done += qty;
+    if (next.some((e) => e.failed && !e.savedId)) {
+      // addShip answers null as well for a ship the hangar holds but this page has not
+      // loaded, or whose answer got lost. The fresh hangar tells those from real failures.
+      await this.hangar.loadAll();
+      for (let i = 0; i < next.length; i++) {
+        const e = next[i];
+        const ship = e.failed && !e.savedId && e.match ? this.hangar.shipByClassName(e.match.classNameSlug) : null;
+        // Still a wish: turning it into an owned ship is what failed.
+        if (ship && ship.status !== 'wishlist') await save(i, ship.id, ship.customName ? null : e.customName);
       }
     }
-    this.entries.set(
-      this.entries().map((e) =>
-        e.match && written.has(e.match.classNameSlug) ? { ...e, selected: false, alreadyInHangar: true } : e,
-      ),
-    );
-    this.doneCount.set(done);
+    // An unticked guess for a hull that is saved now has nothing left to add.
+    const saved = new Set(next.filter((e) => e.savedId).map((e) => e.match?.classNameSlug));
+    for (let i = 0; i < next.length; i++) {
+      if (!next[i].selected && saved.has(next[i].match?.classNameSlug)) next[i] = { ...next[i], alreadyInHangar: true };
+    }
+    this.entries.set(next);
+    this.doneCount.update((n) => n + done);
     this.importing.set(false);
     if (done > 0) {
       this.analytics.track('hangar:fleet_import', {
@@ -457,16 +497,16 @@ export class HangarImportComponent {
         source: this.embedded() ? 'extension' : 'file',
       });
     }
-    this.imported.emit(done);
+    if (!next.some((e) => e.failed)) this.imported.emit(this.doneCount());
   }
 
-  /** True when the ship is owned afterwards. */
-  private async writeShip(slug: string, qty: number, customName: string | null): Promise<boolean> {
+  /** The owned ship, or null when it could not be saved. */
+  private async writeShip(slug: string, qty: number): Promise<HangarShip | null> {
     const ship =
       this.hangar.ships().find((s) => s.shipClassName === slug) ??
-      (await this.hangar.addShip(slug, 'owned', { qty, customName }));
-    if (!ship) return false;
-    return ship.status === 'wishlist' ? this.fulfilWish(ship, qty, customName) : true;
+      (await (qty > 1 ? this.hangar.addShip(slug, 'owned', { qty }) : this.hangar.addShip(slug, 'owned')));
+    if (ship?.status === 'wishlist') return (await this.fulfilWish(ship, qty)) ? ship : null;
+    return ship;
   }
 
   /**
@@ -474,7 +514,7 @@ export class HangarImportComponent {
    * ones move to the wishlist table (as NachschubEdgeService does), and they move FIRST: when a write fails half-way
    * the wish may count too much for a moment, but never gets lost.
    */
-  private async fulfilWish(ship: HangarShip, qty: number, customName: string | null): Promise<boolean> {
+  private async fulfilWish(ship: HangarShip, qty: number): Promise<boolean> {
     const left = (ship.qty ?? 1) - qty;
     const wish = { kind: 'ship', className: ship.shipClassName, name: ship.customName };
     let before = 0;
@@ -484,11 +524,22 @@ export class HangarImportComponent {
       before = this.wishes.qtyOf('ship', ship.shipClassName);
       if (!(await this.wishes.setQty(wish, before + left))) return false;
     }
-    const patch = { status: 'owned' as const, qty, ...(customName && !ship.customName ? { customName } : {}) };
-    if (await this.hangar.updateShip(ship.id, patch)) return true;
+    if (await this.hangar.updateShip(ship.id, { status: 'owned', qty })) return true;
     if (left > 0) await this.wishes.setQty(wish, before);
     return false;
   }
+}
+
+/** One row per hull to write: a ticked guess may name the ship another ticked row already holds. */
+function foldHulls(rows: readonly ImportEntry[]): ImportEntry[] {
+  const out: ImportEntry[] = [];
+  const open = (e: ImportEntry) => e.selected && !!e.match && !e.savedId;
+  for (const e of rows) {
+    const i = open(e) ? out.findIndex((o) => open(o) && o.match?.classNameSlug === e.match?.classNameSlug) : -1;
+    if (i < 0) out.push(e);
+    else out[i] = { ...out[i], qty: out[i].qty + e.qty, customName: out[i].customName ?? e.customName };
+  }
+  return out;
 }
 
 /** Ships behind a set of rows: every copy counts. */

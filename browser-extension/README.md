@@ -51,6 +51,11 @@ No credential, cookie or token is read at any point, and nothing leaves the
 browser. The payload contains ship names and the pledge label they came from —
 nothing else.
 
+The click opens the review tab directly when the ship list was already read on
+this page load. When the pledge pages have to be crawled first, the browser may
+no longer count the click and would block the tab, so the banner then shows a
+link to click instead.
+
 ## The update nudge
 
 The "don't nag me ten times a day" rule lives in `shouldOfferImport()`:

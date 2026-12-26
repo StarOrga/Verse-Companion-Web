@@ -13,6 +13,10 @@ name: edge-functions
 # So: whatever lands on main gets deployed here, automatically, and only the
 # functions that actually changed (scripts/changed-edge-functions.mjs decides).
 #
+# "Changed" counts from the last push run that deployed successfully, not from
+# this push alone (scripts/edge-deploy-base.mjs): GitHub drops a pending run when
+# a newer one queues, and a failed run deployed nothing; the next run catches up.
+#
 # One-time setup: a SUPABASE_ACCESS_TOKEN repo secret holding a Supabase
 # personal access token (`sbp_…`, the same one `supabase login` stores).
 # Until it exists the deploy job fails LOUDLY rather than skipping — a silent
@@ -28,6 +32,7 @@ on:
       - 'supabase/functions/**'
       - 'supabase/config.toml'
       - 'scripts/changed-edge-functions.mjs'
+      - 'scripts/edge-deploy-base.mjs'
       - 'scripts/check-applied-migrations.mjs'
       - 'scripts/deno.functions.json'
       - '.github/workflows/edge-functions-deploy.yml'
@@ -36,13 +41,14 @@ on:
       - 'supabase/functions/**'
       - 'supabase/config.toml'
       - 'scripts/changed-edge-functions.mjs'
+      - 'scripts/edge-deploy-base.mjs'
       - 'scripts/check-applied-migrations.mjs'
       - 'scripts/deno.functions.json'
       - '.github/workflows/edge-functions-deploy.yml'
   workflow_dispatch:
     inputs:
       functions:
-        description: 'Comma-separated slugs, or "all". Empty = whatever the last commit touched.'
+        description: 'Comma-separated slugs, or "all". Empty = whatever changed since the last successful deploy.'
         required: false
         default: ''
       skip_migration_check:
@@ -68,6 +74,9 @@ jobs:
   plan:
     name: which functions does this touch
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # the last successful run (scripts/edge-deploy-base.mjs)
     outputs:
       slugs: ${{ steps.resolve.outputs.slugs }}
     steps:
@@ -111,6 +120,7 @@ jobs:
           INPUT_FUNCTIONS: ${{ github.event.inputs.functions }}
           PUSH_BEFORE: ${{ github.event.before }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -123,7 +133,12 @@ jobs:
           else
             case "$EVENT" in
               pull_request) BASE="$PR_BASE_SHA" ;;
-              *)            BASE="${PUSH_BEFORE:-}" ;;
+              *)
+                BASE="$(node scripts/edge-deploy-base.mjs)"
+                if [ -z "$BASE" ]; then
+                  echo "::warning::no successful deploy to count from, diffing this push only"
+                  BASE="${PUSH_BEFORE:-}"
+                fi ;;
             esac
             # A brand-new branch (or a force push) reports an all-zero "before";
             # fall back to the first parent so the range is always valid.

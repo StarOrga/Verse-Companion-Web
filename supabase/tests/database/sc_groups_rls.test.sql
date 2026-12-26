@@ -11,7 +11,7 @@
 -- behaves as before. Runs in begin ... rollback as the real roles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 insert into auth.users (id, email, created_at)
 select ('00000000-0000-4000-a000-0000000d00' || lpad(to_hex(i), 2, '0'))::uuid,
@@ -185,6 +185,10 @@ select is((select count(*)::int from public.einsatz_rsvps where user_id = '00000
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-0000000d0002","role":"authenticated"}', true);
 select is((select count(*)::int from public.list_einsaetze_shared_with_me()), 0, 'the removed member sees no Einsatz');
+select is(public.join_group((select v from t_ctx where k = 'code')), null, 'removal changes the invite code');
+reset role;
+update t_ctx set v = (select invite_code from public.sc_groups where id = (select v::uuid from t_ctx where k = 'g')) where k = 'code';
+set local role authenticated;
 select public.join_group((select v from t_ctx where k = 'code'));
 select is((public.get_einsatz_crew('00000000-0000-4000-a000-0000000d1001'))->>'my_answer', null, 'the old answer did not come back on rejoin');
 

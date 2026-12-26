@@ -157,6 +157,7 @@ export class HangarImportPageComponent implements OnInit {
     });
   }
 
+  /** Only called once every selected ship is saved; until then the review stays open. */
   onImported(count: number): void {
     this.importedCount.set(count);
     const fingerprint = this.payload()?.fingerprint;

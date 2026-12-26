@@ -76,13 +76,13 @@ describe('HangarService writes and loads', () => {
   describe('addShip', () => {
     const wrote = (c: FakeCall) => c.chain.some(([m]) => m === 'insert');
 
-    it('writes copies and nickname in the one insert', async () => {
-      const { svc, calls } = setup(() => ({ data: shipRow({ qty: 2, custom_name: 'Bertha' }) }));
+    it('writes the copies in the one insert', async () => {
+      const { svc, calls } = setup(() => ({ data: shipRow({ qty: 2 }) }));
 
-      const ship = await svc.addShip('aegs_gladius', 'owned', { qty: 2, customName: 'Bertha' });
+      const ship = await svc.addShip('aegs_gladius', 'owned', { qty: 2 });
 
       expect(chainArgs(only(calls, 'hangar_ships'), 'insert')).toEqual([
-        { user_id: 'u1', ship_class_name: 'aegs_gladius', status: 'owned', qty: 2, custom_name: 'Bertha' },
+        { user_id: 'u1', ship_class_name: 'aegs_gladius', status: 'owned', qty: 2 },
       ]);
       expect(ship?.qty).toBe(2);
     });
