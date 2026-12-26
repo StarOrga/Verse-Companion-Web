@@ -271,6 +271,32 @@ describe('CodexBrowseComponent', () => {
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
   });
 
+  it('"New" asks for the added entries by name, so one beyond the first page is on top; it stays on after a kind switch', async () => {
+    const { fixture, cmp, listByKind } = await setup({ query: { kind: 'ship', sort: 'new' }, diff: { added: ['z_new'], changed: [] } });
+    const old = Array.from({ length: 60 }, (_, i) => row(`a_${String(i).padStart(2, '0')}`));
+    listByKind.mockImplementation(async (_kind: string, f: { classNameIn?: string[] }) =>
+      f.classNameIn ? { rows: [row('z_new')], count: 1 } : { rows: old, count: 61 },
+    );
+    const settle = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    for (const kind of ['component', 'ship'] as const) {
+      cmp.setCategory(kind);
+      await settle();
+      expect(cmp.sortNew(), kind).toBe(true);
+      expect(cmp.rows()[0].classNameSlug, kind).toBe('z_new');
+      expect(cmp.rows().length, kind).toBe(61);
+    }
+    expect(TestBed.inject(Location).path()).toContain('sort=new');
+    // A kind without a build diff has no such sort.
+    cmp.setCategory('blueprint');
+    await settle();
+    expect(cmp.sortNew()).toBe(false);
+    expect(TestBed.inject(Location).path()).not.toContain('sort=');
+  });
+
   describe('value ranges (r9-d-filters)', () => {
     const gun = (cls: string) => row(cls, { weaponClass: 'FPS' });
     const cohort = (cls: string, alpha: number): ItemRankRecord => ({ className: cls, name: cls, size: 1, kind: 'weapon', subType: 'Medium', metrics: { alpha } });
