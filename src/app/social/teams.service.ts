@@ -1,4 +1,5 @@
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { accountScope } from './account-scope';
@@ -16,6 +17,7 @@ import { LoadResult, Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKe
 @Injectable({ providedIn: 'root' })
 export class TeamsService {
   private readonly injector = inject(Injector);
+  private readonly analytics = inject(AnalyticsService);
   private get sb(): SupabaseClientProvider {
     return this.injector.get(SupabaseClientProvider);
   }
@@ -160,8 +162,10 @@ export class TeamsService {
     return this.account.still(account) ? res : null;
   }
 
-  unshareEinsatz(einsatzId: string, groupId: string): Promise<boolean> {
-    return this.mutate('unshare_einsatz_from_group', { p_einsatz: einsatzId, p_group: groupId }, false);
+  async unshareEinsatz(einsatzId: string, groupId: string): Promise<boolean> {
+    const ok = await this.mutate('unshare_einsatz_from_group', { p_einsatz: einsatzId, p_group: groupId }, false);
+    if (ok) this.analytics.track('social:share_revoke', { kind: 'einsatz' });
+    return ok;
   }
 
   private keyOf(fn: string, e: unknown): string {

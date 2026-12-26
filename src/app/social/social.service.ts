@@ -285,8 +285,10 @@ export class SocialService {
     return this.read<FriendShareRow[]>('list_friend_shares', { p_kind: kind, p_subject: subjectId });
   }
 
-  async revokeShare(shareId: string): Promise<boolean> {
-    return this.done('revoke_friend_share', { p_share: shareId });
+  async revokeShare(shareId: string, kind: FriendShareKind): Promise<boolean> {
+    const ok = await this.done('revoke_friend_share', { p_share: shareId });
+    if (ok) this.analytics.track('social:share_revoke', { kind });
+    return ok;
   }
 
   // --- Adopt ---------------------------------------------------------------
