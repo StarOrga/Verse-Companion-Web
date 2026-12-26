@@ -15,7 +15,7 @@
 
 import { app } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import log from 'electron-log';
 import {
@@ -43,6 +43,7 @@ import { createPauseControl, type PauseControl, type RunSignal } from '../lib/pa
 import { applyReset, resumeCompat } from '../lib/resume-compat.js';
 import { currentRevisions, type SubthemeKey } from '../lib/subthemes.js';
 import { TOOL_VERSION } from '../lib/release-token.js';
+import { writeFileAtomic } from './atomic-write.js';
 import * as resources from './resources.js';
 
 const JOB_FILE = 'upload-job.json';
@@ -55,7 +56,7 @@ function store(): UploadJobStore {
   const path = join(app.getPath('userData'), JOB_FILE);
   const io: TextIO = {
     read: () => (existsSync(path) ? readFileSync(path, 'utf-8') : null),
-    write: (text) => writeFileSync(path, text, { encoding: 'utf-8', mode: 0o600 }),
+    write: (text) => writeFileAtomic(path, text),
     remove: () => {
       if (existsSync(path)) rmSync(path, { force: true });
     },
