@@ -6,7 +6,7 @@ import { legacyStorageKey } from './storage-keys';
  *
  * The app sets no cookies — it uses localStorage in three categories:
  *  - `essential`: required for the app to function. Auth session (`sc.auth`),
- *    language (`sc.lang`), the composer's Enter-key mapping
+ *    language and region (`sc.lang`, `sc.region`, each with its `.former` marker), the composer's Enter-key mapping
  *    (`sc.composer.sendOnEnter`, see `ComposerPrefsService`), the per-nav-item
  *    β opt-ins (`sc.beta`, see `BetaService` — a deliberate UI
  *    preference, no tracking), and the consent decision itself (`sc.consent`).
@@ -74,6 +74,8 @@ const PREFERENCE_KEYS = [
   'sc.userFeedback.draft',
   // What the reader searched for.
   'sc.codex.recentSearches',
+  // Which ships the reader opened (codex/recent-ships.ts).
+  'sc.codex.recentShips',
   // What the reader opened: search ranking and "Zuletzt geöffnet" (search-signals, search-recent-rows).
   'sc.search.recentOpened',
   'sc.search.recentRows',
