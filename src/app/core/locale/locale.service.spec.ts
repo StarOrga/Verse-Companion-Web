@@ -107,6 +107,37 @@ describe('LocaleService', () => {
     expect(svc.language()).toBe('en');
   });
 
+  it("does not hand the previous account's language to one that is on automatic", () => {
+    const svc = make();
+    svc.setBrowserSignals({ languages: ['en-US'] });
+    svc.hydrateFromProfile('de', 'AT');
+    svc.clearProfile();
+    svc.hydrateFromProfile(null, null);
+    expect(svc.languageSetting()).toBe('auto');
+    expect(svc.regionSetting()).toBe('auto');
+    expect(svc.language()).toBe('en');
+    expect(localStorage.getItem(LANG_STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps a choice made on this device while signed out, and everything when the profile read failed', () => {
+    const svc = make();
+    svc.setBrowserSignals({ languages: ['en-US'] });
+    svc.hydrateFromProfile('de', 'AT');
+    svc.clearProfile();
+    svc.hydrateFromProfile(undefined, undefined);
+    expect(svc.language()).toBe('de');
+    svc.setLanguage('fr');
+    svc.hydrateFromProfile(null, undefined);
+    expect(svc.language()).toBe('fr');
+
+    const other = make();
+    other.setBrowserSignals({ languages: ['en-US'] });
+    other.hydrateFromProfile(null, null);
+    other.clearProfile();
+    other.hydrateFromProfile(null, null);
+    expect(other.language()).toBe('fr');
+  });
+
   it('survives junk in localStorage', () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'zz');
     localStorage.setItem(REGION_STORAGE_KEY, 'garbage');
