@@ -83,3 +83,24 @@ describe('another account in the same tab', () => {
     expect([spots.spots().length, events.done().length, stats.stats()]).toEqual([0, 0, null]);
   });
 });
+
+describe('UserEventStateService: a poll and a write at once', () => {
+  it('a read that started before the write does not bring the old state back', async () => {
+    let open!: () => void;
+    const wait = new Promise<void>((r) => (open = r));
+    const fake = fakeSupabase({
+      answer: async (call) => {
+        if (call.op === 'rpc') return { data: eventRow('done') };
+        await wait;
+        return { data: [eventRow('open')] };
+      },
+    });
+    TestBed.configureTestingModule({ providers: [fake.provider, { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } }] });
+    const svc = TestBed.inject(UserEventStateService);
+    const poll = svc.load();
+    expect(await svc.setStatus('ev', 'done')).toBe(true);
+    open();
+    await poll;
+    expect(svc.stateOf('ev').status).toBe('done');
+  });
+});

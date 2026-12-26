@@ -58,10 +58,13 @@ export class UserEventStateService {
   readonly done = computed(() => [...this.states().values()].filter((s) => s.status === 'done'));
 
   private inFlight: Promise<void> | null = null;
+  /** What was written since the running read started: that read may still carry the state from before. */
+  private written = new Map<string, UserEventState>();
 
   constructor() {
     onAccountChange(() => {
       this.inFlight = null;
+      this.written.clear();
       this.states.set(new Map());
       this.loaded.set(false);
       this.loading.set(false);
@@ -86,6 +89,7 @@ export class UserEventStateService {
     const uid = this.auth.user()?.id;
     if (!uid) return;
     const mine = (): boolean => this.auth.user()?.id === uid;
+    this.written.clear();
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -94,6 +98,7 @@ export class UserEventStateService {
       if (!mine()) return;
       const map = new Map<string, UserEventState>();
       for (const r of (data ?? []) as unknown as UserEventStateDbRow[]) map.set(r.event_id, toUserEventState(r));
+      for (const [id, s] of this.written) map.set(id, s);
       this.states.set(map);
       this.loaded.set(true);
     } catch (err) {
@@ -139,6 +144,7 @@ export class UserEventStateService {
       if (row && this.auth.user()?.id === uid) {
         const map = new Map(this.states());
         const state = toUserEventState(row);
+        this.written.set(row.event_id, state);
         map.set(row.event_id, state);
         this.states.set(map);
       }
