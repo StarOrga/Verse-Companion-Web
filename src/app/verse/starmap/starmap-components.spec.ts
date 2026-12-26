@@ -238,6 +238,7 @@ describe('star map components', () => {
     expect(f.nativeElement.querySelector('a[href^="/login"]')).not.toBeNull();
     f.destroy();
     authed.set(true);
+    explorer.set(null);
     explorerState.set('error');
     f = TestBed.createComponent(RankPageComponent);
     f.detectChanges();
@@ -638,6 +639,23 @@ describe('star map components', () => {
     expect(loadExplorer).toHaveBeenCalled();
   });
 
+  it('a failed reload keeps the map, the rank and the star maps, with a hint to retry', async () => {
+    explorerState.set('error');
+    for (const [cmp, content] of [[ExplorerPageComponent, 'sc-star-dome'], [RankPageComponent, '.standing']] as const) {
+      loadExplorer.mockClear();
+      const f = TestBed.createComponent<unknown>(cmp);
+      f.detectChanges();
+      expect(f.nativeElement.querySelector(content)).not.toBeNull();
+      expect(f.nativeElement.querySelector('[role=alert]')).toBeNull();
+      (f.nativeElement.querySelector('.stale button') as HTMLButtonElement).click();
+      expect(loadExplorer).toHaveBeenCalledTimes(1);
+      await f.whenStable();
+    }
+    const mine = TestBed.createComponent(MyConstellationsComponent);
+    mine.detectChanges();
+    expect(mine.nativeElement.querySelectorAll('.card').length).toBe(1);
+  });
+
   it('celebrates a constellation complete on entry once per patch line, never again', () => {
     const f = TestBed.createComponent(ExplorerPageComponent);
     f.detectChanges();
@@ -784,11 +802,6 @@ describe('Kartograph badge page', () => {
     expect(TestBed.inject(VerseApiService).constellation).toHaveBeenCalledWith('4.4');
   });
 
-  it('refuses an unusable link', () => {
-    const f = create({ rank: 'x', patch: '4.4' });
-    expect(f.nativeElement.querySelector('canvas')).toBeNull();
-  });
-});
   it('draws the figure of the badge in the link, never the one before it', async () => {
     const query = new BehaviorSubject(convertToParamMap({ rank: '2', patch: '4.4', stars: '7', sun: '0' }));
     const answers = new Map<string, (points: number[][] | null) => void>();
@@ -814,3 +827,8 @@ describe('Kartograph badge page', () => {
     expect(shown()).toBe(1);
   });
 
+  it('refuses an unusable link', () => {
+    const f = create({ rank: 'x', patch: '4.4' });
+    expect(f.nativeElement.querySelector('canvas')).toBeNull();
+  });
+});

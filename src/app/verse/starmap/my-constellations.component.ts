@@ -40,7 +40,7 @@ const THUMB = { width: 480, height: 270 } as const;
     @if (!signedIn()) {
       <p class="note">{{ 'starmap.signedOut' | translate }}
         <a routerLink="/login" [queryParams]="{ redirect: '/verse/explorer/rank' }">{{ 'starmap.signIn' | translate }}</a></p>
-    } @else if (api.explorerState() === 'error') {
+    } @else if (api.explorerState() === 'error' && !api.explorer()) {
       <p class="note" role="alert">{{ (api.explorerError() ?? 'errors.generic') | translate }}
         <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button></p>
     } @else if (!api.explorer()) {

@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { ImpersonationService } from '../../auth/impersonation.service';
+import { ExplorerStaleComponent } from './explorer-stale.component';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { VerseApiService } from '../data/verse-api.service';
@@ -76,6 +77,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
   host: { class: 'sc-track-page' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ExplorerStaleComponent,
     RouterLink,
     TranslatePipe,
     ScTooltipDirective,
@@ -96,7 +98,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
         <p>{{ 'starmap.signedOut' | translate }}</p>
         <a scAction tier="primary" routerLink="/login" [queryParams]="{ redirect: '/verse/explorer' }">{{ 'starmap.signIn' | translate }}</a>
       </section>
-    } @else if (api.explorerState() === 'error') {
+    } @else if (api.explorerState() === 'error' && !state()) {
       <h1 class="sr-only">{{ 'starmap.title' | translate }}</h1>
       <section class="card note" role="alert">
         <p>{{ (api.explorerError() ?? 'errors.generic') | translate }}</p>
@@ -112,6 +114,7 @@ function isComplete(p: VerseExplorerPatch): boolean {
       @let ranked = rankTierNo() >= 1;
       <div #mapEl class="page" [attr.aria-label]="p ? ('starmap.stageAria' | translate: { patch: name(p.patchLine) }) : null"
            [attr.role]="p ? 'region' : null">
+        <sc-explorer-stale />
         <sc-verse-header planet="starmap" [class.still]="!inApp" [title]="'verse.area.starmap' | translate"
                          [subtitle]="'starmap.map.subtitle' | translate: { total: total }">
           <sc-starmap-mini vhEmblem [points]="p?.constellation?.points" [tasks]="v?.tasks ?? []" [next]="v?.next ?? null" />
