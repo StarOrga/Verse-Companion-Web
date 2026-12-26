@@ -263,6 +263,7 @@ const SEARCH_DEBOUNCE_MS = 250;
                               [attr.aria-label]="'hangar.detail.notes' | translate" [attr.placeholder]="'hangar.detail.notesPlaceholder' | translate"></textarea>
                     <button type="button" scAction tier="secondary" (click)="saveNotes(s)"><span>{{ 'hangar.detail.save' | translate }}</span></button>
                   </div>
+                  @if (saveError(); as err) { <p class="state search-err" role="alert">{{ err | translate }}</p> }
                   <div class="m-row">
                     <!-- r2-flag = top: the flagship is marked once (the text mark on the card, first in the list); it is set and unset here. -->
                     <button type="button" scAction tier="secondary" [attr.aria-pressed]="isFlagship(s)" (click)="toggleFlagship($event, s)">
@@ -644,6 +645,8 @@ export class HangarDashboardComponent implements OnInit {
   readonly managing = signal<string | null>(null);
   readonly nameDraft = signal('');
   readonly notesDraft = signal('');
+  /** Why the last name or note was not saved, next to the field: the page banner is out of sight further down the fleet. */
+  readonly saveError = signal<string | null>(null);
   readonly pinOptions: ScSelectOption[] = [
     { value: '1', labelKey: '', label: '#1' },
     { value: '2', labelKey: '', label: '#2' },
@@ -651,6 +654,7 @@ export class HangarDashboardComponent implements OnInit {
   ];
 
   toggleManage(s: HangarShip): void {
+    this.saveError.set(null);
     if (this.managing() === s.id) {
       this.managing.set(null);
       return;
@@ -669,11 +673,18 @@ export class HangarDashboardComponent implements OnInit {
   }
 
   async saveName(s: HangarShip): Promise<void> {
-    await this.hangar.updateShip(s.id, { customName: this.nameDraft().trim() || null });
+    await this.saveShip(s, { customName: this.nameDraft().trim() || null });
   }
 
   async saveNotes(s: HangarShip): Promise<void> {
-    await this.hangar.updateShip(s.id, { notes: this.notesDraft().trim() || null });
+    await this.saveShip(s, { notes: this.notesDraft().trim() || null });
+  }
+
+  /** A refused write leaves the panel and the typed text as they are and says why. */
+  private async saveShip(s: HangarShip, patch: { customName: string | null } | { notes: string | null }): Promise<void> {
+    this.saveError.set(null);
+    const ok = await this.hangar.updateShip(s.id, patch);
+    if (!ok && this.managing() === s.id) this.saveError.set(this.hangar.error() ?? 'errors.generic');
   }
 
   async setPin(s: HangarShip, value: string | null): Promise<void> {
