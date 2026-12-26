@@ -9,9 +9,8 @@
 // a public catalog reachable by signed-out visitors; the client sends its
 // `sb_publishable_*` key, not a JWT. No user data flows through this function.
 //
-// Only an allow-listed set of GET resources is reachable, and only simple
-// key=value filter params are forwarded — this is a narrow read proxy, never an
-// open relay.
+// Only an allow-listed set of GET resources is reachable, each with its own named
+// id filters — this is a narrow read proxy, never an open relay.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { ALLOWED_RESOURCES, upstreamUrl } from './allow.ts';
@@ -63,7 +62,7 @@ async function fetchUex(url: string): Promise<UexAnswer> {
   }
 }
 
-// The allow-list and the param filter live in ./allow.ts (tested in allow.test.ts).
+// The allow-list and the filters per resource live in ./allow.ts (tested in allow.test.ts).
 
 Deno.serve(withPosthog('uex-proxy', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
@@ -86,11 +85,10 @@ Deno.serve(withPosthog('uex-proxy', async (req: Request) => {
   if (!resource) return json({ error: 'missing "resource" query param' }, 400);
   // Rebuild a clean upstream query from the forwarded filter params.
   const upstream = upstreamUrl(UEX_BASE, resource, url.searchParams);
-  if (!upstream) {
-    return json({ error: `resource "${resource}" is not allowed`, allowed: [...ALLOWED_RESOURCES] }, 400);
-  }
+  if (!upstream.ok) return json({ error: upstream.error, allowed: [...ALLOWED_RESOURCES] }, 400);
 
-  const answer = await cached(upstream.toString(), () => fetchUex(upstream.toString()));
+  const target = upstream.url.toString();
+  const answer = await cached(target, () => fetchUex(target));
   // UEX responses are cacheable for a few minutes — prices move slowly and the
   // upstream rate limit is 120/min, so a short shared cache protects the token.
   return json(answer.body, answer.status, answer.status === 200 ? CACHE_SECONDS : 0);
