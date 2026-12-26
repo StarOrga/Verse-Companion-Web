@@ -783,10 +783,9 @@ export function buildDefensivePanel(
     (best, s) => (best === null || (s.hp ?? 0) > (best.hp ?? 0) ? s : best),
     null,
   );
-  const fullInSeconds =
-    strongest && strongest.hp != null && strongest.regen != null && strongest.regen > 0
-      ? strongest.hp / strongest.regen
-      : null;
+  // The whole pool over the whole regeneration, the two figures it stands
+  // beside: a reserve generator adds HP but no regeneration (P4b).
+  const fullInSeconds = shieldHp > 0 && shieldRegen > 0 ? shieldHp / shieldRegen : null;
   const distinctClasses = new Set(shields.map((s) => s.className)).size;
 
   const resistances: { channel: string; pct: number }[] = [];
