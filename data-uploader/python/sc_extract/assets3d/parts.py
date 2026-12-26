@@ -239,6 +239,10 @@ class PartStore:
         # Parts this run could not build for a reason that may pass. The package
         # goes out without them; its builder reads this and has it built again.
         self.unfinished: List[str] = []
+        # The failure behind each of them, for the rest of this run: hundreds of
+        # packages share one part, and a mesh that ran out of time would take
+        # its ten minutes for every single one.
+        self._given_up: Dict[str, BaseException] = {}
         # Parallel workers share the store directory but each writes its OWN
         # index file (``index.w<N>.json``) — one shared file would lose rows to
         # concurrent read-modify-write. Every index file is read on start, so
@@ -334,6 +338,11 @@ class PartStore:
         self.index["blob:" + name.lower()] = {
             "src": src, "sha256": path.stem if path is not None else None}
 
+    def _give_up(self, path: str, exc: BaseException) -> None:
+        """Count ``path`` as missing for the package being built now."""
+        self.unfinished.append(path)
+        self._given_up[path.lower()] = exc.with_traceback(None)
+
     def export(self, geometry_path: str, material_path: Optional[str] = None) -> PartRef:
         """Part for one geometry path; cached by path, deduped by content."""
         key = geometry_path.lower()
@@ -346,14 +355,18 @@ class PartStore:
                            geometry_path=geometry_path, bounds=row.get("bounds"),
                            error=row.get("error"), cached=True)
         self.misses += 1
+        known = self._given_up.get(key)
         try:
+            if known is not None:
+                raise known
             ref = self._build(geometry_path, material_path)
         except Exception as exc:  # noqa: BLE001 — a part failure never costs the package
             ref = PartRef(sha256=None, geometry_path=geometry_path,
                           error=f"{type(exc).__name__}: {exc}"[:300])
-            self.log("warn", f"  part {geometry_path}: {ref.error}")
-            if is_transient(exc):  # remembering it would drop the part for good
-                self.unfinished.append(geometry_path)
+            if known is None:
+                self.log("warn", f"  part {geometry_path}: {ref.error}")
+            if is_transient(exc):  # storing it would drop the part for good
+                self._give_up(geometry_path, exc)
                 return ref
         self.index[key] = {"sha256": ref.sha256, "bytes": ref.bytes,
                            "bounds": ref.bounds, "error": ref.error, "src": src}
@@ -373,6 +386,9 @@ class PartStore:
         if isinstance(row, dict) and self.index.get("helpers-src:" + geometry_path.lower()) \
                 == self.helpers_src(geometry_path):
             return row
+        if geometry_path.lower() in self._given_up:
+            self.unfinished.append(geometry_path)
+            return {}
         part_row = self.index.get(geometry_path.lower())
         reuse = material_path is not None and not self._hit(
             part_row, self.part_src(geometry_path, material_path))
@@ -389,7 +405,7 @@ class PartStore:
             self.log("warn", f"  nodes {geometry_path}: {type(exc).__name__}: {exc}")
             row = {}
             if is_transient(exc):
-                self.unfinished.append(geometry_path)
+                self._give_up(geometry_path, exc)
                 return row
         finally:
             if not kept and not self.keep_work:
@@ -490,7 +506,11 @@ class PartStore:
         self.misses += 1
         scratch = self.work / f"comp_{hashlib.sha1(k.encode()).hexdigest()[:12]}"
         shutil.rmtree(scratch, ignore_errors=True)
+        known = next((self._given_up[p] for p in (k, *(g.lower() for g, _t, _m in sources))
+                      if p in self._given_up), None)
         try:
+            if known is not None:
+                raise known
             from ..hull3d import _safe_join
             raws = []
             why = ""
@@ -505,7 +525,9 @@ class PartStore:
                     raws.append((self.convert_raw(geo, mtl, sub), matrix))
                 except Exception as exc:  # noqa: BLE001 — one missing piece != no body
                     if is_transient(exc):
-                        raise  # the piece exists; a body without it must not be cached
+                        # The piece exists; a body without it must not be cached.
+                        self._given_up[geo.lower()] = exc
+                        raise
                     # Debug-level: if NOTHING converts the part's own warning
                     # below carries the first reason; one line, not one per mesh.
                     why = why or f"{geo.rsplit('/', 1)[-1]}: {type(exc).__name__}: {exc}"
@@ -518,9 +540,10 @@ class PartStore:
             ref = self._publish(raw, scratch, key)
         except Exception as exc:  # noqa: BLE001 — a part failure never costs the package
             ref = PartRef(sha256=None, geometry_path=key, error=f"{type(exc).__name__}: {exc}"[:300])
-            self.log("warn", f"  part {key}: {ref.error}")
+            if known is None:
+                self.log("warn", f"  part {key}: {ref.error}")
             if is_transient(exc):
-                self.unfinished.append(key)
+                self._give_up(key, exc)
                 return ref
         finally:
             if not self.keep_work:
