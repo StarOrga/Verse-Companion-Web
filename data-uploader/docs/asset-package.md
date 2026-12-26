@@ -269,6 +269,9 @@ Automatic runs try an incomplete part (`hulls`, `silhouettes`) three times per g
 build and uploader version (`src/lib/retry-limit.ts`, `userData/auto-attempts.json`).
 After that they leave it out, name what failed, and the extract may be cleaned up.
 A run the operator starts always tries everything. A closed cost gate is no attempt.
+A tool timeout, a full disk or a locked file is never cached as "has no geometry":
+the hull (`retry` in skins.json) or package (`package.retry` next to package.json)
+is built again within that limit, and goes out without the part until then.
 
 Orphan parts after a manifest change are left in place (see storage.md).
 
