@@ -1,4 +1,5 @@
 import { ScActionDirective } from '../shared/action/sc-action.directive';
+import { readAll } from '../core/read-all';
 import { PageHeaderComponent } from '../shared/page-header/page-header.component';
 import { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
@@ -1775,11 +1776,11 @@ export class AdminComponent implements OnInit {
   async refresh() {
     this.busy.set(true);
     this.errorMsg.set(null);
-    const { data, error } = await this.sb.client.rpc('list_users_for_admin');
-    if (error) {
+    try {
+      // In the function's own order (role, newest first); page by page, an answer stops at 1 000 accounts.
+      this.users.set(await readAll<AdminUserRow>((from, to) => this.sb.client.rpc('list_users_for_admin').range(from, to)));
+    } catch (error) {
       this.errorMsg.set(this.rpcErrorKey('load users', error));
-    } else {
-      this.users.set(((data ?? []) as AdminUserRow[]));
     }
     this.busy.set(false);
   }

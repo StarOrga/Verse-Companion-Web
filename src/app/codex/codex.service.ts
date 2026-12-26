@@ -1,4 +1,5 @@
 import { toErrorKey } from '../core/describe-error';
+import { readAll } from '../core/read-all';
 import { AnalyticsService } from '../core/analytics.service';
 import { logWarn } from '../core/log';
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
@@ -378,6 +379,8 @@ const SIZE_KINDS: ReadonlySet<CodexKind> = new Set<CodexKind>(['weapon', 'compon
 const GRADE_KINDS: ReadonlySet<CodexKind> = new Set<CodexKind>(['weapon', 'component', 'item']);
 
 const PAGE_SIZE = 60;
+/** Class names per request of {@link CodexService.blueprintsUsingIngredient}. */
+const BLUEPRINT_REF_CHUNK = 150;
 const SEARCH_LIMIT = 60;
 
 /**
@@ -3383,37 +3386,47 @@ export class CodexService {
     const build = await this.loadCurrentBuild();
     if (!build) return [];
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sb = this.sb.client as any;
-
-    // Get blueprint class names that use this ingredient
-    const { data: ingRows, error: ingErr } = await sb
-      .from('codex_blueprint_ingredients')
-      .select('blueprint_class_name')
-      .eq('build_id', build.id)
-      .eq('ingredient_class_name', ingredientClassName);
-
-    if (ingErr || !ingRows?.length) return [];
-
-    const blueprintClassNames = Array.from(
-      new Set((ingRows as { blueprint_class_name: string }[]).map((r) => r.blueprint_class_name)),
+    // A common ore sits in hundreds of blueprints: the names go out in chunks (one list of them outgrows
+    // the request line, and the whole panel stayed empty), the ingredient rows come in pages.
+    const refs: BlueprintRef[] = [];
+    try {
+      const rows = await readAll<{ blueprint_class_name: string }>((from, to) =>
+        this.sb.client
+          .from('codex_blueprint_ingredients')
+          .select('blueprint_class_name')
+          .eq('build_id', build.id)
+          .eq('ingredient_class_name', ingredientClassName)
+          .order('blueprint_class_name')
+          .order('ingredient_index')
+          .range(from, to),
+      );
+      const names = [...new Set(rows.map((r) => r.blueprint_class_name))];
+      for (let i = 0; i < names.length; i += BLUEPRINT_REF_CHUNK) {
+        const { data, error } = await this.sb.client
+          .from('codex_blueprints')
+          .select('class_name, name_localized, tier, craft_time_seconds')
+          .eq('build_id', build.id)
+          .in('class_name', names.slice(i, i + BLUEPRINT_REF_CHUNK));
+        if (error) throw error;
+        for (const r of (data ?? []) as unknown as Record<string, unknown>[]) {
+          refs.push({
+            classNameSlug: r['class_name'] as string,
+            nameLocalized: (r['name_localized'] as string | null) ?? null,
+            tier: (r['tier'] as number | null) ?? null,
+            craftTimeSec: (r['craft_time_seconds'] as number | null) ?? null,
+          });
+        }
+      }
+    } catch (error) {
+      logWarn('codex', 'blueprints using an ingredient failed', { ingredientClassName, error });
+      return [];
+    }
+    // By name, unnamed ones last.
+    return refs.sort((a, b) =>
+      a.nameLocalized === null || b.nameLocalized === null
+        ? Number(a.nameLocalized === null) - Number(b.nameLocalized === null)
+        : a.nameLocalized.localeCompare(b.nameLocalized, 'en'),
     );
-
-    const { data, error } = await sb
-      .from('codex_blueprints')
-      .select('class_name, name_localized, tier, craft_time_seconds')
-      .eq('build_id', build.id)
-      .in('class_name', blueprintClassNames)
-      .order('name_localized', { ascending: true, nullsFirst: false });
-
-    if (error) return [];
-
-    return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
-      classNameSlug: r['class_name'] as string,
-      nameLocalized: (r['name_localized'] as string | null) ?? null,
-      tier: (r['tier'] as number | null) ?? null,
-      craftTimeSec: (r['craft_time_seconds'] as number | null) ?? null,
-    }));
   }
 }
 
