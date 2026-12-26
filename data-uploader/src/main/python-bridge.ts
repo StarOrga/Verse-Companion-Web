@@ -90,6 +90,7 @@ export interface PythonExtractEvent {
     entity_counts: Record<string, number>;
     manifest_path: string;
     output_dir: string;
+    skipped_records?: number;
     tool_version: string;
   };
   // 'error' event includes error_type

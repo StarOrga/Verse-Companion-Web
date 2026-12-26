@@ -22,7 +22,7 @@ import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost, shortName
 import { initTooltips } from './tooltip.js';
 import { tallySkinUpload, lostNames, packagesNotBuilt, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
 import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
-import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
+import { emptyDoneParts, skippedRecordsText, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
 import { CATALOG_SUBTHEMES, phasesOf, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
 import { openSettingsDialog, closeSettingsDialogIfOpen } from './settings-dialog.js';
@@ -200,6 +200,8 @@ interface ExtractResultPayload {
   entity_counts: Record<string, number>;
   manifest_path: string;
   output_dir: string;
+  /** Odd records the extract left out (named in the log and the manifest's `warnings`). */
+  skipped_records?: number;
   tool_version: string;
 }
 
@@ -2125,8 +2127,10 @@ async function runRealExtract(): Promise<boolean> {
         },
       );
       appendLog(summary, 'success');
-      setStage('extract', 'done', totalEntities);
-      tipStage('extract', summary);
+      const skipped = skippedRecordsText(final.result.skipped_records);
+      if (skipped) appendLog(skipped, 'warn');
+      setStage('extract', skipped ? 'warn' : 'done', totalEntities);
+      tipStage('extract', [summary, skipped].filter(Boolean).join('\n'));
       return true;
     }
     return failExtract(final.error);

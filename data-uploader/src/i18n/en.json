@@ -84,6 +84,7 @@
     "copyFailed": "Failed",
     "copyEmpty": "Log is empty",
     "logTruncated": "More info lines hidden. Warnings and errors still appear.",
+    "skippedRecords": "{{n}} game data record(s) unreadable and left out – names in the log.",
     "doneSummary": "Done — quality {{score}}/100 · {{entities}} entities in {{time}}",
     "bundleReady": "Extraction complete — the bundle is ready to upload.",
     "bundleReadyCta": "Bundle ready — upload now",

@@ -105,6 +105,8 @@ class ExtractResult:
     quality_score: float = 0.0
     entity_counts: Dict[str, int] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
+    # records left out because their projection failed (named in `warnings`)
+    skipped_records: int = 0
     manifest_path: str = ""
     output_dir: str = ""
     tool_version: str = ""
@@ -209,6 +211,7 @@ def run_extract(cfg: ExtractConfig) -> ExtractResult:
         "entity_counts": result.entity_counts,
         "languages": result.languages,
         "warnings": result.warnings,
+        "skipped_records": result.skipped_records,
         "tool_version": cfg.tool_version,
         # Synthetic scaffold data (8 fake ships): the uploader refuses to promote a stub build.
         "stub": is_stub,
@@ -233,6 +236,7 @@ def run_extract(cfg: ExtractConfig) -> ExtractResult:
             "quality_score": result.quality_score,
             "entity_counts": result.entity_counts,
             "languages": result.languages,
+            "skipped_records": result.skipped_records,
             "manifest_path": result.manifest_path,
             "output_dir": result.output_dir,
             "tool_version": result.tool_version,
@@ -366,6 +370,7 @@ def _real_extract(cfg: ExtractConfig) -> ExtractResult:
         entity_counts=entity_counts,
         languages=localizer.languages,
         warnings=list(extractor.failed_records),
+        skipped_records=len(extractor.failed_records),
     )
 
 

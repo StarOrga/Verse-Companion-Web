@@ -84,6 +84,7 @@
     "copyFailed": "Fehlgeschlagen",
     "copyEmpty": "Protokoll leer",
     "logTruncated": "Weitere Info-Zeilen ausgeblendet. Warnungen und Fehler erscheinen weiterhin.",
+    "skippedRecords": "{{n}} Datensatz/Datensätze der Spieldaten nicht lesbar und ausgelassen – Namen im Protokoll.",
     "doneSummary": "Fertig — Qualität {{score}}/100 · {{entities}} Entitäten in {{time}}",
     "bundleReady": "Extraktion abgeschlossen — das Bundle ist bereit zum Upload.",
     "bundleReadyCta": "Bundle fertig — jetzt hochladen",
