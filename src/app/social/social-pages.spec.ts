@@ -331,6 +331,19 @@ describe('SocialFriendComponent', () => {
     expect(page.reportOpen()).toBe(false);
   });
 
+  it.each([['created', 'friends.flash.reported'], ['duplicate', 'friends.flash.reportDuplicate']])(
+    'a report answered with "%s" says so', async (answer, key) => {
+      setup({ friend_overview: () => overview, report_user: () => answer }, [route('pilot_a')]);
+      const { fixture, el } = await mount(SocialFriendComponent);
+      fixture.componentInstance.openReport();
+      fixture.componentInstance.reportReason.set('spam');
+      await settle(fixture);
+      await fixture.componentInstance.submitReport();
+      await settle(fixture);
+      expect(el.querySelector('.report-card')).toBeNull();
+      expect(el.querySelector('[role=status]')?.textContent).toContain(key);
+    });
+
   it('null from the server is the not-found state', async () => {
     setup({ friend_overview: () => null }, [route('nobody')]);
     const { el } = await mount(SocialFriendComponent);
