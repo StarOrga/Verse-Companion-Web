@@ -17,6 +17,7 @@ import { AuthService } from '../auth/auth.service';
 import { RoleService } from '../auth/role.service';
 import { BetaService } from '../core/beta.service';
 import { UpcomingShipsService } from './upcoming-ships.service';
+import { useViewport } from '../testing/viewport';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
 import { WeaponFacetRow } from './codex-weapon-taxonomy';
@@ -272,6 +273,21 @@ describe('CodexBrowseComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+  });
+
+  describe('beside the area tree on a tablet', () => {
+    useViewport(768, 1024);
+
+    it('leaves the names room: the row actions fold behind their toggle', async () => {
+      const { fixture } = await setup({ rows: [row('ANVL_F7C_Hornet_Mk2', { nameLocalized: 'Anvil F7C Hornet Mk II', size: 2 })] });
+      const el = fixture.nativeElement as HTMLElement;
+      // The page frame of a 768px touch screen (styles.scss).
+      el.setAttribute('style', 'display: block; width: 702px; --sc-tap-min: 48px');
+      fixture.detectChanges();
+      expect(getComputedStyle(el.querySelector('.rows .acts-toggle')!).display).not.toBe('none');
+      expect(getComputedStyle(el.querySelector('.rows .acts .pin')!).display).toBe('none');
+      expect(el.querySelector('.rows .row .main')!.getBoundingClientRect().width).toBeGreaterThan(200);
+    });
   });
 
   describe('a navigation to the list already on screen', () => {

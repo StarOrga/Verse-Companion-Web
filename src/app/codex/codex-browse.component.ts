@@ -795,9 +795,9 @@ export type { AreaNode, AreaTarget } from './codex-browse-params';
     }
     .where-name { color: var(--sc-fg-1); }
     .where-more { margin-left: 6px; color: var(--sc-fg-2); white-space: nowrap; }
-    @media (max-width: 640px) {
-      /* Phones: the HQ icons no longer fit beside the name, so every row puts them on a second line the
-         same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
+    @media (max-width: 640px), (min-width: 768px) and (max-width: 900px) {
+      /* Phones, and tablets where the area tree stands beside the list: the HQ icons no longer fit beside the name,
+         so every row puts them on a second line the same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
       .rows .row-link { flex-basis: 100%; }
       .rows .acts { margin-left: auto; padding-bottom: 6px; }
       /* Compact phone row: the actions fold behind one toggle at the row's end (≈56px row instead of ≈120px);
