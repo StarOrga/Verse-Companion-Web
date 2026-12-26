@@ -35,6 +35,7 @@ import { PICKER_REGIONS } from '../core/locale/region.data';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { readEdgeErrorCode } from '../core/edge-error';
 import { toErrorKey } from '../core/describe-error';
+import { RecentHistoryService } from '../core/recent-history.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -209,7 +210,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                     type="text"
                     class="text-input"
                     [value]="usernameInput()"
-                    (input)="usernameInput.set(asInput($event))"
+                    (input)="onUsernameInput(asInput($event))"
                     [placeholder]="'settings.username.placeholder' | translate"
                     [attr.aria-label]="'settings.username.label' | translate"
                     [disabled]="usernameSaving()"
@@ -958,6 +959,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   // here immediately updates the avatar/account-menu across the shell.
   private readonly savedUsername = computed(() => this.profile.username() ?? '');
   readonly usernameInput = signal<string>('');
+  private usernameTouched = false;
   readonly usernameSaving = signal(false);
   readonly usernameOk = signal(false);
   readonly usernameError = signal<string | null>(null);
@@ -965,6 +967,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     () => this.usernameInput().trim() !== this.savedUsername().trim(),
   );
 
+  private readonly recentHistory = inject(RecentHistoryService);
   readonly idCopied = signal(false);
 
   // Danger zone
@@ -1024,7 +1027,16 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   async ngOnInit() {
     // Seed the edit field from the shared handle (loaded once by ProfileService).
     if (!this.profile.loaded()) await this.profile.refresh();
-    this.usernameInput.set(this.profile.username() ?? '');
+    // On a slow connection the reader may have started typing: their text stays.
+    if (!this.usernameTouched) this.usernameInput.set(this.profile.username() ?? '');
+  }
+
+  onUsernameInput(value: string) {
+    this.usernameTouched = true;
+    this.usernameInput.set(value);
+    // The verdict was about the previous name.
+    this.usernameOk.set(false);
+    this.usernameError.set(null);
   }
 
   ngAfterViewInit() {
@@ -1365,6 +1377,8 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.analytics.track('settings:account_data_remove');
     clearUserCaches(user.id);
+    // Its rows can name ships and sets that no longer exist.
+    this.recentHistory.clear();
     this.reload();
   }
 
