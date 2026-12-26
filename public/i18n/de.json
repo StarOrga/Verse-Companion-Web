@@ -4911,7 +4911,12 @@
         "templateCustom": "Eigene Auswahl",
         "leastPrivilege": "Nur freigeben, was der Client braucht. Ein Token bekommt nachträglich keine Scopes dazu — dann einen neuen erstellen.",
         "expiryLabel": "Läuft ab",
-        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren."
+        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren.",
+        "error": {
+          "duplicateName": "Diesen Namen hast du schon einmal vergeben, vielleicht für einen widerrufenen Token. Nimm einen anderen.",
+          "expiryNotApplied": "Der Server hat die Laufzeit nicht übernommen, der Token wurde deshalb gleich widerrufen. Versuch es nach dem nächsten Server-Update erneut.",
+          "expiryNotAppliedActive": "Der Server hat die Laufzeit nicht übernommen, und der Token ließ sich nicht widerrufen. Er steht in der Liste: Widerrufe ihn dort."
+        }
       },
       "scopeDescriptions": {
         "news:read": "Comm-Links, Patchnotes, Videos (/v1/news)",

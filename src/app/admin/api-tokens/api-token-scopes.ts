@@ -31,7 +31,7 @@ export const API_SCOPE_CATEGORIES: readonly ApiScopeCategory[] = [
 
 export interface ApiTokenTemplate {
   readonly id: 'codex' | 'patchWatch' | 'readAll';
-  /** Name filled in when the name field is still empty. */
+  /** Stem of the name filled in when the name field is still empty (`templateTokenName`). */
   readonly name: string;
   readonly scopes: readonly ApiTokenScope[];
   readonly expiryDays: ApiTokenExpiry;
@@ -47,6 +47,19 @@ export const API_TOKEN_TEMPLATES: readonly ApiTokenTemplate[] = [
   { id: 'patchWatch', name: 'patch-watcher', scopes: ['patch:read', 'news:read'], expiryDays: 90 },
   { id: 'readAll', name: 'read-all', scopes: [...API_TOKEN_SCOPES], expiryDays: 30 },
 ];
+
+/**
+ * Default name for a token made from a template: stem, local date and a short
+ * random suffix, e.g. `codex-reader-2026-12-27-k3f9`. A name is unique per owner
+ * for good — a revoked token keeps it, and the list no longer shows that one —
+ * so a fixed name would be refused from the second use on.
+ */
+export function templateTokenName(tpl: ApiTokenTemplate, now = new Date()): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => (b % 36).toString(36)).join('');
+  return `${tpl.name}-${day}-${suffix}`;
+}
 
 /** Lifetimes in days; `null` = no expiry (explicit choice, never the default). */
 export const API_TOKEN_EXPIRY_DAYS = [7, 30, 90, 365] as const;
@@ -67,4 +80,20 @@ export function isTokenExpired(expiresAt: string | null | undefined, now = Date.
   if (!expiresAt) return false;
   const t = Date.parse(expiresAt);
   return !Number.isFinite(t) || t <= now;
+}
+
+/**
+ * True when a created token carries the lifetime that was asked for. An `api`
+ * function from before #506 ignores `expires_in_days` and answers a token
+ * without expiry; measured against the token's own `created_at`, so the
+ * device clock plays no part.
+ */
+export function hasRequestedExpiry(
+  token: { readonly created_at: string; readonly expires_at?: string | null },
+  expiryDays: ApiTokenExpiry,
+): boolean {
+  if (expiryDays === null) return !token.expires_at;
+  if (!token.expires_at) return false;
+  const days = (Date.parse(token.expires_at) - Date.parse(token.created_at)) / 86_400_000;
+  return Math.abs(days - expiryDays) < 0.5;
 }

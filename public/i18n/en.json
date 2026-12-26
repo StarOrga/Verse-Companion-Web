@@ -4911,7 +4911,12 @@
         "templateCustom": "Custom selection",
         "leastPrivilege": "Grant only what the client needs. A token never gains scopes later — create a new one instead.",
         "expiryLabel": "Expires",
-        "neverWarning": "A token without expiry stays valid until you revoke it. Prefer a lifetime and rotate."
+        "neverWarning": "A token without expiry stays valid until you revoke it. Prefer a lifetime and rotate.",
+        "error": {
+          "duplicateName": "You already used this name, maybe for a revoked token. Pick another one.",
+          "expiryNotApplied": "The server did not apply the lifetime, so the token was revoked again. Try again after the next server update.",
+          "expiryNotAppliedActive": "The server did not apply the lifetime and the token could not be revoked. It is in the list: revoke it there."
+        }
       },
       "scopeDescriptions": {
         "news:read": "Comm-Links, patch notes, videos (/v1/news)",

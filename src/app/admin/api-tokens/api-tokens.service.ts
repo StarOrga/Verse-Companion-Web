@@ -2,7 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { deadlineSignal } from '../../core/deadline';
 
-import type { ApiTokenExpiry, ApiTokenScope } from './api-token-scopes';
+import {
+  API_TOKEN_DEFAULT_EXPIRY_DAYS,
+  hasRequestedExpiry,
+  type ApiTokenExpiry,
+  type ApiTokenScope,
+} from './api-token-scopes';
 
 /** The scope catalogue lives in api-token-scopes.ts; re-exported for older imports. */
 export { API_TOKEN_SCOPES, type ApiTokenScope } from './api-token-scopes';
@@ -77,7 +82,14 @@ export class ApiTokensService {
     return (body?.data ?? []) as ApiTokenRow[];
   }
 
-  /** `expiryDays` null = no expiry; omitted = the server default (90 days). */
+  /**
+   * `expiryDays` null = no expiry; omitted = the server default (90 days).
+   *
+   * The answer is checked against the request: a server that does not know
+   * `expires_in_days` would hand out a token that never expires. Such a token is
+   * revoked again and never shown — `expiry_not_applied`, or
+   * `expiry_not_applied_active` when the revoke failed too and it still works.
+   */
   async create(name: string, scopes: readonly ApiTokenScope[], expiryDays?: ApiTokenExpiry): Promise<CreatedToken> {
     const payload: Record<string, unknown> = { name, scopes };
     if (expiryDays !== undefined) payload['expires_in_days'] = expiryDays;
@@ -88,7 +100,16 @@ export class ApiTokensService {
     });
     const body = await res.json().catch(() => null);
     if (!res.ok) throw apiError(body, res.status, 'create_failed');
-    return body.data as CreatedToken;
+    const created = body.data as CreatedToken;
+    if (!hasRequestedExpiry(created.token, expiryDays === undefined ? API_TOKEN_DEFAULT_EXPIRY_DAYS : expiryDays)) {
+      const revoked = await this.revoke(created.token.id).then(
+        () => true,
+        () => false,
+      );
+      const code = revoked ? 'expiry_not_applied' : 'expiry_not_applied_active';
+      throw apiError({ error: { code } }, res.status, code);
+    }
+    return created;
   }
 
   async revoke(id: string): Promise<void> {
