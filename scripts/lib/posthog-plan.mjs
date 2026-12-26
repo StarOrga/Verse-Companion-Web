@@ -181,6 +181,8 @@ export function resolvedTiles(spec) {
 /**
  * The idempotent request list. `existing` = `{ dashboards, insights, actions, feature_flags }`, each a
  * `{ name|key → id }` map (fetchExisting); a known name becomes a PATCH, an unknown one a POST.
+ * A known flag gets no step at all: whether `telemetry-saver` is on is decided at run time (posthog-signal, near the
+ * free quota), so an apply only creates a missing one.
  * Order: flags, dashboards, actions, insights (insights point at their dashboard by placeholder).
  */
 export function buildPlan(spec, existing = {}) {
@@ -197,6 +199,7 @@ export function buildPlan(spec, existing = {}) {
   };
 
   for (const f of spec.feature_flags ?? []) {
+    if (ex.feature_flags[f.key] != null) continue;
     upsert('feature_flag', 'feature_flags', ex.feature_flags, f.key, {
       key: f.key, name: f.name ?? f.key, active: f.active ?? false,
       filters: f.filters ?? { groups: [{ properties: [], rollout_percentage: 100 }] },

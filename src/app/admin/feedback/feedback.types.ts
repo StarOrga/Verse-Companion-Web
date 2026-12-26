@@ -1687,8 +1687,9 @@ export const TURN_ORDER: readonly FeedbackTurn[] = ['admin', 'routine', 'user', 
  * post-ship continuation).
  */
 export function turnOf(row: FeedbackRow, replies?: readonly FeedbackMessage[]): FeedbackTurn {
-  if (awaitsTriage(row) && !isArchived(row, replies)) return 'admin';
-  switch (feedbackBucket(row, replies)) {
+  const bucket = feedbackBucket(row, replies);
+  if (awaitsTriage(row) && bucket !== 'awaiting_author' && !isArchived(row, replies)) return 'admin';
+  switch (bucket) {
     case 'awaiting_admin':
     case 'review':
       return 'admin';
@@ -1715,6 +1716,8 @@ export function adminAsk(row: FeedbackRow, replies?: readonly FeedbackMessage[])
   // A result in the sign-off gate is a review first — the old board offered
   // the release button only outside the gate, and so does the stream.
   if (bucket === 'review') return 'review';
+  // The author owes an answer first, as in buildWorkflowQueue.
+  if (bucket === 'awaiting_author') return null;
   if (awaitsTriage(row) && !isArchived(row, replies)) return 'release';
   if (bucket === 'awaiting_admin') return 'question';
   return null;

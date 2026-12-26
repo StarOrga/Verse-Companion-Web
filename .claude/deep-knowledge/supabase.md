@@ -152,7 +152,9 @@ optionally still send a Supabase invite mail.
 - **`invite-user` edge function** (name kept for route stability; UI labels
   it "Registrieren"). Body `{ email, role, sendInvite }`. Always upserts
   `allowed_emails`; if an `auth.users` row already exists for that email it
-  is approved + role-set in place (`approved_existing`); otherwise, only if
+  is approved in place (`approved_existing`; the sent role only reaches an
+  account nobody has approved yet, an approved one keeps its own, locked by
+  `profiles_role_write_guard`); otherwise, only if
   `sendInvite` is true, it also calls `inviteUserByEmail` (`invited`) —
   without `sendInvite` it stays allowlist-only (`allowlisted`). Response is
   a discriminated `{ status: 'allowlisted' | 'approved_existing' | 'invited', ... }`.
