@@ -70,14 +70,24 @@ class EntityOutput:
                                    f"the DataCore layout changed? last: {msg}") from exc
 
     # ── one file per entity ───────────────────────────────────────────────────
-    def _write_entity(self, d: Path, obj: Dict[str, Any]) -> None:
-        """Write ``obj`` as ``<className>.json``. Windows file names ignore case
-        and ``_safe_filename`` folds odd characters, so two classes can want one
-        name; the second gets its guid appended instead of replacing the first.
+    def _write_entity(self, d: Path, obj: Dict[str, Any]) -> int:
+        """Write ``obj`` as ``<className>.json``; returns how many files that
+        added. Windows file names ignore case and ``_safe_filename`` folds odd
+        characters, so two classes can want one name; the second gets its guid
+        appended instead of replacing the first. Two records of the SAME class
+        are one entity on the server: the later one replaces the file and adds
+        none, and the log names both.
         The uploader keys on ``className`` in the file, never on the name."""
-        cls = obj["className"]
+        cls, guid = obj["className"], str(obj["guid"])
         stem = _safe_filename(cls)
         owners = self.__dict__.setdefault("_file_owner", {})
         if owners.setdefault((d.name, stem.lower()), cls) != cls:
-            stem = f"{stem}__{str(obj['guid'])[:8]}"
+            stem = f"{stem}__{guid[:8]}"
+        written = self.__dict__.setdefault("_file_guid", {})
+        before = written.get((d.name, stem.lower()))
+        written[d.name, stem.lower()] = guid
         (d / f"{stem}.json").write_text(json_text(obj, indent=2), encoding="utf-8")
+        if before is None:
+            return 1
+        self.on_log("warn", f"{d.name}: two records are named {cls}: {before} and {guid}; the second one is kept")
+        return 0
