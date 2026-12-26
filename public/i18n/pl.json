@@ -9571,7 +9571,8 @@
         "hangar": "Hangar",
         "flagship": "Okręt flagowy",
         "presence": "Status online",
-        "stats": "Wartości porównawcze"
+        "stats": "Wartości porównawcze",
+        "play": "Bilans gry"
       },
       "title": "Co widzą znajomi",
       "general": "Ogólnie",
@@ -9759,6 +9760,69 @@
         "already_friends": "Jesteście już znajomymi z {{name}}."
       },
       "toFriend": "Strona użytkownika {{name}}"
+    },
+    "duel": {
+      "title": "Pojedynek",
+      "lead": {
+        "me": "Prowadzisz",
+        "friend": "{{name}} prowadzi",
+        "level": "Remis"
+      },
+      "few": "Za mało porównywalnych wartości",
+      "compared": "Porównane wartości: {{scored}} z {{total}} · ostatnie {{days}} dni",
+      "points": "Punkty: ty {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: ty {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "mniej znaczy lepiej",
+      "missing": "Ten pojedynek jest teraz niedostępny. Być może nie jesteście już znajomymi.",
+      "recent": "Twoje dane z gry są zbierane od niedawna. Nie obejmują jeszcze całego okresu.",
+      "also": "Poza tym, bez punktów (ty / {{name}})",
+      "off": {
+        "byMe": "{{name}} nie widzi twoich wartości porównawczych, więc nie ma pojedynku.",
+        "byFriend": "{{name}} nie pokazuje ci wartości porównawczych, więc nie ma pojedynku."
+      },
+      "hidden": {
+        "friend": "Liczą się wszystkie wartości. {{name}} nie pokazuje ci każdej liczby.",
+        "shareBack": "Liczą się wszystkie wartości. {{name}} pokazuje ci swój bilans gry. Pokaż też swój, a oboje zobaczycie wszystkie liczby."
+      },
+      "share": {
+        "button": "Pokaż mój bilans gry: {{name}}",
+        "title": "Pokazać swój bilans gry? Zobaczy go {{name}}.",
+        "confirm": "Pokaż"
+      },
+      "connect": {
+        "hint": "Brakuje twoich danych z gry. Połącz aplikację VC i włącz w niej synchronizację na żywo. To, co potem zagrasz, liczy się od następnego dnia.",
+        "button": "Połącz aplikację"
+      },
+      "category": {
+        "contracts": "Kontrakty",
+        "trade": "Handel i przemysł",
+        "survival": "Przetrwanie",
+        "exploration": "Eksploracja",
+        "crew": "Załoga i kolekcja"
+      },
+      "metric": {
+        "contracts_completed": "Ukończone kontrakty",
+        "success_rate": "Skuteczność",
+        "sales": "Przychód ze sprzedaży w aUEC",
+        "refinery": "Zlecenia rafinerii",
+        "downed_rate": "Obezwładnienia na dzień gry",
+        "ships_lost_rate": "Utracone statki na dzień gry",
+        "destinations": "Różne cele podróży",
+        "kartograph_rank": "Ranga kartografa",
+        "einsaetze_done": "Ukończone zadania",
+        "blueprints": "Otrzymane schematy"
+      },
+      "status": {
+        "not_comparable": "nieporównywalne",
+        "no_data": "brak danych",
+        "below_minimum": "jeszcze bez oceny"
+      },
+      "rules": {
+        "title": "Jak liczone są punkty?",
+        "points": "Każda wartość daje 2 punkty. Lepsza zgarnia oba. Przy różnicy do 5 % każdy dostaje jeden.",
+        "hidden": "Liczby, których sobie nie pokazujecie, też się liczą.",
+        "info": "Statki, zestawy, zaplanowane zadania i aktywne dni nie dają punktów."
+      }
     }
   },
   "itemPath": {

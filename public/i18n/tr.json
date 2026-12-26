@@ -9571,7 +9571,8 @@
         "hangar": "Hangar",
         "flagship": "Amiral gemisi",
         "presence": "Çevrimiçi durumu",
-        "stats": "Karşılaştırma değerleri"
+        "stats": "Karşılaştırma değerleri",
+        "play": "Oyun karnesi"
       },
       "title": "Arkadaşların ne gördüğü",
       "general": "Genel",
@@ -9759,6 +9760,69 @@
         "already_friends": "{{name}} ile zaten arkadaşsınız."
       },
       "toFriend": "{{name}} kişisinin sayfası"
+    },
+    "duel": {
+      "title": "Düello",
+      "lead": {
+        "me": "Öndesin",
+        "friend": "{{name}} önde",
+        "level": "Berabere"
+      },
+      "few": "Henüz yeterli karşılaştırılabilir değer yok",
+      "compared": "{{total}} değerden {{scored}} tanesi karşılaştırıldı · son {{days}} gün",
+      "points": "Puan: sen {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: sen {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "azı daha iyi",
+      "missing": "Bu düello şu anda yok. Artık arkadaş olmayabilirsiniz.",
+      "recent": "Oyun verilerin yeni başladı. Henüz tüm dönemi kapsamıyor.",
+      "also": "Ayrıca, puansız (sen / {{name}})",
+      "off": {
+        "byMe": "{{name}} karşılaştırma değerlerini göremiyor, bu yüzden düello yok.",
+        "byFriend": "{{name}} sana karşılaştırma değerlerini göstermiyor, bu yüzden düello yok."
+      },
+      "hidden": {
+        "friend": "Tüm değerler sayılır. {{name}} sana her sayıyı göstermiyor.",
+        "shareBack": "Tüm değerler sayılır. {{name}} sana oyun karnesini gösteriyor. Sen de göster, ikiniz de tüm sayıları görün."
+      },
+      "share": {
+        "button": "Oyun karnemi göster: {{name}}",
+        "title": "Oyun karnen gösterilsin mi? Görecek kişi: {{name}}",
+        "confirm": "Göster"
+      },
+      "connect": {
+        "hint": "Oyun verilerin eksik. VC uygulamasını bağla ve orada canlı senkronizasyonu aç. Sonrasında oynadıkların ertesi günden itibaren sayılır.",
+        "button": "Uygulamayı bağla"
+      },
+      "category": {
+        "contracts": "Sözleşmeler",
+        "trade": "Ticaret ve sanayi",
+        "survival": "Hayatta kalma",
+        "exploration": "Keşif",
+        "crew": "Mürettebat ve koleksiyon"
+      },
+      "metric": {
+        "contracts_completed": "Tamamlanan sözleşmeler",
+        "success_rate": "Başarı oranı",
+        "sales": "aUEC olarak satış geliri",
+        "refinery": "Rafineri işleri",
+        "downed_rate": "Oyun günü başına saf dışı kalma",
+        "ships_lost_rate": "Oyun günü başına kaybedilen gemi",
+        "destinations": "Farklı varış noktaları",
+        "kartograph_rank": "Kartograf rütbesi",
+        "einsaetze_done": "Tamamlanan Einsatz'lar",
+        "blueprints": "Alınan planlar"
+      },
+      "status": {
+        "not_comparable": "karşılaştırılamaz",
+        "no_data": "veri yok",
+        "below_minimum": "henüz puanlanmadı"
+      },
+      "rules": {
+        "title": "Puanlar nasıl sayılıyor?",
+        "points": "Her değer 2 puandır. İyi olan ikisini de alır. Fark en fazla %5 ise herkes bir puan alır.",
+        "hidden": "Birbirinize göstermediğiniz sayılar da sayılır.",
+        "info": "Gemiler, setler, planlanan Einsatz'lar ve aktif günler puan getirmez."
+      }
     }
   },
   "itemPath": {

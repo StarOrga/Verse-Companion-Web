@@ -9571,7 +9571,8 @@
         "hangar": "Hangar",
         "flagship": "Nave insignia",
         "presence": "Estado en línea",
-        "stats": "Valores de comparación"
+        "stats": "Valores de comparación",
+        "play": "Balance de juego"
       },
       "title": "Lo que ven tus amigos",
       "general": "General",
@@ -9759,6 +9760,69 @@
         "already_friends": "{{name}} y tú ya sois amigos."
       },
       "toFriend": "Página de {{name}}"
+    },
+    "duel": {
+      "title": "Duelo",
+      "lead": {
+        "me": "Vas por delante",
+        "friend": "{{name}} va por delante",
+        "level": "Empate"
+      },
+      "few": "Aún no hay suficientes valores comparables",
+      "compared": "{{scored}} de {{total}} valores comparados · últimos {{days}} días",
+      "points": "Puntos: tú {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: tú {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "menos es mejor",
+      "missing": "Este duelo no está disponible ahora. Puede que ya no seáis amigos.",
+      "recent": "Tus datos de juego empezaron hace poco. Aún no cubren todo el periodo.",
+      "also": "Además, sin puntos (tú / {{name}})",
+      "off": {
+        "byMe": "No muestras a {{name}} tus valores de comparación, así que no hay duelo.",
+        "byFriend": "{{name}} no te muestra valores de comparación, así que no hay duelo."
+      },
+      "hidden": {
+        "friend": "Todos los valores cuentan. {{name}} no te muestra todos los números.",
+        "shareBack": "Todos los valores cuentan. {{name}} te muestra su balance de juego. Muestra también el tuyo y los dos veréis todos los números."
+      },
+      "share": {
+        "button": "Mostrar a {{name}} mi balance de juego",
+        "title": "¿Mostrar a {{name}} tu balance de juego?",
+        "confirm": "Mostrar"
+      },
+      "connect": {
+        "hint": "Faltan tus datos de juego. Conecta la app VC y activa allí la sincronización en vivo. Lo que juegues desde entonces cuenta a partir del día siguiente.",
+        "button": "Conectar la app"
+      },
+      "category": {
+        "contracts": "Contratos",
+        "trade": "Comercio e industria",
+        "survival": "Supervivencia",
+        "exploration": "Exploración",
+        "crew": "Tripulación y colección"
+      },
+      "metric": {
+        "contracts_completed": "Contratos completados",
+        "success_rate": "Tasa de éxito",
+        "sales": "Ingresos por ventas en aUEC",
+        "refinery": "Trabajos de refinería",
+        "downed_rate": "Veces abatido por día de juego",
+        "ships_lost_rate": "Naves perdidas por día de juego",
+        "destinations": "Destinos distintos",
+        "kartograph_rank": "Rango de cartógrafo",
+        "einsaetze_done": "Misiones finalizadas",
+        "blueprints": "Planos recibidos"
+      },
+      "status": {
+        "not_comparable": "no comparable",
+        "no_data": "sin datos",
+        "below_minimum": "aún sin puntuar"
+      },
+      "rules": {
+        "title": "¿Cómo se cuentan los puntos?",
+        "points": "Cada valor da 2 puntos. El mejor se lleva los dos. Si la diferencia es del 5 % como máximo, uno para cada uno.",
+        "hidden": "Los números que no os mostráis también cuentan.",
+        "info": "Las naves, los sets, las misiones planificadas y los días activos no dan puntos."
+      }
     }
   },
   "itemPath": {

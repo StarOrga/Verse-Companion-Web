@@ -9571,7 +9571,8 @@
         "hangar": "機庫",
         "flagship": "旗艦",
         "presence": "線上狀態",
-        "stats": "比較數值"
+        "stats": "比較數值",
+        "play": "遊戲戰績"
       },
       "title": "好友可以看到的內容",
       "general": "一般",
@@ -9759,6 +9760,69 @@
         "already_friends": "你已經與 {{name}} 是好友了。"
       },
       "toFriend": "{{name}} 的頁面"
+    },
+    "duel": {
+      "title": "對決",
+      "lead": {
+        "me": "你領先",
+        "friend": "{{name}} 領先",
+        "level": "平手"
+      },
+      "few": "可比較的數值還不夠",
+      "compared": "已比較 {{total}} 項中的 {{scored}} 項 · 最近 {{days}} 天",
+      "points": "得分：你 {{me}}，{{name}} {{friend}}",
+      "spoken": "{{metric}}：你 {{me}}，{{name}} {{friend}}。{{result}}。",
+      "fewer": "越少越好",
+      "missing": "此對決目前無法使用。你們可能已不再是好友。",
+      "recent": "你的遊戲資料最近才開始記錄，尚未涵蓋整個期間。",
+      "also": "此外，不計分（你 / {{name}}）",
+      "off": {
+        "byMe": "你沒有向 {{name}} 顯示比較數值，因此沒有對決。",
+        "byFriend": "{{name}} 沒有向你顯示比較數值，因此沒有對決。"
+      },
+      "hidden": {
+        "friend": "所有數值都計分。{{name}} 沒有向你顯示全部數字。",
+        "shareBack": "所有數值都計分。{{name}} 向你顯示了遊戲戰績。你也顯示後，雙方都能看到全部數字。"
+      },
+      "share": {
+        "button": "向 {{name}} 顯示我的遊戲戰績",
+        "title": "要向 {{name}} 顯示你的遊戲戰績嗎？",
+        "confirm": "顯示"
+      },
+      "connect": {
+        "hint": "缺少你的遊戲資料。請連接 VC 應用程式並在其中開啟即時同步。之後的遊戲內容從隔天起計入。",
+        "button": "連接應用程式"
+      },
+      "category": {
+        "contracts": "合約",
+        "trade": "貿易與工業",
+        "survival": "生存",
+        "exploration": "探索",
+        "crew": "船員與收藏"
+      },
+      "metric": {
+        "contracts_completed": "已完成的合約",
+        "success_rate": "成功率",
+        "sales": "銷售收入（aUEC）",
+        "refinery": "精煉作業",
+        "downed_rate": "每遊戲日倒地次數",
+        "ships_lost_rate": "每遊戲日損失艦船",
+        "destinations": "不同的目的地",
+        "kartograph_rank": "製圖師等級",
+        "einsaetze_done": "已完成的任務",
+        "blueprints": "獲得的藍圖"
+      },
+      "status": {
+        "not_comparable": "無法比較",
+        "no_data": "無資料",
+        "below_minimum": "尚未計分"
+      },
+      "rules": {
+        "title": "分數如何計算？",
+        "points": "每項數值 2 分，較佳的一方全得。相差不超過 5 % 時各得 1 分。",
+        "hidden": "你們沒有互相顯示的數字也會計入。",
+        "info": "艦船、套裝、已規劃的任務和活躍天數不計分。"
+      }
     }
   },
   "itemPath": {

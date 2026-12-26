@@ -9571,7 +9571,8 @@
         "hangar": "ハンガー",
         "flagship": "旗艦",
         "presence": "オンライン状況",
-        "stats": "比較用の数値"
+        "stats": "比較用の数値",
+        "play": "プレイ成績"
       },
       "title": "フレンドに表示される内容",
       "general": "全般",
@@ -9759,6 +9760,69 @@
         "already_friends": "{{name}}さんとはすでにフレンドです。"
       },
       "toFriend": "{{name}}さんのページ"
+    },
+    "duel": {
+      "title": "デュエル",
+      "lead": {
+        "me": "あなたがリードしています",
+        "friend": "{{name}}がリードしています",
+        "level": "互角"
+      },
+      "few": "比較できる数値がまだ足りません",
+      "compared": "{{total}}件中{{scored}}件を比較 · 過去{{days}}日間",
+      "points": "ポイント：あなた{{me}}、{{name}}{{friend}}",
+      "spoken": "{{metric}}：あなた{{me}}、{{name}}{{friend}}。{{result}}。",
+      "fewer": "少ないほど良い",
+      "missing": "このデュエルは現在利用できません。フレンドではなくなった可能性があります。",
+      "recent": "プレイデータの記録は始まったばかりです。まだ期間全体をカバーしていません。",
+      "also": "その他（ポイント対象外、あなた / {{name}}）",
+      "off": {
+        "byMe": "{{name}}に比較用の数値を公開していないため、デュエルはありません。",
+        "byFriend": "{{name}}が比較用の数値を公開していないため、デュエルはありません。"
+      },
+      "hidden": {
+        "friend": "すべての数値がカウントされます。{{name}}は一部の数字を公開していません。",
+        "shareBack": "すべての数値がカウントされます。{{name}}はプレイ成績を公開しています。あなたも公開すると、お互いにすべての数字が見えます。"
+      },
+      "share": {
+        "button": "{{name}}に自分のプレイ成績を公開",
+        "title": "{{name}}にプレイ成績を公開しますか？",
+        "confirm": "公開"
+      },
+      "connect": {
+        "hint": "あなたのプレイデータがありません。VCアプリを接続し、アプリでライブ同期をオンにしてください。その後のプレイは翌日からカウントされます。",
+        "button": "アプリを接続"
+      },
+      "category": {
+        "contracts": "契約",
+        "trade": "取引と産業",
+        "survival": "サバイバル",
+        "exploration": "探索",
+        "crew": "クルーとコレクション"
+      },
+      "metric": {
+        "contracts_completed": "完了した契約",
+        "success_rate": "成功率",
+        "sales": "売上（aUEC）",
+        "refinery": "精製ジョブ",
+        "downed_rate": "プレイ日あたりの行動不能回数",
+        "ships_lost_rate": "プレイ日あたりの喪失船数",
+        "destinations": "訪れた目的地の種類",
+        "kartograph_rank": "カートグラファーランク",
+        "einsaetze_done": "完了したミッション",
+        "blueprints": "入手した設計図"
+      },
+      "status": {
+        "not_comparable": "比較不可",
+        "no_data": "データなし",
+        "below_minimum": "まだ採点なし"
+      },
+      "rules": {
+        "title": "ポイントの数え方",
+        "points": "各数値は2ポイントです。優れた方が両方を獲得し、差が5 %以内なら1ポイントずつです。",
+        "hidden": "お互いに公開していない数字もカウントされます。",
+        "info": "船、セット、予定のミッション、アクティブな日数にはポイントがありません。"
+      }
     }
   },
   "itemPath": {
