@@ -37,8 +37,8 @@ interface ConsentState {
 
 const CONSENT_KEY = 'sc.consent';
 
-// Keys purged when preference storage is declined. Keep in sync with the
-// literals at their write sites (news.service, telemetry-stats, admin-feedback).
+// Keys purged when preference storage is declined. Every key written behind the preferences consent
+// belongs here; scripts/consent-keys.test.mjs reads the write sites and fails on a missing one.
 //
 // The two `*.draft` keys are legacy: composer drafts moved onto the account
 // (`public.feedback_drafts`, migration 20260729120000) and are no longer written
@@ -79,6 +79,9 @@ const PREFERENCE_KEYS = [
   'sc.reveal.seen.gallery',
   'sc.reveal.seen.patches',
   'sc.reveal.seen.news',
+  // News opened from the Merkliste and the page kinds whose slow first entry has played.
+  'sc.merkliste.newsRead',
+  'sc.entry.seen',
 ] as const;
 
 // PostHog namespaces its localStorage entries `ph_<projectKey>_*`, so the exact

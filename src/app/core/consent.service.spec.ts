@@ -92,6 +92,15 @@ describe('ConsentService', () => {
       for (const k of legacy) expect(localStorage.getItem(k), k).toBeNull();
     });
 
+    it('purges what was read and which entries have played', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      const keys = ['sc.merkliste.newsRead', 'sc.entry.seen'];
+      for (const k of keys) localStorage.setItem(k, '[]');
+      svc.setPreferences(false);
+      for (const k of keys) expect(localStorage.getItem(k), k).toBeNull();
+    });
+
     // The 2026-09-04 rethink stopped writing these four; they were never
     // registered, so before #518 a decline left them behind forever.
     it('purges the retired admin-feedback keys when declined', () => {
