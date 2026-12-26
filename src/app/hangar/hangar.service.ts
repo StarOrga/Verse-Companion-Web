@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { accountScope } from '../core/account-scope';
 import { AnalyticsService } from '../core/analytics.service';
+import { REUSE_MS } from '../core/deadline';
 import { toErrorKey } from '../core/describe-error';
 import { logWarn } from '../core/log';
 import { readMigrated } from '../core/storage-keys';
@@ -70,6 +71,8 @@ export class HangarService {
   private readonly analytics = inject(AnalyticsService);
   /** The next account in this tab must not meet the hangar of the last one: every reader takes "not empty" for "loaded". */
   private readonly account = accountScope(() => {
+    this.loadedAt = 0;
+    this.loaded.set(false);
     this.ships.set([]);
     this.roleLoadouts.set([]);
     this.error.set(null);
@@ -83,6 +86,8 @@ export class HangarService {
   readonly ships = signal<HangarShip[]>([]);
   readonly roleLoadouts = signal<HangarRoleLoadout[]>([]);
   readonly loading = signal(false);
+  /** Ships and sets were read once for this account. Until then an empty list means "not known", not "no ships". */
+  readonly loaded = signal(false);
   /** i18n key, never raw text. */
   readonly error = signal<string | null>(null);
 
@@ -180,13 +185,17 @@ export class HangarService {
     return this.auth.user()?.id ?? null;
   }
 
+  /** When the last complete read arrived, 0 = none for this account. */
+  private loadedAt = 0;
   private loadAllInFlight: { run: Promise<void>; stillMine: () => boolean } | null = null;
 
   /** Loads ships + role loadouts in one go. Errors land in `error`. Concurrent
-   * callers (a page's own load + a dependent lookup) share one round trip, unless it was started for another account. */
-  loadAll(): Promise<void> {
+   * callers (a page's own load + a dependent lookup) share one round trip, unless it was started for another account.
+   * `reuse`: for a page or service that opens and needs the hangar, takes what arrived within {@link REUSE_MS}. */
+  loadAll({ reuse = false } = {}): Promise<void> {
     if (this.loadAllInFlight?.stillMine()) return this.loadAllInFlight.run;
     const stillMine = this.account.capture();
+    if (reuse && !this.error() && this.loadedAt && Date.now() - this.loadedAt < REUSE_MS) return Promise.resolve();
     const run = this.loadAllOnce(stillMine).finally(() => {
       if (this.loadAllInFlight?.run === run) this.loadAllInFlight = null;
     });
@@ -216,10 +225,13 @@ export class HangarService {
       this.roleLoadouts.set(
         ((loadoutsRes.data ?? []) as HangarRoleLoadoutRow[]).map(mapHangarRoleLoadout),
       );
+      this.loaded.set(true);
       // Sync the flagship now the user id is guaranteed available (the
       // constructor may have run before auth resolved). DB-first, see below.
       await this.syncFlagship();
+      if (stillMine()) this.loadedAt = Date.now();
     } catch (err) {
+      this.loadedAt = 0;
       if (stillMine()) this.error.set(toErrorKey('hangar', 'loadAll', err));
     } finally {
       if (stillMine()) this.loading.set(false);

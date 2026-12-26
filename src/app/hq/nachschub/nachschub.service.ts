@@ -271,7 +271,7 @@ export class NachschubService {
     if (this.stockOk) return Promise.resolve(true);
     this.stockLoad ??= (async () => {
       try {
-        await Promise.all([this.inventory.load(), this.hangar.loadAll()]);
+        await Promise.all([this.inventory.load({ reuse: true }), this.hangar.loadAll({ reuse: true })]);
         this.stockOk = this.inventory.loaded() && !this.inventory.error() && !this.hangar.error();
         return this.stockOk;
       } catch (err) {

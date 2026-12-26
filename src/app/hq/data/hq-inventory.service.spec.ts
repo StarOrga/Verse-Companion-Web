@@ -52,6 +52,27 @@ describe('HqInventoryService.endReservation', () => {
   });
 });
 
+describe('HqInventoryService: load({ reuse })', () => {
+  it('reads the six tables once for everything that opens with a page, and again for another account', async () => {
+    const user = signal<{ id: string } | null>({ id: 'a' });
+    const from = vi.fn().mockImplementation(() => builder({ data: [], error: null }, []));
+    TestBed.configureTestingModule({
+      providers: [{ provide: SupabaseClientProvider, useValue: { client: { from } } }, { provide: AuthService, useValue: { user } }],
+    });
+    const svc = TestBed.inject(HqInventoryService);
+    TestBed.tick();
+    await svc.load({ reuse: true });
+    await svc.load({ reuse: true });
+    expect(from).toHaveBeenCalledTimes(6);
+    await svc.load();
+    expect(from).toHaveBeenCalledTimes(12);
+    user.set({ id: 'b' });
+    TestBed.tick();
+    await svc.load({ reuse: true });
+    expect(from).toHaveBeenCalledTimes(18);
+  });
+});
+
 describe('HqInventoryService: whose rows', () => {
   it('another account starts empty, and a late answer for the one before is dropped', async () => {
     const user = signal<{ id: string } | null>({ id: 'a' });

@@ -1,6 +1,7 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { WritableSignal, signal } from '@angular/core';
+import { REUSE_MS } from '../core/deadline';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { chainArgs, fakeSupabase, FakeCall, FakeResult } from '../testing/fake-supabase';
@@ -466,6 +467,31 @@ describe('HangarService writes and loads', () => {
 
       expect(calls.filter((c) => c.target === 'hangar_ships').length).toBe(1);
       expect(calls.filter((c) => c.target === 'hangar_role_loadouts').length).toBe(1);
+    });
+
+    it('takes a read made moments ago with reuse, but not after an error, a while or for another account', async () => {
+      let fail = false;
+      const { svc, calls } = setup((call) => (fail && call.target === 'hangar_ships' ? { error: failure } : answerAll(call)));
+      const reads = () => calls.filter((c) => c.target === 'hangar_ships').length;
+      await svc.loadAll({ reuse: true });
+      await svc.loadAll({ reuse: true });
+      expect(reads()).toBe(1);
+
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + REUSE_MS + 1);
+      await svc.loadAll({ reuse: true });
+      clock.mockRestore();
+      expect(reads()).toBe(2);
+
+      fail = true;
+      await svc.loadAll();
+      await svc.loadAll({ reuse: true });
+      expect(reads()).toBe(4);
+
+      fail = false;
+      await svc.loadAll();
+      (TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string } | null>).set({ id: 'u2' });
+      await svc.loadAll({ reuse: true });
+      expect(reads()).toBe(6);
     });
 
     it('queries again once the first load has settled', async () => {
