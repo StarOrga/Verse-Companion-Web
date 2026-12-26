@@ -5198,6 +5198,7 @@
         "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen.",
         "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet.",
         "month_cap": "Das Monatslimit ist erreicht: der Lauf wurde gestoppt.",
+        "answer_truncated": "Die Antwort wurde abgeschnitten, weil die Texte für einen Schritt zu lang sind. Die Kosten sind verbucht. Starte den Lauf erneut. Bricht er wieder hier ab, übersetze diese Sprache in der Datei.",
         "bad_params": "Die Anfrage war ungültig."
       },
       "glossary": {

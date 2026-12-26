@@ -5198,6 +5198,7 @@
         "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches.",
         "disabled": "Claude API translation is switched off.",
         "month_cap": "The monthly limit is reached: the run stopped.",
+        "answer_truncated": "The answer was cut off because the texts are too long for one step. The cost is booked. Start the run again; if it stops here again, translate this language in the file.",
         "bad_params": "The request was not valid."
       },
       "glossary": {
