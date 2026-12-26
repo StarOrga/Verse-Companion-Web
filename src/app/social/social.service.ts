@@ -302,9 +302,9 @@ export class SocialService {
 
   // --- Crew ----------------------------------------------------------------
 
-  /** Null on failure, with `error` set: for a friend who lost access that is `einsatzNotFound`. */
-  async crew(einsatzId: string): Promise<EinsatzCrew | null> {
-    return this.act<EinsatzCrew | null>('get_einsatz_crew', { p_einsatz: einsatzId }, null);
+  /** For a friend who lost access the failure is `einsatzNotFound`. */
+  crew(einsatzId: string): Promise<LoadResult<EinsatzCrew>> {
+    return this.read<EinsatzCrew>('get_einsatz_crew', { p_einsatz: einsatzId });
   }
 
   /** Owner only. Writes the whole label list, positions keep their taker. */

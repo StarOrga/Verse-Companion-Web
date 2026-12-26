@@ -88,6 +88,58 @@ describe('SocialEinsatzComponent', () => {
     expect(slots).toEqual(['PilotAna', 'Gunnersocial.einsatz.open']);
   });
 
+  describe('the crew of the shown Einsatz', () => {
+    const items = [
+      { id: 'a', title: 'Run A', status: 'planned' },
+      { id: 'b', title: 'Run B', status: 'planned' },
+    ];
+    const named = (label: string) => crew({ rsvps: [], slots: [{ id: label, ord: 0, label, taken: false, mine: false, taker: null }] });
+
+    it('loads for the preselected Einsatz without a pick', async () => {
+      const rpc = setup({ list_friend_compare: compare, get_einsatz_crew: () => named('Pilot of A') }, items);
+      const { el } = await mount();
+      expect(rpc).toHaveBeenCalledWith('get_einsatz_crew', { p_einsatz: 'a' });
+      expect(el.querySelector('.crew .slots')?.textContent).toContain('Pilot of A');
+    });
+
+    it('a slow answer for A never lands on B', async () => {
+      let answerA: (v: unknown) => void = () => undefined;
+      setup({
+        list_friend_compare: compare,
+        get_einsatz_crew: (args) => (args?.['p_einsatz'] === 'a' ? new Promise((r) => (answerA = r)) : named('Pilot of B')),
+      }, items);
+      const fixture = TestBed.createComponent(SocialEinsatzComponent);
+      const flush = async () => {
+        for (let i = 0; i < 4; i++) {
+          fixture.detectChanges();
+          await new Promise((r) => setTimeout(r));
+        }
+      };
+      await flush();
+      fixture.componentInstance.pickEinsatz('b');
+      await flush();
+      answerA(named('Pilot of A'));
+      await flush();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.crew .slots')?.textContent).toContain('Pilot of B');
+      expect(el.textContent).not.toContain('Pilot of A');
+    });
+
+    it('shows a failed crew read with retry and keeps a failed invite visible', async () => {
+      const rpc = setup({
+        list_friend_compare: compare,
+        get_einsatz_crew: () => { throw new Error('einsatz_not_found'); },
+        share_einsatz: () => { throw new Error('not_friends'); },
+      }, items);
+      const { fixture, el } = await mount();
+      expect(el.querySelector('.load-error')?.textContent).toContain('social.error.einsatzNotFound');
+      await fixture.componentInstance.invite();
+      await settle(fixture);
+      expect(rpc).toHaveBeenCalledWith('share_einsatz', expect.anything());
+      expect(el.querySelector('.err')?.textContent).toContain('social.error.notFriends');
+    });
+  });
+
   it('an invitee sees who answered what by name, with the same list the owner sees', async () => {
     const shared = {
       einsatz_id: 'e9', title: 'Raid', activity: null, status: 'planned', planned_at: null, start_location: null,

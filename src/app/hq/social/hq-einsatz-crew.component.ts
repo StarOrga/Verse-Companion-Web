@@ -109,9 +109,9 @@ export class HqEinsatzCrewComponent {
   }
 
   protected async load(): Promise<void> {
-    const c = await this.social.crew(this.einsatzId());
-    this.loadFailed.set(c === null);
-    if (c) this.adopt(c);
+    const res = await this.social.crew(this.einsatzId());
+    this.loadFailed.set(res?.kind !== 'ok');
+    if (res?.kind === 'ok') this.adopt(res.data);
   }
 
   private adopt(c: EinsatzCrew): void {

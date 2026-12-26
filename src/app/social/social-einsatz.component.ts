@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HqEinsatzService } from '../hq/data/hq-einsatz.service';
@@ -81,6 +81,9 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
           <p class="ok" role="status">{{ (v === 'created' ? 'social.einsatz.invited' : 'social.einsatz.already') | translate }}</p>
         }
         @if (social.error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
+        @if (crewError(); as key) {
+          <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: key, retry: reloadCrew }" />
+        }
         @if (ownCrew(); as crew) {
           <div class="slots-edit">
             <label for="slot-labels">{{ 'social.einsatz.slotsLabel' | translate: { max: slotsMax } }}</label>
@@ -182,7 +185,10 @@ export class SocialEinsatzComponent implements OnInit {
   readonly einsatz = signal<string | null>(null);
   readonly friend = signal<string | null>(null);
   readonly invited = signal<'created' | 'duplicate' | null>(null);
-  readonly ownCrew = signal<EinsatzCrew | null>(null);
+  /** The crew always carries the Einsatz it was read for, so labels of one can never be saved to another. */
+  private readonly crewRead = signal<{ einsatzId: string; crew: EinsatzCrew | null; error: string | null } | null>(null);
+  readonly ownCrew = computed(() => this.readOf(this.einsatzId())?.crew ?? null);
+  readonly crewError = computed(() => this.readOf(this.einsatzId())?.error ?? null);
   readonly slotText = signal('');
 
   readonly einsatzOptions = computed<ScSelectOption[]>(() =>
@@ -191,7 +197,10 @@ export class SocialEinsatzComponent implements OnInit {
   readonly friendOptions = computed<ScSelectOption[]>(() =>
     (this.social.compare()?.friends ?? []).map((f) => ({ value: f.user_id, labelKey: '', label: edgeLabel(f) }) as ScSelectOption),
   );
-  readonly einsatzId = computed(() => this.einsatz() ?? this.einsatzOptions()[0]?.value ?? null);
+  readonly einsatzId = computed(() => {
+    const options = this.einsatzOptions();
+    return (options.find((o) => o.value === this.einsatz()) ?? options[0])?.value ?? null;
+  });
   readonly friendId = computed(() => this.friend() ?? this.friendOptions()[0]?.value ?? null);
 
   // Audience: one friend, or one real group (#903). Same invite path, same button.
@@ -211,6 +220,14 @@ export class SocialEinsatzComponent implements OnInit {
     if (this.teamOptions().length === 0) return 'friend';
     return this.audience();
   });
+
+  /** Whatever Einsatz is shown, picked or preselected, brings its crew. */
+  constructor() {
+    effect(() => {
+      const id = this.friendOptions().length > 0 || this.teamOptions().length > 0 ? this.einsatzId() : null;
+      if (id) untracked(() => void this.loadOwnCrew());
+    });
+  }
 
   ngOnInit(): void {
     this.reload();
@@ -233,17 +250,34 @@ export class SocialEinsatzComponent implements OnInit {
     void this.social.loadSharedEinsaetze();
   };
 
-  async pickEinsatz(id: string | null): Promise<void> {
+  pickEinsatz(id: string | null): void {
     this.einsatz.set(id);
     this.invited.set(null);
-    await this.loadOwnCrew();
   }
 
+  protected readonly reloadCrew = (): void => void this.loadOwnCrew();
+
+  private readOf(id: string | null) {
+    const read = this.crewRead();
+    return read && read.einsatzId === id ? read : null;
+  }
+
+  private crewRequest = 0;
+
+  /** Only the newest request may write: a slow answer for the Einsatz shown before is dropped. */
   private async loadOwnCrew(): Promise<void> {
     const id = this.einsatzId();
-    const crew = id ? await this.social.crew(id) : null;
-    this.ownCrew.set(crew);
-    this.slotText.set(crew ? crew.slots.map((s) => s.label).join(', ') : '');
+    if (!id) return;
+    const request = ++this.crewRequest;
+    const res = await this.social.crew(id);
+    if (!res || request !== this.crewRequest) return;
+    if (res.kind === 'ok') this.showCrew(id, res.data);
+    else this.crewRead.set({ einsatzId: id, crew: this.ownCrew(), error: res.key });
+  }
+
+  private showCrew(einsatzId: string, crew: EinsatzCrew): void {
+    this.crewRead.set({ einsatzId, crew, error: null });
+    this.slotText.set(crew.slots.map((s) => s.label).join(', '));
   }
 
   async invite(): Promise<void> {
@@ -251,19 +285,20 @@ export class SocialEinsatzComponent implements OnInit {
     const to = this.audienceKind() === 'team' ? { teamId: this.teamId() } : { friendId: this.friendId() };
     const target = 'teamId' in to ? to.teamId : to.friendId;
     if (!id || !target) return;
-    this.invited.set(await this.social.inviteToEinsatz(id, 'teamId' in to ? { teamId: target } : { friendId: target }));
-    await this.loadOwnCrew();
+    const verdict = await this.social.inviteToEinsatz(id, 'teamId' in to ? { teamId: target } : { friendId: target });
+    if (id !== this.einsatzId()) return;
+    this.invited.set(verdict);
+    if (verdict) await this.loadOwnCrew();
   }
 
   async saveSlots(): Promise<void> {
-    const id = this.einsatzId();
-    if (!id) return;
+    const id = this.crewRead()?.einsatzId;
+    if (!id || id !== this.einsatzId()) return;
     const labels = this.slotText().split(',').map((l) => l.trim()).filter((l) => l.length > 0);
     const crew = await this.social.setSlots(id, labels);
-    if (crew) {
-      this.ownCrew.set(crew);
-      this.slotText.set(crew.slots.map((s) => s.label).join(', '));
-    }
+    if (!crew || id !== this.einsatzId()) return;
+    this.crewRequest++; // a read started before the save is older than this answer
+    this.showCrew(id, crew);
   }
 
   async answer(id: string, a: RsvpAnswer, slot: string | null): Promise<void> {
