@@ -128,6 +128,14 @@ describe('HqEinsatzService', () => {
     expect(other.items()[0].steps.map((x) => x.kind)).toEqual(['buy', 'mission', 'transport']);
   });
 
+  it('more than one batch of edits all reach the server without another change', async () => {
+    const s = make();
+    for (let i = 0; i < 60; i++) s.create({ title: `Run ${i}`, steps: steps.slice(0, 1) });
+    await s.sync();
+    expect(einsaetze.length).toBe(50);
+    await vi.waitFor(() => expect(einsaetze.length).toBe(60), { timeout: 3000 });
+  });
+
   it('rewrites the steps through the replace RPC, never with an upsert + trim', async () => {
     const s = make();
     s.create({ title: 'Run', steps });
