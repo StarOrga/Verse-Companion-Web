@@ -911,8 +911,10 @@ export class HangarDashboardComponent implements OnInit {
   async saveRename(id: string): Promise<void> {
     const name = this.renameDraft().trim();
     if (!name) return;
-    await this.hangar.updateRoleLoadout(id, { name });
-    this.cancelRename();
+    // A refused write keeps the field open with the typed name, ready for another try.
+    if (!(await this.hangar.updateRoleLoadout(id, { name }))) return;
+    // Another set's field may have been opened meanwhile: leave that one alone.
+    if (this.renamingId() === id) this.cancelRename();
   }
 
   toggleOwnShare(id: string): void {

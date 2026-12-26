@@ -254,6 +254,8 @@ describe('HangarDashboardComponent role loadouts', () => {
 
       expect((el.querySelector('.sc-card.err') as HTMLElement).textContent).toContain('errors.forbidden');
       expect(el.querySelector('.loadout-card .name')!.textContent?.trim()).toBe('Recon');
+      // The field stays open with the typed name, so a retry needs no typing.
+      expect(renameInput(el)?.value).toBe('Nope');
     });
 
     it('cancel leaves the service untouched', async () => {
