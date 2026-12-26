@@ -38,8 +38,8 @@
 //     Ecouter = 845 + 260 × 0.4 = 949 m).
 // P4b Reserve shields — RULE (`withReserveShields`): beyond two active
 //     generators the rest only adds HP ("POOL HP ONLY"): no power, no regen.
-// P7  Coolers: handled in `codex-power.ts` (F4), which already scales the
-//     coolant they produce with their pips.
+// P7  Coolers — DATA: stated coolant × the band modifier of P3, the figure the
+//     dock's cooling balance uses (`codex-power.ts` F4b, codex-em-model.ts).
 //
 // A number the data does not carry is never invented: such an item simply
 // keeps its stock value.
@@ -296,11 +296,13 @@ function poweredRadar(payload: unknown, unit: UnitPower): unknown {
   });
 }
 
-/** A cooler at fewer pips puts out its share of the stated coolant (F4). */
+/** A cooler puts out its stated coolant × the band its pips reach, the dock's
+ * own rule (F4b, #1316); without bands in the data it follows its pips linearly. */
 function poweredCooler(payload: unknown, unit: UnitPower): unknown {
   if (unit.segments <= 0) return payload;
-  const share = unit.online ? Math.max(0, Math.min(1, unit.assigned / unit.segments)) : 0;
-  if (share >= 1) return payload;
+  const running = powerBands(payload).length > 0 ? unit.modifier : Math.max(0, Math.min(1, unit.assigned / unit.segments));
+  const share = unit.online ? running : 0;
+  if (share === 1) return payload;
   return patchStats(payload, 'itemresource', (f) => {
     const key = Object.keys(f).find((k) => /\.coolant\.generate$/i.test(k));
     if (!key) return;
