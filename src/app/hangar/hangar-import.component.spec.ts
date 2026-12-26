@@ -202,6 +202,15 @@ describe('HangarImportComponent', () => {
     });
   });
 
+  it('takes every row the extension may send (500), and searches each name once', async () => {
+    setup();
+    codex.listByKind.mockImplementation(async (_k: string, f: { search: string }) => ({ rows: [row('S_' + f.search, f.search)], count: 1 }));
+    const list = Array.from({ length: 500 }, (_, i) => ({ name: 'Ship ' + (i % 250) }));
+    await fixture.componentInstance.loadRows(list);
+    expect(fixture.componentInstance.selectedCount()).toBe(500);
+    expect(codex.listByKind).toHaveBeenCalledTimes(250);
+  });
+
   describe('file input', () => {
     it('shows errParse for broken JSON', async () => {
       setup();

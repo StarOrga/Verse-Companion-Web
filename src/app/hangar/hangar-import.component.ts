@@ -55,8 +55,6 @@ interface ImportEntry {
   savedId: string | null;
 }
 
-const MAX_ENTRIES = 200;
-
 /**
  * Where rows come from. In a file `ship_name` is the owner's nickname; the browser extension puts the pledge's
  * label there ("Standalone Ship - Gladius"), which is nobody's nickname.
@@ -354,8 +352,7 @@ export class HangarImportComponent {
     // (e.g. ANVL_Carrack) matches our classNameSlug convention directly.
     const rawEntries = list
       .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
-      .filter((r) => !r['entity_type'] || r['entity_type'] === 'ship')
-      .slice(0, MAX_ENTRIES);
+      .filter((r) => !r['entity_type'] || r['entity_type'] === 'ship');
     if (rawEntries.length === 0) {
       this.parseError.set('hangar.import.errNoShips');
       return;
@@ -391,6 +388,8 @@ export class HangarImportComponent {
     const codes = [...new Set(rawEntries.map((r) => str(r['ship_code'])).filter(Boolean))];
     const exact = codes.length ? await this.codex.getShipsByClassNames(codes) : new Map<string, CodexListRow>();
 
+    // Every row counts, however long the list: a silent cap lost ships while the import still reported success. The work
+    // stays bounded by the distinct names, each searched once.
     const guesses = new Map<string, Pick<ImportEntry, 'match' | 'matchKind'>>();
     const entries: ImportEntry[] = [];
     for (const r of rawEntries) {
