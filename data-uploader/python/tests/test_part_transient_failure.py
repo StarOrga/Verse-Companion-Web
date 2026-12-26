@@ -75,3 +75,34 @@ def test_node_transforms_lost_to_a_timeout_are_not_remembered(tmp_path, monkeypa
     store = _store(tmp_path)
     assert store.helpers("Data/b.cgf") == {}
     assert "helpers:data/b.cgf" not in store.index and store.unfinished == ["Data/b.cgf"]
+
+
+def test_a_part_that_ran_out_of_time_is_tried_once_per_run(tmp_path, monkeypatch):
+    calls = []
+
+    def convert(self, geo, mtl, scratch):
+        calls.append(geo)
+        raise TimeoutExpired("conv.exe", 600)
+    monkeypatch.setattr(PartStore, "convert_raw", convert)
+    store = _store(tmp_path)
+    for i in range(3):  # three packages use the mesh: node tree, part, piece of two bodies
+        store.helpers("Data/b.cgf", "Data/b.mtl")
+        assert "TimeoutExpired" in store.export("Data/B.cgf").error
+        for gun in ("Data/gun.cdf", "Data/rifle.cdf"):
+            assert store.export_composite(gun, [("Data/b.cgf", None, None)]).sha256 is None
+        # Every one of them is told that something is missing.
+        assert len(store.unfinished) == 4 * (i + 1)
+    assert calls == ["Data/b.cgf"]
+
+
+def test_a_piece_that_ran_out_of_time_is_not_converted_for_the_next_body(tmp_path, monkeypatch):
+    calls = []
+
+    def convert(self, geo, mtl, scratch):
+        calls.append(geo)
+        raise TimeoutExpired("conv.exe", 600)
+    monkeypatch.setattr(PartStore, "convert_raw", convert)
+    store = _store(tmp_path)
+    store.export_composite("Data/gun.cdf", [("Data/b.cgf", None, None)])
+    store.export_composite("Data/rifle.cdf", [("Data/b.cgf", None, None)])
+    assert calls == ["Data/b.cgf"] and store.unfinished == ["Data/gun.cdf", "Data/rifle.cdf"]

@@ -111,3 +111,19 @@ def test_the_result_and_the_manifest_carry_the_count(tmp_path, monkeypatch, caps
     events = [json.loads(ln) for ln in capsys.readouterr().out.splitlines() if ln.startswith("{")]
     assert next(e["result"] for e in events if e["type"] == "done")["skipped_records"] == 1
     assert json.loads((tmp_path / "out" / "manifest.json").read_text())["skipped_records"] == 1
+
+
+@pytest.mark.parametrize("type_name, sub, method, value", [
+    ("AmmoParams", "ammunition", "extract_ammunition", {"speed": 1.0}),
+    ("EntityClassDefinition", "items", "extract_entities",
+     {"Components": [{"_Type_": "SAttachableComponentParams", "AttachDef": {"Type": "Food", "Size": 1}}]}),
+])
+def test_two_records_of_one_class_count_as_the_one_file_they_leave(tmp_path, type_name, sub, method, value):
+    first, second = _rec(type_name, "Twice", value), _rec(type_name, "Twice", value)
+    first.guid, second.guid = "guid-1", "guid-2"
+    ex, logs = _extractor(tmp_path, [first, _rec(type_name, "Once", value), second])
+    getattr(ex, method)()
+    assert _names(tmp_path / sub) == ["Once", "Twice"]
+    assert ex.counts[sub] == 2
+    [pair] = [m for lvl, m in logs if lvl == "warn" and "Twice" in m]
+    assert "guid-1" in pair and "guid-2" in pair

@@ -98,8 +98,6 @@ export interface SkinUploadHooks {
   pace?: () => Promise<void>;
   /** Backoff sleep between retries of a transient sign/commit refusal (tests inject a no-op). */
   sleep?: (ms: number) => Promise<void>;
-  /** Ship ids a prior run already committed — skipped without touching disk. */
-  doneShips?: string[];
   /** Fired when a ship is fully committed, so a kill can't lose the progress. */
   onShipDone?: (shipId: string) => void;
   /**
@@ -325,7 +323,6 @@ export async function uploadSkins(
     else if (!r.skipped) bp.sent++;
     return r;
   };
-  const done = new Set(hooks.doneShips ?? []);
   // Resolved per call so a multi-hour run refreshes the JWT instead of reusing
   // the one captured at stage start.
   const getToken = typeof accessToken === 'function' ? accessToken : (): string => accessToken;
@@ -344,19 +341,10 @@ export async function uploadSkins(
       // Safe boundary between ships — a pause here costs nothing to replay.
       hooks.control?.checkpoint();
       await hooks.pace?.();
-      // Job-state cache: a ship this job already committed. Complements the
-      // on-disk marker below, which also survives a *new* job over the same dir.
-      if (done.has(shipId)) {
-        onLog(`${shipId}: already uploaded in this job — skipping`, 'info');
-        out.push({
-          ok: true, ship_id: shipId, uploaded: 0, committed: 0, cached: true,
-          package: await uploadShipPackage(shipId, dir),
-          blueprint: await uploadShipBlueprint(shipId, dir, false),
-        });
-        continue;
-      }
       // Upload-cache: a ship uploaded in a prior run carries a .uploaded marker
       // next to its assets — skip the (potentially multi-GB) re-PUT + re-commit.
+      // The marker alone decides: a rebuild removes it, while the job's own list
+      // of done ships still names the ship and would hide the new hull.
       const marker = resolve(dir, '.uploaded');
       if (existsSync(marker)) {
         onLog(`${shipId}: already uploaded — skipping`, 'info');
@@ -515,8 +503,9 @@ export async function uploadSkins(
         : [];
       let ok = 0;
       let doneCount = 0;
+      // Named by the build as not built already; counting them here would double them.
+      let incomplete = 0;
       let gate: SkinGateCode | undefined;
-      const failed: string[] = [];
       if (classes.length) hooks.onPackageProgress?.(kind, 0, classes.length, '');
       // Sequential, one package took ~4–5 s of round trips — 4435 armor
       // packages were ~5 h. A few at a time; the gate stops the remaining ones.
@@ -527,13 +516,13 @@ export async function uploadSkins(
           { kind, dir: resolve(kindDir, className), outRoot: root },
           { call: (body) => callIngest(getToken, body), onLog, control: hooks.control, known: knownObjects },
         );
-        if (r.ok) ok++;
+        if (r.incomplete) incomplete++;
+        else if (r.ok) ok++;
         if (r.gate) gate = r.gate;
-        else if (!r.ok) failed.push(className);
         hooks.onPackageProgress?.(kind, ++doneCount, classes.length, className);
       });
       if (classes.length) onLog(`${label} packages: ${ok}/${classes.length} live`, ok === classes.length ? 'info' : 'warn');
-      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length, live: ok, ...(gate ? { gate } : {}), ...(failed.length ? { failed } : {}) });
+      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}) });
       if (gate) break;
     }
   }
