@@ -10,6 +10,7 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -960,6 +961,11 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly savedUsername = computed(() => this.profile.username() ?? '');
   readonly usernameInput = signal<string>('');
   private usernameTouched = false;
+  /** The saved name fills the field whenever it arrives, but never over what the reader typed. */
+  private readonly seedUsername = effect(() => {
+    const saved = this.profile.username() ?? '';
+    if (!this.usernameTouched) this.usernameInput.set(saved);
+  });
   readonly usernameSaving = signal(false);
   readonly usernameOk = signal(false);
   readonly usernameError = signal<string | null>(null);
@@ -1025,10 +1031,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   });
 
   async ngOnInit() {
-    // Seed the edit field from the shared handle (loaded once by ProfileService).
     if (!this.profile.loaded()) await this.profile.refresh();
-    // On a slow connection the reader may have started typing: their text stays.
-    if (!this.usernameTouched) this.usernameInput.set(this.profile.username() ?? '');
   }
 
   onUsernameInput(value: string) {

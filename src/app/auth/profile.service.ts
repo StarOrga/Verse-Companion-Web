@@ -53,7 +53,11 @@ export class ProfileService {
       .eq('id', user.id)
       .maybeSingle();
     if (this.auth.user()?.id !== user.id) return; // a late answer for the account that left
-    if (error) logWarn('profile', 'username read failed', error);
+    if (error) {
+      // Runs on every token refresh too: a dropped connection must not take the name off the page.
+      logWarn('profile', 'username read failed', error);
+      return;
+    }
     this._username.set((data?.['username'] as string | null) ?? null);
     this._loaded.set(true);
   }
