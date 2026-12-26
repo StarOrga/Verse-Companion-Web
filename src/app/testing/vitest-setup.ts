@@ -52,15 +52,28 @@ if (!host[GUARD]) {
   window.addEventListener('auxclick', watch, true);
 }
 
-// 3. No spec may write to the cloud database. A spec that lets the real
-//    Supabase client run (no `fakeSupabase().provider`) sends its RPCs and
-//    inserts to the live project: codex-search-engine.spec.ts logged
+// 3. No spec may reach the cloud project, neither to write nor to read. A spec
+//    that lets the real Supabase client run (no `fakeSupabase().provider`)
+//    talks to the live project: codex-search-engine.spec.ts logged
 //    search_log_miss('gladius') on every run — 1292 fake "misses" by
-//    2026-11-15. Every non-GET request to the project host is refused here and
-//    fails the spec that sent it; reads stay untouched.
-const SUPABASE_HOST = 'supabase.co';
-const cloudWrites: string[] = [];
-const FETCH_GUARD = Symbol.for('verse-companion/cloud-write-guard');
+//    2026-11-15 — and a read makes a spec depend on live data and spends its
+//    egress. Every way out of the page (fetch, XHR, WebSocket, beacon) refuses
+//    the project host and fails the spec that asked.
+const cloudRequests: string[] = [];
+/** Records and refuses a request to the cloud project; false for every other address. */
+function isCloud(method: string, address: string | URL): boolean {
+  let host: string;
+  try {
+    host = new URL(address, location.href).hostname;
+  } catch {
+    return false;
+  }
+  if (host !== 'supabase.co' && !host.endsWith('.supabase.co')) return false;
+  cloudRequests.push(`${method} ${String(address)}`);
+  return true;
+}
+
+const FETCH_GUARD = Symbol.for('verse-companion/cloud-guard');
 const fetchHost = globalThis as typeof globalThis & { [FETCH_GUARD]?: true };
 if (!fetchHost[FETCH_GUARD]) {
   fetchHost[FETCH_GUARD] = true;
@@ -68,8 +81,7 @@ if (!fetchHost[FETCH_GUARD]) {
   window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    if (url.includes(SUPABASE_HOST) && method !== 'GET' && method !== 'HEAD') {
-      cloudWrites.push(`${method} ${url}`);
+    if (isCloud(method, url)) {
       return Promise.resolve(new Response('{"message":"blocked by vitest-setup"}', { status: 503 }));
     }
     // 4. Codex list snapshots (CodexListSnapshots) never come from the live
@@ -82,18 +94,33 @@ if (!fetchHost[FETCH_GUARD]) {
     }
     return realFetch(input, init);
   };
+
+  const NOWHERE = 'data:application/json,{"message":"blocked by vitest-setup"}';
+  const realOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, method: string, url: string | URL, ...rest: unknown[]) {
+    const target = isCloud(method, url) ? NOWHERE : url;
+    (realOpen as (...args: unknown[]) => void).call(this, method, target, ...(rest.length ? rest : [true]));
+  };
+  const realBeacon = navigator.sendBeacon.bind(navigator);
+  navigator.sendBeacon = (url, data) => !isCloud('BEACON', url) && realBeacon(url, data);
+  window.WebSocket = new Proxy(window.WebSocket, {
+    construct(target, args: [string | URL, (string | string[])?]) {
+      if (isCloud('WEBSOCKET', args[0])) throw new Error(`WebSocket blocked by vitest-setup: ${String(args[0])}`);
+      return new target(...args);
+    },
+  });
 }
 
 beforeEach(() => {
   linkClicks.length = 0;
-  cloudWrites.length = 0;
+  cloudRequests.length = 0;
 });
 
 afterEach(() => {
-  const writes = cloudWrites.splice(0);
-  if (writes.length === 0) return;
+  const requests = cloudRequests.splice(0);
+  if (requests.length === 0) return;
   throw new Error(
-    `This spec sent a write or an RPC to the cloud database (${writes.join(', ')}). ` +
+    `This spec sent a request to the live Supabase project (${requests.join(', ')}). It was blocked. ` +
       'Provide fakeSupabase().provider (src/app/testing/fake-supabase.ts) instead of the real client.',
   );
 });
