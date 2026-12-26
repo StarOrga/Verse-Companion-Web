@@ -674,6 +674,19 @@ class CodexExtractor:
                 raise RuntimeError(f"{len(self.failed_records)} records failed to project — "
                                    f"the DataCore layout changed? last: {msg}") from exc
 
+    # ── one file per entity ───────────────────────────────────────────────────
+    def _write_entity(self, d: Path, obj: Dict[str, Any]) -> None:
+        """Write ``obj`` as ``<className>.json``. Windows file names ignore case
+        and ``_safe_filename`` folds odd characters, so two classes can want one
+        name; the second gets its guid appended instead of replacing the first.
+        The uploader keys on ``className`` in the file, never on the name."""
+        cls = obj["className"]
+        stem = _safe_filename(cls)
+        owners = self.__dict__.setdefault("_file_owner", {})
+        if owners.setdefault((d.name, stem.lower()), cls) != cls:
+            stem = f"{stem}__{str(obj['guid'])[:8]}"
+        (d / f"{stem}.json").write_text(json_text(obj, indent=2), encoding="utf-8")
+
     # ── full localization tables ──────────────────────────────────────────────
     def dump_localization(self) -> None:
         """Write the complete global.ini tables (key→value) per language.
@@ -773,8 +786,7 @@ class CodexExtractor:
             self._manu_cache[r.guid] = obj
             if loc.get("Name"):
                 by_name_key.setdefault(loc["Name"], obj)
-            (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json_text(obj, indent=2), encoding="utf-8")
+            self._write_entity(d, obj)
             n += 1
 
         for r in self.df.records_by_type_name("SCItemManufacturer"):
@@ -829,8 +841,7 @@ class CodexExtractor:
                 "raw": rv,  # keep everything (ammo schema is small + valuable)
                 "source": self.source,
             }
-            (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json_text(obj, indent=2), encoding="utf-8")
+            self._write_entity(d, obj)
             n += 1
             # Ammunition silhouette (kind `ammo`): only when the AmmoParams
             # record itself points at a mesh (projectile/shell geometry). Most
@@ -1263,8 +1274,7 @@ class CodexExtractor:
                 "raw": rv,
                 "source": self.source,
             }
-            (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json_text(obj, indent=2), encoding="utf-8")
+            self._write_entity(d, obj)
             n += 1
 
         # Ignore Legacy* record types (they are covered by the generic dump)
@@ -1316,21 +1326,18 @@ class CodexExtractor:
 
             if kind == "ships":
                 obj = self._project_ship(r, resolved, comps, attach)
-                ships_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json_text(obj, indent=2), encoding="utf-8")
+                self._write_entity(ships_d, obj)
                 n_ship += 1
                 self._note_silhouette_candidate("ship", obj["className"], comps,
                                                 ground="/groundvehicles/" in fn)
             elif kind == "weapons":
                 obj = self._project_weapon(r, resolved, comps, attach, atype)
-                wpn_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json_text(obj, indent=2), encoding="utf-8")
+                self._write_entity(wpn_d, obj)
                 n_wpn += 1
                 self._note_silhouette_candidate("weapon", obj["className"], comps)
             elif kind == "components":
                 obj = self._project_component(r, resolved, comps, attach, atype)
-                comp_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json_text(obj, indent=2), encoding="utf-8")
+                self._write_entity(comp_d, obj)
                 n_comp += 1
                 self._note_silhouette_candidate("component", obj["className"], comps)
             elif kind == "items":
@@ -1338,8 +1345,7 @@ class CodexExtractor:
                 # armor/clothing pieces additionally carry a generic stat block
                 # (SCItemSuitArmorParams / SCItemClothingParams via _component_stats).
                 obj = self._project_item(r, resolved, comps, attach, atype)
-                item_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json_text(obj, indent=2), encoding="utf-8")
+                self._write_entity(item_d, obj)
                 n_item += 1
                 # Every item with a mesh gets a silhouette (tiles for armor,
                 # tools, consumables, ...). Silhouette kind is `item`, not

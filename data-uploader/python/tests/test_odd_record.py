@@ -81,3 +81,14 @@ def test_a_full_disk_is_not_the_records_fault(tmp_path):
     ex, _ = _extractor(tmp_path, [_rec("AmmoParams", "R", OSError(28, "No space left"))])
     with pytest.raises(OSError):
         ex.extract_ammunition()
+
+
+def test_class_names_that_share_a_windows_file_name_both_survive(tmp_path):
+    ex, _ = _extractor(tmp_path, [_rec("AmmoParams", c, {"speed": 1.0})
+                                  for c in ("Round_A", "ROUND_a", "Round#A", "Round_A")])
+    ex.extract_ammunition()
+    files = list((tmp_path / "ammunition").glob("*.json"))
+    assert len({f.name.lower() for f in files}) == 3
+    assert (tmp_path / "ammunition" / "Round_A.json").exists()  # the first keeps the plain name
+    assert sorted(json.loads(f.read_text("utf-8"))["className"] for f in files) == [
+        "ROUND_a", "Round#A", "Round_A"]
