@@ -9629,8 +9629,6 @@
       "closedOption": "{{title}}（已结束）",
       "pickFriend": "好友",
       "invite": "邀请",
-      "invited": "已邀请好友。",
-      "already": "该好友已经是此次出动的一员。",
       "accessTitle": "谁可以查看",
       "accessNone": "只有你。你还没有与任何人共享该出动。",
       "accessGroup": "群组",

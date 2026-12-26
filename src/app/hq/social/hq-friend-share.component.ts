@@ -189,6 +189,7 @@ export class HqFriendShareComponent {
   }
 
   protected async revoke(r: FriendShareRow): Promise<void> {
-    if (await this.social.revokeShare(r.share_id)) await this.reload();
+    const kind = this.kind();
+    if (kind !== 'loadout' && (await this.social.revokeShare(r.share_id, kind))) await this.reload();
   }
 }

@@ -25,7 +25,7 @@ export type EventArea = (typeof EVENT_AREAS)[number];
 export const EVENT_VERBS = [
   'view', 'open', 'close', 'create', 'add', 'remove', 'update', 'change', 'submit', 'send', 'start', 'finish', 'fail',
   'share', 'search', 'select', 'toggle', 'import', 'export', 'earn', 'request', 'sign_in', 'sign_out', 'show', 'accept', 'deselect',
-  'assign', 'release', 'restore', 'answer', 'reopen',
+  'assign', 'release', 'restore', 'answer', 'reopen', 'revoke',
 ] as const;
 export type EventVerb = (typeof EVENT_VERBS)[number];
 
@@ -172,7 +172,8 @@ export const EVENTS = {
   'social:invite_view': ev('social', 'Eine Einladungsseite wurde über einen Link geöffnet (nie der Token).'),
   'social:invite_accept': ev('social', 'Eine Einladung wurde angenommen (Freundschaft eingelöst).'),
   'social:friend_request_accept': ev('social', 'Eine Freundschaftsanfrage wurde angenommen.'),
-  'social:share_create': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Etwas wurde mit Freunden geteilt (Einsatz, Schiffsvariante, Loadout).'),
+  'social:share_create': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Etwas wurde geteilt (Einsatz, Schiffsvariante, Set; auch ein Set-Link).'),
+  'social:share_revoke': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Eine Freigabe wurde zurückgenommen (Einsatz, Schiffsvariante, Set; auch ein Set-Link).'),
   'social:shared_open': ev<{ kind: 'loadout' | 'hangar_loadout' | 'kartograph_badge' }>('social', 'Ein geteilter Inhalt wurde über einen Link geöffnet (nie der Token).'),
 
   'social:duel_view': ev<{ surface: 'social' | 'friend'; state: 'scored' | 'few' | 'off' }>('social', 'Ein Duell mit einem Freund wurde angezeigt, einmal pro Freund und Seitenbesuch (Ort und ob es ein Ergebnis gab; nie wer und nie der Punktestand).'),

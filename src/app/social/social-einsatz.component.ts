@@ -12,10 +12,17 @@ import { SocialService } from './social.service';
 import { SocialEinsatzAccessComponent } from './social-einsatz-access.component';
 import { SocialEinsatzSlotsComponent } from './social-einsatz-slots.component';
 import { TeamsService } from './teams.service';
-import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SharedEinsatz, friendPath } from './social.types';
+import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, ShareAudience, ShareVerdict, SharedEinsatz, friendPath } from './social.types';
 
 /** Takes no more answers, so nobody new is invited either. */
 const isOver = (e: { status: string } | null): boolean => e?.status === 'done' || e?.status === 'archived';
+
+type Audience = 'friend' | 'list' | 'team';
+
+/** The picked option while it still exists (a friend or a group can go away meanwhile), else the first. */
+function pickedOf(options: readonly ScSelectOption[], picked: string | null): string | null {
+  return (options.find((o) => o.value === picked) ?? options[0])?.value ?? null;
+}
 
 /**
  * A shared Einsatz as the shared goal (#938). No goal entity of its own: the
@@ -62,7 +69,7 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
       }
       @if (einsatzOptions().length === 0) {
         <p class="empty-inline">{{ 'social.einsatz.noneOwn' | translate }}</p>
-      } @else if (friendOptions().length === 0 && teamOptions().length === 0) {
+      } @else if (audienceOptions().length === 0) {
         @if (!audienceError()) {
           <p class="empty-inline">{{ 'social.einsatz.noFriends' | translate }}</p>
         }
@@ -71,16 +78,23 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
           <sc-select [options]="einsatzOptions()" [value]="einsatzId()" [allowEmpty]="false"
                      [ariaLabel]="'social.einsatz.pickEinsatz' | translate" (valueChange)="pickEinsatz($event)" />
           @if (!closed()) {
-            @if (friendOptions().length > 0 && teamOptions().length > 0) {
-              <sc-select [options]="audienceOptions" [value]="audienceKind()" [allowEmpty]="false"
-                         [ariaLabel]="'social.einsatz.pickAudience' | translate" (valueChange)="audience.set($event === 'team' ? 'team' : 'friend')" />
+            @if (audienceOptions().length > 1) {
+              <sc-select [options]="audienceOptions()" [value]="audienceKind()" [allowEmpty]="false"
+                         [ariaLabel]="'social.einsatz.pickAudience' | translate" (valueChange)="pickAudience($event)" />
             }
-            @if (audienceKind() === 'team') {
-              <sc-select [options]="teamOptions()" [value]="teamId()" [allowEmpty]="false"
-                         [ariaLabel]="'social.einsatz.pickGroup' | translate" (valueChange)="team.set($event)" />
-            } @else {
-              <sc-select [options]="friendOptions()" [value]="friendId()" [allowEmpty]="false"
-                         [ariaLabel]="'social.einsatz.pickFriend' | translate" (valueChange)="friend.set($event)" />
+            @switch (audienceKind()) {
+              @case ('team') {
+                <sc-select [options]="teamOptions()" [value]="teamId()" [allowEmpty]="false"
+                           [ariaLabel]="'social.einsatz.pickGroup' | translate" (valueChange)="team.set($event)" />
+              }
+              @case ('list') {
+                <sc-select [options]="listOptions()" [value]="listId()" [allowEmpty]="false"
+                           [ariaLabel]="'social.einsatz.pickList' | translate" (valueChange)="list.set($event)" />
+              }
+              @default {
+                <sc-select [options]="friendOptions()" [value]="friendId()" [allowEmpty]="false"
+                           [ariaLabel]="'social.einsatz.pickFriend' | translate" (valueChange)="friend.set($event)" />
+              }
             }
             <button type="button" scAction tier="secondary" [busy]="social.busy()" (click)="invite()">
               {{ 'social.einsatz.invite' | translate }}
@@ -91,7 +105,7 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
           <p class="hint">{{ 'social.einsatz.closedNote' | translate }}</p>
         }
         @if (invited(); as v) {
-          <p class="ok" role="status">{{ (v === 'created' ? 'social.einsatz.invited' : 'social.einsatz.already') | translate }}</p>
+          <p class="ok" role="status">{{ (v.verdict === 'created' ? 'social.einsatz.invitedName' : 'social.einsatz.alreadyName') | translate: { name: v.name } }}</p>
         }
         @if (social.error(); as key) { <p class="err" role="alert">{{ key | translate }}</p> }
         <sc-social-einsatz-access [einsatzId]="einsatzId()!" [title]="einsatzTitle()" [version]="shareVersion()" (revoked)="reloadCrew()" />
@@ -209,7 +223,7 @@ export class SocialEinsatzComponent implements OnInit {
 
   readonly einsatz = signal<string | null>(null);
   readonly friend = signal<string | null>(null);
-  readonly invited = signal<'created' | 'duplicate' | null>(null);
+  readonly invited = signal<{ verdict: ShareVerdict; name: string } | null>(null);
   /** The crew always carries the Einsatz it was read for, so labels of one can never be saved to another. */
   private readonly crewRead = signal<{ einsatzId: string; crew: EinsatzCrew | null; error: string | null } | null>(null);
   readonly ownCrew = computed(() => this.readOf(this.einsatzId())?.crew ?? null);
@@ -235,30 +249,33 @@ export class SocialEinsatzComponent implements OnInit {
   readonly closed = computed(() => isOver(this.shown()));
   /** Raised by an invite, so the access list reads again. */
   readonly shareVersion = signal(0);
-  readonly friendId = computed(() => this.friend() ?? this.friendOptions()[0]?.value ?? null);
+  readonly friendId = computed(() => pickedOf(this.friendOptions(), this.friend()));
 
-  // Audience: one friend, or one real group (#903). Same invite path, same button.
-  readonly audience = signal<'friend' | 'team'>('friend');
+  // Audience: one friend, one private friend list or one real group (#903). Same invite path, same button.
+  readonly audience = signal<Audience>('friend');
+  readonly list = signal<string | null>(null);
   readonly team = signal<string | null>(null);
-  readonly audienceOptions: ScSelectOption[] = [
-    { value: 'friend', labelKey: 'social.einsatz.audienceFriend' },
-    { value: 'team', labelKey: 'social.einsatz.audienceGroup' },
-  ];
+  /** An empty list reaches nobody, so it is not offered. */
+  readonly listOptions = computed<ScSelectOption[]>(() =>
+    this.social.groups().filter((g) => g.members.length > 0).map((g) => ({ value: g.id, labelKey: '', label: g.name })),
+  );
+  readonly listId = computed(() => pickedOf(this.listOptions(), this.list()));
   readonly teamOptions = computed<ScSelectOption[]>(() =>
     this.teams.teams().map((t) => ({ value: t.id, labelKey: '', label: t.name }) as ScSelectOption),
   );
-  readonly teamId = computed(() => this.team() ?? this.teamOptions()[0]?.value ?? null);
-  /** Falls back to the only audience kind that has anything to pick. */
-  readonly audienceKind = computed<'friend' | 'team'>(() => {
-    if (this.friendOptions().length === 0) return 'team';
-    if (this.teamOptions().length === 0) return 'friend';
-    return this.audience();
-  });
+  readonly teamId = computed(() => pickedOf(this.teamOptions(), this.team()));
+  /** Only the kinds that have anything to pick. */
+  readonly audienceOptions = computed<ScSelectOption[]>(() => [
+    ...(this.friendOptions().length > 0 ? [{ value: 'friend', labelKey: 'social.einsatz.audienceFriend' }] : []),
+    ...(this.listOptions().length > 0 ? [{ value: 'list', labelKey: 'social.einsatz.audienceList' }] : []),
+    ...(this.teamOptions().length > 0 ? [{ value: 'team', labelKey: 'social.einsatz.audienceGroup' }] : []),
+  ]);
+  readonly audienceKind = computed(() => (pickedOf(this.audienceOptions(), this.audience()) ?? 'friend') as Audience);
 
   /** Whatever Einsatz is shown, picked or preselected, brings its crew. */
   constructor() {
     effect(() => {
-      const id = this.friendOptions().length > 0 || this.teamOptions().length > 0 ? this.einsatzId() : null;
+      const id = this.audienceOptions().length > 0 ? this.einsatzId() : null;
       if (id) untracked(() => void this.loadOwnCrew());
     });
   }
@@ -267,8 +284,8 @@ export class SocialEinsatzComponent implements OnInit {
     this.reload();
   }
 
-  /** The friends and groups to invite come from two lists; each failure counts, a full other list hides none. */
-  readonly audienceError = computed(() => this.social.loadErrors().compare ?? this.teams.loadError());
+  /** Who can be invited comes from three loads; each failure counts, a full other one hides none. */
+  readonly audienceError = computed(() => this.social.loadErrors().compare ?? this.social.loadErrors().groups ?? this.teams.loadError());
 
   reload(): void {
     this.reloadAudience();
@@ -277,6 +294,7 @@ export class SocialEinsatzComponent implements OnInit {
 
   protected readonly reloadAudience = (): void => {
     void this.social.loadCompare();
+    void this.social.loadGroups();
     void this.teams.load();
   };
 
@@ -312,14 +330,29 @@ export class SocialEinsatzComponent implements OnInit {
     });
   }
 
+  pickAudience(kind: string | null): void {
+    this.audience.set((kind ?? 'friend') as Audience);
+    this.invited.set(null);
+  }
+
+  private picked(): { to: ShareAudience; name: string } | null {
+    const kind = this.audienceKind();
+    const [options, id] =
+      kind === 'team' ? [this.teamOptions(), this.teamId()]
+        : kind === 'list' ? [this.listOptions(), this.listId()]
+          : [this.friendOptions(), this.friendId()];
+    if (!id) return null;
+    const to = kind === 'team' ? { teamId: id } : kind === 'list' ? { groupId: id } : { friendId: id };
+    return { to, name: options.find((o) => o.value === id)?.label ?? '' };
+  }
+
   async invite(): Promise<void> {
     const id = this.einsatzId();
-    const to = this.audienceKind() === 'team' ? { teamId: this.teamId() } : { friendId: this.friendId() };
-    const target = 'teamId' in to ? to.teamId : to.friendId;
-    if (!id || !target) return;
-    const verdict = await this.social.inviteToEinsatz(id, 'teamId' in to ? { teamId: target } : { friendId: target });
+    const picked = this.picked();
+    if (!id || !picked) return;
+    const verdict = await this.social.inviteToEinsatz(id, picked.to);
     if (id !== this.einsatzId()) return;
-    this.invited.set(verdict);
+    this.invited.set(verdict && { verdict, name: picked.name });
     if (!verdict) return;
     this.shareVersion.update((v) => v + 1);
     await this.loadOwnCrew();

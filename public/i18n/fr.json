@@ -9629,8 +9629,6 @@
       "closedOption": "{{title}} (terminée)",
       "pickFriend": "Ami",
       "invite": "Inviter",
-      "invited": "Ami invité.",
-      "already": "Cet ami fait déjà partie de cette mission.",
       "accessTitle": "Qui a accès",
       "accessNone": "Toi seul. Tu n'as encore partagé cette mission avec personne.",
       "accessGroup": "Groupe",
