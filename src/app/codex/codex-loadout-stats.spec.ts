@@ -380,6 +380,15 @@ describe('codex-loadout-stats — buildDefensivePanel', () => {
     expect(panel.shieldRegen).toBe(70);
   });
 
+  it('"Voll in" is the whole pool over the whole regeneration, not one generator\'s time', () => {
+    // Three WEB: two regenerate, the reserve only adds HP. 6480 / 820, not 2160 / 410 = 5.3.
+    const web = { hp: 2160, regen: 410 };
+    const panel = buildDefensivePanel([shield(web), shield(web), shield({ hp: 2160, regen: 0 })], null);
+    expect(panel.fullInSeconds).toBeCloseTo(6480 / 820, 6);
+    expect(panel.fullInSeconds).toBeCloseTo(panel.shieldHp! / panel.shieldRegen!, 6);
+    expect(buildDefensivePanel([shield({ hp: 2160, regen: 0 })], null).fullInSeconds).toBeNull();
+  });
+
   it('reads delay figures from the STRONGEST generator', () => {
     const panel = buildDefensivePanel(
       [

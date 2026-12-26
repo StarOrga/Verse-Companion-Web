@@ -1,39 +1,29 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { LocaleService } from '../core/locale/locale.service';
+import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { edgeLabel } from './friends.types';
+import { SocialDuelComponent } from './social-duel.component';
 import { SocialService } from './social.service';
-import { CompareRow, SocialStats, compareRows } from './social.types';
-import { ScActionDirective } from '../shared/action/sc-action.directive';
-import { HintTipComponent } from '../shared/hint-tip/hint-tip.component';
+import { SocialStats, infoRows } from './social.types';
 
 /**
- * Me versus one friend (C07): how each of us uses SCC and what each does.
- * Only numbers the server really knows. Web page use has no data (telemetry is
- * anonymous by design), so it is not shown; "active days" is the closest real
- * number. A weaker value renders in --sc-warning, never --sc-danger.
+ * Me versus one friend (C07, #1414): the scored duel, and below it the plain
+ * numbers that never earn points (ships can be bought, active days measure the
+ * use of Verse Companion).
  *
  * Used on the Social page (a picker over all friends) and on the friend page
- * (`fixed` = the numbers already loaded with `friend_overview`).
+ * (`fixed` = the friend and the numbers already loaded with `friend_overview`).
  */
 @Component({
   selector: 'sc-social-compare',
   standalone: true,
-  imports: [ScActionDirective, TranslatePipe, ScSelectComponent, NgTemplateOutlet, HintTipComponent],
+  imports: [ScActionDirective, TranslatePipe, ScSelectComponent, SocialDuelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="sc-card section" [class.vs-card]="!!fixed()" id="social-compare">
-      @if (fixed()) {
-        <div class="vs-head">
-          <h2>{{ 'social.comparePanel.title' | translate }}</h2>
-          <sc-hint-tip [text]="('social.comparePanel.hint' | translate) + ' ' + ('social.comparePanel.webNote' | translate)" placement="below" />
-        </div>
-        <ng-container [ngTemplateOutlet]="versus" />
-      } @else {
-        <h2>{{ 'social.comparePanel.title' | translate }}</h2>
-        <p class="hint">{{ 'social.comparePanel.hint' | translate }}</p>
-      }
+    <div class="sc-card section" id="social-compare">
+      <h2>{{ 'social.duel.title' | translate }}</h2>
 
       @if (!fixed()) {
         @if (social.loadError(); as key) {
@@ -52,175 +42,58 @@ import { HintTipComponent } from '../shared/hint-tip/hint-tip.component';
                        [ariaLabel]="'social.comparePanel.with' | translate"
                        (valueChange)="selected.set($event)" />
           </div>
-          <ng-container [ngTemplateOutlet]="table" />
         }
+      }
+
+      @if (current(); as c) {
+        <sc-social-duel [friendId]="c.id" [name]="c.name" [surface]="fixed() ? 'friend' : 'social'">
+          @if (c.friend; as f) {
+            <h3>{{ 'social.duel.also' | translate: { name: c.name } }}</h3>
+            <dl class="also">
+              @for (r of c.rows; track r.metric) {
+                <div>
+                  <dt>{{ r.labelKey | translate }}</dt>
+                  <dd>{{ num(r.me) }} / @if (r.friend === null) { <i>{{ 'social.comparePanel.hidden' | translate }}</i> } @else { {{ num(r.friend) }} }</dd>
+                </div>
+              }
+              <div>
+                <dt>{{ 'social.comparePanel.desktop' | translate }}</dt>
+                <dd>{{ yesNo(c.me.desktop_connected) | translate }} / @if (f.desktop_connected === null) { <i>{{ 'social.comparePanel.hidden' | translate }}</i> } @else { {{ yesNo(f.desktop_connected) | translate }} }</dd>
+              </div>
+            </dl>
+          }
+        </sc-social-duel>
       }
     </div>
-
-    <!-- Friend page: a mirrored versus board instead of the long table (#505). -->
-    <ng-template #versus>
-      @if (current(); as c) {
-        <p class="tally" [attr.aria-label]="'social.comparePanel.tally' | translate: { me: tally().me, friend: tally().friend, name: c.name }">
-          <span class="who me">{{ 'social.comparePanel.me' | translate }}</span>
-          <span class="score" [class.lead]="tally().me > tally().friend" aria-hidden="true">{{ tally().me }}</span>
-          <span class="colon" aria-hidden="true">:</span>
-          <span class="score" [class.lead]="tally().friend > tally().me" aria-hidden="true">{{ tally().friend }}</span>
-          <span class="who fr">{{ c.name }}</span>
-        </p>
-        <table class="vs">
-          <thead class="sc-sr-only">
-            <tr>
-              <th scope="col">{{ 'social.comparePanel.me' | translate }}</th>
-              <td></td>
-              <th scope="col">{{ 'social.comparePanel.metric' | translate }}</th>
-              <td></td>
-              <th scope="col">{{ c.name }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of c.rows; track r.metric) {
-              <tr>
-                <td class="val me" [class.ahead]="r.standing === 'ahead'" [class.behind]="r.standing === 'behind'">{{ r.me }}</td>
-                <td class="bar me" aria-hidden="true">
-                  <i [class.ahead]="r.standing === 'ahead'" [class.behind]="r.standing === 'behind'" [style.inline-size.%]="share(r.me, r.friend)"></i>
-                </td>
-                <th scope="row">{{ r.labelKey | translate }}</th>
-                <td class="bar fr" aria-hidden="true">
-                  <i [class.ahead]="r.standing === 'behind'" [class.behind]="r.standing === 'ahead'" [style.inline-size.%]="share(r.friend, r.me)"></i>
-                </td>
-                <td class="val fr" [class.behind]="r.standing === 'ahead'" [class.ahead]="r.standing === 'behind'">
-                  @if (r.friend === null) { <span class="hidden-val">{{ 'social.comparePanel.hidden' | translate }}</span> }
-                  @else { {{ r.friend }} }
-                </td>
-              </tr>
-            }
-            <tr>
-              <td class="val me">{{ (c.me.desktop_connected ? 'social.comparePanel.yes' : 'social.comparePanel.no') | translate }}</td>
-              <td class="bar me" aria-hidden="true"></td>
-              <th scope="row">{{ 'social.comparePanel.desktop' | translate }}</th>
-              <td class="bar fr" aria-hidden="true"></td>
-              <td class="val fr">
-                @if (c.friend) { {{ (c.friend.desktop_connected ? 'social.comparePanel.yes' : 'social.comparePanel.no') | translate }} }
-                @else { <span class="hidden-val">{{ 'social.comparePanel.hidden' | translate }}</span> }
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        @if (!c.friend) {
-          <p class="hint">{{ 'social.comparePanel.friendHides' | translate }}</p>
-        }
-      }
-    </ng-template>
-
-    <ng-template #table>
-      @if (current(); as c) {
-        <table class="cmp">
-          <thead>
-            <tr>
-              <th scope="col"><span class="sr-only">{{ 'social.comparePanel.metric' | translate }}</span></th>
-              <th scope="col">{{ 'social.comparePanel.me' | translate }}</th>
-              <th scope="col">{{ c.name }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (r of c.rows; track r.metric) {
-              <tr>
-                <th scope="row">{{ r.labelKey | translate }}</th>
-                <td [class.ahead]="r.standing === 'ahead'" [class.behind]="r.standing === 'behind'">{{ r.me }}</td>
-                <td [class.behind]="r.standing === 'ahead'" [class.ahead]="r.standing === 'behind'">
-                  @if (r.friend === null) { <span class="hidden-val">{{ 'social.comparePanel.hidden' | translate }}</span> }
-                  @else { {{ r.friend }} }
-                </td>
-              </tr>
-            }
-            <tr>
-              <th scope="row">{{ 'social.comparePanel.desktop' | translate }}</th>
-              <td>{{ (c.me.desktop_connected ? 'social.comparePanel.yes' : 'social.comparePanel.no') | translate }}</td>
-              <td>
-                @if (c.friend) { {{ (c.friend.desktop_connected ? 'social.comparePanel.yes' : 'social.comparePanel.no') | translate }} }
-                @else { <span class="hidden-val">{{ 'social.comparePanel.hidden' | translate }}</span> }
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        @if (!c.friend) {
-          <p class="hint">{{ 'social.comparePanel.friendHides' | translate }}</p>
-        }
-        <p class="hint">{{ 'social.comparePanel.webNote' | translate }}</p>
-      }
-    </ng-template>
   `,
   styles: [`
     :host { display: block; }
-    h2 { margin: 0 0 6px; font-size: 1rem; font-family: var(--sc-font-display); letter-spacing: 0.04em; }
-    .hint { color: var(--sc-fg-2); margin: 8px 0 0; }
-    .empty-inline { color: var(--sc-fg-2); font-style: italic; margin: 10px 0 0; }
+    h2 { margin: 0; font-size: 1rem; font-family: var(--sc-font-display); letter-spacing: 0.04em; }
+    h3 { margin: 0 0 8px; font-family: inherit; color: var(--sc-fg-2); font-size: max(0.85rem, var(--sc-fs-floor)); font-weight: 400; }
+    .empty-inline { color: var(--sc-fg-2); font-style: italic; margin: 12px 0 0; }
     .load-error {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-      padding: 10px 14px; border-radius: 4px; margin-top: 10px;
-      background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-danger);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 16px; border-radius: 4px; margin-top: 12px; border: 1px solid var(--sc-danger); color: var(--sc-danger);
+      background: color-mix(in srgb, var(--sc-danger) 10%, transparent);
     }
-    .pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
     .inline-label {
-      color: var(--sc-fg-2); font-family: var(--sc-font-display); font-size: max(0.78rem, var(--sc-fs-floor));
+      color: var(--sc-fg-2); font-family: var(--sc-font-display); font-size: max(0.8125rem, var(--sc-fs-floor));
       letter-spacing: 0.06em; text-transform: uppercase;
     }
-    .cmp { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    .cmp th, .cmp td { padding: 8px 6px; border-bottom: 1px solid var(--sc-border); text-align: right; font-variant-numeric: tabular-nums; }
-    .cmp th[scope='row'], .cmp thead th:first-child { text-align: left; font-weight: 400; color: var(--sc-fg-1); }
-    .cmp thead th { color: var(--sc-fg-2); font-family: var(--sc-font-display); font-size: max(0.78rem, var(--sc-fs-floor)); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
-    .cmp tr:last-child th, .cmp tr:last-child td { border-bottom: 0; }
-    td.ahead { color: var(--sc-success); }
-    td.behind { color: var(--sc-warning); }
-    .hidden-val { color: var(--sc-fg-2); font-style: italic; }
-    /* Versus board (friend page, #505). */
-    .vs-card { display: flex; flex-direction: column; }
-    .vs-head { display: flex; align-items: center; gap: 8px; }
-    .vs-head h2 { margin: 0; }
-    .tally {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr); align-items: baseline; gap: 12px;
-      margin: 8px 0 4px; font-family: var(--sc-font-display); font-variant-numeric: tabular-nums;
-    }
-    .who { color: var(--sc-fg-2); font-size: max(0.8rem, var(--sc-fs-floor)); letter-spacing: 0.06em; text-transform: uppercase; overflow-wrap: anywhere; }
-    .who.me { text-align: right; }
-    /* ds-ok: the tally is the board's headline number, display size above the text scale on purpose */
-    .score { font-size: 2.25rem; line-height: 1; color: var(--sc-fg-1); }
-    .score.lead { color: var(--sc-accent); }
-    .colon { color: var(--sc-fg-2); font-size: 1.5rem; line-height: 1; }
-    .vs { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
-    .vs td, .vs th { padding: 4px 8px; border-bottom: 1px solid var(--sc-border); }
-    .vs tr:last-child td, .vs tr:last-child th { border-bottom: 0; }
-    .vs th[scope='row'] {
-      inline-size: 1%; white-space: nowrap; text-align: center; font-weight: 400; color: var(--sc-fg-1);
-      font-size: max(0.85rem, var(--sc-fs-floor));
-    }
-    .val { inline-size: 3.5rem; font-weight: 600; }
-    .val.me { text-align: right; }
-    .val.fr { text-align: left; }
-    .val.ahead { color: var(--sc-success); }
-    .val.behind { color: var(--sc-warning); }
-    .bar { inline-size: 50%; }
-    .bar i {
-      display: block; block-size: 8px; border-radius: 2px; min-inline-size: 0;
-      background: var(--sc-fg-2); opacity: 0.6; transition: inline-size 240ms ease;
-    }
-    .bar.me i { margin-inline-start: auto; }
-    .bar i.ahead { background: var(--sc-success); opacity: 1; }
-    .bar i.behind { background: var(--sc-warning); opacity: 0.8; }
-    @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
-    @media (max-width: 560px) {
-      .vs th[scope='row'] { white-space: normal; inline-size: auto; }
-      .val { inline-size: 2.5rem; }
-      .bar { inline-size: 20%; }
-    }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .also { display: grid; gap: 4px; margin: 0; font-size: max(0.9rem, var(--sc-fs-floor)); }
+    .also div { display: flex; justify-content: space-between; gap: 12px; }
+    dt { color: var(--sc-fg-1); }
+    dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; }
+    dd i { color: var(--sc-fg-2); }
   `],
 })
 export class SocialCompareComponent implements OnInit {
   readonly social = inject(SocialService);
+  private readonly locale = inject(LocaleService);
 
-  /** Friend page: the numbers `friend_overview` already carries. Skips the picker and the load. */
-  readonly fixed = input<{ me: SocialStats; friend: SocialStats | null; name: string } | null>(null);
+  /** Friend page: the friend and the numbers `friend_overview` already carries. Skips the picker and the load. */
+  readonly fixed = input<{ id: string; me: SocialStats; friend: SocialStats | null; name: string } | null>(null);
 
   readonly selected = signal<string | null>(null);
 
@@ -229,30 +102,25 @@ export class SocialCompareComponent implements OnInit {
   );
   readonly selectedId = computed(() => this.selected() ?? this.friendOptions()[0]?.value ?? null);
 
-  readonly current = computed<{ name: string; me: SocialStats; friend: SocialStats | null; rows: CompareRow[] } | null>(() => {
-    const fx = this.fixed();
-    if (fx) return { name: fx.name, me: fx.me, friend: fx.friend, rows: compareRows(fx.me, fx.friend) };
+  readonly current = computed(() => {
+    const pair = this.fixed() ?? this.picked();
+    return pair && { ...pair, rows: pair.friend ? infoRows(pair.me, pair.friend) : [] };
+  });
+
+  private readonly picked = computed(() => {
     const c = this.social.compare();
     const f = c?.friends.find((x) => x.user_id === this.selectedId());
-    if (!c || !f) return null;
-    return { name: edgeLabel(f), me: c.me, friend: f.stats, rows: compareRows(c.me, f.stats) };
+    return c && f ? { id: f.user_id, name: edgeLabel(f), me: c.me, friend: f.stats } : null;
   });
 
-  /** Rows each side leads in (`even` and hidden rows count for nobody). */
-  readonly tally = computed(() => {
-    const rows = this.current()?.rows ?? [];
-    return {
-      me: rows.filter((r) => r.standing === 'ahead').length,
-      friend: rows.filter((r) => r.standing === 'behind').length,
-    };
-  });
+  private readonly format = computed(() => new Intl.NumberFormat(this.locale.intlLocale()));
 
-  /** Bar length in % of the larger of the two values; a non-zero value never vanishes. */
-  share(value: number | null, other: number | null): number {
-    const v = value ?? 0;
-    const max = Math.max(v, other ?? 0);
-    if (max <= 0 || v <= 0) return 0;
-    return Math.max(6, Math.round((v / max) * 100));
+  num(n: number): string {
+    return this.format().format(n);
+  }
+
+  yesNo(on: boolean | null): string {
+    return on ? 'social.comparePanel.yes' : 'social.comparePanel.no';
   }
 
   ngOnInit(): void {

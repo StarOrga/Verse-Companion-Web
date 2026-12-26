@@ -9541,9 +9541,6 @@
       "ships": "舰船",
       "sets": "套装",
       "einsaetze_planned": "计划中的出动",
-      "einsaetze_done": "已完成的出动",
-      "missions_30d": "任务（30 天）",
-      "kartograph_rank": "制图师等级",
       "active_days_30": "活跃天数（30 天）"
     },
     "group": {
@@ -9557,7 +9554,8 @@
         "hangar": "机库",
         "flagship": "旗舰",
         "presence": "在线状态",
-        "stats": "对比数据"
+        "stats": "对比数据",
+        "play": "游戏战绩"
       },
       "title": "好友可见内容",
       "general": "通用",
@@ -9705,20 +9703,14 @@
       "friendPageHint": "好友页面会显示他在你的哪些群组中，例如"
     },
     "comparePanel": {
-      "title": "对比",
-      "hint": "你们如何使用 Verse Companion，以及各自的游玩情况，与你对比。只会显示好友向你公开的内容。",
       "loading": "加载中……",
       "noFriends": "有了好友之后，你就可以在这里与他们对比。",
       "with": "对比对象",
-      "metric": "数值",
       "me": "你",
       "hidden": "未共享",
       "desktop": "桌面应用已连接",
       "yes": "是",
-      "no": "否",
-      "friendHides": "这位好友没有向你展示其对比数据。",
-      "webNote": "网站的使用频率不会被记录。“活跃天数”是最接近的真实数据。",
-      "tally": "你在 {{me}} 项领先,{{name}} 在 {{friend}} 项领先。"
+      "no": "否"
     },
     "friendPage": {
       "loading": "加载中…",
@@ -9763,6 +9755,69 @@
         "already_friends": "你和 {{name}} 已经是好友了。"
       },
       "toFriend": "{{name}} 的页面"
+    },
+    "duel": {
+      "title": "对决",
+      "lead": {
+        "me": "你领先",
+        "friend": "{{name}} 领先",
+        "level": "平局"
+      },
+      "few": "可比较的数据还不够",
+      "compared": "已比较 {{total}} 项中的 {{scored}} 项 · 最近 {{days}} 天",
+      "points": "得分：你 {{me}}，{{name}} {{friend}}",
+      "spoken": "{{metric}}：你 {{me}}，{{name}} {{friend}}。{{result}}。",
+      "fewer": "越少越好",
+      "missing": "此对决目前不可用。你们可能已不再是好友。",
+      "recent": "你的游戏数据最近才开始记录，还没有覆盖整个时段。",
+      "also": "此外，不计分（你 / {{name}}）",
+      "off": {
+        "byMe": "你没有向 {{name}} 展示对比数据，因此没有对决。",
+        "byFriend": "{{name}} 没有向你展示对比数据，因此没有对决。"
+      },
+      "hidden": {
+        "friend": "所有数据都计分。{{name}} 没有向你展示全部数字。",
+        "shareBack": "所有数据都计分。{{name}} 向你展示了游戏战绩。你也展示后，双方都能看到全部数字。"
+      },
+      "share": {
+        "button": "向 {{name}} 展示我的游戏战绩",
+        "title": "要向 {{name}} 展示你的游戏战绩吗？",
+        "confirm": "展示"
+      },
+      "connect": {
+        "hint": "缺少你的游戏数据。请连接 VC 应用并在其中开启实时同步。之后的游戏内容从第二天起计入。",
+        "button": "连接应用"
+      },
+      "category": {
+        "contracts": "合约",
+        "trade": "贸易与工业",
+        "survival": "生存",
+        "exploration": "探索",
+        "crew": "船员与收藏"
+      },
+      "metric": {
+        "contracts_completed": "已完成的合约",
+        "success_rate": "成功率",
+        "sales": "销售收入（aUEC）",
+        "refinery": "精炼作业",
+        "downed_rate": "每游戏日倒地次数",
+        "ships_lost_rate": "每游戏日损失舰船",
+        "destinations": "不同的目的地",
+        "kartograph_rank": "制图师等级",
+        "einsaetze_done": "已完成的出动",
+        "blueprints": "获得的蓝图"
+      },
+      "status": {
+        "not_comparable": "无法比较",
+        "no_data": "无数据",
+        "below_minimum": "尚未计分"
+      },
+      "rules": {
+        "title": "分数如何计算？",
+        "points": "每项数据 2 分，较好的一方全得。相差不超过 5 % 时各得 1 分。",
+        "hidden": "你们没有互相展示的数字也会计入。",
+        "info": "舰船、套装、计划中的出动和活跃天数不计分。"
+      }
     }
   },
   "itemPath": {

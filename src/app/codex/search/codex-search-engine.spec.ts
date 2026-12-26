@@ -319,6 +319,25 @@ describe('CodexSearchEngine', () => {
     expect(engine.input()).toBe('gladius');
   }));
 
+  it('Enter while a newer search still loads never opens the first hit of the term before it', fakeAsync(() => {
+    searchAll.mockResolvedValueOnce({ hits: [hit('ship', 'AEGS_Gladius')], totals: {} });
+    engine.searchFor('gladius');
+    tick();
+    let land!: (r: PolySearchResult) => void;
+    searchAll.mockReturnValueOnce(new Promise<PolySearchResult>((r) => (land = r)));
+    engine.searchFor('arrow');
+    expect(engine.loading()).toBe(true);
+    expect(engine.options().length).toBeGreaterThan(0);
+    expect(engine.enterOption()).toBeNull();
+    // A row the reader picked with the arrow keys still opens.
+    engine.setActive(0);
+    expect(engine.enterOption()).toBe(engine.options()[0]);
+    engine.setActive(-1);
+    land({ hits: [hit('ship', 'ANVL_Arrow')], totals: {} } as PolySearchResult);
+    tick();
+    expect(engine.enterOption()).toEqual(expect.objectContaining({ hit: expect.objectContaining({ classNameSlug: 'ANVL_Arrow' }) }));
+  }));
+
   it('Ctrl+Enter opens the target in a new tab and leaves the search alone', fakeAsync(() => {
     const open = vi.spyOn(window, 'open').mockReturnValue(undefined as never);
     searchAll.mockResolvedValue({ hits: [hit('upcoming', 'rsi-x', { nameLocalized: 'Arrastra' })], totals: {} });
