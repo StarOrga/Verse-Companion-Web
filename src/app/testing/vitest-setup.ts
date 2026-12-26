@@ -29,7 +29,13 @@ interface LinkClick {
   href: string;
 }
 
-const linkClicks: LinkClick[] = [];
+/**
+ * What the guards saw. Kept on the page, not in this module: the guards are installed once, while this file is
+ * evaluated again for every spec file, and a list of its own would stay empty from the second file on.
+ */
+const SEEN = Symbol.for('verse-companion/seen');
+const page = globalThis as typeof globalThis & { [SEEN]?: { linkClicks: LinkClick[]; cloudRequests: string[] } };
+const { linkClicks, cloudRequests } = (page[SEEN] ??= { linkClicks: [], cloudRequests: [] });
 
 /** Would the browser open this click's link somewhere other than this page? */
 function opensElsewhere(event: MouseEvent, link: Element): boolean {
@@ -59,7 +65,6 @@ if (!host[GUARD]) {
 //    2026-11-15 — and a read makes a spec depend on live data and spends its
 //    egress. Every way out of the page (fetch, XHR, WebSocket, beacon) refuses
 //    the project host and fails the spec that asked.
-const cloudRequests: string[] = [];
 /** Records and refuses a request to the cloud project; false for every other address. */
 function isCloud(method: string, address: string | URL): boolean {
   let host: string;
