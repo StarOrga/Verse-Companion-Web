@@ -10516,6 +10516,7 @@
       "einsatzNotFound": "This mission is no longer available.",
       "einsatzClosed": "This mission is finished and takes no more answers.",
       "configNotFound": "This ship variant no longer exists.",
+      "shipUnavailable": "This ship cannot be added to your hangar right now.",
       "loadoutNotFound": "This set no longer exists.",
       "shareNotFound": "This share no longer exists.",
       "tooManySlots": "A mission has at most 12 crew slots.",

@@ -10516,6 +10516,7 @@
       "einsatzNotFound": "Dieser Einsatz ist nicht mehr verfügbar.",
       "einsatzClosed": "Dieser Einsatz ist abgeschlossen und nimmt keine Antworten mehr an.",
       "configNotFound": "Diese Schiffs-Variante gibt es nicht mehr.",
+      "shipUnavailable": "Dieses Schiff lässt sich gerade nicht in deinen Hangar übernehmen.",
       "loadoutNotFound": "Dieses Set gibt es nicht mehr.",
       "shareNotFound": "Diese Freigabe gibt es nicht mehr.",
       "tooManySlots": "Ein Einsatz hat höchstens 12 Crew-Plätze.",
