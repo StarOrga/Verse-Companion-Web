@@ -65,6 +65,8 @@ export interface StandalonePackageTally {
   total: number;
   live: number;
   gate?: SkinGateCode;
+  /** Class names of the ones that failed. */
+  failed?: string[];
 }
 
 export interface SkinUploadTally {
@@ -126,6 +128,21 @@ export function tallySkinUpload(
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
   return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt };
+}
+
+/** The ships and packages of this kind the 3D build itself lost, as one more tally of packages. */
+export function packagesNotBuilt(failed: readonly string[]): StandalonePackageTally {
+  return { kind: 'not_built', total: failed.length, live: 0, failed: [...failed] };
+}
+
+/** Names of everything that is missing on the server after the run, for the warning. */
+export function lostNames(
+  results: readonly (SkinUploadTallyInput & { ship_id: string })[],
+  packages: readonly StandalonePackageTally[],
+  notBuilt: readonly string[],
+): string[] {
+  const ships = results.filter((r) => !r.ok || r.package?.ok === false || r.blueprint?.ok === false);
+  return [...new Set([...notBuilt, ...ships.map((r) => r.ship_id), ...packages.flatMap((p) => p.failed ?? [])])];
 }
 
 /**

@@ -105,6 +105,8 @@ class _PackageBuilder:
         self.source = DataCoreSource(load_datacore(self.reader), self.reader,
                                      node_helpers=self.store.helpers)
         self.rows: list[dict] = []
+        # Packages whose build raised; the host must not take the run for complete.
+        self.failed: list[dict] = []
         # The hull exporter hands over its raw, un-rigged hull: its node tree
         # places the ship's ports and (with --interior) it IS the interior's
         # source — without it the same hull is converted twice more.
@@ -145,7 +147,7 @@ class _PackageBuilder:
             self.store.checkpoint()
         except Exception as exc:  # noqa: BLE001 — the hull still ships
             log("warn", f"{ship_id}: package failed: {type(exc).__name__}: {exc}")
-            return {"error": str(exc)[:300]}
+            return {"error": str(exc)[:300], "failed": True}
         finally:
             self.store.release_raw()
             self._hull_nodes.clear()
@@ -225,6 +227,8 @@ class _PackageBuilder:
                 res = build(cls)
             except Exception as exc:  # noqa: BLE001 — one class never costs the run
                 log("warn", f"{cls}: {kind} package failed: {type(exc).__name__}: {exc}")
+                self.failed.append({"kind": kind, "className": cls,
+                                    "reason": f"{type(exc).__name__}: {exc}"[:300]})
                 continue
             finally:
                 # Throttled: rewriting the ~17 MB index after every class was
@@ -917,6 +921,7 @@ def main() -> int:
         if run is not None and run.pkg and args.armor:
             run_result["armorPackages"] = run.pkg.standalone("armor", args.armor_class, args.max_packages)
         if run is not None and run.pkg:
+            run_result["failed_packages"] = run.pkg.failed
             run.pkg.store.flush()  # rows of in-process ships since the last checkpoint
         if args.package or args.fps or args.items:
             if run is not None and run.pkg:

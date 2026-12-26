@@ -35,7 +35,7 @@ const BRIDGES = {
   'silhouette build': () =>
     startSilhouetteBuild(
       {
-        p4kPath: 'Data.p4k', outDir: 'out', converterPath: 'conv.exe', toolVersion: '1',
+        p4kPath: 'Data.p4k', outDir: 'out', manifestPath: import.meta.filename, converterPath: 'conv.exe', toolVersion: '1',
         build: { channel: 'LIVE', patchVersion: '4', buildNumber: '1' },
       },
       () => {},
