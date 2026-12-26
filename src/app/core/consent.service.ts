@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { legacyStorageKey } from './storage-keys';
 
 /**
@@ -37,8 +37,8 @@ interface ConsentState {
 
 const CONSENT_KEY = 'sc.consent';
 
-// Keys purged when preference storage is declined. Keep in sync with the
-// literals at their write sites (news.service, telemetry-stats, admin-feedback).
+// Keys purged when preference storage is declined. Every key written behind the preferences consent
+// belongs here; scripts/consent-keys.test.mjs reads the write sites and fails on a missing one.
 //
 // The two `*.draft` keys are legacy: composer drafts moved onto the account
 // (`public.feedback_drafts`, migration 20260729120000) and are no longer written
@@ -79,6 +79,9 @@ const PREFERENCE_KEYS = [
   'sc.reveal.seen.gallery',
   'sc.reveal.seen.patches',
   'sc.reveal.seen.news',
+  // News opened from the Merkliste and the page kinds whose slow first entry has played.
+  'sc.merkliste.newsRead',
+  'sc.entry.seen',
 ] as const;
 
 // PostHog namespaces its localStorage entries `ph_<projectKey>_*`, so the exact
@@ -120,6 +123,20 @@ export class ConsentService {
    */
   readonly statisticsAllowed = computed(() => this.state()?.statistics ?? false);
 
+  constructor() {
+    if (typeof window === 'undefined') return;
+    // The decision holds for the browser, not for the tab it was made in. A tab that never hears of a decline
+    // keeps sending and writes back what the other one purged. `key` is null when the whole storage was cleared.
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== null && e.storageArea !== localStorage) return;
+      if (e.key !== CONSENT_KEY && e.key !== null) return;
+      this.state.set(readState());
+      this.purgeDeclined();
+    };
+    window.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
+  }
+
   /** Banner: accept all categories. */
   acceptAll(): void {
     this.set({ preferences: true, statistics: true });
@@ -158,8 +175,12 @@ export class ConsentService {
     } catch {
       /* private mode / quota — the in-memory signal still applies this session */
     }
-    if (!next.preferences) purgePreferenceKeys();
-    if (!next.statistics) purgeStatisticsKeys();
+    this.purgeDeclined();
+  }
+
+  private purgeDeclined(): void {
+    if (!this.preferencesAllowed()) purgePreferenceKeys();
+    if (!this.statisticsAllowed()) purgeStatisticsKeys();
   }
 }
 
@@ -194,7 +215,8 @@ function purgePreferenceKeys(): void {
   }
 }
 
-function purgeStatisticsKeys(): void {
+/** Removes everything PostHog stored in this browser (its own opt-out flag, `__ph_opt_in_out_*`, stays). */
+export function purgeStatisticsKeys(): void {
   if (typeof localStorage === 'undefined') return;
   try {
     const stale = Object.keys(localStorage).filter((k) => k.startsWith(STATISTICS_KEY_PREFIX));

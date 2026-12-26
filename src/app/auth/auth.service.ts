@@ -1,5 +1,5 @@
 import { logWarn } from '../core/log';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Session, User } from '@supabase/supabase-js';
 import { AnalyticsService } from '../core/analytics.service';
@@ -45,6 +45,15 @@ export class AuthService {
     this.imp.viewAs() === 'anon' ? null : this.realUser(),
   );
   readonly isAuthenticated = computed(() => this.session() !== null);
+
+  private readonly _endedElsewhere = signal(false);
+  /**
+   * The session of this page ended and nobody here asked for it: another tab signed out, or the server refused the
+   * refresh token. False again with the next session. `SessionEndService` leaves the gated page on it.
+   */
+  readonly endedElsewhere = this._endedElsewhere.asReadonly();
+  /** Own sign-outs under way; their `SIGNED_OUT` is expected and their caller navigates. */
+  private signingOut = 0;
 
   private initialized = false;
 
@@ -100,6 +109,9 @@ export class AuthService {
     let linkHandled = false;
 
     this.sb.realClient.auth.onAuthStateChange((event, session) => {
+      // Without a session before it, this is a stale one found at start-up: the guards handle that.
+      const lost = event === 'SIGNED_OUT' && untracked(this._session) !== null && this.signingOut === 0;
+      if (session || lost) this._endedElsewhere.set(!session);
       this._session.set(session);
       this.markReady();
 
@@ -120,6 +132,22 @@ export class AuthService {
         );
       }
     });
+  }
+
+  /** Take over a session another tab has stored since; true when there is one. */
+  async recoverSession(): Promise<boolean> {
+    if (!this._session()) {
+      try {
+        const { data } = await this.sb.realClient.auth.getSession();
+        if (data.session) {
+          this._session.set(data.session);
+          this._endedElsewhere.set(false);
+        }
+      } catch (e) {
+        logWarn('auth', 'session re-read failed', e);
+      }
+    }
+    return this._session() !== null;
   }
 
   async signInWithPassword(email: string, password: string) {
@@ -175,7 +203,35 @@ export class AuthService {
   async signOut(navigate = true) {
     // Anonymous product event — no-op without statistics consent (#139).
     this.analytics.track('auth:user_sign_out');
-    await this.sb.realClient.auth.signOut();
+    this.signingOut++;
+    try {
+      await this.endSession();
+    } finally {
+      this.signingOut--;
+    }
     if (navigate) await this.router.navigate(['/login']);
+  }
+
+  /**
+   * The global sign-out needs the server: offline or on a 5xx it answers an error and leaves the session in
+   * place, so the click did nothing. The local one drops this device's session before it asks the server.
+   */
+  private async endSession(): Promise<void> {
+    const auth = this.sb.realClient.auth;
+    try {
+      const { error } = await auth.signOut();
+      if (!error) return;
+      logWarn('auth', 'sign-out failed, ending the session on this device only', error);
+    } catch (e) {
+      logWarn('auth', 'sign-out threw, ending the session on this device only', e);
+    }
+    try {
+      const { error } = await auth.signOut({ scope: 'local' });
+      if (error) logWarn('auth', 'the server did not hear of the local sign-out', error);
+    } catch (e) {
+      logWarn('auth', 'local sign-out threw', e);
+    }
+    // Whatever the server said: this page is signed out.
+    this._session.set(null);
   }
 }

@@ -8,11 +8,13 @@ import { StarTriggerService } from './star-trigger.service';
 
 describe('StarTriggerService', () => {
   const authed = signal(true);
+  const user = signal({ id: 'u1' });
   let api: MockedObject<VerseApiService> & { digest: ReturnType<typeof signal> };
   let analytics: MockedObject<AnalyticsService>;
 
   beforeEach(() => {
     authed.set(true);
+    user.set({ id: 'u1' });
     const digest = signal<unknown>({ patch: { line: '4.4' } });
     api = Object.assign(
       {
@@ -36,7 +38,7 @@ describe('StarTriggerService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: VerseApiService, useValue: api },
-        { provide: AuthService, useValue: { isAuthenticated: authed } },
+        { provide: AuthService, useValue: { isAuthenticated: authed, user } },
         { provide: AnalyticsService, useValue: analytics },
       ],
     });
@@ -71,6 +73,14 @@ describe('StarTriggerService', () => {
     await svc.earn('cx-fps');
     expect(api.earnStar).toHaveBeenCalledTimes(1);
     expect(api.starPool).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again for another account in the same tab', async () => {
+    const svc = TestBed.inject(StarTriggerService);
+    await svc.earn('cx-fps');
+    user.set({ id: 'u2' });
+    await svc.earn('cx-fps');
+    expect(api.earnStar).toHaveBeenCalledTimes(2);
   });
 
   it('does not report an already-earned star and never throws', async () => {

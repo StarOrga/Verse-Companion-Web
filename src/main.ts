@@ -4,6 +4,7 @@ import { AppComponent } from './app/app.component';
 import { appConfig } from './app/app.config';
 import { captureAuthLinkType } from './app/auth/auth-link';
 import { captureAuthReturnError } from './app/auth/auth-return-error';
+import { restoreRedirectQuery } from './app/auth/oauth-return';
 import { armBootSplashFailsafe } from './app/core/boot-splash';
 import { trackTabbing } from './app/core/focus-modality';
 import { installPopupHistory } from './app/shared/popup/popup-history';
@@ -15,6 +16,8 @@ import { installPopupHistory } from './app/shared/popup/popup-history';
 captureAuthLinkType();
 // Same for an OAuth return that carries an auth error (rejected sign-up).
 captureAuthReturnError();
+// Before the router and Supabase read the URL: the provider returns to the bare path of the target page.
+restoreRedirectQuery();
 armBootSplashFailsafe();
 // Before bootstrap, so the listeners stay outside Angular: a keydown must not schedule a render.
 trackTabbing();

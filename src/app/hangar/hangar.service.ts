@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { logWarn } from '../core/log';
@@ -55,6 +56,17 @@ export class HangarService {
   private readonly sb = inject(SupabaseClientProvider);
   private readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
+  /** The next account in this tab must not meet the hangar of the last one: every reader takes "not empty" for "loaded". */
+  private readonly account = accountScope(() => {
+    this.ships.set([]);
+    this.roleLoadouts.set([]);
+    this.error.set(null);
+    this.flagshipClassName.set(this.readFlagship());
+    if (this.loadAllInFlight?.stillMine() === false) {
+      this.loadAllInFlight = null;
+      this.loading.set(false);
+    }
+  });
 
   readonly ships = signal<HangarShip[]>([]);
   readonly roleLoadouts = signal<HangarRoleLoadout[]>([]);
@@ -156,20 +168,21 @@ export class HangarService {
     return this.auth.user()?.id ?? null;
   }
 
-  private loadAllInFlight: Promise<void> | null = null;
+  private loadAllInFlight: { run: Promise<void>; stillMine: () => boolean } | null = null;
 
   /** Loads ships + role loadouts in one go. Errors land in `error`. Concurrent
-   * callers (a page's own load + a dependent lookup) share one round trip. */
+   * callers (a page's own load + a dependent lookup) share one round trip, unless it was started for another account. */
   loadAll(): Promise<void> {
-    if (!this.loadAllInFlight) {
-      this.loadAllInFlight = this.loadAllOnce().finally(() => {
-        this.loadAllInFlight = null;
-      });
-    }
-    return this.loadAllInFlight;
+    if (this.loadAllInFlight?.stillMine()) return this.loadAllInFlight.run;
+    const stillMine = this.account.capture();
+    const run = this.loadAllOnce(stillMine).finally(() => {
+      if (this.loadAllInFlight?.run === run) this.loadAllInFlight = null;
+    });
+    this.loadAllInFlight = { run, stillMine };
+    return run;
   }
 
-  private async loadAllOnce(): Promise<void> {
+  private async loadAllOnce(stillMine: () => boolean): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -184,6 +197,7 @@ export class HangarService {
           .select('*')
           .order('updated_at', { ascending: false }),
       ]);
+      if (!stillMine()) return;
       if (shipsRes.error) throw shipsRes.error;
       if (loadoutsRes.error) throw loadoutsRes.error;
       this.ships.set(((shipsRes.data ?? []) as HangarShipRow[]).map(mapHangarShip));
@@ -194,9 +208,9 @@ export class HangarService {
       // constructor may have run before auth resolved). DB-first, see below.
       await this.syncFlagship();
     } catch (err) {
-      this.error.set(toErrorKey('hangar', 'loadAll', err));
+      if (stillMine()) this.error.set(toErrorKey('hangar', 'loadAll', err));
     } finally {
-      this.loading.set(false);
+      if (stillMine()) this.loading.set(false);
     }
   }
 
@@ -208,11 +222,13 @@ export class HangarService {
   ): Promise<HangarShip | null> {
     const userId = this.userId;
     if (!userId) return null;
+    const stillMine = this.account.capture();
     const { data, error } = await this.sb.client
       .from('hangar_ships')
       .insert({ user_id: userId, ship_class_name: shipClassName, status })
       .select('*')
       .single();
+    if (!stillMine()) return null;
     if (error) {
       // 23505 = duplicate (user_id, ship_class_name) — the ship is already in
       // the hangar; surface it as a no-op rather than an error.
@@ -365,7 +381,9 @@ export class HangarService {
 
   async removeShip(id: string): Promise<boolean> {
     const removed = this.shipById(id);
+    const stillMine = this.account.capture();
     const { error } = await this.sb.client.from('hangar_ships').delete().eq('id', id);
+    if (!stillMine()) return !error;
     if (error) {
       this.error.set(toErrorKey('hangar', 'removeShip', error, { id }));
       return false;
@@ -435,6 +453,7 @@ export class HangarService {
         .select('flagship_ship_class')
         .eq('id', userId)
         .maybeSingle();
+      if (this.userId !== userId) return;
       if (error) throw error;
       const remote = (data?.['flagship_ship_class'] as string | null) ?? null;
       const local = this.readFlagship();
@@ -699,11 +718,13 @@ export class HangarService {
   ): Promise<HangarRoleLoadout | null> {
     const userId = this.userId;
     if (!userId) return null;
+    const stillMine = this.account.capture();
     const { data, error } = await this.sb.client
       .from('hangar_role_loadouts')
       .insert({ user_id: userId, name, role, items: items as unknown as never[] })
       .select('*')
       .single();
+    if (!stillMine()) return null;
     if (error) {
       this.error.set(toErrorKey('hangar', 'createRoleLoadout', error, { role }));
       return null;

@@ -36,7 +36,7 @@ export class StarTriggerService {
   }
 
   private readonly pools = new Map<string, Promise<readonly VerseStarKey[]>>();
-  /** `line|key` already claimed (or tried) this session — no repeated RPCs. */
+  /** `account|line|key` already claimed (or tried) this session — no repeated RPCs. */
   private readonly done = new Set<string>();
 
   /** Runs outside the Angular zone: a star round-trip never holds a page's stability. */
@@ -57,7 +57,8 @@ export class StarTriggerService {
       if (!this.auth.isAuthenticated()) return;
       const line = await this.currentLine();
       if (!line) return;
-      const id = key === 'cx-newship' ? `${line}|${key}|${(className ?? '').toLowerCase()}` : `${line}|${key}`;
+      const claim = key === 'cx-newship' ? `${line}|${key}|${(className ?? '').toLowerCase()}` : `${line}|${key}`;
+      const id = `${this.auth.user()?.id ?? ''}|${claim}`;
       if (this.done.has(id)) return;
       const pool = await this.pool(line);
       if (!pool.includes(key)) return;
