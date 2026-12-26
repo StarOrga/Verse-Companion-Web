@@ -9631,8 +9631,6 @@
       "closedOption": "{{title}}（完了）",
       "pickFriend": "フレンド",
       "invite": "招待",
-      "invited": "フレンドを招待しました。",
-      "already": "このフレンドはすでにこのミッションに参加しています。",
       "accessTitle": "アクセスできる人",
       "accessNone": "あなただけです。このミッションはまだ誰とも共有していません。",
       "accessGroup": "グループ",
