@@ -100,6 +100,10 @@ const ITEMS = 12;
             <li><a class="pick" data-unplaced [routerLink]="storage.commands" [queryParams]="inventory"><i class="orb none" aria-hidden="true"></i><span class="who"><b>{{ 'hq.chart.unplaced' | translate }}</b></span><span class="facts num">{{ n }}</span></a></li>
           }
         </ul>
+      } @else if (inv.error(); as key) {
+        <p class="quiet pad" role="status">{{ key | translate }}</p>
+      } @else if (inv.loading()) {
+        <p class="quiet pad" role="status">{{ 'hq.start.loading' | translate }}</p>
       } @else {
         <p class="quiet pad">{{ 'hq.chart.noPlaces' | translate }}</p>
       }
@@ -148,7 +152,7 @@ const ITEMS = 12;
 export class HqDossierComponent {
   protected readonly places = inject(HqPlacesService);
   protected readonly chart = inject(HqChartService);
-  private readonly inv = inject(HqInventoryService);
+  protected readonly inv = inject(HqInventoryService);
   private readonly i18n = inject(TranslateService);
   private readonly lang = translateTick(this.i18n);
   /** Where "open in Storage" leads on the Storage page itself. */

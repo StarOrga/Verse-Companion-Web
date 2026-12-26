@@ -34,6 +34,8 @@ export class HqPlacesService {
     const g = readGame(this.live.state(), this.live.events(), this.clock());
     return g?.live ? g.game : null;
   });
+  /** When the game last spoke: remaining times count from there, not from the page's clock. */
+  readonly heardAt = computed(() => Date.parse(this.live.stateUpdatedAt() ?? '') || this.clock());
   private readonly here = computed<ChartHere | null>(() => {
     const path = this.game()?.place ?? [];
     const at = readLocation(this.live.state());

@@ -87,7 +87,7 @@ export class HqHorizonComponent {
     const g = this.places.game();
     const live = hqPage('jetzt').commands as string[];
     const out: HorizonEvent[] = [];
-    if (g?.quantum?.etaSeconds != null) out.push({ id: 'q', at: now + g.quantum.etaSeconds * 1000, kind: 'quantum', name: g.quantum.destination ?? '', link: live });
+    if (g?.quantum?.etaSeconds != null) out.push({ id: 'q', at: this.places.heardAt() + g.quantum.etaSeconds * 1000, kind: 'quantum', name: g.quantum.destination ?? '', link: live });
     if (g?.contract?.endsAt) out.push({ id: 'c', at: Date.parse(g.contract.endsAt), kind: 'contract', name: g.contract.title, link: live });
     for (const p of this.places.places()) {
       for (const r of p.refinery) out.push({ id: r.order.id, at: r.ready ? now - 1 : now + r.leftMs, kind: 'refinery', name: `${r.order.name} · ${p.name}`, link: hqMiningOrder(r.order.id) });

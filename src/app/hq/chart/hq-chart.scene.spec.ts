@@ -79,6 +79,12 @@ describe('HQ star chart: engine helpers', () => {
     expect(projectSpot({ lon: 220, lat: 0 }, { lon: 40, lat: 0 }).front).toBe(false);
   });
 
+  it('a lost context ends the drawing instead of asking for more frames', () => {
+    const lost = Object.create(HqChartEngine.prototype) as { lost: boolean; draw: (f: unknown) => boolean };
+    lost.lost = true;
+    expect(lost.draw({})).toBe(false);
+  });
+
   it('gives up without WebGL2 instead of throwing', () => {
     const canvas = document.createElement('canvas');
     canvas.getContext = (() => null) as typeof canvas.getContext;

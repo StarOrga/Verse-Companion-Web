@@ -6,6 +6,8 @@ import { DUST_FRAGMENT, DUST_VERTEX, LINE_FRAGMENT, LINE_VERTEX, STAR_FRAGMENT }
 
 /** One picture of the chart, all lengths in CSS px of the canvas. */
 export interface ChartFrame {
+  /** Still pictures: no frame follows, so a new surface shows in full at once. */
+  readonly still?: boolean;
   readonly now: number;
   readonly system: ChartSystem;
   readonly lens: ChartLens;
@@ -148,6 +150,8 @@ export class HqChartEngine {
 
   /** True while a surface is still missing (one is baked per frame, so no frame stalls). */
   draw(fr: ChartFrame): boolean {
+    // A lost context never comes back in this engine: nothing to wait for.
+    if (this.lost) return false;
     if (!this.ready || !this.css.w) return true;
     const { gl, dpr } = this;
     const [w, h] = [this.canvas.width, this.canvas.height];
@@ -225,7 +229,7 @@ export class HqChartEngine {
     gl.uniform1f(u['airDepth'], look.airDepth);
     gl.uniform1f(u['glowAmount'], look.glowAmount);
     gl.uniform1f(u['grid'], 0);
-    const k = this.software ? 1 : Math.min(1, (fr.now - maps.at) / REVEAL_MS);
+    const k = this.software || fr.still ? 1 : Math.min(1, (fr.now - maps.at) / REVEAL_MS);
     gl.uniform1f(u['reveal'], 1 - Math.pow(1 - k, 3));
     gl.uniform1f(u['fade'], d.alpha);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

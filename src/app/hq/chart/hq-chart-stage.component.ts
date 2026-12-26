@@ -160,7 +160,7 @@ export class HqChartStageComponent {
   private lastSys: string | null = null;
 
   private wake(): void {
-    if (!this.raf) this.raf = requestAnimationFrame(this.tick);
+    if (!this.raf) this.zone.runOutsideAngular(() => (this.raf = requestAnimationFrame(this.tick)));
   }
 
   private readonly tick = (now: number): void => {
@@ -224,7 +224,7 @@ export class HqChartStageComponent {
     const discs = discsOf(sys, lens, win, this.chart.slots(), focus?.id ?? null);
     const place = this.chart.focusPlace();
     const facing = (b: ChartBody): SurfaceSpot => facingOf(b, t, focus?.id === b.id && place ? spotOf(place.name) : null);
-    const open = this.engine?.draw({ now, system: sys, lens, win, discs, route: this.chart.route(), focus: focus?.id ?? null, facing }) ?? false;
+    const open = this.engine?.draw({ now, still: this.still, system: sys, lens, win, discs, route: this.chart.route(), focus: focus?.id ?? null, facing }) ?? false;
     this.chart.report({ lens, discs, moving: !!this.flight });
     return open;
   }
