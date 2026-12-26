@@ -23,6 +23,7 @@ import log from 'electron-log';
 import { resolvePythonPaths, type PythonExtractEvent } from './python-bridge.js';
 import { packagedPythonMissing, pythonSpawnEnoentMessage } from '../lib/python-locate.js';
 import { sidecarEnv } from './sidecar-env.js';
+import { onChildEnd } from './child-end.js';
 import { readWithStallTimeout } from '../lib/fetch-timeout.js';
 import { packageExportArgs } from '../lib/asset-package.js';
 import { recipeTag } from '../lib/build-recipes.js';
@@ -370,7 +371,7 @@ export function startSkinExport(
             : err.message,
       }),
     );
-    child.on('exit', (code, signal) => {
+    onChildEnd(child, (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
       if (code === 0 && ships) return resolveP({ ok: true, ships, failedShips });
       const error = sidecarExitError({ lastError, code, signal, tail: stderrTail });

@@ -23,6 +23,7 @@ describe('startSkinExport', () => {
     stdout.end(`${JSON.stringify({ type: 'done', result: { ships: [], failed_ships: failed } })}\n`);
     await new Promise((r) => setTimeout(r, 20));
     child.emit('exit', 0, null);
+    child.emit('close', 0, null);
     expect(await promise).toEqual({ ok: true, ships: [], failedShips: failed });
   });
 });

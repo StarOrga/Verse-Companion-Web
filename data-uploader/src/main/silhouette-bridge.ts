@@ -26,6 +26,7 @@ import { sidecarExitError, stderrLevel, StderrTail } from '../lib/sidecar-exit.j
 import { resolvePythonPaths, type PythonExtractEvent } from './python-bridge.js';
 import { packagedPythonMissing, pythonSpawnEnoentMessage } from '../lib/python-locate.js';
 import { sidecarEnv } from './sidecar-env.js';
+import { onChildEnd } from './child-end.js';
 import { silhouetteBuildArgs, type SilhouetteBuildRequest } from '../lib/silhouette-bridge-args.js';
 
 export type { SilhouetteBuildRequest };
@@ -155,7 +156,7 @@ export function startSilhouetteBuild(
             : err.message,
       }),
     );
-    child.on('exit', (code, signal) => {
+    onChildEnd(child, (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
       if (code === 0 && result && convertedNothing(result)) {
         const error = `no silhouette built: ${result.skipReasons?.['convert_failed']} conversion(s) failed`;

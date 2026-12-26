@@ -28,6 +28,7 @@ async function finalFor(result: Record<string, unknown>) {
   stdout.end(`${JSON.stringify({ type: 'done', result })}\n`);
   await new Promise((r) => setTimeout(r, 20));
   child.emit('exit', 0, null);
+  child.emit('close', 0, null);
   return promise;
 }
 
