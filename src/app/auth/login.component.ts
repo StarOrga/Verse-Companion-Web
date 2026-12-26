@@ -1,5 +1,5 @@
 import { toErrorKey } from '../core/describe-error';
-import { authErrorKey } from './auth-error-key';
+import { authErrorKey, resetErrorKey } from './auth-error-key';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -758,8 +758,9 @@ export class LoginComponent {
     this.resetError.set(null);
     try {
       const { error } = await this.auth.sendPasswordReset(this.resetForm.getRawValue().email);
-      if (error && error.status === 429) {
-        this.resetError.set(authErrorKey(error, 'reset'));
+      const failed = resetErrorKey(error, 'reset');
+      if (failed) {
+        this.resetError.set(failed);
         return;
       }
       this.resetDone.set(true);
