@@ -30,12 +30,16 @@ class FakeSupabase {
   upserts = 0;
   deletes = 0;
   failNextWrite = false;
+  failLoads = false;
 
   readonly client = {
     from: (table: string) => {
       if (table !== 'feedback_drafts') throw new Error(`unexpected table ${table}`);
       return {
-        select: () => Promise.resolve({ data: this.rows.map((r) => toRow(r)), error: null }),
+        select: () =>
+          Promise.resolve(
+            this.failLoads ? { data: null, error: { message: 'offline' } } : { data: this.rows.map((r) => toRow(r)), error: null },
+          ),
         upsert: (row: DraftRow) => {
           this.upserts++;
           if (this.failNextWrite) {
@@ -269,5 +273,64 @@ describe('FeedbackDraftService', () => {
     TestBed.tick();
 
     expect(svc.entry(draftScopes.adminNew)).toBeNull();
+  });
+
+  describe('when the drafts could not be read', () => {
+    const saved = (): DraftRow => ({ user_id: UID, scope: draftScopes.adminNew, feedback_id: null, body: 'long saved draft', images: [] });
+
+    it('writes nothing over the saved draft and reads again on the next call', async () => {
+      setup([saved()]);
+      sb.failLoads = true;
+      await svc.ready();
+      expect(svc.loaded()).toBe(false);
+
+      svc.stage(draftScopes.adminNew, 'a', []);
+      await svc.flush(draftScopes.adminNew);
+      expect(sb.upserts).toBe(0);
+      expect(sb.rows[0].body).toBe('long saved draft');
+      expect(svc.entry(draftScopes.adminNew)?.dirty).toBe(true);
+
+      sb.failLoads = false;
+      await svc.ready();
+      expect(svc.loaded()).toBe(true);
+      expect(svc.entry(draftScopes.adminNew)?.body).toBe('a\n\nlong saved draft');
+      expect(svc.late().get(draftScopes.adminNew)?.body).toBe('long saved draft');
+      await svc.flush(draftScopes.adminNew);
+      expect(sb.rows[0].body).toBe('a\n\nlong saved draft');
+    });
+
+    it('hands the saved draft to a composer that opened empty', async () => {
+      setup([saved()]);
+      sb.failLoads = true;
+      await svc.ready();
+      sb.failLoads = false;
+      await svc.ready();
+      expect(svc.late().get(draftScopes.adminNew)?.body).toBe('long saved draft');
+      svc.takeLate(draftScopes.adminNew);
+      expect(svc.late().size).toBe(0);
+    });
+
+    it('emptying or sending never deletes a draft the writer did not see', async () => {
+      setup([saved()]);
+      sb.failLoads = true;
+      await svc.ready();
+      svc.stage(draftScopes.adminNew, 'a', []);
+      await svc.discard(draftScopes.adminNew);
+      await svc.clearSent(draftScopes.adminNew);
+      expect(sb.deletes).toBe(0);
+      expect(sb.rows.length).toBe(1);
+    });
+  });
+
+  it('keeps what was typed while the first load was still running', async () => {
+    setup([
+      { user_id: UID, scope: draftScopes.adminNew, feedback_id: null, body: 'saved', images: [] },
+    ]);
+    const loading = svc.ready();
+    svc.stage(draftScopes.adminNew, 'typed', []);
+    svc.stage(draftScopes.userNew, 'other box', []);
+    await loading;
+    expect(svc.entry(draftScopes.userNew)?.body).toBe('other box');
+    expect(svc.entry(draftScopes.adminNew)?.body).toBe('typed\n\nsaved');
   });
 });

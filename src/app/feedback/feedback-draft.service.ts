@@ -18,6 +18,7 @@ import {
   parseDraftRow,
 } from './feedback-draft.types';
 import type { FeedbackSpot } from './feedback-context';
+import { clampFeedbackText } from './feedback-limits';
 
 /** Columns every client reads; `route, spot` came with the pin drafts (migration 20261129010000). */
 const DRAFT_COLUMNS = 'scope, feedback_id, body, images, updated_at';
@@ -94,7 +95,9 @@ export interface DraftEntry {
  *   Staged in memory on every keystroke, written debounced and serialized per
  *   scope (never two writes in flight for one composer, so a slow request can
  *   not land on top of a newer one). A failed write keeps the value and retries;
- *   it never clears anything. `pagehide` flushes with `fetch(keepalive)`, which
+ *   it never clears anything. A scope is only written or deleted once the stored
+ *   rows were read: a composer that opened empty because the load failed would
+ *   otherwise replace the saved draft with its first keystrokes. `pagehide` flushes with `fetch(keepalive)`, which
  *   is the one path that still completes while the tab is being torn down —
  *   exactly the case that lost the original draft.
  */
@@ -106,10 +109,18 @@ export class FeedbackDraftService {
 
   private readonly _entries = signal<ReadonlyMap<string, DraftEntry>>(new Map());
   private readonly _loaded = signal(false);
+  private readonly _late = signal<ReadonlyMap<string, DraftEntry>>(new Map());
 
   /** All known drafts, keyed by scope. */
   readonly entries = this._entries.asReadonly();
+  /** The stored rows were read. Stays false after a failed load, until a retry succeeds. */
   readonly loaded = this._loaded.asReadonly();
+  /**
+   * Stored drafts that arrived after a composer may already have opened without
+   * them (failed or slow load), keyed by scope. The composer on screen adds the
+   * text to what it holds and takes the entry (`takeLate`).
+   */
+  readonly late = this._late.asReadonly();
   /** Scopes with unsaved local changes — used by the tests and the flush path. */
   readonly dirtyScopes = computed(() =>
     [...this._entries().values()].filter((e) => e.dirty).map((e) => e.scope),
@@ -117,6 +128,10 @@ export class FeedbackDraftService {
 
   private loadPromise: Promise<void> | null = null;
   private loadedFor: string | null = null;
+  /** The last load of this account failed, so composers may be on screen without their draft. */
+  private loadFailed = false;
+  /** Texts the unload flush sent before the stored rows were read: ours, not an older draft. */
+  private readonly beaconed = new Map<string, string>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly writes = new Map<string, Promise<void>>();
   private readonly retries = new Map<string, number>();
@@ -173,27 +188,50 @@ export class FeedbackDraftService {
 
   private async load(): Promise<void> {
     const forUid = this.loadedFor;
-    let { data, error } = await this.sb.client.from('feedback_drafts').select(PIN_DRAFT_COLUMNS);
-    if (isMissingColumnError(error)) {
-      ({ data, error } = await this.sb.client.from('feedback_drafts').select(DRAFT_COLUMNS));
+    let data: unknown[] | null = null;
+    let error: { code?: string; message?: string } | null;
+    try {
+      ({ data, error } = await this.sb.client.from('feedback_drafts').select(PIN_DRAFT_COLUMNS));
+      if (isMissingColumnError(error)) {
+        ({ data, error } = await this.sb.client.from('feedback_drafts').select(DRAFT_COLUMNS));
+      }
+    } catch (e) {
+      error = { message: String(e) };
     }
     // Signed out (or switched accounts) while the request was in flight — the
     // result belongs to somebody else now and must not be applied.
     if (this.loadedFor !== forUid) return;
     if (error) {
-      // Loading is best effort: without it the composer simply starts empty,
-      // and the next keystroke still writes. Never surfaced as a hard error —
-      // a draft that fails to load must not block writing feedback.
-      this._loaded.set(true);
+      // Loading is best effort: without it the composer simply starts empty.
+      // Never surfaced as a hard error — a draft that fails to load must not
+      // block writing feedback. The next caller (a composer, a write) tries again.
+      this.loadFailed = true;
+      this.loadPromise = null;
       return;
     }
-    const next = new Map<string, DraftEntry>();
+    // What was typed before the rows arrived stays; a stored draft it never saw is joined below it.
+    const next = new Map([...this._entries()].filter(([, e]) => e.dirty));
+    const late = new Map<string, DraftEntry>();
+    const joined: string[] = [];
     for (const row of (data ?? []) as unknown as FeedbackDraftRow[]) {
-      const draft = parseDraftRow(row);
-      next.set(draft.scope, { ...draft, dirty: false, failed: false });
+      const stored: DraftEntry = { ...parseDraftRow(row), dirty: false, failed: false };
+      const typed = next.get(stored.scope);
+      if (!typed) {
+        next.set(stored.scope, stored);
+        if (this.loadFailed) late.set(stored.scope, stored);
+        continue;
+      }
+      if (this.beaconed.get(stored.scope) === stored.body) continue;
+      next.set(stored.scope, { ...typed, ...joinDrafts(typed, stored) });
+      late.set(stored.scope, stored);
+      joined.push(stored.scope);
     }
+    this.loadFailed = false;
+    this.beaconed.clear();
     this._entries.set(next);
+    this._late.set(late);
     this._loaded.set(true);
+    for (const scope of joined) this.schedule(scope, SAVE_DEBOUNCE_MS);
     this.importLegacyDrafts();
   }
 
@@ -205,7 +243,10 @@ export class FeedbackDraftService {
     this.retries.clear();
     this.pinLocations.clear();
     this._entries.set(new Map());
+    this._late.set(new Map());
     this._loaded.set(false);
+    this.loadFailed = false;
+    this.beaconed.clear();
     this.loadPromise = null;
     this.loadedFor = null;
   }
@@ -234,6 +275,14 @@ export class FeedbackDraftService {
 
   entry(scope: string): DraftEntry | null {
     return this._entries().get(scope) ?? null;
+  }
+
+  /** The composer on screen has added the late draft to its text. */
+  takeLate(scope: string): void {
+    if (!this._late().has(scope)) return;
+    const next = new Map(this._late());
+    next.delete(scope);
+    this._late.set(next);
   }
 
   // ---- Writes ------------------------------------------------------------
@@ -319,6 +368,11 @@ export class FeedbackDraftService {
   }
 
   private async writeNow(scope: string): Promise<void> {
+    if (!this._entries().get(scope)?.dirty || !this.uid) return;
+    if (!this._loaded()) {
+      await this.ready();
+      if (!this._loaded()) return this.onWriteFailed(scope);
+    }
     const entry = this._entries().get(scope);
     const uid = this.uid;
     if (!entry || !entry.dirty || !uid) return;
@@ -417,6 +471,16 @@ export class FeedbackDraftService {
   private async deleteRow(scope: string): Promise<void> {
     const uid = this.uid;
     if (!uid) return;
+    // Never read: a row under this scope is an older draft the writer did not
+    // see, not the text they emptied or sent. Only our own unload flush may go.
+    const flushed = this._loaded() ? null : (this.beaconed.get(scope) ?? null);
+    if (!this._loaded()) {
+      if (flushed === null) return;
+      await this.ready();
+      if (this._entries().get(scope)?.body !== flushed) return;
+      this.drop(scope);
+      this.takeLate(scope);
+    }
     // Chained through the same per-scope queue so a delete can never overtake
     // an in-flight upsert and leave the row behind.
     const prev = this.writes.get(scope) ?? Promise.resolve();
@@ -519,6 +583,7 @@ export class FeedbackDraftService {
     // the others must not name columns an older database lacks.
     const plain = dirty.filter((e) => !e.route).map(row);
     const pins = dirty.filter((e) => !!e.route).map((e) => ({ ...row(e), route: e.route, spot: e.spot ?? null }));
+    if (!this._loaded()) for (const e of dirty) this.beaconed.set(e.scope, e.body);
     for (const rows of [plain, pins]) {
       if (rows.length > 0) this.beacon(token, rows);
     }
@@ -535,7 +600,8 @@ export class FeedbackDraftService {
             'Content-Type': 'application/json',
             apikey: environment.supabase.publishableKey,
             Authorization: `Bearer ${token}`,
-            Prefer: 'resolution=merge-duplicates,return=minimal',
+            // Before the stored rows were read, an existing draft wins over this one.
+            Prefer: `resolution=${this._loaded() ? 'merge' : 'ignore'}-duplicates,return=minimal`,
           },
           body: JSON.stringify(rows),
         },
@@ -559,6 +625,20 @@ export class FeedbackDraftService {
     next.delete(scope);
     this._entries.set(next);
   }
+}
+
+/** Typed text with a stored draft below it, unless the text already holds it. */
+export function joinDrafts<T extends { url?: string }>(
+  typed: { body: string; images: readonly T[] },
+  stored: { body: string; images: readonly DraftImageRef[] },
+): { body: string; images: (T | DraftImageRef)[] } {
+  const body = !typed.body.trim()
+    ? stored.body
+    : !stored.body.trim() || typed.body.includes(stored.body)
+      ? typed.body
+      : `${typed.body.trimEnd()}\n\n${stored.body.trimStart()}`;
+  const urls = new Set(typed.images.map((i) => i.url));
+  return { body: clampFeedbackText(body), images: [...typed.images, ...stored.images.filter((i) => !urls.has(i.url))] };
 }
 
 /** Two attachment lists are the same when the same URLs appear in the same order. */
