@@ -57,6 +57,21 @@ describe('FriendsService', () => {
     expect(svc.error()).toBe('friends.error.generic');
   });
 
+  it('reset() empties the graph and drops an answer still on its way for the previous account', async () => {
+    const { svc, rpc } = setup({ list_my_friend_edges: { data: [edge('friend', 'a')] } });
+    await svc.load();
+    let answerLate: (v: unknown) => void = () => undefined;
+    rpc.mockImplementationOnce(() => new Promise((r) => (answerLate = r)));
+    const late = svc.load();
+    svc.reset();
+    expect(svc.friendCount()).toBe(0);
+    rpc.mockImplementationOnce(async () => ({ data: [edge('friend', 'b')], error: null }));
+    await svc.load();
+    answerLate({ data: [edge('friend', 'a')], error: null });
+    await late;
+    expect(svc.graph().friends.map((f) => f.user_id)).toEqual(['b']);
+  });
+
   it('findByUsername trims the handle and resolves the first row', async () => {
     const { svc, rpc } = setup({
       find_user_by_username: { data: [{ user_id: 'u1', display_name: 'X', username: 'pilot' }] },

@@ -1,5 +1,6 @@
 import { ItemPathService } from '../hq/data/item-path.service';
 import { fakeItemPath } from '../shared/item-path/item-path.testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -91,6 +92,50 @@ describe('SocialComponent notice', () => {
     el.querySelectorAll<HTMLButtonElement>('.notice button')[0].click();
     await settle(fixture);
     expect(el.querySelector('sc-social-visibility-dialog [role=dialog]')).not.toBeNull();
+  });
+});
+
+describe('Social pages after an account switch in the same tab', () => {
+  const user = signal<{ id: string } | null>({ id: 'a' });
+  const auth = { provide: AuthService, useValue: { user, realUser: user } };
+  beforeEach(() => user.set({ id: 'a' }));
+
+  it('/social is built anew: the lists and the half-typed text of the first account are gone', async () => {
+    const group = (name: string) => ({ id: name, kind: 'org', name, created_at: '', members: [] });
+    setup({ list_my_friend_groups: () => [group(user()?.id === 'a' ? 'Group of A' : 'Group of B')] }, [auth]);
+    const { fixture, el } = await mount(SocialComponent);
+    expect(el.textContent).toContain('Group of A');
+    const input = () => el.querySelector('sc-social-groups input') as HTMLInputElement;
+    input().value = 'typed by A';
+    input().dispatchEvent(new Event('input'));
+    user.set({ id: 'b' });
+    await settle(fixture);
+    await settle(fixture);
+    expect(el.textContent).not.toContain('Group of A');
+    expect(el.textContent).toContain('Group of B');
+    expect(input().value).toBe('');
+  });
+
+  it('the friend page asks again and never shows the late answer for the first account', async () => {
+    const pending: ((v: unknown) => void)[] = [];
+    const rpc = vi.fn().mockName('rpc').mockImplementation(
+      () => new Promise((resolve) => pending.push((data) => resolve({ data, error: null }))),
+    );
+    setup({}, [
+      auth,
+      { provide: SupabaseClientProvider, useValue: { client: { rpc }, realClient: { rpc } } },
+      { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ who: 'x' }) }, paramMap: of(convertToParamMap({ who: 'x' })) } },
+    ]);
+    const fixture = TestBed.createComponent(SocialFriendComponent);
+    fixture.detectChanges();
+    user.set({ id: 'b' });
+    fixture.detectChanges();
+    expect(pending.length).toBe(2);
+    pending[1](null);
+    await settle(fixture);
+    pending[0]({ friend: { user_id: 'f', display_name: 'Of A', username: 'x' } });
+    await fixture.whenStable();
+    expect(fixture.componentInstance.view().kind).toBe('missing');
   });
 });
 
@@ -290,7 +335,7 @@ describe('SocialFriendComponent', () => {
 
 describe('SocialInviteLandingComponent', () => {
   const route = (token: string) => ({ provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token }) } } });
-  const auth = (signedIn: boolean) => ({ provide: AuthService, useValue: { isAuthenticated: () => signedIn, whenReady: async () => undefined } });
+  const auth = (signedIn: boolean) => ({ provide: AuthService, useValue: { user: () => (signedIn ? { id: 'me' } : null), isAuthenticated: () => signedIn, whenReady: async () => undefined } });
 
   it('a signed-out visitor gets a sign-in step that returns to the invite', async () => {
     setup({ peek_friend_invite: () => [{ display_handle: 'pilot_a' }] }, [route(TOKEN), auth(false)]);

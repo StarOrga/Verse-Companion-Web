@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScSelectComponent, ScSelectOption } from '../../shared/sc-select.component';
+import { AuthService } from '../../auth/auth.service';
 import { FriendsService } from '../../social/friends.service';
 import { SocialService } from '../../social/social.service';
 import { FriendShareKind, FriendShareRow, friendPath } from '../../social/social.types';
@@ -92,6 +93,7 @@ export function audienceOf(value: string | null): { friendId: string } | { group
   ],
 })
 export class HqFriendShareComponent {
+  private readonly auth = inject(AuthService);
   protected readonly friends = inject(FriendsService);
   protected readonly social = inject(SocialService);
 
@@ -122,11 +124,22 @@ export class HqFriendShareComponent {
   /**
    * The friend graph comes from the app start. An account without friends causes no request here
    * at all, and a page with one entry per ship variant shares one groups request (`loadGroups` is
-   * single-flight).
+   * single-flight). Another account in the same tab starts over: its own groups, nothing picked,
+   * no recipients of the previous one.
    */
   constructor() {
+    const userId = computed(() => this.auth.user()?.id ?? null);
     effect(() => {
-      if (this.friends.friendCount() === 0) return;
+      userId();
+      untracked(() => {
+        this.open.set(false);
+        this.choice.set(null);
+        this.rows.set([]);
+        this.flash.set(null);
+      });
+    });
+    effect(() => {
+      if (userId() === null || this.friends.friendCount() === 0) return;
       untracked(() => {
         if (this.social.groups().length === 0) void this.social.loadGroups();
       });

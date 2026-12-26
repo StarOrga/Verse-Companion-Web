@@ -1,6 +1,7 @@
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { accountScope } from './account-scope';
 import { Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKey } from './social.types';
 
 /**
@@ -9,7 +10,8 @@ import { Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKey } from './
  * accept no client write. Sharing an Einsatz with a group goes through
  * `SocialService.shareEinsatz(id, { teamId })`, the one invite path.
  *
- * `error` / `loadError` hold an i18n key, never a message.
+ * `error` / `loadError` hold an i18n key, never a message. A change of the signed-in
+ * user empties the store and drops answers that still arrive for the previous one.
  */
 @Injectable({ providedIn: 'root' })
 export class TeamsService {
@@ -17,6 +19,8 @@ export class TeamsService {
   private get sb(): SupabaseClientProvider {
     return this.injector.get(SupabaseClientProvider);
   }
+
+  private readonly account = accountScope(() => this.reset());
 
   readonly teams = signal<Team[]>([]);
   readonly members = signal<ReadonlyMap<string, TeamMember[]>>(new Map());
@@ -26,25 +30,39 @@ export class TeamsService {
   readonly loaded = signal(false);
   readonly count = computed(() => this.teams().length);
 
+  private reset(): void {
+    this.teams.set([]);
+    this.members.set(new Map());
+    this.busy.set(false);
+    this.error.set(null);
+    this.loadError.set(null);
+    this.invalidCode.set(false);
+    this.loaded.set(false);
+  }
+
   async load(): Promise<void> {
+    const account = this.account.now();
     try {
       const rows = await this.call<Team[]>('list_my_groups');
+      if (!this.account.still(account)) return;
       this.teams.set(rows ?? []);
       this.loadError.set(null);
     } catch (e) {
+      if (!this.account.still(account)) return;
       this.loadError.set(this.keyOf('list_my_groups', e));
-    } finally {
-      this.loaded.set(true);
     }
+    this.loaded.set(true);
   }
 
   async loadMembers(groupId: string): Promise<void> {
+    const account = this.account.now();
     try {
       const rows = await this.call<TeamMember[]>('list_group_members', { p_group: groupId });
+      if (!this.account.still(account)) return;
       this.members.update((m) => new Map(m).set(groupId, rows ?? []));
       this.loadError.set(null);
     } catch (e) {
-      this.loadError.set(this.keyOf('list_group_members', e));
+      if (this.account.still(account)) this.loadError.set(this.keyOf('list_group_members', e));
     }
   }
 
@@ -94,30 +112,27 @@ export class TeamsService {
   }
 
   private async mutate(fn: string, args: Record<string, unknown>, reload = true): Promise<boolean> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.call<unknown>(fn, args);
-    } catch (e) {
-      this.error.set(this.keyOf(fn, e));
-      return false;
-    } finally {
-      this.busy.set(false);
-    }
-    if (reload) await this.load();
-    return true;
+    const ok = await this.envelope(fn, () => this.call<unknown>(fn, args).then(() => true), false);
+    if (ok && reload) await this.load();
+    return ok;
   }
 
-  private async act<T>(fn: string, args: Record<string, unknown>, fallback: T): Promise<T> {
+  private act<T>(fn: string, args: Record<string, unknown>, fallback: T): Promise<T> {
+    return this.envelope(fn, () => this.call<T>(fn, args), fallback);
+  }
+
+  private async envelope<T>(fn: string, run: () => Promise<T>, fallback: T): Promise<T> {
+    const account = this.account.now();
     this.busy.set(true);
     this.error.set(null);
     try {
-      return await this.call<T>(fn, args);
+      const data = await run();
+      return this.account.still(account) ? data : fallback;
     } catch (e) {
-      this.error.set(this.keyOf(fn, e));
+      if (this.account.still(account)) this.error.set(this.keyOf(fn, e));
       return fallback;
     } finally {
-      this.busy.set(false);
+      if (this.account.still(account)) this.busy.set(false);
     }
   }
 
@@ -138,18 +153,8 @@ export class TeamsService {
     }
   }
 
-  async unshareEinsatz(einsatzId: string, groupId: string): Promise<boolean> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.call<unknown>('unshare_einsatz_from_group', { p_einsatz: einsatzId, p_group: groupId });
-      return true;
-    } catch (e) {
-      this.error.set(this.keyOf('unshare_einsatz_from_group', e));
-      return false;
-    } finally {
-      this.busy.set(false);
-    }
+  unshareEinsatz(einsatzId: string, groupId: string): Promise<boolean> {
+    return this.mutate('unshare_einsatz_from_group', { p_einsatz: einsatzId, p_group: groupId }, false);
   }
 
   private keyOf(fn: string, e: unknown): string {

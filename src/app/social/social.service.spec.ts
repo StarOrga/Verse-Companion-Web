@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { SocialService } from './social.service';
 import { EinsatzCrew, SharedEinsatz } from './social.types';
@@ -165,6 +167,72 @@ describe('SocialService', () => {
     expect(await svc.respond('e1', 'yes', 's1')).toBeNull();
     expect(svc.error()).toBe('social.error.slotTaken');
     expect(svc.sharedEinsaetze()[0].crew.my_answer).toBeNull();
+  });
+
+  describe('another account in the same tab', () => {
+    function twoAccounts() {
+      const user = signal<{ id: string } | null>({ id: 'a' });
+      const pending: { fn: string; resolve: (r: RpcResult) => void }[] = [];
+      const rpc = vi.fn().mockName('rpc').mockImplementation(
+        (fn: string) => new Promise<RpcResult>((r) => pending.push({ fn, resolve: (v) => r({ data: null, error: null, ...v }) })),
+      );
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: AuthService, useValue: { user } },
+          { provide: SupabaseClientProvider, useValue: { client: { rpc }, realClient: { rpc } } },
+        ],
+      });
+      return { user, pending, rpc, svc: TestBed.inject(SocialService) };
+    }
+    const groups = (id: string) => ({ data: [{ id, kind: 'org', name: id, created_at: 't', members: [] }] });
+
+    it('empties every signal, and keeps them on a mere token refresh', async () => {
+      const { user, pending, svc } = twoAccounts();
+      const load = svc.loadGroups();
+      pending[0].resolve(groups('of-a'));
+      await load;
+      svc.onlineIds.set(new Set(['f']));
+      svc.sharedEinsaetze.set([{ einsatz_id: 'e1' } as SharedEinsatz]);
+      svc.error.set('errors.generic');
+      user.set({ id: 'a' });
+      TestBed.tick();
+      expect(svc.groups().length).toBe(1);
+      user.set({ id: 'b' });
+      TestBed.tick();
+      expect(svc.groups()).toEqual([]);
+      expect(svc.onlineIds().size).toBe(0);
+      expect(svc.sharedEinsaetze()).toEqual([]);
+      expect(svc.error()).toBeNull();
+    });
+
+    it('drops the late answer of the first account and does not join its request', async () => {
+      const { user, pending, rpc, svc } = twoAccounts();
+      const ofA = svc.loadGroups();
+      user.set({ id: 'b' });
+      const ofB = svc.loadGroups(); // before any effect ran
+      expect(rpc).toHaveBeenCalledTimes(2);
+      pending[1].resolve(groups('of-b'));
+      await ofB;
+      pending[0].resolve(groups('of-a'));
+      await ofA;
+      TestBed.tick();
+      expect(svc.groups().map((g) => g.id)).toEqual(['of-b']);
+    });
+
+    it('a late action of the first account neither reports nor frees the busy state', async () => {
+      const { user, pending, svc } = twoAccounts();
+      const ofA = svc.createInvite();
+      user.set({ id: 'b' });
+      const ofB = svc.createInvite();
+      pending[0].resolve({ error: { message: 'invite_limit' } });
+      expect(await ofA).toBeNull();
+      expect(svc.error()).toBeNull();
+      expect(svc.busy()).toBe(true);
+      pending[1].resolve({ data: { token: 'b', expires_at: 'e' } });
+      await ofB;
+      expect(svc.invite()?.token).toBe('b');
+      expect(svc.busy()).toBe(false);
+    });
   });
 
   describe('friendOverview', () => {

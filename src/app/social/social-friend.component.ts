@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../auth/auth.service';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
@@ -251,7 +252,10 @@ export class SocialFriendComponent {
   private readonly router = inject(Router);
 
   private readonly route = inject(ActivatedRoute);
-  private readonly who = signal(this.route.snapshot.paramMap.get('who') ?? '');
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly who = computed(() => this.params().get('who') ?? '');
+  private readonly auth = inject(AuthService);
+  private readonly userId = computed(() => this.auth.user()?.id ?? null);
   readonly view = signal<View>({ kind: 'loading' });
   readonly crumbs = [{ labelKey: 'social.page.title', link: '/social' }];
 
@@ -269,15 +273,25 @@ export class SocialFriendComponent {
   });
 
   constructor() {
-    this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((p) => {
-      this.who.set(p.get('who') ?? '');
-      void this.load();
+    // Another friend, or another account on the same page: nothing of the last view stays.
+    effect(() => {
+      this.who();
+      this.userId();
+      untracked(() => {
+        this.reportOpen.set(false);
+        this.reportReason.set('');
+        void this.load();
+      });
     });
   }
 
+  private request = 0;
+
   async load(): Promise<void> {
+    const request = ++this.request;
     this.view.set({ kind: 'loading' });
     const r = await this.social.friendOverview(this.who());
+    if (request !== this.request) return; // an older friend or account
     this.view.set(r.kind === 'ok' ? { kind: 'ok', data: r.data } : r);
   }
 

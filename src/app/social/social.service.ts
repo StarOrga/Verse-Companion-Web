@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal, Injector } from '@angular/core';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { accountScope } from './account-scope';
 import {
   AdoptedLoadout,
   AdoptedShipConfig,
@@ -36,6 +37,9 @@ import {
  * policy at all. `error` is the last failed action, `loadError` the last failed
  * load (which renders an error state with retry, never the empty state). Both
  * hold an i18n KEY, never a message.
+ *
+ * Everything here belongs to one account: a change of the signed-in user
+ * empties it, and an answer that arrives for the previous account is dropped.
  */
 @Injectable({ providedIn: 'root' })
 export class SocialService {
@@ -45,6 +49,8 @@ export class SocialService {
   private get sb(): SupabaseClientProvider {
     return this.injector.get(SupabaseClientProvider);
   }
+
+  private readonly account = accountScope(() => this.reset());
 
   readonly invite = signal<FriendInvite | null>(null);
   readonly groups = signal<FriendGroup[]>([]);
@@ -61,6 +67,20 @@ export class SocialService {
   readonly orgs = computed(() => this.groups().filter((g) => g.kind === 'org'));
   readonly einsatzgruppen = computed(() => this.groups().filter((g) => g.kind === 'einsatzgruppe'));
 
+  private reset(): void {
+    this.groupsInFlight = null;
+    this.invite.set(null);
+    this.groups.set([]);
+    this.visibility.set(null);
+    this.onlineIds.set(new Set());
+    this.sharedEinsaetze.set([]);
+    this.sharedShipConfigs.set([]);
+    this.compare.set(null);
+    this.busy.set(false);
+    this.error.set(null);
+    this.loadError.set(null);
+  }
+
   // --- Loads ---------------------------------------------------------------
 
   async loadInvite(): Promise<void> {
@@ -72,14 +92,17 @@ export class SocialService {
 
   /** Single-flight: several share entries on one page ask at once and share the one request. */
   loadGroups(): Promise<void> {
-    this.groupsInFlight ??= this.load<FriendGroup[]>('list_my_friend_groups')
+    this.account.now(); // a request of the previous account is not joined
+    if (this.groupsInFlight) return this.groupsInFlight;
+    const run: Promise<void> = this.load<FriendGroup[]>('list_my_friend_groups')
       .then((rows) => {
         if (rows) this.groups.set(rows);
       })
       .finally(() => {
-        this.groupsInFlight = null;
+        if (this.groupsInFlight === run) this.groupsInFlight = null;
       });
-    return this.groupsInFlight;
+    this.groupsInFlight = run;
+    return run;
   }
 
   async loadVisibility(): Promise<void> {
@@ -142,6 +165,7 @@ export class SocialService {
    * `error` set, so the caller can tell the two apart.
    */
   async peekInvite(token: string): Promise<{ display_handle: string | null } | null> {
+    this.account.now(); // a sign-in noticed only later would clear the error below
     this.error.set(null);
     try {
       const { data, error } = await this.sb.realClient.rpc('peek_friend_invite' as never, { p_token: token } as never);
@@ -310,44 +334,42 @@ export class SocialService {
     return socialErrorKey(messageOf(e)) ?? toErrorKey('social', fn, e);
   }
 
-  /** A read: failure goes to `loadError` and leaves the last good value in place. */
+  /** A read: failure goes to `loadError` and leaves the last good value in place. Null for a former account. */
   private async load<T>(fn: string): Promise<T | null> {
+    const account = this.account.now();
     try {
       const data = await this.call<T>(fn);
+      if (!this.account.still(account)) return null;
       this.loadError.set(null);
       return data;
     } catch (e) {
-      this.loadError.set(this.keyOf(fn, e));
+      if (this.account.still(account)) this.loadError.set(this.keyOf(fn, e));
       return null;
     }
   }
 
   /** An action: `busy` while it runs, failure goes to `error` and resolves to `fallback`. */
-  private async act<T>(fn: string, args: Record<string, unknown> | undefined, fallback: T): Promise<T> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      return await this.call<T>(fn, args);
-    } catch (e) {
-      this.error.set(this.keyOf(fn, e));
-      return fallback;
-    } finally {
-      this.busy.set(false);
-    }
+  private act<T>(fn: string, args: Record<string, unknown> | undefined, fallback: T): Promise<T> {
+    return this.envelope(fn, () => this.call<T>(fn, args), fallback);
   }
 
   /** An action whose RPC returns nothing. */
-  private async done(fn: string, args?: Record<string, unknown>): Promise<boolean> {
+  private done(fn: string, args?: Record<string, unknown>): Promise<boolean> {
+    return this.envelope(fn, () => this.call<unknown>(fn, args).then(() => true), false);
+  }
+
+  private async envelope<T>(fn: string, run: () => Promise<T>, fallback: T): Promise<T> {
+    const account = this.account.now();
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.call<unknown>(fn, args);
-      return true;
+      const data = await run();
+      return this.account.still(account) ? data : fallback;
     } catch (e) {
-      this.error.set(this.keyOf(fn, e));
-      return false;
+      if (this.account.still(account)) this.error.set(this.keyOf(fn, e));
+      return fallback;
     } finally {
-      this.busy.set(false);
+      if (this.account.still(account)) this.busy.set(false);
     }
   }
 }

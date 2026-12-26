@@ -40,18 +40,32 @@ export class FriendsService {
   readonly incomingCount = computed(() => this.graph().incoming.length);
   readonly friendCount = computed(() => this.graph().friends.length);
 
+  /** Counts account changes, so an answer for the previous account is dropped. */
+  private epoch = 0;
+
+  /** Another account signed in, or nobody: nothing of the previous one stays (called by AppComponent). */
+  reset(): void {
+    this.epoch++;
+    this.graph.set(emptyGraph());
+    this.loading.set(false);
+    this.busy.set(false);
+    this.error.set(null);
+  }
+
   /** Reloads the whole graph in one round trip. */
   async load(): Promise<void> {
+    const epoch = this.epoch;
     this.loading.set(true);
     try {
       const { data, error } = await this.sb.client.rpc('list_my_friend_edges');
+      if (epoch !== this.epoch) return;
       if (error) throw error;
       this.graph.set(groupFriendEdges((data ?? []) as FriendEdgeRow[]));
       this.error.set(null);
     } catch (e) {
-      this.error.set(friendErrorKey(messageOf(e)));
+      if (epoch === this.epoch) this.error.set(friendErrorKey(messageOf(e)));
     } finally {
-      this.loading.set(false);
+      if (epoch === this.epoch) this.loading.set(false);
     }
   }
 
@@ -153,15 +167,17 @@ export class FriendsService {
 
   /** Shared busy/error envelope — `fallback` is what a failed call resolves to. */
   private async run<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+    const epoch = this.epoch;
     this.busy.set(true);
     this.error.set(null);
     try {
-      return await fn();
+      const result = await fn();
+      return epoch === this.epoch ? result : fallback;
     } catch (e) {
-      this.error.set(friendErrorKey(messageOf(e)));
+      if (epoch === this.epoch) this.error.set(friendErrorKey(messageOf(e)));
       return fallback;
     } finally {
-      this.busy.set(false);
+      if (epoch === this.epoch) this.busy.set(false);
     }
   }
 }

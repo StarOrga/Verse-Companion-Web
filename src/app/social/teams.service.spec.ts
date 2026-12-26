@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { SocialService } from './social.service';
 import { canManageInvite, canRemoveMember, formatTeamCode, socialErrorKey } from './social.types';
@@ -51,6 +53,30 @@ describe('TeamsService', () => {
     await svc.load();
     expect(svc.loadError()).toBeTruthy();
     expect(svc.loaded()).toBe(true);
+  });
+
+  it('another account in the same tab starts empty and drops the late list of the first', async () => {
+    const user = signal<{ id: string } | null>({ id: 'a' });
+    const pending: ((v: unknown) => void)[] = [];
+    const client = { rpc: () => new Promise((r) => pending.push((data) => r({ data, error: null }))) };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { user } },
+        { provide: SupabaseClientProvider, useValue: { client, realClient: client } },
+      ],
+    });
+    const svc = TestBed.inject(TeamsService);
+    const first = svc.load();
+    pending[0]([{ id: 'g1' }]);
+    await first;
+    const late = svc.load();
+    user.set({ id: 'b' });
+    TestBed.tick();
+    expect(svc.teams()).toEqual([]);
+    expect(svc.loaded()).toBe(false);
+    pending[1]([{ id: 'g1' }]);
+    await late;
+    expect(svc.teams()).toEqual([]);
   });
 
   it('shares an Einsatz with a group through the one invite path of SocialService', async () => {

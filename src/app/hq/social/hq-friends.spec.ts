@@ -7,6 +7,10 @@ import { FriendsService } from '../../social/friends.service';
 import { emptyGraph } from '../../social/friends.types';
 import { SocialService } from '../../social/social.service';
 import { SharedEinsatz } from '../../social/social.types';
+import { HangarService } from '../../hangar/hangar.service';
+import { LoadoutShareService } from '../../social/loadout-share.service';
+import { HqNowFriendsComponent } from '../now/hq-now-friends.component';
+import { HqStockSharedComponent } from '../stock/hq-stock-shared.component';
 import { HqFriendShareComponent, audienceOf } from './hq-friend-share.component';
 import { HqSharedEinsaetzeComponent } from './hq-shared-einsaetze.component';
 
@@ -84,6 +88,50 @@ describe('HqFriendShareComponent', () => {
     f.componentRef.setInput('subjectId', 'c1');
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('button')).not.toBeNull();
+  });
+});
+
+describe('an account switch while HQ is open', () => {
+  const ada = { ...edge('u2', 'Ada', 'ada'), kind: 'friend' as const };
+
+  it('Jetzt loads the new account, Bestand drops the shared sets, a share panel starts over', async () => {
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    const friends = friendsMock({ ...emptyGraph(), friends: [ada] });
+    const social = socialMock({
+      onlineIds: signal(new Set<string>()),
+      sharedShipConfigs: signal([]),
+      loadOnline: vi.fn().mockName('loadOnline').mockResolvedValue(undefined),
+      loadSharedShipConfigs: vi.fn().mockName('loadSharedShipConfigs').mockResolvedValue(undefined),
+    }) as ReturnType<typeof socialMock> & { loadOnline: ReturnType<typeof vi.fn> };
+    const answers: ((rows: unknown[]) => void)[] = [];
+    setup(friends, social);
+    TestBed.overrideProvider(AuthService, { useValue: { user } });
+    TestBed.overrideProvider(LoadoutShareService, { useValue: { listSharedWithMe: () => new Promise((r) => answers.push(r)) } });
+    TestBed.overrideProvider(HangarService, { useValue: {} });
+
+    const now = TestBed.createComponent(HqNowFriendsComponent);
+    const stock = TestBed.createComponent(HqStockSharedComponent);
+    const share = TestBed.createComponent(HqFriendShareComponent);
+    share.componentRef.setInput('kind', 'loadout');
+    share.componentRef.setInput('subjectId', 'l1');
+    const all = [now, stock, share];
+    const settle = async () => {
+      for (const f of all) f.detectChanges();
+      for (const f of all) await f.whenStable();
+      for (const f of all) f.detectChanges();
+    };
+    await settle();
+    expect(social.loadOnline).toHaveBeenCalledTimes(1);
+    expect(social.loadGroups).toHaveBeenCalledTimes(1);
+    answers[0]([{ share_id: 's1', name: 'Set of A', owner_id: 'u2', owner_handle: 'ada', owner_name: 'Ada' }]);
+    await settle();
+    expect((stock.nativeElement as HTMLElement).textContent).toContain('Set of A');
+
+    user.set({ id: 'u9' });
+    await settle();
+    expect(social.loadOnline).toHaveBeenCalledTimes(2);
+    expect(social.loadGroups).toHaveBeenCalledTimes(2);
+    expect((stock.nativeElement as HTMLElement).textContent).not.toContain('Set of A');
   });
 });
 

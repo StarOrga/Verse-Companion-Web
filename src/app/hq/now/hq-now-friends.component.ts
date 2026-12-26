@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
@@ -45,7 +45,7 @@ import { hqPage } from '../hq-routes';
     `,
   ],
 })
-export class HqNowFriendsComponent implements OnInit {
+export class HqNowFriendsComponent {
   private readonly auth = inject(AuthService);
   private readonly friends = inject(FriendsService);
   private readonly social = inject(SocialService);
@@ -59,10 +59,19 @@ export class HqNowFriendsComponent implements OnInit {
     () => this.social.sharedEinsaetze().find((e) => e.status === 'active') ?? null,
   );
 
-  async ngOnInit(): Promise<void> {
-    if (!this.auth.user()) return;
+  private readonly userId = computed(() => this.auth.user()?.id ?? null);
+
+  /** Loads per account: another sign-in while the page is open asks again. */
+  constructor() {
+    effect(() => {
+      const id = this.userId();
+      if (id) untracked(() => void this.load(id));
+    });
+  }
+
+  private async load(account: string): Promise<void> {
     if (this.friends.friendCount() === 0) await this.friends.load();
-    if (this.friends.friendCount() === 0) return;
+    if (this.friends.friendCount() === 0 || this.userId() !== account) return;
     await Promise.all([this.social.loadOnline(), this.social.loadSharedEinsaetze()]);
   }
 
