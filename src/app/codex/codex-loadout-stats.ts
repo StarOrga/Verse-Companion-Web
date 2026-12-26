@@ -22,7 +22,7 @@ import { equippedMass, itemMass, SummaryOccupant } from './ship-summary-panels';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
 import { KpiKey, MissionDef } from './codex-mission';
 import { sustainedDps, weaponParamsOf } from './codex-sustained-dps';
-import { mountShotDamage } from './codex-weapon-ballistics';
+import { mountShotDamage, pelletsPerShot } from './codex-weapon-ballistics';
 import {
   MissileCategory,
   MissileSignal,
@@ -571,8 +571,11 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
       }
     }
 
-    for (const c of impactDamageChannels(o.ammoPayload ?? o.payload)) {
-      channelTotals.set(c.channel, (channelTotals.get(c.channel) ?? 0) + (offline ? 0 : c.value * o.count));
+    // The round (or the gun itself) holds one pellet: the bars add up to the alpha.
+    const round = impactDamageChannels(o.ammoPayload);
+    const pellets = pelletsPerShot(p?.weaponParams);
+    for (const c of round.length > 0 ? round : impactDamageChannels(o.payload)) {
+      channelTotals.set(c.channel, (channelTotals.get(c.channel) ?? 0) + (offline ? 0 : c.value * pellets * o.count));
     }
     const ammo = o.ammoPayload as { speed?: number | null; lifetime?: number | null } | undefined;
     const range = projectileRange(ammo?.speed, ammo?.lifetime);
