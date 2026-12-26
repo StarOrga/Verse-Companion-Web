@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .. import glb_materials, stage_timing
+from ..build_cache import copy_whole
 
 LogFn = Callable[[str, str], None]
 # (in_glb, out_glb, texture_size, simplify_error) -> None; raises on failure.
@@ -534,7 +535,7 @@ class PartStore:
             try:
                 if not target.exists():
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(still, target)
+                    copy_whole(still, target)
             except OSError as exc:
                 self.log("warn", f"  render {geometry_path}: {exc}")
         return PartRef(sha256=sha, bytes=dest.stat().st_size, geometry_path=geometry_path,

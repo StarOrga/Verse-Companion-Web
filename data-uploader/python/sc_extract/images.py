@@ -18,6 +18,8 @@ import shutil
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
+from .build_cache import copy_whole
+
 # Output quality. Bumped from 512px/q82 -> 1024px/q90 so the catalog can show
 # crisp icon art on hi-DPI displays without re-extracting. DDS sources are
 # typically 256-1024px, so 1024 is a no-upscale ceiling (thumbnail() never
@@ -172,7 +174,7 @@ class AssetExtractor:
             img.save(out_path, "WEBP", quality=_WEBP_QUALITY, method=6)
             if cached is not None:
                 try:
-                    shutil.copyfile(out_path, cached)
+                    copy_whole(out_path, cached)
                 except OSError:
                     pass  # the cache is an optimization only
             self.converted += 1
@@ -187,7 +189,7 @@ class AssetExtractor:
         if self.cache_dir is None or not self._used:
             return 0
         removed = 0
-        for f in self.cache_dir.glob("*.webp"):
+        for f in [*self.cache_dir.glob("*.webp"), *self.cache_dir.glob("*.tmp")]:
             if f.name not in self._used:
                 try:
                     f.unlink()
