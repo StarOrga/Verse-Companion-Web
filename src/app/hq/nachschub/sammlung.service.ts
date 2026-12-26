@@ -1,4 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { readAll } from '../../core/read-all';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
@@ -66,14 +67,12 @@ export class SammlungService {
     try {
       const c = this.sb.client;
       const [n, g] = await Promise.all([
-        c.from('user_news_collected' as never).select('news_id'),
-        c.from('wallpaper_votes' as never).select('image_id'),
+        readAll<{ news_id: string }>((from, to) => c.from('user_news_collected' as never).select('news_id').order('news_id').range(from, to)),
+        readAll<{ image_id: string }>((from, to) => c.from('wallpaper_votes' as never).select('image_id').order('image_id').range(from, to)),
       ]);
-      if (n.error) throw n.error;
-      if (g.error) throw g.error;
       if (this.loadedFor !== uid) return;
-      this.news.set(new Set(((n.data ?? []) as unknown as { news_id: string }[]).map((r) => r.news_id)));
-      this.gallery.set(new Set(((g.data ?? []) as unknown as { image_id: string }[]).map((r) => r.image_id)));
+      this.news.set(new Set(n.map((r) => r.news_id)));
+      this.gallery.set(new Set(g.map((r) => r.image_id)));
       this.loaded.set(true);
       this.error.set(null);
       await this.copyLocalNewsBookmarks();

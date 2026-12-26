@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { readAll } from '../../core/read-all';
 
 import { CodexService } from '../../codex/codex.service';
 import { logWarn } from '../../core/log';
@@ -23,7 +24,7 @@ export function blueprintsOf(className: string | null | undefined, index: Bluepr
 }
 
 const OUT_CHUNK = 200;
-// An ingredient like a common ore sits in many blueprints; keep the answer under PostgREST's 1000-row cap.
+// An ingredient like a common ore sits in hundreds of blueprints, so 25 of them can pass 1 000 rows: read in pages.
 const ING_CHUNK = 25;
 
 @Injectable({ providedIn: 'root' })
@@ -71,17 +72,22 @@ export class BlueprintLinkService {
     }
     for (let i = 0; i < todo.length; i += ING_CHUNK) {
       const slice = todo.slice(i, i + ING_CHUNK);
-      const { data, error } = await this.sb.client
-        .from('codex_blueprint_ingredients')
-        .select('blueprint_class_name, ingredient_class_name')
-        .eq('build_id', build.id)
-        .in('ingredient_class_name', slice);
-      if (error) {
+      try {
+        const rows = await readAll<{ blueprint_class_name?: string | null; ingredient_class_name?: string | null }>((from, to) =>
+          this.sb.client
+            .from('codex_blueprint_ingredients')
+            .select('blueprint_class_name, ingredient_class_name')
+            .eq('build_id', build.id)
+            .in('ingredient_class_name', slice)
+            .order('blueprint_class_name')
+            .order('ingredient_index')
+            .range(from, to),
+        );
+        for (const row of rows) add(row.ingredient_class_name, row.blueprint_class_name);
+      } catch (error) {
         for (const c of slice) failed.add(c);
         logWarn('blueprint-link', 'ingredients load failed', error);
-        continue;
       }
-      for (const row of (data ?? []) as { blueprint_class_name?: string | null; ingredient_class_name?: string | null }[]) add(row.ingredient_class_name, row.blueprint_class_name);
     }
     // Not requested for good: a later call retries these.
     for (const c of failed) this.requested.delete(c);
