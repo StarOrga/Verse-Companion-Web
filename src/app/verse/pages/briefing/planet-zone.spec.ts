@@ -457,6 +457,28 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     discardPeriodicTasks();
   }));
 
+  it('never switches the hero by itself under reduced motion, the chevrons still do', fakeAsync(() => {
+    const real = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((q: string) =>
+      q.includes('prefers-reduced-motion: reduce')
+        ? ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
+        : real(q));
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const title = (): string | null | undefined => {
+      fixture.detectChanges();
+      return el.querySelector('.hrow a.tl')?.getAttribute('href');
+    };
+    expect(title()).toBe('/verse/news?item=n1');
+    tick(HERO_MS * 2);
+    expect(title()).toBe('/verse/news?item=n1');
+    el.querySelectorAll<HTMLButtonElement>('.hrow button.step')[1].click();
+    expect(title()).toBe('/verse/patches/4.3');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
   it('holds the hero without the window focus, and gives it a full turn when focus returns', fakeAsync(() => {
     const fixture = TestBed.createComponent(VerseBriefingComponent);
     fixture.detectChanges();

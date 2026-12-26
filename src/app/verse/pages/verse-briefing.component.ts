@@ -731,11 +731,13 @@ export class VerseBriefingComponent {
     });
     // Auto switch every HERO_MS; any switch (chevron or auto) restarts the clock. Without the
     // window's focus it stands still with the rest of the background, and gets a full turn after.
+    // Under reduced motion the headline never changes by itself (it has no pause button): the chevrons switch it.
+    const reduce = this.reducedMotion();
     effect((onCleanup) => {
       const n = this.stories().length;
       this.index();
       // The first story gets its full turn once it takes over from the app's name.
-      if (!on() || !this.windowFocus.focused() || this.heroHold() || this.brand() || n < 2) return;
+      if (reduce || !on() || !this.windowFocus.focused() || this.heroHold() || this.brand() || n < 2) return;
       const id = setTimeout(() => this.advance(), HERO_MS);
       onCleanup(() => clearTimeout(id));
     });
