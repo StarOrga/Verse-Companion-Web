@@ -231,7 +231,8 @@ import { dismantleView } from './detail/codex-dismantle';
 import { scrapInfo } from '../hq/data/scrap-info';
 import { CraftRecipe, applyCraftMultipliers, craftMultipliers, parseCraftRecipe } from './codex-crafting';
 import { CraftQualityStore } from './detail/codex-craft-quality.store';
-import { computePowerSheet, withReserveShields } from './codex-power';
+import { withReserveShields } from './codex-power';
+import { defaultKpiSheet, defaultPoweredOccupants, isPassiveShieldPort, stockSideOfBuild } from './codex-stock-sheet';
 import { isPassiveShield, withPowerSignature } from './codex-power';
 import { groupOccupants } from './codex-fold-preview';
 import type { PowerSheet } from './codex-power';
@@ -4745,18 +4746,9 @@ export class CodexDetailComponent implements OnInit {
     return out;
   });
 
-  /**
-   * A shield bay the game never shows the pilot: its item port carries the
-   * `invisible` flag in the hull's port definition (`codex_item_ports.flags`).
-   * That is the only port-level signal the game files offer for a "logical"
-   * third generator (4263fed1) — the Nomad's three bays are all `editable`
-   * there, so this stays false for it and the resource-draw rule decides.
-   * Older catalog builds ingested the flags column empty → always false.
-   */
+  /** A shield bay the game never shows the pilot (4263fed1), see `isPassiveShieldPort`. */
   private passiveByPort(section: ShipModuleSection, portName: string | null): boolean {
-    if (section !== 'shields' || !portName) return false;
-    const port = this.detail()?.ports.find((p) => p.portName === portName);
-    return !!port?.flags?.some((f) => f.replace(/^\$/, '').toLowerCase() === 'invisible');
+    return isPassiveShieldPort(this.detail()?.ports, section, portName);
   }
 
   /** Aggregation input for the Damage / Defence / Power panels. */
@@ -4769,6 +4761,13 @@ export class CodexDetailComponent implements OnInit {
         ammoPayload: r.ammoPayload,
         count: 1,
         passive: this.passiveByPort(r.section, r.item.port),
+  /** The factory loadout under the dock's own default deal (auto, no pins, SCM):
+   * what a fresh page shows, so opening a ship never shows a delta the pilot
+   * did not cause (shield regen -123 on the Nomad). */
+  private readonly factoryPowered = computed(() =>
+    defaultPoweredOccupants(this.summaryOccupants(), this.kpiShipInput(), this.build()?.schemaVersion),
+  );
+
       },
       ...this.carriedOccupants(r.section, r.item.carried, r.item.nested),
     ]),
@@ -4794,15 +4793,15 @@ export class CodexDetailComponent implements OnInit {
   /** The saved configuration's KPI sheet, same maths as the draft's. */
   readonly savedKpiSheet = computed<KpiSheet | null>(() => {
     const occ = this.savedSummaryOccupants();
-    return occ ? computeKpiSheet(occ, this.kpiShipInput()) : null;
+    return occ ? defaultKpiSheet(occ, this.kpiShipInput(), this.build()?.schemaVersion) : null;
   });
 
   /** The factory loadout's panels: the baseline of the Holotisch columns' "Alle Werte". */
-  readonly factoryOffensivePanel = computed(() => (this.kind() === 'ship' ? buildOffensivePanel(this.summaryOccupants()) : null));
+  readonly factoryOffensivePanel = computed(() => (this.kind() === 'ship' ? buildOffensivePanel(this.factoryPowered()) : null));
   readonly factoryDefensivePanel = computed(() => {
     if (this.kind() !== 'ship') return null;
     const hull = (this.detail()?.payload as ShipPayload | undefined)?.hull;
-    return buildDefensivePanel(this.summaryOccupants(), this.armorPayload(), hull?.hp ?? null);
+    return buildDefensivePanel(this.factoryPowered(), this.armorPayload(), hull?.hp ?? null);
   });
   /** Public alias of the stock occupants for the stage. */
   readonly factorySummaryOccupants = computed(() => this.summaryOccupants());
@@ -4861,18 +4860,7 @@ export class CodexDetailComponent implements OnInit {
   /** Public since Wave 2.5: the patch-Δ trigger's `activeKpiSheet` input is
    * this EXACT stock sheet, never the viewer's unsaved draft (patch-share
    * handoff §A: "compares two PATCHES, not the draft against a patch"). */
-  /** The factory loadout under the dock's own default deal (auto, no pins,
-   * SCM): the baseline a fresh page compares against, so opening a ship never
-   * shows a delta the pilot did not cause (shield regen -123 on the Nomad). */
-  readonly stockKpiSheet = computed(() => {
-    const stock = this.summaryOccupants();
-    const auto = computePowerSheet({
-      occupants: stock,
-      shipStats: (this.shipPayload()?.stats ?? null) as Record<string, Record<string, unknown>> | null,
-      schemaVersion: this.build()?.schemaVersion ?? null,
-    });
-    return computeKpiSheet(applyPowerToOccupants(stock, auto), this.kpiShipInput());
-  });
+  readonly stockKpiSheet = computed(() => computeKpiSheet(this.factoryPowered(), this.kpiShipInput()));
 
   /** Shield bays the game runs as RESERVE (beyond the two active generators,
    * `withReserveShields`) in the STOCK loadout: part of a row's grouping key. */

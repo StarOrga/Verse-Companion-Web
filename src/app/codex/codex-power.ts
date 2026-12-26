@@ -1294,9 +1294,10 @@ export function isDockPosition(v: unknown): v is DockPosition {
 }
 
 /** The occupants as EM-model items (#967): role from the power group, full
- * segments = whole segments + standard units / (4/3). */
+ * segments = whole segments + standard units / (4/3). Reserve shield generators
+ * are off the grid here as in the dock (`withReserveShields`). */
 export function emModelItems(occupants: readonly SummaryOccupant[]): EmModelItem[] {
-  return occupants
+  return withReserveShields(occupants)
     .filter((o) => !!o.payload)
     .map((o) => occupantDraw(o))
     .filter((d) => !d.missing)
@@ -1350,9 +1351,9 @@ export function withPowerSignature(
   occupants: readonly SummaryOccupant[],
   shipStats: Record<string, Record<string, unknown>> | null | undefined,
   schemaVersion: number | null | undefined,
-): KpiSheet {
   /** The default deal of these occupants when the caller already has it. */
   power?: PowerSheet,
+): KpiSheet {
   const facts = (power ?? computePowerSheet({ occupants, shipStats, schemaVersion })).facts;
   const ir = facts.find((f) => f.key === 'ir')?.value ?? null;
   const em = facts.find((f) => f.key === 'em')?.value ?? null;
