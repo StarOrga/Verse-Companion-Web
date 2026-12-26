@@ -440,6 +440,25 @@ describe('AdminComponent', () => {
       expect(f.componentInstance.accessMsg()?.key).toBe('admin.requests.acceptedNoMail');
     });
 
+    it('accept keeps the role an approved account already has, unless another one is picked', async () => {
+      world.requests = [request({ joined: true })];
+      world.users = [user('u9', 'APPLICANT@example.com', 'collaborator', { is_approved: true })];
+      const f = await mount();
+      const [r] = f.componentInstance.accessRequests();
+      expect(f.componentInstance.requestRole(r)).toBe('collaborator');
+      await f.componentInstance.acceptRequest(r);
+      expect((called('invite-user')[0].args as { body: { role: string } }).body.role).toBe('collaborator');
+      f.componentInstance.setRequestRole(r.id, 'viewer');
+      expect(f.componentInstance.requestRole(r)).toBe('viewer');
+    });
+
+    it('accept gives an account nobody has approved yet the plain viewer role', async () => {
+      world.requests = [request({ joined: true })];
+      world.users = [user('u9', 'applicant@example.com', 'admin', { is_approved: false })];
+      const f = await mount();
+      expect(f.componentInstance.requestRole(f.componentInstance.accessRequests()[0])).toBe('viewer');
+    });
+
     it('accept does NOT decide the request when the invite fails', async () => {
       world.requests = [request()];
       const f = await mount();

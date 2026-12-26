@@ -314,7 +314,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                     class="role-select"
                     [options]="roleOptions"
                     [allowEmpty]="false"
-                    [value]="requestRole(r.id)"
+                    [value]="requestRole(r)"
                     (valueChange)="setRequestRole(r.id, asRole($event))"
                     [ariaLabel]="'admin.col.role' | translate"
                     [disabled]="accessBusy()" />
@@ -1658,8 +1658,16 @@ export class AdminComponent implements OnInit {
     return handle ?? name ?? '—';
   }
 
-  requestRole(id: string): Role {
-    return this.requestRoles()[id] ?? 'viewer';
+  /**
+   * The picked role, else `viewer`; for an applicant whose account is already approved, the role that account
+   * has: accepting writes the role, so the plain default would take an admin's or collaborator's access away.
+   */
+  requestRole(row: AccessRequestRow): Role {
+    const picked = this.requestRoles()[row.id];
+    if (picked) return picked;
+    const email = row.email.toLowerCase();
+    const account = this.users().find((u) => u.email.toLowerCase() === email);
+    return account && !isUnapprovedAccount(account) ? account.role : 'viewer';
   }
 
   setRequestRole(id: string, role: Role): void {
@@ -1687,7 +1695,7 @@ export class AdminComponent implements OnInit {
    * dropping someone.
    */
   async acceptRequest(row: AccessRequestRow) {
-    const role = this.requestRole(row.id);
+    const role = this.requestRole(row);
     // No mail for an address that already has an account: `inviteUserByEmail`
     // refuses those, and there is nothing to invite them TO — they can already
     // sign in. The admin is told so explicitly below, because "accepted" would
