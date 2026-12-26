@@ -459,6 +459,17 @@ describe('uploadSkinsOutcome', () => {
     expect(await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_EMPTY', dir }], () => {})).toEqual({
       interrupted: null,
       results: [expect.objectContaining({ ok: true, empty: true })],
+      packages: [],
     });
+  });
+
+  it('counts the FPS / item / armor packages that did not go live', async () => {
+    const ship = await makeShip('SHIP_EMPTY', [{ id: 'standard', name: 'Standard', model: null }]);
+    // One folder without a manifest (nothing to send) and one whose manifest is broken.
+    await mkdir(join(ship, '..', '_items', 'fine'), { recursive: true });
+    await mkdir(join(ship, '..', '_items', 'broken'), { recursive: true });
+    await writeFile(join(ship, '..', '_items', 'broken', 'package.json'), '{ not json');
+    const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_EMPTY', dir: ship }], () => {});
+    expect(outcome).toMatchObject({ interrupted: null, packages: [{ kind: 'item', total: 2, live: 1 }] });
   });
 });

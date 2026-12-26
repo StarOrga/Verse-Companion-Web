@@ -435,6 +435,8 @@
     "stepUploadDonePartial": "3D models uploaded — {{n}} failed",
     "skippedNoModel": "{{n}} skipped (no 3D model)",
     "failedCount": "{{n}} failed",
+    "packagesFailed": "{{n}} 3D package(s) not uploaded",
+    "drawingsFailed": "{{n}} ship drawing(s) not uploaded",
     "partialStatus": "{{live}} / {{attempted}} ships uploaded — {{failed}} failed (see log)",
     "gate": {
       "r2UsageUnknown": "Upload stopped: the R2 cost gate cannot read this month's usage right now. Ships already uploaded stay live — start again later.",

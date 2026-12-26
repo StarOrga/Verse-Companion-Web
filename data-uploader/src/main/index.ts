@@ -1416,9 +1416,9 @@ ipcMain.handle(
         safeSend(event.sender, 'sc:upload:paused', uploadJob.view());
         return outcome;
       }
-      const { results } = outcome;
+      const { results, packages } = outcome;
       // Same tally the renderer paints, so main.log and the card agree.
-      const tally = tallySkinUpload(results, ships.length);
+      const tally = tallySkinUpload(results, ships.length, packages);
       const complete = skinUploadComplete(tally);
       // Anything lost keeps the stage open: a job that dies here is still offered for a resume.
       if (complete) uploadJob.update((s) => ({ ...s, skins: { ...s.skins, status: 'done' } }));
@@ -1429,6 +1429,8 @@ ipcMain.handle(
         cached: tally.cached,
         empty: tally.empty,
         failed: tally.failed,
+        packages_failed: tally.packagesFailed,
+        blueprints_failed: tally.blueprintsFailed,
         files: results.reduce((n, r) => n + (typeof r.uploaded === 'number' ? r.uploaded : 0), 0),
       }, tally.gate ?? null);
       if (tally.gate) {
@@ -1440,6 +1442,9 @@ ipcMain.handle(
         `[skin-upload] ${tally.total} ship(s): ${tally.live} live (${tally.fresh} uploaded, ${tally.cached} cached), ` +
           `${tally.empty} skipped without a built livery, ${tally.failed} failed — ${tally.live}/${tally.attempted} (${tally.pct} %)`,
       );
+      if (tally.packagesFailed || tally.blueprintsFailed) {
+        log.warn(`[skin-upload] not live: ${tally.packagesFailed} 3D package(s), ${tally.blueprintsFailed} blueprint(s)`);
+      }
       if (tally.failed) {
         const failed = results.filter((r) => !r.ok);
         log.warn(`[skin-upload] failed ships: ${failed.map((r) => `${r.ship_id} (${r.error})`).join(', ')}`);

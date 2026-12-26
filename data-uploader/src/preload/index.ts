@@ -214,6 +214,9 @@ interface SkinUploadResult {
   empty?: boolean;
   /** The R2 cost gate refused this ship; the run stopped here. */
   gate?: SkinGateCode;
+  /** 3D package / drawings of the ship: may be missing on the server although the ship is live. */
+  package?: { ok: boolean; gate?: SkinGateCode };
+  blueprint?: { ok: boolean; gate?: SkinGateCode };
 }
 
 interface SilhouetteBuildRequest {

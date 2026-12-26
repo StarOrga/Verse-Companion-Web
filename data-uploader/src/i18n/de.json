@@ -435,6 +435,8 @@
     "stepUploadDonePartial": "3D-Modelle hochgeladen — {{n}} fehlgeschlagen",
     "skippedNoModel": "{{n}} übersprungen (kein 3D-Modell)",
     "failedCount": "{{n}} fehlgeschlagen",
+    "packagesFailed": "{{n}} 3D-Paket(e) nicht hochgeladen",
+    "drawingsFailed": "{{n}} Schiffszeichnung(en) nicht hochgeladen",
     "partialStatus": "{{live}} / {{attempted}} Schiffe hochgeladen — {{failed}} fehlgeschlagen (siehe Protokoll)",
     "gate": {
       "r2UsageUnknown": "Upload angehalten: Die R2-Kostenbremse kann den Monatsverbrauch gerade nicht lesen. Bereits hochgeladene Schiffe bleiben erhalten – später erneut starten.",
