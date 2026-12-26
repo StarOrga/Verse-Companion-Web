@@ -14,7 +14,7 @@ const bands = {
   'online.powerRanges.high.modifier': 1,
 };
 
-type Part = { kind: CodexKind; payload: Record<string, unknown> };
+interface Part { kind: CodexKind; payload: Record<string, unknown> }
 
 const component = (className: string, kind: string, resource: Record<string, unknown>, stats: Record<string, unknown> = {}): Part => ({
   kind: 'component',

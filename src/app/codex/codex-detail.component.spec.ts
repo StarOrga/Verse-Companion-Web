@@ -1776,10 +1776,10 @@ describe('CodexDetailComponent — non-ship Klassisch / Holotisch', () => {
 });
 
 describe('CodexDetailComponent — every baseline is the same calculation', () => {
-  type Baselines = {
+  interface Baselines {
     rankShipInput: () => RankShipInput | null;
     draftStore: { savedDraftState: { set: (m: Map<string, string | null>) => void } };
-  };
+  }
   const build = { id: 'older-build', schemaVersion: 3 } as CodexBuild;
   const open = async (entityReads = vi.fn(async (names: string[]) => webPayloads(names))) => {
     const fixture = await setup('ship', [], WEB_SHIP, {
