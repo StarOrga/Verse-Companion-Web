@@ -763,6 +763,20 @@ def _build_parallel(args, jobs: List[Tuple[int, ShipRef]], workers: int, total: 
     return {**stats, "peak": peak}
 
 
+def _failed_ships(refs: List[ShipRef],
+                  results: Dict[int, Tuple[Optional[dict], Optional[dict]]]) -> List[dict]:
+    """Requested ships the run lost: their build raised, their worker died, or no
+    worker was left to try them. ``(None, None)`` is not one of them — that is
+    the build's own answer for a ship without a hull mesh, and it stays so on
+    every retry."""
+    out: List[dict] = []
+    for i, ref in enumerate(refs):
+        entry, why = results.get(i, (None, {"reason": "never built: no worker left"}))
+        if entry is None and why is not None:
+            out.append({"ship_id": ref.ship_id, "reason": str(why.get("reason") or "build failed")})
+    return out
+
+
 def main() -> int:
     ap = _parser()
     args = ap.parse_args()
@@ -864,8 +878,14 @@ def main() -> int:
             if why is not None:
                 barren.append(why)
 
+        failed = _failed_ships(refs, results)
+        if failed:
+            head = ", ".join(f"{f['ship_id']} ({f['reason']})" for f in failed[:20])
+            log("warn", f"{len(failed)} ship(s) were not built: {head}"
+                        + (f" … +{len(failed) - 20}" if len(failed) > 20 else ""))
         if refs and not ships_out:
-            error("no ships exported (no hull mesh found for any requested ship)")
+            error(f"no ships exported ({len(failed)} ship(s) failed to build)" if failed
+                  else "no ships exported (no hull mesh found for any requested ship)")
             return 1
 
         # ---- run-level verdict (#512) ---------------------------------------
@@ -888,7 +908,8 @@ def main() -> int:
             for reason, ids in verdict["reasons"].items():
                 head = ", ".join(ids[:5]) + (f" … +{len(ids) - 5}" if len(ids) > 5 else "")
                 log("warn", f"  {len(ids)}x {reason}: {head}")
-        run_result: Dict[str, Any] = {"ships": ships_out, "verdict": verdict}
+        run_result: Dict[str, Any] = {"ships": ships_out, "verdict": verdict,
+                                      "failed_ships": failed}
         if run is not None and run.pkg and args.fps:
             run_result["fpsPackages"] = run.pkg.standalone("fps", args.weapon, args.max_packages)
         if run is not None and run.pkg and args.items:

@@ -303,6 +303,13 @@ class DataForge:
         for scount, sidx in self._data_mappings:
             self._instance_offsets[sidx] = running
             running += scount * self._struct_defs[sidx][4]  # struct_size
+        # Slicing never complains about a short buffer: without this check a
+        # DataCore that was cut off parses, and only the records whose instances
+        # are missing fail, one by one, as "skipped".
+        if len(self._instance_data) < running:
+            raise ValueError(
+                f"DataCore is cut off: {len(self._instance_data):,} of {running:,} "
+                "bytes of instance data")
 
         # ── Flattened property indices per struct (parent-first) ─────────────
         self._cached_props: List[List[int]] = []

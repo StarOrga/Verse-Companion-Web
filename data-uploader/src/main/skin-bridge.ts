@@ -99,6 +99,8 @@ export interface SkinShipResult {
 export interface SkinExportFinal {
   ok: boolean;
   ships?: SkinShipResult[];
+  /** Ships the build lost (crashed worker, error). Not the ones without a hull mesh. */
+  failedShips?: { ship_id: string; reason: string }[];
   error?: string;
 }
 
@@ -317,6 +319,7 @@ export function startSkinExport(
   }
 
   let ships: SkinShipResult[] | undefined;
+  let failedShips: SkinExportFinal['failedShips'];
   let lastError: string | undefined;
   let cancelled = false;
 
@@ -334,8 +337,9 @@ export function startSkinExport(
     }
     if (!ev || typeof ev.type !== 'string') return;
     if (ev.type === 'done') {
-      const r = (ev as { result?: { ships?: SkinShipResult[] } }).result;
+      const r = (ev as { result?: { ships?: SkinShipResult[]; failed_ships?: SkinExportFinal['failedShips'] } }).result;
       if (r?.ships) ships = r.ships;
+      failedShips = r?.failed_ships ?? [];
     }
     if (ev.type === 'error' && ev.message) lastError = ev.message;
     logEvent(ev);
@@ -368,7 +372,7 @@ export function startSkinExport(
     );
     child.on('exit', (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
-      if (code === 0 && ships) return resolveP({ ok: true, ships });
+      if (code === 0 && ships) return resolveP({ ok: true, ships, failedShips });
       const error = sidecarExitError({ lastError, code, signal, tail: stderrTail });
       log.error(`[skin-bridge] skin export ended without a result: ${error}`);
       return resolveP({ ok: false, error });

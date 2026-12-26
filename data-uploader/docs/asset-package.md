@@ -257,6 +257,12 @@ at the declared size (409 `package_object_missing` / `_size_mismatch` /
 uploader >= 0.41.0 (426 otherwise) and R2 mode (501 `r2_required`). FPS
 packages are picked up from `<out>/_fps/<className>/package.json`.
 
+A package that fails (or that a closed cost gate stopped) never fails its ship,
+but the run ends as a warning and the hulls are not recorded in the ledger
+(`skinUploadComplete`, `src/lib/skin-upload-summary.ts`): the next run retries it.
+The same holds for ships the build itself lost (`failed_ships` in the result of
+`skin_export_app`; a ship without a hull mesh is not one of them).
+
 Orphan parts after a manifest change are left in place (see storage.md).
 
 ## Policy
