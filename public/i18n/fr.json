@@ -9558,9 +9558,6 @@
       "ships": "Vaisseaux",
       "sets": "Sets",
       "einsaetze_planned": "Missions planifiées",
-      "einsaetze_done": "Missions terminées",
-      "missions_30d": "Missions (30 jours)",
-      "kartograph_rank": "Rang de cartographe",
       "active_days_30": "Jours actifs (30 jours)"
     },
     "group": {
@@ -9710,20 +9707,14 @@
       "friendPageHint": "La page d'un ami indique dans lesquels de tes groupes il se trouve, par exemple"
     },
     "comparePanel": {
-      "title": "Comparaison",
-      "hint": "Comment vous utilisez Verse Companion et ce que vous faites chacun, comparé à toi. Seul ce que l'ami te montre apparaît.",
       "loading": "Chargement …",
       "noFriends": "Dès que tu auras des amis, tu pourras te comparer à eux ici.",
       "with": "Comparer avec",
-      "metric": "Valeur",
       "me": "Toi",
       "hidden": "non partagé",
       "desktop": "Application de bureau connectée",
       "yes": "Oui",
-      "no": "Non",
-      "friendHides": "Cet ami ne te montre pas ses valeurs de comparaison.",
-      "webNote": "La fréquence d'utilisation du site n'est pas enregistrée. « Jours actifs » est le chiffre réel le plus proche.",
-      "tally": "Tu mènes sur {{me}} valeurs, {{name}} sur {{friend}}."
+      "no": "Non"
     },
     "friendPage": {
       "loading": "Chargement …",

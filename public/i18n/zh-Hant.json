@@ -9558,9 +9558,6 @@
       "ships": "艦船",
       "sets": "套裝",
       "einsaetze_planned": "已規劃的任務",
-      "einsaetze_done": "已完成的任務",
-      "missions_30d": "任務（30 天）",
-      "kartograph_rank": "製圖師等級",
       "active_days_30": "活躍天數（30 天）"
     },
     "group": {
@@ -9710,20 +9707,14 @@
       "friendPageHint": "好友的頁面會顯示他屬於你的哪些群組，例如"
     },
     "comparePanel": {
-      "title": "比較",
-      "hint": "你們如何使用 Verse Companion、各自在做什麼，並與你比較。只會顯示好友對你公開的內容。",
       "loading": "載入中…",
       "noFriends": "有好友之後，你就可以在這裡與他們比較。",
       "with": "比較對象",
-      "metric": "數值",
       "me": "你",
       "hidden": "未分享",
       "desktop": "桌面應用程式已連線",
       "yes": "是",
-      "no": "否",
-      "friendHides": "這位好友不會向你顯示他的比較數值。",
-      "webNote": "網站的使用頻率不會被記錄。「活躍天數」是最接近的真實數字。",
-      "tally": "你在 {{me}} 項領先,{{name}} 在 {{friend}} 項領先。"
+      "no": "否"
     },
     "friendPage": {
       "loading": "載入中…",

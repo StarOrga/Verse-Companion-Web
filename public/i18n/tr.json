@@ -9558,9 +9558,6 @@
       "ships": "Gemiler",
       "sets": "Setler",
       "einsaetze_planned": "Planlanan Einsatz'lar",
-      "einsaetze_done": "Tamamlanan Einsatz'lar",
-      "missions_30d": "Görevler (30 gün)",
-      "kartograph_rank": "Kartograf rütbesi",
       "active_days_30": "Aktif günler (30 gün)"
     },
     "group": {
@@ -9710,20 +9707,14 @@
       "friendPageHint": "Bir arkadaşın sayfası, onun hangi gruplarında olduğunu gösterir, örneğin"
     },
     "comparePanel": {
-      "title": "Karşılaştırma",
-      "hint": "Verse Companion'ı nasıl kullandığınız ve neler yaptığınız, seninle karşılaştırmalı. Yalnızca arkadaşın sana gösterdikleri görünür.",
       "loading": "Yükleniyor …",
       "noFriends": "Arkadaşların olunca kendini burada onlarla karşılaştırabilirsin.",
       "with": "Karşılaştır:",
-      "metric": "Değer",
       "me": "Sen",
       "hidden": "paylaşılmıyor",
       "desktop": "Masaüstü uygulaması bağlı",
       "yes": "Evet",
-      "no": "Hayır",
-      "friendHides": "Bu arkadaş karşılaştırma değerlerini sana göstermiyor.",
-      "webNote": "Birinin web sitesini ne sıklıkla kullandığı kaydedilmez. \"Aktif günler\" gerçeğe en yakın sayıdır.",
-      "tally": "{{me}} değerde sen öndesin, {{name}} {{friend}} değerde."
+      "no": "Hayır"
     },
     "friendPage": {
       "loading": "Yükleniyor …",

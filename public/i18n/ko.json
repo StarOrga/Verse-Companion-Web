@@ -9558,9 +9558,6 @@
       "ships": "함선",
       "sets": "세트",
       "einsaetze_planned": "계획된 출격",
-      "einsaetze_done": "완료한 출격",
-      "missions_30d": "미션 (30일)",
-      "kartograph_rank": "지도 제작자 랭크",
       "active_days_30": "활동일 (30일)"
     },
     "group": {
@@ -9710,20 +9707,14 @@
       "friendPageHint": "친구 페이지에는 그 친구가 내 어느 그룹에 있는지 표시돼요. 예를 들어"
     },
     "comparePanel": {
-      "title": "비교",
-      "hint": "Verse Companion을 어떻게 사용하고 각자 무엇을 하는지 나와 비교해요. 친구가 나에게 보여주는 정보만 표시돼요.",
       "loading": "불러오는 중 …",
       "noFriends": "친구가 생기면 여기서 나와 비교할 수 있어요.",
       "with": "비교 대상",
-      "metric": "값",
       "me": "나",
       "hidden": "공유되지 않음",
       "desktop": "데스크톱 앱 연결됨",
       "yes": "예",
-      "no": "아니요",
-      "friendHides": "이 친구는 비교 수치를 공개하지 않아요.",
-      "webNote": "웹사이트를 얼마나 자주 사용하는지는 기록되지 않아요. \"활동일\"이 가장 근접한 실제 수치예요.",
-      "tally": "내가 {{me}}개 항목에서 앞서고, {{name}}님이 {{friend}}개 항목에서 앞섭니다."
+      "no": "아니요"
     },
     "friendPage": {
       "loading": "불러오는 중 …",

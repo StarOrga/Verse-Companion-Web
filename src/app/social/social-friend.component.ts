@@ -108,9 +108,9 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
               </p>
             }
 
-            <!-- #505: one dashboard that fits a desktop viewport — versus board left, hangar + shares right. -->
+            <!-- #505: one dashboard that fits a desktop viewport — duel left, hangar + shares right. -->
             <div class="dash">
-              <sc-social-compare class="vs-panel" [fixed]="{ me: d.compare.me, friend: d.compare.friend, name: displayName() }" />
+              <sc-social-compare class="vs-panel" [fixed]="{ id: d.friend.user_id, me: d.compare.me, friend: d.compare.friend, name: displayName() }" />
 
               <div class="side">
                 <div class="sc-card section">

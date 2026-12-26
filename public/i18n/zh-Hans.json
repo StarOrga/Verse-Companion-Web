@@ -9558,9 +9558,6 @@
       "ships": "舰船",
       "sets": "套装",
       "einsaetze_planned": "计划中的出动",
-      "einsaetze_done": "已完成的出动",
-      "missions_30d": "任务（30 天）",
-      "kartograph_rank": "制图师等级",
       "active_days_30": "活跃天数（30 天）"
     },
     "group": {
@@ -9710,20 +9707,14 @@
       "friendPageHint": "好友页面会显示他在你的哪些群组中，例如"
     },
     "comparePanel": {
-      "title": "对比",
-      "hint": "你们如何使用 Verse Companion，以及各自的游玩情况，与你对比。只会显示好友向你公开的内容。",
       "loading": "加载中……",
       "noFriends": "有了好友之后，你就可以在这里与他们对比。",
       "with": "对比对象",
-      "metric": "数值",
       "me": "你",
       "hidden": "未共享",
       "desktop": "桌面应用已连接",
       "yes": "是",
-      "no": "否",
-      "friendHides": "这位好友没有向你展示其对比数据。",
-      "webNote": "网站的使用频率不会被记录。“活跃天数”是最接近的真实数据。",
-      "tally": "你在 {{me}} 项领先,{{name}} 在 {{friend}} 项领先。"
+      "no": "否"
     },
     "friendPage": {
       "loading": "加载中…",

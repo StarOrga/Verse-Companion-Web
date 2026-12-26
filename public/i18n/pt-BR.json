@@ -9558,9 +9558,6 @@
       "ships": "Naves",
       "sets": "Sets",
       "einsaetze_planned": "Missões planejadas",
-      "einsaetze_done": "Missões concluídas",
-      "missions_30d": "Missões (30 dias)",
-      "kartograph_rank": "Rank de Cartógrafo",
       "active_days_30": "Dias ativos (30 dias)"
     },
     "group": {
@@ -9710,20 +9707,14 @@
       "friendPageHint": "A página de um amigo mostra em quais dos seus grupos ele está, por exemplo"
     },
     "comparePanel": {
-      "title": "Comparação",
-      "hint": "Como vocês usam o Verse Companion e o que cada um faz, comparado com você. Só aparece o que o amigo mostra a você.",
       "loading": "Carregando …",
       "noFriends": "Quando você tiver amigos, poderá se comparar com eles aqui.",
       "with": "Comparar com",
-      "metric": "Valor",
       "me": "Você",
       "hidden": "não compartilhado",
       "desktop": "App desktop conectado",
       "yes": "Sim",
-      "no": "Não",
-      "friendHides": "Este amigo não mostra os valores de comparação para você.",
-      "webNote": "O quanto alguém usa o site não é registrado. \"Dias ativos\" é o número real mais próximo.",
-      "tally": "Você lidera em {{me}} valores, {{name}} em {{friend}}."
+      "no": "Não"
     },
     "friendPage": {
       "loading": "Carregando …",

@@ -292,41 +292,25 @@ export interface SocialCompare {
   friends: FriendCompareRow[];
 }
 
-/** The numeric rows of the comparison, in display order, with their i18n keys. */
-export const COMPARE_METRICS = [
-  'ships',
-  'sets',
-  'einsaetze_planned',
-  'einsaetze_done',
-  'missions_30d',
-  'kartograph_rank',
-  'active_days_30',
-] as const;
-export type CompareMetric = (typeof COMPARE_METRICS)[number];
+/** What stands below the duel as information. It never earns points (#1414). */
+export const INFO_METRICS = ['ships', 'sets', 'einsaetze_planned', 'active_days_30'] as const;
+export type InfoMetric = (typeof INFO_METRICS)[number];
 
-export interface CompareRow {
-  metric: CompareMetric;
+export interface InfoRow {
+  metric: InfoMetric;
   labelKey: string;
   me: number;
-  /** Null when the friend hides their stats, or their presence for `active_days_30`. */
+  /** Null when the friend hides their presence (`active_days_30`). */
   friend: number | null;
-  /** `behind` renders in `--sc-warning`: a comparison is not an error. */
-  standing: 'ahead' | 'even' | 'behind' | null;
 }
 
-export function compareRows(me: SocialStats, friend: SocialStats | null): CompareRow[] {
-  return COMPARE_METRICS.map((metric) => {
-    const mine = Number(me[metric]) || 0;
-    const raw = friend ? friend[metric] : null;
-    const theirs = raw === null || raw === undefined ? null : Number(raw) || 0;
-    return {
-      metric,
-      labelKey: `social.compare.${metric}`,
-      me: mine,
-      friend: theirs,
-      standing: theirs === null ? null : mine > theirs ? 'ahead' : mine < theirs ? 'behind' : 'even',
-    };
-  });
+export function infoRows(me: SocialStats, friend: SocialStats): InfoRow[] {
+  return INFO_METRICS.map((metric) => ({
+    metric,
+    labelKey: `social.compare.${metric}`,
+    me: me[metric] ?? 0,
+    friend: friend[metric],
+  }));
 }
 
 export interface OverviewLoadout {
