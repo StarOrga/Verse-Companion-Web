@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import type { HqLiveEventRow, HqStats } from '../data/hq-db.types';
-import { onAccountChange } from '../../auth/account-change';
+import { accountScope } from '../../core/account-scope';
 import { HqStatsService } from '../data/hq-stats.service';
 import { HqAppConnectionService } from '../now/hq-app-connection.service';
 import { HqLiveStore } from '../now/hq-live.store';
@@ -65,7 +65,7 @@ export class HqStartInsightsService {
   private seq = 0;
 
   constructor() {
-    onAccountChange(() => {
+    accountScope(() => {
       this.seq++;
       this.loadedAt.set(null);
       this.stats.set(null);
