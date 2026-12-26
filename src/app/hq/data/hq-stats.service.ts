@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import { onAccountChange } from './hq-account-change';
 import type { HqStats, HqStatsPoint, HqStatsRange } from './hq-db.types';
 
 export const HQ_STATS_RANGES: readonly HqStatsRange[] = ['7d', '30d', '90d'];
@@ -95,6 +96,15 @@ export class HqStatsService {
   readonly error = signal<string | null>(null);
 
   private seq = 0;
+
+  constructor() {
+    onAccountChange(() => {
+      this.seq++;
+      this.stats.set(null);
+      this.error.set(null);
+      this.loading.set(false);
+    });
+  }
 
   /**
    * One range's statistics without touching the Statistik page's state (its range switch, its tiles): HQ Start reads

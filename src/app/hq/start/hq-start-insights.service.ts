@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import type { HqLiveEventRow, HqStats } from '../data/hq-db.types';
+import { onAccountChange } from '../data/hq-account-change';
 import { HqStatsService } from '../data/hq-stats.service';
 import { HqAppConnectionService } from '../now/hq-app-connection.service';
 import { HqLiveStore } from '../now/hq-live.store';
@@ -61,6 +62,18 @@ export class HqStartInsightsService {
   });
 
   private seq = 0;
+
+  constructor() {
+    onAccountChange(() => {
+      this.seq++;
+      this.loadedAt.set(null);
+      this.stats.set(null);
+      this.events.set([]);
+      this.opens.set([]);
+      this.error.set(null);
+      this.loading.set(false);
+    });
+  }
 
   async load(): Promise<void> {
     const uid = this.auth.user()?.id;

@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import { onAccountChange } from '../data/hq-account-change';
 import {
   USER_EVENT_STATUSES,
   emptyState,
@@ -58,31 +59,47 @@ export class UserEventStateService {
 
   private inFlight: Promise<void> | null = null;
 
+  constructor() {
+    onAccountChange(() => {
+      this.inFlight = null;
+      this.states.set(new Map());
+      this.loaded.set(false);
+      this.loading.set(false);
+      this.error.set(null);
+    });
+  }
+
   /** State of one event; an event the user never touched is `open` with no progress. */
   stateOf(eventId: string): UserEventState {
     return this.states().get(eventId) ?? emptyState(eventId, new Date(0).toISOString());
   }
 
   load(): Promise<void> {
-    if (!this.inFlight) this.inFlight = this.loadOnce().finally(() => (this.inFlight = null));
-    return this.inFlight;
+    if (this.inFlight) return this.inFlight;
+    const run: Promise<void> = this.loadOnce().finally(() => {
+      if (this.inFlight === run) this.inFlight = null;
+    });
+    return (this.inFlight = run);
   }
 
   private async loadOnce(): Promise<void> {
-    if (!this.auth.user()) return;
+    const uid = this.auth.user()?.id;
+    if (!uid) return;
+    const mine = (): boolean => this.auth.user()?.id === uid;
     this.loading.set(true);
     this.error.set(null);
     try {
       const { data, error } = await this.sb.client.from('user_event_state' as never).select('*');
       if (error) throw error;
+      if (!mine()) return;
       const map = new Map<string, UserEventState>();
       for (const r of (data ?? []) as unknown as UserEventStateDbRow[]) map.set(r.event_id, toUserEventState(r));
       this.states.set(map);
       this.loaded.set(true);
     } catch (err) {
-      this.error.set(toErrorKey('hq', 'events.state.load', err));
+      if (mine()) this.error.set(toErrorKey('hq', 'events.state.load', err));
     } finally {
-      this.loading.set(false);
+      if (mine()) this.loading.set(false);
     }
   }
 
@@ -107,7 +124,8 @@ export class UserEventStateService {
     eventId: string,
     p: { status?: UserEventStatus; progress?: Record<string, unknown>; claimed?: Record<string, unknown> },
   ): Promise<boolean> {
-    if (!this.auth.user()) return false;
+    const uid = this.auth.user()?.id;
+    if (!uid) return false;
     this.error.set(null);
     try {
       const { data, error } = await this.sb.client.rpc('user_event_state_report' as never, {
@@ -118,9 +136,10 @@ export class UserEventStateService {
       } as never);
       if (error) throw error;
       const row = data as unknown as UserEventStateDbRow | null;
-      if (row) {
+      if (row && this.auth.user()?.id === uid) {
         const map = new Map(this.states());
-        map.set(row.event_id, toUserEventState(row));
+        const state = toUserEventState(row);
+        map.set(row.event_id, state);
         this.states.set(map);
       }
       return true;

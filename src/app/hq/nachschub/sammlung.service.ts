@@ -4,6 +4,7 @@ import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { readMigrated, removeWithLegacy } from '../../core/storage-keys';
 import { SupabaseClientProvider } from '../../core/supabase.client';
+import { onAccountChange } from '../data/hq-account-change';
 import { HqInventoryService } from '../data/hq-inventory.service';
 import { BLUEPRINT_PLACE, NEWS_FAVORITES_STORAGE_KEY, SammlungEntry, bookmarksToCopy } from './sammlung.model';
 
@@ -40,6 +41,16 @@ export class SammlungService {
   readonly repSource = 'none' as const;
 
   private loadedFor: string | null = null;
+
+  constructor() {
+    onAccountChange(() => {
+      this.news.set(new Set());
+      this.gallery.set(new Set());
+      this.loadedFor = null;
+      this.loaded.set(false);
+      this.error.set(null);
+    });
+  }
 
   async load(): Promise<void> {
     const uid = this.auth.user()?.id ?? null;
