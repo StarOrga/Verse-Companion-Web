@@ -28,6 +28,14 @@ describe('HqShellComponent', () => {
     expect(HQ_TABS.length).toBe(5);
   });
 
+  it('scrolls the tab strip on a narrow screen instead of pushing the labels into each other', () => {
+    const el: HTMLElement = setup().nativeElement;
+    const strip = el.querySelector<HTMLElement>('nav.hq-tabs')!;
+    strip.style.width = '140px';
+    for (const tab of strip.querySelectorAll<HTMLElement>('.hq-tab')) expect(tab.scrollWidth).toBeLessThanOrEqual(tab.clientWidth);
+    expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
+  });
+
   it('shows the Nachschub link to Planen with the number of active slots (zero without any)', () => {
     const fixture = setup();
     const el: HTMLElement = fixture.nativeElement;

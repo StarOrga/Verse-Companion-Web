@@ -56,6 +56,10 @@ describe('HqPlanComponent', () => {
     expect(el.querySelectorAll('.board .slot').length).toBe(7);
     expect(el.querySelectorAll('.board .slot.free').length).toBe(1);
     expect(el.querySelectorAll('.board .slot.ghost').length).toBe(6);
+    // "No operation yet" is an answer: it waits until the list was read.
+    expect(el.querySelector('.intro')).toBeNull();
+    f.componentInstance['ns'].loaded.set(true);
+    f.detectChanges();
     expect(el.querySelector('.intro')).not.toBeNull();
     expect(el.querySelector('.classic')).toBeNull();
     click(f, el.querySelector('.board .slot.free .hit'));

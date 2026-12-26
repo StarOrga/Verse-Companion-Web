@@ -70,7 +70,7 @@ import { HqPlanOrdersComponent } from './hq-plan-orders.component';
           (edit)="flow.set({ mode: 'edit', id: sel.id, step: $event })"
           (remove)="askRemove(sel.id, 'remove')"
           (answered)="announce($event)" />
-      } @else if (ns.loaded() || !ns.error()) {
+      } @else if (ns.loaded()) {
         <section class="intro">
           <p class="intro-title">{{ 'hq.slots.introTitle' | translate }}</p>
           <p class="intro-text">{{ 'hq.slots.introText' | translate }}</p>
