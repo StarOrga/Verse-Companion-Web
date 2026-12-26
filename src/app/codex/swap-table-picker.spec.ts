@@ -183,6 +183,14 @@ describe('percent bars', () => {
     expect(bars.get('BEHR_Attrition')!.percent).toBeLessThan(100);
   });
 
+  it('treats the push rate of a fuel intake as higher = better', () => {
+    const RATE = 'codex.equipped.fuelRate';
+    const intake = (cn: string, value: number) => ({ ...cand(cn, null), stats: { [RATE]: { value, format: 'perSec' as const } } });
+    const set = [intake('INTK_Slow', 10), intake('INTK_Fast', 40)];
+    expect(swapValueDef(RATE)!.lowerIsBetter).toBeFalsy();
+    expect(swapValueBars(set, set, RATE).get('INTK_Fast')).toEqual({ percent: 100, optimum: true });
+  });
+
   it('paints nothing when there is no spread to show', () => {
     const bars = swapValueBars([panther], all, DPS);
     expect(bars.get('KLWE_Panther')!.percent).toBeNull();

@@ -779,7 +779,7 @@ export const SWAP_VALUE_CATALOGUE: readonly SwapValueDef[] = [
   V('codex.equipped.jumpFuelFactor', 'dec', false, true),
   V('codex.equipped.thrust', 'int', false),
   V('codex.equipped.fuelCapacity', 'int', false),
-  V('codex.equipped.fuelRate', 'perSec', false, true),
+  V('codex.equipped.fuelRate', 'perSec', false),
   // tractor beams (schema 5, feedback #233) — a beam port is not a weapon
   // candidate set in the concept's sense, so these fill in via the
   // "at least one candidate carries it" rule of `defaultSwapColumnsFor`.
