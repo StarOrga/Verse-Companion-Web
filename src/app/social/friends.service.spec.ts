@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { FriendsService } from './friends.service';
 import { FriendEdgeRow } from './friends.types';
@@ -57,13 +59,16 @@ describe('FriendsService', () => {
     expect(svc.loadError()).toBe('friends.error.generic');
   });
 
-  it('reset() empties the graph and drops an answer still on its way for the previous account', async () => {
+  it('another account empties the graph and drops an answer still on its way for the previous one', async () => {
+    const user = signal<{ id: string } | null>({ id: 'ua' });
+    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { user } }] });
     const { svc, rpc } = setup({ list_my_friend_edges: { data: [edge('friend', 'a')] } });
     await svc.load();
     let answerLate: (v: unknown) => void = () => undefined;
     rpc.mockImplementationOnce(() => new Promise((r) => (answerLate = r)));
     const late = svc.load();
-    svc.reset();
+    user.set({ id: 'ub' });
+    TestBed.tick();
     expect(svc.friendCount()).toBe(0);
     rpc.mockImplementationOnce(async () => ({ data: [edge('friend', 'b')], error: null }));
     await svc.load();

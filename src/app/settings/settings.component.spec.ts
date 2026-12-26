@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideRouter } from '@angular/router';
@@ -163,6 +163,27 @@ describe('SettingsComponent layout', () => {
     loaded();
     await fixture.whenStable();
     expect(fixture.componentInstance.usernameInput()).toBe('vagabond');
+  });
+
+  it('never offers a name typed for one account to the next one, and follows the saved name after a save', async () => {
+    configure();
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const username = TestBed.inject(ProfileService).username as WritableSignal<string | null>;
+    c.onUsernameInput('typed_by_a');
+    username.set('name_of_b');
+    (TestBed.inject(AuthService).user as WritableSignal<User | null>).set(makeUser({ id: 'b' }));
+    fixture.detectChanges();
+    expect(c.usernameInput()).toBe('name_of_b');
+
+    c.onUsernameInput('second');
+    username.set('second');
+    c.onUsernameInput('third');
+    await c.saveUsername(new Event('submit'));
+    username.set('changed_elsewhere');
+    fixture.detectChanges();
+    expect(c.usernameInput()).toBe('changed_elsewhere');
   });
 
   function setup(user: User | null = makeUser(), width = '360px', opts: ConfigureOpts = {}) {

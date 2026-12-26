@@ -13,6 +13,9 @@ import { normalizeLanguage, normalizeRegion } from './region.data';
 export const LANG_STORAGE_KEY = 'sc.lang';
 /** Explicit region (ISO 3166-1 alpha-2). */
 export const REGION_STORAGE_KEY = 'sc.region';
+/** '1' while the value of the key above came from an account that has left (see `languageIsFormerAccounts`). */
+export const LANG_FORMER_KEY = 'sc.lang.former';
+export const REGION_FORMER_KEY = 'sc.region.former';
 
 /**
  * Single source of truth for "who is this user, locale-wise" (feedback
@@ -52,10 +55,21 @@ export class LocaleService {
 
   /**
    * The stored value came from an account that has since signed out. It bridges the time until the next profile
-   * arrives, but is nobody's choice any more: a next account on "automatic" (NULL) drops it.
+   * arrives, but is nobody's choice any more: a next account on "automatic" (NULL) drops it. Stored beside the value,
+   * because the next sign-in often comes after a reload.
    */
-  private languageIsFormerAccounts = false;
-  private regionIsFormerAccounts = false;
+  private get languageIsFormerAccounts(): boolean {
+    return readStored(LANG_FORMER_KEY) !== null;
+  }
+  private set languageIsFormerAccounts(former: boolean) {
+    persist(LANG_FORMER_KEY, former ? '1' : null);
+  }
+  private get regionIsFormerAccounts(): boolean {
+    return readStored(REGION_FORMER_KEY) !== null;
+  }
+  private set regionIsFormerAccounts(former: boolean) {
+    persist(REGION_FORMER_KEY, former ? '1' : null);
+  }
 
   /** The full resolution result, including which step produced each value. */
   readonly resolved = computed(() =>

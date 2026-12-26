@@ -103,22 +103,17 @@ export class AppComponent implements OnInit {
     // Rendered, page not yet: the boot sky shows (an html:has() on the outlet restyled the whole
     // document on every DOM change for the app's lifetime — perf-report "Wave 2c root cause").
     claimRootAttr('data-sc-booting', this, '');
-    // The open-request counter on the account menu needs the graph once per
-    // sign-in, not per navigation. Failure-silent (load() keeps its own error
-    // signal); a sign-out or another account empties the graph first, so a
-    // counter or a friend never outlives its account.
+    // The open-request counter on the account menu needs the graph once per sign-in, not per navigation.
+    // Failure-silent (load() keeps its own error signal); the service itself forgets the previous account.
     let friendsFor: string | null = null;
     effect(() => {
-      const id = this.auth.realUser()?.id ?? null;
+      const id = this.auth.user()?.id ?? null;
       if (id === friendsFor) return;
       friendsFor = id;
-      untracked(() => {
-        this.friends.reset();
-        if (id) void this.friends.load();
-      });
+      if (id) untracked(() => void this.friends.load());
     });
     // A tab stays open for days: without this the counter never shows a new request.
-    useAutoRefresh(() => this.friends.refresh(), { intervalMs: 5 * 60_000, enabled: () => !!this.auth.realUser() });
+    useAutoRefresh(() => this.friends.refresh(), { intervalMs: 5 * 60_000, enabled: () => !!this.auth.user() });
     // After auth is ready and a user appears, load their stored locale
     // preferences and apply them — once per account, so a switch made in the
     // current session is never overridden (see appliedProfileFor).
@@ -134,6 +129,8 @@ export class AppComponent implements OnInit {
         return;
       }
       if (this.appliedProfileFor === user.id) return;
+      // Another account without a sign-out in between (a sign-in in another tab).
+      if (this.appliedProfileFor !== null) this.locale.clearProfile();
       this.appliedProfileFor = user.id;
       this.sb.client
         .from('profiles')

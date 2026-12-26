@@ -26,7 +26,7 @@ import { SocialStats, infoRows } from './social.types';
       <h2>{{ 'social.duel.title' | translate }}</h2>
 
       @if (!fixed()) {
-        @if (social.loadError(); as key) {
+        @if (social.loadErrors().compare; as key) {
           <div class="load-error" role="alert">
             <span>{{ key | translate }}</span>
             <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>

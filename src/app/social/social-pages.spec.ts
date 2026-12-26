@@ -116,6 +116,30 @@ describe('SocialGroupsComponent', () => {
   });
 });
 
+describe('a failed load and its own retry', () => {
+  const boom = () => { throw new Error('boom'); };
+
+  it('the duel card shows its own failure only, and its retry clears it', async () => {
+    const handlers: Record<string, Handler> = { list_friend_compare: boom, get_my_social_visibility: boom };
+    setup(handlers);
+    const { fixture, el } = await mount(SocialCompareComponent);
+    await fixture.componentInstance.social.loadVisibility();
+    handlers['list_friend_compare'] = () => ({ me: stats(), friends: [] });
+    el.querySelector<HTMLButtonElement>('.load-error button')!.click();
+    await settle(fixture);
+    expect(el.querySelector('.load-error')).toBeNull();
+    expect(el.textContent).toContain('social.comparePanel.noFriends');
+  });
+
+  it('the visibility popup does not show the failure of the comparison', async () => {
+    setup({ list_friend_compare: boom, get_my_social_visibility: () => ({ general: { hangar: true, flagship: true, presence: true, stats: true }, overrides: [] }) });
+    const { fixture, el } = await mount(SocialVisibilityDialogComponent);
+    await fixture.componentInstance.social.loadCompare();
+    await settle(fixture);
+    expect(el.querySelector('.flash.error')).toBeNull();
+  });
+});
+
 describe('Social pages after an account switch in the same tab', () => {
   const user = signal<{ id: string } | null>({ id: 'a' });
   const auth = { provide: AuthService, useValue: { user, realUser: user } };

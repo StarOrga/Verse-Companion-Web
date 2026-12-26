@@ -79,7 +79,6 @@ describe('SocialService', () => {
     await svc.loadSharedEinsaetze();
     await Promise.all([svc.loadGroups(), svc.loadCompare()]);
     expect(Object.keys(svc.loadErrors())).toEqual(['einsaetze']);
-    expect(svc.loadError()).toBeNull(); // comparison and visibility are fine
     results['list_einsaetze_shared_with_me'] = { data: [] };
     await svc.loadSharedEinsaetze();
     expect(svc.loadErrors()).toEqual({});

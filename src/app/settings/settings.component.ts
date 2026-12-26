@@ -18,6 +18,7 @@ import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { PasswordFormComponent } from '../auth/password-form.component';
 import { ProfileService } from '../auth/profile.service';
 import { RoleService } from '../auth/role.service';
@@ -963,15 +964,22 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   // here immediately updates the avatar/account-menu across the shell.
   private readonly savedUsername = computed(() => this.profile.username() ?? '');
   readonly usernameInput = signal<string>('');
-  private usernameTouched = false;
+  private readonly usernameTouched = signal(false);
   /** The saved name fills the field whenever it arrives, but never over what the reader typed. */
   private readonly seedUsername = effect(() => {
     const saved = this.profile.username() ?? '';
-    if (!this.usernameTouched) this.usernameInput.set(saved);
+    if (!this.usernameTouched()) this.usernameInput.set(saved);
   });
   readonly usernameSaving = signal(false);
   readonly usernameOk = signal(false);
   readonly usernameError = signal<string | null>(null);
+  /** Text typed for one account must never be saved to the next one in this tab. */
+  private readonly account = accountScope(() => {
+    this.usernameTouched.set(false);
+    this.usernameSaving.set(false);
+    this.usernameOk.set(false);
+    this.usernameError.set(null);
+  });
   readonly usernameDirty = computed(
     () => this.usernameInput().trim() !== this.savedUsername().trim(),
   );
@@ -1038,7 +1046,7 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   onUsernameInput(value: string) {
-    this.usernameTouched = true;
+    this.usernameTouched.set(true);
     this.usernameInput.set(value);
     // The verdict was about the previous name.
     this.usernameOk.set(false);
@@ -1247,7 +1255,9 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.usernameOk.set(false);
     this.usernameError.set(null);
     const next = this.usernameInput().trim();
+    const mine = this.account.capture();
     const { error } = await this.profile.setUsername(next);
+    if (!mine()) return;
     if (error) {
       const msg = error.message ?? '';
       if (msg.includes('username_invalid')) {
@@ -1260,9 +1270,8 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
       this.usernameSaving.set(false);
       return;
     }
-    // savedUsername now derives from ProfileService (updated by setUsername),
-    // so usernameDirty resets automatically.
-    this.usernameInput.set(next);
+    // The field follows the saved name (updated by setUsername) again.
+    this.usernameTouched.set(false);
     this.usernameOk.set(true);
     this.usernameSaving.set(false);
     this.analytics.track('settings:username_update');

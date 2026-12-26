@@ -233,7 +233,7 @@ function configureSetup(
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(null) } as Partial<AuthService> },
-      { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
+      { provide: AccountPrefsService, useValue: { prefs: signal(null), value: () => undefined, set: () => undefined } as unknown as Partial<AccountPrefsService> },
       { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
@@ -993,7 +993,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(opts.user ?? null) } as unknown as Partial<AuthService> },
-      { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
+      { provide: AccountPrefsService, useValue: { prefs: signal(null), value: () => undefined, set: () => undefined } as unknown as Partial<AccountPrefsService> },
       {
         provide: RoleService,
         useValue: { isAdmin: signal(false), isCollaborator: signal(false) } as unknown as Partial<RoleService>,

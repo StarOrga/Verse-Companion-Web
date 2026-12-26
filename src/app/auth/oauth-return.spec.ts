@@ -62,6 +62,13 @@ describe('query of the target page across an OAuth sign-in', () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({ code: 'real', ok: '1' });
   });
 
+  it('drops a fragment that carries auth parameters', () => {
+    const here = `${ORIGIN}/codex?code=real`;
+    for (const hash of ['access_token=t&refresh_token=r', 'x=1&error_description=y', '?code=fake', 'access%5Ftoken=t']) {
+      expect(withRedirectQuery(here, { path: '/codex', qs: `ok=1#${hash}` }), hash).toBe(`${here}&ok=1`);
+    }
+  });
+
   it('survives a broken entry', () => {
     sessionStorage.setItem(KEY, '{nope');
     expect(comeBack(`${ORIGIN}/codex?code=abc`)).toBe(`${ORIGIN}/codex?code=abc`);

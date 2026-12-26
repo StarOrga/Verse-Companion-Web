@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ProfileService } from '../auth/profile.service';
+import { accountScope } from '../core/account-scope';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
@@ -83,17 +84,24 @@ export class RsiHandleComponent {
   readonly doneKey = signal<string | null>(null);
   readonly errorKey = signal<string | null>(null);
   readonly dirty = computed(() => this.profile.loaded() && this.value().trim() !== (this.profile.rsiHandle() ?? ''));
-  private touched = false;
+  private readonly touched = signal(false);
+  /** Text typed for one account must never be saved to the next one in this tab. */
+  private readonly account = accountScope(() => {
+    this.touched.set(false);
+    this.saving.set(false);
+    this.doneKey.set(null);
+    this.errorKey.set(null);
+  });
 
   constructor() {
     effect(() => {
       const saved = this.profile.rsiHandle() ?? '';
-      if (!this.touched) this.value.set(saved);
+      if (!this.touched()) this.value.set(saved);
     });
   }
 
   onInput(e: Event): void {
-    this.touched = true;
+    this.touched.set(true);
     this.value.set((e.target as HTMLInputElement).value);
     this.doneKey.set(null);
     this.errorKey.set(null);
@@ -109,20 +117,22 @@ export class RsiHandleComponent {
       this.errorKey.set('settings.rsiHandle.errInvalid');
       return;
     }
+    const mine = this.account.capture();
     this.saving.set(true);
     try {
       const { error } = await this.profile.setRsiHandle(next || null);
+      if (!mine()) return;
       if (error) {
         this.errorKey.set(toErrorKey('settings', 'save RSI handle', error));
         return;
       }
-      this.value.set(next);
+      this.touched.set(false); // the field follows the saved handle again
       this.doneKey.set(next ? 'settings.rsiHandle.saved' : 'settings.rsiHandle.removed');
       this.analytics.track('settings:rsi_handle_update');
     } catch (err) {
-      this.errorKey.set(toErrorKey('settings', 'save RSI handle', err));
+      if (mine()) this.errorKey.set(toErrorKey('settings', 'save RSI handle', err));
     } finally {
-      this.saving.set(false);
+      if (mine()) this.saving.set(false);
     }
   }
 }

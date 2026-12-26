@@ -99,8 +99,9 @@ export class ProfileService {
    * Returns the RPC error (or null when saved).
    */
   async setUsername(next: string): Promise<{ error: { message?: string } | null }> {
+    const id = this.auth.user()?.id;
     const { error } = await this.sb.client.rpc('set_username', { new_name: next });
-    if (!error) this._username.set(next);
+    if (!error && this.auth.user()?.id === id) this._username.set(next);
     return { error };
   }
 }
