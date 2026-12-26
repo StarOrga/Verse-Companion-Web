@@ -83,7 +83,7 @@ describe('AppComponent — profile locale on account switch', () => {
         { provide: PresenceService, useValue: { init: () => undefined } as Partial<PresenceService> },
         // The request counter and the 30-day presence mask belong to the social specs; the presence
         // interval would also keep whenStable() pending forever.
-        { provide: FriendsService, useValue: { load: () => Promise.resolve(), graph: { set: () => undefined } } as unknown as FriendsService },
+        { provide: FriendsService, useValue: { load: () => Promise.resolve(), reset: () => undefined } as unknown as FriendsService },
         { provide: SocialPresenceService, useValue: { init: () => undefined } as Partial<SocialPresenceService> },
         // The impersonation banner reads the real role; keep it off the DB.
         { provide: RoleService, useValue: { realRole: signal(null) } as unknown as RoleService },
@@ -94,6 +94,19 @@ describe('AppComponent — profile locale on account switch', () => {
       // banners) would pull in services this spec does not stub.
       .overrideComponent(AppComponent, { set: { template: '', imports: [] } })
       .compileComponents();
+  });
+
+  it('empties the friend graph before it loads the next account, and on sign-out', async () => {
+    const friends = TestBed.inject(FriendsService);
+    const calls: string[] = [];
+    vi.spyOn(friends, 'reset').mockImplementation(() => void calls.push('reset'));
+    vi.spyOn(friends, 'load').mockImplementation(async () => void calls.push('load'));
+    const fixture = TestBed.createComponent(AppComponent);
+    for (const id of ['a', 'b', null]) {
+      user.set(id ? ({ id } as User) : null);
+      fixture.detectChanges();
+    }
+    expect(calls).toEqual(['reset', 'load', 'reset', 'load', 'reset']);
   });
 
   it('hydrates the profile per account and clears it on sign-out', async () => {

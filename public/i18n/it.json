@@ -8055,23 +8055,6 @@
         "duplicate": "Già condiviso.",
         "setDone": "Condiviso con {{n}} amici."
       },
-      "crew": {
-        "open": "Posti equipaggio e conferme",
-        "hint": "Dai un nome ai posti che gli amici possono occupare.",
-        "slotLabel": "Nome del posto",
-        "removeSlot": "Rimuovi posto",
-        "addSlot": "Aggiungi posto",
-        "save": "Salva posti",
-        "counts": "Sì {{yes}} · Forse {{maybe}} · No {{no}}"
-      },
-      "shared": {
-        "title": "Condiviso dagli amici",
-        "by": "di",
-        "readOnly": "Solo visualizzazione",
-        "answer": "La tua risposta",
-        "slot": "Posto equipaggio",
-        "noSlot": "Nessun posto"
-      },
       "stock": {
         "adopt": "Crea una copia",
         "adopted": "Copia creata",
@@ -9645,11 +9628,21 @@
       "noFriends": "Quando avrai degli amici, potrai invitarli qui in un incarico.",
       "noneShared": "Nessun amico ha ancora condiviso un incarico con te.",
       "pickEinsatz": "Incarico",
+      "closedOption": "{{title}} (concluso)",
       "pickFriend": "Amico",
       "invite": "Invita",
       "invited": "Amico invitato.",
       "already": "Questo amico fa già parte di questo incarico.",
-      "slotsLabel": "Posti equipaggio, separati da virgole (al massimo {{max}})",
+      "accessTitle": "Chi ha accesso",
+      "accessNone": "Solo tu. Non hai ancora condiviso questo incarico con nessuno.",
+      "accessGroup": "Gruppo",
+      "revoke": "Revoca",
+      "revokeFor": "Revoca l'accesso di {{name}}",
+      "revokeTitle": "Revocare l'accesso?",
+      "slotsTitle": "Posti equipaggio (al massimo {{max}})",
+      "slotName": "Nome del posto {{n}}",
+      "slotAdd": "Aggiungi posto",
+      "slotRemove": "Rimuovi posto",
       "slotsSave": "Salva posti",
       "crew": "Equipaggio",
       "counts": "{{yes}} confermati, {{maybe}} forse, {{no}} rifiutati",
@@ -9658,8 +9651,10 @@
       "taken": "Occupato",
       "you": "Tu",
       "take": "Prendi posto",
+      "release": "Libera posto",
       "answer": "La tua risposta",
-      "from": "da {{name}}"
+      "from": "di",
+      "steps": "Passaggi"
     },
     "rsvp": {
       "yes": "Sì",

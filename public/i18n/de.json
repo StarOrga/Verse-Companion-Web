@@ -9032,23 +9032,6 @@
         "duplicate": "Das ist schon geteilt.",
         "setDone": "Geteilt mit {{n}} Freunden."
       },
-      "crew": {
-        "open": "Crew-Plätze und Zusagen",
-        "hint": "Benenne die Plätze, die Freunde übernehmen können.",
-        "slotLabel": "Name des Platzes",
-        "removeSlot": "Platz entfernen",
-        "addSlot": "Platz hinzufügen",
-        "save": "Plätze speichern",
-        "counts": "Zusagen {{yes}} · Vielleicht {{maybe}} · Absagen {{no}}"
-      },
-      "shared": {
-        "title": "Von Freunden geteilt",
-        "by": "von",
-        "readOnly": "Nur ansehen",
-        "answer": "Deine Antwort",
-        "slot": "Crew-Platz",
-        "noSlot": "Kein Platz"
-      },
       "stock": {
         "adopt": "Kopie anlegen",
         "adopted": "Kopie angelegt",
@@ -10643,11 +10626,24 @@
       "noFriends": "Sobald du Freunde hast, kannst du sie hier in einen Einsatz einladen.",
       "noneShared": "Noch hat kein Freund einen Einsatz mit dir geteilt.",
       "pickEinsatz": "Einsatz",
+      "closedOption": "{{title}} (abgeschlossen)",
+      "closedNote": "Dieser Einsatz ist abgeschlossen. Einladen kannst du niemanden mehr, aber Zugriff entziehen.",
       "pickFriend": "Freund",
       "invite": "Einladen",
       "invited": "Freund eingeladen.",
       "already": "Dieser Freund ist schon Teil dieses Einsatzes.",
-      "slotsLabel": "Crew-Plätze, durch Kommas getrennt (höchstens {{max}})",
+      "accessTitle": "Wer Zugriff hat",
+      "accessNone": "Nur du. Diesen Einsatz hast du noch mit niemandem geteilt.",
+      "accessGroup": "Gruppe",
+      "revoke": "Entziehen",
+      "revokeFor": "Zugriff von {{name}} entziehen",
+      "revokeTitle": "Zugriff entziehen?",
+      "revokeFriend": "{{name}} sieht „{{title}}“ dann nicht mehr, außer du teilst den Einsatz auch mit einer Gruppe, in der {{name}} ist. Ein Crew-Platz von {{name}} wird frei.",
+      "revokeGroup": "Alle aus „{{name}}“ sehen „{{title}}“ dann nicht mehr, außer der Einsatz ist auch auf anderem Weg mit ihnen geteilt. Ihre Crew-Plätze werden frei.",
+      "slotsTitle": "Crew-Plätze (höchstens {{max}})",
+      "slotName": "Name von Platz {{n}}",
+      "slotAdd": "Platz hinzufügen",
+      "slotRemove": "Platz entfernen",
       "slotsSave": "Plätze speichern",
       "crew": "Crew",
       "counts": "{{yes}} zugesagt, {{maybe}} vielleicht, {{no}} abgesagt",
@@ -10656,8 +10652,10 @@
       "taken": "Belegt",
       "you": "Du",
       "take": "Platz nehmen",
+      "release": "Platz freigeben",
       "answer": "Deine Antwort",
-      "from": "von {{name}}"
+      "from": "von",
+      "steps": "Schritte"
     },
     "rsvp": {
       "yes": "Zusage",

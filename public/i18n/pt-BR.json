@@ -8055,23 +8055,6 @@
         "duplicate": "Já compartilhado.",
         "setDone": "Compartilhado com {{n}} amigos."
       },
-      "crew": {
-        "open": "Vagas de tripulação e confirmações",
-        "hint": "Dê nome às vagas que os amigos podem assumir.",
-        "slotLabel": "Nome da vaga",
-        "removeSlot": "Remover vaga",
-        "addSlot": "Adicionar vaga",
-        "save": "Salvar vagas",
-        "counts": "Sim {{yes}} · Talvez {{maybe}} · Não {{no}}"
-      },
-      "shared": {
-        "title": "Compartilhado por amigos",
-        "by": "por",
-        "readOnly": "Somente visualização",
-        "answer": "Sua resposta",
-        "slot": "Vaga na tripulação",
-        "noSlot": "Sem vaga"
-      },
       "stock": {
         "adopt": "Criar uma cópia",
         "adopted": "Cópia criada",
@@ -9645,11 +9628,21 @@
       "noFriends": "Quando você tiver amigos, poderá convidá-los para uma missão aqui.",
       "noneShared": "Nenhum amigo compartilhou uma missão com você ainda.",
       "pickEinsatz": "Missão",
+      "closedOption": "{{title}} (concluída)",
       "pickFriend": "Amigo",
       "invite": "Convidar",
       "invited": "Amigo convidado.",
       "already": "Este amigo já faz parte desta missão.",
-      "slotsLabel": "Vagas de tripulação, separadas por vírgulas (no máximo {{max}})",
+      "accessTitle": "Quem tem acesso",
+      "accessNone": "Só você. Você ainda não compartilhou esta missão com ninguém.",
+      "accessGroup": "Grupo",
+      "revoke": "Revogar",
+      "revokeFor": "Revogar o acesso de {{name}}",
+      "revokeTitle": "Revogar o acesso?",
+      "slotsTitle": "Vagas de tripulação (no máximo {{max}})",
+      "slotName": "Nome da vaga {{n}}",
+      "slotAdd": "Adicionar vaga",
+      "slotRemove": "Remover vaga",
       "slotsSave": "Salvar vagas",
       "crew": "Tripulação",
       "counts": "{{yes}} confirmaram, {{maybe}} talvez, {{no}} recusaram",
@@ -9658,8 +9651,10 @@
       "taken": "Ocupada",
       "you": "Você",
       "take": "Ocupar vaga",
+      "release": "Liberar vaga",
       "answer": "Sua resposta",
-      "from": "de {{name}}"
+      "from": "por",
+      "steps": "Etapas"
     },
     "rsvp": {
       "yes": "Sim",

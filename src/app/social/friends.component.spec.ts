@@ -72,6 +72,19 @@ describe('FriendsComponent (smoke)', () => {
     expect(el.textContent).not.toContain('friends.blocked.title');
   });
 
+  it('a failed load is an error with retry, never "no friends yet"', async () => {
+    const errors: Record<string, string> = { list_my_friend_edges: 'boom' };
+    const { fixture, el } = await mount([edge('friend', 'a')], errors);
+    expect(el.querySelector('.load-error')?.textContent).toContain('friends.error.generic');
+    expect(el.textContent).not.toContain('friends.list.empty');
+    delete errors['list_my_friend_edges'];
+    buttonByKey(el, '.load-error', 'errors.retry').click();
+    await settle(fixture);
+    await settle(fixture);
+    expect(el.querySelector('.load-error')).toBeNull();
+    expect(el.querySelector('.edge-name')?.textContent).toContain('pilot_a');
+  });
+
   it('accepting a request calls respond_friend_request(accept=true), reloads and flashes', async () => {
     const { fixture, el, rpc } = await mount([edge('incoming', 'b')]);
     buttonByKey(el, '.edge', 'friends.actions.accept').click();

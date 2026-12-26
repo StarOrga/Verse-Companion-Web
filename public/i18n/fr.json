@@ -8055,23 +8055,6 @@
         "duplicate": "Déjà partagé.",
         "setDone": "Partagé avec {{n}} amis."
       },
-      "crew": {
-        "open": "Postes d'équipage et réponses",
-        "hint": "Nomme les postes que tes amis peuvent prendre.",
-        "slotLabel": "Nom du poste",
-        "removeSlot": "Supprimer le poste",
-        "addSlot": "Ajouter un poste",
-        "save": "Enregistrer les postes",
-        "counts": "Oui {{yes}} · Peut-être {{maybe}} · Non {{no}}"
-      },
-      "shared": {
-        "title": "Partagé par des amis",
-        "by": "par",
-        "readOnly": "Lecture seule",
-        "answer": "Ta réponse",
-        "slot": "Poste d'équipage",
-        "noSlot": "Aucun poste"
-      },
       "stock": {
         "adopt": "Créer une copie",
         "adopted": "Copie créée",
@@ -9645,11 +9628,21 @@
       "noFriends": "Dès que tu auras des amis, tu pourras les inviter dans une mission ici.",
       "noneShared": "Aucun ami n'a encore partagé de mission avec toi.",
       "pickEinsatz": "Mission",
+      "closedOption": "{{title}} (terminée)",
       "pickFriend": "Ami",
       "invite": "Inviter",
       "invited": "Ami invité.",
       "already": "Cet ami fait déjà partie de cette mission.",
-      "slotsLabel": "Postes d'équipage, séparés par des virgules (maximum {{max}})",
+      "accessTitle": "Qui a accès",
+      "accessNone": "Toi seul. Tu n'as encore partagé cette mission avec personne.",
+      "accessGroup": "Groupe",
+      "revoke": "Révoquer",
+      "revokeFor": "Révoquer l'accès de {{name}}",
+      "revokeTitle": "Révoquer l'accès ?",
+      "slotsTitle": "Postes d'équipage (maximum {{max}})",
+      "slotName": "Nom du poste {{n}}",
+      "slotAdd": "Ajouter un poste",
+      "slotRemove": "Supprimer le poste",
       "slotsSave": "Enregistrer les postes",
       "crew": "Équipage",
       "counts": "{{yes}} acceptés, {{maybe}} peut-être, {{no}} refusés",
@@ -9658,8 +9651,10 @@
       "taken": "Pris",
       "you": "Toi",
       "take": "Prendre le poste",
+      "release": "Libérer le poste",
       "answer": "Ta réponse",
-      "from": "de {{name}}"
+      "from": "par",
+      "steps": "Étapes"
     },
     "rsvp": {
       "yes": "Oui",

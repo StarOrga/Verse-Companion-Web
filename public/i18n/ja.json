@@ -8055,23 +8055,6 @@
         "duplicate": "すでに共有済みです。",
         "setDone": "{{n}}人のフレンドと共有しました。"
       },
-      "crew": {
-        "open": "クルー枠と出欠",
-        "hint": "フレンドが担当できる枠に名前を付けましょう。",
-        "slotLabel": "枠の名前",
-        "removeSlot": "枠を削除",
-        "addSlot": "枠を追加",
-        "save": "枠を保存",
-        "counts": "参加 {{yes}} · 未定 {{maybe}} · 不参加 {{no}}"
-      },
-      "shared": {
-        "title": "フレンドが共有",
-        "by": "共有者：",
-        "readOnly": "閲覧のみ",
-        "answer": "あなたの回答",
-        "slot": "クルー枠",
-        "noSlot": "枠なし"
-      },
       "stock": {
         "adopt": "コピーを作成",
         "adopted": "コピーを作成しました",
@@ -9645,11 +9628,21 @@
       "noFriends": "フレンドができると、ここでミッションに招待できます。",
       "noneShared": "まだフレンドからミッションは共有されていません。",
       "pickEinsatz": "ミッション",
+      "closedOption": "{{title}}（完了）",
       "pickFriend": "フレンド",
       "invite": "招待",
       "invited": "フレンドを招待しました。",
       "already": "このフレンドはすでにこのミッションに参加しています。",
-      "slotsLabel": "クルー枠（カンマ区切り、最大{{max}}）",
+      "accessTitle": "アクセスできる人",
+      "accessNone": "あなただけです。このミッションはまだ誰とも共有していません。",
+      "accessGroup": "グループ",
+      "revoke": "共有を取り消す",
+      "revokeFor": "{{name}}のアクセスを取り消す",
+      "revokeTitle": "アクセスを取り消しますか？",
+      "slotsTitle": "クルー枠（最大{{max}}）",
+      "slotName": "枠{{n}}の名前",
+      "slotAdd": "枠を追加",
+      "slotRemove": "枠を削除",
       "slotsSave": "枠を保存",
       "crew": "クルー",
       "counts": "承諾{{yes}}、未定{{maybe}}、辞退{{no}}",
@@ -9658,8 +9651,10 @@
       "taken": "使用中",
       "you": "あなた",
       "take": "枠に入る",
+      "release": "枠を空ける",
       "answer": "あなたの回答",
-      "from": "{{name}}より"
+      "from": "共有者：",
+      "steps": "ステップ"
     },
     "rsvp": {
       "yes": "承諾",

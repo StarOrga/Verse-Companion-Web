@@ -8055,23 +8055,6 @@
         "duplicate": "Ya está compartido.",
         "setDone": "Compartido con {{n}} amigos."
       },
-      "crew": {
-        "open": "Puestos de tripulación y confirmaciones",
-        "hint": "Nombra los puestos que los amigos pueden ocupar.",
-        "slotLabel": "Nombre del puesto",
-        "removeSlot": "Quitar puesto",
-        "addSlot": "Agregar puesto",
-        "save": "Guardar puestos",
-        "counts": "Sí {{yes}} · Quizás {{maybe}} · No {{no}}"
-      },
-      "shared": {
-        "title": "Compartido por amigos",
-        "by": "por",
-        "readOnly": "Solo ver",
-        "answer": "Tu respuesta",
-        "slot": "Puesto de tripulación",
-        "noSlot": "Sin puesto"
-      },
       "stock": {
         "adopt": "Crear una copia",
         "adopted": "Copia creada",
@@ -9645,11 +9628,21 @@
       "noFriends": "Cuando tengas amigos, podrás invitarlos aquí a una misión.",
       "noneShared": "Ningún amigo ha compartido aún una misión contigo.",
       "pickEinsatz": "Misión",
+      "closedOption": "{{title}} (terminada)",
       "pickFriend": "Amigo",
       "invite": "Invitar",
       "invited": "Amigo invitado.",
       "already": "Este amigo ya es parte de esta misión.",
-      "slotsLabel": "Puestos de tripulación, separados por comas (máximo {{max}})",
+      "accessTitle": "Quién tiene acceso",
+      "accessNone": "Solo tú. Todavía no has compartido esta misión con nadie.",
+      "accessGroup": "Grupo",
+      "revoke": "Revocar",
+      "revokeFor": "Revocar el acceso de {{name}}",
+      "revokeTitle": "¿Revocar el acceso?",
+      "slotsTitle": "Puestos de tripulación (máximo {{max}})",
+      "slotName": "Nombre del puesto {{n}}",
+      "slotAdd": "Agregar puesto",
+      "slotRemove": "Quitar puesto",
       "slotsSave": "Guardar puestos",
       "crew": "Tripulación",
       "counts": "{{yes}} confirmaron, {{maybe}} tal vez, {{no}} rechazaron",
@@ -9658,8 +9651,10 @@
       "taken": "Ocupado",
       "you": "Tú",
       "take": "Ocupar puesto",
+      "release": "Dejar el puesto",
       "answer": "Tu respuesta",
-      "from": "de {{name}}"
+      "from": "por",
+      "steps": "Pasos"
     },
     "rsvp": {
       "yes": "Sí",
