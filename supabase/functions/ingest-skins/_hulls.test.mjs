@@ -9,6 +9,7 @@ import {
   hullSha,
   isHullPath,
   isReservedShipId,
+  keepLiveModels,
   MAX_HULL_BYTES,
   checkHull,
   modelPathFor,
@@ -106,5 +107,31 @@ describe('duplicateSkinIds', () => {
   });
   it('is empty for unique ids', () => {
     assert.deepEqual(duplicateSkinIds(['standard', 'retaliator_invictus_grey']), []);
+  });
+});
+
+describe('keepLiveModels', () => {
+  const live = [
+    { skin_id: 'standard', model_path: `_hulls/${SHA}.glb`, icon_path: null, model_bytes: 600 },
+    { skin_id: 'red', model_path: `_hulls/${SHA2}.glb`, icon_path: 'S/red.webp', model_bytes: 700 },
+    { skin_id: 'old', model_path: null, icon_path: 'S/old.webp', model_bytes: null },
+  ];
+  const icon = (skin_id) => ({ skin_id, name: skin_id, model_path: null, icon_path: `S/${skin_id}.webp`, model_bytes: null });
+
+  it('leaves the model on a listed row, and the row of a model the commit does not list', () => {
+    const kept = keepLiveModels([icon('red'), icon('blue')], live);
+    assert.deepEqual(kept.rows, [{ ...icon('red'), model_path: `_hulls/${SHA2}.glb`, model_bytes: 700 }, icon('blue')]);
+    assert.deepEqual(kept.ids, ['standard']); // 'old' has no model and is pruned as ever
+    assert.deepEqual(kept.paths, [`_hulls/${SHA}.glb`, `_hulls/${SHA2}.glb`]);
+    assert.deepEqual(droppedHulls(live.map((l) => l.model_path), new Set(kept.paths)), []);
+  });
+
+  it('never replaces a model the commit brings', () => {
+    const row = { ...icon('red'), model_path: 'S/red.glb', model_bytes: 5 };
+    assert.deepEqual(keepLiveModels([row], live).rows, [row]);
+  });
+
+  it('changes nothing for a ship without a live model', () => {
+    assert.deepEqual(keepLiveModels([icon('red')], []), { rows: [icon('red')], ids: [], paths: [] });
   });
 });
