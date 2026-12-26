@@ -89,6 +89,8 @@ describe('SettingsComponent layout', () => {
           provide: ProfileService,
           useValue: {
             username: signal('nomad'),
+            rsiHandle: signal(null),
+            loadFailed: signal(false),
             loaded: signal(true),
             refresh: async () => undefined,
             setUsername: async () => ({ error: null }),
@@ -146,6 +148,8 @@ describe('SettingsComponent layout', () => {
     TestBed.overrideProvider(ProfileService, {
       useValue: {
         username: signal('nomad'),
+        rsiHandle: signal(null),
+        loadFailed: signal(false),
         loaded: signal(false),
         refresh: () => new Promise<void>((r) => (loaded = r)),
         setUsername: async () => ({ error: null }),

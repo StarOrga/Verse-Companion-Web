@@ -4612,6 +4612,15 @@
       "errTaken": "That username is already taken.",
       "errGeneric": "Could not save username. Please try again."
     },
+    "rsiHandle": {
+      "title": "RSI handle",
+      "hint": "Lets the VC app match event progress to the right game account. Optional; clear the field to remove it.",
+      "placeholder": "Your_Handle",
+      "saved": "RSI handle saved.",
+      "removed": "RSI handle removed.",
+      "errInvalid": "Invalid RSI handle. 3–60 characters: letters, digits, _ and -.",
+      "errLoad": "Your RSI handle could not be loaded."
+    },
     "locale": {
       "title": "Language & region",
       "hint": "The language picks the translation and the spelled-out month names; the region picks the order of the date fields and the clock convention. “Automatic” follows whatever your browser reports.",
@@ -4732,10 +4741,10 @@
     },
     "reset": {
       "title": "Reset account",
-      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, friends, groups and uploads stay. This cannot be undone.",
+      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, RSI handle, friends, groups and uploads stay. This cannot be undone.",
       "resetBtn": "Reset account",
       "resetting": "Resetting…",
-      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, friends and uploads stay. This cannot be undone. Are you sure?"
+      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, RSI handle, friends and uploads stay. This cannot be undone. Are you sure?"
     },
     "danger": {
       "title": "Delete account",

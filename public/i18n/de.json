@@ -4612,6 +4612,15 @@
       "errTaken": "Dieser Benutzername ist bereits vergeben.",
       "errGeneric": "Benutzername konnte nicht gespeichert werden. Bitte erneut versuchen."
     },
+    "rsiHandle": {
+      "title": "RSI-Handle",
+      "hint": "Damit die VC-App Event-Fortschritt dem richtigen Spielkonto zuordnet. Freiwillig; leer lassen entfernt es.",
+      "placeholder": "Dein_Handle",
+      "saved": "RSI-Handle gespeichert.",
+      "removed": "RSI-Handle entfernt.",
+      "errInvalid": "Ungültiges RSI-Handle. 3–60 Zeichen: Buchstaben, Ziffern, _ und -.",
+      "errLoad": "Dein RSI-Handle konnte nicht geladen werden."
+    },
     "locale": {
       "title": "Sprache & Region",
       "hint": "Die Sprache bestimmt die Übersetzung und die ausgeschriebenen Monatsnamen, die Region bestimmt die Reihenfolge im Datum und die Uhrzeit-Schreibweise. „Automatisch“ übernimmt, was dein Browser meldet.",
@@ -4732,10 +4741,10 @@
     },
     "reset": {
       "title": "Account zurücksetzen",
-      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
+      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, RSI-Handle, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
       "resetBtn": "Account zurücksetzen",
       "resetting": "Setze zurück…",
-      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
+      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, RSI-Handle, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
     },
     "danger": {
       "title": "Account löschen",

@@ -36,6 +36,7 @@ import { PICKER_REGIONS } from '../core/locale/region.data';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { readEdgeErrorCode } from '../core/edge-error';
 import { toErrorKey } from '../core/describe-error';
+import { RsiHandleComponent } from './rsi-handle.component';
 import { RecentHistoryService } from '../core/recent-history.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
@@ -114,7 +115,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'sc-settings',
   standalone: true,
-  imports: [ScActionDirective, PasswordFormComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
+  imports: [ScActionDirective, PasswordFormComponent, RsiHandleComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page" [class.pm-on]="shellOn()">
@@ -234,6 +235,8 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                   <div class="flash error">{{ e | translate }}</div>
                 }
               </div>
+
+              <sc-rsi-handle class="sc-card section" />
 
               <!-- Password lives with identity, not in the danger zone: for an
                    INVITED account this is not a change, it is the first one
