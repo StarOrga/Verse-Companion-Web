@@ -582,6 +582,7 @@ export function swapStatRows(candidate: SwapCandidate | undefined): StatRow[] {
   return Object.entries(candidate.stats).map(([labelKey, v]) => ({
     key: labelKey,
     value: formatEquippedStat({ labelKey, value: v.value, format: v.format }),
+    raw: v.value,
   }));
 }
 

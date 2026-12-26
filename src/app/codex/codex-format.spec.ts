@@ -250,6 +250,7 @@ describe('codex-format', () => {
         key: 'Params · Drive Speed',
         value: '259,054.5',
         unit: 'km/s',
+        raw: 259054.5,
       });
       expect(statRowFor('splineJumpParams.driveSpeed', 500000).value).toBe('500');
     });
@@ -268,22 +269,22 @@ describe('codex-format', () => {
 
     it('curateComponentStats without opts: raw metres, no new units, 2 decimals, no resource rows', () => {
       expect(curateComponentStats(stats)).toEqual([
-        { key: 'Params.drive Speed', value: '259,054,500', unit: undefined },
-        { key: 'Params.spool Up Time', value: '4.2', unit: undefined },
-        { key: 'Quantum Fuel Requirement', value: '0.01', unit: undefined },
+        { key: 'Params.drive Speed', value: '259,054,500', unit: undefined, raw: 259054500 },
+        { key: 'Params.spool Up Time', value: '4.2', unit: undefined, raw: 4.2 },
+        { key: 'Quantum Fuel Requirement', value: '0.01', unit: undefined, raw: 0.007546 },
       ]);
     });
 
     it('meaningfulRows without opts keeps the original unit table', () => {
       expect(meaningfulRows({ 'params.driveSpeed': 1500, fireRate: 600 })).toEqual([
-        { key: 'Params.drive Speed', value: '1,500', unit: undefined },
-        { key: 'Fire Rate', value: '600', unit: 'rpm' },
+        { key: 'Params.drive Speed', value: '1,500', unit: undefined, raw: 1500 },
+        { key: 'Fire Rate', value: '600', unit: 'rpm', raw: 600 },
       ]);
     });
 
     it('opting in switches to km/s, units and fine decimals', () => {
       const rows = curateComponentStats(stats, { improved: true });
-      expect(rows[0]).toEqual({ key: 'Params · Drive Speed', value: '259,054.5', unit: 'km/s' });
+      expect(rows[0]).toEqual({ key: 'Params · Drive Speed', value: '259,054.5', unit: 'km/s', raw: 259054.5 });
       expect(rows[1].unit).toBe('s');
       expect(rows[2].value).toBe('0.0075');
     });
@@ -300,9 +301,9 @@ describe('codex-format', () => {
         },
       }, { resource: true });
       expect(plant).toEqual([
-        { key: 'Power Output', value: '16' },
-        { key: 'EM Signature On', value: '6,550' },
-        { key: 'IR Signature On', value: '0' },
+        { key: 'Power Output', value: '16', raw: 16 },
+        { key: 'EM Signature On', value: '6,550', raw: 6550 },
+        { key: 'IR Signature On', value: '0', raw: 0 },
       ]);
       const cooler = curateComponentStats({
         ItemResourceComponentParams: { 'online.coolant.generate': 34, 'online.power.consumeSegments': 2 },
@@ -312,7 +313,7 @@ describe('codex-format', () => {
 
     it('reads nested objects too', () => {
       const rows = curateComponentStats({ ItemResourceComponentParams: { online: { power: { generateSegments: 9 } } } }, { resource: true });
-      expect(rows).toEqual([{ key: 'Power Output', value: '9' }]);
+      expect(rows).toEqual([{ key: 'Power Output', value: '9', raw: 9 }]);
     });
   });
 
@@ -467,6 +468,38 @@ describe('codex-format', () => {
     it('knows the inverted stat names', () => {
       for (const id of ['cs_spool_time', 'cs_em_signature', 'wp_reload_time', 'mass']) expect(isLowerBetterStat(id)).toBe(true);
       for (const id of ['wp_dps', 'cs_health', 'size']) expect(isLowerBetterStat(id)).toBe(false);
+    });
+  });
+
+  describe.each(['en', 'de'])('compare ranking reads numbers, not their text (%s)', (locale) => {
+    const cols = ['a', 'b', 'c'].map((key) => ({ key, name: key, kind: 'component', className: key }));
+    const rank = (key: string, ...values: number[]) =>
+      buildCompareTable(cols, values.map((v) =>
+        collectCompareAttributes({ kind: 'component', payload: { stats: { SCItemTestParams: { [key]: v } } }, row: {}, ports: [] }),
+      ))[0];
+    beforeEach(() => setNumberLocale(locale));
+    afterEach(() => setNumberLocale('en'));
+
+    it('ranks grouped thousands and decimals by value', () => {
+      expect(rank('MaxShieldHealth', 950, 1500).highlight).toEqual(['worst', 'best']);
+      expect(rank('MaxShieldHealth', 950, 1500).barPct).toEqual([63, 100]);
+      expect(rank('damage', 43.65, 410).highlight).toEqual(['worst', 'best']);
+    });
+    it('keeps the sign', () => {
+      expect(rank('bonus', -0.15, 0.05).highlight).toEqual(['worst', 'best']);
+    });
+    it('names no winner between two numbers that print the same', () => {
+      expect(rank('damage', 1.5001, 1.5002).highlight).toEqual([null, null]);
+      expect(rank('damage', 1.5001, 1.5002, 3).highlight).toEqual(['worst', 'worst', 'best']);
+    });
+    it('falls back to the text of the UI language for a row without a number', () => {
+      const text = (v: number, unit: string) => [{ id: 'x', label: 'X', value: `${formatNumber(v)} ${unit}` }];
+      expect(buildCompareTable(cols, [text(950, 'HP'), text(1500, 'HP')])[0].highlight).toEqual(['worst', 'best']);
+      expect(buildCompareTable(cols, [text(-0.15, 's'), text(0.05, 's')])[0].highlight).toEqual(['worst', 'best']);
+    });
+    it('computes swap deltas from the numbers', () => {
+      const rows = (v: number) => [{ key: 'HP', value: formatNumber(v), raw: v }];
+      expect(computeStatDeltas(rows(950), rows(1900))[0].pct).toBe(100);
     });
   });
 
