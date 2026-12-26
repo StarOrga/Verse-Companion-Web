@@ -194,7 +194,8 @@ function purgePreferenceKeys(): void {
   }
 }
 
-function purgeStatisticsKeys(): void {
+/** Removes everything PostHog stored in this browser (its own opt-out flag, `__ph_opt_in_out_*`, stays). */
+export function purgeStatisticsKeys(): void {
   if (typeof localStorage === 'undefined') return;
   try {
     const stale = Object.keys(localStorage).filter((k) => k.startsWith(STATISTICS_KEY_PREFIX));

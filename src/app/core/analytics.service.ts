@@ -4,7 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import type { PostHog } from 'posthog-js';
 import { environment } from '../../environments/environment';
-import { ConsentService } from './consent.service';
+import { ConsentService, purgeStatisticsKeys } from './consent.service';
 import type { EventName, EventProps, TrackArgs } from './analytics/events';
 import { setErrorShownSink } from './describe-error';
 
@@ -181,8 +181,17 @@ export class AnalyticsService {
   /** Back to an anonymous visitor (sign-out, consent revoke). */
   resetIdentity(): void {
     this.identity = null;
-    if (this.client && this.identified) this.client.reset();
+    if (this.client && this.identified) this.resetClient();
     this.identified = false;
+  }
+
+  /**
+   * posthog-js treats its opt-out as user state: `reset()` clears it, and capturing (web vitals, heatmaps)
+   * is back on. So a reset without statistics consent always ends with the opt-out, never the other way round.
+   */
+  private resetClient(): void {
+    this.client?.reset();
+    if (!this.consent.statisticsAllowed()) this.client?.opt_out_capturing();
   }
 
   /**
@@ -317,6 +326,8 @@ export class AnalyticsService {
     this.loading = true;
     try {
       const { default: posthog } = await import('posthog-js');
+      // Consent withdrawn while the chunk was loading: `disable()` found no client to stop, so do not start one.
+      if (!this.consent.statisticsAllowed()) return;
       posthog.init(environment.posthog.key, {
         api_host: environment.posthog.host,
         ui_host: environment.posthog.uiHost,
@@ -334,6 +345,8 @@ export class AnalyticsService {
         person_profiles: 'identified_only',
       });
       this.client = posthog;
+      // An opt-out of an earlier visit is stored by the library; the consent given since then outranks it.
+      if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing({ captureEventName: false });
       posthog.onFeatureFlags((_flags, variants) => {
         this.flagValues.set({ ...variants });
         this.settleFlags();
@@ -362,8 +375,9 @@ export class AnalyticsService {
     this.flagsSettled.set(false);
     if (!this.client) return;
     if (this.replayStarted) this.client.stopSessionRecording();
-    this.client.opt_out_capturing();
-    this.client.reset();
+    this.resetClient();
+    // The reset wrote a fresh anonymous state after ConsentService had already purged the old one.
+    purgeStatisticsKeys();
     this.identified = false;
     this.replayStarted = false;
   }
