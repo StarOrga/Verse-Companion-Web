@@ -158,6 +158,15 @@ describe('empty cells: not applicable vs. no source', () => {
     expect(missing).toEqual(['codex.picker.col.em']);
   });
 
+  it('gives the Δ column a source wherever the sustained DPS is known', () => {
+    const DELTA = 'codex.picker.col.deltaSustained';
+    const known = cand('KLWE_Known', 100);
+    known.stats['codex.equipped.sustainedDps'] = { value: 80, format: 'perSec' };
+    expect(swapCellState(known, DELTA)).toBe('value');
+    expect(swapMissingSourceColumns([known, panther], [DELTA])).toEqual([]);
+    expect(swapMissingSourceColumns([panther], [DELTA])).toEqual([DELTA]);
+  });
+
   it('reports a present value as a value', () => {
     expect(swapCellState(panther, DPS)).toBe('value');
   });

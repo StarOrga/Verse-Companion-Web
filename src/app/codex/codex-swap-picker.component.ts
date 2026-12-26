@@ -51,6 +51,8 @@ import {
   clearSecondaryColumnSort,
 } from './table-column-menu';
 import {
+  DELTA_SORT_KEY,
+  SUSTAINED_DPS_KEY,
   DAMAGE_FAMILY_LABEL_KEY,
   DEFAULT_SWAP_COLUMNS,
   DEFAULT_SWAP_COLUMN_CHOOSER,
@@ -708,7 +710,7 @@ export class CodexSwapPickerComponent {
   readonly picked = output<SwapPick>();
 
   readonly NAME_KEY = NAME_SORT_KEY;
-  readonly DELTA_KEY = 'codex.picker.col.deltaSustained';
+  readonly DELTA_KEY = DELTA_SORT_KEY;
   readonly catalogue = SWAP_VALUE_CATALOGUE;
   readonly TYPE_ALL = TYPE_ALL;
 
@@ -757,7 +759,7 @@ export class CodexSwapPickerComponent {
 
   /** ≤640px: the column set collapses to name + Δ + DPS + Alpha (UI spec phone state). */
   private static readonly PHONE_COLUMNS: readonly string[] = [
-    'codex.picker.col.deltaSustained',
+    DELTA_SORT_KEY,
     'codex.equipped.dps',
     'codex.equipped.alphaDamage',
   ];
@@ -1179,7 +1181,9 @@ export class CodexSwapPickerComponent {
 
   private columnDefFor(key: string): ColumnDef<SwapCandidate> {
     const def = swapValueDef(key);
-    const direct = DIRECT_ACCESSORS[key];
+    const direct = key === DELTA_SORT_KEY
+      ? (c: SwapCandidate) => this.deltaColumn().get(c.className) ?? null
+      : DIRECT_ACCESSORS[key];
     return {
       key,
       labelKey: key === NAME_SORT_KEY ? 'codex.picker.col.name' : key,
@@ -1302,7 +1306,7 @@ export class CodexSwapPickerComponent {
   // factory Cannon fitted under "Nur Repeater" must still price every row
   // against it (B-C14), so the map is built over every candidate, not `rows()`.
   readonly deltaColumn = computed(() =>
-    swapDeltaColumn(this.candidates(), 'codex.equipped.dps', this.baselineClass()),
+    swapDeltaColumn(this.candidates(), SUSTAINED_DPS_KEY, this.baselineClass()),
   );
 
   /** True when the active Δ baseline is filtered out of the visible rows. */
@@ -1474,7 +1478,7 @@ export class CodexSwapPickerComponent {
   }
 
   cellText(c: SwapCandidate, v: SwapValueDef): string {
-    if (v.key === 'codex.picker.col.deltaSustained') return this.deltaText(c);
+    if (v.key === DELTA_SORT_KEY) return this.deltaText(c);
     const state = swapCellState(c, v.key);
     if (state === 'value' && v.key === 'codex.picker.col.archetype') return this.term(c.archetype);
     if (state === 'value') return swapCell(c, { key: v.key, format: v.format, derived: false });
