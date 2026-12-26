@@ -39,13 +39,13 @@ jobs:
         run: |
           set -euo pipefail
           supabase link --project-ref "$PROJECT_REF" --yes
-          supabase db push --dry-run --yes 2>&1 | tee dry.txt
+          supabase db push --remote --dry-run --yes 2>&1 | tee dry.txt
           pending="$(grep -oE '[0-9]{14}_[a-z0-9_]+\.sql' dry.txt | sort -u | tr '\n' ' ' | sed 's/ $//')"
           echo "pending: $pending"
           [ "$pending" = "$EXPECTED" ] || { echo "::error::not exactly the three expected migrations"; exit 1; }
       - name: Apply
         if: contains(github.event.head_commit.message, '[apply]')
-        run: supabase db push --yes
+        run: supabase db push --remote --yes
       - name: Verify
         if: contains(github.event.head_commit.message, '[apply]')
         run: node scripts/check-applied-migrations.mjs --ref "$PROJECT_REF"
