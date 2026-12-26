@@ -28,7 +28,7 @@ import { type DeckCrate, buildCrates } from './hq-stock-deck';
   template: `
     <sc-popup kind="dialog" [eyebrow]="subtitle()" [title]="(editing() ? 'hq.bestand.deck.rsv.titleEdit' : 'hq.bestand.deck.rsv.title') | translate" (closed)="onPopupClosed()">
         <div class="pbody">
-          @if (error(); as e) { <p class="dlg-err" role="alert">{{ e | translate }}</p> }
+          @if (error(); as e) { <p class="dlg-err" role="alert">{{ e | translate }}@if (partial(); as p) { {{ 'hq.bestand.deck.rsv.partial' | translate: p }} }</p> }
 
           @if (existing().length) {
             <section class="have" aria-labelledby="rsv-have">
@@ -149,6 +149,8 @@ export class HqReserveDialogComponent {
   }
   protected readonly error = signal<string | null>(null);
   protected readonly changed = signal(false);
+  /** Several containers, some of them failed: how many hold the reservation. Saving again takes only the rest, the others have nothing free. */
+  protected readonly partial = signal<{ n: number; total: number } | null>(null);
   protected readonly friendId = signal<string | null>(null);
   protected readonly note = signal('');
   protected readonly quality = signal<number | null>(null);
@@ -287,8 +289,10 @@ export class HqReserveDialogComponent {
     if (!target) return;
     this.busy.set(true);
     this.error.set(null);
+    this.partial.set(null);
     try {
       let failed = false;
+      let why: string | null = null;
       if (this.single()) {
         const c = this.crates()[0];
         const ref = { location: c.location, name: c.name };
@@ -297,13 +301,20 @@ export class HqReserveDialogComponent {
           ? await this.inv.updateReservation(ref, this.editId()!, { amount, ...target })
           : await this.inv.reserve(ref, amount, target));
       } else {
-        for (const c of this.live()) {
-          if (c.available <= 0) continue;
-          if (!(await this.inv.reserve({ location: c.location, name: c.name }, c.available, target))) failed = true;
+        const open = this.live().filter((c) => c.available > 0);
+        let n = 0;
+        for (const c of open) {
+          if (await this.inv.reserve({ location: c.location, name: c.name }, c.available, target)) n++;
+          else {
+            failed = true;
+            why ??= this.inv.error();
+          }
         }
+        if (n) this.changed.set(true);
+        if (n && failed) this.partial.set({ n, total: open.length });
       }
       if (failed) {
-        this.error.set(this.inv.error() ?? 'errors.generic');
+        this.error.set(why ?? this.inv.error() ?? 'errors.generic');
         return;
       }
       this.changed.set(true);

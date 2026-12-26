@@ -8121,6 +8121,7 @@
           "expiry": "Frees itself on",
           "until": "until {{date}}",
           "multi": "Reserves the free amount of each of the {{n}} containers.",
+          "partial": "Reserved: {{n}} of {{total}}.",
           "notify": "Your friend sees this reservation on their side.",
           "edit": "Edit reservation",
           "release": "Release",
@@ -8173,6 +8174,7 @@
         "partStays": "{{qty}} stay at {{place}}.",
         "multi": "{{n}} entries move to {{place}}, each as a whole with its reservations.",
         "alreadyThere": "{{n}} already lie at {{place}} and stay.",
+        "partial": "Moved: {{n}} of {{total}}. The rest is still in its old place.",
         "multiMerge": "{{n}} of them are added to an entry that is already there.",
         "block": {
           "spotGone": "This saved spot no longer exists. Choose another place.",
