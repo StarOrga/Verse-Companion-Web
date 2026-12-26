@@ -28,6 +28,16 @@ describe('HqShellComponent', () => {
     expect(HQ_TABS.length).toBe(5);
   });
 
+  it('never squeezes a tab below its label on a phone (the strip scrolls)', () => {
+    const el: HTMLElement = setup().nativeElement;
+    el.style.width = '300px';
+    const tabs = Array.from(el.querySelectorAll<HTMLElement>('.hq-tab'));
+    // The global touch rule (styles.scss, pointer: coarse).
+    for (const t of tabs) t.style.minWidth = '48px';
+    expect(tabs.length).toBe(5);
+    for (const t of tabs) expect(t.scrollWidth, t.textContent!).toBeLessThanOrEqual(t.clientWidth);
+  });
+
   it('shows the Nachschub link to Planen with the number of active slots (zero without any)', () => {
     const fixture = setup();
     const el: HTMLElement = fixture.nativeElement;
