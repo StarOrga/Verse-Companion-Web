@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { CodexSetRankCardComponent } from './codex-set-rank-card.component';
 import { ArmorRatingRow } from './set-rating';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
@@ -83,6 +83,15 @@ describe('CodexSetRankCardComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.rank-skel')).toBeTruthy();
     expect(el.textContent).not.toContain('codex.setRank.unavailable');
+  });
+
+  it('writes a mean percentile with the decimal separator of the UI language', () => {
+    TestBed.inject(TranslateService).use('de');
+    const part = (slot: 'arms' | 'legs', protection: number) =>
+      row({ slot, pct: { protection, mobility: null, gForce: null, heat: null, cold: null, radiation: null, scrub: null, carry: null } });
+    fixture.componentRef.setInput('rows', [part('arms', 43), part('legs', 44)]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.bar-value')?.textContent?.trim()).toBe('43,5%');
   });
 
   it('renders a radar and bar list once rows are present, with permanent gaps drawn as gaps', () => {
