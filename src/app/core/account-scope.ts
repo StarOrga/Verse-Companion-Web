@@ -6,6 +6,8 @@ export interface AccountScope {
   /**
    * Call before a request; the returned check says after the answer whether it still belongs to the signed-in
    * account. A request sent before the session was known (null) counts as belonging to whoever it turned out to be.
+   * It also runs `clear` first when the account changed but the effect was not flushed yet, so a component that loads
+   * right after the switch neither sees the old data nor has its fresh state wiped a moment later.
    */
   capture(): () => boolean;
 }
@@ -21,16 +23,20 @@ export function accountScope(clear: () => void): AccountScope {
   const auth = inject(AuthService);
   const current = (): string | null => untracked(() => auth.user()?.id ?? null);
   let last = current();
+  const settle = (id: string | null): string | null => {
+    if (id !== last) {
+      const left = last !== null;
+      last = id;
+      if (left) untracked(clear);
+    }
+    return id;
+  };
   effect(() => {
-    const id = auth.user()?.id ?? null;
-    if (id === last) return;
-    const left = last !== null;
-    last = id;
-    if (left) untracked(clear);
+    settle(auth.user()?.id ?? null);
   });
   return {
     capture: () => {
-      const sentFor = current();
+      const sentFor = settle(current());
       return () => sentFor === null || sentFor === current();
     },
   };
