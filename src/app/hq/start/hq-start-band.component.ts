@@ -101,6 +101,11 @@ interface ShownInsight {
         .quiet { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
         .quiet .more { display: inline-flex; align-items: center; min-height: 48px; }
       }
+      @media (min-width: 1100px) and (max-height: 1079px) {
+        .band { padding-block: var(--sc-space-3, 12px); }
+        .top { margin-top: var(--sc-space-1, 4px); gap: var(--sc-space-1, 4px); }
+        .rest > li { gap: var(--sc-space-1, 4px); }
+      }
     `,
   ],
 })

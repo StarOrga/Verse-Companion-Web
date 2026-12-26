@@ -471,10 +471,10 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
               <div class="tile item ship plate" role="listitem" [class.focus]="focusKey() === c.ship.shipClassName.toLowerCase()">
                 <sc-hq-ship-art class="art" [shipClass]="c.ship.shipClassName" />
                 <a class="nm tile-link" [routerLink]="shipLink(c.ship).commands" [queryParams]="shipLink(c.ship).queryParams">{{ shipName(c.ship) }}</a>
-                <span class="qty mono">×{{ c.ship.qty ?? 1 }}</span>
+                @if ((c.ship.qty ?? 1) > 1) { <span class="qty mono">×{{ c.ship.qty }}</span> }
                 <small class="where">
                   {{ shipWhere(c.ship) }}
-                  @if (variantCount(c.ship); as n) { · {{ 'hq.bestand.deck.variants' | translate: { n } }} }
+                  @if (variantCount(c.ship); as n) { · {{ (n === 1 ? 'hq.bestand.deck.variantsOne' : 'hq.bestand.deck.variants') | translate: { n } }} }
                   @if (hangar.isFlagship(c.ship.shipClassName)) { · {{ 'hangar.flagship.mark' | translate }} }
                   @if (destroyedAt(c.ship.shipClassName); as at) { · {{ 'hq.stock.destroyed' | translate: { at: (at | scDate: 'datetime') } }} }
                 </small>
@@ -544,7 +544,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       <footer class="foot">
         <span class="ticker-room" aria-hidden="true"></span>
         <sc-hq-stock-shared class="shared-slot" />
-        @if (view().pages > 1) {
+        @if (view().pages > 1 && !(spotsOn() && isDeckTab())) {
           <span class="pager" role="group" [attr.aria-label]="'hq.bestand.pager' | translate">
             <span class="pg" role="status">{{ 'hq.bestand.range' | translate: { from: view().from, to: view().to, total: view().total } }}</span>
             <button type="button" scAction tier="tertiary" [disabled]="view().page <= 0" [attr.aria-label]="'hq.bestand.prev' | translate" [scTooltip]="'hq.bestand.prev' | translate" scTooltipTier="label" (click)="page.set(view().page - 1)">

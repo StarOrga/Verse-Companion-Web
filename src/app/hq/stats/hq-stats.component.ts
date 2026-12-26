@@ -4,9 +4,9 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, i
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
-import { ScSegmentedComponent, ScSegmentOption } from '../../shared/segmented-control.component';
-import type { HqStats, HqStatsRange } from '../data/hq-db.types';
-import { HQ_STATS_RANGES, HqStatsService } from '../data/hq-stats.service';
+import { HqStatsRangeComponent } from './hq-stats-range.component';
+import type { HqStats } from '../data/hq-db.types';
+import { HqStatsService } from '../data/hq-stats.service';
 import { HqAppLaunchComponent } from '../hq-app-launch.component';
 import { HqLogbookComponent } from './hq-logbook.component';
 import { HqSparkComponent, type HqSparkKind } from './hq-spark.component';
@@ -40,17 +40,15 @@ export interface HqTile {
 @Component({
   selector: 'sc-hq-stats',
   standalone: true,
-  imports: [TranslatePipe, ScSegmentedComponent, HqSparkComponent, ScPopupComponent, HqAppLaunchComponent, ScActionDirective, HqLogbookComponent, HqStatsPayoutsComponent],
+  imports: [TranslatePipe, HqStatsRangeComponent, HqSparkComponent, ScPopupComponent, HqAppLaunchComponent, ScActionDirective, HqLogbookComponent, HqStatsPayoutsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="head">
-      @if (!headless()) { <h2 class="page-title" id="hq-stats-title">{{ 'hq.pages.statistik' | translate }}</h2> }
-      <sc-segmented
-        [options]="rangeOptions"
-        [value]="svc.range()"
-        [ariaLabel]="'hq.stats.range.label' | translate"
-        (valueChange)="setRange($event)" />
-    </div>
+    @if (!headless()) {
+      <div class="head">
+        <h2 class="page-title" id="hq-stats-title">{{ 'hq.pages.statistik' | translate }}</h2>
+        <sc-hq-stats-range />
+      </div>
+    }
 
     @if (svc.error() && !svc.stats()) {
       <div class="state" role="alert">
@@ -104,7 +102,7 @@ export interface HqTile {
                   </span>
                 }
                 <sc-hq-spark class="t-spark" [values]="t.series" [values2]="t.series2" [kind]="t.kind" [labels]="$first ? labels(t) : null" [format]="$first ? signedFmt : fmtFn" />
-                @if ($first && t.buckets.length > 1) { <span class="axis" aria-hidden="true"><span>{{ day(t.buckets[0]) }}</span><span>{{ day(t.buckets[t.buckets.length - 1]) }}</span></span> }
+                @if ($first && t.buckets.length > 1) { <span class="axis" [class.each]="t.buckets.length < 8" aria-hidden="true">@for (b of t.buckets; track b; let first = $first, last = $last) { @if (t.buckets.length < 8 || first || last) { <span>{{ day(b) }}</span> } }</span> }
                 <span class="t-more"><span class="t-more-word">{{ 'hq.stats.details' | translate }}</span> ›</span>
               </button>
             </li>
@@ -213,13 +211,14 @@ export interface HqTile {
       .t-spark { height: 100%; min-height: 40px; margin-top: var(--sc-space-1, 4px); }
       .hero { grid-template-rows: auto auto auto minmax(96px, 1fr) auto; padding: var(--sc-space-4, 16px) var(--sc-space-5, 24px); }
       .hero .t-value { font-size: clamp(2rem, 4.4vw, 3.25rem); text-shadow: 0 0 32px color-mix(in srgb, var(--sc-accent) 45%, transparent); }
-      .hero .t-spark { height: 100%; margin-top: var(--sc-space-3, 12px); }
+      .hero .t-spark { height: auto; margin-top: var(--sc-space-3, 12px); }
       .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); margin-top: var(--sc-space-2, 8px); }
       .fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; color: var(--sc-fg-2); font-size: 0.8125rem; }
       .fact b { color: var(--sc-fg-0); font: 600 1rem / 1.2 var(--sc-font-display); font-variant-numeric: tabular-nums; }
       .fact b.warn { color: var(--sc-warning); }
       .fact small { font-size: 0.8125rem; }
       .axis { display: flex; justify-content: space-between; color: var(--sc-fg-2); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+      .axis.each > * { flex: 1; text-align: center; }
       .tile.zero .t-value { color: var(--sc-fg-2); }
       .tile.warn .t-value { color: var(--sc-warning); }
       .t-more { color: var(--sc-accent); font-size: 0.8125rem; line-height: 1.3; }
@@ -280,11 +279,6 @@ export class HqStatsComponent implements OnInit {
   readonly appReporting = computed(() => this.live.state() !== null);
   private readonly i18n = inject(TranslateService);
 
-  readonly rangeOptions: readonly ScSegmentOption[] = HQ_STATS_RANGES.map((r) => ({
-    value: r,
-    labelKey: `hq.stats.range.${r}`,
-  }));
-
   private readonly detailId = signal<HqTileId | null>(null);
   private opener: HTMLElement | null = null;
 
@@ -299,10 +293,6 @@ export class HqStatsComponent implements OnInit {
   ngOnInit(): void {
     this.events.ensure();
     if (this.auth.user()) void this.svc.load();
-  }
-
-  setRange(v: string): void {
-    if ((HQ_STATS_RANGES as readonly string[]).includes(v)) void this.svc.load(v as HqStatsRange);
   }
 
   open(id: HqTileId, ev: Event): void {

@@ -173,9 +173,11 @@ export const HQ_STOCK_STYLES = `
       .grid.pads .tile.add::after { display: none; }
       .grid.pads .tile.add { justify-content: center; }
       @media (max-width: 599px) {
-        .grid.pads { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 196px; gap: var(--sc-space-2, 8px); }
+        .grid.pads { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 212px; gap: var(--sc-space-2, 8px); }
         .grid.pads .tile { padding: var(--sc-space-3, 12px); }
-        .grid.pads .art { inset: 16px 8px auto; height: 72px; --sc-img-max-h: 72px; }
+        .grid.pads .art { inset: 12px 8px auto; height: 64px; --sc-img-max-h: 64px; }
+        .grid.pads .tile::after { inset: 20px 12% auto; height: 52px; }
+        .grid.pads .tile .where { -webkit-line-clamp: 1; line-clamp: 1; }
         .grid.pads .tile .nm { font-size: 0.875rem; -webkit-line-clamp: 2; line-clamp: 2; }
       }
       @media (prefers-reduced-motion: reduce) { .grid.pads .art { transition: none; } }

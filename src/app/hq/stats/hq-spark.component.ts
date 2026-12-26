@@ -16,6 +16,10 @@ interface Bar { x: number; y: number; w: number; h: number; down: boolean }
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="hq-bar-up" x1="0" y1="0" x2="0" y2="1"><stop class="hi" offset="0" /><stop class="lo" offset="1" /></linearGradient>
+        <linearGradient id="hq-bar-down" x1="0" y1="1" x2="0" y2="0"><stop class="hi two" offset="0" /><stop class="lo two" offset="1" /></linearGradient>
+      </defs>
       @if (at() !== null) { <rect class="slot" [attr.x]="at()! * slot()" y="0" [attr.width]="slot()" height="32" /> }
       @for (b of bars(); track $index) {
         <rect class="bar" [class.down]="b.down" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" />
@@ -31,8 +35,11 @@ interface Bar { x: number; y: number; w: number; h: number; down: boolean }
       :host { position: relative; display: block; }
       .spark { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
       .base { stroke: color-mix(in srgb, var(--sc-accent) 38%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
-      .bar { fill: var(--sc-accent); }
-      .bar.down { fill: var(--sc-warning); }
+      .bar { fill: url(#hq-bar-up); }
+      .hi { stop-color: var(--sc-accent); }
+      .lo { stop-color: var(--sc-accent); stop-opacity: 0.32; }
+      .two { stop-color: var(--sc-warning); }
+      .bar.down { fill: url(#hq-bar-down); }
       .slot { fill: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
       .tip { position: absolute; bottom: calc(100% + 4px); z-index: 2; transform: translateX(-8px); padding: 4px 8px; border: 1px solid var(--sc-border); border-radius: 4px; background: var(--sc-bg-0); color: var(--sc-fg-1); font-size: 0.8125rem; line-height: 1.2; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
       .tip.left { transform: translateX(calc(-100% + 8px)); }

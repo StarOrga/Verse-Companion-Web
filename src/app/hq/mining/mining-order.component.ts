@@ -1,3 +1,4 @@
+import { HQ_PLATE_STYLES, HQ_SURFACE_STYLES } from '../ui/hq-material';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -73,7 +74,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
         </div>
 
         <div class="col">
-          <section class="sc-card sec payout" aria-labelledby="od-pay">
+          <section class="sc-card plate sec payout" aria-labelledby="od-pay">
             <h2 id="od-pay" class="sec-h">{{ 'mining.detail.payout' | translate }}</h2>
             <p class="hint">{{ 'mining.split.hint.' + o.shareMode | translate }}</p>
             <p class="hint">{{ 'mining.shortfall.ruleIs' | translate: { rule: ('mining.shortfall.' + o.shortfallRule | translate) } }}</p>
@@ -95,7 +96,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
           </section>
 
           <!-- Sharing: explicit per friend (no automatic share when a friend joins the crew), reversible. -->
-          <section class="sc-card sec" aria-labelledby="od-share" data-section="share">
+          <section class="sc-card plate sec" aria-labelledby="od-share" data-section="share">
             <h2 id="od-share" class="sec-h">{{ 'mining.share.title' | translate }}</h2>
             <p class="hint">{{ 'mining.share.hint' | translate }}</p>
             @if (friendsInCrew(o).length === 0) {
@@ -146,7 +147,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
           <ng-container *ngTemplateOutlet="refinery; context: { $implicit: o }" />
           <ng-container *ngTemplateOutlet="haul; context: { $implicit: o }" />
         </div>
-        <section class="sc-card sec" aria-labelledby="od-mine" data-section="my-share">
+        <section class="sc-card plate sec" aria-labelledby="od-mine" data-section="my-share">
           <h2 id="od-mine" class="sec-h">{{ 'mining.shared.myShare' | translate }}</h2>
           <dl class="sum">
             <div><dt>{{ (o.soldFor === null ? 'mining.payout.grossEstimate' : 'mining.payout.gross') | translate }}</dt><dd>{{ (o.soldFor ?? o.saleEstimate) | mpNum }} <small>aUEC</small></dd></div>
@@ -184,20 +185,20 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
       </div>
     } @else if (failed()) {
       <sc-page-header data-phone-crumb [crumbs]="crumbs" [title]="'mining.list.title' | translate" />
-      <div class="sc-card state error" role="alert" data-state="error">
+      <div class="sc-card plate state error" role="alert" data-state="error">
         <p class="s-title">{{ 'mining.list.loadError' | translate }}</p>
         <p class="hint">{{ (orders.error() ?? shared.error() ?? 'errors.generic') | translate }}</p>
         <button type="button" scAction tier="secondary" (click)="retry()">{{ 'errors.retry' | translate }}</button>
       </div>
     } @else if (settled()) {
       <sc-page-header data-phone-crumb [crumbs]="crumbs" [title]="'mining.detail.missingTitle' | translate" />
-      <div class="sc-card state" role="status" data-state="missing">
+      <div class="sc-card plate state" role="status" data-state="missing">
         <p class="hint">{{ 'mining.detail.missingBody' | translate }}</p>
         <a scAction tier="secondary" [routerLink]="listLink">{{ 'mining.detail.backToList' | translate }}</a>
       </div>
     } @else {
       <sc-page-header data-phone-crumb [crumbs]="crumbs" [title]="'mining.list.title' | translate" />
-      <div class="sc-card state" role="status" aria-busy="true" data-state="loading"><p class="hint">{{ 'mining.list.loading' | translate }}</p></div>
+      <div class="sc-card plate state" role="status" aria-busy="true" data-state="loading"><p class="hint">{{ 'mining.list.loading' | translate }}</p></div>
     }
 
     <ng-template #steps let-o>
@@ -213,7 +214,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
 
     <ng-template #refinery let-o>
       @if (refines(o)) {
-        <section class="sc-card sec" aria-labelledby="od-ref">
+        <section class="sc-card plate sec" aria-labelledby="od-ref">
           <h2 id="od-ref" class="sec-h">{{ 'mining.edit.sec.refinery' | translate }}</h2>
           <dl class="facts">
             <div><dt>{{ 'mining.edit.refinery' | translate }}</dt><dd>{{ refineryName(o) }}</dd></div>
@@ -239,7 +240,7 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     </ng-template>
 
     <ng-template #haul let-o>
-      <section class="sc-card sec" aria-labelledby="od-haul">
+      <section class="sc-card plate sec" aria-labelledby="od-haul">
         <h2 id="od-haul" class="sec-h">{{ 'mining.edit.sec.lines' | translate }}</h2>
         <div class="sc-table-scroll">
           <table class="haul">
@@ -275,6 +276,8 @@ type HaulShape = Pick<WorkOrder, 'kind' | 'status' | 'lines' | 'refineryId' | 'm
     </ng-template>
   `,
   styles: [
+    HQ_SURFACE_STYLES,
+    HQ_PLATE_STYLES,
     MINING_HOST_STYLES,
     MINING_SECTION_STYLES,
     `

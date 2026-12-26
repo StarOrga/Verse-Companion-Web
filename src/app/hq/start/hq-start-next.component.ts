@@ -168,7 +168,7 @@ const ICON = {
       .sky { position: absolute; inset: 0; z-index: -1; }
       /* The text side stays readable whatever the planet shows. */
       .sky::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--_deep) 30%, color-mix(in srgb, var(--_deep) 45%, transparent) 52%, transparent 68%); opacity: 0.85; }
-      .where { position: absolute; right: var(--sc-space-5, 24px); bottom: var(--sc-space-4, 16px); display: grid; justify-items: end; gap: var(--sc-space-1, 4px); margin: 0; color: var(--sc-fg-1); font-size: 0.8125rem; line-height: 1.2; text-shadow: 0 1px 6px var(--sc-bg-0), 0 0 2px var(--sc-bg-0); }
+      .where { position: absolute; right: var(--sc-space-5, 24px); bottom: var(--sc-space-4, 16px); display: grid; justify-items: end; gap: var(--sc-space-1, 4px); margin: 0; padding: var(--sc-space-1, 4px) var(--sc-space-3, 12px); border-radius: var(--sc-radius-pill, 999px); background: color-mix(in srgb, var(--_deep) 72%, transparent); color: var(--sc-fg-1); font-size: 0.8125rem; line-height: 1.2; text-shadow: 0 1px 6px var(--sc-bg-0), 0 0 2px var(--sc-bg-0); }
       .where b { color: var(--sc-fg-0); font: 600 1rem / 1.2 var(--sc-font-display); letter-spacing: 0.04em; }
       .inst { display: flex; align-items: center; gap: var(--sc-space-5, 24px); width: 100%; }
       .dials { flex: 0 1 336px; }
@@ -204,6 +204,21 @@ const ICON = {
         .reads { grid-auto-flow: column; justify-content: space-between; }
         .go.sc-action, .go ::ng-deep .sc-action { min-height: 48px; width: 100%; justify-content: center; }
         sc-hq-app-launch.go { display: flex; }
+      }
+      /* One page, one window: on a usual laptop or full HD window the action stands beside the instruments. */
+      @media (min-width: 1100px) and (max-height: 1079px) {
+        .next { min-height: 232px; padding-block: 20px; row-gap: var(--sc-space-3, 12px); }
+        .title { margin-top: var(--sc-space-2, 8px); }
+        .next:has(.inst) { grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); }
+        .next:has(.inst) > .main { grid-column: 1 / -1; max-width: 60%; }
+        .next > .inst { grid-row: 2; grid-column: 1; width: auto; }
+        .dials { flex: 0 0 312px; }
+        .next:has(.inst) > .go { grid-row: 2; grid-column: 2; align-self: center; margin-left: var(--sc-space-5, 24px); }
+      }
+      @media (min-width: 1100px) and (max-width: 1379px) and (max-height: 1079px) {
+        .dials { flex-basis: 264px; }
+        .inst { gap: var(--sc-space-4, 16px); }
+        .next:has(.inst) > .go { margin-left: var(--sc-space-4, 16px); }
       }
     `,
   ],

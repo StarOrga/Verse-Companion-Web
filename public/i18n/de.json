@@ -8042,7 +8042,8 @@
           "reserved": "Reserviert",
           "scrap": "Zerlegen",
           "actions": "Aktionen"
-        }
+        },
+        "variantsOne": "1 Variante"
       },
       "here": {
         "none": "Kein Standort",

@@ -1,3 +1,4 @@
+import { worldOf, worldStops } from '../world/hq-world.model';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -63,6 +64,7 @@ const ICON = {
               <ul class="places">
                 @for (p of places(); track p.location) {
                   <li>
+                    <i class="orb" aria-hidden="true" [style]="p.orb"></i>
                     <span class="p-n"><b>{{ p.name }}</b>@if (p.sub) { <small>{{ p.sub }}</small> }</span>
                     <span class="p-b" aria-hidden="true"><i [style.transform]="'scaleX(' + p.share + ')'"></i></span>
                     <span class="p-c">{{ fmt(p.count) }}</span>
@@ -170,7 +172,8 @@ const ICON = {
       .cap { color: var(--sc-fg-2); font-size: 0.8125rem; }
       .lies { display: grid; gap: var(--sc-space-2, 8px); }
       .places, .steps, .others { display: grid; gap: var(--sc-space-1, 4px); margin: 0; padding: 0; list-style: none; }
-      .places li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 2.5ch; align-items: center; gap: var(--sc-space-3, 12px); min-height: 24px; font-size: 0.875rem; }
+      .orb { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset -5px -3px 7px rgb(0 0 0 / 0.7), 0 0 8px color-mix(in srgb, var(--orb) 45%, transparent); background: radial-gradient(circle at 32% 28%, var(--orb-hi), var(--orb) 48%, var(--orb-lo)); }
+      .places li { display: grid; grid-template-columns: 24px minmax(0, 5fr) minmax(0, 4fr) 2.5ch; align-items: center; gap: var(--sc-space-3, 12px); min-height: 32px; font-size: 0.875rem; }
       .p-n { display: flex; align-items: baseline; gap: var(--sc-space-2, 8px); min-width: 0; }
       .p-n b { color: var(--sc-fg-0); font-weight: 600; white-space: nowrap; }
       small { color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -214,6 +217,16 @@ const ICON = {
         .more.end, .foot { min-height: 48px; }
         .act { min-height: 48px; }
       }
+      /* One page, one window: the lists show their first rows, the count chip and the links lead to the rest. */
+      @media (min-width: 1100px) and (max-height: 1079px) {
+        .col { position: relative; gap: var(--sc-space-1, 4px); padding-block: var(--sc-space-3, 12px); }
+        .cap, .others, .places li:nth-child(n + 4) { display: none; }
+        .places li, .steps li { min-height: 28px; }
+        .own { margin: 0 0 var(--sc-space-1, 4px); }
+        .op { margin-top: var(--sc-space-1, 4px); }
+        a.col > .line.warn { position: absolute; left: 20px; bottom: var(--sc-space-3, 12px); min-height: 36px; }
+        a.col > .more.end { align-self: flex-end; }
+      }
     `,
   ],
 })
@@ -233,7 +246,10 @@ export class HqStartColumnsComponent {
 
   protected readonly places = computed(() => {
     this.lang();
-    return this.s.places().map((p) => ({ ...p, name: placeLabel(p.location, this.i18n.getCurrentLang()) }));
+    return this.s.places().map((p) => {
+      const c = worldStops(worldOf(p.sub, p.location));
+      return { ...p, name: placeLabel(p.location, this.i18n.getCurrentLang()), orb: { '--orb-hi': c.high, '--orb': c.mid, '--orb-lo': c.low } };
+    });
   });
 
   /**

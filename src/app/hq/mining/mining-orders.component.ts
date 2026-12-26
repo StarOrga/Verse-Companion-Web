@@ -1,3 +1,4 @@
+import { HQ_PLATE_STYLES, HQ_SURFACE_STYLES } from '../ui/hq-material';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -50,7 +51,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
 
     @switch (orders.state()) {
       @case ('error') {
-        <div class="sc-card state error" role="alert" data-state="error">
+        <div class="sc-card plate state error" role="alert" data-state="error">
           <p class="s-title">{{ 'mining.list.loadError' | translate }}</p>
           <p class="hint">{{ (orders.error() ?? 'errors.generic') | translate }}</p>
           <button type="button" scAction tier="secondary" (click)="orders.load()">{{ 'errors.retry' | translate }}</button>
@@ -58,18 +59,18 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
       }
       @case ('ready') {
         <section class="kpis" [attr.aria-label]="'mining.list.kpiAria' | translate">
-          <div class="sc-card kpi">
+          <div class="sc-card plate kpi">
             <span class="k-label">{{ 'mining.list.kpi.open' | translate }}</span>
             <span class="k-value">{{ openCount() }}</span>
           </div>
-          <div class="sc-card kpi">
+          <div class="sc-card plate kpi">
             <span class="k-label">{{ 'mining.list.kpi.refining' | translate }}</span>
             <span class="k-value">{{ refiningCount() }}</span>
             @if (nextReady(); as n) {
               <span class="k-hint">{{ 'mining.list.kpi.nextReady' | translate: { h: n.h, m: n.m } }}</span>
             }
           </div>
-          <div class="sc-card kpi">
+          <div class="sc-card plate kpi">
             <span class="k-label">{{ 'mining.list.kpi.owed' | translate }}</span>
             <span class="k-value">{{ owed() | mpNum }} <small>aUEC</small></span>
             <span class="k-hint">{{ 'mining.list.kpi.owedHint' | translate }}</span>
@@ -82,7 +83,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
         </div>
 
         @if (shown().length === 0) {
-          <div class="sc-card state" role="status" data-state="empty">
+          <div class="sc-card plate state" role="status" data-state="empty">
             <p class="s-title">{{ (filter() === 'done' ? 'mining.list.emptyDone' : 'mining.list.empty') | translate }}</p>
             <p class="hint">{{ 'mining.list.emptyBody' | translate }}</p>
           </div>
@@ -90,7 +91,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
           <ul class="list" data-list="own">
             @for (o of shown(); track o.id) {
               <li>
-                <a class="sc-card row" [routerLink]="[base, o.id]">
+                <a class="sc-card plate row" [routerLink]="[base, o.id]">
                   <sc-mining-kind-icon [kind]="o.kind" />
                   <span class="main">
                     <span class="name">{{ o.name }}</span>
@@ -122,7 +123,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
         }
       }
       @default {
-        <div class="sc-card state" role="status" aria-busy="true" data-state="loading">
+        <div class="sc-card plate state" role="status" aria-busy="true" data-state="loading">
           <p class="hint">{{ 'mining.list.loading' | translate }}</p>
         </div>
       }
@@ -135,7 +136,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
         <h2 id="mo-shared" class="sec-title">{{ 'mining.shared.title' | translate }}</h2>
         <p class="hint">{{ 'mining.shared.hint' | translate }}</p>
         @if (shared.state() === 'error') {
-          <div class="sc-card state error" role="alert">
+          <div class="sc-card plate state error" role="alert">
             <p class="s-title">{{ 'mining.shared.loadError' | translate }}</p>
             <p class="hint">{{ (shared.error() ?? 'errors.generic') | translate }}</p>
             <button type="button" scAction tier="secondary" (click)="shared.load()">{{ 'errors.retry' | translate }}</button>
@@ -144,7 +145,7 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
           <ul class="list" data-list="shared">
             @for (o of shared.orders(); track o.id) {
               <li>
-                <a class="sc-card row" [routerLink]="[base, o.id]">
+                <a class="sc-card plate row" [routerLink]="[base, o.id]">
                   <sc-mining-kind-icon [kind]="o.kind" />
                   <span class="main">
                     <span class="name">{{ o.name }}</span>
@@ -168,6 +169,8 @@ export const MINING_LIST_CRUMB: PageCrumb = { labelKey: 'mining.list.title', lin
     }
   `,
   styles: [
+    HQ_SURFACE_STYLES,
+    HQ_PLATE_STYLES,
     MINING_HOST_STYLES,
     MINING_SECTION_STYLES,
     `

@@ -12,6 +12,7 @@ import { HQ_ROOT, HqPageId } from './hq-routes';
 import { NachschubService } from './nachschub/nachschub.service';
 import { HqNowComponent } from './now/hq-now.component';
 import { HqPlanComponent } from './plan/hq-plan.component';
+import { HqStatsRangeComponent } from './stats/hq-stats-range.component';
 import { HqStatsComponent } from './stats/hq-stats.component';
 import { HQ_SURFACE_STYLES } from './ui/hq-material';
 import { HqStockComponent } from './stock/hq-stock.component';
@@ -27,7 +28,7 @@ import { HqStockComponent } from './stock/hq-stock.component';
 @Component({
   selector: 'sc-hq-page-frame',
   standalone: true,
-  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent],
+  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent, HqStatsRangeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <sc-page-header
@@ -36,7 +37,9 @@ import { HqStockComponent } from './stock/hq-stock.component';
       [crumbs]="crumbs"
       [title]="'hq.pages.' + page() | translate"
       [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
-      [rememberAs]="'hq.pages.' + page() | translate" />
+      [rememberAs]="'hq.pages.' + page() | translate">
+      @if (page() === 'statistik') { <sc-hq-stats-range phActions /> }
+    </sc-page-header>
     <div class="body" [class.fit]="page() !== 'statistik'">
       @switch (page()) {
         @case ('inventar') { <sc-hq-stock [headless]="true" /> }

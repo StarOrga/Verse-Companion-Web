@@ -45,6 +45,7 @@ import { HqStartState } from './hq-start-state';
       /* ds-ok: the stage slot stands in the title row here instead of centred under a hero (approved mock r5-d2-s1):
          its size is this row's, not the global [data-stage-slot] one. */
       .slot[data-stage-slot] { flex: 0 1 560px; width: auto; min-width: 0; height: var(--sc-sub-h, 60px); margin: 0; align-self: center; }
+      @media (min-width: 1100px) and (max-height: 1079px) { .wrap { gap: var(--sc-space-3, 12px); padding-top: var(--sc-space-3, 12px); } }
       @media (max-width: 899px) {
         /* No room beside the title: the slot takes its own row under it, the full column wide. */
         .head { flex-direction: column; align-items: stretch; gap: var(--sc-space-1, 4px); }

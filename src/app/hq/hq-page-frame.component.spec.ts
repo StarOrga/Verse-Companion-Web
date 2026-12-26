@@ -43,6 +43,8 @@ class PlanStub { readonly headless = input(false); }
 class NowStub { readonly headless = input(false); }
 @Component({ selector: 'sc-hq-stats', standalone: true, template: '<p class="stub">stats</p>' })
 class StatsStub { readonly headless = input(false); }
+@Component({ selector: 'sc-hq-stats-range', standalone: true, template: '' })
+class StatsRangeStub {}
 
 const gameLive = signal(false);
 
@@ -220,7 +222,7 @@ describe('HqPageFrameComponent', () => {
   function mount(page: string) {
     TestBed.configureTestingModule({ providers: providers(true, page) });
     TestBed.overrideComponent(HqPageFrameComponent, {
-      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub] },
+      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub, StatsRangeStub] },
     });
     const f = TestBed.createComponent(HqPageFrameComponent);
     f.detectChanges();
@@ -291,7 +293,7 @@ describe('HQ phone crumb rule', () => {
   function mountFrame(page: string) {
     TestBed.configureTestingModule({ providers: providers(true, page) });
     TestBed.overrideComponent(HqPageFrameComponent, {
-      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub] },
+      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub, StatsRangeStub] },
     });
     const f = TestBed.createComponent(HqPageFrameComponent);
     document.body.appendChild(f.nativeElement);

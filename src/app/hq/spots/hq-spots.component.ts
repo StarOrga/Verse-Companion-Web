@@ -1,3 +1,4 @@
+import { HQ_PLATE_STYLES, HQ_SURFACE_STYLES } from '../ui/hq-material';
 import { ChangeDetectionStrategy, Component, inject, signal, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -22,26 +23,26 @@ import { HQ_SPOT_NAME_MAX, HqSpot, HqSpotsService } from './hq-spots.service';
     }
 
     @if (svc.writeError(); as key) {
-      <p class="sc-card notice" role="alert">{{ key | translate }}</p>
+      <p class="sc-card plate notice" role="alert">{{ key | translate }}</p>
     }
 
     @if (svc.loadError(); as key) {
-      <div class="sc-card state" role="alert">
+      <div class="sc-card plate state" role="alert">
         <p>{{ key | translate }}</p>
         <button type="button" scAction tier="secondary" [busy]="svc.loading()" (click)="svc.load()">
           {{ 'hq.spots.retry' | translate }}
         </button>
       </div>
     } @else if (!svc.loaded()) {
-      <div class="sc-card state" role="status"><p>{{ 'hq.spots.loading' | translate }}</p></div>
+      <div class="sc-card plate state" role="status"><p>{{ 'hq.spots.loading' | translate }}</p></div>
     } @else if (svc.spots().length === 0) {
-      <div class="sc-card state" role="status">
+      <div class="sc-card plate state" role="status">
         <p>{{ 'hq.spots.empty' | translate }}</p>
       </div>
     } @else {
       <ul class="list">
         @for (s of svc.spots(); track s.id) {
-          <li class="sc-card row">
+          <li class="sc-card plate row">
             <div class="main">
               @if (editing() === s.id) {
                 <form class="edit" (submit)="$event.preventDefault(); save(s, nameInput.value)">
@@ -83,6 +84,8 @@ import { HQ_SPOT_NAME_MAX, HqSpot, HqSpotsService } from './hq-spots.service';
     }
   `,
   styles: [
+    HQ_SURFACE_STYLES,
+    HQ_PLATE_STYLES,
     `
       :host { display: block; }
       sc-page-header { margin-bottom: var(--sc-space-4); }

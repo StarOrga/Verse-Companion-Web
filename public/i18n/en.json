@@ -8042,7 +8042,8 @@
           "reserved": "Reserved",
           "scrap": "Dismantle",
           "actions": "Actions"
-        }
+        },
+        "variantsOne": "1 variant"
       },
       "here": {
         "none": "No location",
