@@ -86,6 +86,38 @@ describe('CodexCompareTrayComponent', () => {
     expect([...el.querySelectorAll('a.chip-link')].map((a) => a.textContent?.trim())).toEqual(['Name aegs_gladius', 'Name anvl_arrow']);
   });
 
+  it('names what could not be read and reads it again on retry, instead of "no comparable values"', async () => {
+    let down = ['aegs_gladius', 'anvl_arrow'];
+    const { fixture, el } = mount(['ship:aegs_gladius', 'ship:anvl_arrow'], async (kind, slug) => {
+      if (down.includes(slug)) throw new Error('offline');
+      return { kind, classNameSlug: slug, row: { name_localized: 'Name ' + slug }, payload: {}, ports: [] };
+    });
+    const settle = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    const retry = () => el.querySelector<HTMLButtonElement>('.unread button.retry');
+    await settle();
+    fixture.componentInstance.toggle();
+    fixture.detectChanges();
+    await settle();
+    // Both reads failed: an error, not a statement about the values.
+    expect(retry()).not.toBeNull();
+    expect(el.querySelector('.panel .muted')).toBeNull();
+    // One of them comes back: the missing column is still named.
+    down = ['anvl_arrow'];
+    retry()!.click();
+    await settle();
+    expect(el.querySelectorAll('.cmp .col-link').length).toBe(1);
+    expect(fixture.componentInstance.unreadNames()).toBe('anvl arrow');
+    expect(retry()).not.toBeNull();
+    down = [];
+    retry()!.click();
+    await settle();
+    expect(el.querySelectorAll('.cmp .col-link').length).toBe(2);
+    expect(retry()).toBeNull();
+  });
+
   it('says so when the tray is full, and not before', () => {
     const { fixture, el } = mount(['ship:a', 'ship:b', 'ship:c']);
     expect(el.querySelector('.limit')).toBeNull();
