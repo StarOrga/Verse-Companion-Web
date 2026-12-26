@@ -4,7 +4,6 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 
-import { page } from 'vitest/browser';
 import { AuthService } from '../auth/auth.service';
 import { ProfileService } from '../auth/profile.service';
 import { RoleService } from '../auth/role.service';
@@ -97,13 +96,16 @@ describe('ShellComponent condensed header', () => {
   const button = () => el.querySelector<HTMLButtonElement>('.admin-more-btn')!;
   const items = () => Array.from(el.querySelectorAll<HTMLAnchorElement>('.admin-dropdown .dropdown-item'));
 
-  it('wraps the actions instead of pushing the account button off a narrow window', async () => {
-    setup(true);
-    await page.viewport(830, 800);
-    // What the real search field, status chip and touch sizes add beside the stubs.
-    el.querySelector<HTMLElement>('sc-quick-search')!.setAttribute('style', 'display: block; width: 400px; flex: none');
-    const topbar = el.querySelector('.topbar')!;
-    expect(el.querySelector('.avatar-btn')!.getBoundingClientRect().right).toBeLessThanOrEqual(topbar.getBoundingClientRect().right);
+  describe('in a narrow window', () => {
+    useViewport(830);
+
+    it('wraps the actions instead of pushing the account button off a narrow window', () => {
+      setup(true);
+      // What the real search field, status chip and touch sizes add beside the stubs.
+      el.querySelector<HTMLElement>('sc-quick-search')!.setAttribute('style', 'display: block; width: 400px; flex: none');
+      const topbar = el.querySelector('.topbar')!;
+      expect(el.querySelector('.avatar-btn')!.getBoundingClientRect().right).toBeLessThanOrEqual(topbar.getBoundingClientRect().right);
+    });
   });
 
   it('a plain viewer gets no admin menu at all', () => {
