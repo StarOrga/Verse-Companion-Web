@@ -31,6 +31,12 @@ import {
 /** i18n key for an adopt RPC that answered without a usable config. */
 const ADOPT_FAILED = 'hangar.errors.adoptFailed';
 
+/** Why `adopt_shared_loadout` refuses: raised with these codes in the migration, so the reader can act on it. */
+const ADOPT_REFUSED: Readonly<Record<string, string>> = {
+  '22023': 'hangar.errors.adoptOwn',
+  P0002: 'hangar.shared.unavailable.body',
+};
+
 /** Postgres unique_violation — a concurrent device took the same slot. */
 const UNIQUE_VIOLATION = '23505';
 
@@ -983,7 +989,8 @@ export class HangarService {
   async adoptSharedLoadout(token: string): Promise<HangarShipConfig | null> {
     const { data, error } = await this.sb.client.rpc('adopt_shared_loadout', { p_token: token });
     if (error || !data) {
-      this.error.set(error ? toErrorKey('hangar', 'adoptSharedLoadout', error) : ADOPT_FAILED);
+      const refused = ADOPT_REFUSED[(error as { code?: string } | null)?.code ?? ''];
+      this.error.set(refused ?? (error ? toErrorKey('hangar', 'adoptSharedLoadout', error) : ADOPT_FAILED));
       return null;
     }
     const result = data as {

@@ -97,6 +97,12 @@ describe('HangarService writes and loads', () => {
     expect(svc.loading()).toBe(false);
   });
 
+  it('says that a share link is the reader\'s own instead of asking for another try', async () => {
+    const { svc } = setup(() => ({ error: { code: '22023', message: 'cannot adopt your own share link' } }));
+    expect(await svc.adoptSharedLoadout('tok')).toBeNull();
+    expect(svc.error()).toBe('hangar.errors.adoptOwn');
+  });
+
   describe('addShip', () => {
     const wrote = (c: FakeCall) => c.chain.some(([m]) => m === 'insert');
 

@@ -6070,6 +6070,7 @@
       "loadError": "The shared loadout could not be loaded"
     },
     "errors": {
+      "adoptOwn": "This is your own link. The loadout is already in your hangar.",
       "adoptFailed": "A copy of the shared loadout could not be created."
     }
   },

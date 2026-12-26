@@ -6070,6 +6070,7 @@
       "loadError": "Das geteilte Loadout konnte nicht geladen werden"
     },
     "errors": {
+      "adoptOwn": "Das ist dein eigener Link. Das Loadout liegt schon in deinem Hangar.",
       "adoptFailed": "Von dem geteilten Loadout konnte keine Kopie angelegt werden."
     }
   },
