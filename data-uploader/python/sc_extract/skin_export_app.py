@@ -183,7 +183,7 @@ class _PackageBuilder:
                     f"with geometry; locators {loc.get('checked', 0)} checked, "
                     f"max {loc.get('max_error_m')} m)")
         entry = {k: v for k, v in row.items() if k != "parts"}
-        missing = self.store.unfinished[unfinished:]
+        missing = _distinct(self.store.unfinished[unfinished:])
         _mark_incomplete(self.out / ship_id, missing)
         if missing:
             return {**entry, "error": f"{len(missing)} part(s) not built", "failed": True}
@@ -231,7 +231,7 @@ class _PackageBuilder:
         skipped: list[str] = []
         for i, cls in enumerate(classes):
             progress(f"{kind}-packages", current=i + 1, total=len(classes))
-            unfinished = len(self.store.unfinished)
+            unfinished, broken = len(self.store.unfinished), len(self.store.broken)
             try:
                 res = build(cls)
             except Exception as exc:  # noqa: BLE001 — one class never costs the run
@@ -244,12 +244,18 @@ class _PackageBuilder:
                 # Throttled: rewriting the ~17 MB index after every class was
                 # most of this loop's time (`parts.INDEX_SAVE_INTERVAL_S`).
                 self.store.checkpoint()
-            missing = self.store.unfinished[unfinished:]
+            missing = _distinct(self.store.unfinished[unfinished:])
+            cause = f"part(s) not built: {', '.join(missing)}"
+            if not missing and res is not None and res.manifest["root"] is None:
+                # The converter cannot make the model itself. Sent anyway, the empty
+                # package would replace one with a model that is live now.
+                missing = _distinct(self.store.broken[broken:])
+                cause = f"no model: {'; '.join(missing)}"
             built = res.manifest["entity"]["className"] if res is not None else cls
             _mark_incomplete(self.out / folder / built, missing)
             if missing:
                 self.failed.append({"kind": kind, "className": cls,
-                                    "reason": f"part(s) not built: {', '.join(missing)}"[:300]})
+                                    "reason": cause[:300]})
             if res is None and missing:
                 continue
             if res is None:
@@ -291,6 +297,14 @@ class _PackageBuilder:
         return package_summary([r["parts"] for r in self.rows if "parts" in r],
                                sum(1 for r in self.rows if "ship_id" in r), len(self.rows),
                                self.store.dir, self.store.hits, self.store.misses)
+
+
+def _distinct(names: list) -> list:
+    """Each name once, in order: a mesh is asked for as node tree and as part."""
+    first: Dict[str, str] = {}
+    for name in names:
+        first.setdefault(name.lower(), name)
+    return list(first.values())
 
 
 def skipped_summary(kind: str, skipped: list, shown: int = 8) -> str:
