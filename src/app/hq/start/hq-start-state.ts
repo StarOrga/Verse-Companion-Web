@@ -117,9 +117,11 @@ export class HqStartState {
   /** Age in whole days of the oldest stale count; 0 = none is stale. */
   readonly staleDays = computed(() => {
     const now = this.clock();
+    // Only a place that holds something can be recounted: not the blueprint list, not a place emptied since.
+    const stocked = new Set(this.placed().map((i) => i.location));
     const oldest = this.inv
       .snapshots()
-      .filter((s) => isStale(s.taken_at, now))
+      .filter((s) => stocked.has(s.location) && isStale(s.taken_at, now))
       .reduce<number | null>((min, s) => {
         const t = Date.parse(s.taken_at);
         return min === null || t < min ? t : min;
