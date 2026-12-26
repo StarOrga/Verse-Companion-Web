@@ -238,7 +238,9 @@ export class HqChartWindowComponent {
       ].map(([a, b]) => ({ x: Math.min(win.w - box.w, Math.max(0, a)), y: Math.min(win.h - box.h, Math.max(0, b)), w: box.w, h: box.h }));
       const last = this.sides.get(el) ?? 0;
       const order = [last, 0, 1, 2, 3];
-      const side = order.find((i) => !solid.some((o) => o.key !== d.key && hit(spots[i], o)) && !placed.some((o) => hit(spots[i], o))) ?? order.find((i) => !placed.some((o) => hit(spots[i], o)));
+      // No free side: the one that hides the least of the neighbours.
+      const cover = (i: number): number => solid.reduce((sum, o) => sum + (o.key === d.key ? 0 : Math.max(0, Math.min(spots[i].x + box.w, o.x + o.w) - Math.max(spots[i].x, o.x)) * Math.max(0, Math.min(spots[i].y + box.h, o.y + o.h) - Math.max(spots[i].y, o.y))), 0);
+      const side = order.find((i) => !solid.some((o) => o.key !== d.key && hit(spots[i], o)) && !placed.some((o) => hit(spots[i], o))) ?? order.filter((i) => !placed.some((o) => hit(spots[i], o))).sort((a, b) => cover(a) - cover(b))[0];
       const x = spots[side ?? 0].x;
       let y = spots[side ?? 0].y;
       if (side !== undefined) this.sides.set(el, side);

@@ -125,6 +125,21 @@ const FOV = (34 * Math.PI) / 180;
 export const focal = (win: ChartWindow): number => Math.max(win.h, 320) / 2 / Math.tan(FOV / 2);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
+/** The side to look from: the usual one, or the nearest where no moon stands before the planet. */
+function clearYaw(sys: ChartSystem, focus: ChartBody, front: number, dist: number): number {
+  const covers = (yaw: number): boolean => sys.bodies.some((b) => {
+    if (b.id === focus.id) return false;
+    const [x, y, z] = [b.x - focus.x, b.y - focus.y, b.z - focus.z];
+    const near = x * Math.sin(yaw) + z * Math.cos(yaw);
+    // Behind the planet's middle a neighbour is a crescent at most; behind the camera it is not drawn at all.
+    if (near < 0 || near > dist) return false;
+    const grow = dist / Math.max(0.05, dist - near);
+    return Math.hypot((x * Math.cos(yaw) - z * Math.sin(yaw)) * grow, y * grow) < focus.size * 0.9 + b.size * grow;
+  });
+  for (let i = 0; i <= 12; i++) for (const s of [1, -1]) if (!covers(front + 0.95 + s * i * 0.25)) return front + 0.95 + s * i * 0.25;
+  return front + 0.95;
+}
+
 export function poseFor(mode: ChartMode, sys: ChartSystem, focus: ChartBody | null, win: ChartWindow): ChartPose {
   const f = focal(win);
   const planet = focus?.parent ? bodyById(focus.parent) : focus;
@@ -132,8 +147,9 @@ export function poseFor(mode: ChartMode, sys: ChartSystem, focus: ChartBody | nu
   const front = planet ? Math.atan2(planet.x, planet.z) : 0.6;
   if ((mode === 'close' || mode === 'limb') && focus) {
     const r = mode === 'limb' ? Math.max(win.w * 0.95, win.h * 1.2) : Math.min(win.h * 0.4, win.w * 0.4);
+    const dist = (focus.size * f) / r;
     return {
-      tx: focus.x, ty: focus.y, tz: focus.z, yaw: front + 0.95, pitch: 0.2, dist: (focus.size * f) / r,
+      tx: focus.x, ty: focus.y, tz: focus.z, yaw: mode === 'close' ? clearYaw(sys, focus, front, dist) : front + 0.95, pitch: 0.2, dist,
       // Upright: the words stand on the left, so the planet comes in from the right.
       cx: mode === 'close' && win.w < win.h * 1.25 ? 0.76 : 0.5, cy: mode === 'limb' ? 1 + (r * 0.72) / win.h : win.w < win.h * 1.25 ? 0.6 : 0.5, slots: 0, around: mode === 'limb' ? 0 : 1,
     };
