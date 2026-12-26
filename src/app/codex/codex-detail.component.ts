@@ -3759,8 +3759,13 @@ export class CodexDetailComponent implements OnInit {
     const entries = (d.payload as ShipPayload | undefined)?.defaultLoadout ?? [];
     // Sub-items too — a gun that only exists inside a mount still needs its
     // name, size and manufacturer resolved.
-    const entities = await this.svc.resolveEntities(stockLoadoutClassNames(entries));
-    if (this.isCurrentLoad(seq)) this.loadoutEntities.set(entities);
+    try {
+      const entities = await this.svc.resolveEntities(stockLoadoutClassNames(entries));
+      if (this.isCurrentLoad(seq)) this.loadoutEntities.set(entities);
+    } catch (err) {
+      // Best-effort: the parts read as their class names instead of the page failing to load.
+      logWarn('codex', 'loadout names failed', err);
+    }
   }
 
   /**

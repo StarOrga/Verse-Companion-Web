@@ -1793,6 +1793,12 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
     return { cmp: fixture.componentInstance, entityReads };
   };
 
+  it('a ship page loads although the names of its parts cannot be read', async () => {
+    const fixture = await setup('ship', [], WEB_SHIP, { resolveEntities: async () => { throw new Error('timeout'); } });
+    expect(fixture.componentInstance.detail()).not.toBeNull();
+    expect(fixture.componentInstance.error()).toBeNull();
+  });
+
   it('a build compared with itself shows no delta, with its own parts read by its id', async () => {
     const { cmp, entityReads } = await open();
     const side = await cmp.resolvePatchComparisonSide(cmp.detail()!, build);
