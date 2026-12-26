@@ -8056,12 +8056,6 @@
         "setDone": "已分享給 {{n}} 位好友。"
       },
       "crew": {
-        "open": "組員席位與回覆",
-        "hint": "為好友可以擔任的席位命名。",
-        "slotLabel": "席位名稱",
-        "removeSlot": "移除席位",
-        "addSlot": "新增席位",
-        "save": "儲存席位",
         "counts": "參加 {{yes}} · 可能 {{maybe}} · 不參加 {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "邀請",
       "invited": "已邀請好友。",
       "already": "這位好友已經是此任務的一員。",
-      "slotsLabel": "組員席位，以逗號分隔（最多 {{max}} 個）",
       "slotsSave": "儲存席位",
       "crew": "組員",
       "counts": "{{yes}} 人接受、{{maybe}} 人可能、{{no}} 人婉拒",

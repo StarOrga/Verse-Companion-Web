@@ -8056,12 +8056,6 @@
         "setDone": "Partagé avec {{n}} amis."
       },
       "crew": {
-        "open": "Postes d'équipage et réponses",
-        "hint": "Nomme les postes que tes amis peuvent prendre.",
-        "slotLabel": "Nom du poste",
-        "removeSlot": "Supprimer le poste",
-        "addSlot": "Ajouter un poste",
-        "save": "Enregistrer les postes",
         "counts": "Oui {{yes}} · Peut-être {{maybe}} · Non {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "Inviter",
       "invited": "Ami invité.",
       "already": "Cet ami fait déjà partie de cette mission.",
-      "slotsLabel": "Postes d'équipage, séparés par des virgules (maximum {{max}})",
       "slotsSave": "Enregistrer les postes",
       "crew": "Équipage",
       "counts": "{{yes}} acceptés, {{maybe}} peut-être, {{no}} refusés",

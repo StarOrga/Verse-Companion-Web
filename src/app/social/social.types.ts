@@ -173,6 +173,12 @@ export interface CrewSlot {
   taker: SocialPerson | null;
 }
 
+/** One row of `save_einsatz_slots()`: `id` null = a new slot. */
+export interface SlotDraft {
+  id: string | null;
+  label: string;
+}
+
 export interface CrewRsvp extends SocialPerson {
   answer: RsvpAnswer;
   slot_id: string | null;

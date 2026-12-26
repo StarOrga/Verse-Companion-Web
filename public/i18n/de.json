@@ -9030,12 +9030,6 @@
         "setDone": "Geteilt mit {{n}} Freunden."
       },
       "crew": {
-        "open": "Crew-Plätze und Zusagen",
-        "hint": "Benenne die Plätze, die Freunde übernehmen können.",
-        "slotLabel": "Name des Platzes",
-        "removeSlot": "Platz entfernen",
-        "addSlot": "Platz hinzufügen",
-        "save": "Plätze speichern",
         "counts": "Zusagen {{yes}} · Vielleicht {{maybe}} · Absagen {{no}}"
       },
       "shared": {
@@ -10644,7 +10638,10 @@
       "invite": "Einladen",
       "invited": "Freund eingeladen.",
       "already": "Dieser Freund ist schon Teil dieses Einsatzes.",
-      "slotsLabel": "Crew-Plätze, durch Kommas getrennt (höchstens {{max}})",
+      "slotsTitle": "Crew-Plätze (höchstens {{max}})",
+      "slotName": "Name von Platz {{n}}",
+      "slotAdd": "Platz hinzufügen",
+      "slotRemove": "Platz entfernen",
       "slotsSave": "Plätze speichern",
       "crew": "Crew",
       "counts": "{{yes}} zugesagt, {{maybe}} vielleicht, {{no}} abgesagt",

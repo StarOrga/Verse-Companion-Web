@@ -8056,12 +8056,6 @@
         "setDone": "{{n}} arkadaşla paylaşıldı."
       },
       "crew": {
-        "open": "Mürettebat yerleri ve katılım yanıtları",
-        "hint": "Arkadaşlarının alabileceği yerleri adlandır.",
-        "slotLabel": "Yer adı",
-        "removeSlot": "Yeri kaldır",
-        "addSlot": "Yer ekle",
-        "save": "Yerleri kaydet",
         "counts": "Evet {{yes}} · Belki {{maybe}} · Hayır {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "Davet et",
       "invited": "Arkadaş davet edildi.",
       "already": "Bu arkadaş zaten bu Einsatz'ın parçası.",
-      "slotsLabel": "Mürettebat yerleri, virgülle ayır (en fazla {{max}})",
       "slotsSave": "Yerleri kaydet",
       "crew": "Mürettebat",
       "counts": "{{yes}} kabul etti, {{maybe}} belki, {{no}} reddetti",

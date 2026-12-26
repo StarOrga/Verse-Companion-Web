@@ -9030,12 +9030,6 @@
         "setDone": "Shared with {{n}} friends."
       },
       "crew": {
-        "open": "Crew slots and RSVPs",
-        "hint": "Name the slots friends can take.",
-        "slotLabel": "Slot name",
-        "removeSlot": "Remove slot",
-        "addSlot": "Add slot",
-        "save": "Save slots",
         "counts": "Yes {{yes}} · Maybe {{maybe}} · No {{no}}"
       },
       "shared": {
@@ -10644,7 +10638,10 @@
       "invite": "Invite",
       "invited": "Friend invited.",
       "already": "This friend is already part of this mission.",
-      "slotsLabel": "Crew slots, separated by commas (at most {{max}})",
+      "slotsTitle": "Crew slots (at most {{max}})",
+      "slotName": "Name of slot {{n}}",
+      "slotAdd": "Add slot",
+      "slotRemove": "Remove slot",
       "slotsSave": "Save slots",
       "crew": "Crew",
       "counts": "{{yes}} accepted, {{maybe}} maybe, {{no}} declined",

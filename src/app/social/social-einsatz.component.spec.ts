@@ -125,6 +125,34 @@ describe('SocialEinsatzComponent', () => {
       expect(el.textContent).not.toContain('Pilot of A');
     });
 
+    it('removing a slot sends the ids of the others, so nobody changes seats', async () => {
+      const slot = (id: string, ord: number, label: string) => ({ id, ord, label, taken: true, mine: false, taker: null });
+      const full = crew({ rsvps: [], slots: [slot('s1', 0, 'Pilot'), slot('s2', 1, 'Gunner'), slot('s3', 2, 'Medic')] });
+      const rpc = setup({
+        list_friend_compare: compare,
+        get_einsatz_crew: () => full,
+        save_einsatz_slots: () => crew({ rsvps: [], slots: [slot('s1', 0, 'Pilot'), slot('s3', 1, 'Medic')] }),
+      }, items);
+      const { fixture, el } = await mount();
+      const editor = el.querySelector('sc-social-einsatz-slots') as HTMLElement;
+      const inputs = () => Array.from(editor.querySelectorAll('input'));
+      expect(inputs().map((i) => i.value)).toEqual(['Pilot', 'Gunner', 'Medic']);
+      editor.querySelectorAll<HTMLButtonElement>('li button')[1].click();
+      editor.querySelector<HTMLButtonElement>('.add')!.click();
+      await settle(fixture);
+      inputs()[2].value = ' Scout ';
+      inputs()[2].dispatchEvent(new Event('input'));
+      editor.querySelector<HTMLButtonElement>('.add')!.click(); // left empty: not sent
+      await settle(fixture);
+      editor.querySelector<HTMLButtonElement>('.save')!.click();
+      await settle(fixture);
+      expect(rpc).toHaveBeenCalledWith('save_einsatz_slots', {
+        p_einsatz: 'a',
+        p_slots: [{ id: 's1', label: 'Pilot' }, { id: 's3', label: 'Medic' }, { id: null, label: 'Scout' }],
+      });
+      expect(inputs().map((i) => i.value)).toEqual(['Pilot', 'Medic']);
+    });
+
     it('shows a failed crew read with retry and keeps a failed invite visible', async () => {
       const rpc = setup({
         list_friend_compare: compare,

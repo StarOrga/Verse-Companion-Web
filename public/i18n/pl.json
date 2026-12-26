@@ -8056,12 +8056,6 @@
         "setDone": "Udostępniono znajomym: {{n}}."
       },
       "crew": {
-        "open": "Miejsca w załodze i odpowiedzi",
-        "hint": "Nazwij miejsca, które mogą zająć znajomi.",
-        "slotLabel": "Nazwa miejsca",
-        "removeSlot": "Usuń miejsce",
-        "addSlot": "Dodaj miejsce",
-        "save": "Zapisz miejsca",
         "counts": "Tak {{yes}} · Może {{maybe}} · Nie {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "Zaproś",
       "invited": "Znajomy zaproszony.",
       "already": "Ten znajomy już należy do tego zadania.",
-      "slotsLabel": "Miejsca w załodze, oddzielone przecinkami (maks. {{max}})",
       "slotsSave": "Zapisz miejsca",
       "crew": "Załoga",
       "counts": "potwierdzenia: {{yes}}, może: {{maybe}}, odmowy: {{no}}",

@@ -118,9 +118,9 @@ A suspended or unapproved account counts as gone everywhere: it has no access, i
 
 ## `SocialService`
 
-Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds` (`ReadonlySet<string>`), `sharedEinsaetze`, `sharedShipConfigs`, `compare`, `busy`, `error`, `loadError`.
+Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds` (`ReadonlySet<string>`), `sharedEinsaetze`, `sharedShipConfigs`, `compare`, `busy`, `error`, `loadErrors`.
 
-`error` is the last failed action, `loadError` the last failed load (render the error state with retry). A load failure keeps the last good value. Both hold i18n keys: `social.error.*` for a known code, `errors.*` otherwise.
+`error` is the last failed action, `loadErrors` the failure of each list by name (render the error state with retry). A load failure keeps the last good value. A change of the signed-in user empties everything and drops late answers. Both hold i18n keys: `social.error.*` for a known code, `errors.*` otherwise.
 
 | Method | Calls | Resolves to | Side effect |
 |---|---|---|---|
@@ -145,11 +145,11 @@ Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds`
 | `shareEinsatz(id, {friendId} \| {groupId})` | `share_einsatz` | `ShareVerdict \| null` | |
 | `shareShipConfig(id, {friendId} \| {groupId})` | `share_ship_config` | `ShareVerdict \| null` | |
 | `shareLoadoutWithGroup(loadoutId, groupId)` | `share_loadout_with_group` | count or null | |
-| `listShares(kind, subjectId)` | `list_friend_shares` | rows or null | |
+| `listShares(kind, subjectId)` | `list_friend_shares` | `LoadResult<FriendShareRow[]>` | |
 | `revokeShare(shareId)` | `revoke_friend_share` | boolean | |
 | `adoptLoadout(shareId)` | `adopt_friend_loadout` | `AdoptedLoadout \| null` | caller runs `HangarService.loadAll()` |
 | `adoptShipConfig(shareId)` | `adopt_friend_ship_config` | `AdoptedShipConfig \| null` | caller runs `HangarService.loadAll()` before opening |
-| `crew(einsatzId)` | `get_einsatz_crew` | `EinsatzCrew \| null` | |
+| `crew(einsatzId)` | `get_einsatz_crew` | `LoadResult<EinsatzCrew>` | |
 | `saveSlots(einsatzId, slots)` | `save_einsatz_slots` | `EinsatzCrew \| null` | |
 | `respond(einsatzId, answer, slotId = null)` | `respond_einsatz` | `EinsatzCrew \| null` | updates that row in `sharedEinsaetze` |
 
@@ -170,7 +170,7 @@ Nothing runs until this is done:
 | Invite box + `/invite/<token>` route, public (C20) | `loadInvite`, `createInvite`, `revokeInvite`, `inviteLinkFor`, `peekInvite`, `redeemInvite`, then `friendPath` |
 | Visibility popup (C21) | `loadVisibility`, `setVisibility`, `setFriendVisibility`, `effectiveVisibility` |
 | `/social/<name>` (C19) | `friendOverview`; `missing` = not-found state, `error` = retry state; `friendPath` on every friend name |
-| HQ Einsatz, owner (C03, C05) | `shareEinsatz`, `listShares('einsatz', id)`, `revokeShare`, `crew`, `setSlots`, `respond` |
+| HQ Einsatz, owner (C03, C05) | `shareEinsatz`, `listShares('einsatz', id)`, `revokeShare`, `crew`, `saveSlots`, `respond` |
 | HQ, friend's view (C03, C05, C10) | `loadSharedEinsaetze`, `respond` |
 | Share panel, ship variant (C04, C12) | `shareShipConfig`, `listShares('ship_config', id)`, `revokeShare`, `loadSharedShipConfigs`, `adoptShipConfig` + `HangarService.loadAll()` + `holoConfigLink` |
 | Share panel, set + HQ Bestand (C02, C13, C14) | `LoadoutShareService.listSharedWithMe`, `adoptLoadout`, `shareLoadoutWithGroup` |

@@ -8056,12 +8056,6 @@
         "setDone": "Compartido con {{n}} amigos."
       },
       "crew": {
-        "open": "Puestos de tripulación y confirmaciones",
-        "hint": "Nombra los puestos que los amigos pueden ocupar.",
-        "slotLabel": "Nombre del puesto",
-        "removeSlot": "Quitar puesto",
-        "addSlot": "Agregar puesto",
-        "save": "Guardar puestos",
         "counts": "Sí {{yes}} · Quizás {{maybe}} · No {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "Invitar",
       "invited": "Amigo invitado.",
       "already": "Este amigo ya es parte de esta misión.",
-      "slotsLabel": "Puestos de tripulación, separados por comas (máximo {{max}})",
       "slotsSave": "Guardar puestos",
       "crew": "Tripulación",
       "counts": "{{yes}} confirmaron, {{maybe}} tal vez, {{no}} rechazaron",

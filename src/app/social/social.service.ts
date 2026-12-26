@@ -22,6 +22,7 @@ import {
   ShareVerdict,
   SharedEinsatz,
   SharedShipConfig,
+  SlotDraft,
   SocialCompare,
   SocialLoad,
   SocialVisibility,
@@ -307,9 +308,9 @@ export class SocialService {
     return this.read<EinsatzCrew>('get_einsatz_crew', { p_einsatz: einsatzId });
   }
 
-  /** Owner only. Writes the whole label list, positions keep their taker. */
-  async setSlots(einsatzId: string, labels: readonly string[]): Promise<EinsatzCrew | null> {
-    return this.act<EinsatzCrew | null>('set_einsatz_slots', { p_einsatz: einsatzId, p_labels: labels.map((l) => l.trim()) }, null);
+  /** Owner only. Writes the whole list in order; a slot named by its id keeps its taker, one left out is removed. */
+  async saveSlots(einsatzId: string, slots: readonly SlotDraft[]): Promise<EinsatzCrew | null> {
+    return this.act<EinsatzCrew | null>('save_einsatz_slots', { p_einsatz: einsatzId, p_slots: slots }, null);
   }
 
   /**

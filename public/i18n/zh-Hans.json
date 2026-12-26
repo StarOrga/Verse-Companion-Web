@@ -8056,12 +8056,6 @@
         "setDone": "已分享给 {{n}} 位好友。"
       },
       "crew": {
-        "open": "船员席位与报名",
-        "hint": "为好友可以认领的席位命名。",
-        "slotLabel": "席位名称",
-        "removeSlot": "移除席位",
-        "addSlot": "添加席位",
-        "save": "保存席位",
         "counts": "参加 {{yes}} · 可能 {{maybe}} · 不参加 {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "邀请",
       "invited": "已邀请好友。",
       "already": "该好友已经是此次出动的一员。",
-      "slotsLabel": "船员席位，用逗号分隔（最多 {{max}} 个）",
       "slotsSave": "保存席位",
       "crew": "船员",
       "counts": "{{yes}} 人接受，{{maybe}} 人待定，{{no}} 人拒绝",

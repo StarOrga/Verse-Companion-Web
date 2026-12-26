@@ -8056,12 +8056,6 @@
         "setDone": "Compartilhado com {{n}} amigos."
       },
       "crew": {
-        "open": "Vagas de tripulação e confirmações",
-        "hint": "Dê nome às vagas que os amigos podem assumir.",
-        "slotLabel": "Nome da vaga",
-        "removeSlot": "Remover vaga",
-        "addSlot": "Adicionar vaga",
-        "save": "Salvar vagas",
         "counts": "Sim {{yes}} · Talvez {{maybe}} · Não {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "Convidar",
       "invited": "Amigo convidado.",
       "already": "Este amigo já faz parte desta missão.",
-      "slotsLabel": "Vagas de tripulação, separadas por vírgulas (no máximo {{max}})",
       "slotsSave": "Salvar vagas",
       "crew": "Tripulação",
       "counts": "{{yes}} confirmaram, {{maybe}} talvez, {{no}} recusaram",

@@ -8056,12 +8056,6 @@
         "setDone": "Condiviso con {{n}} amici."
       },
       "crew": {
-        "open": "Posti equipaggio e conferme",
-        "hint": "Dai un nome ai posti che gli amici possono occupare.",
-        "slotLabel": "Nome del posto",
-        "removeSlot": "Rimuovi posto",
-        "addSlot": "Aggiungi posto",
-        "save": "Salva posti",
         "counts": "Sì {{yes}} · Forse {{maybe}} · No {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "Invita",
       "invited": "Amico invitato.",
       "already": "Questo amico fa già parte di questo incarico.",
-      "slotsLabel": "Posti equipaggio, separati da virgole (al massimo {{max}})",
       "slotsSave": "Salva posti",
       "crew": "Equipaggio",
       "counts": "{{yes}} confermati, {{maybe}} forse, {{no}} rifiutati",

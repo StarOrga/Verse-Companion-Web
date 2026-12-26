@@ -8056,12 +8056,6 @@
         "setDone": "친구 {{n}}명에게 공유했어요."
       },
       "crew": {
-        "open": "크루 슬롯 및 참석 응답",
-        "hint": "친구들이 맡을 수 있는 슬롯의 이름을 정하세요.",
-        "slotLabel": "슬롯 이름",
-        "removeSlot": "슬롯 삭제",
-        "addSlot": "슬롯 추가",
-        "save": "슬롯 저장",
         "counts": "참석 {{yes}} · 미정 {{maybe}} · 불참 {{no}}"
       },
       "shared": {
@@ -9649,7 +9643,6 @@
       "invite": "초대",
       "invited": "친구를 초대했어요.",
       "already": "이 친구는 이미 이 출격에 참여 중이에요.",
-      "slotsLabel": "크루 슬롯, 쉼표로 구분 (최대 {{max}}개)",
       "slotsSave": "슬롯 저장",
       "crew": "크루",
       "counts": "수락 {{yes}}, 미정 {{maybe}}, 거절 {{no}}",

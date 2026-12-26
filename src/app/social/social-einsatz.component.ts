@@ -6,8 +6,9 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { edgeLabel } from './friends.types';
 import { SocialService } from './social.service';
+import { SocialEinsatzSlotsComponent } from './social-einsatz-slots.component';
 import { TeamsService } from './teams.service';
-import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from './social.types';
+import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer } from './social.types';
 
 /**
  * A shared Einsatz as the shared goal (#938). No goal entity of its own: the
@@ -19,7 +20,7 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
 @Component({
   selector: 'sc-social-einsatz',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, ScSelectComponent, ScActionDirective],
+  imports: [NgTemplateOutlet, TranslatePipe, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sc-card section" id="social-einsatz">
@@ -85,12 +86,7 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
           <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: key, retry: reloadCrew }" />
         }
         @if (ownCrew(); as crew) {
-          <div class="slots-edit">
-            <label for="slot-labels">{{ 'social.einsatz.slotsLabel' | translate: { max: slotsMax } }}</label>
-            <input id="slot-labels" class="sc-input" type="text" [value]="slotText()" [attr.maxlength]="slotsMax * (labelMax + 2)"
-                   (input)="slotText.set($any($event.target).value)" />
-            <button type="button" scAction tier="secondary" (click)="saveSlots()">{{ 'social.einsatz.slotsSave' | translate }}</button>
-          </div>
+          <sc-social-einsatz-slots [einsatzId]="einsatzId()!" [crew]="crew" (saved)="onSlotsSaved($event)" />
           <div class="crew" role="group" [attr.aria-label]="'social.einsatz.crew' | translate">
             <p class="counts">{{ 'social.einsatz.counts' | translate: crew.counts }}</p>
             <ng-container *ngTemplateOutlet="rsvpList; context: { $implicit: crew }" />
@@ -159,8 +155,7 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
     }
     .load-error { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .ok { color: var(--sc-success); }
-    .pick, .slots-edit, .answers { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-    .slots-edit .sc-input { flex: 1 1 220px; min-width: 0; }
+    .pick, .answers { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .counts { color: var(--sc-fg-1); font-variant-numeric: tabular-nums; margin: 10px 0 4px; }
     ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .rsvps li, .slots li { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; border-bottom: 1px solid var(--sc-border); padding: 6px 0; }
@@ -179,8 +174,6 @@ export class SocialEinsatzComponent implements OnInit {
   private readonly teams = inject(TeamsService);
 
   readonly answers = RSVP_ANSWERS;
-  readonly slotsMax = SLOTS_MAX;
-  readonly labelMax = SLOT_LABEL_MAX;
 
   readonly einsatz = signal<string | null>(null);
   readonly friend = signal<string | null>(null);
@@ -189,7 +182,6 @@ export class SocialEinsatzComponent implements OnInit {
   private readonly crewRead = signal<{ einsatzId: string; crew: EinsatzCrew | null; error: string | null } | null>(null);
   readonly ownCrew = computed(() => this.readOf(this.einsatzId())?.crew ?? null);
   readonly crewError = computed(() => this.readOf(this.einsatzId())?.error ?? null);
-  readonly slotText = signal('');
 
   readonly einsatzOptions = computed<ScSelectOption[]>(() =>
     this.hq.items().filter((e) => e.status !== 'done').map((e) => ({ value: e.id, labelKey: '', label: e.title }) as ScSelectOption),
@@ -271,13 +263,11 @@ export class SocialEinsatzComponent implements OnInit {
     const request = ++this.crewRequest;
     const res = await this.social.crew(id);
     if (!res || request !== this.crewRequest) return;
-    if (res.kind === 'ok') this.showCrew(id, res.data);
-    else this.crewRead.set({ einsatzId: id, crew: this.ownCrew(), error: res.key });
-  }
-
-  private showCrew(einsatzId: string, crew: EinsatzCrew): void {
-    this.crewRead.set({ einsatzId, crew, error: null });
-    this.slotText.set(crew.slots.map((s) => s.label).join(', '));
+    this.crewRead.set({
+      einsatzId: id,
+      crew: res.kind === 'ok' ? res.data : this.ownCrew(),
+      error: res.kind === 'ok' ? null : res.key,
+    });
   }
 
   async invite(): Promise<void> {
@@ -291,14 +281,10 @@ export class SocialEinsatzComponent implements OnInit {
     if (verdict) await this.loadOwnCrew();
   }
 
-  async saveSlots(): Promise<void> {
-    const id = this.crewRead()?.einsatzId;
-    if (!id || id !== this.einsatzId()) return;
-    const labels = this.slotText().split(',').map((l) => l.trim()).filter((l) => l.length > 0);
-    const crew = await this.social.setSlots(id, labels);
-    if (!crew || id !== this.einsatzId()) return;
+  onSlotsSaved({ einsatzId, crew }: { einsatzId: string; crew: EinsatzCrew }): void {
+    if (einsatzId !== this.einsatzId()) return;
     this.crewRequest++; // a read started before the save is older than this answer
-    this.showCrew(id, crew);
+    this.crewRead.set({ einsatzId, crew, error: null });
   }
 
   async answer(id: string, a: RsvpAnswer, slot: string | null): Promise<void> {
