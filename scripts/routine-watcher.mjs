@@ -23,7 +23,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RUNNER_NAME, accessToken, newestActivity, sql, transcriptDirFor } from './routine-gate.mjs';
 import {
-  REPLY_GIVE_UP_MIN, TERMINAL_STATUSES, WATCH_INTERVAL_MIN, applyRun, classifyBranch, classifyExit, describeSpawnFailure, emptyState,
+  REPLY_GIVE_UP_MIN, TERMINAL_STATUSES, WATCH_INTERVAL_MIN, bookRun, classifyBranch, classifyExit, describeSpawnFailure, emptyState,
   holdClosedMessage, holdMessage, isHang, itemKey, mayRemoveRunFile, mergedSinceClaim, needsDeployCheck, parkMessage, planQueue,
   plainShippedMessage, productionLive, runClaimVerdict, shortIdOfBranch, shouldNotify, watchdogStep,
 } from './lib/routine-watcher-core.mjs';
@@ -297,7 +297,7 @@ async function parkItem({ item, reason, attempts }, prs) {
 }
 
 /** Uncommitted work of a dead run goes to the remote before the worktree does. */
-function rescueWorktree(dir, runSid, reason) {
+export function rescueWorktree(dir, runSid, reason) {
   const branch = shOk('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD']);
   if (!branch || branch === 'HEAD' || !branch.startsWith('feat/feedback-')) return { branch, pushed: false };
   if (shOk('git', ['-C', dir, 'status', '--porcelain'])) {
@@ -305,7 +305,11 @@ function rescueWorktree(dir, runSid, reason) {
       sh('git', ['-C', dir, 'add', '-A']);
       sh('git', ['-C', dir, 'commit', '-m', `wip: rescued by the feedback watcher (run ${runSid?.slice(0, 8) ?? '?'}: ${reason})`]);
       log(`rescued uncommitted work on ${branch}`);
-    } catch (e) { log(`rescue commit failed on ${branch}: ${e.message}`); }
+    } catch (e) {
+      // Going on would find no commit of its own and call the worktree empty, and it would be deleted with the work in it.
+      log(`rescue commit failed on ${branch}, worktree stays: ${e.message}`);
+      return { branch, pushed: false };
+    }
   }
   const head = shOk('git', ['-C', dir, 'rev-parse', 'HEAD']);
   const base = shOk('git', ['-C', dir, 'merge-base', 'HEAD', 'origin/main']);
@@ -427,19 +431,25 @@ async function postflight(run, outcome) {
   log(`postflight run=${run.sid.slice(0, 8)} outcome=${outcome.kind}${outcome.reason ? ` (${outcome.reason})` : ''}`);
   killWorktreeOrphans();
   await cleanWorktrees(run.sid, outcome.reason ?? outcome.kind);
-  const claimed = await sql(`select id from public.admin_feedback where processed_at >= ${q(run.startedIso)} and status = 'in_progress'`);
+  if (!run.claimedIds) {
+    // Kept in the run file: after the reconcile below nothing is claimed any more, and a repeat would not know who was.
+    const claimed = await sql(`select id from public.admin_feedback where processed_at >= ${q(run.startedIso)} and status = 'in_progress'`);
+    run.claimedIds = claimed.map((c) => c.id);
+    writeJson(RUN_FILE, run);
+  }
   await reconcileItems(outcome.reason ?? outcome.kind);
   const unresolved = await queueItems();
   const state = loadState();
   const stillQueued = new Set(unresolved.map((i) => i.id));
   const now = Date.now();
-  const { state: next, charged } = applyRun({
-    state, snapshot: run.snapshot, unresolvedIds: run.snapshot.filter((i) => stillQueued.has(i.id)).map((i) => i.id),
-    claimedIds: claimed.map((c) => c.id), outcome, now,
+  const { state: next, charged, run: booked } = bookRun({
+    state, run, unresolvedIds: run.snapshot.filter((i) => stillQueued.has(i.id)).map((i) => i.id), outcome, now,
   });
   next.lastSid = run.sid;
-  if (outcome.kind === 'auth') notify(next, 'auth', 'VC Feedback', 'Claude-Login abgelaufen: Feedback wartet, bis du dich neu anmeldest.');
+  if (outcome.kind === 'auth' && !run.booked) notify(next, 'auth', 'VC Feedback', 'Claude-Login abgelaufen: Feedback wartet, bis du dich neu anmeldest.');
   saveState(next);
+  Object.assign(run, booked);
+  writeJson(RUN_FILE, run);
   if (charged.length) log(`charged an attempt to: ${charged.map((c) => c.slice(0, 8)).join(', ')}`);
   await sweepBranches().catch((e) => log(`sweep failed: ${e.message}`));
   const usage = outcome.kind === 'usage-limit';

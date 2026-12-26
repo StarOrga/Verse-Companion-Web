@@ -141,6 +141,16 @@ export function applyRun({ state, snapshot, unresolvedIds, claimedIds, outcome, 
 }
 
 /**
+ * Books a finished run exactly once. The postflight repeats while the board is away, and by then the items are
+ * back in the queue: a second booking would charge a second attempt for one run. `run` goes back into the run file.
+ */
+export function bookRun({ state, run, unresolvedIds, outcome, now }) {
+  if (run.booked) return { state, charged: [], run };
+  const { state: next, charged } = applyRun({ state, snapshot: run.snapshot, unresolvedIds, claimedIds: run.claimedIds ?? [], outcome, now });
+  return { state: next, charged, run: { ...run, booked: true } };
+}
+
+/**
  * Watchdog of a running headless process. Only awake time counts: a laptop lid
  * closed for a night must not read as a hung run when it opens again.
  */

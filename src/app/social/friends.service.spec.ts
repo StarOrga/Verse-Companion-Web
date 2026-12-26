@@ -130,12 +130,20 @@ describe('FriendsService', () => {
     });
 
     it(m.name + ' failure resolves false with an error key and no reload', async () => {
-      const { svc, rpc } = setup({ [m.fn]: { error: { message: 'request_expired' } } });
+      const { svc, rpc } = setup({ [m.fn]: { error: { message: 'blocked' } } });
       expect(await m.call(svc)).toBe(false);
-      expect(svc.error()).toBe('friends.error.requestExpired');
+      expect(svc.error()).toBe('friends.error.blocked');
       expect(rpc).toHaveBeenCalledTimes(1);
     });
   }
+
+  it.each(['request_expired', 'request_not_found'])('%s reloads the graph: the request is gone', async (message) => {
+    const { svc, rpc } = setup({ respond_friend_request: { error: { message } }, withdraw_friend_request: { error: { message } } });
+    expect(await svc.respond('r1', true)).toBe(false);
+    expect(await svc.withdraw('r2')).toBe(false);
+    expect(rpc.mock.calls.filter((c) => c[0] === 'list_my_friend_edges').length).toBe(2);
+    expect(svc.error()).not.toBeNull();
+  });
 
   it('report() sends a trimmed reason (null when blank) and returns the verdict', async () => {
     const { svc, rpc } = setup({ report_user: { data: 'duplicate' } });

@@ -279,6 +279,8 @@ export interface ResumeExtractResult {
   entity_counts: Record<string, number>;
   manifest_path: string;
   output_dir: string;
+  /** Odd records the extract left out (named in the log and the manifest's `warnings`). */
+  skipped_records?: number;
   tool_version: string;
 }
 
@@ -338,6 +340,7 @@ export function rehydrateResult(s: UploadJobState | null, io: ExtractIO): Rehydr
       entity_counts: counts,
       manifest_path: manifestPath,
       output_dir: s.outDir,
+      skipped_records: num(manifest.skipped_records),
       tool_version: typeof manifest.tool_version === 'string' ? manifest.tool_version : '',
     },
   };

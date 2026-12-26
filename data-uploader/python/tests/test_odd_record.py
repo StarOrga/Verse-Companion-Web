@@ -1,5 +1,6 @@
 """One record of an unexpected shape costs itself — never the run, never silently."""
 import json
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -92,3 +93,21 @@ def test_class_names_that_share_a_windows_file_name_both_survive(tmp_path):
     assert (tmp_path / "ammunition" / "Round_A.json").exists()  # the first keeps the plain name
     assert sorted(json.loads(f.read_text("utf-8"))["className"] for f in files) == [
         "ROUND_a", "Round#A", "Round_A"]
+
+
+def test_the_result_and_the_manifest_carry_the_count(tmp_path, monkeypatch, capsys):
+    from sc_extract import extract
+
+    p4k = tmp_path / "Data.p4k"
+    p4k.write_bytes(b"")
+    for name in ("scdatatools", "scdatatools.p4k"):
+        monkeypatch.setitem(sys.modules, name, SimpleNamespace(P4KFile=object))
+    monkeypatch.setattr(extract, "_real_extract", lambda cfg: extract.ExtractResult(
+        channel=cfg.channel, patch_version=cfg.patch_version, build_number=cfg.build_number,
+        entity_counts={}, warnings=["items: Odd skipped: KeyError"], skipped_records=1))
+    monkeypatch.setattr(sys, "argv", ["x", "--p4k", str(p4k), "--out", str(tmp_path / "out"),
+                                      "--channel", "LIVE", "--patch", "4", "--build", "1"])
+    extract.main()
+    events = [json.loads(ln) for ln in capsys.readouterr().out.splitlines() if ln.startswith("{")]
+    assert next(e["result"] for e in events if e["type"] == "done")["skipped_records"] == 1
+    assert json.loads((tmp_path / "out" / "manifest.json").read_text())["skipped_records"] == 1

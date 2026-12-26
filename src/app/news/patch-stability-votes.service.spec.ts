@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -47,6 +47,33 @@ describe('PatchStabilityVotesService', () => {
     await service.load('4.3');
     expect(service.error()).toMatch(/^errors\./);
     expect(service.aggregate()).toBeNull();
+  });
+
+  it('the late failure of a line left behind says nothing about the one on screen', async () => {
+    const { service } = setup({});
+    let fail!: () => void;
+    const slow = new Promise((_, reject) => { fail = () => reject(new Error('timeout')); });
+    const client = TestBed.inject(SupabaseClientProvider).client as unknown as { rpc: () => unknown };
+    vi.spyOn(client, 'rpc').mockReturnValueOnce(slow);
+    const first = service.load('4.2');
+    await service.load('4.3');
+    fail();
+    await first;
+    expect(service.error()).toBeNull();
+    expect(service.aggregate()?.votes).toBe(40);
+  });
+
+  it('the next account on this tab does not see the vote of the one before', async () => {
+    const { service } = setup({});
+    await service.load('4.3');
+    const user = TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string }>;
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    service.ensure('4.3');
+    expect(service.own().verdict).toBeNull();
+    await vi.waitFor(() => expect(service.aggregate()).not.toBeNull());
+    service.ensure('4.3');
+    expect(service.loading()).toBe(false);
   });
 
   it('castVote upserts and reloads', async () => {

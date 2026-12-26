@@ -397,6 +397,7 @@ export class TranslationsService {
 
   // ── glossary ───────────────────────────────────────────────────────────────
 
+  /** `id` breaks the ties: a term exists once per language, and pages of an unstable order repeat or skip rows. */
   async listGlossary(f: GlossaryFilters): Promise<{ rows: GlossaryEntry[]; total: number }> {
     const q = buildGlossaryQuery(f);
     let b = this.sb.client
@@ -404,7 +405,7 @@ export class TranslationsService {
       .select('id,lang,source_term,target_term,category,origin,locked,needs_retranslate,updated_at', { count: 'exact' });
     if (q.or) b = b.or(q.or);
     for (const [col, val] of q.eq) b = b.eq(col, val);
-    const { data, error, count } = await b.order('source_term').range(q.from, q.to);
+    const { data, error, count } = await b.order('source_term').order('id').range(q.from, q.to);
     if (error) throw error;
     return { rows: (data ?? []) as GlossaryEntry[], total: count ?? data?.length ?? 0 };
   }

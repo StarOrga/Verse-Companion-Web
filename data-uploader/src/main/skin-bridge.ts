@@ -23,6 +23,7 @@ import log from 'electron-log';
 import { resolvePythonPaths, type PythonExtractEvent } from './python-bridge.js';
 import { packagedPythonMissing, pythonSpawnEnoentMessage } from '../lib/python-locate.js';
 import { sidecarEnv } from './sidecar-env.js';
+import { onChildEnd } from './child-end.js';
 import { readWithStallTimeout } from '../lib/fetch-timeout.js';
 import { packageExportArgs } from '../lib/asset-package.js';
 import { recipeTag } from '../lib/build-recipes.js';
@@ -94,6 +95,8 @@ export interface SkinShipResult {
   skins: SkinEntry[];
   /** True when the build was skipped because the ship was already cached. */
   cached?: boolean;
+  /** The ship's 3D package; `failed` = its build raised (a ship without a DataCore entity has none). */
+  package?: { failed?: boolean };
 }
 
 export interface SkinExportFinal {
@@ -101,7 +104,16 @@ export interface SkinExportFinal {
   ships?: SkinShipResult[];
   /** Ships the build lost (crashed worker, error). Not the ones without a hull mesh. */
   failedShips?: { ship_id: string; reason: string }[];
+  /** 3D packages whose build raised: FPS weapon / item / armor classes, and ships. */
+  failedPackages?: string[];
   error?: string;
+}
+
+/** The `done` payload of skin_export_app.py, as far as it is read here. */
+interface SidecarResult {
+  ships?: SkinShipResult[];
+  failed_ships?: SkinExportFinal['failedShips'];
+  failed_packages?: { kind: string; className: string; reason: string }[];
 }
 
 export interface SkinExportHandle {
@@ -320,6 +332,7 @@ export function startSkinExport(
 
   let ships: SkinShipResult[] | undefined;
   let failedShips: SkinExportFinal['failedShips'];
+  let failedPackages: string[] = [];
   let lastError: string | undefined;
   let cancelled = false;
 
@@ -337,9 +350,13 @@ export function startSkinExport(
     }
     if (!ev || typeof ev.type !== 'string') return;
     if (ev.type === 'done') {
-      const r = (ev as { result?: { ships?: SkinShipResult[]; failed_ships?: SkinExportFinal['failedShips'] } }).result;
+      const r = (ev as { result?: SidecarResult }).result;
       if (r?.ships) ships = r.ships;
       failedShips = r?.failed_ships ?? [];
+      failedPackages = [
+        ...(r?.failed_packages ?? []).map((p) => p.className),
+        ...(r?.ships ?? []).filter((s) => s.package?.failed).map((s) => s.ship_id),
+      ];
     }
     if (ev.type === 'error' && ev.message) lastError = ev.message;
     logEvent(ev);
@@ -370,9 +387,9 @@ export function startSkinExport(
             : err.message,
       }),
     );
-    child.on('exit', (code, signal) => {
+    onChildEnd(child, (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
-      if (code === 0 && ships) return resolveP({ ok: true, ships, failedShips });
+      if (code === 0 && ships) return resolveP({ ok: true, ships, failedShips, failedPackages });
       const error = sidecarExitError({ lastError, code, signal, tail: stderrTail });
       log.error(`[skin-bridge] skin export ended without a result: ${error}`);
       return resolveP({ ok: false, error });

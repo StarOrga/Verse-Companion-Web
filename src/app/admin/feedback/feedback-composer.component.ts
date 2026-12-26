@@ -972,11 +972,17 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     // The words are in the payload already; the session must not keep writing
     // into a box that is about to be emptied.
     this.endDictation();
+    // The two-pane board keeps this composer while the reader opens another topic: what was sent belongs to the
+    // scope it was written under, and the box may show the next topic's draft by the time the server answers.
+    const scope = this.draftScope();
     this.sending.set(true);
     this.errorMsg.set(null);
     try {
       const ok = await handler(payload);
-      if (ok) {
+      // Sent: the draft has become a message and its uploads are referenced
+      // by that message's body, so the row goes and the objects stay.
+      if (ok && scope) void this.drafts.clearSent(scope);
+      if (ok && this.draftScope() === scope) {
         this.draft.set('');
         this.draftRestored.set(false);
         this.attachments.set([]);
@@ -997,10 +1003,6 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
         // …and so does the complexity opt-in: the NEXT topic is an ordinary one
         // until its writer says otherwise.
         this.complex.set(this.complexStart());
-        // Sent: the draft has become a message and its uploads are referenced
-        // by that message's body, so the row goes and the objects stay.
-        const scope = this.draftScope();
-        if (scope) void this.drafts.clearSent(scope);
       }
     } finally {
       this.sending.set(false);

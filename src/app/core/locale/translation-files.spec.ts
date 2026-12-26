@@ -40,6 +40,15 @@ function flatten(o: unknown, prefix = '', out = new Map<string, string>()): Map<
   return out;
 }
 
+/** Every place where English holds a list, as a dotted path. */
+function lists(o: unknown, prefix = ''): string[] {
+  if (Array.isArray(o)) return [prefix];
+  if (!o || typeof o !== 'object') return [];
+  return Object.entries(o).flatMap(([k, v]) => lists(v, prefix ? `${prefix}.${k}` : k));
+}
+const at = (o: unknown, path: string) =>
+  path.split('.').reduce<unknown>((n, k) => (n as Record<string, unknown> | undefined)?.[k], o);
+
 describe('UI translation tables', () => {
   const english = flatten(en);
 
@@ -55,6 +64,8 @@ describe('UI translation tables', () => {
         .filter(([k, v]) => english.has(k) && tokens(v) !== tokens(english.get(k) as string))
         .map(([k]) => k);
       expect(orphans).toEqual([]);
+      // An object with numbered keys flattens to the same paths, but the reader wants a list and shows nothing.
+      expect(lists(en).filter((k) => at(TABLES[lang], k) !== undefined && !Array.isArray(at(TABLES[lang], k)))).toEqual([]);
       expect(broken).toEqual([]);
       // A table that lost most of its content would silently read English everywhere.
       expect(table.size).toBeGreaterThan(english.size * 0.9);

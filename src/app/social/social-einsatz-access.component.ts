@@ -140,7 +140,7 @@ export class SocialEinsatzAccessComponent {
     });
     if (!ok) return;
     this.error.set(null);
-    const done = a.kind === 'team' ? await this.teams.unshareEinsatz(einsatzId, a.id) : await this.social.revokeShare(a.id);
+    const done = a.kind === 'team' ? await this.teams.unshareEinsatz(einsatzId, a.id) : await this.social.revokeShare(a.id, 'einsatz');
     if (einsatzId !== this.einsatzId()) return;
     if (done) this.revoked.emit();
     else if (a.kind === 'team') this.error.set(this.teams.error() ?? 'errors.generic'); // the card shows SocialService's own error

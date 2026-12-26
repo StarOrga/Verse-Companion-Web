@@ -84,6 +84,7 @@
     "copyFailed": "Fehlgeschlagen",
     "copyEmpty": "Protokoll leer",
     "logTruncated": "Weitere Info-Zeilen ausgeblendet. Warnungen und Fehler erscheinen weiterhin.",
+    "skippedRecords": "{{n}} Datensatz/Datensätze der Spieldaten nicht lesbar und ausgelassen – Namen im Protokoll.",
     "doneSummary": "Fertig — Qualität {{score}}/100 · {{entities}} Entitäten in {{time}}",
     "bundleReady": "Extraktion abgeschlossen — das Bundle ist bereit zum Upload.",
     "bundleReadyCta": "Bundle fertig — jetzt hochladen",
@@ -452,7 +453,8 @@
     "toolsFailed": "Build-Tools nicht verfügbar – Silhouetten übersprungen",
     "buildFailed": "Silhouetten-Build fehlgeschlagen — der Codex geht ohne Umrisse hoch",
     "done": "{{written}} Silhouetten erzeugt ({{cached}} zwischengespeichert, {{skipped}} ohne Geometrie)",
-    "anchorCoverage": "Hardpoint-Anker: {{withAnchors}}/{{ships}} Schiffe, {{without}} Schiff(e) mit Silhouette ohne Anker"
+    "anchorCoverage": "Hardpoint-Anker: {{withAnchors}}/{{ships}} Schiffe, {{without}} Schiff(e) mit Silhouette ohne Anker",
+    "failed": "{{n}} Silhouette(n) nicht gebaut: {{names}}"
   },
   "progress": {
     "still": "arbeitet noch",
@@ -506,7 +508,8 @@
     "contBothLocal": "Silhouetten und 3D-Modelle sind offen. Die Spieldateien werden lokal gelesen, um sie zu bauen — Katalog, Bundle und Metadaten werden nicht erneut hochgeladen.",
     "contDone": "Alles Offene dieses Builds ist auf dem Server.",
     "contOpen": "Noch nicht alles hochgeladen — der Extrakt bleibt auf der Platte, der nächste Start setzt fort.",
-    "noLiveBuild": "Der Server hat zu diesem Build noch keinen veröffentlichten Codex — die Silhouetten werden nicht hochgeladen."
+    "noLiveBuild": "Der Server hat zu diesem Build noch keinen veröffentlichten Codex — die Silhouetten werden nicht hochgeladen.",
+    "gaveUp": "{{parts}}: nach {{n}} automatischen Versuchen nicht vollständig. Automatisch wird es für diesen Spiel-Build nicht mehr versucht – ein von Hand gestarteter Lauf versucht alles erneut."
   },
   "res": {
     "title": "Performance",

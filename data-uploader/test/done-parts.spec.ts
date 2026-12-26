@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { donePartTiles, emptyDoneParts, type DoneParts } from '../src/lib/done-parts.js';
+import { skippedRecordsText, donePartTiles, emptyDoneParts, type DoneParts } from '../src/lib/done-parts.js';
 import de from '../src/i18n/de.json';
 import en from '../src/i18n/en.json';
 
@@ -51,5 +51,14 @@ describe('donePartTiles', () => {
         expect(typeof part[k]).toBe('string');
       }
     }
+  });
+});
+
+describe('skippedRecordsText', () => {
+  it('names the count of unreadable records and is silent without one', () => {
+    const echo = (key: string, params?: Record<string, string | number>) => `${key}:${params?.['n']}`;
+    expect(skippedRecordsText(2, echo)).toBe('run.skippedRecords:2');
+    expect(skippedRecordsText(0, echo)).toBe('');
+    expect(skippedRecordsText(undefined, echo)).toBe('');
   });
 });

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  lostNames,
+  packagesNotBuilt,
   tallySkinUpload,
   skinUploadFrame,
   skinUploadStatus,
@@ -240,5 +242,20 @@ describe('ships the 3D build lost', () => {
       expect(level).toBe('warn');
       expect(message, loc).toMatch(/2 (Schiff|ship)/);
     }
+  });
+});
+
+describe('packages the 3D build lost', () => {
+  it('keep the run open and are named with everything else that is missing', () => {
+    const results = [
+      { ship_id: 'LIVE', ok: true },
+      { ship_id: 'FAILED', ok: false },
+      { ship_id: 'NO_PACKAGE', ok: true, package: { ok: false } },
+    ];
+    const uploaded = [{ kind: 'armor', total: 3, live: 2, failed: ['helmet_02'] }];
+    const tally = tallySkinUpload([results[0]!], 1, [packagesNotBuilt(['helmet_01'])]);
+    expect(tally.packagesFailed).toBe(1);
+    expect(skinUploadComplete(tally)).toBe(false);
+    expect(lostNames(results, uploaded, ['helmet_01'])).toEqual(['helmet_01', 'FAILED', 'NO_PACKAGE', 'helmet_02']);
   });
 });
