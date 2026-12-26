@@ -2,6 +2,9 @@
 // the browser provider and the TestBed setup; this file only adds what the
 // Jasmine suite took for granted.
 import { defineConfig } from 'vitest/config';
+import { sealBrowser } from './scripts/lib/vitest-sealed-browser.mjs';
+
+sealBrowser();
 
 export default defineConfig({
   test: {

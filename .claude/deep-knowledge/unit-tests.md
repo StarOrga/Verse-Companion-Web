@@ -11,7 +11,7 @@ runs every `src/**/*.spec.ts` under Vitest in headless Chromium via Playwright
 |---|---|---|
 | Browser | `scripts/run-vitest.mjs` + `scripts/lib/vitest-chrome-bin.mjs` | Sets `CHROME_BIN` (Linux: system Chrome, Windows: Chrome, else Edge); the builder hands it to Playwright, so no Playwright browser download |
 | Runner config | `vitest-base.config.mts` | `restoreMocks` (Jasmine undid spies after each spec, Vitest does not), shuffled test order like Jasmine |
-| Setup | `src/app/testing/vitest-setup.ts` | zone's Vitest patch (`fakeAsync` needs it, the builder does not load it), the new-tab guard, and the cloud guard: every request to `*.supabase.co` (fetch, XHR, WebSocket, beacon) is refused and fails the spec that sent it. Provide `fakeSupabase().provider` |
+| Setup | `src/app/testing/vitest-setup.ts` | zone's Vitest patch (`fakeAsync` needs it, the builder does not load it), the new-tab guard, and the cloud guard: every request to `*.supabase.co` (fetch, XHR, WebSocket, beacon, the address of a picture) is refused and fails the spec that sent it. Every other host fails in the browser itself (`scripts/lib/vitest-sealed-browser.mjs`): a remote picture never loads in a spec, it fires `error`. Provide `fakeSupabase().provider` |
 | Window | `browserViewport: 1280x800`; `useViewport()` in `src/app/testing/viewport.ts` | A spec about another width pins it per describe |
 | Guard | `scripts/vitest-scope.test.mjs` (`npm run test:gate`) | Browser mode, setup file, viewport default, and no Jasmine API left in a spec |
 
