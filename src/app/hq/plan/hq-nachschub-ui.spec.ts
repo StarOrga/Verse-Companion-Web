@@ -1,8 +1,10 @@
-import { signal } from '@angular/core';
+import { Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../auth/auth.service';
+import { CodexService } from '../../codex/codex.service';
+import { UexShopService } from '../../codex/uex-shop.service';
 import { ShellChromeService } from '../../shell/fusion-bar/shell-chrome.service';
 import { fakeSupabase } from '../../testing/fake-supabase';
 import { HqEinsatzService } from '../data/hq-einsatz.service';
@@ -442,7 +444,7 @@ describe('HqNachschubFlowComponent', () => {
   });
   const WISH = [w('item', 'medpen', 12, null, 'Medpen'), w('blueprint', 'gallant', 2, null, 'Gallant'), w('material', 'aluminium', 16, 'gallant', 'Aluminium')];
 
-  function setup(wish: WishPosition[] = WISH, sources = new Map<string, unknown>(), drain = false) {
+  function setup(wish: WishPosition[] = WISH, sources = new Map<string, unknown>(), drain = false, needSources?: HqNeedSourcesService) {
     TestBed.resetTestingModule();
     // The real service empties the wishlist of what it took; `drain` makes the fake do the same (H5).
     const live = signal<readonly WishPosition[]>(wish);
@@ -469,7 +471,7 @@ describe('HqNachschubFlowComponent', () => {
         { provide: AuthService, useValue: { user: signal(null) } },
         { provide: NachschubService, useValue: fake },
         { provide: NachschubNamingService, useValue: { nachschubName: () => Promise.resolve('Gallant-Ausrüstung'), einsatzName: () => Promise.resolve('Ein Einsatz') } },
-        { provide: HqNeedSourcesService, useValue: { ensure: () => undefined, sources: signal(sources) } },
+        { provide: HqNeedSourcesService, useValue: needSources ?? { ensure: () => undefined, sources: signal(sources) } },
         { provide: ShellChromeService, useValue: { startSupplySearch: startSearch } },
       ],
     });
@@ -748,6 +750,30 @@ describe('HqNachschubFlowComponent', () => {
     expect([...row.querySelectorAll('.seg button')].map((b) => b.textContent?.trim())).toEqual(['hq.step.kind.craft']);
     expect(row.textContent).not.toContain('hq.flow.noMerchant');
     expect(r.el.querySelector('.ecard.last')).not.toBeNull();
+  });
+
+  it('a failed shop read says so with a retry instead of "no merchant", and never asks again by itself', async () => {
+    const whereToBuyEntity = vi.fn().mockName('whereToBuyEntity').mockRejectedValue(new Error('down'));
+    const codex = { resolveEntities: async (names: string[]) => new Map(names.map((n) => [n, { kind: 'item', name: null, nameLocalized: n }])), getCraftingRecipe: async () => null };
+    const real = Injector.create({
+      providers: [
+        { provide: CodexService, useValue: codex },
+        { provide: UexShopService, useValue: { whereToBuyEntity } },
+        { provide: HqNeedSourcesService, useFactory: () => new HqNeedSourcesService(), deps: [] },
+      ],
+    }).get(HqNeedSourcesService);
+    const r = setup([WISH[0]], undefined, false, real);
+    await toStep2(r);
+    for (let i = 0; i < 5; i++) await whenIdle(r.f);
+    expect(itemRow(r.el).textContent).toContain('hq.flow.sourcesFailed');
+    expect(itemRow(r.el).textContent).not.toContain('hq.flow.noMerchant');
+    expect(whereToBuyEntity).toHaveBeenCalledTimes(1);
+
+    whereToBuyEntity.mockResolvedValue([]);
+    click(r.f, [...itemRow(r.el).querySelectorAll('button')].find((b) => b.textContent?.includes('errors.retry')) ?? null);
+    for (let i = 0; i < 5; i++) await whenIdle(r.f);
+    expect(whereToBuyEntity).toHaveBeenCalledTimes(2);
+    expect(itemRow(r.el).textContent).toContain('hq.flow.noMerchant');
   });
 
   it('W5.5: a line without a merchant can get a place of its own, or be taken out of the Einsatz and put back', async () => {

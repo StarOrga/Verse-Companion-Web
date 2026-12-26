@@ -399,7 +399,10 @@ type Step = 1 | 2;
       @if (placeNameOf(l); as pn) {
         <span class="why">{{ 'hq.flow.placeIs' | translate: { place: pn } }}</span>
       }
-      @if (isUnplaced(l)) {
+      @if (sourcesFailed(l)) {
+        <span class="why warn" role="status">{{ 'hq.flow.sourcesFailed' | translate }}</span>
+        <button type="button" scAction tier="secondary" [attr.aria-label]="'hq.flow.sourcesRetry' | translate: { name: l.name }" (click)="retrySources()">{{ 'errors.retry' | translate }}</button>
+      } @else if (isUnplaced(l)) {
         <span class="why warn">{{ 'hq.flow.noMerchant' | translate }}</span>
       }
       @if (isUnplaced(l) || hasOwnPlace(l)) {
@@ -688,6 +691,15 @@ export class HqNachschubFlowComponent {
 
   private preselected = false;
 
+  /**
+   * The classes to look up. Equal by content: the lines are rebuilt with every answer, and a failed answer must not
+   * start the next read by itself.
+   */
+  private readonly wantedSources = computed(
+    () => [...new Set(this.proposalLines().filter((l) => l.className && !isBlueprintLine(l)).map((l) => l.className as string))].sort(),
+    { equal: (a, b) => a.length === b.length && a.every((c, i) => c === b[i]) },
+  );
+
   /** The steps each Einsatz name was asked for, so an unchanged Einsatz is not asked again. */
   private readonly nameSig = new Map<string, string>();
 
@@ -725,7 +737,7 @@ export class HqNachschubFlowComponent {
     });
     // Where the picked lines can be bought (the shop lookup is shared with the old Planen).
     effect(() => {
-      const wanted = this.proposalLines().filter((l) => l.className && !isBlueprintLine(l)).map((l) => l.className as string);
+      const wanted = this.wantedSources();
       untracked(() => this.sourcesSvc.ensure(wanted));
     });
     // A new Nachschub reached its Einsätze without a name (the cart opens there): propose one, once.
@@ -880,6 +892,16 @@ export class HqNachschubFlowComponent {
   }
 
   /** A line that would be bought but has no merchant and no place of the reader's own. */
+  /** The shops or the recipe of the line could not be read; the reader's own place still counts. */
+  protected sourcesFailed(l: ProposalLine): boolean {
+    return !this.hasOwnPlace(l) && !!l.className && this.sourcesSvc.sources().get(l.className)?.state === 'failed';
+  }
+
+  /** Asks again for every line whose sources failed. */
+  protected retrySources(): void {
+    this.sourcesSvc.ensure(this.wantedSources());
+  }
+
   protected isUnplaced(l: ProposalLine): boolean {
     return this.unplaced().has(l.key);
   }
