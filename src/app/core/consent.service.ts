@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { legacyStorageKey } from './storage-keys';
 
 /**
@@ -123,6 +123,20 @@ export class ConsentService {
    */
   readonly statisticsAllowed = computed(() => this.state()?.statistics ?? false);
 
+  constructor() {
+    if (typeof window === 'undefined') return;
+    // The decision holds for the browser, not for the tab it was made in. A tab that never hears of a decline
+    // keeps sending and writes back what the other one purged. `key` is null when the whole storage was cleared.
+    const onStorage = (e: StorageEvent) => {
+      if (e.storageArea !== null && e.storageArea !== localStorage) return;
+      if (e.key !== CONSENT_KEY && e.key !== null) return;
+      this.state.set(readState());
+      this.purgeDeclined();
+    };
+    window.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', onStorage));
+  }
+
   /** Banner: accept all categories. */
   acceptAll(): void {
     this.set({ preferences: true, statistics: true });
@@ -161,8 +175,12 @@ export class ConsentService {
     } catch {
       /* private mode / quota — the in-memory signal still applies this session */
     }
-    if (!next.preferences) purgePreferenceKeys();
-    if (!next.statistics) purgeStatisticsKeys();
+    this.purgeDeclined();
+  }
+
+  private purgeDeclined(): void {
+    if (!this.preferencesAllowed()) purgePreferenceKeys();
+    if (!this.statisticsAllowed()) purgeStatisticsKeys();
   }
 }
 

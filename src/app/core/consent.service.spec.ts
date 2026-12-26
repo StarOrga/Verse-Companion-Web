@@ -118,6 +118,50 @@ describe('ConsentService', () => {
     });
   });
 
+  describe('a decision made in another tab', () => {
+    const decide = (value: object | null) => {
+      if (value) localStorage.setItem('sc.consent', JSON.stringify(value));
+      else localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage', { key: value ? 'sc.consent' : null, storageArea: localStorage }));
+    };
+
+    it('takes a withdrawal over and purges what this tab stored', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      localStorage.setItem('sc.entry.seen', '[]');
+      localStorage.setItem('ph_phc_test_posthog', '{}');
+      decide({ preferences: false, statistics: false, decidedAt: '' });
+      expect(svc.preferencesAllowed()).toBe(false);
+      expect(svc.statisticsAllowed()).toBe(false);
+      expect(localStorage.getItem('sc.entry.seen')).toBeNull();
+      expect(localStorage.getItem('ph_phc_test_posthog')).toBeNull();
+    });
+
+    it('takes a grant over without touching what is stored', () => {
+      const svc = makeService();
+      localStorage.setItem('sc.entry.seen', '[]');
+      decide({ preferences: true, statistics: true, decidedAt: '' });
+      expect(svc.statisticsAllowed()).toBe(true);
+      expect(localStorage.getItem('sc.entry.seen')).toBe('[]');
+    });
+
+    it('counts a cleared storage as no consent', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      decide(null);
+      expect(svc.decided()).toBe(false);
+      expect(svc.statisticsAllowed()).toBe(false);
+    });
+
+    it('ignores other keys', () => {
+      const svc = makeService();
+      svc.acceptAll();
+      localStorage.removeItem('sc.consent');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'sc.lang', storageArea: localStorage }));
+      expect(svc.statisticsAllowed()).toBe(true);
+    });
+  });
+
   describe('persistence', () => {
     it('restores a stored decision', () => {
       localStorage.setItem(
