@@ -884,6 +884,8 @@ export interface CodexBlueprintIngredient {
   ingredientIndex: number;
   ingredientClassName: string | null;
   quantity: number;
+  /** What `quantity` counts: pieces of an item (`count`), or SCU of a resource (also when absent). */
+  unit?: 'scu' | 'count';
   /** Minimum material quality on CIG's 0–1000 scale; 0 and 1 take any material. */
   minQuality: number | null;
   /** CIG slot name (`FRAME`, `SUBSTRATE`, `BARREL:` …); 'primary' when the row names none. */

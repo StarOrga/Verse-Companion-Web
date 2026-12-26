@@ -264,6 +264,8 @@ export class AddToSetComponent {
       } finally {
         this.loading.set(false);
       }
+      // Closed while the sets were loading: nobody asked for a write any more.
+      if (!this.open()) return;
       const err = hangar.error();
       if (err) {
         this.loadError.set(err);

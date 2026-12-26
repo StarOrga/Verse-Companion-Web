@@ -7,10 +7,15 @@ export type CraftQualities = ReadonlyMap<string, readonly number[]>;
 
 const KEY_PREFIX = 'sc.craftQuality.';
 
+/** The key of the item in a hardpoint: `port>class`, the form an item a mount carries already has. */
+export function craftKey(slotKey: string, className: string | null | undefined): string {
+  return slotKey.includes('>') ? slotKey : `${slotKey}>${className ?? ''}`;
+}
+
 /**
  * The crafting qualities the pilot set on one ship's loadout cards. Keyed by
- * hardpoint (`slotKey`: the top-level port, or `port>class` for an item a
- * mount carries) so two identical guns can be crafted differently. Kept per
+ * hardpoint AND item ({@link craftKey}) so two identical guns can be crafted
+ * differently, and a gun swapped in there starts as the stock item it is. Kept per
  * ship in localStorage — a what-if of this browser, never sent anywhere, and
  * a missing or unreadable store simply means "stock items".
  */
@@ -35,6 +40,24 @@ export class CraftQualityStore {
     else next.set(slotKey, qualities.map(clampQuality));
     this.map.set(next);
     this.write();
+  }
+
+  /**
+   * Values saved before the item was part of the key (`port` alone) go to the
+   * item `itemAt` names for that port. One it cannot name stays as it is, for a
+   * later visit: nothing the pilot set is dropped.
+   */
+  assignPortKeys(itemAt: (port: string) => string | null): void {
+    const next = new Map(this.map());
+    for (const [key, qualities] of this.map()) {
+      const className = key.includes('>') ? null : itemAt(key);
+      if (!className) continue;
+      const full = craftKey(key, className);
+      if (!next.has(full)) next.set(full, qualities);
+      next.delete(key);
+      this.map.set(next);
+    }
+    if (this.map() === next) this.write();
   }
 
   /** Forget every crafted item of this ship. */

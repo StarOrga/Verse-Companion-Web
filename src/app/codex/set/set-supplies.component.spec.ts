@@ -60,4 +60,38 @@ describe('SetSuppliesComponent', () => {
     expect(el.querySelector('button.add')).toBeNull();
     expect(el.querySelector('a.plan')?.getAttribute('href')).toBe('/hq/plan');
   });
+
+  function render(rows: { class_name: string; qty: number }[], loaded: boolean, error: string | null = null) {
+    const load = vi.fn().mockName('load').mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      imports: [SetSuppliesComponent],
+      providers: [
+        provideRouter([]),
+        provideTranslateService(),
+        { provide: HqSuppliesService, useValue: { items: signal([]), add: () => true } },
+        { provide: HqInventoryService, useValue: { items: signal(rows), loaded: signal(loaded), error: signal(error), load } },
+      ],
+    });
+    const f = TestBed.createComponent(SetSuppliesComponent);
+    f.componentRef.setInput('setId', SET);
+    f.componentRef.setInput('items', items);
+    f.detectChanges();
+    return { f, load, el: f.nativeElement as HTMLElement };
+  }
+
+  it('counts a part entered by hand (`item:Class`) as owned', () => {
+    const { f } = render([{ class_name: 'item:Helmet_A', qty: 1 }, { class_name: 'Core_A', qty: 1 }], true);
+    expect(f.componentInstance.missing().map((p) => p.className)).toEqual(['KSAR_Rifle_01']);
+  });
+
+  it('offers nothing before the inventory is known, and a retry when it could not be read', () => {
+    const { el } = render([], false);
+    expect(el.querySelector('button')).toBeNull();
+    TestBed.resetTestingModule();
+    const failed = render([], false, 'errors.generic');
+    failed.load.mockClear();
+    expect(failed.el.querySelector('button.add')).toBeNull();
+    failed.el.querySelector<HTMLButtonElement>('button.retry')!.click();
+    expect(failed.load).toHaveBeenCalledTimes(1);
+  });
 });

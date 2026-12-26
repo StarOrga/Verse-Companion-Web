@@ -110,6 +110,7 @@ import {
   ShipPayload,
 } from './codex.types';
 import { ammoClassNameFor } from './codex-equipped-stats';
+import { withItemIngredients } from './codex-crafting';
 import { defaultRankSheet, stockOccupants } from './codex-stock-sheet';
 import { stockLoadoutClassNames } from './stock-loadout';
 import { RankParts, SnapshotCut } from './codex-rank-parts';
@@ -386,7 +387,7 @@ const SEARCH_LIMIT = 60;
  * Everything else (hardpoint transforms, decks, item ports, skins,
  * description) is ~70 % of the row and never read there.
  */
-const RANK_PAYLOAD_KEYS: readonly string[] = ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats'];
+const RANK_PAYLOAD_KEYS: readonly string[] = ['career', 'defaultLoadout', 'flight', 'hull', 'armorHp', 'cargoScu', 'stats', 'fuel'];
 
 /**
  * Ship-table records that are no ship a player can own or fly: salvage wrecks
@@ -3328,7 +3329,7 @@ export class CodexService {
       mapIngredient(i as Record<string, unknown>),
     );
 
-    return { classNameSlug: className, row, ingredients };
+    return { classNameSlug: className, row, ingredients: withItemIngredients(ingredients, className, row['payload']) };
   }
 
   /**
@@ -3368,8 +3369,10 @@ export class CodexService {
     return {
       classNameSlug: className,
       row,
-      ingredients: ((ingRows ?? []) as unknown[]).map((i) =>
-        mapIngredient(i as Record<string, unknown>),
+      ingredients: withItemIngredients(
+        ((ingRows ?? []) as unknown[]).map((i) => mapIngredient(i as Record<string, unknown>)),
+        className,
+        row['payload'],
       ),
     };
   }

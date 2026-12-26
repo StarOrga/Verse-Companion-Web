@@ -111,6 +111,19 @@ describe('CodexRecipeCardComponent — dismantle block (#1223)', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('counts an item in pieces and a resource in SCU', async () => {
+    await render({ state: 'no', time: null, empty: false, lines: [] });
+    const fixture = TestBed.createComponent(CodexRecipeCardComponent);
+    const base = { role: null, minQuality: null };
+    fixture.componentRef.setInput('recipe', {
+      craftTime: null, blueprintSlug: 'BP_Foo',
+      rows: [{ key: 0, name: 'Agricium', qty: '1.16', ...base }, { key: 1, name: 'Hadanite', qty: '23', unit: 'count', ...base }],
+    } satisfies RecipeView);
+    fixture.detectChanges();
+    const chips = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.compat-meta .chip')].map((c) => c.textContent);
+    expect(chips).toEqual(['1.16 SCU', '×23']);
+  });
+
   it('lists the yield with its amount and an estimated value', async () => {
     const el = await render({
       state: 'yes', time: '15 s', empty: false,

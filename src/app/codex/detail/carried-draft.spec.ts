@@ -20,6 +20,17 @@ describe('carriedWithDraft (round-7 E9)', () => {
     expect(names(out)).toEqual(['draft:REV_S3', 'stock:GAT_S3']);
   });
 
+  it('a swapped mount keeps the gun drafted into it, and an empty sub-slot takes one', () => {
+    const draft = new Map<string, string | null>([
+      ['hp_mount', 'GIMBAL_B'],
+      ['hp_mount.Gun_Left', 'REV_S3'],
+      ['hp_mount2.gun_left', 'OTHER'],
+    ]);
+    const swapped = (_p: string, v: string) => item(`draft:${v}`);
+    expect(names(carriedWithDraft('hp_mount', new Map(), draft, stock, swapped))).toEqual(['draft:REV_S3']);
+    expect(names(carriedWithDraft('hp_mount', new Map([['gun_right', 'GAT_S3']]), draft, stock, swapped))).toEqual(['stock:GAT_S3', 'draft:REV_S3']);
+  });
+
   it('an emptied sub-slot and a still-loading swap contribute nothing', () => {
     const draft = new Map<string, string | null>([
       ['hp_mount.gun_left', null],
