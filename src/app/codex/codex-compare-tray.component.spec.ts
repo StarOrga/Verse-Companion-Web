@@ -64,6 +64,28 @@ describe('CodexCompareTrayComponent', () => {
     expect(getDetail).toHaveBeenCalledTimes(2);
   });
 
+  it('reads a pin again after a failed read, when the comparison opens', async () => {
+    let down = true;
+    const { fixture, el } = mount(['ship:aegs_gladius', 'ship:anvl_arrow'], async (kind, slug) => {
+      if (down && slug === 'anvl_arrow') throw new Error('offline');
+      return { kind, classNameSlug: slug, row: { name_localized: 'Name ' + slug }, payload: {}, ports: [] };
+    });
+    const settle = async () => {
+      await new Promise((r) => setTimeout(r));
+      fixture.detectChanges();
+    };
+    await settle();
+    // Failed, not loading for ever, and not asked again in a loop.
+    expect(fixture.componentInstance.loading()).toBe(false);
+    expect(getDetail).toHaveBeenCalledTimes(2);
+    down = false;
+    fixture.componentInstance.toggle();
+    fixture.detectChanges();
+    await settle();
+    expect(getDetail).toHaveBeenCalledTimes(3);
+    expect([...el.querySelectorAll('a.chip-link')].map((a) => a.textContent?.trim())).toEqual(['Name aegs_gladius', 'Name anvl_arrow']);
+  });
+
   it('says so when the tray is full, and not before', () => {
     const { fixture, el } = mount(['ship:a', 'ship:b', 'ship:c']);
     expect(el.querySelector('.limit')).toBeNull();

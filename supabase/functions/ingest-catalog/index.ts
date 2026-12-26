@@ -136,6 +136,7 @@ import {
 import { nullUndefinedPlaceholders } from './_placeholders.ts';
 import { isCarryUnavailable, isRpcMissing, parseCarry, parsePrune } from './_carry.ts';
 import { sanitizeSilhouetteRow } from './_silhouette-row.ts';
+import { writePorts } from './_port-row.ts';
 import { parseSkips } from './_silhouette-skips.ts';
 import { MAX_MISSION_ROWS, parseMissions } from './_missions.ts';
 import { MAX_LOCATION_ROWS, parseLocations } from './_locations.ts';
@@ -166,49 +167,11 @@ const CATALOG_TABLES = new Set([
 ]);
 const NAT_CONFLICT = 'channel,patch_version,build_number,class_name';
 
-// ── item ports ───────────────────────────────────────────────────────────────
-// Ports are INSERTed verbatim, so the accepted column set is pinned here: an
-// extractor that grows a new field cannot accidentally reach the table (and a
-// typo'd key surfaces as a dropped value instead of a 400 for the whole batch).
-// `helper_name` / `position` / `rotation` are the hardpoint coordinates added by
-// migration 20260726220000 — optional in both directions (see the `ports` op).
-const PORT_COLUMNS = [
-  'build_id', 'channel', 'patch_version', 'build_number',
-  'parent_class_name', 'parent_kind', 'port_name',
-  'min_size', 'max_size', 'types', 'flags', 'port_index',
-  'helper_name', 'position', 'rotation',
-] as const;
-const PORT_TRANSFORM_COLUMNS = ['helper_name', 'position', 'rotation'] as const;
-
 // ── silhouettes (Holotable outline contract, wave0-research §C1) ──────────────
-// Same pinned-column discipline as PORT_COLUMNS: an uploader field that has no
+// Same pinned-column discipline as PORT_COLUMNS (_port-row.ts): an uploader field that has no
 // matching DB column is dropped, not blindly forwarded.
 // (column list + sanitizer: _silhouette-row.ts, includes the optional `edges`)
 const SILHOUETTE_CONFLICT = 'channel,patch_version,build_number,kind,class_name';
-
-function sanitizePortRow(row: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const key of PORT_COLUMNS) {
-    if (row[key] !== undefined) out[key] = row[key];
-  }
-  return out;
-}
-
-function stripTransform(row: Record<string, unknown>): Record<string, unknown> {
-  const out = { ...row };
-  for (const key of PORT_TRANSFORM_COLUMNS) delete out[key];
-  return out;
-}
-
-/** True when Postgres rejected the insert because a transform column is absent. */
-function isMissingTransformColumn(error: unknown): boolean {
-  const e = error as { code?: string; message?: string };
-  const msg = (e?.message ?? '').toLowerCase();
-  const missingColumn = e?.code === 'PGRST204' || e?.code === '42703' ||
-    msg.includes('could not find') || msg.includes('does not exist') ||
-    msg.includes('column');
-  return missingColumn && PORT_TRANSFORM_COLUMNS.some((c) => msg.includes(c));
-}
 
 // ── catalog writes (payloads stored once, migration 20261102100000) ──────────
 // The codex_* names are views over <name>_rows + codex_payloads since that
@@ -886,18 +849,8 @@ Deno.serve(withPosthog('ingest-catalog', async (req: Request): Promise<Response>
     if (op === 'ports') {
       const rows = body.rows as unknown[];
       if (!Array.isArray(rows) || rows.length === 0) return json({ error: 'invalid_body', message: 'rows required' }, 400);
-      const clean = (rows as Record<string, unknown>[]).map(sanitizePortRow);
-      const { error } = await admin.from('codex_item_ports').insert(clean);
-      if (!error) return json({ ok: true, inserted: clean.length });
-      // Forwards compatibility: an uploader that already sends hardpoint
-      // coordinates must not fail against a project where the additive
-      // 20260726220000 migration has not been applied yet. Retry once without the
-      // transform columns and say so, rather than losing the whole port batch.
-      if (!isMissingTransformColumn(error)) throw error;
-      const legacy = clean.map(stripTransform);
-      const retry = await admin.from('codex_item_ports').insert(legacy);
-      if (retry.error) throw retry.error;
-      return json({ ok: true, inserted: legacy.length, degraded: 'no_transform_columns' });
+      // Idempotent per slice (_port-row.ts): a repeated or resumed slice writes the same rows again.
+      return json({ ok: true, ...(await writePorts(() => admin.from('codex_item_ports'), rows as Record<string, unknown>[])) });
     }
 
     if (op === 'locale_strings') {

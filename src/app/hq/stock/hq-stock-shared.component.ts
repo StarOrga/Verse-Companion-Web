@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../../auth/auth.service';
 import { OverlayFrameComponent } from '../../shared/overlay-frame/overlay-frame.component';
 import { HangarService } from '../../hangar/hangar.service';
 import { LoadoutShareService } from '../../social/loadout-share.service';
@@ -91,7 +92,8 @@ import { ScActionDirective } from '../../shared/action/sc-action.directive';
     `,
   ],
 })
-export class HqStockSharedComponent implements OnInit {
+export class HqStockSharedComponent {
+  private readonly auth = inject(AuthService);
   private readonly social = inject(SocialService);
   private readonly shares = inject(LoadoutShareService);
   private readonly hangar = inject(HangarService);
@@ -108,9 +110,22 @@ export class HqStockSharedComponent implements OnInit {
   protected readonly busy = this.social.busy;
   protected readonly error = this.social.error;
 
-  ngOnInit(): void {
-    void this.shares.listSharedWithMe().then((rows) => this.sets.set(rows));
-    void this.social.loadSharedShipConfigs();
+  private readonly userId = computed(() => this.auth.user()?.id ?? null);
+
+  /** Loads per account, and starts empty when another one signs in while the page is open. */
+  constructor() {
+    effect(() => {
+      const id = this.userId();
+      untracked(() => {
+        this.sets.set([]);
+        this.adopted.set(new Set());
+        if (!id) return;
+        void this.shares.listSharedWithMe().then((rows) => {
+          if (this.userId() === id) this.sets.set(rows);
+        });
+        void this.social.loadSharedShipConfigs();
+      });
+    });
   }
 
   protected path(userId: string, handle: string | null): string[] {

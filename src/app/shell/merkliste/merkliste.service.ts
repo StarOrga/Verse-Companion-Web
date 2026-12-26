@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { ConsentService } from '../../core/consent.service';
+import { onRecentHistoryCleared } from '../../core/recent-history.service';
 import { HangarService } from '../../hangar/hangar.service';
 import { HqInventoryService } from '../../hq/data/hq-inventory.service';
 import { BLUEPRINT_PLACE } from '../../hq/nachschub/sammlung.model';
@@ -88,6 +89,7 @@ export class MerklisteService {
   });
 
   constructor() {
+    onRecentHistoryCleared(() => this.recents.set([]));
     this.router.events.subscribe((e) => {
       if (!(e instanceof NavigationEnd)) return;
       this.url.set(e.urlAfterRedirects);

@@ -18,6 +18,8 @@
  */
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { app } from 'electron';
 import log from 'electron-log';
@@ -26,6 +28,7 @@ import { sidecarExitError, stderrLevel, StderrTail } from '../lib/sidecar-exit.j
 import { resolvePythonPaths, type PythonExtractEvent } from './python-bridge.js';
 import { packagedPythonMissing, pythonSpawnEnoentMessage } from '../lib/python-locate.js';
 import { sidecarEnv } from './sidecar-env.js';
+import { onChildEnd } from './child-end.js';
 import { silhouetteBuildArgs, type SilhouetteBuildRequest } from '../lib/silhouette-bridge-args.js';
 
 export type { SilhouetteBuildRequest };
@@ -37,6 +40,37 @@ export interface SilhouetteBuildResult {
   /** Ship rows written / ship rows without a single anchor (#643 coverage). */
   ships?: number;
   shipsWithoutAnchors?: number;
+  /** Entities without an outline per reason (`convert_failed`, `no_mesh`, …). */
+  skipReasons?: Record<string, number>;
+  /** Class names whose mesh is there but could not be turned into an outline. */
+  failed?: string[];
+}
+
+/**
+ * What failed, from the skip list the sidecar wrote. An entity without a mesh or
+ * without an outline is the build's own answer and not in here.
+ */
+function failedOf(outDir: string): string[] {
+  try {
+    const { skips } = JSON.parse(readFileSync(join(outDir, 'silhouettes', 'skips.json'), 'utf-8')) as {
+      skips: { className: string; reason: string; detail?: string }[];
+    };
+    return skips
+      .filter((s) => s.reason === 'convert_failed' || s.detail?.startsWith('unreadable:'))
+      .map((s) => s.className);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * A build that wrote no outline at all because the converter failed (blocked by
+ * a virus scanner, for one) did not work, whatever its exit code says. Taken for
+ * a success it was recorded as uploaded and never tried again. Single meshes that
+ * do not convert leave the rest usable; they are named in `failed`.
+ */
+function convertedNothing(r: SilhouetteBuildResult): boolean {
+  return r.written === 0 && (r.skipReasons?.['convert_failed'] ?? 0) > 0;
 }
 
 export interface SilhouetteBuildFinal {
@@ -63,6 +97,14 @@ export function startSilhouetteBuild(
   if (missing) {
     log.error('[silhouette-bridge]', missing);
     return { promise: Promise.resolve({ ok: false, error: missing }), cancel: () => {}, pid: null };
+  }
+
+  // The extraction always writes this list. The sidecar takes a missing one for
+  // "nothing to build", and the outlines would count as done.
+  const manifest = req.manifestPath ?? join(req.outDir, 'silhouettes', '_build_manifest.json');
+  if (!existsSync(manifest)) {
+    log.error(`[silhouette-bridge] no silhouette manifest at ${manifest}`);
+    return { promise: Promise.resolve({ ok: false, error: `no silhouette manifest at ${manifest}` }), cancel: () => {}, pid: null };
   }
 
   const args = silhouetteBuildArgs(req);
@@ -143,9 +185,14 @@ export function startSilhouetteBuild(
             : err.message,
       }),
     );
-    child.on('exit', (code, signal) => {
+    onChildEnd(child, (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
-      if (code === 0 && result) return resolveP({ ok: true, result });
+      if (code === 0 && result && convertedNothing(result)) {
+        const error = `no silhouette built: ${result.skipReasons?.['convert_failed']} conversion(s) failed`;
+        log.error(`[silhouette-bridge] ${error}`);
+        return resolveP({ ok: false, error });
+      }
+      if (code === 0 && result) return resolveP({ ok: true, result: { ...result, failed: failedOf(req.outDir) } });
       const error = sidecarExitError({ lastError, code, signal, tail: stderrTail });
       log.error(`[silhouette-bridge] silhouette build ended without a result: ${error}`);
       return resolveP({ ok: false, error });

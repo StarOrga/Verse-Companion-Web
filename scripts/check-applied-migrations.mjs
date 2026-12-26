@@ -11,7 +11,8 @@
 // The live ledger comes from the Supabase Management API (read only, the same
 // SUPABASE_ACCESS_TOKEN the deploy uses). A migration counts as applied when its
 // version OR its name is in the ledger: `apply_migration` (MCP) records one-off
-// DDL under its own timestamp.
+// DDL under its own timestamp. The name counts only from a row that has no repo
+// file of its own.
 //
 // Blocking = missing and (newer than the newest applied version, or younger than
 // RECENT_DAYS: a parallel branch merges with an older timestamp). An older gap is
@@ -45,7 +46,9 @@ function dayOf(version) {
  */
 export function missingMigrations(files, applied, now = Date.now()) {
   const versions = new Set(applied.map((a) => String(a.version)));
-  const names = new Set(applied.map((a) => a.name).filter(Boolean));
+  // A row that already stands for a repo file speaks for that file only: a later file reusing its name is not applied.
+  const own = new Set(files.map((f) => parseMigration(f)?.version));
+  const names = new Set(applied.filter((a) => !own.has(String(a.version))).map((a) => a.name).filter(Boolean));
   const newest = applied.reduce((max, a) => (BigInt(a.version) > max ? BigInt(a.version) : max), 0n);
   const blocking = [];
   const old = [];

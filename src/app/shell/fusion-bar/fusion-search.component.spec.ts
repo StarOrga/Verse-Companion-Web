@@ -135,4 +135,17 @@ describe('FusionSearchComponent op-hybrid', () => {
     expect(el.querySelector('.ph'), 'gone once typed').toBeNull();
     el.remove();
   });
+
+  it('leaves the keys of an open IME alone', () => {
+    const { fixture, field, cmp } = setup();
+    field.click();
+    fixture.detectChanges();
+    for (const key of ['Enter', 'ArrowDown', 'Escape']) {
+      const ev = new KeyboardEvent('keydown', { key, isComposing: true, cancelable: true });
+      field.dispatchEvent(ev);
+      expect(ev.defaultPrevented, key).toBe(false);
+    }
+    fixture.detectChanges();
+    expect(cmp.open()).toBe(true);
+  });
 });

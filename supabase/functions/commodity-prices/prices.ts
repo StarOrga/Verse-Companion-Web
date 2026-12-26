@@ -130,7 +130,7 @@ export interface CommodityPricesAllBody extends CommodityPricesBody {
 export type Plan =
   | { kind: 'commodities'; upstream: URL }
   | { kind: 'all'; upstream: URL }
-  | { kind: 'single'; upstream: URL }
+  | { kind: 'single'; upstream: URL; id: number }
   | { kind: 'batch'; upstream: URL; ids: number[] }
   | { kind: 'invalid'; error: string };
 
@@ -138,8 +138,9 @@ const ID = /^\d{1,6}$/;
 export const USAGE = `expected ?list=commodities, ?list=prices, ?id_commodity=<int> or ?ids=<int>,<int>,... (at most ${MAX_BATCH_IDS})`;
 
 /**
- * What a query asks for and the one upstream URL that answers it. A batch never fans out: UEX has
- * `commodities_prices_all` (every commodity at every terminal, no parameters), read once and filtered here.
+ * What a query asks for and the one upstream URL that answers it. UEX has `commodities_prices_all` (every
+ * commodity at every terminal, no parameters): every price question reads it once and filters here, so no
+ * number a caller makes up can cost a further call on the shared quota.
  */
 export function planFor(base: string, params: URLSearchParams): Plan {
   if (params.get('list') === 'commodities') return { kind: 'commodities', upstream: new URL(`${base}/commodities/`) };
@@ -153,11 +154,7 @@ export function planFor(base: string, params: URLSearchParams): Plan {
     return { kind: 'batch', upstream: new URL(`${base}/commodities_prices_all/`), ids };
   }
   const id = (params.get('id_commodity') ?? '').trim();
-  if (ID.test(id)) {
-    const u = new URL(`${base}/commodities_prices/`);
-    u.searchParams.set('id_commodity', id);
-    return { kind: 'single', upstream: u };
-  }
+  if (ID.test(id)) return { kind: 'single', upstream: new URL(`${base}/commodities_prices_all/`), id: Number(id) };
   return { kind: 'invalid', error: USAGE };
 }
 
@@ -193,7 +190,7 @@ export interface ResolverDeps {
 }
 
 /**
- * The whole request logic without HTTP: query → answer. Cached per upstream URL, so every `?ids=` request
+ * The whole request logic without HTTP: query → answer. Cached per upstream URL, so every price request
  * of a cache window shares ONE upstream call, whatever ids it names; concurrent misses share the call too.
  */
 export function createResolver(deps: ResolverDeps): (params: URLSearchParams) => Promise<Answer> {
@@ -225,7 +222,7 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
             : normalizePrices(data, at);
         // The full price list is never legitimately empty: answering (and caching) it would read as
         // "nothing is traded anywhere" for ten minutes.
-        if ((plan.kind === 'batch' || plan.kind === 'all') && (body as CommodityPricesBody).prices.length === 0) {
+        if (plan.kind !== 'commodities' && (body as CommodityPricesBody).prices.length === 0) {
           throw new UpstreamError('upstream returned no prices', 502);
         }
         deps.cache.set(key, body, at.getTime());
@@ -246,8 +243,11 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
         const all: CommodityPricesAllBody = { ...(body as CommodityPricesBody), scope: 'all' };
         return { status: 200, body: all, cacheSeconds };
       }
-      if (plan.kind !== 'batch') return { status: 200, body, cacheSeconds };
+      if (plan.kind === 'commodities') return { status: 200, body, cacheSeconds };
       const all = body as CommodityPricesBody;
+      if (plan.kind === 'single') {
+        return { status: 200, body: { ...all, prices: all.prices.filter((p) => p.commodityId === plan.id) }, cacheSeconds };
+      }
       const wanted = new Set(plan.ids);
       const batch: CommodityPricesBatchBody = { ...all, ids: plan.ids, prices: all.prices.filter((p) => wanted.has(p.commodityId)) };
       return { status: 200, body: batch, cacheSeconds };

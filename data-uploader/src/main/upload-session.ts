@@ -15,7 +15,7 @@
 
 import { app } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import log from 'electron-log';
 import {
@@ -43,6 +43,7 @@ import { createPauseControl, type PauseControl, type RunSignal } from '../lib/pa
 import { applyReset, resumeCompat } from '../lib/resume-compat.js';
 import { currentRevisions, type SubthemeKey } from '../lib/subthemes.js';
 import { TOOL_VERSION } from '../lib/release-token.js';
+import { writeFileAtomic } from './atomic-write.js';
 import * as resources from './resources.js';
 
 const JOB_FILE = 'upload-job.json';
@@ -55,7 +56,7 @@ function store(): UploadJobStore {
   const path = join(app.getPath('userData'), JOB_FILE);
   const io: TextIO = {
     read: () => (existsSync(path) ? readFileSync(path, 'utf-8') : null),
-    write: (text) => writeFileSync(path, text, { encoding: 'utf-8', mode: 0o600 }),
+    write: (text) => writeFileAtomic(path, text),
     remove: () => {
       if (existsSync(path)) rmSync(path, { force: true });
     },
@@ -225,9 +226,17 @@ export function rehydrate(): RehydrateResult {
   return res;
 }
 
-/** Clear the pause signal so the renderer can re-drive the stages. */
+/**
+ * Clear the pause signal. A run that has not reached a checkpoint since the
+ * pause still holds this control and simply goes on; a fresh one would leave it
+ * paused behind the back of a job that says "running". Once it unwound (or was
+ * cancelled) its control stays as it is, so late workers of the old run stop,
+ * and the renderer re-drives the stages on a new one.
+ */
 export function resume(): JobView {
-  _control = createPauseControl('running');
+  const current = control();
+  if (current.tripped() || current.state() === 'cancelled') _control = createPauseControl('running');
+  else current.resume();
   update((s) => ({ ...s, status: 'running', error: null }));
   log.info('[upload-job] resume requested');
   return view();

@@ -2,21 +2,24 @@
 // Encrypted backup of the user data into the private R2 bucket (docs/backup.md).
 //
 //   node scripts/backup/backup.mjs [--reason=nightly] [--local]
+//   node scripts/backup/backup.mjs --check   reads everything a backup needs, stores nothing, needs no BACKUP_* value
 //
 // Order matters: dump, files, manifest LAST. A run that breaks leaves no manifest, so it never counts as a backup
 // and never lets an older one expire. The workflow log of this repository is public: only counts and sizes are
 // printed, never a row, a path or the output of a failed tool.
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  EXCLUDED_TABLES, FILE_BUCKETS, countRows, dumpKey, encrypt, fileKey, manifestKey, planRetention, readManifest, settings, sha256, stampFrom, stampOf,
+  EXCLUDED_TABLES, FILE_BUCKETS, countRows, decrypt, dumpKey, encrypt, fileKey, manifestKey, planRetention, readManifest, settings, sha256, stampFrom, stampOf,
 } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const local = args.includes('--local');
+const check = args.includes('--check');
 const reason = args.find((a) => a.startsWith('--reason='))?.slice(9) || 'manual';
 const mb = (n) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
@@ -107,9 +110,23 @@ async function prune(r2, passphrase, now) {
   console.log(`kept ${keep.length} backups, removed ${expired.length} expired and ${files} files no backup refers to`);
 }
 
+/** Database and files are readable: proves the reading half while the bucket is not set up yet. Never a backup. */
+async function checkSources() {
+  const sql = dump();
+  const rows = countRows(sql.toString('utf8'));
+  if (!local && !rows['auth.users']) throw new Error('the dump holds no accounts');
+  const passphrase = randomBytes(24).toString('hex');
+  const packed = encrypt(gzipSync(sql, { level: 9 }), passphrase);
+  if (sha256(gunzipSync(decrypt(packed, passphrase))) !== sha256(sql)) throw new Error('the encrypted dump does not read back');
+  console.log(`database: ${Object.keys(rows).length} tables, ${Object.values(rows).reduce((a, b) => a + b, 0)} rows, ${mb(sql.length)}, would store ${mb(packed.length)}`);
+  await backupFiles({ list: async () => [], put: async () => {} }, passphrase);
+  console.log('check complete, NOTHING was stored: this is no backup');
+}
+
 async function main() {
-  const { r2, passphrase } = settings();
   if (!local && !process.env.SUPABASE_PROJECT_REF) throw new Error('SUPABASE_PROJECT_REF is required');
+  if (check) return checkSources();
+  const { r2, passphrase } = settings();
   const now = new Date();
   const stamp = stampOf(now);
   const sql = dump();

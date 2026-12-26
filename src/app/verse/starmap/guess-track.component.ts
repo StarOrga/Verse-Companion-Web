@@ -153,8 +153,13 @@ export class GuessTrackComponent {
   readonly loadError = signal<string | null>(null);
   /** True once the options of the current patch line arrived without an error. */
   private readonly loaded = signal(false);
-  /** The picked class while its undo window is open — nothing sent yet. */
-  readonly pending = signal<string | null>(null);
+  /** The pick in its undo window or on its way, with the line it is for: the reader may look at other maps meanwhile. */
+  private readonly heldPick = signal<{ readonly line: string; readonly className: string } | null>(null);
+  /** The picked class of the shown patch while it is not answered yet. */
+  readonly pending = computed(() => {
+    const p = this.heldPick();
+    return p?.line === this.patchLine() ? p.className : null;
+  });
   /** The answer right after a guess, before the reloaded explorer state arrives. */
   private readonly answer = signal<string | null>(null);
   readonly short = shortShipName;
@@ -188,12 +193,6 @@ export class GuessTrackComponent {
       this.loaded.set(false);
       if (state !== 'unavailable') void this.load();
     });
-    // A pick stays marked through state refreshes of the same patch (its offer
-    // is still queued); only another patch line clears the marker.
-    effect(() => {
-      this.patchLine();
-      this.pending.set(null);
-    });
   }
 
   async load(): Promise<void> {
@@ -212,20 +211,27 @@ export class GuessTrackComponent {
     if (this.guess().state !== 'open' || this.busy() || this.pending() !== null) return;
     const line = this.patchLine();
     this.error.set(null);
-    this.pending.set(o.className);
+    const pick = { line, className: o.className };
+    this.heldPick.set(pick);
     this.undo.offer({
       messageKey: 'starmap.guess.undoToast',
       messageParams: { name: o.name },
-      commit: () => this.send(line, o.className),
-      onUndo: () => this.pending.set(null),
+      commit: () => this.send(pick),
+      onUndo: () => this.release(pick),
     });
   }
 
-  private async send(line: string, className: string): Promise<void> {
+  /** Drops the marker of `pick`, never the one of a newer pick on another map. */
+  private release(pick: { readonly line: string; readonly className: string }): void {
+    if (this.heldPick() === pick) this.heldPick.set(null);
+  }
+
+  private async send(pick: { readonly line: string; readonly className: string }): Promise<void> {
+    const { line, className } = pick;
     this.busy.set(true);
     const r = await this.api.submitGuess(line, className);
     this.busy.set(false);
-    this.pending.set(null);
+    this.release(pick);
     if (line !== this.patchLine()) return;
     if (r.ok) this.answer.set(r.data.answerName);
     else this.error.set(r.errorKey);

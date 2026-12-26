@@ -135,23 +135,38 @@ describe('TeaserStripDirective', () => {
     expect(f.componentInstance.boxes[0]).toEqual({ width: 300, item: 50, gap: 4, rest: 20, rows: 3 });
   });
 
-  it('emits again only when the measured box changes', async () => {
-    const f = TestBed.createComponent(StripHostComponent);
-    f.detectChanges();
-    await until(() => f.componentInstance.boxes.length > 0);
+  it('emits again only when the measured box changes', () => {
+    // The browser holds back the reports of a page in the background, which is where a busy parallel run puts
+    // some of them. That it reports at all is proven above; here the report comes by hand.
+    let report: () => void = () => undefined;
+    class ManualObserver {
+      constructor(callback: () => void) {
+        report = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    }
+    vi.stubGlobal('ResizeObserver', ManualObserver);
+    try {
+      const f = TestBed.createComponent(StripHostComponent);
+      f.detectChanges();
+      report();
+      const { boxes } = f.componentInstance;
+      expect(boxes.map((b) => b.width)).toEqual([300]);
 
-    f.componentInstance.width = 200;
-    f.detectChanges();
-    await until(() => f.componentInstance.boxes.length > 1);
+      f.componentInstance.width = 200;
+      f.detectChanges();
+      report();
+      expect(boxes.map((b) => b.width)).toEqual([300, 200]);
 
-    const { boxes } = f.componentInstance;
-    expect(boxes.length).toBe(2);
-    expect(boxes[1].width).toBe(200);
-    // A same-size re-render must not produce a third emission.
-    f.componentInstance.width = 200;
-    f.detectChanges();
-    await new Promise((r) => setTimeout(r, 60));
-    expect(boxes.length).toBe(2);
+      // A same-size re-render must not produce a third emission.
+      f.detectChanges();
+      report();
+      expect(boxes.length).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('stops observing when destroyed', async () => {

@@ -4,7 +4,9 @@
 // summarizing THIS WEEK's Verse News. Consumed by the Starscape desktop
 // wallpaper app as the first wallpaper shown after PC boot.
 //
-// Pipeline: fetch-verse-news (JSON) → pick up to `count` items → inline
+// GET ?w=&h= (the screen; card-size.ts turns it into one of a few drawn sizes).
+//
+// Pipeline: fetch-verse-news (JSON) → pick up to CARD_ITEMS items → inline
 // each item's hero/thumbnail image as a base64 data: URI (SVG can't fetch
 // remote urls) → build SVG (summary-svg.ts, pure/shared with the Node
 // preview harness) → rasterize to PNG via @resvg/resvg-wasm.
@@ -24,6 +26,7 @@ import {
 } from './image-select.ts';
 import { Orbitron_700, Orbitron_500, Rajdhani_500, Rajdhani_600 } from './fonts.ts';
 import { onceUntilSuccess } from './once-until-success.ts';
+import { CARD_SIZES, cardSize } from './card-size.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { TtlCache, createReadThrough } from '../_shared/ttl-cache.ts';
 
@@ -54,6 +57,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 // pixel raster is capped; the wallpaper is cover-fit scaled to the screen anyway,
 // so a 1440p/4K display just upscales this crisp-enough background imperceptibly.
 const MAX_RENDER_WIDTH = 1920;
+/** News on one card (a hero and four rows); more is never drawn. */
+const CARD_ITEMS = 5;
 
 type VerseChannel = 'comm-link' | 'spectrum' | 'status' | 'patch' | 'youtube';
 
@@ -277,12 +282,6 @@ function computeWeekLabel(): string {
 // ---------------------------------------------------------------------
 // Rendering
 // ---------------------------------------------------------------------
-function clampInt(raw: string | null, fallback: number, min: number, max: number): number {
-  const n = raw ? parseInt(raw, 10) : NaN;
-  const v = Number.isFinite(n) ? n : fallback;
-  return Math.min(max, Math.max(min, v));
-}
-
 async function renderPng(svg: string, width: number): Promise<Uint8Array> {
   await ensureWasm();
   const resvg = new Resvg(svg, {
@@ -314,17 +313,17 @@ function pngResponse(bytes: Uint8Array): Response {
 }
 
 // Every request used to crawl the news, load up to six images and rasterize again, although the card changes
-// a few times a day. One render per size is kept for an hour (few entries: a PNG is 2 to 3 MB), and only a
+// a few times a day. One render per size is kept for an hour (every size fits: a PNG is 2 to 3 MB), and only a
 // complete one: an empty card or a missing hero image is tried again on the next request.
 interface Render {
   png: Uint8Array;
   complete: boolean;
 }
-const cachedRender = createReadThrough(new TtlCache<Render>(60 * 60 * 1000, 4), (r) => r.complete);
+const cachedRender = createReadThrough(new TtlCache<Render>(60 * 60 * 1000, CARD_SIZES.length), (r) => r.complete);
 
-async function renderSummary(width: number, height: number, count: number): Promise<Render> {
+async function renderSummary(width: number, height: number): Promise<Render> {
   const news = await fetchVerseNews();
-  const selected = selectItems(news, count);
+  const selected = selectItems(news, CARD_ITEMS);
   // The empty card is a legitimate render, so it never threw and nothing in
   // the logs said the wallpaper had gone blank. Say it out loud.
   if (!selected.length) {
@@ -368,13 +367,11 @@ Deno.serve(withPosthog('starscape-summary', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
 
   const url = new URL(req.url);
-  const width = clampInt(url.searchParams.get('w'), 1920, 640, 3840);
-  const height = clampInt(url.searchParams.get('h'), 1080, 360, 2160);
-  const count = clampInt(url.searchParams.get('count'), 5, 1, 6);
+  const { width, height } = cardSize(url.searchParams.get('w'), url.searchParams.get('h'));
 
   try {
-    const key = `${width}x${height}:${count}:${computeWeekLabel()}`;
-    const { png } = await cachedRender(key, () => renderSummary(width, height, count));
+    const key = `${width}x${height}:${computeWeekLabel()}`;
+    const { png } = await cachedRender(key, () => renderSummary(width, height));
     return pngResponse(png);
   } catch (err) {
     console.error('starscape-summary failed, serving fallback:', err);

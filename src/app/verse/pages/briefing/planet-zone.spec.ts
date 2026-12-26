@@ -31,6 +31,8 @@ import {
 import {
   TX_BUILD_MS, TX_CHARGE_MS, TX_GAP_MS, TX_HOLD_MS, TX_PULL_MS, TX_START_MS, TX_UNBUILD_MS, TX_UNCHARGE_MS, TX_UNWRITE_MS, TX_WRITE_MS,
 } from './briefing-transmit.component';
+import { fakeSupabase } from '../../../testing/fake-supabase';
+import { RoadmapService } from '../../../news/roadmap.service';
 
 @Component({ selector: 'sc-news-list', standalone: true, template: '' })
 class NewsListStub {}
@@ -208,10 +210,13 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     sessionStorage.setItem(INTRO_FLAG, '1');
     TestBed.configureTestingModule({
       providers: [
+        fakeSupabase().provider,
         { provide: VERSE_STAGED_BUILD, useValue: false },
         { provide: VERSE_DOCUMENT_ENTRY, useValue: () => ({ bare: true, revisit: false }) },
         provideRouter([]),
         provideTranslateService({}),
+        // Its edge function belongs to the live project.
+        { provide: RoadmapService, useValue: { roadmap: signal(null), loadRoadmap: () => Promise.resolve() } },
         // A real download settles outside fakeAsync's clock: generate the planet in fake time instead.
         { provide: PLANET_SOURCES, useValue: () => Promise.reject(new Error('specs generate the planet')) },
         { provide: AnalyticsService, useValue: { track: vi.fn(), flags: () => ({}) } },
@@ -550,7 +555,7 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
 // Long fakeAsync ticks: fine alone, but over the 15 s default on a loaded machine
 // (ship build + full suite). Same budget idea as sc-popup's back-gesture block.
 describe('Verse hub — beacons idle hint', { timeout: 60_000 }, () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({})] }));
+  beforeEach(() => TestBed.configureTestingModule({ providers: [fakeSupabase().provider, provideRouter([]), provideTranslateService({})] }));
   afterEach(() => TestBed.resetTestingModule());
 
   it('fires once after 8 s without scroll or pointer movement, calms down after 5 s, and not again', fakeAsync(() => {
@@ -581,7 +586,7 @@ describe('Verse hub — beacons idle hint', { timeout: 60_000 }, () => {
 });
 
 describe('Verse hub — star-map beacon rank news dot', () => {
-  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([]), provideTranslateService({})] }));
+  beforeEach(() => TestBed.configureTestingModule({ providers: [fakeSupabase().provider, provideRouter([]), provideTranslateService({})] }));
   afterEach(() => TestBed.resetTestingModule());
 
   it('shows the dot only while something is new on the rank page, announced in the aria-label', () => {

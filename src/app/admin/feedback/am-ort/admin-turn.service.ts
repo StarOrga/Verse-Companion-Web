@@ -4,6 +4,7 @@ import { toErrorKey } from '../../../core/describe-error';
 import { logWarn } from '../../../core/log';
 import { SupabaseClientProvider } from '../../../core/supabase.client';
 import { AuthService } from '../../../auth/auth.service';
+import { accountScope } from '../../../core/account-scope';
 import { FeedbackLiveService } from '../feedback-live.service';
 import { BoardDelta, BoardState, FULL_RESYNC_MS, applyBoardDelta, sinceFrom } from '../feedback-delta';
 import type { ComposerPayload } from '../feedback-composer.component';
@@ -52,6 +53,18 @@ export class AdminTurnService {
   readonly errorKey = signal<string | null>(null);
   /** Topic id (or draft id) a write is running for. */
   readonly busyId = signal<string | null>(null);
+
+  /** The board with everyone's feedback: gone with the admin who read it. A running poll refills it for the next one. */
+  private readonly account = accountScope(() => {
+    this.boardState = null;
+    this.since = null;
+    this.lastFullAt = 0;
+    this.rows.set([]);
+    this.threads.set(new Map());
+    this.drafts.set([]);
+    this.loaded.set(false);
+    this.errorKey.set(null);
+  });
 
   readonly items = computed<TurnItem[]>(() => buildTurnItems(this.rows(), this.threads(), this.drafts()));
   readonly count = computed(() => this.items().length);
@@ -105,11 +118,13 @@ export class AdminTurnService {
   }
 
   private async readOnce(): Promise<void> {
+    const stillMine = this.account.capture();
     let full = !this.boardState || Date.now() - this.lastFullAt > FULL_RESYNC_MS;
     for (let attempt = 0; attempt < 2; attempt++) {
       const { data, error } = await this.sb.client.rpc('admin_feedback_board_delta', {
         p_since: full ? null : this.since,
       });
+      if (!stillMine()) return;
       if (error) {
         this.errorKey.set(toErrorKey('admin-turn', 'load board', error));
         return;

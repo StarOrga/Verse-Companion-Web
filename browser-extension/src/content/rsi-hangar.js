@@ -125,7 +125,8 @@
         p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: #c2d1dc; }
         .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
         button { font: inherit; font-size: 13px; border-radius: 6px; cursor: pointer; padding: 7px 12px; border: 1px solid #2a4b5e; background: transparent; color: #c2d1dc; }
-        button.primary { background: #4fd3ff; border-color: #4fd3ff; color: #06141d; font-weight: 600; }
+        a.primary { font-size: 13px; border-radius: 6px; padding: 7px 12px; border: 1px solid; text-decoration: none; }
+        .primary { background: #4fd3ff; border-color: #4fd3ff; color: #06141d; font-weight: 600; }
         button:disabled { opacity: .6; cursor: default; }
         .link { background: none; border: 0; color: #7fbfd8; padding: 4px 0; text-decoration: underline; font-size: 12px; }
         .privacy { margin-top: 10px; font-size: 12px; line-height: 1.5; color: #9fb3c1; border-top: 1px solid #1c3341; padding-top: 8px; }
@@ -139,6 +140,7 @@
         <p data-el="lead"></p>
         <div class="row">
           <button class="primary" data-act="import" data-t="bannerImport"></button>
+          <a class="primary" data-act="open" data-t="bannerOpen" target="_blank" rel="noopener" hidden></a>
           <button data-act="dismiss" data-t="bannerNotNow"></button>
         </div>
         <button class="link" data-act="toggle-privacy" data-t="bannerPrivacyToggle"></button>
@@ -172,6 +174,7 @@
       }
       if (act === 'dismiss') {
         await writeState(core.recordDismissal(await readState(), fingerprint, Date.now()));
+        await chrome.storage.local.remove(PENDING_KEY);
         removeBanner();
         return;
       }
@@ -179,8 +182,11 @@
         const btn = root.querySelector('[data-act="import"]');
         btn.disabled = true;
         btn.textContent = t('bannerPreparing');
-        await handOver();
+        await handOver(root, btn);
+        return;
       }
+      // The link opens the tab itself; a link taken out during its own click would not.
+      if (act === 'open') setTimeout(removeBanner);
     });
 
     document.documentElement.appendChild(host);
@@ -190,16 +196,47 @@
 
   /**
    * Stash the payload for the Companion bridge script and open the review tab.
-   * `window.open` under a user gesture keeps the extension free of the `tabs`
+   * A tab opened by the user's own click keeps the extension free of the `tabs`
    * permission, and chrome.storage.local keeps the data inside the browser —
    * there is no endpoint, no token and no server call in this path.
+   *
+   * A click allows `window.open` for a few seconds only. The crawl can take
+   * longer (the ship list of an earlier visit is never stored), and the popup
+   * blocker then swallows the tab without a word. So the tab is opened here only
+   * when the list is already read; after a crawl the banner offers a real link.
    */
-  async function handOver() {
-    const ships = cachedShips ?? (await collectShips());
-    const payload = core.toCompanionPayload(ships, Date.now());
-    await chrome.storage.local.set({ [PENDING_KEY]: payload });
-    window.open(core.companionImportUrl(core.COMPANION_ORIGINS[0]), '_blank', 'noopener');
-    removeBanner();
+  async function handOver(root, btn) {
+    const lead = root.querySelector('[data-el="lead"]');
+    const readBefore = cachedShips !== null;
+    let count = 0;
+    try {
+      const ships = cachedShips ?? (await collectShips());
+      count = ships.length;
+      if (count > 0) {
+        cachedShips = ships;
+        await chrome.storage.local.set({ [PENDING_KEY]: core.toCompanionPayload(ships, Date.now()) });
+      }
+    } catch {
+      count = 0;
+    }
+    if (count === 0) {
+      lead.textContent = t('bannerReadFailed');
+      btn.textContent = t('bannerImport');
+      btn.disabled = false;
+      return;
+    }
+    const url = core.companionImportUrl(core.COMPANION_ORIGINS[0]);
+    if (readBefore) {
+      window.open(url, '_blank', 'noopener');
+      removeBanner();
+      return;
+    }
+    const link = root.querySelector('[data-act="open"]');
+    link.href = url;
+    link.hidden = false;
+    btn.hidden = true;
+    lead.textContent = t('bannerReady', count);
+    link.focus();
   }
 
   // ── entry ──────────────────────────────────────────────────────────────────

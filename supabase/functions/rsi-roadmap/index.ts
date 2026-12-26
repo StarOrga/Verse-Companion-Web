@@ -32,11 +32,14 @@
 //      old payload on the wire. RSI being down degrades to yesterday's roadmap,
 //      never to an error card.
 //   3. Cache-Control — the Supabase CDN in front of this function.
+// What RSI had nothing for is remembered for two minutes per worker (outline-loader.ts).
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { ROADMAP_BOARD_ID, RoadmapPayload, parseRoadmapBoard } from './roadmap.ts';
 import { PatchOutline, isValidSlug, parseThreadOutline } from './patch-outline.ts';
+import { MISS_TTL_MS, isFresh, loadOutlines, type CacheRow } from './outline-loader.ts';
+import { TtlCache } from '../_shared/ttl-cache.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 
 const CORS_HEADERS = {
@@ -57,41 +60,21 @@ const NOTE_CACHE_PREFIX = 'note:';
 
 /** Roadmap moves on the weekly Roadmap-Roundup cadence; an hour is plenty. */
 const BOARD_TTL_MS = 60 * 60 * 1000;
-/**
- * Patch notes get edited after publication (a rolling "Hotfix Central" thread
- * grows all week), so their outlines expire too — just far more slowly than
- * they are read.
- */
-const NOTE_TTL_MS = 6 * 60 * 60 * 1000;
 
 /**
  * How many slugs `?notes=` may name at all — the guard against a hand-built url
  * asking for the entire history in one go.
  */
 const MAX_NOTES_PER_REQUEST = 12;
-/**
- * How many of those may actually go upstream to RSI. Cached slugs are served on
- * top of this for free — the cap bounds the UPSTREAM cost (~1 s each), not the
- * answer size, so a fully warmed history still returns in one round trip.
- *
- * `RoadmapService.SLUGS_PER_REQUEST` is deliberately the SAME number: a slug the
- * function declines to fetch comes back indistinguishable from a note that has
- * no contents, so the client never asks for more than this in one request and
- * the ambiguity cannot arise. The two constants must move together.
- */
-const MAX_UPSTREAM_FETCHES = 5;
+
+/** Recent failures: note slugs and the board key (the two cannot collide, a slug has no colon). */
+const misses = new TtlCache<true>(MISS_TTL_MS, 500);
 
 const BOARD_TIMEOUT_MS = 15_000;
 const THREAD_TIMEOUT_MS = 12_000;
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-
-interface CacheRow {
-  cache_key: string;
-  payload: unknown;
-  fetched_at: string;
-}
 
 function admin() {
   return createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
@@ -125,12 +108,6 @@ async function writeCache(key: string, payload: unknown): Promise<void> {
   }
 }
 
-function isFresh(row: CacheRow | undefined, ttlMs: number): boolean {
-  if (!row) return false;
-  const t = Date.parse(row.fetched_at);
-  return Number.isFinite(t) && Date.now() - t < ttlMs;
-}
-
 async function fetchJson(url: string, init: RequestInit, timeoutMs: number): Promise<unknown> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -146,7 +123,7 @@ async function fetchJson(url: string, init: RequestInit, timeoutMs: number): Pro
 // --------------------- roadmap ---------------------
 
 async function loadRoadmap(cached: CacheRow | undefined): Promise<RoadmapPayload | null> {
-  if (isFresh(cached, BOARD_TTL_MS)) return (cached!.payload as RoadmapPayload) ?? null;
+  if (isFresh(cached, BOARD_TTL_MS) || misses.get(BOARD_CACHE_KEY, Date.now())) return (cached?.payload as RoadmapPayload) ?? null;
   try {
     const raw = await fetchJson(
       BOARD_URL,
@@ -162,6 +139,7 @@ async function loadRoadmap(cached: CacheRow | undefined): Promise<RoadmapPayload
     return payload;
   } catch (err) {
     console.error('rsi-roadmap board fetch failed:', err);
+    misses.set(BOARD_CACHE_KEY, true, Date.now());
     return (cached?.payload as RoadmapPayload) ?? null;
   }
 }
@@ -191,45 +169,6 @@ async function fetchOutline(slug: string): Promise<PatchOutline | null> {
     console.error(`rsi-roadmap outline fetch failed for ${slug}:`, err);
     return null;
   }
-}
-
-/**
- * Outlines for the requested slugs.
- *
- * Cached-and-fresh rows cost nothing. Everything else is fetched in parallel up
- * to MAX_UPSTREAM_FETCHES; slugs beyond that budget fall back to their stale row
- * if there is one and are otherwise absent from the answer. The app's own client
- * never reaches that branch (it requests exactly MAX_UPSTREAM_FETCHES slugs at a
- * time) — it exists so a hand-built `?notes=` with twelve cold slugs degrades to
- * a partial answer instead of twelve serial upstream fetches inside one request.
- * A stale cached row still ships when its refetch fails.
- */
-async function loadOutlines(slugs: string[], cache: Map<string, CacheRow>): Promise<PatchOutline[]> {
-  const out: PatchOutline[] = [];
-  const toFetch: string[] = [];
-  for (const slug of slugs) {
-    const row = cache.get(NOTE_CACHE_PREFIX + slug);
-    if (isFresh(row, NOTE_TTL_MS)) {
-      const payload = row!.payload as PatchOutline | null;
-      if (payload) out.push(payload);
-      continue;
-    }
-    if (toFetch.length < MAX_UPSTREAM_FETCHES) toFetch.push(slug);
-    else if (row?.payload) out.push(row.payload as PatchOutline); // stale but real
-  }
-
-  const fetched = await Promise.all(toFetch.map(async (slug) => {
-    const outline = await fetchOutline(slug);
-    if (outline) {
-      await writeCache(NOTE_CACHE_PREFIX + slug, outline);
-      return outline;
-    }
-    // Upstream said no — fall back to whatever we already had for this slug.
-    const row = cache.get(NOTE_CACHE_PREFIX + slug);
-    return (row?.payload as PatchOutline | undefined) ?? null;
-  }));
-  for (const outline of fetched) if (outline) out.push(outline);
-  return out;
 }
 
 /** `?notes=a,b,c` → validated, deduped, bounded slug list. */
@@ -271,9 +210,17 @@ Deno.serve(withPosthog('rsi-roadmap', async (req: Request) => {
 
     const [roadmap, outlines] = await Promise.all([
       wantRoadmap ? loadRoadmap(cache.get(BOARD_CACHE_KEY)) : Promise.resolve(null),
-      slugs.length > 0 ? loadOutlines(slugs, cache) : Promise.resolve([] as PatchOutline[]),
+      slugs.length > 0
+        ? loadOutlines(slugs, {
+          row: (slug) => cache.get(NOTE_CACHE_PREFIX + slug),
+          load: fetchOutline,
+          store: (slug, outline) => writeCache(NOTE_CACHE_PREFIX + slug, outline),
+          misses,
+        })
+        : Promise.resolve([] as PatchOutline[]),
     ]);
 
+    const complete = wantRoadmap ? roadmap !== null : outlines.length === slugs.length;
     return new Response(
       JSON.stringify({ roadmap, outlines, fetchedAt: new Date().toISOString() }),
       {
@@ -282,8 +229,9 @@ Deno.serve(withPosthog('rsi-roadmap', async (req: Request) => {
           'Content-Type': 'application/json',
           // The roadmap changes on a weekly cadence and an outline barely at
           // all, so the CDN may hold both for a good while. Outline responses
-          // vary by `?notes=`, which is part of the CDN cache key.
-          'Cache-Control': 'public, max-age=900, s-maxage=3600',
+          // vary by `?notes=`, which is part of the CDN cache key. An answer with
+          // a gap is only held briefly, or an outage would outlive itself.
+          'Cache-Control': complete ? 'public, max-age=900, s-maxage=3600' : 'public, max-age=60, s-maxage=60',
         },
       },
     );

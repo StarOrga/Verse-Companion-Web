@@ -2,6 +2,8 @@ import { Injectable, computed, inject, signal, Injector } from '@angular/core';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { accountScope } from '../core/account-scope';
+import { FriendDuel, FriendDuelResult } from './social-duel.types';
 import {
   AdoptedLoadout,
   AdoptedShipConfig,
@@ -14,15 +16,21 @@ import {
   FriendShareKind,
   FriendShareRow,
   InviteRedeemResult,
+  LoadResult,
   MySocialVisibility,
   RsvpAnswer,
   ShareAudience,
   ShareVerdict,
   SharedEinsatz,
   SharedShipConfig,
+  SlotDraft,
   SocialCompare,
-  SocialVisibility,
-  VisibilityOverride,
+  SocialLoad,
+  VisibilityChange,
+  VisibilityFacet,
+  applyVisibilityChange,
+  normalizeVisibility,
+  overrideFor,
   socialErrorKey,
 } from './social.types';
 
@@ -33,9 +41,12 @@ import {
  * LoadoutShareService.
  *
  * Every call is an RPC pinned to `auth.uid()` server-side; the tables have no
- * policy at all. `error` is the last failed action, `loadError` the last failed
- * load (which renders an error state with retry, never the empty state). Both
- * hold an i18n KEY, never a message.
+ * policy at all. `error` is the last failed action, `loadErrors` the failure of
+ * each list (which renders an error state with retry, never the empty state).
+ * Both hold an i18n KEY, never a message.
+ *
+ * Everything here belongs to one account: a change of the signed-in user
+ * empties it, and an answer that arrives for the previous account is dropped.
  */
 @Injectable({ providedIn: 'root' })
 export class SocialService {
@@ -45,6 +56,8 @@ export class SocialService {
   private get sb(): SupabaseClientProvider {
     return this.injector.get(SupabaseClientProvider);
   }
+
+  private readonly account = accountScope(() => this.reset());
 
   readonly invite = signal<FriendInvite | null>(null);
   readonly groups = signal<FriendGroup[]>([]);
@@ -56,15 +69,36 @@ export class SocialService {
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
-  readonly loadError = signal<string | null>(null);
+  /** One entry per list, cleared only by that list's own next success. */
+  readonly loadErrors = signal<Partial<Record<SocialLoad, string>>>({});
+  /** Comparison and visibility only: the two screens that do not read {@link loadErrors} yet. */
+  readonly loadError = computed(() => this.loadErrors().compare ?? this.loadErrors().visibility ?? null);
 
   readonly orgs = computed(() => this.groups().filter((g) => g.kind === 'org'));
   readonly einsatzgruppen = computed(() => this.groups().filter((g) => g.kind === 'einsatzgruppe'));
 
+  private reset(): void {
+    this.groupsInFlight = null;
+    this.invite.set(null);
+    this.groups.set([]);
+    this.visibility.set(null);
+    this.onlineIds.set(new Set());
+    this.sharedEinsaetze.set([]);
+    this.sharedShipConfigs.set([]);
+    this.compare.set(null);
+    this.busy.set(false);
+    this.error.set(null);
+    this.loadErrors.set({});
+    this.pendingVisibility = [];
+    this.savedVisibility = null;
+    this.visibilityQueue = Promise.resolve();
+    this.visibilityWrites++;
+  }
+
   // --- Loads ---------------------------------------------------------------
 
   async loadInvite(): Promise<void> {
-    const rows = await this.load<FriendInvite[]>('my_friend_invite');
+    const rows = await this.load<FriendInvite[]>('invite', 'my_friend_invite');
     if (rows) this.invite.set(rows[0] ?? null);
   }
 
@@ -72,38 +106,44 @@ export class SocialService {
 
   /** Single-flight: several share entries on one page ask at once and share the one request. */
   loadGroups(): Promise<void> {
-    this.groupsInFlight ??= this.load<FriendGroup[]>('list_my_friend_groups')
+    this.account.sync(); // a request of the previous account is not joined
+    if (this.groupsInFlight) return this.groupsInFlight;
+    const run: Promise<void> = this.load<FriendGroup[]>('groups', 'list_my_friend_groups')
       .then((rows) => {
         if (rows) this.groups.set(rows);
       })
       .finally(() => {
-        this.groupsInFlight = null;
+        if (this.groupsInFlight === run) this.groupsInFlight = null;
       });
-    return this.groupsInFlight;
+    this.groupsInFlight = run;
+    return run;
   }
 
   async loadVisibility(): Promise<void> {
-    const data = await this.load<MySocialVisibility>('get_my_social_visibility');
-    if (data) this.visibility.set(data);
+    this.account.sync(); // an account switch noticed here counts as a write
+    const writes = this.visibilityWrites;
+    const data = await this.load<MySocialVisibility>('visibility', 'get_my_social_visibility');
+    // A switch flipped meanwhile: this answer is older, and the last save reads again.
+    if (data && writes === this.visibilityWrites) this.visibility.set(normalizeVisibility(data));
   }
 
   async loadOnline(): Promise<void> {
-    const rows = await this.load<{ user_id: string }[]>('list_online_friends');
+    const rows = await this.load<{ user_id: string }[]>('online', 'list_online_friends');
     if (rows) this.onlineIds.set(new Set(rows.map((r) => r.user_id)));
   }
 
   async loadSharedEinsaetze(): Promise<void> {
-    const rows = await this.load<SharedEinsatz[]>('list_einsaetze_shared_with_me');
+    const rows = await this.load<SharedEinsatz[]>('einsaetze', 'list_einsaetze_shared_with_me');
     if (rows) this.sharedEinsaetze.set(rows);
   }
 
   async loadSharedShipConfigs(): Promise<void> {
-    const rows = await this.load<SharedShipConfig[]>('list_ship_configs_shared_with_me');
+    const rows = await this.load<SharedShipConfig[]>('shipConfigs', 'list_ship_configs_shared_with_me');
     if (rows) this.sharedShipConfigs.set(rows);
   }
 
   async loadCompare(): Promise<void> {
-    const data = await this.load<SocialCompare>('list_friend_compare');
+    const data = await this.load<SocialCompare>('compare', 'list_friend_compare');
     if (data) this.compare.set(data);
   }
 
@@ -114,6 +154,16 @@ export class SocialService {
       return data ? { kind: 'ok', data } : { kind: 'missing' };
     } catch (e) {
       return { kind: 'error', key: this.keyOf('friend_overview', e) };
+    }
+  }
+
+  /** The scored duel with one friend (#1414). `missing` = no friend any more, or an unavailable account. */
+  async friendDuel(friendId: string): Promise<FriendDuelResult> {
+    try {
+      const data = await this.call<FriendDuel | null>('friend_duel', { p_friend: friendId });
+      return data ? { kind: 'ok', data } : { kind: 'missing' };
+    } catch (e) {
+      return { kind: 'error', key: this.keyOf('friend_duel', e) };
     }
   }
 
@@ -142,6 +192,7 @@ export class SocialService {
    * `error` set, so the caller can tell the two apart.
    */
   async peekInvite(token: string): Promise<{ display_handle: string | null } | null> {
+    this.account.sync(); // a sign-in noticed only later would clear the error below
     this.error.set(null);
     try {
       const { data, error } = await this.sb.realClient.rpc('peek_friend_invite' as never, { p_token: token } as never);
@@ -188,28 +239,72 @@ export class SocialService {
 
   // --- Visibility ----------------------------------------------------------
 
-  async setVisibility(v: SocialVisibility): Promise<boolean> {
-    const ok = await this.done('set_my_social_visibility', {
-      p_hangar: v.hangar,
-      p_flagship: v.flagship,
-      p_presence: v.presence,
-      p_stats: v.stats,
-    });
-    if (ok) await this.loadVisibility();
+  /** Counts saved switches, so what depends on them (the duel) knows when to read again. */
+  readonly visibilitySaves = signal(0);
+  /** What the server holds, without the switches still on their way. */
+  private savedVisibility: MySocialVisibility | null = null;
+  private pendingVisibility: VisibilityChange[] = [];
+  private visibilityQueue: Promise<unknown> = Promise.resolve();
+  /** Grows with every switch: a read that started earlier is older than the screen. */
+  private visibilityWrites = 0;
+  private visibilityFailure: string | null = null;
+
+  setVisibility(facet: VisibilityFacet, on: boolean): Promise<boolean> {
+    return this.saveVisibility({ facet, on });
+  }
+
+  /** `null` inherits the general setting; all null removes the override. */
+  setFriendVisibility(friendId: string, facet: VisibilityFacet, on: boolean | null): Promise<boolean> {
+    return this.saveVisibility({ facet, on, friendId });
+  }
+
+  /**
+   * Shows the switch at once and saves one after the other. The four old facets
+   * travel together in one call, so each call is built from what the server
+   * confirmed last; built from the screen or in parallel, it would send the
+   * value of a neighbouring switch that is out of date.
+   */
+  private saveVisibility(change: VisibilityChange): Promise<boolean> {
+    const stillMine = this.account.capture();
+    if (this.pendingVisibility.length === 0) {
+      this.savedVisibility = this.visibility();
+      this.visibilityFailure = null;
+    }
+    this.visibilityWrites++;
+    this.pendingVisibility.push(change);
+    this.showPendingVisibility();
+    const run = this.visibilityQueue.then(() => this.sendVisibility(change, stillMine));
+    this.visibilityQueue = run;
+    return run;
+  }
+
+  private async sendVisibility(change: VisibilityChange, stillMine: () => boolean): Promise<boolean> {
+    // The account changed while the switch waited: it must never reach the next account's settings.
+    if (!stillMine()) return false;
+    const request = visibilityRequest(this.savedVisibility, change);
+    const ok = request !== null && (await this.done(request.fn, request.args));
+    if (!stillMine()) return false;
+    this.pendingVisibility.shift();
+    if (ok) {
+      if (this.savedVisibility) this.savedVisibility = applyVisibilityChange(this.savedVisibility, change);
+      this.visibilitySaves.update((n) => n + 1);
+    } else {
+      this.visibilityFailure = this.error() ?? 'errors.generic';
+    }
+    this.showPendingVisibility();
+    if (this.pendingVisibility.length === 0) {
+      // A later switch that saved must not hide that an earlier one did not.
+      this.error.set(this.visibilityFailure);
+      await this.loadVisibility();
+    }
     return ok;
   }
 
-  /** A `null` facet inherits the general setting; all null removes the override. */
-  async setFriendVisibility(friendId: string, o: VisibilityOverride): Promise<boolean> {
-    const ok = await this.done('set_friend_visibility', {
-      p_friend: friendId,
-      p_hangar: o.hangar,
-      p_flagship: o.flagship,
-      p_presence: o.presence,
-      p_stats: o.stats,
-    });
-    if (ok) await this.loadVisibility();
-    return ok;
+  private showPendingVisibility(): void {
+    // Null on screen = not loaded, or the account changed: nothing to bring back.
+    if (this.savedVisibility && this.visibility()) {
+      this.visibility.set(this.pendingVisibility.reduce(applyVisibilityChange, this.savedVisibility));
+    }
   }
 
   // --- Shares --------------------------------------------------------------
@@ -250,13 +345,15 @@ export class SocialService {
     return n;
   }
 
-  /** The audience of one Einsatz or ship variant, owner view. Null on failure. */
-  async listShares(kind: FriendShareKind, subjectId: string): Promise<FriendShareRow[] | null> {
-    return this.act<FriendShareRow[] | null>('list_friend_shares', { p_kind: kind, p_subject: subjectId }, null);
+  /** The audience of one Einsatz or ship variant, owner view. */
+  listShares(kind: FriendShareKind, subjectId: string): Promise<LoadResult<FriendShareRow[]>> {
+    return this.read<FriendShareRow[]>('list_friend_shares', { p_kind: kind, p_subject: subjectId });
   }
 
-  async revokeShare(shareId: string): Promise<boolean> {
-    return this.done('revoke_friend_share', { p_share: shareId });
+  async revokeShare(shareId: string, kind: FriendShareKind): Promise<boolean> {
+    const ok = await this.done('revoke_friend_share', { p_share: shareId });
+    if (ok) this.analytics.track('social:share_revoke', { kind });
+    return ok;
   }
 
   // --- Adopt ---------------------------------------------------------------
@@ -273,14 +370,14 @@ export class SocialService {
 
   // --- Crew ----------------------------------------------------------------
 
-  /** Null on failure, with `error` set: for a friend who lost access that is `einsatzNotFound`. */
-  async crew(einsatzId: string): Promise<EinsatzCrew | null> {
-    return this.act<EinsatzCrew | null>('get_einsatz_crew', { p_einsatz: einsatzId }, null);
+  /** For a friend who lost access the failure is `einsatzNotFound`. */
+  crew(einsatzId: string): Promise<LoadResult<EinsatzCrew>> {
+    return this.read<EinsatzCrew>('get_einsatz_crew', { p_einsatz: einsatzId });
   }
 
-  /** Owner only. Writes the whole label list, positions keep their taker. */
-  async setSlots(einsatzId: string, labels: readonly string[]): Promise<EinsatzCrew | null> {
-    return this.act<EinsatzCrew | null>('set_einsatz_slots', { p_einsatz: einsatzId, p_labels: labels.map((l) => l.trim()) }, null);
+  /** Owner only. Writes the whole list in order; a slot named by its id keeps its taker, one left out is removed. */
+  async saveSlots(einsatzId: string, slots: readonly SlotDraft[]): Promise<EinsatzCrew | null> {
+    return this.act<EinsatzCrew | null>('save_einsatz_slots', { p_einsatz: einsatzId, p_slots: slots }, null);
   }
 
   /**
@@ -310,50 +407,76 @@ export class SocialService {
     return socialErrorKey(messageOf(e)) ?? toErrorKey('social', fn, e);
   }
 
-  /** A read: failure goes to `loadError` and leaves the last good value in place. */
-  private async load<T>(fn: string): Promise<T | null> {
+  /** Loads one list: failure goes to its entry in `loadErrors` and leaves the last good value in place. */
+  private async load<T>(what: SocialLoad, fn: string): Promise<T | null> {
+    const res = await this.read<T>(fn);
+    if (!res) return null;
+    this.loadErrors.update((errors) => {
+      const next = { ...errors };
+      if (res.kind === 'error') next[what] = res.key;
+      else delete next[what];
+      return next;
+    });
+    return res.kind === 'ok' ? res.data : null;
+  }
+
+  /** A read that leaves `busy` and `error` alone, those belong to actions. */
+  private async read<T>(fn: string, args?: Record<string, unknown>): Promise<LoadResult<T>> {
+    const stillMine = this.account.capture();
+    let res: LoadResult<T>;
     try {
-      const data = await this.call<T>(fn);
-      this.loadError.set(null);
-      return data;
+      res = { kind: 'ok', data: await this.call<T>(fn, args) };
     } catch (e) {
-      this.loadError.set(this.keyOf(fn, e));
-      return null;
+      res = { kind: 'error', key: this.keyOf(fn, e) };
     }
+    return stillMine() ? res : null;
   }
 
   /** An action: `busy` while it runs, failure goes to `error` and resolves to `fallback`. */
-  private async act<T>(fn: string, args: Record<string, unknown> | undefined, fallback: T): Promise<T> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      return await this.call<T>(fn, args);
-    } catch (e) {
-      this.error.set(this.keyOf(fn, e));
-      return fallback;
-    } finally {
-      this.busy.set(false);
-    }
+  private act<T>(fn: string, args: Record<string, unknown> | undefined, fallback: T): Promise<T> {
+    return this.envelope(fn, () => this.call<T>(fn, args), fallback);
   }
 
   /** An action whose RPC returns nothing. */
-  private async done(fn: string, args?: Record<string, unknown>): Promise<boolean> {
+  private done(fn: string, args?: Record<string, unknown>): Promise<boolean> {
+    return this.envelope(fn, () => this.call<unknown>(fn, args).then(() => true), false);
+  }
+
+  private async envelope<T>(fn: string, run: () => Promise<T>, fallback: T): Promise<T> {
+    const stillMine = this.account.capture();
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.call<unknown>(fn, args);
-      return true;
+      const data = await run();
+      return stillMine() ? data : fallback;
     } catch (e) {
-      this.error.set(this.keyOf(fn, e));
-      return false;
+      if (stillMine()) this.error.set(this.keyOf(fn, e));
+      return fallback;
     } finally {
-      this.busy.set(false);
+      if (stillMine()) this.busy.set(false);
     }
   }
 }
 
 function audienceArgs(to: Exclude<ShareAudience, { teamId: string }>): { p_friend: string | null; p_group: string | null } {
   return 'friendId' in to ? { p_friend: to.friendId, p_group: null } : { p_friend: null, p_group: to.groupId };
+}
+
+/** The call that saves one switch; null when the four old facets are not known yet. */
+function visibilityRequest(saved: MySocialVisibility | null, c: VisibilityChange): { fn: string; args: Record<string, unknown> } | null {
+  const friend = 'friendId' in c ? c.friendId : null;
+  if (c.facet === 'play') {
+    return friend === null
+      ? { fn: 'set_my_play_visibility', args: { p_on: c.on } }
+      : { fn: 'set_friend_play_visibility', args: { p_friend: friend, p_on: c.on } };
+  }
+  if (!saved) return null;
+  const next = applyVisibilityChange(saved, c);
+  const v = friend === null ? next.general : overrideFor(next, friend);
+  const facets = { p_hangar: v.hangar, p_flagship: v.flagship, p_presence: v.presence, p_stats: v.stats };
+  return friend === null
+    ? { fn: 'set_my_social_visibility', args: facets }
+    : { fn: 'set_friend_visibility', args: { p_friend: friend, ...facets } };
 }
 
 function messageOf(e: unknown): string {

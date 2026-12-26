@@ -11,7 +11,7 @@ The next concept for friends or Social reads this first and continues it. Source
 - Every friend name is a real anchor to the friends-only page `/social/<name>`.
 - Personal invite link, a click files a request. The exact username stays possible.
 - Friends see hangar, flagship, online status and comparison numbers by default, switchable in general and per friend in a popup on `/social`.
-- Sharing: Einsätze read-only, ship variants, sets with adoption as a copy. Crew slots and RSVPs on a shared Einsatz.
+- Sharing: Einsätze read-only, ship variants, sets with adoption as a copy. Crew slots and RSVPs on a shared Einsatz. All of it lives in the card "Geteilter Einsatz" on `/social` (owner: invite, slots, who has access; invitee: steps, date, answer, slot); HQ Planen shows none of it (Wave 5, W5.2), HQ Jetzt links to it while one is running.
 
 ## Rejected
 

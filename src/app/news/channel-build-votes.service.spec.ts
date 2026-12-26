@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -42,6 +42,19 @@ function setup(opts: Opts = {}) {
 
 describe('ChannelBuildVotesService', () => {
   afterEach(() => TestBed.resetTestingModule());
+
+  it('asks again for the next account on this tab, once', async () => {
+    const { service, rpcCalls } = setup();
+    service.ensure();
+    await vi.waitFor(() => expect(service.builds()).not.toBeNull());
+    (TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string }>).set({ id: 'u2' });
+    TestBed.tick();
+    service.ensure();
+    expect(service.builds()).toBeNull();
+    await vi.waitFor(() => expect(service.builds()).not.toBeNull());
+    service.ensure();
+    expect(rpcCalls()).toBe(2);
+  });
 
   it('Evocati is never votable', () => {
     expect(isVotableChannel('ptu')).toBe(true);

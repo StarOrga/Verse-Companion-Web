@@ -39,12 +39,34 @@ const GATE_KEY: Record<SkinGateCode, string> = {
   storage_quota_exceeded: 'skins.gate.storageQuotaExceeded',
 };
 
+/**
+ * What `sc:skin:upload` answers. An upload stopped by a pause or a discard says
+ * so: it used to answer with an empty list, which reads as "nothing was lost"
+ * and recorded the hulls as uploaded.
+ */
+export type SkinUploadOutcome<R extends SkinUploadTallyInput = SkinUploadTallyInput> =
+  | { interrupted: 'paused' | 'cancelled' }
+  | { interrupted: null; results: R[]; packages: StandalonePackageTally[] };
+
 /** The subset of `SkinUploadResult` the tally reads. */
 export interface SkinUploadTallyInput {
   ok: boolean;
   cached?: boolean;
   empty?: boolean;
   gate?: SkinGateCode;
+  /** 3D package and drawings of the ship: they never fail the ship, but they are not on the server either. */
+  package?: { ok: boolean; gate?: SkinGateCode };
+  blueprint?: { ok: boolean; gate?: SkinGateCode };
+}
+
+/** One kind of package (FPS weapon, item, armor) uploaded after the ships. */
+export interface StandalonePackageTally {
+  kind: string;
+  total: number;
+  live: number;
+  gate?: SkinGateCode;
+  /** Class names of the ones that failed. */
+  failed?: string[];
 }
 
 export interface SkinUploadTally {
@@ -64,29 +86,87 @@ export interface SkinUploadTally {
   pct: number;
   /** The R2 cost gate that stopped the run, if any (first one reported). */
   gate: SkinGateCode | null;
-  /** Ships handed to the upload but never tried because the gate stopped it. */
+  /** Ships handed to the upload but never tried (the gate stopped it, or no result came back). */
   notAttempted: number;
+  /** 3D packages that are not live: a ship's own one, or an FPS weapon / item / armor one. */
+  packagesFailed: number;
+  /** Ships whose drawings are not live. */
+  blueprintsFailed: number;
+  /** Ships the local 3D build lost (crash, error), so they never reached the upload. */
+  notBuilt: number;
 }
 
-export function tallySkinUpload(results: readonly SkinUploadTallyInput[], shipsTotal?: number): SkinUploadTally {
+export function tallySkinUpload(
+  results: readonly SkinUploadTallyInput[],
+  shipsTotal?: number,
+  packages: readonly StandalonePackageTally[] = [],
+  notBuilt = 0,
+): SkinUploadTally {
   let gate: SkinGateCode | null = null;
   let fresh = 0;
   let cached = 0;
   let empty = 0;
   let failed = 0;
+  let packagesFailed = 0;
+  let blueprintsFailed = 0;
   for (const r of results) {
-    if (r.gate && !gate) gate = r.gate;
+    gate ??= r.gate ?? r.package?.gate ?? r.blueprint?.gate ?? null;
+    if (r.package?.ok === false) packagesFailed++;
+    if (r.blueprint?.ok === false) blueprintsFailed++;
     if (!r.ok) failed++;
     else if (r.empty) empty++;
     else if (r.cached) cached++;
     else fresh++;
+  }
+  for (const p of packages) {
+    gate ??= p.gate ?? null;
+    packagesFailed += p.total - p.live;
   }
   const total = results.length;
   const attempted = total - empty;
   const live = fresh + cached;
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
-  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted };
+  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt };
+}
+
+/** The ships and packages of this kind the 3D build itself lost, as one more tally of packages. */
+export function packagesNotBuilt(failed: readonly string[]): StandalonePackageTally {
+  return { kind: 'not_built', total: failed.length, live: 0, failed: [...failed] };
+}
+
+/** Names of everything that is missing on the server after the run, for the warning. */
+export function lostNames(
+  results: readonly (SkinUploadTallyInput & { ship_id: string })[],
+  packages: readonly StandalonePackageTally[],
+  notBuilt: readonly string[],
+): string[] {
+  const ships = results.filter((r) => !r.ok || r.package?.ok === false || r.blueprint?.ok === false);
+  return [...new Set([...notBuilt, ...ships.map((r) => r.ship_id), ...packages.flatMap((p) => p.failed ?? [])])];
+}
+
+/**
+ * True when everything the run set out to upload is on the server. Only then
+ * may the hulls be recorded as done (ledger, job file) and the extract go.
+ */
+export function skinUploadComplete(tally: SkinUploadTally): boolean {
+  return !tally.gate && lostParts(tally).every((p) => p.n === 0) && tally.failed === 0;
+}
+
+/** What is missing on the server besides failed ships, each with its line. */
+function lostParts(tally: SkinUploadTally): { n: number; key: string }[] {
+  return [
+    { n: tally.notBuilt, key: 'skins.notBuilt' },
+    { n: tally.notAttempted, key: 'skins.gate.notAttempted' },
+    { n: tally.packagesFailed, key: 'skins.packagesFailed' },
+    { n: tally.blueprintsFailed, key: 'skins.drawingsFailed' },
+  ];
+}
+
+function lostNotes(tally: SkinUploadTally, t: SkinUploadTranslate): string[] {
+  return lostParts(tally)
+    .filter((p) => p.n > 0)
+    .map((p) => t(p.key, { n: p.n }));
 }
 
 /** Minimal translate signature — `lib/i18n.t` fits, tests pass a stub. */
@@ -112,7 +192,7 @@ export function skinUploadFrame(tally: SkinUploadTally, t: SkinUploadTranslate):
   const notes: string[] = [];
   if (tally.empty > 0) notes.push(t('skins.skippedNoModel', { n: tally.empty }));
   if (tally.failed > 0) notes.push(t('skins.failedCount', { n: tally.failed }));
-  if (tally.notAttempted > 0) notes.push(t('skins.gate.notAttempted', { n: tally.notAttempted }));
+  notes.push(...lostNotes(tally, t));
   return {
     phaseLabel:
       tally.failed > 0
@@ -137,13 +217,13 @@ export function skinUploadStatus(
   // The cost gate stopped the run: one sentence naming it, instead of a
   // "sign failed" per ship.
   if (tally.gate) {
-    const rest = tally.notAttempted > 0 ? ` · ${t('skins.gate.notAttempted', { n: tally.notAttempted })}` : '';
-    return { message: t(GATE_KEY[tally.gate]) + rest, level: 'warn' };
+    return { message: [t(GATE_KEY[tally.gate]), ...lostNotes(tally, t)].join(' · '), level: 'warn' };
   }
   const head =
     tally.failed > 0
       ? t('skins.partialStatus', { live: tally.live, attempted: tally.attempted, failed: tally.failed })
       : t('skins.done', { n: tally.live });
-  const message = tally.empty > 0 ? `${head} · ${t('skins.noModels', { n: tally.empty })}` : head;
-  return { message, level: tally.failed > 0 ? 'warn' : 'ok' };
+  const notes = lostNotes(tally, t);
+  if (tally.empty > 0) notes.push(t('skins.noModels', { n: tally.empty }));
+  return { message: [head, ...notes].join(' · '), level: skinUploadComplete(tally) ? 'ok' : 'warn' };
 }

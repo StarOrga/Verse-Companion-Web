@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ComposerPrefsService } from '../../core/composer-prefs.service';
-import { FeedbackDraftService } from '../../feedback/feedback-draft.service';
+import { FeedbackDraftService, joinDrafts, type DraftEntry } from '../../feedback/feedback-draft.service';
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
 import { FeedbackAreaPickerComponent } from '../../feedback/feedback-area-picker.component';
 import { CharCounterComponent } from '../../feedback/char-counter.component';
@@ -928,6 +928,12 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
       if (!scope || !this.seeds.pendingScopes().has(scope)) return;
       untracked(() => void this.applySeed(scope));
     });
+    // The stored draft came in after this box had opened without it (failed or slow load).
+    effect(() => {
+      const scope = this.draftScope();
+      const stored = scope ? this.drafts.late().get(scope) : undefined;
+      if (stored) untracked(() => this.addLateDraft(stored));
+    });
   }
 
   ngOnDestroy(): void {
@@ -966,11 +972,17 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     // The words are in the payload already; the session must not keep writing
     // into a box that is about to be emptied.
     this.endDictation();
+    // The two-pane board keeps this composer while the reader opens another topic: what was sent belongs to the
+    // scope it was written under, and the box may show the next topic's draft by the time the server answers.
+    const scope = this.draftScope();
     this.sending.set(true);
     this.errorMsg.set(null);
     try {
       const ok = await handler(payload);
-      if (ok) {
+      // Sent: the draft has become a message and its uploads are referenced
+      // by that message's body, so the row goes and the objects stay.
+      if (ok && scope) void this.drafts.clearSent(scope);
+      if (ok && this.draftScope() === scope) {
         this.draft.set('');
         this.draftRestored.set(false);
         this.attachments.set([]);
@@ -991,10 +1003,6 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
         // …and so does the complexity opt-in: the NEXT topic is an ordinary one
         // until its writer says otherwise.
         this.complex.set(this.complexStart());
-        // Sent: the draft has become a message and its uploads are referenced
-        // by that message's body, so the row goes and the objects stay.
-        const scope = this.draftScope();
-        if (scope) void this.drafts.clearSent(scope);
       }
     } finally {
       this.sending.set(false);
@@ -1118,6 +1126,23 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     // A box opened focused (#472) got its field before the stored text arrived, with the
     // caret at 0; the writer continues at the end of what was there (#468).
     if (this.focusOnOpen() && this.hasFocus()) this.focusAtEnd();
+  }
+
+  /** Put a stored draft that arrived late below what the box holds; nothing typed is replaced. */
+  private addLateDraft(stored: DraftEntry): void {
+    this.drafts.takeLate(stored.scope);
+    const joined = joinDrafts({ body: this.draft(), images: this.attachments() }, stored);
+    this.draft.set(joined.body);
+    this.attachments.set(
+      joined.images.map((img) => ('dataUrl' in img ? img : { id: img.id, name: img.name, dataUrl: '', url: img.url, mime: img.mime })),
+    );
+    this.draftRestored.set(true);
+    this.saveDraft();
+    // Writing the field's value moves the caret to its end; a writer mid-sentence stays where they were.
+    const el = this.ta()?.nativeElement;
+    if (!el || !this.hasFocus()) return;
+    const [start, end] = [el.selectionStart, el.selectionEnd];
+    afterNextRender(() => el.setSelectionRange(start, end), { injector: this.injector });
   }
 
   /** Hand the current content to the store (debounced there, not here). */

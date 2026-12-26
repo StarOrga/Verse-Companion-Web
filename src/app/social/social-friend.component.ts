@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../auth/auth.service';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
@@ -64,12 +65,16 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
                 <a scAction tier="secondary" routerLink="/hq/locker">{{ 'social.friendPage.share' | translate }}</a>
                 <button type="button" scAction tier="secondary" [disabled]="friends.busy()" (click)="remove()">{{ 'friends.actions.remove' | translate }}</button>
                 <button type="button" scAction tier="secondary" [disabled]="friends.busy()" (click)="block()">{{ 'friends.actions.block' | translate }}</button>
-                <button type="button" scAction tier="secondary" tone="danger" [disabled]="friends.busy()" (click)="reportOpen.set(true)">{{ 'friends.actions.report' | translate }}</button>
+                <button type="button" scAction tier="secondary" tone="danger" [disabled]="friends.busy()" (click)="openReport()">{{ 'friends.actions.report' | translate }}</button>
               </div>
             </sc-page-header>
 
             @if (friends.error(); as key) {
               <div class="load-error" role="alert">{{ key | translate }}</div>
+            }
+
+            @if (flash(); as key) {
+              <div class="flash" role="status">{{ key | translate }}</div>
             }
 
             @if (reportOpen()) {
@@ -108,9 +113,9 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
               </p>
             }
 
-            <!-- #505: one dashboard that fits a desktop viewport — versus board left, hangar + shares right. -->
+            <!-- #505: one dashboard that fits a desktop viewport — duel left, hangar + shares right. -->
             <div class="dash">
-              <sc-social-compare class="vs-panel" [fixed]="{ me: d.compare.me, friend: d.compare.friend, name: displayName() }" />
+              <sc-social-compare class="vs-panel" [fixed]="{ id: d.friend.user_id, me: d.compare.me, friend: d.compare.friend, name: displayName() }" />
 
               <div class="side">
                 <div class="sc-card section">
@@ -186,6 +191,7 @@ type View = { kind: 'loading' } | { kind: 'missing' } | { kind: 'error'; key: st
   `,
   styles: [`
     .page { display: flex; flex-direction: column; gap: 16px; }
+    .flash { padding: 8px 12px; border-radius: 4px; background: rgba(74, 222, 128, 0.1); border: 1px solid var(--sc-success); color: var(--sc-success); }
     .report-card { border-color: var(--sc-danger); display: grid; gap: 12px; }
     .report-field { display: grid; gap: 4px; }
     .report-reason { width: 100%; box-sizing: border-box; padding: 8px 10px; font: inherit; font-size: max(16px, 1em); color: var(--sc-fg-0); background: var(--sc-bg-1); border: 1px solid var(--sc-border); border-radius: var(--sc-radius, 6px); }
@@ -251,7 +257,10 @@ export class SocialFriendComponent {
   private readonly router = inject(Router);
 
   private readonly route = inject(ActivatedRoute);
-  private readonly who = signal(this.route.snapshot.paramMap.get('who') ?? '');
+  private readonly params = toSignal(this.route.paramMap, { initialValue: this.route.snapshot.paramMap });
+  private readonly who = computed(() => this.params().get('who') ?? '');
+  private readonly auth = inject(AuthService);
+  private readonly userId = computed(() => this.auth.user()?.id ?? null);
   readonly view = signal<View>({ kind: 'loading' });
   readonly crumbs = [{ labelKey: 'social.page.title', link: '/social' }];
 
@@ -269,15 +278,26 @@ export class SocialFriendComponent {
   });
 
   constructor() {
-    this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((p) => {
-      this.who.set(p.get('who') ?? '');
-      void this.load();
+    // Another friend, or another account on the same page: nothing of the last view stays.
+    effect(() => {
+      this.who();
+      this.userId();
+      untracked(() => {
+        this.reportOpen.set(false);
+        this.reportReason.set('');
+        this.flash.set(null);
+        void this.load();
+      });
     });
   }
 
+  private request = 0;
+
   async load(): Promise<void> {
+    const request = ++this.request;
     this.view.set({ kind: 'loading' });
     const r = await this.social.friendOverview(this.who());
+    if (request !== this.request) return; // an older friend or account
     this.view.set(r.kind === 'ok' ? { kind: 'ok', data: r.data } : r);
   }
 
@@ -329,6 +349,14 @@ export class SocialFriendComponent {
   readonly reportCategory = signal<ReportCategory>('other');
   readonly reportReason = signal('');
 
+  /** What became of the report: sent, or this account was reported before. */
+  readonly flash = signal<string | null>(null);
+
+  openReport(): void {
+    this.flash.set(null);
+    this.reportOpen.set(true);
+  }
+
   setCategory(value: string | null): void {
     this.reportCategory.set((value ?? 'other') as ReportCategory);
   }
@@ -338,8 +366,9 @@ export class SocialFriendComponent {
     const reason = this.reportReason();
     if (!id || !isValidReportReason(reason)) return;
     const outcome = await this.friends.report(id, this.reportCategory(), reason.trim());
-    if (outcome === null) return;
+    if (outcome === null || id !== this.id()) return;
     this.reportOpen.set(false);
     this.reportReason.set('');
+    this.flash.set(outcome === 'duplicate' ? 'friends.flash.reportDuplicate' : 'friends.flash.reported');
   }
 }

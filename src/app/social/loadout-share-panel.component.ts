@@ -43,6 +43,15 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
       @if (shares.error(); as key) {
         <p class="flash error" role="alert">{{ key | translate }}</p>
       }
+      @if (groupError(); as key) {
+        <p class="flash error" role="alert">{{ key | translate }}</p>
+      }
+      @if (loadError(); as key) {
+        <div class="flash error load-error" role="alert">
+          <span>{{ key | translate }}</span>
+          <button type="button" scAction tier="secondary" [busy]="loading()" (click)="loadAll()">{{ 'errors.retry' | translate }}</button>
+        </div>
+      }
       @if (flash(); as key) {
         <p class="flash success" role="status">{{ key | translate }}</p>
       }
@@ -54,7 +63,9 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
         @if (loading()) {
           <p class="empty-inline">{{ 'share.loading' | translate }}</p>
         } @else if (friendShares().length === 0) {
-          <p class="empty-inline">{{ 'share.friends.empty' | translate }}</p>
+          @if (!sharesError()) {
+            <p class="empty-inline">{{ 'share.friends.empty' | translate }}</p>
+          }
         } @else {
           <ul class="share-list">
             @for (s of friendShares(); track s.id) {
@@ -98,12 +109,14 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
               {{ 'share.friends.share' | translate }}
             </button>
           </div>
-        } @else if (!loading() && friends.friendCount() === 0) {
+        } @else if (loading() || loadError()) {
+          <!-- who could still get it is not known -->
+        } @else if (friends.friendCount() === 0) {
           <p class="empty-inline">
             {{ 'share.friends.noFriends' | translate }}
             <a class="inline-link" routerLink="/social">{{ 'share.friends.toSocial' | translate }}</a>
           </p>
-        } @else if (!loading()) {
+        } @else {
           <p class="empty-inline">{{ 'share.friends.allShared' | translate }}</p>
         }
 
@@ -162,7 +175,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
             </button>
           </div>
           <p class="share-meta">{{ 'share.link.since' | translate: { date: (l.created_at | scDate) } }}</p>
-        } @else if (!loading()) {
+        } @else if (!loading() && !sharesError()) {
           <button
             type="button"
             scAction tier="secondary"
@@ -197,6 +210,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
       font-size: 0.85rem;
     }
     .flash.error { background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-danger); }
+    .load-error { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .flash.success { background: rgba(74, 222, 128, 0.1); border: 1px solid var(--sc-success); color: var(--sc-success); }
 
     .share-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
@@ -258,6 +272,10 @@ export class LoadoutSharePanelComponent implements OnInit {
   readonly pickedFriend = signal('');
   readonly pickedGroup = signal('');
   readonly groupBusy = signal(false);
+  readonly groupError = signal<string | null>(null);
+  /** Who has the set could not be read: "nobody" would be a guess. */
+  readonly sharesError = signal<string | null>(null);
+  readonly loadError = computed(() => this.sharesError() ?? this.friends.loadError() ?? this.social.loadErrors().groups ?? null);
 
   readonly groupOptions = computed<readonly ScSelectOption[]>(() =>
     this.social.groups().map((g) => ({ value: g.id, labelKey: '', label: g.name })),
@@ -282,9 +300,13 @@ export class LoadoutSharePanelComponent implements OnInit {
   );
 
   async ngOnInit(): Promise<void> {
+    await this.loadAll();
+  }
+
+  async loadAll(): Promise<void> {
     // The friend graph may not have been loaded by this route; loading it here
     // is idempotent and keeps the picker from being empty on a deep link.
-    if (this.friends.graph().friends.length === 0) await this.friends.load();
+    if (this.friends.graph().friends.length === 0 || this.friends.loadError()) await this.friends.load();
     void this.social.loadGroups();
     await this.reload();
   }
@@ -297,10 +319,14 @@ export class LoadoutSharePanelComponent implements OnInit {
     const groupId = this.pickedGroup();
     if (!groupId) return;
     this.flash.set(null);
+    this.groupError.set(null);
     this.groupBusy.set(true);
     const n = await this.social.shareLoadoutWithGroup(this.loadoutId(), groupId);
     this.groupBusy.set(false);
-    if (n === null) return;
+    if (n === null) {
+      this.groupError.set(this.social.error());
+      return;
+    }
     this.pickedGroup.set('');
     this.flash.set('share.flash.groupShared');
     await this.reload();
@@ -352,6 +378,7 @@ export class LoadoutSharePanelComponent implements OnInit {
     try {
       await navigator.clipboard.writeText(url);
       this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
     } catch {
       // No clipboard permission (or no secure context): the URL is already
       // in a focusable, selectable input right next to the button, so there
@@ -362,7 +389,11 @@ export class LoadoutSharePanelComponent implements OnInit {
 
   private async reload(): Promise<void> {
     this.loading.set(true);
-    this.rows.set(await this.shares.listShares(this.loadoutId()));
+    const rows = await this.shares.listShares(this.loadoutId());
+    const error = this.shares.error();
+    this.sharesError.set(error);
+    if (error) this.shares.error.set(null); // shown once, with the retry
+    else this.rows.set(rows);
     this.loading.set(false);
   }
 }

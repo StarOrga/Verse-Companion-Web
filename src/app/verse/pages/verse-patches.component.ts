@@ -265,6 +265,8 @@ export class VersePatchesComponent {
 
   readonly checklist = signal<Record<string, boolean>>({});
   readonly doneCount = computed(() => READINESS_STEPS.filter((s) => this.checklist()[s]).length);
+  /** The line whose stored checklist is on screen; null until it was read. */
+  private readyLine: string | null = null;
   readonly savingReady = signal(false);
   readonly readyError = signal<string | null>(null);
 
@@ -320,17 +322,47 @@ export class VersePatchesComponent {
   }
 
   private async loadPreflight(line: string): Promise<void> {
-    const [ready, vote] = await Promise.all([this.api.getReadiness(line), this.api.getMyPrediction(line)]);
-    if (ready.ok) this.checklist.set({ ...(ready.data?.checklist ?? {}) });
+    // The line changed (digest, news feed) while an answer was on its way: it belongs to the old
+    // line, and a tick on top of it would save the old checklist under the new one.
+    const stale = () => this.targetLine() !== line;
+    this.readyLine = null;
+    this.checklist.set({});
+    this.myVote.set(null);
+    this.median.set(null);
+    const [, vote] = await Promise.all([this.readChecklist(line), this.api.getMyPrediction(line)]);
+    if (stale()) return;
     if (vote.ok) this.myVote.set(vote.data?.predictedLiveDate ?? null);
     // The distribution is shown to everyone; a refused read just leaves it empty.
     const res = await this.api.predictionMedian(line);
+    if (stale()) return;
     this.median.set(res.ok ? res.data : null);
+  }
+
+  /** The stored checklist of `line`; the i18n key of the failure when it could not be read. */
+  private async readChecklist(line: string): Promise<string | null> {
+    const ready = await this.api.getReadiness(line);
+    if (this.targetLine() !== line || this.readyLine === line) return null;
+    if (!ready.ok) return ready.errorKey;
+    this.checklist.set({ ...(ready.data?.checklist ?? {}) });
+    this.readyLine = line;
+    return null;
   }
 
   async toggleStep(step: ReadinessStep): Promise<void> {
     const line = this.targetLine();
     if (!line) return;
+    // A save writes the whole checklist, so ticking on one that was never read would wipe the stored ticks.
+    if (this.readyLine !== line) {
+      this.savingReady.set(true);
+      this.readyError.set(null);
+      const failed = await this.readChecklist(line);
+      this.savingReady.set(false);
+      if (this.targetLine() !== line) return;
+      if (failed) {
+        this.readyError.set(failed);
+        return;
+      }
+    }
     const before = this.checklist();
     const next = { ...before, [step]: !before[step] };
     this.checklist.set(next);
@@ -338,7 +370,7 @@ export class VersePatchesComponent {
     this.readyError.set(null);
     const res = await this.api.saveReadiness(line, next);
     this.savingReady.set(false);
-    if (!res.ok) {
+    if (!res.ok && this.targetLine() === line) {
       this.checklist.set(before);
       this.readyError.set(res.errorKey);
     }

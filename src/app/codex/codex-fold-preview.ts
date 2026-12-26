@@ -14,6 +14,7 @@
 import { alphaDamage, damagePerSecond, EquippedStatFormat } from './codex-equipped-stats';
 import { mountShotDamage } from './codex-weapon-ballistics';
 import { cleanLocaleValue, humanizeClassName } from './codex-format';
+import { readCombatMetrics } from './codex-missile';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
 import { quantumRangeGm } from './codex-loadout-stats';
 import { isPassiveShield, occupantDraw } from './codex-power';
@@ -206,13 +207,15 @@ function buildAlphaPreview(
   let known = false;
   for (const o of occupants) {
     const count = Math.max(1, o.count || 1);
-    const alpha = alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
+    // A missile's damage is its warhead, read as the KPI sheet reads it; an impact record is the fallback.
+    const warhead = readCombatMetrics(o.payload).damage;
+    const alpha = warhead ?? alphaDamage(o.ammoPayload) ?? alphaDamage(o.payload);
     const total = alpha != null ? Math.round(alpha * count * 100) / 100 : null;
     if (total != null) {
       sum += total;
       known = true;
     }
-    out.chips.push(chip(o, null, total, 'dec', 'codex.equipped.alphaDamage'));
+    out.chips.push(chip(o, null, total, 'dec', warhead != null ? 'codex.missile.stat.damage' : 'codex.equipped.alphaDamage'));
     out.census.slots += count;
     out.census.active += count;
   }

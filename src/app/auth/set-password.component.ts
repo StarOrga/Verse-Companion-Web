@@ -1,5 +1,5 @@
 import { AuthStageComponent } from './auth-stage.component';
-import { authErrorKey } from './auth-error-key';
+import { authErrorKey, resetErrorKey } from './auth-error-key';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -148,10 +148,9 @@ export class SetPasswordComponent {
     this.resendError.set(null);
     try {
       const { error } = await this.auth.sendPasswordReset(this.email());
-      // A rate limit is the one failure worth showing; anything else stays
-      // generic so the form never reports whether the address exists.
-      if (error && error.status === 429) {
-        this.resendError.set(authErrorKey(error, 'resend'));
+      const failed = resetErrorKey(error, 'resend');
+      if (failed) {
+        this.resendError.set(failed);
         return;
       }
       this.resentTo.set(true);

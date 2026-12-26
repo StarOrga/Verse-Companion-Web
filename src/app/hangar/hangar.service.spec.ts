@@ -1,6 +1,6 @@
 import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { chainArgs, fakeSupabase, FakeCall, FakeResult } from '../testing/fake-supabase';
@@ -97,6 +97,59 @@ describe('HangarService writes and loads', () => {
     open();
     await late;
     expect(svc.ships().length).toBe(0);
+  });
+
+  it('drops the hangar of the account before on an account switch, also one still loading', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    let gated = false;
+    const { svc } = setup(async (c) => {
+      if (c.target !== 'hangar_ships') return { data: [] };
+      if (gated) await gate;
+      return { data: [shipRow()] };
+    });
+    const user = TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string } | null>;
+    await svc.loadAll();
+    expect(svc.ships().length).toBe(1);
+
+    gated = true;
+    const late = svc.loadAll();
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect(svc.ships()).toEqual([]);
+    release();
+    await late;
+    expect(svc.ships()).toEqual([]);
+    expect(svc.loading()).toBe(false);
+  });
+
+  it('says that a share link is the reader\'s own instead of asking for another try', async () => {
+    const { svc } = setup(() => ({ error: { code: '22023', message: 'cannot adopt your own share link' } }));
+    expect(await svc.adoptSharedLoadout('tok')).toBeNull();
+    expect(svc.error()).toBe('hangar.errors.adoptOwn');
+  });
+
+  describe('addShip', () => {
+    const wrote = (c: FakeCall) => c.chain.some(([m]) => m === 'insert');
+
+    it('writes the copies in the one insert', async () => {
+      const { svc, calls } = setup(() => ({ data: shipRow({ qty: 2 }) }));
+
+      const ship = await svc.addShip('aegs_gladius', 'owned', { qty: 2 });
+
+      expect(chainArgs(only(calls, 'hangar_ships'), 'insert')).toEqual([
+        { user_id: 'u1', ship_class_name: 'aegs_gladius', status: 'owned', qty: 2 },
+      ]);
+      expect(ship?.qty).toBe(2);
+    });
+
+    it('reads the row when a duplicate is not in the cache', async () => {
+      const { svc } = setup((c) => (wrote(c) ? { error: { code: '23505', message: 'duplicate key' } } : { data: shipRow() }));
+
+      expect((await svc.addShip('aegs_gladius'))?.id).toBe('ship-1');
+      expect(svc.shipByClassName('aegs_gladius')?.id).toBe('ship-1');
+      expect(svc.error()).toBeNull();
+    });
   });
 
   describe('createConfig', () => {

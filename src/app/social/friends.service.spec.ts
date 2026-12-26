@@ -47,14 +47,29 @@ describe('FriendsService', () => {
   it('load() failure sets an i18n key, never the raw message', async () => {
     const { svc } = setup({ list_my_friend_edges: { error: { message: 'account_suspended' } } });
     await svc.load();
-    expect(svc.error()).toBe('friends.error.accountSuspended');
+    expect(svc.loadError()).toBe('friends.error.accountSuspended');
     expect(svc.loading()).toBe(false);
   });
 
   it('load() maps an unknown error to the generic key', async () => {
     const { svc } = setup({ list_my_friend_edges: { error: { message: 'relation "x" does not exist' } } });
     await svc.load();
-    expect(svc.error()).toBe('friends.error.generic');
+    expect(svc.loadError()).toBe('friends.error.generic');
+  });
+
+  it('reset() empties the graph and drops an answer still on its way for the previous account', async () => {
+    const { svc, rpc } = setup({ list_my_friend_edges: { data: [edge('friend', 'a')] } });
+    await svc.load();
+    let answerLate: (v: unknown) => void = () => undefined;
+    rpc.mockImplementationOnce(() => new Promise((r) => (answerLate = r)));
+    const late = svc.load();
+    svc.reset();
+    expect(svc.friendCount()).toBe(0);
+    rpc.mockImplementationOnce(async () => ({ data: [edge('friend', 'b')], error: null }));
+    await svc.load();
+    answerLate({ data: [edge('friend', 'a')], error: null });
+    await late;
+    expect(svc.graph().friends.map((f) => f.user_id)).toEqual(['b']);
   });
 
   it('findByUsername trims the handle and resolves the first row', async () => {
@@ -115,12 +130,20 @@ describe('FriendsService', () => {
     });
 
     it(m.name + ' failure resolves false with an error key and no reload', async () => {
-      const { svc, rpc } = setup({ [m.fn]: { error: { message: 'request_expired' } } });
+      const { svc, rpc } = setup({ [m.fn]: { error: { message: 'blocked' } } });
       expect(await m.call(svc)).toBe(false);
-      expect(svc.error()).toBe('friends.error.requestExpired');
+      expect(svc.error()).toBe('friends.error.blocked');
       expect(rpc).toHaveBeenCalledTimes(1);
     });
   }
+
+  it.each(['request_expired', 'request_not_found'])('%s reloads the graph: the request is gone', async (message) => {
+    const { svc, rpc } = setup({ respond_friend_request: { error: { message } }, withdraw_friend_request: { error: { message } } });
+    expect(await svc.respond('r1', true)).toBe(false);
+    expect(await svc.withdraw('r2')).toBe(false);
+    expect(rpc.mock.calls.filter((c) => c[0] === 'list_my_friend_edges').length).toBe(2);
+    expect(svc.error()).not.toBeNull();
+  });
 
   it('report() sends a trimmed reason (null when blank) and returns the verdict', async () => {
     const { svc, rpc } = setup({ report_user: { data: 'duplicate' } });

@@ -100,7 +100,8 @@ Every crew RPC returns the `EinsatzCrew` jsonb: `{slots: [{id, ord, label, taken
 
 | RPC | Args | Errors | Who |
 |---|---|---|---|
-| `set_einsatz_slots` | `p_einsatz uuid`, `p_labels text[]`, the whole list, at most 12, each 1-40 chars | `einsatz_not_found`, `too_many_slots`, `invalid_slot_label` | owner |
+| `save_einsatz_slots` | `p_einsatz uuid`, `p_slots jsonb` = `[{id: uuid or null, label}]`, the whole list in order, at most 12, each label 1-40 chars; a slot keeps its holder by id | `einsatz_not_found`, `too_many_slots`, `invalid_slot_label` | owner |
+| `set_einsatz_slots` (old clients) | `p_einsatz uuid`, `p_labels text[]`, the whole list, matched by label, then by position | `einsatz_not_found`, `too_many_slots`, `invalid_slot_label` | owner |
 | `respond_einsatz` | `p_einsatz uuid`, `p_answer text`, `p_slot uuid` (null = no slot, pass the current one to keep it; `no` always frees it) | `einsatz_not_found`, `einsatz_closed`, `invalid_answer`, `slot_not_found`, `slot_taken` | owner, friend with access |
 | `get_einsatz_crew` | `p_einsatz uuid` | `einsatz_not_found` (also: no access) | owner, friend with access |
 
@@ -117,9 +118,9 @@ A suspended or unapproved account counts as gone everywhere: it has no access, i
 
 ## `SocialService`
 
-Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds` (`ReadonlySet<string>`), `sharedEinsaetze`, `sharedShipConfigs`, `compare`, `busy`, `error`, `loadError`.
+Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds` (`ReadonlySet<string>`), `sharedEinsaetze`, `sharedShipConfigs`, `compare`, `busy`, `error`, `loadErrors`.
 
-`error` is the last failed action, `loadError` the last failed load (render the error state with retry). A load failure keeps the last good value. Both hold i18n keys: `social.error.*` for a known code, `errors.*` otherwise.
+`error` is the last failed action, `loadErrors` the failure of each list by name (render the error state with retry). A load failure keeps the last good value. A change of the signed-in user empties everything and drops late answers. Both hold i18n keys: `social.error.*` for a known code, `errors.*` otherwise.
 
 | Method | Calls | Resolves to | Side effect |
 |---|---|---|---|
@@ -144,12 +145,12 @@ Signals: `invite`, `groups`, `orgs`, `einsatzgruppen`, `visibility`, `onlineIds`
 | `shareEinsatz(id, {friendId} \| {groupId})` | `share_einsatz` | `ShareVerdict \| null` | |
 | `shareShipConfig(id, {friendId} \| {groupId})` | `share_ship_config` | `ShareVerdict \| null` | |
 | `shareLoadoutWithGroup(loadoutId, groupId)` | `share_loadout_with_group` | count or null | |
-| `listShares(kind, subjectId)` | `list_friend_shares` | rows or null | |
+| `listShares(kind, subjectId)` | `list_friend_shares` | `LoadResult<FriendShareRow[]>` | |
 | `revokeShare(shareId)` | `revoke_friend_share` | boolean | |
 | `adoptLoadout(shareId)` | `adopt_friend_loadout` | `AdoptedLoadout \| null` | caller runs `HangarService.loadAll()` |
 | `adoptShipConfig(shareId)` | `adopt_friend_ship_config` | `AdoptedShipConfig \| null` | caller runs `HangarService.loadAll()` before opening |
-| `crew(einsatzId)` | `get_einsatz_crew` | `EinsatzCrew \| null` | |
-| `setSlots(einsatzId, labels)` | `set_einsatz_slots` | `EinsatzCrew \| null` | |
+| `crew(einsatzId)` | `get_einsatz_crew` | `LoadResult<EinsatzCrew>` | |
+| `saveSlots(einsatzId, slots)` | `save_einsatz_slots` | `EinsatzCrew \| null` | |
 | `respond(einsatzId, answer, slotId = null)` | `respond_einsatz` | `EinsatzCrew \| null` | updates that row in `sharedEinsaetze` |
 
 `SocialPresenceService`: `init()`, `touch()`. Ticks every 3 minutes while the tab is visible, on the real session.
@@ -169,7 +170,7 @@ Nothing runs until this is done:
 | Invite box + `/invite/<token>` route, public (C20) | `loadInvite`, `createInvite`, `revokeInvite`, `inviteLinkFor`, `peekInvite`, `redeemInvite`, then `friendPath` |
 | Visibility popup (C21) | `loadVisibility`, `setVisibility`, `setFriendVisibility`, `effectiveVisibility` |
 | `/social/<name>` (C19) | `friendOverview`; `missing` = not-found state, `error` = retry state; `friendPath` on every friend name |
-| HQ Einsatz, owner (C03, C05) | `shareEinsatz`, `listShares('einsatz', id)`, `revokeShare`, `crew`, `setSlots`, `respond` |
+| HQ Einsatz, owner (C03, C05) | `shareEinsatz`, `listShares('einsatz', id)`, `revokeShare`, `crew`, `saveSlots`, `respond` |
 | HQ, friend's view (C03, C05, C10) | `loadSharedEinsaetze`, `respond` |
 | Share panel, ship variant (C04, C12) | `shareShipConfig`, `listShares('ship_config', id)`, `revokeShare`, `loadSharedShipConfigs`, `adoptShipConfig` + `HangarService.loadAll()` + `holoConfigLink` |
 | Share panel, set + HQ Bestand (C02, C13, C14) | `LoadoutShareService.listSharedWithMe`, `adoptLoadout`, `shareLoadoutWithGroup` |

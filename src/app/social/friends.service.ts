@@ -1,5 +1,6 @@
 import { AnalyticsService } from '../core/analytics.service';
 import { Injectable, computed, inject, signal, Injector } from '@angular/core';
+import { logWarn } from '../core/log';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import {
   FoundUser,
@@ -19,7 +20,7 @@ import {
  * the actor to `auth.uid()`. That is also why nothing here passes a
  * "reporter"/"requester" id — the server decides who is acting.
  *
- * `error` holds an i18n KEY, not a message: the RPCs raise stable one-word
+ * `error` (the last action) and `loadError` (the graph) hold an i18n KEY, not a message: the RPCs raise stable one-word
  * codes and `friendErrorKey()` maps them, so no raw SQL text can reach a
  * template.
  */
@@ -36,22 +37,64 @@ export class FriendsService {
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly loadError = signal<string | null>(null);
+  /** The graph was read at least once for this account: only then does "nobody" mean nobody. */
+  readonly loaded = signal(false);
 
   readonly incomingCount = computed(() => this.graph().incoming.length);
   readonly friendCount = computed(() => this.graph().friends.length);
 
+  /** Counts account changes, so an answer for the previous account is dropped. */
+  private epoch = 0;
+
+  /** Another account signed in, or nobody: nothing of the previous one stays (called by AppComponent). */
+  reset(): void {
+    this.epoch++;
+    this.graph.set(emptyGraph());
+    this.loading.set(false);
+    this.busy.set(false);
+    this.error.set(null);
+    this.loadError.set(null);
+    this.loaded.set(false);
+  }
+
+  /** Counts reads: an answer older than the newest one shown is dropped. */
+  private reads = 0;
+  private shownRead = 0;
+
+  private async read(): Promise<void> {
+    const epoch = this.epoch;
+    const read = ++this.reads;
+    const { data, error } = await this.sb.client.rpc('list_my_friend_edges');
+    if (epoch !== this.epoch) return;
+    if (error) throw error;
+    if (read < this.shownRead) return;
+    this.shownRead = read;
+    this.graph.set(groupFriendEdges((data ?? []) as FriendEdgeRow[]));
+    this.loadError.set(null);
+    this.loaded.set(true);
+  }
+
+  /** The same read in the background: no loading state, and a failure keeps what is on screen. */
+  async refresh(): Promise<void> {
+    if (this.loading() || this.busy()) return;
+    try {
+      await this.read();
+    } catch (e) {
+      logWarn('friends', 'background refresh failed', e);
+    }
+  }
+
   /** Reloads the whole graph in one round trip. */
   async load(): Promise<void> {
+    const epoch = this.epoch;
     this.loading.set(true);
     try {
-      const { data, error } = await this.sb.client.rpc('list_my_friend_edges');
-      if (error) throw error;
-      this.graph.set(groupFriendEdges((data ?? []) as FriendEdgeRow[]));
-      this.error.set(null);
+      await this.read();
     } catch (e) {
-      this.error.set(friendErrorKey(messageOf(e)));
+      if (epoch === this.epoch) this.loadError.set(friendErrorKey(messageOf(e)));
     } finally {
-      this.loading.set(false);
+      if (epoch === this.epoch) this.loading.set(false);
     }
   }
 
@@ -92,7 +135,7 @@ export class FriendsService {
       return true;
     }, false);
     if (ok && accept) this.analytics.track('social:friend_request_accept');
-    if (ok) await this.load();
+    if (ok || this.requestGone()) await this.load();
     return ok;
   }
 
@@ -104,7 +147,7 @@ export class FriendsService {
       if (error) throw error;
       return true;
     }, false);
-    if (ok) await this.load();
+    if (ok || this.requestGone()) await this.load();
     return ok;
   }
 
@@ -151,17 +194,25 @@ export class FriendsService {
     }, null);
   }
 
+  /** The request was withdrawn, answered elsewhere or has expired: its row must not stay. */
+  private requestGone(): boolean {
+    const key = this.error();
+    return key === 'friends.error.requestNotFound' || key === 'friends.error.requestExpired';
+  }
+
   /** Shared busy/error envelope — `fallback` is what a failed call resolves to. */
   private async run<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+    const epoch = this.epoch;
     this.busy.set(true);
     this.error.set(null);
     try {
-      return await fn();
+      const result = await fn();
+      return epoch === this.epoch ? result : fallback;
     } catch (e) {
-      this.error.set(friendErrorKey(messageOf(e)));
+      if (epoch === this.epoch) this.error.set(friendErrorKey(messageOf(e)));
       return fallback;
     } finally {
-      this.busy.set(false);
+      if (epoch === this.epoch) this.busy.set(false);
     }
   }
 }

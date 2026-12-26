@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from .. import glb_materials, stage_timing
+from ..build_cache import copy_whole
+from ..converter_report import is_transient, timed_out
 
 LogFn = Callable[[str, str], None]
 # (in_glb, out_glb, texture_size, simplify_error) -> None; raises on failure.
@@ -234,6 +236,9 @@ class PartStore:
         # (`model_render`). A cache hit renders nothing — the next patch
         # rebuilds the parts and fills it.
         self.render_dir: Optional[Path] = None
+        # Parts this run could not build for a reason that may pass. The package
+        # goes out without them; its builder reads this and has it built again.
+        self.unfinished: List[str] = []
         # Parallel workers share the store directory but each writes its OWN
         # index file (``index.w<N>.json``) — one shared file would lose rows to
         # concurrent read-modify-write. Every index file is read on start, so
@@ -308,7 +313,9 @@ class PartStore:
 
     def _hit(self, row: object, src: str) -> bool:
         """A stored row is reusable: same inputs, and its blob is still there."""
+        # Timeouts stored by older versions are tried again like new ones.
         return (isinstance(row, dict) and row.get("src") == src
+                and not timed_out(row.get("error"))
                 and (row.get("sha256") is None or self.path_of(row["sha256"]).exists()))
 
     def cached_blob(self, name: str, src: str, blob_dir: Path) -> Tuple[bool, Optional[Path]]:
@@ -345,6 +352,9 @@ class PartStore:
             ref = PartRef(sha256=None, geometry_path=geometry_path,
                           error=f"{type(exc).__name__}: {exc}"[:300])
             self.log("warn", f"  part {geometry_path}: {ref.error}")
+            if is_transient(exc):  # remembering it would drop the part for good
+                self.unfinished.append(geometry_path)
+                return ref
         self.index[key] = {"sha256": ref.sha256, "bytes": ref.bytes,
                            "bounds": ref.bounds, "error": ref.error, "src": src}
         return ref
@@ -378,6 +388,9 @@ class PartStore:
         except Exception as exc:  # noqa: BLE001 — no nodes = nothing placeable here
             self.log("warn", f"  nodes {geometry_path}: {type(exc).__name__}: {exc}")
             row = {}
+            if is_transient(exc):
+                self.unfinished.append(geometry_path)
+                return row
         finally:
             if not kept and not self.keep_work:
                 shutil.rmtree(scratch, ignore_errors=True)
@@ -491,6 +504,8 @@ class PartStore:
                 try:
                     raws.append((self.convert_raw(geo, mtl, sub), matrix))
                 except Exception as exc:  # noqa: BLE001 — one missing piece != no body
+                    if is_transient(exc):
+                        raise  # the piece exists; a body without it must not be cached
                     # Debug-level: if NOTHING converts the part's own warning
                     # below carries the first reason; one line, not one per mesh.
                     why = why or f"{geo.rsplit('/', 1)[-1]}: {type(exc).__name__}: {exc}"
@@ -504,6 +519,9 @@ class PartStore:
         except Exception as exc:  # noqa: BLE001 — a part failure never costs the package
             ref = PartRef(sha256=None, geometry_path=key, error=f"{type(exc).__name__}: {exc}"[:300])
             self.log("warn", f"  part {key}: {ref.error}")
+            if is_transient(exc):
+                self.unfinished.append(key)
+                return ref
         finally:
             if not self.keep_work:
                 shutil.rmtree(scratch, ignore_errors=True)
@@ -534,7 +552,7 @@ class PartStore:
             try:
                 if not target.exists():
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(still, target)
+                    copy_whole(still, target)
             except OSError as exc:
                 self.log("warn", f"  render {geometry_path}: {exc}")
         return PartRef(sha256=sha, bytes=dest.stat().st_size, geometry_path=geometry_path,
