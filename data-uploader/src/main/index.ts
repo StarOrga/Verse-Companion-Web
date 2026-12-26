@@ -1377,7 +1377,7 @@ ipcMain.handle('sc:skin:cancel', (_e, jobId: string) => {
 
 ipcMain.handle(
   'sc:skin:upload',
-  async (event, accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadResult>> => {
+  async (event, accessToken: string, ships: { shipId: string; dir: string }[], exportRoot: string): Promise<SkinUploadOutcome<SkinUploadResult>> => {
     const timer = runs.startPhase('skin_upload');
     try {
       const outcome = await uploadSkinsOutcome(
@@ -1395,6 +1395,7 @@ ipcMain.handle(
         },
         {
           ...uploadJob.hooksForSkins(),
+          exportRoot,
           onProgress: (done, total, shipId) => {
             hub.update('upload', 'skins', total > 0 ? (done / total) * 100 : null);
             safeSend(event.sender, 'sc:skin:event', {
@@ -1472,7 +1473,7 @@ ipcMain.handle(
 // Builds the Codex Holotable + tile-view outline for every ship/weapon/
 // component/armor item the extract's silhouette manifest names. Reuses the
 // SAME cgf-converter binary `sc:skin:ensureTools` already downloaded — the
-// renderer calls that first (see `renderer/main.ts` `buildSilhouettes`), so
+// renderer calls that first (see `lib/silhouette-step.ts` `buildSilhouettes`), so
 // this handler never triggers its own download.
 
 ipcMain.handle(

@@ -88,7 +88,11 @@ export interface StepCalls {
       failedPackages?: string[];
       error?: string;
     }>;
-    upload(token: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadTallyInput>>;
+    upload(
+      token: string,
+      ships: { shipId: string; dir: string }[],
+      exportRoot: string,
+    ): Promise<SkinUploadOutcome<SkinUploadTallyInput>>;
     onEvent(cb: (ev: StepEvent) => void): Unsubscribe;
   };
   silhouette: {

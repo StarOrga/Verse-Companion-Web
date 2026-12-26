@@ -177,6 +177,7 @@ export async function buildAndUploadSkins(ctx: StepContext, result: StepExtract)
     .upload(
       state.authToken,
       ships.map((s) => ({ shipId: s.ship_id, dir: s.export_dir })),
+      skinsOut,
     )
     .finally(unsubUpload);
   if (outcome.interrupted) {

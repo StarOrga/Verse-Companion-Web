@@ -512,4 +512,12 @@ describe('uploadSkinsOutcome', () => {
     });
     expect(logs.filter((l) => l.includes('lacks parts'))).toHaveLength(2);
   });
+
+  it('still sends the FPS / item / armor packages of a run in which every ship failed', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sc-skins-'));
+    await mkdir(join(root, '_items', 'gun'), { recursive: true });
+    await writeFile(join(root, '_items', 'gun', 'package.json'), '{ not json');
+    const outcome = await uploadSkinsOutcome('jwt', [], () => {}, { exportRoot: root });
+    expect(outcome).toMatchObject({ interrupted: null, results: [], packages: [{ kind: 'item', total: 1 }] });
+  });
 });

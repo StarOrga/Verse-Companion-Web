@@ -93,7 +93,8 @@ class World {
           failedPackages: [],
           ...this.hulls(),
         }),
-        upload: async (_token, ships) => {
+        upload: async (_token, ships, exportRoot) => {
+          expect(exportRoot).toBe('C:/LIVE/.sc-companion-extracts/skins-4.10.3');
           this.sent.push(ships.map((s) => s.shipId));
           const interrupted = this.duringUpload();
           if (interrupted) return { interrupted };
@@ -191,6 +192,13 @@ describe('a hull that ran out of time', () => {
     expect(pc.sent.at(-1)).toEqual(SHIPS);
     expect(pc.recorded).toEqual(['silhouettes', 'hulls']);
     expect(pc.extract).toBe('gone');
+  });
+
+  it('does not keep the packages of the same build from being sent, even when no ship is left', async () => {
+    pc.hulls = () => ({ ok: true, failedShips: SHIPS.map((ship_id) => ({ ship_id, reason: 'timed out' })) });
+    await pc.full();
+    expect(pc.sent).toEqual([[]]);
+    expect(pc.extract).toBe('kept');
   });
 
   it('is given up after the third automatic run: named, never sent, extract removed', async () => {

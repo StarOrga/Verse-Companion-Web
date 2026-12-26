@@ -100,6 +100,8 @@ export interface SkinUploadHooks {
   sleep?: (ms: number) => Promise<void>;
   /** Fired when a ship is fully committed, so a kill can't lose the progress. */
   onShipDone?: (shipId: string) => void;
+  /** Output folder of the 3D build. Default: the folder the first ship lies in. */
+  exportRoot?: string;
   /**
    * Fired after every ship, whatever its outcome. The upload stage is a single
    * multi-minute `await` from the renderer's point of view, so without this the
@@ -490,8 +492,8 @@ export async function uploadSkins(
   }
   // FPS weapon (`<out>/_fps/<className>/`) and vehicle item (`<out>/_items/<className>/`)
   // packages share the export root with the ships and ride the same run; they need no hull.
-  if (!packageGate && ships.length > 0) {
-    const root = exportRootOf(ships[0]!.dir);
+  const root = hooks.exportRoot ?? (ships[0] && exportRootOf(ships[0].dir));
+  if (!packageGate && root) {
     for (const [kind, sub, label] of [
       ['fps_weapon', '_fps', 'FPS weapon'],
       ['item', '_items', 'Item'],

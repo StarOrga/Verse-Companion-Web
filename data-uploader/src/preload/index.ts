@@ -513,8 +513,12 @@ export const api = {
       ipcRenderer.invoke('sc:skin:start', req),
     cancel: (jobId: string): Promise<{ ok: boolean; error?: string }> =>
       ipcRenderer.invoke('sc:skin:cancel', jobId),
-    upload: (accessToken: string, ships: { shipId: string; dir: string }[]): Promise<SkinUploadOutcome<SkinUploadResult>> =>
-      ipcRenderer.invoke('sc:skin:upload', accessToken, ships),
+    /** `exportRoot`: the build's output folder; its FPS / item / armor packages follow the ships. */
+    upload: (
+      accessToken: string,
+      ships: { shipId: string; dir: string }[],
+      exportRoot: string,
+    ): Promise<SkinUploadOutcome<SkinUploadResult>> => ipcRenderer.invoke('sc:skin:upload', accessToken, ships, exportRoot),
     onEvent: (cb: (ev: ExtractEvent) => void): (() => void) => {
       const listener = (_e: unknown, payload: ExtractEvent): void => cb(payload);
       ipcRenderer.on('sc:skin:event', listener);
