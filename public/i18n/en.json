@@ -2474,6 +2474,7 @@
       "property": "Property",
       "close": "Close",
       "noCommon": "No comparable values for this mix of entries.",
+      "loadFailed": "Not loaded: {{names}}.",
       "best": "Best value",
       "worst": "Weakest value",
       "lowerBetterHint": "Lower is better",

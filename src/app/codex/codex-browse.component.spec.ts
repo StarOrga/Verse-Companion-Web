@@ -17,6 +17,8 @@ import { AuthService } from '../auth/auth.service';
 import { RoleService } from '../auth/role.service';
 import { BetaService } from '../core/beta.service';
 import { UpcomingShipsService } from './upcoming-ships.service';
+import { useViewport } from '../testing/viewport';
+import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
 import { WeaponFacetRow } from './codex-weapon-taxonomy';
 import { HoloSilhouette } from './holo-silhouette';
@@ -273,6 +275,21 @@ describe('CodexBrowseComponent', () => {
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
   });
 
+  describe('beside the area tree on a tablet', () => {
+    useViewport(768, 1024);
+
+    it('leaves the names room: the row actions fold behind their toggle', async () => {
+      const { fixture } = await setup({ rows: [row('ANVL_F7C_Hornet_Mk2', { nameLocalized: 'Anvil F7C Hornet Mk II', size: 2 })] });
+      const el = fixture.nativeElement as HTMLElement;
+      // The page frame of a 768px touch screen (styles.scss).
+      el.setAttribute('style', 'display: block; width: 702px; --sc-tap-min: 48px');
+      fixture.detectChanges();
+      expect(getComputedStyle(el.querySelector('.rows .acts-toggle')!).display).not.toBe('none');
+      expect(getComputedStyle(el.querySelector('.rows .acts .pin')!).display).toBe('none');
+      expect(el.querySelector('.rows .row .main')!.getBoundingClientRect().width).toBeGreaterThan(200);
+    });
+  });
+
   describe('a navigation to the list already on screen', () => {
     async function open(url: string) {
       const s = await setup({ rows: [row('X')] });
@@ -325,6 +342,30 @@ describe('CodexBrowseComponent', () => {
       await settle();
       expect(location.path()).toContain('q=gladius');
       expect(cmp.searchInput()).toBe('gladius');
+    });
+
+    it('Enter within the typing pause keeps the committed search as its own history entry', async () => {
+      const { cmp, location, settle } = await open('/?kind=ship&q=gladius');
+      cmp.onSearchInput('arrow');
+      cmp.commitSearch();
+      await settle();
+      expect(location.path()).toContain('q=arrow');
+      location.back();
+      await settle();
+      expect(location.path()).toContain('q=gladius');
+      expect(cmp.searchInput()).toBe('gladius');
+    });
+
+    it('tells the bar which list is in view', async () => {
+      const { cmp, fixture, settle } = await open('/?kind=armor');
+      const chrome = TestBed.inject(ShellChromeService);
+      expect(chrome.codexKind()).toBe('item');
+      cmp.setCategory('weapon');
+      await settle();
+      expect(chrome.codexKind()).toBe('weapon');
+      fixture.componentRef.setInput('inView', false);
+      await settle();
+      expect(chrome.codexKind()).toBeNull();
     });
 
     it('a parameter merged into the query (the cart) leaves the list alone and its URL complete', async () => {

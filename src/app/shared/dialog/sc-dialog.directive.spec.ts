@@ -173,6 +173,19 @@ describe('ScDialogDirective', () => {
     expect(document.activeElement).toBe(el('.opener'));
   });
 
+  it('returns focus while the closed dialog is still in the page for its leaving motion', async () => {
+    await openFrom();
+    const dlg = el('.dlg');
+    host.open.set(false);
+    fixture.detectChanges();
+    // What a leave animation does: the element stays a while longer, with the focus in it.
+    fixture.nativeElement.appendChild(dlg);
+    dlg.querySelector<HTMLElement>('.first')!.focus();
+    await frame();
+    expect(document.activeElement).toBe(el('.opener'));
+    dlg.remove();
+  });
+
   it('does not steal focus the user moved elsewhere', async () => {
     await openFrom();
     el('.other').focus();

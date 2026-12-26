@@ -2474,6 +2474,7 @@
       "property": "Eigenschaft",
       "close": "Schließen",
       "noCommon": "Keine vergleichbaren Werte für diese Auswahl.",
+      "loadFailed": "Nicht geladen: {{names}}.",
       "best": "Bester Wert",
       "worst": "Schwächster Wert",
       "lowerBetterHint": "Niedriger ist besser",

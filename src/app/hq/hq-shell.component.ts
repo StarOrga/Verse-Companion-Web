@@ -122,6 +122,8 @@ export const HQ_TABS: readonly HqTab[] = [
       .hq-bar.fused { justify-content: flex-end; border-bottom: 0; }
       .hq-tabs { display: flex; gap: var(--sc-space-1, 4px); overflow-x: auto; min-width: 0; }
       .hq-tab {
+        /* The touch rule's min-width lets a tab shrink below its label: the strip scrolls instead. */
+        flex: none;
         display: inline-flex;
         align-items: center;
         min-height: 40px;

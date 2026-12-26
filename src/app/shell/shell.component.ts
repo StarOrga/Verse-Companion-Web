@@ -318,7 +318,7 @@ import { avatarUrlOf } from './avatar-url';
           }
 
           @if (menuShown()) {
-            <div class="dropdown" role="menu" scPopupMotion scPopupMotionItems=".dropdown-item" scPopupMotionOrigin="tr" (keydown)="onMenuKeydown($event)">
+            <div class="dropdown" role="menu" [attr.aria-label]="'nav.accountMenu' | translate" scPopupMotion scPopupMotionItems=".dropdown-item" scPopupMotionOrigin="tr" (keydown)="onMenuKeydown($event)">
               <sc-popup kind="menu" [backdrop]="false" initialFocus="container" [title]="'nav.accountMenu' | translate: { count: 0 }"
                         (closed)="onMenuPopupClosed()">
               <div class="dd-body">

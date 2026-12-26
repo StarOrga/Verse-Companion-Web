@@ -795,9 +795,9 @@ export type { AreaNode, AreaTarget } from './codex-browse-params';
     }
     .where-name { color: var(--sc-fg-1); }
     .where-more { margin-left: 6px; color: var(--sc-fg-2); white-space: nowrap; }
-    @media (max-width: 640px) {
-      /* Phones: the HQ icons no longer fit beside the name, so every row puts them on a second line the
-         same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
+    @media (max-width: 640px), (min-width: 768px) and (max-width: 900px) {
+      /* Phones, and tablets where the area tree stands beside the list: the HQ icons no longer fit beside the name,
+         so every row puts them on a second line the same way; the place moves under maker and price, one line, and the bar keeps one fixed height. */
       .rows .row-link { flex-basis: 100%; }
       .rows .acts { margin-left: auto; padding-bottom: 6px; }
       /* Compact phone row: the actions fold behind one toggle at the row's end (≈56px row instead of ≈120px);
@@ -919,6 +919,8 @@ export class CodexBrowseComponent implements OnInit {
    * flight: one frame for all its cards was the flight's longest (concept 20261109-1752, r6).
    */
   readonly progressive = input(false);
+  /** The list is what the reader looks at; false while /codex shows its landing above it. */
+  readonly inView = input(true);
   /** #481: fill the host's height and scroll the tree and the list inside it (the /codex lower part, from 768px). */
   readonly fit = input(false);
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
@@ -2135,6 +2137,12 @@ export class CodexBrowseComponent implements OnInit {
         else this.onSearchInput(term);
       }),
     );
+    // The bar's search knows which list the reader is in (its kind chip); armour is a part of the items.
+    effect(() => {
+      const c = this.category();
+      this.chrome.setCodexKind(this.inView() ? (c === ARMOR_CATEGORY ? 'item' : c) : null);
+    });
+    inject(DestroyRef).onDestroy(() => this.chrome.setCodexKind(null));
     // Package D: in-game prices for the ship rows on screen.
     effect(() => {
       const rows = this.rows();
@@ -2367,6 +2375,8 @@ export class CodexBrowseComponent implements OnInit {
     this.searchTerm.set(term);
     const q = term || null;
     if (q === this.committedQuery) return;
+    // Enter within the typing pause: the address still holds the last committed search, which keeps its entry.
+    if (this.pushNextQuery) mirrorQueryParams(this.router, this.route, this.location, this.urlParams(), true);
     this.committedQuery = q;
     this.pushNextQuery = q !== null;
   }
