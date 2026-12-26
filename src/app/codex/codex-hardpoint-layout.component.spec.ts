@@ -363,6 +363,23 @@ describe('CodexHardpointLayoutComponent', () => {
     expect(el.querySelector('.tag.dmg')).toBeTruthy(); // the ENERGY badge
   });
 
+  it('prices a swap only on the figure its percentage was measured on', () => {
+    const swapped = { ...PANTHER, draftState: 'changed' as const, deltaPct: 100 };
+    // The right-hand figure is DPS, the +100 % is alpha damage: a slower gun may have lost DPS.
+    fixture.componentRef.setInput('occupantsBySection', new Map([['weapons', [{
+      section: 'weapons', kind: 'weapon', count: 1,
+      payload: { className: 'KLWE_LaserRepeater_S3', size: 3, weaponParams: { fireRate: 60 } },
+      ammoPayload: { impactDamage: { energy: 43.65 } },
+    }]]]));
+    const el = render([{ section: 'weapons', slots: [swapped] }]);
+    expect(el.querySelector('.fig .u')?.textContent?.trim()).toBe('codex.equipped.burstDps');
+    expect(el.querySelector('.dl.up, .dl.down')).toBeNull();
+    // Without a DPS the figure IS the alpha damage, and the change belongs to it.
+    fixture.componentRef.setInput('occupantsBySection', new Map());
+    fixture.detectChanges();
+    expect(el.querySelector('.dl.up')?.textContent).toBe('+22');
+  });
+
   it('renders the group total as the right-hand figure and keeps every per-item stat in the dl', () => {
     const el = render([{ section: 'weapons', slots: [PANTHER] }]);
     // MASTER §6: "right figure (…) with delta chip when changed". The figure is
