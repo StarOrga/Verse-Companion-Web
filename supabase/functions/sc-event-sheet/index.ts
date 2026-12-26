@@ -22,7 +22,7 @@
 // the publishable key; the automatic mode is throttled and capped, the targeted/backfill modes check the caller.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { normalizeSheet, type EventSheet } from '../_shared/event-sheet.ts';
 import { callClaude } from '../_shared/ai-ledger.ts';
 import { effectiveForce } from './_force.ts';

@@ -1,7 +1,7 @@
 // Message Batches adapter over the Anthropic TypeScript SDK. Deno only (npm: specifier);
 // the state machine sees just the `Llm` interface, tests never import this file.
 
-import Anthropic from 'npm:@anthropic-ai/sdk';
+import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import type { BatchResult, Llm } from './_job.ts';
 import { recordAiCalls, type AiCallRow } from '../_shared/ai-ledger.ts';
 import { usageCostUsd } from './_cost.ts';

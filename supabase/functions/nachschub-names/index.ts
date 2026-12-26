@@ -10,7 +10,7 @@
 // is_approved), never the bare publishable key. Output is never labelled as AI.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { CORS, bearerToken, buildPrompt, limitOf, parseName, parseRequest, preflight } from './_names.ts';
 import { callClaude, THINKING_ROOM } from '../_shared/ai-ledger.ts';
 import { withPosthog } from '../_shared/posthog.ts';

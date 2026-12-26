@@ -43,10 +43,10 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - run: node scripts/check-subtheme-revisions.mjs
@@ -57,8 +57,8 @@ jobs:
       run:
         working-directory: data-uploader
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -73,8 +73,8 @@ jobs:
       run:
         working-directory: data-uploader/python
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           # Match the embedded Python the data uploader actually ships
           # (scripts/fetch-embedded-python.js). This job installs only pytest and
@@ -153,7 +153,7 @@ jobs:
       # instead (AUD-004).
       SC_TELEMETRY_HMAC_KEY: ${{ secrets.SC_TELEMETRY_HMAC_KEY }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Require Supabase registration secrets
@@ -193,7 +193,7 @@ jobs:
         shell: pwsh
         run: |
           if ([string]::IsNullOrEmpty($env:SC_TELEMETRY_HMAC_KEY)) { Write-Error 'SC_TELEMETRY_HMAC_KEY secret missing — release would ship the public dev key'; exit 1 }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -227,7 +227,7 @@ jobs:
       - name: Package (electron-builder)
         run: npm run package:win
       - name: Upload artefacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: data-uploader-win-x64
           path: |
@@ -260,7 +260,7 @@ jobs:
           Write-Host "no other build of $tag published - publishing this one"
 
       - name: Publish source-repo release (build artefacts, maintainers)
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           # On a dispatch this also creates the tag, at the commit just built.
           tag_name: ${{ steps.rel.outputs.tag }}
@@ -297,7 +297,7 @@ jobs:
         # only) stored as `BINARIES_RELEASE_TOKEN`. See
         # https://github.com/StarOrga/Verse-Companion-Web/issues/7
         # for the full rationale.
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           repository: StarOrga/Verse-Companion-Binaries
           token: ${{ secrets.BINARIES_RELEASE_TOKEN }}

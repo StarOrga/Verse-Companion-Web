@@ -4,6 +4,21 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.325.10] - 2026-12-26
+
+### Added
+- Nightly encrypted backup of all user data, kept for 30 days, with a trial restore every Sunday. It starts once the storage is set up (docs/backup.md).
+- Alarms when the database fills up, a scheduled job fails, a data upload cannot be published or the live site stops answering.
+
+### Fixed
+- HQ: replacing a storage place happens in one step, so a broken connection no longer leaves half a list.
+- Signed-out callers can no longer ask whether two people are friends or block each other.
+- Verse map: suggestions can be sent again; the daily limit used to refuse every one.
+- Edge functions are deployed again when only their shared code changed, and never before their database migration.
+
+### Changed
+- Returning visitors load the site from the cache more often, and a missing file answers with a real 404.
+
 ## [0.325.9] - 2026-12-25
 
 ### Fixed

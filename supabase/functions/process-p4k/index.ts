@@ -5,7 +5,7 @@
 // can trigger processing for their own row.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { withPosthog } from '../_shared/posthog.ts';
 import { parseHeader } from './_parse.ts';
 

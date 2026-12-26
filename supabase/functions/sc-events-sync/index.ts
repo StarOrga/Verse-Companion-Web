@@ -26,7 +26,7 @@
 //     publishable key, like patch-stability-sample.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { callClaude, THINKING_ROOM, recordAiCall } from '../_shared/ai-ledger.ts';
 import { costUsd } from '../_shared/ai-pricing.ts';
 import {
@@ -39,6 +39,10 @@ import {
 } from './rsi-pages.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { claimRun } from '../_shared/claim-run.ts';
+
+// No generated Database types here: an any-schema client keeps rows usable instead of `never`.
+// deno-lint-ignore no-explicit-any
+type Db = SupabaseClient<any, 'public', any>;
 
 const API = 'https://api.star-citizen.wiki/api/comm-links';
 const PAGES = 3; // 3 x 100 newest Comm-Links ≈ 4–6 months of posts
@@ -182,7 +186,7 @@ interface ImageRow {
  * (`kind: 'admin'`) is never replaced; a locked row only gets one when it has none.
  */
 async function resolveImages(
-  db: ReturnType<typeof createClient>, rows: ImageRow[], titles: Array<{ title: string; url: string; id: number }>,
+  db: Db, rows: ImageRow[], titles: Array<{ title: string; url: string; id: number }>,
   read: (url: string) => Promise<Article | null>, today: string,
 ): Promise<Array<{ id: string; kind: string; from: string }>> {
   const horizon = new Date(Date.parse(today) + 120 * 86_400_000).toISOString().slice(0, 10);

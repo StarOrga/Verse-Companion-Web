@@ -34,7 +34,7 @@
 //   3. Cache-Control — the Supabase CDN in front of this function.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import { ROADMAP_BOARD_ID, RoadmapPayload, parseRoadmapBoard } from './roadmap.ts';
 import { PatchOutline, isValidSlug, parseThreadOutline } from './patch-outline.ts';
 import { withPosthog } from '../_shared/posthog.ts';

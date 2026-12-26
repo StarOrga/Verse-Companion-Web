@@ -15,10 +15,15 @@
 // A slug is reported when either
 //   1. a file under `supabase/functions/<slug>/` changed, or
 //   2. that function's `[functions.<slug>]` block in `supabase/config.toml`
-//      changed — `verify_jwt` lives there and only takes effect on deploy.
+//      changed — `verify_jwt` lives there and only takes effect on deploy, or
+//   3. a file it imports changed, directly or through other files (`_shared/*`,
+//      a sibling function's module): each function is bundled on deploy, so the
+//      importer keeps the old copy until it is deployed itself, or
+//   4. a file that applies to every function changed (`deno.json`, `deno.lock`,
+//      `import_map.json`).
 //
-// Deleted functions are skipped (nothing to deploy), as is the `_shared`
-// convention directory should one ever appear.
+// Deleted functions are skipped (nothing to deploy). `_shared` is not a function;
+// a change there reaches production through its importers (rule 3).
 //
 // Usage:
 //   node scripts/changed-edge-functions.mjs --base <sha> [--head <sha>] [--json]
@@ -27,13 +32,15 @@
 // -----------------------------------------------------------------------
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, posix } from 'node:path';
 
 const FUNCTIONS_DIR = 'supabase/functions';
 const CONFIG_PATH = 'supabase/config.toml';
-// Not a function: a shared-code convention directory, should one be introduced.
+// Not a function: shared code, deployed inside every function that imports it.
 const NOT_A_FUNCTION = new Set(['_shared']);
+/** Files that change the bundle of every function. */
+const GLOBAL_FILES = new Set(['deno.json', 'deno.jsonc', 'deno.lock', 'import_map.json'].map((f) => `${FUNCTIONS_DIR}/${f}`));
 
 function git(args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -59,6 +66,41 @@ export function slugsFromPaths(paths) {
     if (m && !NOT_A_FUNCTION.has(m[1])) out.add(m[1]);
   }
   return out;
+}
+
+/** Repo paths of the relative imports in one module (`import`, `export … from`, `import()`). */
+export function relativeImports(path, source) {
+  const re = /(?:\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"]+)\1/g;
+  const out = new Set();
+  for (const m of source.matchAll(re)) out.add(posix.normalize(posix.join(posix.dirname(path), m[2])));
+  return out;
+}
+
+/**
+ * Slugs whose bundle contains one of `changed`. `sources` maps every module path
+ * under the functions directory to its text; test files never ship, so an import
+ * that only a test has does not count.
+ */
+export function importerSlugs(changed, sources) {
+  const importers = new Map();
+  for (const [path, text] of sources) {
+    if (/\.test\.[a-z]+$/.test(path)) continue;
+    for (const target of relativeImports(path, text)) {
+      if (!importers.has(target)) importers.set(target, new Set());
+      importers.get(target).add(path);
+    }
+  }
+  const seen = new Set(changed);
+  const queue = [...seen];
+  while (queue.length) {
+    for (const importer of importers.get(queue.pop()) ?? []) {
+      if (!seen.has(importer)) {
+        seen.add(importer);
+        queue.push(importer);
+      }
+    }
+  }
+  return slugsFromPaths([...seen].filter((p) => !changed.includes(p)));
 }
 
 /**
@@ -111,9 +153,26 @@ function allSlugs() {
     .sort();
 }
 
+/** Every module under the functions directory, path -> text. */
+function functionSources() {
+  const out = new Map();
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (/\.(ts|mts|tsx|js|mjs|jsx)$/.test(entry.name)) out.set(path, readFileSync(path, 'utf8'));
+    }
+  };
+  if (existsSync(FUNCTIONS_DIR)) walk(FUNCTIONS_DIR);
+  return out;
+}
+
 function changedSlugs(base, head) {
-  const changedPaths = git(['diff', '--name-only', base, head]).split(/\r?\n/).filter(Boolean);
+  // --no-renames: a moved module must report its old path too, its importers still name it.
+  const changedPaths = git(['diff', '--name-only', '--no-renames', base, head]).split(/\r?\n/).filter(Boolean);
+  if (changedPaths.some((p) => GLOBAL_FILES.has(p))) return allSlugs();
   const found = slugsFromPaths(changedPaths);
+  for (const slug of importerSlugs(changedPaths, functionSources())) found.add(slug);
   if (changedPaths.includes(CONFIG_PATH)) {
     for (const slug of changedConfigSlugs(fileAtRef(base, CONFIG_PATH), fileAtRef(head, CONFIG_PATH))) {
       found.add(slug);
@@ -152,10 +211,35 @@ function runSelfTest() {
     ])), ['api', 'uex-proxy']);
   check('path: non-function paths are ignored',
     sorted(slugsFromPaths(['src/app/app.ts', 'supabase/migrations/001.sql', 'README.md'])), []);
-  check('path: _shared is not a function',
+  check('path: _shared itself is not a function',
     sorted(slugsFromPaths([`${FUNCTIONS_DIR}/_shared/cors.ts`])), []);
   check('path: a bare file directly under functions/ is not a slug',
     sorted(slugsFromPaths([`${FUNCTIONS_DIR}/deno.json`])), []);
+
+  // --- shared code -> importing functions ---
+  const F = FUNCTIONS_DIR;
+  const graph = new Map([
+    [`${F}/_shared/a.ts`, `import { b } from './b.ts';`],
+    [`${F}/_shared/b.ts`, `export const b = 1;`],
+    [`${F}/_shared/only-test.ts`, ''],
+    [`${F}/one/index.ts`, `import 'jsr:@supabase/functions-js';\nimport { a } from '../_shared/a.ts';`],
+    [`${F}/two/index.ts`, `export { r2 } from "../one/_r2.ts";`],
+    [`${F}/one/_r2.ts`, ''],
+    [`${F}/three/index.ts`, `const m = await import('../_shared/b.ts');`],
+    [`${F}/four/index.test.ts`, `import '../_shared/only-test.ts';`],
+    [`${F}/four/index.ts`, `// from '../nowhere.ts'\nconst x = 1;`],
+  ]);
+  check('imports: a shared file reaches its importers, also through another file',
+    sorted(importerSlugs([`${F}/_shared/b.ts`], graph)), ['one', 'three']);
+  check('imports: a module another function borrows deploys that function too',
+    sorted(importerSlugs([`${F}/one/_r2.ts`], graph)), ['two']);
+  check('imports: an import only a test has deploys nothing',
+    sorted(importerSlugs([`${F}/_shared/only-test.ts`], graph)), []);
+  check('imports: an unrelated change deploys nothing',
+    sorted(importerSlugs(['src/app/app.ts'], graph)), []);
+  const real = importerSlugs([`${F}/_shared/posthog.ts`], functionSources());
+  check('imports: the real repo ships _shared/posthog.ts with its importers',
+    real.has('uex-proxy') && real.has('service-health'), true);
 
   // --- config.toml block diffing ---
   const cfg = (body) => `

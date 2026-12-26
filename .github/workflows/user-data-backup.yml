@@ -1,0 +1,102 @@
+name: user-data-backup
+run-name: user-data backup (${{ inputs.reason || 'nightly' }})
+
+# Nightly encrypted copy of what only users can give us (accounts, hangar, HQ,
+# feedback, private files) into a private R2 bucket, 30 days back; `npm run
+# db:push` starts it before every migration. Setup, restore: docs/backup.md.
+#
+# This repository is public, so is this log: the scripts print counts only.
+# No artifact, no cache, no step that echoes a tool's raw output.
+on:
+  schedule:
+    - cron: '40 1 * * *' # before the nightly retention jobs of the database
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Shown in the backup list
+        default: manual
+      drill:
+        description: Also run the trial restore
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: user-data-backup
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: hcnqhvzlavdycidqyaai
+  BACKUP_R2_ACCOUNT_ID: ${{ secrets.BACKUP_R2_ACCOUNT_ID }}
+  BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+  BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+  BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+  BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+
+      - name: Back up
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          REASON: ${{ inputs.reason || 'nightly' }}
+        run: node scripts/backup/backup.mjs --reason="$REASON"
+
+  # A backup nobody ever restored is a hope. Every Sunday the newest one goes
+  # into an empty database built from the migrations, on this runner only.
+  drill:
+    name: trial restore
+    needs: backup
+    if: inputs.drill || (github.event_name == 'schedule' && github.run_attempt == 1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Only on Sundays
+        id: day
+        env:
+          FORCED: ${{ inputs.drill }}
+        run: |
+          if [ "$FORCED" = "true" ] || [ "$(date -u +%u)" = "7" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.day.outputs.run == 'true'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.day.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        if: steps.day.outputs.run == 'true'
+        with:
+          version: 3.8.0
+
+      # link pins the local images to the service versions of the live project,
+      # so the auth tables of both sides have the same columns.
+      - name: Empty database from the migrations
+        if: steps.day.outputs.run == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF" --yes > /dev/null 2>&1 || echo "::warning::link failed, using the default versions"
+          supabase db start
+
+      - name: Restore the newest backup into it
+        if: steps.day.outputs.run == 'true'
+        run: node scripts/backup/restore.mjs --drill

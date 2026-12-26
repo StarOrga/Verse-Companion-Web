@@ -30,7 +30,7 @@
 // The formula is NOT here. Raw numbers only — see src/app/news/patch-stability.ts.
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2.121.0';
 import {
   LivePatch,
   ReplyRow,
@@ -47,6 +47,10 @@ import {
 import { ChannelBuild, groupChannelBuilds, newestHotfixDate, patchVersionPlan } from './channels.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
+
+// No generated Database types here: an any-schema client keeps rows usable instead of `never`.
+// deno-lint-ignore no-explicit-any
+type Db = SupabaseClient<any, 'public', any>;
 
 const RSI_BASE = 'https://robertsspaceindustries.com';
 const SPECTRUM_LIST_URL = `${RSI_BASE}/api/spectrum/forum/channel/threads`;
@@ -72,7 +76,7 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
-let adminClient: ReturnType<typeof createClient> | null = null;
+let adminClient: Db | null = null;
 function admin() {
   return adminClient ??= createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 }
