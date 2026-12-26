@@ -542,6 +542,9 @@ export class ItemPathService {
   async removeFromInventar(kind: string, className: string, name: string): Promise<PathResult> {
     if (!this.auth.user()) return fail('itemPath.err.failed');
     const places = this.read(kind, className, name).places;
+    const cls = className.toLowerCase();
+    // The rows are gone once removed: the undo has to know which of them counted SCU.
+    const scu = new Set(this.inventory.items().filter((i) => i.unit === 'scu' && stockMatches(i.class_name, cls)).map((i) => i.location));
     try {
       for (const p of places) {
         if (!(await this.inventory.removeStock(p.location, name, p.qty, className))) return fail(this.inventory.error() ?? 'itemPath.err.failed');
@@ -555,7 +558,7 @@ export class ItemPathService {
       params: { name },
       undo: async () => {
         for (const p of places) {
-          if (!(await this.inventory.addStock(p.location, name, p.qty, 'pcs', className))) return fail('itemPath.err.failed');
+          if (!(await this.inventory.addStock(p.location, name, p.qty, scu.has(p.location) ? 'scu' : 'pcs', className))) return fail('itemPath.err.failed');
         }
         return { ok: true, key: 'itemPath.done.undone', params: { name } };
       },
