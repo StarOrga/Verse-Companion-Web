@@ -65,6 +65,13 @@ describe('ApiTokensService', () => {
     expect(init.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer jwt-1' }));
   });
 
+  it('create sends the chosen lifetime, null for no expiry', async () => {
+    reply(201, { data: { plaintext: 'scc_abc', token: { id: 't3' } } });
+    await setup().create('CI', ['patch:read'], null);
+    const init = fetchSpy.mock.lastCall![1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ name: 'CI', scopes: ['patch:read'], expires_in_days: null });
+  });
+
   it('revoke DELETEs the token id route', async () => {
     reply(204, undefined);
     await setup().revoke('t9');
