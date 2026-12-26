@@ -836,6 +836,7 @@
       "title": "Kauforte für {{name}}",
       "loading": "Kauforte werden geladen …",
       "none": "Kein Kaufort im Spiel bekannt.",
+      "error": "Die Kauforte ließen sich nicht laden.",
       "from": "ab {{price}} aUEC",
       "placeOne": "1 Ort",
       "places": "{{count}} Orte",

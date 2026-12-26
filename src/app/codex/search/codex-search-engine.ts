@@ -588,9 +588,14 @@ export class CodexSearchEngine {
     }
   }
 
-  /** The option Enter opens: the active one, else the first hit. */
+  /**
+   * The option Enter opens: the active one, else the first hit. While a search still runs the list shows the
+   * term before it, so nothing opens unless the reader picked a row.
+   */
   enterOption(): SearchOption | null {
-    return this.activeOption() ?? (this.input().trim() ? (this.options()[0] ?? null) : null);
+    const active = this.activeOption();
+    if (active || this.loading()) return active;
+    return this.input().trim() ? (this.options()[0] ?? null) : null;
   }
 
   /**

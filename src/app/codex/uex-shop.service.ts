@@ -13,8 +13,9 @@ import { environment } from '../../environments/environment';
  * heuristic as `rsi-upcoming-ships`: NFKD, strip diacritics + non-alphanumerics,
  * lowercase; exact match, else "contains" above a minimum length).
  *
- * Everything here is best-effort: any upstream failure yields an empty result
- * instead of throwing, so a flaky third-party API never breaks the detail page.
+ * [] always means "UEX knows no shop for this". A failed read rejects instead, so the caller can say
+ * so and ask again; no failure is cached. Only the place names are best-effort: without them an offer
+ * still shows its price and terminal.
  */
 
 export interface BuyOption {
@@ -82,7 +83,7 @@ export function codexGuidToUexUuid(guid: string | null | undefined): string {
   return `${m[3]}${m[2]}-${m[1].slice(0, 4)}-${m[1].slice(4)}-${tail.slice(0, 4)}-${tail.slice(4)}`;
 }
 
-/** The ship to look up: the game GUID (matches UEX `uuid`) and the English name as fallback. */
+/** The ship to look up: the game GUID (matches UEX `uuid`) and the exact English name as fallback. */
 export interface WhereToBuyShipQuery {
   guid?: string | null;
   name: string;
@@ -170,89 +171,78 @@ export class UexShopService {
 
   // In-memory, tab-lifetime caches — UEX category lists and reference tables
   // change rarely, and this feature can be opened repeatedly per session.
-  private readonly categoryItemsCache = new Map<number, Promise<UexItem[]>>();
-  private terminalsCache: Promise<Map<number, UexTerminal>> | null = null;
-  private starSystemsCache: Promise<Map<number, string>> | null = null;
-  private planetsCache: Promise<Map<number, string>> | null = null;
-  private citiesCache: Promise<Map<number, string>> | null = null;
-  private spaceStationsCache: Promise<Map<number, string>> | null = null;
-  private vehiclesCache: Promise<UexVehicle[]> | null = null;
-  private allShipPricesCache: Promise<Map<number, UexVehiclePrice[]>> | null = null;
+  private readonly cache = new Map<string, Promise<unknown>>();
+
+  /** The answer of `read`, asked once per tab; a failed read leaves the cache, so the next caller asks again. */
+  private once<T>(key: string, read: () => Promise<T>): Promise<T> {
+    const hit = this.cache.get(key) as Promise<T> | undefined;
+    if (hit) return hit;
+    const pending = read();
+    this.cache.set(key, pending);
+    pending.catch(() => this.cache.delete(key));
+    return pending;
+  }
 
   /**
    * Bezugsquelle for a ship (#832): where it is sold in game (UEX
    * `vehicles_purchases_prices`). Matched by the game GUID first (UEX keeps
-   * it as `uuid`), then by the English full name like items. Returns [] when
-   * UEX does not know the ship or it is not sold anywhere — never throws.
+   * it as `uuid`), then by the exact English name. Returns [] when
+   * UEX does not know the ship or it is not sold anywhere; rejects when UEX could not be read.
    */
   async whereToBuyShip(query: WhereToBuyShipQuery, limit = MAX_RESULTS): Promise<BuyOption[]> {
-    try {
-      const match = await this.matchShip(query);
-      if (!match) return [];
-      const prices = await this.fetchList<UexVehiclePrice>('vehicles_purchases_prices', { id_vehicle: String(match.id) });
-      return await this.toOptions(prices, limit);
-    } catch (error) {
-      logWarn('uex-shop', 'where to buy ship failed', { query, error });
-      return [];
-    }
+    const match = await this.matchShip(query);
+    if (!match) return [];
+    const prices = await this.fetchList<UexVehiclePrice>('vehicles_purchases_prices', { id_vehicle: String(match.id) });
+    return this.toOptions(prices, limit);
   }
 
   /**
    * Every in-game offer for one ship, for the Codex index rows (package D):
    * read from ONE shared table of all ship prices (UEX answers every ship in
    * a single ~300-row request), so a page of 60 ships costs no request per
-   * ship. Cheapest first, uncapped. [] when unknown or unsold — never throws.
+   * ship. Cheapest first, uncapped. [] when unknown or unsold; rejects when UEX could not be read.
    */
   async shipOffers(query: WhereToBuyShipQuery): Promise<BuyOption[]> {
-    try {
-      const match = await this.matchShip(query);
-      if (!match) return [];
-      if (!this.allShipPricesCache) {
-        this.allShipPricesCache = this.fetchList<UexVehiclePrice>('vehicles_purchases_prices').then((rows) => {
-          const byVehicle = new Map<number, UexVehiclePrice[]>();
-          for (const r of rows) byVehicle.set(r.id_vehicle, [...(byVehicle.get(r.id_vehicle) ?? []), r]);
-          return byVehicle;
-        });
-        // A failed table read is asked again next time instead of caching the failure.
-        this.allShipPricesCache.catch(() => (this.allShipPricesCache = null));
+    const match = await this.matchShip(query);
+    if (!match) return [];
+    const byVehicle = await this.once('ship-prices', async () => {
+      const map = new Map<number, UexVehiclePrice[]>();
+      for (const r of await this.fetchList<UexVehiclePrice>('vehicles_purchases_prices')) {
+        map.set(r.id_vehicle, [...(map.get(r.id_vehicle) ?? []), r]);
       }
-      const prices = (await this.allShipPricesCache).get(match.id) ?? [];
-      return await this.toOptions(prices, Infinity);
-    } catch (error) {
-      logWarn('uex-shop', 'ship offers failed', { query, error });
-      return [];
-    }
+      return map;
+    });
+    return this.toOptions(byVehicle.get(match.id) ?? [], Infinity);
   }
 
-  /** The UEX vehicle for a codex ship: game GUID first (both byte orders), then the English name. */
+  /**
+   * The UEX vehicle for a codex ship: game GUID first (both byte orders), then the exact name, with or
+   * without the maker. Never the fuzzy item match: variants share their words ("Gladius" is in "Gladius
+   * Pirate"), so an unlisted variant would show another ship's price.
+   */
   private async matchShip(query: WhereToBuyShipQuery): Promise<{ id: number } | null> {
-    if (!this.vehiclesCache) {
-      this.vehiclesCache = this.fetchList<UexVehicle>('vehicles');
-      this.vehiclesCache.catch(() => (this.vehiclesCache = null));
-    }
-    const vehicles = await this.vehiclesCache;
+    const vehicles = await this.once('vehicles', () => this.fetchList<UexVehicle>('vehicles'));
     const guids = new Set([(query.guid ?? '').trim().toLowerCase(), codexGuidToUexUuid(query.guid)].filter(Boolean));
     const byGuid = guids.size ? vehicles.find((v) => guids.has((v.uuid ?? '').toLowerCase())) : undefined;
-    return byGuid ?? this.matchItem(vehicles.map((v) => ({ id: v.id, id_category: 0, name: v.name_full || v.name })), query.name) ?? null;
+    if (byGuid) return byGuid;
+    const target = normalizeName(query.name);
+    if (!target) return null;
+    const named = (name: string | null): boolean => !!name && normalizeName(name) === target;
+    return vehicles.find((v) => named(v.name_full)) ?? vehicles.find((v) => named(v.name)) ?? null;
   }
 
   /**
    * Bezugsquelle for any codex entity known by kind and ENGLISH name: searches every UEX category
-   * that kind can live in. [] when nothing matches or UEX fails, never throws.
+   * that kind can live in. [] when nothing matches; rejects when UEX could not be read.
    */
   async whereToBuyEntity(kind: string, name: string): Promise<BuyOption[]> {
-    try {
-      const categoryIds = CATEGORIES_BY_KIND[kind] ?? [];
-      if (categoryIds.length === 0) return [];
-      const lists = await Promise.all(categoryIds.map((id) => this.getCategoryItems(id)));
-      const match = this.matchItem(lists.flat(), name);
-      if (!match) return [];
-      // Uncapped: the caller wants the nearest shop, and the cheapest 12 can all be in another system.
-      return await this.toOptions(await this.getItemPrices(match.id), Infinity);
-    } catch (error) {
-      logWarn('uex-shop', 'where to buy entity failed', { kind, name, error });
-      return [];
-    }
+    const categoryIds = CATEGORIES_BY_KIND[kind] ?? [];
+    if (categoryIds.length === 0) return [];
+    const lists = await Promise.all(categoryIds.map((id) => this.getCategoryItems(id)));
+    const match = this.matchItem(lists.flat(), name);
+    if (!match) return [];
+    // Uncapped: the caller wants the nearest shop, and the cheapest 12 can all be in another system.
+    return this.toOptions(await this.getItemPrices(match.id), Infinity);
   }
 
   /** Buyable prices → sorted, capped options with terminal + location names. */
@@ -264,10 +254,10 @@ export class UexShopService {
     if (buyable.length === 0) return [];
     const [terminals, systems, planets, cities, stations] = await Promise.all([
       this.getTerminals(),
-      this.getStarSystems(),
-      this.getPlanets(),
-      this.getCities(),
-      this.getSpaceStations(),
+      this.placeNames('star_systems'),
+      this.placeNames('planets'),
+      this.placeNames('cities'),
+      this.placeNames('space_stations'),
     ]);
     const options: BuyOption[] = buyable.map((p) => {
       const terminal = terminals.get(p.id_terminal);
@@ -294,26 +284,21 @@ export class UexShopService {
 
   /**
    * Resolve purchase options for a codex FPS armor piece or personal weapon.
-   * Returns [] when the entity has no mapped UEX category, no name match, or
-   * any upstream call fails — never throws.
+   * Returns [] when the entity has no mapped UEX category or no name match;
+   * rejects when UEX could not be read.
    */
   async whereToBuy(query: WhereToBuyQuery): Promise<BuyOption[]> {
-    try {
-      const categoryIds = this.resolveCategoryIds(query);
-      if (categoryIds.length === 0) return [];
+    const categoryIds = this.resolveCategoryIds(query);
+    if (categoryIds.length === 0) return [];
 
-      // Search across every candidate UEX category (FPS weapons/tools are split
-      // across "Personal Weapons" and "Gadgets" upstream) and match across the
-      // union.
-      const lists = await Promise.all(categoryIds.map((id) => this.getCategoryItems(id)));
-      const match = this.matchItem(lists.flat(), query.name);
-      if (!match) return [];
+    // Search across every candidate UEX category (FPS weapons/tools are split
+    // across "Personal Weapons" and "Gadgets" upstream) and match across the
+    // union.
+    const lists = await Promise.all(categoryIds.map((id) => this.getCategoryItems(id)));
+    const match = this.matchItem(lists.flat(), query.name);
+    if (!match) return [];
 
-      return await this.toOptions(await this.getItemPrices(match.id));
-    } catch (error) {
-      logWarn('uex-shop', 'where to buy failed', { query, error });
-      return [];
-    }
+    return this.toOptions(await this.getItemPrices(match.id));
   }
 
   private resolveCategoryIds(query: WhereToBuyQuery): number[] {
@@ -389,55 +374,27 @@ export class UexShopService {
     return parts.length > 0 ? parts.join(' · ') : '—';
   }
 
-  // ── UEX fetch helpers (each cached; each best-effort — a failure returns an
-  //    empty collection rather than propagating, so one broken lookup table
-  //    doesn't sink the whole result). ──────────────────────────────────────
+  // ── UEX fetch helpers. A failed read rejects and is never cached (`once`). ──
 
   private getCategoryItems(categoryId: number): Promise<UexItem[]> {
-    let pending = this.categoryItemsCache.get(categoryId);
-    if (!pending) {
-      pending = this.fetchList<UexItem>('items', { id_category: String(categoryId) });
-      this.categoryItemsCache.set(categoryId, pending);
-    }
-    return pending;
+    return this.once(`items:${categoryId}`, () => this.fetchList<UexItem>('items', { id_category: String(categoryId) }));
   }
 
-  private async getItemPrices(itemId: number): Promise<UexItemPrice[]> {
+  private getItemPrices(itemId: number): Promise<UexItemPrice[]> {
     return this.fetchList<UexItemPrice>('items_prices', { id_item: String(itemId) });
   }
 
   private getTerminals(): Promise<Map<number, UexTerminal>> {
-    if (!this.terminalsCache) {
-      this.terminalsCache = this.fetchList<UexTerminal>('terminals').then(
-        (rows) => new Map(rows.map((r) => [r.id, r])),
-      );
+    return this.once('terminals', async () => new Map((await this.fetchList<UexTerminal>('terminals')).map((r) => [r.id, r])));
+  }
+
+  /** The names of one kind of place. Best-effort: a failure leaves the names out this time and is asked again next time. */
+  private async placeNames(resource: 'star_systems' | 'planets' | 'cities' | 'space_stations'): Promise<Map<number, string>> {
+    try {
+      return await this.once(resource, async () => new Map((await this.fetchList<UexNamed>(resource)).map((r) => [r.id, r.name])));
+    } catch {
+      return new Map(); // logged by fetchList
     }
-    return this.terminalsCache;
-  }
-
-  private getStarSystems(): Promise<Map<number, string>> {
-    if (!this.starSystemsCache) this.starSystemsCache = this.fetchNamedMap('star_systems');
-    return this.starSystemsCache;
-  }
-
-  private getPlanets(): Promise<Map<number, string>> {
-    if (!this.planetsCache) this.planetsCache = this.fetchNamedMap('planets');
-    return this.planetsCache;
-  }
-
-  private getCities(): Promise<Map<number, string>> {
-    if (!this.citiesCache) this.citiesCache = this.fetchNamedMap('cities');
-    return this.citiesCache;
-  }
-
-  private getSpaceStations(): Promise<Map<number, string>> {
-    if (!this.spaceStationsCache) this.spaceStationsCache = this.fetchNamedMap('space_stations');
-    return this.spaceStationsCache;
-  }
-
-  private async fetchNamedMap(resource: string): Promise<Map<number, string>> {
-    const rows = await this.fetchList<UexNamed>(resource);
-    return new Map(rows.map((r) => [r.id, r.name]));
   }
 
   private async fetchList<T>(resource: string, params: Record<string, string> = {}): Promise<T[]> {
@@ -450,7 +407,7 @@ export class UexShopService {
       return Array.isArray(res?.data) ? res.data : [];
     } catch (error) {
       logWarn('uex-shop', 'fetch failed', { resource, error });
-      return [];
+      throw error;
     }
   }
 }
