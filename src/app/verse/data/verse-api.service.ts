@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Subject } from 'rxjs';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { AuthService } from '../../auth/auth.service';
@@ -96,6 +96,8 @@ export class VerseApiService {
   /** The one {@link fillConstellations} run of this session; overlapping loads await the same run. */
   private constellationsFill: Promise<void> | null = null;
   private readonly _explorerError = signal<string | null>(null);
+  /** Counts account changes: an answer that was asked for by the previous account is dropped. */
+  private account = 0;
 
   readonly digest = this._digest.asReadonly();
   readonly digestState = this._digestState.asReadonly();
@@ -115,6 +117,27 @@ export class VerseApiService {
   private readonly _lastStar = signal<StarEarnedEvent | null>(null);
   /** The most recent star event (signal twin of {@link starEarned$}). */
   readonly lastStarEarned = this._lastStar.asReadonly();
+
+  constructor() {
+    // Stars, rank and seen marks belong to one account: a sign-out or another account in the same tab starts empty.
+    let last: string | null = null;
+    effect(() => {
+      const id = this.auth.user()?.id ?? null;
+      const left = last !== null && id !== last;
+      last = id;
+      if (left) untracked(() => this.forgetAccount());
+    });
+  }
+
+  private forgetAccount(): void {
+    this.account++;
+    this.constellationsFill = null;
+    this._seen.set(new Set());
+    this._lastStar.set(null);
+    this._explorer.set(null);
+    this._explorerError.set(null);
+    this._explorerState.set('idle');
+  }
 
   /** Loads the briefing payload (GET, so the service worker / CDN can cache it 60 s). */
   async loadDigest(): Promise<void> {
@@ -139,8 +162,10 @@ export class VerseApiService {
       this._seen.set(new Set());
       return;
     }
+    const account = this.account;
     try {
       const { data, error } = await this.sb.client.from('verse_seen').select('item_key').limit(500);
+      if (account !== this.account) return;
       if (error) throw error;
       this._seen.set(new Set((data ?? []).map((r: { item_key: string }) => r.item_key)));
       // Session rollover: what the PREVIOUS session showed counts as seen from now on.
@@ -454,6 +479,7 @@ export class VerseApiService {
       this._explorerState.set('idle');
       return;
     }
+    const account = this.account;
     this._explorerState.set('loading');
     this._explorerError.set(null);
     try {
@@ -472,10 +498,12 @@ export class VerseApiService {
         await this.fillConstellations();
         ({ data, error, status } = await fetchState());
       }
+      if (account !== this.account) return;
       if (error) throw error;
       this._explorer.set(mapExplorer(data));
       this._explorerState.set('ready');
     } catch (err) {
+      if (account !== this.account) return;
       this._explorerError.set(toErrorKey(SCOPE, 'loadExplorer', err));
       this._explorerState.set('error');
     }
