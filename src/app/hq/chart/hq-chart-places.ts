@@ -82,7 +82,12 @@ export function buildPlaces(src: ChartSources): { places: ChartPlace[]; stops: C
     const key = placeKey(location);
     const known = map.get(key);
     if (known) {
-      known.body ??= chartBodyOf(system, ...path, location);
+      if (!known.body) {
+        // A better informed source (the game, a planned step) puts a place on the chart that its stock row could not.
+        known.body = chartBodyOf(system, ...path, location);
+        known.system = known.body?.system ?? known.system ?? capital(system);
+        known.sub ??= known.body?.name ?? known.system;
+      }
       return known;
     }
     const info = placeInfo(location);

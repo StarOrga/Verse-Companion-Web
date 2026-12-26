@@ -41,6 +41,11 @@ describe('HQ star chart: places', () => {
     expect(places.every((p) => p.key !== '')).toBe(true);
   });
 
+  it('a place only the game can locate gets its planet and its system, so the chart draws it', () => {
+    const [p] = buildPlaces(src({ items: [row('Somewhere odd', 'Gold')], here: { name: 'Somewhere odd', system: null, path: ['Stanton', 'ArcCorp'], live: true } })).places;
+    expect(p.body?.name).toBe('ArcCorp');
+    expect(p.system).toBe('Stanton');
+  });
 
   it('an unknown place in Pyro is not put on its first planet', () => {
     const [p] = buildPlaces(src({ items: [row('Pyro_JumpPoint', 'Gold')] })).places;
