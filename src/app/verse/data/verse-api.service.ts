@@ -100,6 +100,7 @@ export class VerseApiService {
 
   /** Stars, seen marks and the last star belong to one account; the digest is the same for everyone and stays. */
   private readonly account = accountScope(() => {
+    this.constellationsFill = null;
     this._explorer.set(null);
     this._explorerState.set('idle');
     this._explorerError.set(null);

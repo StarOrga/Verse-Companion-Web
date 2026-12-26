@@ -583,4 +583,38 @@ describe('ScTooltipDirective tiers (feedback #473)', () => {
     hoverOut(q('.fab'));
     tick(200);
   }));
+
+  it('a long-press the browser took over does not swallow the next tap', fakeAsync(() => {
+    const clicks = vi.fn();
+    q('.fab').addEventListener('click', clicks);
+    q('.fab').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    tick(500);
+    // Android shows its link menu: pointercancel, and no click ever follows.
+    q('.fab').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' }));
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    tick(0);
+
+    q('.fab').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    q('.fab').dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    q('.fab').click();
+    expect(clicks).toHaveBeenCalledTimes(1);
+    tick(1000);
+  }));
+
+  it('closes on leaving again after Escape closed it under a pointer on the bubble', fakeAsync(() => {
+    hoverIn(q('.fab'));
+    tick(3000);
+    hoverOut(q('.fab'));
+    overlayContainer.getContainerElement().querySelector('.cdk-overlay-pane')!.dispatchEvent(new MouseEvent('mouseenter'));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    tick(3000);
+    expect(bubble()).toBeNull();
+
+    hoverIn(q('.fab'));
+    tick(3000);
+    expect(bubble()).not.toBeNull();
+    hoverOut(q('.fab'));
+    tick(1000);
+    expect(bubble()).toBeNull();
+  }));
 });

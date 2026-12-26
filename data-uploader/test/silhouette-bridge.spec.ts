@@ -56,10 +56,11 @@ describe('startSilhouetteBuild', () => {
     skipList([
       { className: 'BIG_Hull', reason: 'convert_failed', detail: 'time budget exceeded (1800s)' },
       { className: 'BAD_Block', reason: 'no_mesh', detail: 'unreadable: OSError: bad block' },
+      { className: 'KNOWN_BAD', reason: 'convert_failed', detail: 'LOD0 known not to convert; no _lod1 sibling', final: true },
       { className: 'GONE', reason: 'no_mesh', detail: 'not in archive: x.cga' },
       { className: 'FLAT', reason: 'empty', detail: 'trace found no outline' },
     ]);
-    const final = await finalFor({ written: 500, skipped: 4, cached: 0, skipReasons: { convert_failed: 1 } });
+    const final = await finalFor({ written: 500, skipped: 5, cached: 0, skipReasons: { convert_failed: 2 } });
     expect(final.result?.failed).toEqual(['BIG_Hull', 'BAD_Block']);
   });
 

@@ -268,10 +268,15 @@ without a DataCore entity has no package and is not one of them).
 Automatic runs try an incomplete part (`hulls`, `silhouettes`) three times per game
 build and uploader version (`src/lib/retry-limit.ts`, `userData/auto-attempts.json`).
 After that they leave it out, name what failed, and the extract may be cleaned up.
-A run the operator starts always tries everything. A closed cost gate is no attempt.
+A run the operator starts always tries everything. Only a failed build is an attempt:
+a failed download, the network, the server, the sign-in or a closed cost gate keep the
+part open without counting. The extract stays until both parts landed or were given up.
+An outline the converter is known not to produce (`final` in `silhouettes/skips.json`)
+and a ship without hardpoint anchors keep nothing open.
 A tool timeout, a full disk or a locked file is never cached as "has no geometry":
 the hull (`retry` in skins.json) or package (`package.retry` next to package.json)
-is built again within that limit, and goes out without the part until then.
+is built again within that limit. Until then neither is uploaded: the complete one on
+the server stays.
 
 Orphan parts after a manifest change are left in place (see storage.md).
 

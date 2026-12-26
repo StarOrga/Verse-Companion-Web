@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { ComposerPrefsService } from '../../core/composer-prefs.service';
-import { FeedbackDraftService } from '../../feedback/feedback-draft.service';
+import { FeedbackDraftService, joinDrafts, type DraftEntry } from '../../feedback/feedback-draft.service';
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
 import { FeedbackAreaPickerComponent } from '../../feedback/feedback-area-picker.component';
 import { CharCounterComponent } from '../../feedback/char-counter.component';
@@ -38,73 +38,9 @@ import {
   AttachmentChip,
   FeedbackAttachmentsComponent,
 } from './feedback-attachments.component';
-import type { AnnotationShape } from './image-annotation.util';
+import type { ComposerPayload, PendingImage } from './feedback-composer.types';
 
-/** An image queued in the composer, held as a compressed data URI until send. */
-export interface PendingImage {
-  id: string;
-  name: string;
-  /**
-   * Compressed data URI of the picked/pasted file. Empty for an image restored
-   * from a stored draft — those already live in the bucket and are never
-   * downloaded back into the browser just to be re-uploaded — and empty for a
-   * non-image attachment, whose bytes stay in `file` instead of being base64'd.
-   */
-  dataUrl: string;
-  /**
-   * Public bucket URL, set once the image was uploaded for a persisted draft.
-   * `uploadFeedbackImages` passes such an image straight through, so sending a
-   * restored draft neither re-uploads nor duplicates it.
-   */
-  url?: string;
-  /**
-   * MIME type of the attachment. Absent means image — every attachment was one
-   * until admins gained arbitrary files (admin feedback 312a4acc), and every
-   * stored draft written before that is still read back correctly.
-   */
-  mime?: string;
-  /**
-   * Raw file for a NON-image attachment, uploaded byte-for-byte. Images never
-   * carry it: they go through `processImage`'s re-encode, which is what keeps a
-   * 12 MP phone screenshot under the bucket's per-object ceiling.
-   */
-  file?: File;
-  /**
-   * Marked-up image only: the picture without the marks and the marks as data,
-   * so reopening it can still erase or reset them. Session only — the stored
-   * draft and the message know nothing but the flattened picture.
-   */
-  original?: Pick<PendingImage, 'dataUrl' | 'url' | 'mime'>;
-  marks?: readonly AnnotationShape[];
-}
-
-/** What a composer hands back on submit: the trimmed text plus queued images. */
-export interface ComposerPayload {
-  text: string;
-  images: PendingImage[];
-  /**
-   * Which part of the app the message is about (admin feedback 835fec58).
-   * Only new-topic composers carry one — a thread reply inherits the topic's
-   * tag, so it stays undefined there. `null`/undefined must be persisted as a
-   * null column, never as a made-up default: a topic that was never tagged is
-   * not "Sonstiges", it is untagged.
-   */
-  area?: FeedbackArea | null;
-  /**
-   * The view inside the area the topic was written from — Holotisch or classic
-   * on a Codex ship page (admin feedback #241). Set only when the tag is
-   * `codex` and the page has a view; the handler appends it to the body with
-   * `withViewMarker`, because the table has no column for it.
-   */
-  view?: FeedbackAreaView | null;
-  /**
-   * The "work this one at a raised reasoning level" opt-in (admin feedback
-   * 423e5130). Only a composer that shows the checkbox (`complexToggle`) sets
-   * it; everywhere else it stays undefined, which the handler persists as the
-   * column default `false`.
-   */
-  complex?: boolean;
-}
+export type { ComposerPayload, PendingImage };
 
 /** Longest-edge cap (px) applied when re-encoding pasted/dropped images. */
 const IMG_MAX_DIM = 1600;
@@ -928,6 +864,12 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
       if (!scope || !this.seeds.pendingScopes().has(scope)) return;
       untracked(() => void this.applySeed(scope));
     });
+    // The stored draft came in after this box had opened without it (failed or slow load).
+    effect(() => {
+      const scope = this.draftScope();
+      const stored = scope ? this.drafts.late().get(scope) : undefined;
+      if (stored) untracked(() => this.addLateDraft(stored));
+    });
   }
 
   ngOnDestroy(): void {
@@ -1120,6 +1062,23 @@ export class FeedbackComposerComponent implements OnDestroy, FeedbackLineTarget 
     // A box opened focused (#472) got its field before the stored text arrived, with the
     // caret at 0; the writer continues at the end of what was there (#468).
     if (this.focusOnOpen() && this.hasFocus()) this.focusAtEnd();
+  }
+
+  /** Put a stored draft that arrived late below what the box holds; nothing typed is replaced. */
+  private addLateDraft(stored: DraftEntry): void {
+    this.drafts.takeLate(stored.scope);
+    const joined = joinDrafts({ body: this.draft(), images: this.attachments() }, stored);
+    this.draft.set(joined.body);
+    this.attachments.set(
+      joined.images.map((img) => ('dataUrl' in img ? img : { id: img.id, name: img.name, dataUrl: '', url: img.url, mime: img.mime })),
+    );
+    this.draftRestored.set(true);
+    this.saveDraft();
+    // Writing the field's value moves the caret to its end; a writer mid-sentence stays where they were.
+    const el = this.ta()?.nativeElement;
+    if (!el || !this.hasFocus()) return;
+    const [start, end] = [el.selectionStart, el.selectionEnd];
+    afterNextRender(() => el.setSelectionRange(start, end), { injector: this.injector });
   }
 
   /** Hand the current content to the store (debounced there, not here). */
