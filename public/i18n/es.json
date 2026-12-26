@@ -7863,14 +7863,6 @@
       "events": {
         "title": "Eventos completados",
         "doneOn": "completado el {{date}}"
-      },
-      "fact": {
-        "earned": "Ganado",
-        "spent": "Gastado",
-        "best": "Mejor día",
-        "worst": "Peor día",
-        "bestWeek": "Mejor semana",
-        "worstWeek": "Peor semana"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "Sesiones de los últimos {{days}} días desde la app de VC. El saldo de aUEC es ventas menos compras.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Mapa estelar de tus lugares",
+      "systems": "Sistema estelar",
+      "stop": "Parada {{n}}",
+      "places": "Tus lugares",
+      "all": "Mostrar todos los lugares",
+      "unplaced": "Sin lugar",
+      "off": "Este lugar no aparece en el mapa.",
+      "todo": "Por hacer aquí",
+      "refining": "Refinando",
+      "stored": "Almacenado",
+      "nothing": "Ahora mismo no hay nada tuyo aquí.",
+      "counted": "Contado {{ago}}",
+      "openStock": "Abrir en Almacén",
+      "noPlaces": "Aún no hay lugares. Aparecen en cuanto haya algo en tu almacén o una misión planificada.",
+      "toChart": "Cambiar al mapa estelar",
+      "toClassic": "Cambiar a la vista anterior",
+      "horizon": {
+        "title": "Próximamente",
+        "now": "Ahora",
+        "quantum": "Llegada",
+        "contract": "Fin de la misión",
+        "refinery": "Refinado listo",
+        "einsatz": "Misión planificada"
+      },
+      "everywhere": "En todas partes",
+      "map": {
+        "chart": "Mapa",
+        "plan": "Esquema"
+      },
+      "mapView": "Cómo se muestra la ruta"
     }
   },
   "verse": {

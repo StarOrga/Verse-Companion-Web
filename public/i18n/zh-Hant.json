@@ -7863,14 +7863,6 @@
       "events": {
         "title": "已完成的活動",
         "doneOn": "於 {{date}} 完成"
-      },
-      "fact": {
-        "earned": "收入",
-        "spent": "支出",
-        "best": "最佳一天",
-        "worst": "最差一天",
-        "bestWeek": "最佳一週",
-        "worstWeek": "最差一週"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "來自 VC App 的過去 {{days}} 天的場次。aUEC 收支為賣出減去買入。",
       "durH": "{{h}} 小時 {{m}} 分鐘",
       "durM": "{{m}} 分鐘"
+    },
+    "chart": {
+      "aria": "你的地點星圖",
+      "systems": "恆星系",
+      "stop": "第 {{n}} 站",
+      "places": "你的地點",
+      "all": "顯示所有地點",
+      "unplaced": "無地點",
+      "off": "星圖上沒有這個地點。",
+      "todo": "在此待辦",
+      "refining": "精煉中",
+      "stored": "已存放",
+      "nothing": "這裡目前沒有你的東西。",
+      "counted": "{{ago}}清點",
+      "openStock": "在倉庫中開啟",
+      "noPlaces": "還沒有地點。倉庫裡有東西或計劃了行動後就會出現。",
+      "toChart": "切換到星圖",
+      "toClassic": "切換到先前的檢視",
+      "horizon": {
+        "title": "即將到來",
+        "now": "現在",
+        "quantum": "抵達",
+        "contract": "任務結束",
+        "refinery": "精煉完成",
+        "einsatz": "已計劃的行動"
+      },
+      "everywhere": "所有地點",
+      "map": {
+        "chart": "星圖",
+        "plan": "示意圖"
+      },
+      "mapView": "路線顯示方式"
     }
   },
   "verse": {

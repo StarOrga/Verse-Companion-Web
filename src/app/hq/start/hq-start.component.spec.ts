@@ -251,15 +251,14 @@ describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics
   });
 
   describe('Storage and Plan columns', () => {
-    it('Storage is one real anchor with ships, sets, items, the fullest places and the stale count as a warning', async () => {
+    it('Storage is one real anchor with ships, sets, items, the top place and the stale count as a warning', async () => {
       const { col } = await mount({ ships: 4, countAgeDays: 22, items: [{ location: 'Stanton4_NewBabbage', name: 'A' }, { location: 'Stanton4_NewBabbage', name: 'B' }, { location: 'Area18', name: 'C' }] });
       const s = col('storage');
       expect(s.tagName).toBe('A');
       expect(s.getAttribute('href')).toBe('/hq/storage');
       expect(Array.from(s.querySelectorAll('.figs b')).map((b) => b.textContent?.trim())).toEqual(['4', '1', '3']);
-      expect(s.querySelector('.places b')?.textContent).toBe('New Babbage');
-      expect(s.querySelector('.places li')?.textContent).toContain('microTech');
-      expect(Array.from(s.querySelectorAll('.places .p-c')).map((c) => c.textContent)).toEqual(['2', '1']);
+      expect(s.querySelector('.line b')?.textContent).toBe('New Babbage');
+      expect(s.querySelector('.line')?.textContent).toContain('microTech');
       expect(s.querySelector('.line.warn')?.textContent).toContain('hq.start.bestand.stale');
       expect(s.querySelector('a')).toBeNull();
     });

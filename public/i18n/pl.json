@@ -7863,14 +7863,6 @@
       "events": {
         "title": "Zakończone wydarzenia",
         "doneOn": "ukończone {{date}}"
-      },
-      "fact": {
-        "earned": "Zarobiono",
-        "spent": "Wydano",
-        "best": "Najlepszy dzień",
-        "worst": "Najgorszy dzień",
-        "bestWeek": "Najlepszy tydzień",
-        "worstWeek": "Najgorszy tydzień"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "Sesje z ostatnich {{days}} dni z aplikacji VC. Bilans aUEC to sprzedaż minus zakupy.",
       "durH": "{{h}} godz. {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Mapa gwiezdna twoich miejsc",
+      "systems": "Układ gwiezdny",
+      "stop": "Przystanek {{n}}",
+      "places": "Twoje miejsca",
+      "all": "Pokaż wszystkie miejsca",
+      "unplaced": "Bez miejsca",
+      "off": "Tego miejsca nie ma na mapie.",
+      "todo": "Do zrobienia tutaj",
+      "refining": "W rafinerii",
+      "stored": "W magazynie",
+      "nothing": "Nie ma tu teraz nic twojego.",
+      "counted": "Policzono {{ago}}",
+      "openStock": "Otwórz w Magazynie",
+      "noPlaces": "Nie ma jeszcze miejsc. Pojawią się, gdy coś trafi do magazynu lub zaplanujesz zadanie.",
+      "toChart": "Przełącz na mapę gwiezdną",
+      "toClassic": "Przełącz na poprzedni widok",
+      "horizon": {
+        "title": "Nadchodzące",
+        "now": "Teraz",
+        "quantum": "Przylot",
+        "contract": "Koniec misji",
+        "refinery": "Rafinacja gotowa",
+        "einsatz": "Zaplanowane zadanie"
+      },
+      "everywhere": "Wszędzie",
+      "map": {
+        "chart": "Mapa",
+        "plan": "Schemat"
+      },
+      "mapView": "Sposób pokazania trasy"
     }
   },
   "verse": {

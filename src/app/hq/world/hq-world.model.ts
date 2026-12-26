@@ -1,7 +1,7 @@
 /**
  * What the HQ planet looks like (HQ deck, 2026-12): one procedural look per celestial body a player can be at, and the
  * way from a stored place ("Stanton3_Area18") to that body and to a fixed spot on its surface. No DOM, no WebGL: the
- * engine (hq-world.engine.ts) and the CSS fallback both read this table.
+ * engine (chart/hq-chart.engine.ts) and the CSS fallback both read this table.
  *
  * The Verse hub's baked photo maps cover three planets only and weigh 0.2 to 0.9 MB each; the HQ shows any body, so its
  * surface is computed on the GPU once per body (a few hundred bytes of parameters, no download).
@@ -122,12 +122,6 @@ const css = (c: Rgb, k = 1): string => `rgb(${c.map((v) => Math.round(Math.min(1
 export function worldPoster(id: WorldId): string {
   const l = WORLD_LOOKS[id] ?? WORLD_LOOKS[DEEP_SPACE];
   return `radial-gradient(circle at 30% 26%, ${css(l.high)} 0%, ${css(l.mid)} 26%, ${css(l.low, 0.8)} 58%, rgb(2 6 10) 82%)`;
-}
-
-/** The three ground colours as CSS colours, lit side first (gradient stops of a small drawn planet). */
-export function worldStops(id: WorldId): { high: string; mid: string; low: string } {
-  const l = WORLD_LOOKS[id] ?? WORLD_LOOKS[DEEP_SPACE];
-  return { high: css(l.high), mid: css(l.mid, 0.9), low: css(l.low, 0.6) };
 }
 
 /** Rim colour as a CSS colour (halo of the fallback disc, marker light). */

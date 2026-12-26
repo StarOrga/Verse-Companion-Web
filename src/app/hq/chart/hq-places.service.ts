@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
+import type { EinsatzStep } from '../data/hq-einsatz.service';
 import { HqInventoryService } from '../data/hq-inventory.service';
 import { refineryById } from '../mining/data/work-order-reference';
 import { WorkOrdersService } from '../mining/data/work-orders.service';
@@ -39,11 +40,13 @@ export class HqPlacesService {
     if (path.length) return { name: path[path.length - 1], system: at?.system ?? null, path: path.slice(0, -1), live: true };
     return at ? { name: at.name, system: at.system, path: [], live: this.conn.gameLive() } : null;
   });
+  /** Plan looks at an Einsatz of its own choice: its steps instead of the running one's. */
+  readonly shown = signal<readonly EinsatzStep[] | null>(null);
   private readonly built = computed(() =>
     buildPlaces({
       items: this.inv.items().filter((i) => i.location !== BLUEPRINT_PLACE),
       snapshots: this.inv.snapshots(),
-      steps: this.run.archivedFocus() ? [] : this.run.steps().filter((s) => s.state === 'todo'),
+      steps: this.shown() ?? (this.run.archivedFocus() ? [] : this.run.steps().filter((s) => s.state === 'todo')),
       refinery: refineryTimers(this.orders.orders(), this.clock()).map((timer) => {
         const r = refineryById(timer.order.refineryId);
         return { timer, station: r?.name ?? null, system: r?.system ?? null };

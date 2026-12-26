@@ -134,7 +134,8 @@ export function poseFor(mode: ChartMode, sys: ChartSystem, focus: ChartBody | nu
     const r = mode === 'limb' ? Math.max(win.w * 0.95, win.h * 1.2) : Math.min(win.h * 0.4, win.w * 0.4);
     return {
       tx: focus.x, ty: focus.y, tz: focus.z, yaw: front + 0.95, pitch: 0.2, dist: (focus.size * f) / r,
-      cx: 0.5, cy: mode === 'limb' ? 1 + (r * 0.72) / win.h : 0.5, slots: 0, around: mode === 'limb' ? 0 : 1,
+      // Upright: the words stand on the left, so the planet comes in from the right.
+      cx: mode === 'close' && win.w < win.h * 1.25 ? 0.76 : 0.5, cy: mode === 'limb' ? 1 + (r * 0.72) / win.h : win.w < win.h * 1.25 ? 0.6 : 0.5, slots: 0, around: mode === 'limb' ? 0 : 1,
     };
   }
   const portrait = win.w < win.h * 1.25;
@@ -239,7 +240,8 @@ export function discsOf(sys: ChartSystem, lens: ChartLens, win: ChartWindow, slo
   const out: ChartDisc[] = [];
   for (const b of sys.bodies) {
     const p = lens.at(b.x, b.y, b.z);
-    if (p.depth < b.size * 1.05) continue;
+    // The body in focus may stand right before the reader (the limb of Statistics); others would only fly in the face.
+    if (p.depth < b.size * (b.id === focus ? 0.1 : 1.05)) continue;
     const r = (b.size * grow * lens.f) / p.depth;
     const near = b.id === focus ? 1 : lens.pose.around;
     const alpha = near * (1 - m);

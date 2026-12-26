@@ -1,5 +1,4 @@
-import { DEEP_SPACE, WORLD_LOOKS, spotOf, worldOf, worldStops } from './hq-world.model';
-import { WORLD_STEPS, isSoftwareRenderer, projectSpot, viewToBody } from './hq-world.engine';
+import { DEEP_SPACE, WORLD_LOOKS, spotOf, worldOf, worldPoster } from './hq-world.model';
 
 describe('HQ world model', () => {
   it('the innermost known name wins', () => {
@@ -15,26 +14,11 @@ describe('HQ world model', () => {
   });
 
   it('every site and look names a body that exists', () => {
-    for (const id of Object.keys(WORLD_LOOKS)) expect(worldStops(id).mid).toContain('rgb');
+    for (const id of Object.keys(WORLD_LOOKS)) expect(worldPoster(id)).toContain('rgb');
   });
 
-  it('a place always lies on the same spot, and that spot in view is in front', () => {
+  it('a place always lies on the same spot', () => {
     const s = spotOf('Area18');
     expect(spotOf('area 18')).toEqual(s);
-    const rad = Math.PI / 180;
-    const mark = projectSpot(s, viewToBody(s.lon * rad, s.lat * rad), { x: 0.5, y: 0.5, r: 0.4 }, 100);
-    expect(mark.front).toBe(true);
-    expect(mark.x).toBeCloseTo(50, 0);
-  });
-
-  it('a slow device loses pixels before frames', () => {
-    const scales = WORLD_STEPS.map((s) => s.scale);
-    expect(scales).toEqual([...scales].sort((a, b) => b - a));
-    expect(WORLD_STEPS[1].frameMs).toBe(WORLD_STEPS[0].frameMs);
-  });
-
-  it('a renderer on the processor is told from a graphics card', () => {
-    expect(['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)', 'llvmpipe (LLVM 15)', 'Microsoft Basic Render Driver'].every(isSoftwareRenderer)).toBe(true);
-    expect(['ANGLE (NVIDIA GeForce RTX 3070)', 'Apple GPU', 'Adreno (TM) 740', null].some(isSoftwareRenderer)).toBe(false);
   });
 });

@@ -105,6 +105,7 @@ interface BodyLabel {
       .mark.live { --_c: var(--sc-success); }
       .mark span { position: absolute; left: 28px; bottom: 14px; width: max-content; max-width: 40vw; color: var(--sc-fg-0); font: 600 1rem / 1.2 var(--sc-font-display); letter-spacing: 0.02em; text-shadow: 0 0 8px #000, 0 1px 3px #000; }
       .mark span::before { content: ''; position: absolute; left: -24px; bottom: -8px; width: 22px; height: 1px; background: var(--sc-fg-1); transform: rotate(-32deg); transform-origin: left bottom; }
+      @media (max-width: 719px) { .mark span { display: none; } }
       .systems { position: absolute; top: 0; right: 0; display: flex; gap: 4px; }
       .systems button { min-height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: var(--sc-fg-2); font: 500 0.875rem / 1 var(--sc-font-display); cursor: pointer; }
       .systems button:hover { color: var(--sc-fg-0); }
@@ -127,7 +128,8 @@ export class HqChartWindowComponent {
   protected readonly turnable = computed(() => this.mode() !== 'slots' && this.mode() !== 'limb');
   protected readonly labels = computed<BodyLabel[]>(() => {
     const sys = this.chart.system();
-    const n = (this.chart.window()?.w ?? 999) < 560 ? PER_BODY_NARROW : PER_BODY;
+    const win = this.chart.window();
+    const n = win && (win.w < 560 || win.h < 300) ? PER_BODY_NARROW : PER_BODY;
     const by = new Map<string, ChartPlace[]>();
     for (const p of this.places.places()) if (p.body && p.system === sys.id) by.set(p.body.id, [...(by.get(p.body.id) ?? []), p]);
     return sys.bodies
@@ -173,6 +175,7 @@ export class HqChartWindowComponent {
       ro?.disconnect();
       removeEventListener('resize', measure);
       this.chart.drag.held = false;
+      this.chart.leave(this);
     });
   }
 
@@ -187,12 +190,10 @@ export class HqChartWindowComponent {
     const r = this.host.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     const next = { x: Math.round(r.left), y: Math.round(r.top + scrollY), w: Math.round(r.width), h: Math.round(r.height) };
-    const old = this.chart.window();
-    if (old && old.x === next.x && old.y === next.y && old.w === next.w && old.h === next.h) return;
     const narrow = matchMedia('(max-width: 1023px)').matches;
     this.zone.run(() => {
       this.chart.depth.set(narrow ? next.y + next.h + 24 : 0);
-      this.chart.window.set(next);
+      this.chart.enter(this, next);
     });
   }
 

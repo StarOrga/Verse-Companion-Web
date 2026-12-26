@@ -7863,14 +7863,6 @@
       "events": {
         "title": "已完成的活动",
         "doneOn": "完成于 {{date}}"
-      },
-      "fact": {
-        "earned": "收入",
-        "spent": "支出",
-        "best": "最佳一天",
-        "worst": "最差一天",
-        "bestWeek": "最佳一周",
-        "worstWeek": "最差一周"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "来自 VC 应用的最近 {{days}} 天的会话。aUEC 结余为卖出减去买入。",
       "durH": "{{h}} 小时 {{m}} 分钟",
       "durM": "{{m}} 分钟"
+    },
+    "chart": {
+      "aria": "你的地点星图",
+      "systems": "恒星系",
+      "stop": "第 {{n}} 站",
+      "places": "你的地点",
+      "all": "显示所有地点",
+      "unplaced": "无地点",
+      "off": "星图上没有这个地点。",
+      "todo": "在此待办",
+      "refining": "精炼中",
+      "stored": "已存放",
+      "nothing": "这里目前没有你的东西。",
+      "counted": "{{ago}}清点",
+      "openStock": "在仓库中打开",
+      "noPlaces": "还没有地点。仓库里有东西或计划了行动后就会出现。",
+      "toChart": "切换到星图",
+      "toClassic": "切换到之前的视图",
+      "horizon": {
+        "title": "即将到来",
+        "now": "现在",
+        "quantum": "抵达",
+        "contract": "任务结束",
+        "refinery": "精炼完成",
+        "einsatz": "已计划的行动"
+      },
+      "everywhere": "所有地点",
+      "map": {
+        "chart": "星图",
+        "plan": "示意图"
+      },
+      "mapView": "路线显示方式"
     }
   },
   "verse": {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -8,7 +8,12 @@ import { PageHeaderComponent } from '../shared/page-header/page-header.component
 import type { PageCrumb } from '../shared/page-header/nav-origin.service';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { HqInventoryService } from './data/hq-inventory.service';
-import { fitToWindow } from './chart/hq-chart-page';
+import { HqChartNowComponent } from './chart/hq-chart-now.component';
+import { HQ_CHART, fitToWindow } from './chart/hq-chart-page';
+import { HqChartShelfComponent } from './chart/hq-chart-shelf.component';
+import { HqChartStatsComponent } from './chart/hq-chart-stats.component';
+import { HqPlacesService } from './chart/hq-places.service';
+import { HqViewService } from './chart/hq-view.service';
 import { HQ_ROOT, HqPageId } from './hq-routes';
 export { HQ_RAIL_CLEAR_PX, hqReserve, railClearance } from './hq-page-measure';
 import { NachschubService } from './nachschub/nachschub.service';
@@ -28,27 +33,41 @@ import { HqStockComponent } from './stock/hq-stock.component';
 @Component({
   selector: 'sc-hq-page-frame',
   standalone: true,
-  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent],
+  imports: [TranslatePipe, PageHeaderComponent, HqStockComponent, HqPlanComponent, HqNowComponent, HqStatsComponent, HqChartNowComponent, HqChartShelfComponent, HqChartStatsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: HQ_CHART, useFactory: () => { const v = inject(HqViewService).view; return computed(() => v() === 'chart'); } }],
+  host: { '[class.hq-chart]': 'chart()' },
   template: `
     <sc-page-header
       class="ph"
       data-phone-crumb
       [crumbs]="crumbs"
       [title]="'hq.pages.' + page() | translate"
-      [subtitle]="narrow() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
+      [subtitle]="narrow() || chart() ? null : (('hq.frame.' + page() + '.subtitle') | translate)"
       [rememberAs]="'hq.pages.' + page() | translate" />
     <div class="body" [class.fit]="page() !== 'statistik'">
       @switch (page()) {
-        @case ('inventar') { <sc-hq-stock [headless]="true" /> }
+        @case ('inventar') {
+          @if (chart()) { <sc-hq-chart-shelf class="shelf" /> }
+          <sc-hq-stock [headless]="true" />
+        }
         @case ('planen') { <sc-hq-plan [headless]="true" /> }
-        @case ('jetzt') { <sc-hq-now [headless]="true" /> }
-        @case ('statistik') { <sc-hq-stats [headless]="true" /> }
+        @case ('jetzt') { @if (chart()) { <sc-hq-chart-now [headless]="true" /> } @else { <sc-hq-now [headless]="true" /> } }
+        @case ('statistik') {
+          @if (chart()) { <sc-hq-chart-stats [headless]="true" /> } @else { <sc-hq-stats [headless]="true" /> }
+        }
       }
     </div>
   `,
   styles: [
     `
+      :host(.hq-chart) {
+        position: relative; z-index: 1;
+        --sc-bg-0: color-mix(in srgb, var(--surface-canvas) 42%, black);
+        --sc-bg-1: color-mix(in srgb, var(--sc-accent) 5%, color-mix(in srgb, var(--surface-canvas) 62%, black));
+        --sc-border: color-mix(in srgb, var(--sc-accent) 17%, transparent);
+      }
+      :host(.hq-chart) .ph { margin-bottom: var(--sc-space-3, 12px); }
       :host { display: block; padding-bottom: var(--sc-fab-clear-block, 0px); }
       /* The rail hangs on the left screen edge (>= 1024px). Where the page frame starts under it (windows narrower
          than the frame's centring), the page steps aside by exactly the overlap, measured in railClearance(). */
@@ -72,8 +91,11 @@ import { HqStockComponent } from './stock/hq-stock.component';
         .ph { flex: none; }
         .body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
         .body:not(.fit) { overflow-y: auto; overscroll-behavior: contain; }
+        /* The limb and the range switch stand a little above the list that scrolls. */
+        :host(.hq-chart) .body:not(.fit) { margin-top: -60px; padding-top: 60px; }
         .body > * { flex: 1 0 auto; }
         .body.fit > * { flex: 1 1 0; min-height: 0; }
+        .body.fit > .shelf { flex: none; }
       }
       /* The phone bottom bar closes the page (it is sticky right after this frame): the launcher clearance would
          only push it away from the content. */
@@ -104,6 +126,9 @@ export class HqPageFrameComponent {
     inject(DestroyRef).onDestroy(() => mq?.removeEventListener('change', on));
     return sig.asReadonly();
   })();
+  /** The star chart view of the page (else the pages as before). */
+  protected readonly chart = inject(HQ_CHART);
+  private readonly view = inject(HqViewService);
   protected readonly crumbs: readonly PageCrumb[] = [{ labelKey: 'hq.title', link: [HQ_ROOT] }];
 
   constructor() {
@@ -128,6 +153,16 @@ export class HqPageFrameComponent {
     inject(DestroyRef).onDestroy(() => this.chrome.setHqPage(null));
 
     // Keep the page clear of the left-edge rail: the host's own left edge does not move with its padding.
+    this.view.adopt(this.route);
+    // Only the chart joins everything at its places: the previous view reads what it always read.
+    const injector = inject(Injector);
+    effect((onCleanup) => {
+      if (!this.chart()) return;
+      const places = untracked(() => injector.get(HqPlacesService));
+      untracked(() => places.load());
+      const tick = setInterval(() => places.clock.set(Date.now()), 30_000);
+      onCleanup(() => clearInterval(tick));
+    });
     fitToWindow(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, inject(DestroyRef));
   }
 }

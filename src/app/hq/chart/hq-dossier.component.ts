@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { translateTick } from '../../shared/section-rail/translate-tick';
-import { ScStepComponent } from '../../shared/step/sc-step.component';
 import { HqInventoryService } from '../data/hq-inventory.service';
 import { HQ_STOCK_PLACE_PARAM, HQ_STOCK_TAB_PARAM, hqMiningOrder, hqPage } from '../hq-routes';
 import { formatDuration } from '../mining/data/work-order-payout';
@@ -26,7 +25,7 @@ const ITEMS = 12;
 @Component({
   selector: 'sc-hq-dossier',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, ScActionDirective, ScStepComponent],
+  imports: [RouterLink, TranslatePipe, ScActionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (places.selected(); as p) {
@@ -49,7 +48,7 @@ const ITEMS = 12;
           <section>
             <h3>{{ 'hq.chart.todo' | translate }}</h3>
             <ol class="steps">
-              @for (st of stepsOf(p); track st.ord) { <li><sc-step [kind]="st.kind" /><span>{{ st.label }}</span></li> }
+              @for (st of stepsOf(p); track st.ord) { <li><b class="step">{{ p.stops[0].n }}</b><span><span class="quiet">{{ 'hq.step.kind.' + st.kind | translate }}</span> {{ st.label }}@if (st.qty !== null) { ×{{ st.qty }} }</span></li> }
             </ol>
           </section>
         }

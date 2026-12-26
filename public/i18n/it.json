@@ -7863,14 +7863,6 @@
       "events": {
         "title": "Eventi completati",
         "doneOn": "completato il {{date}}"
-      },
-      "fact": {
-        "earned": "Guadagnato",
-        "spent": "Speso",
-        "best": "Giorno migliore",
-        "worst": "Giorno peggiore",
-        "bestWeek": "Settimana migliore",
-        "worstWeek": "Settimana peggiore"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "Sessioni degli ultimi {{days}} giorni dalla VC App. Il bilancio aUEC è vendite meno acquisti.",
       "durH": "{{h}} h {{m}} min",
       "durM": "{{m}} min"
+    },
+    "chart": {
+      "aria": "Mappa stellare dei tuoi luoghi",
+      "systems": "Sistema stellare",
+      "stop": "Tappa {{n}}",
+      "places": "I tuoi luoghi",
+      "all": "Mostra tutti i luoghi",
+      "unplaced": "Senza luogo",
+      "off": "Questo luogo non è sulla mappa.",
+      "todo": "Da fare qui",
+      "refining": "In raffinazione",
+      "stored": "Immagazzinato",
+      "nothing": "Al momento qui non c'è nulla di tuo.",
+      "counted": "Contato {{ago}}",
+      "openStock": "Apri in Magazzino",
+      "noPlaces": "Ancora nessun luogo. Compaiono appena c'è qualcosa nel tuo magazzino o un incarico è pianificato.",
+      "toChart": "Passa alla mappa stellare",
+      "toClassic": "Passa alla vista precedente",
+      "horizon": {
+        "title": "In arrivo",
+        "now": "Adesso",
+        "quantum": "Arrivo",
+        "contract": "Fine della missione",
+        "refinery": "Raffinazione pronta",
+        "einsatz": "Incarico pianificato"
+      },
+      "everywhere": "Ovunque",
+      "map": {
+        "chart": "Mappa",
+        "plan": "Schema"
+      },
+      "mapView": "Come viene mostrato il percorso"
     }
   },
   "verse": {

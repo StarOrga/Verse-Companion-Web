@@ -22,20 +22,22 @@ let settled = 0;
   selector: 'sc-hq-chart-stage',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true' },
+  host: { 'aria-hidden': 'true', '[class.limb]': "chart.mode() === 'limb'" },
   template: `<canvas #cv></canvas>`,
   styles: [
     `
       :host { position: absolute; z-index: 0; top: 0; left: 0; pointer-events: none; overflow: hidden; }
       canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 700ms ease; }
       :host(.on) canvas { opacity: 1; }
-      @media (max-width: 1023px) { :host { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); } }
+      /* The limb is a horizon, not a ground: it sinks into the dark below the figures. */
+      :host(.limb) { -webkit-mask-image: linear-gradient(#000 30%, rgb(0 0 0 / 0.16) 68%); mask-image: linear-gradient(#000 30%, rgb(0 0 0 / 0.16) 68%); }
+      @media (max-width: 1023px) { :host { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); } :host(.limb) { -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); } }
       @media (prefers-reduced-motion: reduce) { canvas { transition: none; } }
     `,
   ],
 })
 export class HqChartStageComponent {
-  private readonly chart = inject(HqChartService);
+  protected readonly chart = inject(HqChartService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly cv = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
   private readonly zone = inject(NgZone);
@@ -69,6 +71,7 @@ export class HqChartStageComponent {
     afterNextRender(() => this.zone.runOutsideAngular(() => this.start(destroyRef)));
     destroyRef.onDestroy(() => {
       cancelAnimationFrame(this.raf);
+      clearTimeout(this.gone);
       this.engine?.destroy();
       this.engine = null;
       this.chart.poke = () => undefined;
@@ -127,7 +130,13 @@ export class HqChartStageComponent {
 
   private aim(): void {
     const win = this.chart.window();
-    if (!win) return;
+    clearTimeout(this.gone);
+    if (!win) {
+      // Between two pages the chart is without an opening for a moment; without one for longer it steps back.
+      this.gone = setTimeout(() => this.host.classList.remove('on'), 300);
+      return;
+    }
+    if (this.engine?.ready) this.host.classList.add('on');
     this.place();
     const sys = this.chart.system();
     const goal = poseFor(this.chart.mode(), sys, this.chart.focus(), win);
@@ -147,6 +156,7 @@ export class HqChartStageComponent {
     this.lastSys = sys.id;
     this.wake();
   }
+  private gone: ReturnType<typeof setTimeout> | undefined;
   private lastSys: string | null = null;
 
   private wake(): void {

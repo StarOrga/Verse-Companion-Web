@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { BetaService } from '../core/beta.service';
 import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { HqOverviewComponent } from './hq-overview.component';
@@ -52,6 +53,7 @@ export class HqLandingComponent {
   constructor() {
     const chrome = inject(ShellChromeService);
     if (this.shell()) chrome.setHqPage('start');
+    this.view.adopt(inject(ActivatedRoute));
     inject(DestroyRef).onDestroy(() => chrome.setHqPage(null));
   }
 }

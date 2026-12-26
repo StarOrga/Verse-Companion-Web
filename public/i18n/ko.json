@@ -7863,14 +7863,6 @@
       "events": {
         "title": "완료한 이벤트",
         "doneOn": "{{date}}에 완료"
-      },
-      "fact": {
-        "earned": "수입",
-        "spent": "지출",
-        "best": "최고의 날",
-        "worst": "최악의 날",
-        "bestWeek": "최고의 주",
-        "worstWeek": "최악의 주"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "VC 앱에서 가져온 최근 {{days}}일간의 세션이에요. aUEC 수지는 판매액에서 구매액을 뺀 값이에요.",
       "durH": "{{h}}시간 {{m}}분",
       "durM": "{{m}}분"
+    },
+    "chart": {
+      "aria": "내 장소의 성도",
+      "systems": "항성계",
+      "stop": "경유지 {{n}}",
+      "places": "내 장소",
+      "all": "모든 장소 표시",
+      "unplaced": "장소 없음",
+      "off": "이 장소는 성도에 없습니다.",
+      "todo": "여기서 할 일",
+      "refining": "정제 중",
+      "stored": "보관됨",
+      "nothing": "지금 여기에는 내 물건이 없습니다.",
+      "counted": "{{ago}} 집계",
+      "openStock": "창고에서 열기",
+      "noPlaces": "아직 장소가 없습니다. 창고에 무언가 있거나 작전이 계획되면 나타납니다.",
+      "toChart": "성도로 전환",
+      "toClassic": "이전 보기로 전환",
+      "horizon": {
+        "title": "다음 일정",
+        "now": "지금",
+        "quantum": "도착",
+        "contract": "미션 종료",
+        "refinery": "정제 완료",
+        "einsatz": "계획된 작전"
+      },
+      "everywhere": "모든 곳",
+      "map": {
+        "chart": "성도",
+        "plan": "도식"
+      },
+      "mapView": "경로 표시 방식"
     }
   },
   "verse": {

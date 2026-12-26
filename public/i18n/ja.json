@@ -7863,14 +7863,6 @@
       "events": {
         "title": "完了したイベント",
         "doneOn": "{{date}}に完了"
-      },
-      "fact": {
-        "earned": "収入",
-        "spent": "支出",
-        "best": "最良の日",
-        "worst": "最悪の日",
-        "bestWeek": "最良の週",
-        "worstWeek": "最悪の週"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "SCCアプリによる過去{{days}}日間のセッションです。aUEC収支は売却額から購入額を引いた値です。",
       "durH": "{{h}}時間{{m}}分",
       "durM": "{{m}}分"
+    },
+    "chart": {
+      "aria": "自分の場所の星図",
+      "systems": "星系",
+      "stop": "経由地 {{n}}",
+      "places": "自分の場所",
+      "all": "すべての場所を表示",
+      "unplaced": "場所なし",
+      "off": "この場所は星図にありません。",
+      "todo": "ここでやること",
+      "refining": "精製中",
+      "stored": "保管中",
+      "nothing": "現在ここにあなたの物はありません。",
+      "counted": "{{ago}}に集計",
+      "openStock": "倉庫で開く",
+      "noPlaces": "まだ場所がありません。倉庫に何か入るか、任務が計画されると表示されます。",
+      "toChart": "星図に切り替え",
+      "toClassic": "以前の表示に切り替え",
+      "horizon": {
+        "title": "この後の予定",
+        "now": "現在",
+        "quantum": "到着",
+        "contract": "ミッション終了",
+        "refinery": "精製完了",
+        "einsatz": "予定の任務"
+      },
+      "everywhere": "すべての場所",
+      "map": {
+        "chart": "星図",
+        "plan": "図解"
+      },
+      "mapView": "ルートの表示方法"
     }
   },
   "verse": {

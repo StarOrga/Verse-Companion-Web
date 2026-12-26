@@ -7863,14 +7863,6 @@
       "events": {
         "title": "Tamamlanan etkinlikler",
         "doneOn": "{{date}} tarihinde tamamlandı"
-      },
-      "fact": {
-        "earned": "Kazanılan",
-        "spent": "Harcanan",
-        "best": "En iyi gün",
-        "worst": "En kötü gün",
-        "bestWeek": "En iyi hafta",
-        "worstWeek": "En kötü hafta"
       }
     },
     "stock": {
@@ -8227,6 +8219,38 @@
       "note": "VC uygulamasından son {{days}} günün oturumları. aUEC bilançosu satışlar eksi alışlardır.",
       "durH": "{{h}} sa {{m}} dk",
       "durM": "{{m}} dk"
+    },
+    "chart": {
+      "aria": "Yerlerinin yıldız haritası",
+      "systems": "Yıldız sistemi",
+      "stop": "Durak {{n}}",
+      "places": "Yerlerin",
+      "all": "Tüm yerleri göster",
+      "unplaced": "Yer yok",
+      "off": "Bu yer haritada yok.",
+      "todo": "Burada yapılacaklar",
+      "refining": "Rafine ediliyor",
+      "stored": "Depolanan",
+      "nothing": "Şu anda burada sana ait bir şey yok.",
+      "counted": "Sayım: {{ago}}",
+      "openStock": "Depoda aç",
+      "noPlaces": "Henüz yer yok. Deponda bir şey olduğunda veya bir görev planlandığında görünürler.",
+      "toChart": "Yıldız haritasına geç",
+      "toClassic": "Önceki görünüme geç",
+      "horizon": {
+        "title": "Sırada",
+        "now": "Şimdi",
+        "quantum": "Varış",
+        "contract": "Görev bitiyor",
+        "refinery": "Rafinaj hazır",
+        "einsatz": "Görev planlandı"
+      },
+      "everywhere": "Her yer",
+      "map": {
+        "chart": "Harita",
+        "plan": "Şema"
+      },
+      "mapView": "Rotanın gösterimi"
     }
   },
   "verse": {

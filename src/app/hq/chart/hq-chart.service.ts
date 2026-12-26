@@ -31,7 +31,9 @@ export class HqChartService {
   /** The body the page is about. */
   readonly focus = computed<ChartBody | null>(() => {
     const list = [this.places.selected(), this.places.current(), ...this.places.places()];
-    return list.find((p) => p?.body && p.system === this.system().id)?.body ?? null;
+    const own = list.find((p) => p?.body && p.system === this.system().id)?.body;
+    // The horizon of Statistics needs a planet even before anything is known: the largest one.
+    return own ?? (this.mode() === 'limb' ? [...this.system().bodies].sort((x, y) => y.size - x.size)[0] : null);
   });
   /** The place on that body which shows its marker. */
   readonly focusPlace = computed(() => {
@@ -65,6 +67,21 @@ export class HqChartService {
   poke: () => void = () => undefined;
   private shot: ChartShot | null = null;
   private readonly watchers = new Set<(s: ChartShot) => void>();
+
+  private owner: object | null = null;
+
+  /** A page's opening; the one that spoke last counts (pages overlap for a moment while they change). */
+  enter(owner: object, win: ChartWindow): void {
+    this.owner = owner;
+    const old = this.window();
+    if (!old || old.x !== win.x || old.y !== win.y || old.w !== win.w || old.h !== win.h) this.window.set(win);
+  }
+
+  leave(owner: object): void {
+    if (this.owner !== owner) return;
+    this.owner = null;
+    this.window.set(null);
+  }
 
   pickSystem(id: string): void {
     this.places.select(null);

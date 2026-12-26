@@ -8835,14 +8835,6 @@
       "events": {
         "title": "Erledigte Events",
         "doneOn": "erledigt am {{date}}"
-      },
-      "fact": {
-        "earned": "Verdient",
-        "spent": "Ausgegeben",
-        "best": "Bester Tag",
-        "worst": "Schwächster Tag",
-        "bestWeek": "Beste Woche",
-        "worstWeek": "Schwächste Woche"
       }
     },
     "stock": {
@@ -9243,7 +9235,13 @@
         "contract": "Mission endet",
         "refinery": "Raffinerie fertig",
         "einsatz": "Einsatz geplant"
-      }
+      },
+      "everywhere": "Überall",
+      "map": {
+        "chart": "Karte",
+        "plan": "Plan"
+      },
+      "mapView": "Darstellung der Route"
     }
   },
   "verse": {

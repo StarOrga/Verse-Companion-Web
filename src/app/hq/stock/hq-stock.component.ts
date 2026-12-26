@@ -112,6 +112,8 @@ const P_SCRAP = 'zerlegbar';
 const P_ORIGIN = 'herkunft';
 const P_ROLE = 'rolle';
 const P_ART = 'art';
+/** The search word of a link (`/hq/storage?q=...`). */
+const P_Q = 'q';
 const CRATE_W = 150;
 const CRATE_H = 112;
 const GAP = 8;
@@ -282,7 +284,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         <span class="sc-sr-only" aria-live="polite">{{ 'hq.bestand.deck.hits' | translate: { n: liveHits() } }}</span>
       </div>
 
-      @if (spotsOn() && tab() === 'inventar') {
+      @if (spotsOn() && isDeckTab()) {
         <!-- Saved spots are a place group of Lager's place selection (iteration 3); no shared place model yet, so they list here. -->
         <sc-hq-spots [headless]="true" />
       } @else if (isDeckTab()) {
@@ -325,7 +327,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
                 </div>
                 <div class="stacks">
                   @for (c of d.crates; track c.key) {
-                    <sc-hq-crate [crate]="c" [selected]="selection().has(c.key)" [placeLabel]="crateLabel(c.location)" [scrap]="scrapOf(c)" [friendName]="friendName" (chosen)="toggleSel(c)" />
+                    <sc-hq-crate [crate]="c" [selected]="selection().has(c.key)" [focused]="focusKey() === (c.className || c.name).toLowerCase()" [placeLabel]="crateLabel(c.location)" [scrap]="scrapOf(c)" [friendName]="friendName" (chosen)="toggleSel(c)" />
                   }
                 </div>
               </section>
@@ -397,7 +399,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
                     <span class="lbl"><svg viewBox="0 0 24 24" aria-hidden="true">@for (d of laneIcon; track $index) { <path [attr.d]="d" /> }</svg>{{ 'hq.bestand.deck.kind.' + l.kind | translate }}</span>
                     <div class="row">
                       @for (c of l.crates; track c.key) {
-                        <sc-hq-crate [crate]="c" [selected]="selection().has(c.key)" [showPlace]="!place()"
+                        <sc-hq-crate [crate]="c" [selected]="selection().has(c.key)" [focused]="focusKey() === (c.className || c.name).toLowerCase()" [showPlace]="!place()"
                                      [placeLabel]="crateLabel(c.location)" [scrap]="scrapOf(c)" [friendName]="friendName" (chosen)="toggleSel(c)" />
                       }
                     </div>
@@ -537,7 +539,7 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       <footer class="foot">
         <span class="ticker-room" aria-hidden="true"></span>
         <sc-hq-stock-shared class="shared-slot" />
-        @if (view().pages > 1) {
+        @if (view().pages > 1 && !(spotsOn() && isDeckTab())) {
           <span class="pager" role="group" [attr.aria-label]="'hq.bestand.pager' | translate">
             <span class="pg" role="status">{{ 'hq.bestand.range' | translate: { from: view().from, to: view().to, total: view().total } }}</span>
             <button type="button" scAction tier="tertiary" [disabled]="view().page <= 0" [attr.aria-label]="'hq.bestand.prev' | translate" [scTooltip]="'hq.bestand.prev' | translate" scTooltipTier="label" (click)="page.set(view().page - 1)">
@@ -668,6 +670,11 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
       .bay b { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .bay small { color: var(--sc-fg-2); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .bay[aria-pressed='true'] { border-color: var(--sc-accent); box-shadow: inset 0 0 0 1px var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 12%, transparent); }
+      /* The star chart view: the planets above are the place filter, the shelves stand open on the dark. */
+      :host-context(.hq-chart) .bays { display: none; }
+      :host-context(.hq-chart) .bar { padding: 0; border: 0; }
+      :host-context(.hq-chart) .lane { padding: 10px 0; border: 0; border-top: 1px solid color-mix(in srgb, var(--sc-accent) 14%, transparent); border-radius: 0; background: none; }
+      :host-context(.hq-chart) .deck { gap: 0; }
       .deck { display: flex; flex-direction: column; gap: 8px; }
       .lane { display: flex; gap: 10px; padding: 8px 10px; border: 1px solid var(--sc-border); border-radius: 8px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc-bg-0) 40%, transparent), color-mix(in srgb, var(--sc-bg-0) 80%, transparent)); }
       /* 116px: the longest lane name ("Sammlungen" / "Collections", 114px at the 13px floor) stays on one line. */
@@ -847,6 +854,8 @@ export class HqStockComponent implements OnInit {
   readonly art = signal<SammlungKind | null>(null);
   /** The subheader's text (I14: the bar IS the page search). */
   readonly q = signal('');
+  /** `?q=` of a link (search results lead here); the reader's own typing wins over it. */
+  private readonly linkQ = signal('');
   readonly page = signal(0);
   readonly capacity = signal(24);
   readonly selection = signal<ReadonlySet<string>>(new Set());
@@ -1017,7 +1026,7 @@ export class HqStockComponent implements OnInit {
     if (this.q().trim()) parts.push(`„${this.q().trim()}“`);
     return parts.length ? parts.join(' · ') : this.tr.instant('hq.bestand.deck.everything');
   });
-  protected readonly anyFilter = computed(() => !!(this.kind() || this.sub() || this.place() || this.reserved() || this.scrapOnly() || this.origin() || this.role() || this.art()));
+  protected readonly anyFilter = computed(() => !!(this.kind() || this.sub() || this.place() || this.reserved() || this.scrapOnly() || this.origin() || this.role() || this.art() || this.linkQ()));
   protected readonly liveHits = computed(() => (this.isDeckTab() ? this.shownCrates().length : this.cells().length - 1));
   protected readonly deckEmpty = computed(
     () => this.isDeckTab() && !this.shownCrates().length && !this.showSets() && !(this.tab() === 'alles' && !this.kind() && (this.ships().length || this.blueprints().length)) && !(this.kind() === 'ships' && this.shownShips().length) && !(this.kind() === 'sammlung' && this.shownBlueprints().length) && !this.alts(),
@@ -1081,7 +1090,13 @@ export class HqStockComponent implements OnInit {
     });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.applyParams(q));
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(this.chrome.registerPageSearch(this, (term) => this.q.set(term)));
+    // An empty term on the way in keeps the word of the link; one the reader emptied takes it out of the address too.
+    let typed = false;
+    destroyRef.onDestroy(this.chrome.registerPageSearch(this, (term) => {
+      if (term || typed) this.q.set(term);
+      if (!term && typed && this.linkQ()) this.nav({ [P_Q]: null });
+      typed ||= !!term;
+    }));
     // A new filter starts on page one; a filter never keeps a selection of what it hides.
     effect(() => {
       this.filter();
@@ -1105,14 +1120,17 @@ export class HqStockComponent implements OnInit {
     effect(() => {
       const want = this.pendingFocus;
       const cells = this.cells();
-      if (!want || this.isDeckTab()) return;
+      const crates = this.shownCrates();
+      if (!want) return;
+      if (this.isDeckTab()) {
+        const at = crates.findIndex((c) => (c.className || c.name).toLowerCase() === want);
+        if (at < 0) return;
+        untracked(() => this.showFocus(want, at));
+        return;
+      }
       const i = cells.findIndex((c) => c.kind !== 'add' && cellId(c) === want);
       if (i < 0) return;
-      untracked(() => {
-        this.pendingFocus = null;
-        this.page.set(Math.floor((i - 1) / Math.max(1, this.capacity())));
-        this.focusKey.set(want);
-      });
+      untracked(() => this.showFocus(want, i - 1));
     });
     afterNextRender(() => {
       const fit = (): void => this.measure();
@@ -1128,6 +1146,13 @@ export class HqStockComponent implements OnInit {
       this.auth.user();
       queueMicrotask(() => this.measure());
     });
+  }
+
+  /** `?focus=`: the page that holds the entry, the entry itself lit. */
+  private showFocus(key: string, index: number): void {
+    this.pendingFocus = null;
+    this.page.set(Math.floor(index / Math.max(1, this.capacity())));
+    this.focusKey.set(key);
   }
 
   ngOnInit(): void {
@@ -1176,6 +1201,11 @@ export class HqStockComponent implements OnInit {
     this.role.set((SHIP_ROLES as readonly string[]).includes(r ?? '') ? (r as ShipRole) : null);
     const a = q.get(P_ART);
     this.art.set((SAMMLUNG_KINDS as readonly string[]).includes(a ?? '') ? (a as SammlungKind) : null);
+    const linked = q.get(P_Q) ?? '';
+    if (linked !== this.linkQ()) {
+      if (!this.q() || this.q() === this.linkQ()) this.q.set(linked);
+      this.linkQ.set(linked);
+    }
     const focus = q.get(HQ_STOCK_FOCUS_PARAM);
     if (focus) this.pendingFocus = focus.toLowerCase();
   }
@@ -1212,7 +1242,7 @@ export class HqStockComponent implements OnInit {
   }
 
   protected resetFilters(): void {
-    this.nav({ [HQ_STOCK_CAT_PARAM]: null, [HQ_STOCK_SUB_PARAM]: null, [HQ_STOCK_PLACE_PARAM]: null, [P_RES]: null, [P_FRIEND]: null, [P_SCRAP]: null, [P_ORIGIN]: null, [P_ROLE]: null, [P_ART]: null });
+    this.nav({ [HQ_STOCK_CAT_PARAM]: null, [HQ_STOCK_SUB_PARAM]: null, [HQ_STOCK_PLACE_PARAM]: null, [P_RES]: null, [P_FRIEND]: null, [P_SCRAP]: null, [P_ORIGIN]: null, [P_ROLE]: null, [P_ART]: null, [P_Q]: null });
   }
 
   /** Roving focus inside a radiogroup: arrows move, Home/End jump; selection stays on Space/Enter (brief f7 keyboard). */
@@ -1273,6 +1303,7 @@ export class HqStockComponent implements OnInit {
     const p = placeInfo(location);
     return { name: p.name, sub: placeSub(p) ?? '' };
   }
+
 
   protected readonly crateLabel = (location: string): string => {
     const b = this.bayLabel(location);

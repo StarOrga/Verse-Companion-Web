@@ -1,6 +1,9 @@
-import { DestroyRef, ElementRef, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, ElementRef, InjectionToken, type Signal, afterNextRender, inject } from '@angular/core';
 import { hqReserve, railClearance } from '../hq-page-measure';
 import { HqPlacesService } from './hq-places.service';
+
+/** True inside a page of the star chart view: shared parts then use the chart instead of a picture of their own. */
+export const HQ_CHART = new InjectionToken<Signal<boolean>>('HQ_CHART');
 
 const TICK_MS = 30_000;
 
