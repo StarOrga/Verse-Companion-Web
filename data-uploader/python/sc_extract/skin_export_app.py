@@ -149,6 +149,7 @@ class _PackageBuilder:
             self.store.checkpoint()
         except Exception as exc:  # noqa: BLE001 — the hull still ships
             log("warn", f"{ship_id}: package failed: {type(exc).__name__}: {exc}")
+            _mark_incomplete(self.out / ship_id, [f"{type(exc).__name__}: {exc}"])
             return {"error": str(exc)[:300], "failed": True}
         finally:
             self.store.release_raw()
@@ -182,12 +183,10 @@ class _PackageBuilder:
                     f"with geometry; locators {loc.get('checked', 0)} checked, "
                     f"max {loc.get('max_error_m')} m)")
         entry = {k: v for k, v in row.items() if k != "parts"}
-        retry = self.out / ship_id / PACKAGE_RETRY
         missing = self.store.unfinished[unfinished:]
+        _mark_incomplete(self.out / ship_id, missing)
         if missing:
-            retry.write_text("\n".join(missing), encoding="utf-8")
             return {**entry, "error": f"{len(missing)} part(s) not built", "failed": True}
-        retry.unlink(missing_ok=True)
         return entry
 
     def standalone(self, kind: str, patterns: list[str], limit) -> list[dict]:
@@ -237,6 +236,7 @@ class _PackageBuilder:
                 res = build(cls)
             except Exception as exc:  # noqa: BLE001 — one class never costs the run
                 log("warn", f"{cls}: {kind} package failed: {type(exc).__name__}: {exc}")
+                _mark_incomplete(self.out / folder / cls, [f"{type(exc).__name__}: {exc}"])
                 self.failed.append({"kind": kind, "className": cls,
                                     "reason": f"{type(exc).__name__}: {exc}"[:300]})
                 continue
@@ -245,6 +245,8 @@ class _PackageBuilder:
                 # most of this loop's time (`parts.INDEX_SAVE_INTERVAL_S`).
                 self.store.checkpoint()
             missing = self.store.unfinished[unfinished:]
+            built = res.manifest["entity"]["className"] if res is not None else cls
+            _mark_incomplete(self.out / folder / built, missing)
             if missing:
                 self.failed.append({"kind": kind, "className": cls,
                                     "reason": f"part(s) not built: {', '.join(missing)}"[:300]})
@@ -572,8 +574,18 @@ def _cached_catalog(out: Path, ship_id: str,
     return prev
 
 
-#: Next to a package.json that lacks parts which may build on another try.
+#: Next to a package.json that lacks parts which may build on another try. The
+#: host does not upload such a package: the complete one it sent before stays live.
 PACKAGE_RETRY = "package.retry"
+
+
+def _mark_incomplete(package_dir: Path, missing: List[str]) -> None:
+    """Set the marker with what is missing, or take it away when nothing is."""
+    marker = package_dir / PACKAGE_RETRY
+    if not missing:
+        marker.unlink(missing_ok=True)
+    elif package_dir.is_dir():
+        marker.write_text("\n".join(missing), encoding="utf-8")
 
 
 def _package_done(ship_dir: Path) -> bool:

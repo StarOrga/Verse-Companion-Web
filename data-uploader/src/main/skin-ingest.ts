@@ -503,6 +503,8 @@ export async function uploadSkins(
         : [];
       let ok = 0;
       let doneCount = 0;
+      // Named by the build as not built already; counting them here would double them.
+      let incomplete = 0;
       let gate: SkinGateCode | undefined;
       const failed: string[] = [];
       if (classes.length) hooks.onPackageProgress?.(kind, 0, classes.length, '');
@@ -515,13 +517,14 @@ export async function uploadSkins(
           { kind, dir: resolve(kindDir, className), outRoot: root },
           { call: (body) => callIngest(getToken, body), onLog, control: hooks.control, known: knownObjects },
         );
-        if (r.ok) ok++;
+        if (r.incomplete) incomplete++;
+        else if (r.ok) ok++;
         if (r.gate) gate = r.gate;
         else if (!r.ok) failed.push(className);
         hooks.onPackageProgress?.(kind, ++doneCount, classes.length, className);
       });
       if (classes.length) onLog(`${label} packages: ${ok}/${classes.length} live`, ok === classes.length ? 'info' : 'warn');
-      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length, live: ok, ...(gate ? { gate } : {}), ...(failed.length ? { failed } : {}) });
+      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}), ...(failed.length ? { failed } : {}) });
       if (gate) break;
     }
   }

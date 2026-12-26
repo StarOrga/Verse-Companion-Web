@@ -492,4 +492,24 @@ describe('uploadSkinsOutcome', () => {
     const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_EMPTY', dir: ship }], () => {});
     expect(outcome).toMatchObject({ interrupted: null, packages: [{ kind: 'item', total: 2, live: 1, failed: ['broken'] }] });
   });
+
+  it('sends no package that lacks parts, and does not count it: the build named it already', async () => {
+    const ship = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: null }]);
+    await writeFile(join(ship, '.uploaded'), 'SHIP_A 1 rows');
+    const gun = join(ship, '..', '_items', 'gun');
+    await mkdir(gun, { recursive: true });
+    for (const dir of [ship, gun]) {
+      await writeFile(join(dir, 'package.json'), '{ "parts": {} }');
+      await writeFile(join(dir, 'package.retry'), 'Data/b.cgf');
+    }
+    const logs: string[] = [];
+    const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_A', dir: ship }], (m) => void logs.push(m));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({
+      interrupted: null,
+      results: [{ ok: true, cached: true, package: { ok: true, incomplete: true } }],
+      packages: [{ kind: 'item', total: 0, live: 0 }],
+    });
+    expect(logs.filter((l) => l.includes('lacks parts'))).toHaveLength(2);
+  });
 });
