@@ -24,7 +24,7 @@ import {
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { PageCornerService } from '../shell/corners/page-corner.service';
 import { ShareButtonComponent } from '../shared/share-button/share-button.component';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
   CODEX_KINDS,
@@ -80,7 +80,7 @@ import { AuthService } from '../auth/auth.service';
 import { ItemPathService } from '../hq/data/item-path.service';
 import { HqInventoryService } from '../hq/data/hq-inventory.service';
 import { NeuroFieldDirective } from '../core/neuro-field.directive';
-import { mirrorQueryParams } from './codex-url-state';
+import { PageArrival, mirrorQueryParams, onPageArrival, pageAddress } from './codex-url-state';
 import {
   FPS_RANGE_DEFS,
   FpsRangeCategory,
@@ -2217,12 +2217,11 @@ export class CodexBrowseComponent implements OnInit {
     });
     // Ranges belong to one category (damage vs mass): leaving it drops them. The route's own
     // ranges are applied before this first looks.
-    let rangeCat: FpsRangeCategory | null | undefined;
     effect(() => {
       const cat = this.rangeCategory();
       if (!this.routeApplied()) return;
-      if (rangeCat !== undefined && cat !== rangeCat) untracked(() => this.clearRanges());
-      rangeCat = cat;
+      if (this.rangesOf !== undefined && cat !== this.rangesOf) untracked(() => this.clearRanges());
+      this.rangesOf = cat;
     });
     inject(DestroyRef).onDestroy(() => {
       if (this.rangeTimer) clearTimeout(this.rangeTimer);
@@ -2254,6 +2253,9 @@ export class CodexBrowseComponent implements OnInit {
       if (seq === this.facetValuesSeq) this.serverFacets.set(null);
     }
   }
+
+  /** The category the current ranges belong to; undefined until the route's state is applied. */
+  private rangesOf: FpsRangeCategory | null | undefined;
 
   /** Set once the route's state is applied — before that the URL is the source, not the target. */
   private readonly routeApplied = signal(false);
@@ -2370,11 +2372,10 @@ export class CodexBrowseComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    this.applyRouteCategory();
-    this.applyRouteFacets();
-    this.applyRouteQuery();
-    this.applyRouteState();
+    this.applyRoute(pageAddress(this.router, this.route, this.location)?.query ?? this.route.snapshot.queryParamMap);
     this.routeApplied.set(true);
+    const arrivals = onPageArrival(this.router, this.route, this.location, (to) => this.onArrival(to));
+    this.destroyRef.onDestroy(() => arrivals.unsubscribe());
     // RSI artwork for ship cards + the upcoming badge count. Advisory and
     // silent: a failure just leaves the datamined renders as they were.
     void this.rsi.ensureLoaded();
@@ -2383,6 +2384,36 @@ export class CodexBrowseComponent implements OnInit {
     void this.loadShipMakers();
     await this.loadBlueprintCategories();
     if (this.kind() === 'weapon') await this.loadWeaponFacets();
+  }
+
+  private applyRoute(q: ParamMap): void {
+    this.applyRouteCategory(q);
+    this.applyRouteFacets(q);
+    this.applyRouteQuery(q);
+    this.applyRouteState(q);
+  }
+
+  /**
+   * A link or Back/Forward led to this list while it is on screen (the router keeps the component): the
+   * list becomes what the address says, and a facet it does not name is off.
+   */
+  private onArrival({ query, merged }: PageArrival): void {
+    const state = this.urlParams();
+    if (merged) {
+      mirrorQueryParams(this.router, this.route, this.location, state);
+      return;
+    }
+    if (Object.entries(state).every(([key, value]) => (query.get(key) || null) === value)) return;
+    this.clearSearch();
+    this.rsi.query.set('');
+    this.resetFilters();
+    for (const facet of [this.fitsItem, this.ammoOf, this.itemGroup, this.ammoGroup]) facet.set('');
+    this.setCategory((this.route.snapshot.data['category'] as CodexCategory | undefined) ?? 'ship');
+    this.applyRoute(query);
+    this.rangesOf = this.rangeCategory();
+    // The arrived search is a committed one: the next different search gets its own history entry.
+    this.committedQuery = query.get('q')?.trim() || null;
+    this.pushNextQuery = this.committedQuery !== null;
   }
 
   /**
@@ -2404,11 +2435,10 @@ export class CodexBrowseComponent implements OnInit {
    * `/codex/upcoming` deep link, kept alive for the Verse-News CTA and any
    * bookmark) or `?kind=` on `/codex/index`. Unknown values are ignored.
    */
-  private applyRouteCategory(): void {
-    const snap = this.route.snapshot;
+  private applyRouteCategory(q: ParamMap): void {
     // An explicit ?kind= wins over the route's preset: /codex/upcoming?kind=ship
     // is a reader who switched to ships there, and Back must bring ships back.
-    const wanted = (snap.queryParamMap.get('kind') ?? snap.data['category'] ?? '') as string;
+    const wanted = (q.get('kind') ?? this.route.snapshot.data['category'] ?? '') as string;
     const match = this.categories.find((c) => c === wanted);
     if (match) this.setCategory(match);
   }
@@ -2420,14 +2450,13 @@ export class CodexBrowseComponent implements OnInit {
    * run AFTER `applyRouteCategory` — `setKind` resets both facets, and a
    * preset applied before that reset would just be wiped again.
    */
-  private applyRouteFacets(): void {
-    const snap = this.route.snapshot;
+  private applyRouteFacets(q: ParamMap): void {
     if (this.kind() === 'blueprint') {
-      const group = snap.queryParamMap.get('group');
+      const group = q.get('group');
       if (group === 'fps' || group === 'vehicle') this.blueprintGroup.set(group);
     }
     if (this.kind() === 'weapon') {
-      const weaponClass = snap.queryParamMap.get('weaponClass');
+      const weaponClass = q.get('weaponClass');
       if (weaponClass === 'Ship') this.weaponGroup.set('ship');
       else if (weaponClass === 'FPS') this.weaponGroup.set('fps');
     }
@@ -2441,8 +2470,8 @@ export class CodexBrowseComponent implements OnInit {
    *
    * Must run AFTER `applyRouteCategory` — it decides which box that is.
    */
-  private applyRouteQuery(): void {
-    const q = (this.route.snapshot.queryParamMap.get('q') ?? '').trim();
+  private applyRouteQuery(params: ParamMap): void {
+    const q = (params.get('q') ?? '').trim();
     if (!q) return;
     if (this.isUpcoming()) {
       this.rsi.query.set(q);
@@ -2457,8 +2486,7 @@ export class CodexBrowseComponent implements OnInit {
    * facets, weapon rail and the variant switch. Runs after the category is set,
    * because switching the category resets the facets.
    */
-  private applyRouteState(): void {
-    const q = this.route.snapshot.queryParamMap;
+  private applyRouteState(q: ParamMap): void {
     const take = (key: string, set: (v: string) => void) => {
       const v = q.get(key);
       if (v) set(v);

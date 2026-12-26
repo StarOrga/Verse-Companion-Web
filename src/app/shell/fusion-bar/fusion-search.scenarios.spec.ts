@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -131,6 +132,26 @@ describe('FusionSearchComponent search scenarios (B3.3)', () => {
       expect(s.cmp.open()).toBe(true);
       s.engine.loading.set(false);
       s.key('Enter');
+      expect(s.navigate).toHaveBeenCalled();
+    });
+
+    it('Enter on the overview (/codex#more) filters the list in place, on the stage above it goes to the results', async () => {
+      const s = await setupOn('/codex?kind=ship#more');
+      const page = vi.fn();
+      const chrome = TestBed.inject(ShellChromeService);
+      chrome.registerPageSearch(s, page);
+      s.type('zzz');
+      page.mockClear(); // typing filters the list too
+      s.key('Enter');
+      expect(page).toHaveBeenCalledWith('zzz');
+      expect(s.navigate).not.toHaveBeenCalled();
+      // Scrolled up to the stage: only the address bar knows.
+      TestBed.inject(Location).replaceState('/codex?kind=ship');
+      s.field.click();
+      s.type('zzz');
+      page.mockClear(); // typing filters the list too
+      s.key('Enter');
+      expect(page).not.toHaveBeenCalled();
       expect(s.navigate).toHaveBeenCalled();
     });
 

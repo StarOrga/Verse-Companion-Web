@@ -6,7 +6,7 @@ import { provideNoShipBlueprints } from './ship-blueprint/ship-blueprint.testing
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideLocationMocks } from '@angular/common/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CodexBrowseComponent } from './codex-browse.component';
 import { ArmorRatingRow, CodexListRow, CodexService } from './codex.service';
@@ -235,6 +235,8 @@ describe('CodexBrowseComponent', () => {
         },
       ],
     }).compileComponents();
+    // The list reads the address bar (its own rewrites never reach the route's snapshot).
+    if (opts.query) TestBed.inject(Location).replaceState('/?' + new URLSearchParams(opts.query));
     const fixture = TestBed.createComponent(CodexBrowseComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -269,6 +271,72 @@ describe('CodexBrowseComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(vi.mocked(listByKind).mock.lastCall![1].classNameIn).toBeUndefined();
+  });
+
+  describe('a navigation to the list already on screen', () => {
+    async function open(url: string) {
+      const s = await setup({ rows: [row('X')] });
+      const router = TestBed.inject(Router);
+      const location = TestBed.inject(Location);
+      router.initialNavigation();
+      const settle = async () => {
+        for (let i = 0; i < 3; i++) {
+          await new Promise((r) => setTimeout(r));
+          s.fixture.detectChanges();
+          await s.fixture.whenStable();
+        }
+      };
+      const go = async (to: string) => {
+        await router.navigateByUrl(to);
+        await settle();
+      };
+      await go(url);
+      return { ...s, router, location, settle, go };
+    }
+
+    it('a link applies its category, search and facets and turns off what it does not name', async () => {
+      const { cmp, listByKind, location, settle, go } = await open('/?kind=ship&mfr=AEGS&role=combat&v=1');
+      expect(cmp.manufacturer()).toBe('AEGS');
+      await go('/?kind=component&ck=Shield&q=fr-66');
+      expect(cmp.category()).toBe('component');
+      expect(cmp.searchInput()).toBe('fr-66');
+      expect([cmp.manufacturer(), cmp.shipRole(), cmp.includeVariants()]).toEqual(['', '', false]);
+      expect(listByKind.mock.lastCall![0]).toBe('component');
+      expect(listByKind.mock.lastCall![1]).toEqual(expect.objectContaining({ search: 'fr-66', componentKind: 'Shield', manufacturer: undefined }));
+      expect(location.path()).toBe('/?kind=component&ck=Shield&q=fr-66');
+      // Its own URL writes are no arrivals: nothing loads again.
+      const loads = listByKind.mock.calls.length;
+      await settle();
+      expect(listByKind.mock.calls.length).toBe(loads);
+      // The router still holds this very URL after an in-place switch: the link works all the same.
+      cmp.setCategory('ship');
+      await settle();
+      await go('/?kind=component&ck=Shield&q=fr-66');
+      expect(cmp.category()).toBe('component');
+    });
+
+    it('Back restores the committed search the list pushed over', async () => {
+      const { cmp, location, settle } = await open('/?kind=ship&q=gladius');
+      cmp.onSearchInput('arrow');
+      await new Promise((r) => setTimeout(r, 300)); // the typing pause
+      await settle();
+      expect(location.path()).toContain('q=arrow');
+      location.back();
+      await settle();
+      expect(location.path()).toContain('q=gladius');
+      expect(cmp.searchInput()).toBe('gladius');
+    });
+
+    it('a parameter merged into the query (the cart) leaves the list alone and its URL complete', async () => {
+      const { cmp, location, settle, router } = await open('/?kind=ship');
+      cmp.setManufacturer('AEGS');
+      await settle();
+      await router.navigate([], { queryParams: { cart: '1' }, queryParamsHandling: 'merge' });
+      await settle();
+      expect(cmp.manufacturer()).toBe('AEGS');
+      expect(location.path()).toContain('mfr=AEGS');
+      expect(location.path()).toContain('cart=1');
+    });
   });
 
   it('"New" asks for the added entries by name, so one beyond the first page is on top; it stays on after a kind switch', async () => {
@@ -420,6 +488,17 @@ describe('CodexBrowseComponent', () => {
       expect(document.querySelector('.sheet-filters [data-range="mass"]')).not.toBeNull();
       cmp.closeFilters();
       await settle(fixture);
+    });
+
+    it('a link to another list keeps the ranges it names', async () => {
+      const { fixture, cmp } = await setup(data);
+      await settle(fixture);
+      const router = TestBed.inject(Router);
+      await router.navigateByUrl('/?kind=weapon&wg=fps&dmgMin=30');
+      await settle(fixture);
+      await settle(fixture);
+      expect(cmp.rangeTexts()).toEqual({ 'dmg.min': '30' });
+      expect(TestBed.inject(Location).path()).toContain('dmgMin=30');
     });
 
     it('a switch to another kind drops the ranges and their URL keys', async () => {
