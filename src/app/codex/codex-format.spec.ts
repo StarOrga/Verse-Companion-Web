@@ -492,6 +492,14 @@ describe('codex-format', () => {
       expect(rank('damage', 1.5001, 1.5002).highlight).toEqual([null, null]);
       expect(rank('damage', 1.5001, 1.5002, 3).highlight).toEqual(['worst', 'worst', 'best']);
     });
+    it('knows which way fuel, heat and cooling point', () => {
+      expect(rank('params.quantumFuelRequirement', 0.0075, 0.012).highlight).toEqual(['best', 'worst']);
+      expect(rank('heat.overheatTemperature', 100, 1500).highlight).toEqual(['worst', 'best']);
+      expect(rank('heat.coolingPerSecond', 10, 1500).highlight).toEqual(['worst', 'best']);
+      expect(rank('heatPerShot', 10, 1500).highlight).toEqual(['best', 'worst']);
+      expect(rank('heat.timeTillCoolingStarts', 0.5, 2).highlight).toEqual(['best', 'worst']);
+      expect(rank('tractorBeam.maxVolume', 5, 1500).highlight).toEqual(['worst', 'best']);
+    });
     it('falls back to the text of the UI language for a row without a number', () => {
       const text = (v: number, unit: string) => [{ id: 'x', label: 'X', value: `${formatNumber(v)} ${unit}` }];
       expect(buildCompareTable(cols, [text(950, 'HP'), text(1500, 'HP')])[0].highlight).toEqual(['worst', 'best']);

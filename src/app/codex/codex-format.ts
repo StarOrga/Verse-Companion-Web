@@ -921,12 +921,17 @@ function rankRow(
 
 // Stats where a smaller number wins. Matched on the row id / raw stat key (the compare rows carry no
 // direction metadata of their own): kick and scatter, waiting times, weight, signatures, drain.
-const LOWER_BETTER_STAT = /recoil|spread|spool|delay|cooldown|reload|charge.?time|warm.?up|signature|mass|weight|draw|consumption|heat|noise|volume|cost|price/i;
+const LOWER_BETTER_STAT = /recoil|spread|spool|delay|cooldown|reload|charge.?time|warm.?up|signature|mass|weight|draw|consumption|fuel.?requirement|heat|noise|volume|cost|price/i;
+
+// Stats the list above catches by a word although more of them is better: a weapon that tolerates
+// a higher temperature or sheds heat faster fires longer, a beam with a larger volume cap grabs more.
+// "Heat.time Till Cooling Starts" is a waiting time and stays lower = better.
+const HIGHER_BETTER_STAT = /overheat.?temperature|cooling(?!.?starts)|heat.?(?:resistance|capacity)|max.?volume/i;
 
 /** true when a lower value of this compare row is the better one. Unknown stats stay higher = better. */
 export function isLowerBetterStat(id: string, label?: string): boolean {
   const name = `${id} ${label ?? ''}`;
-  return LOWER_BETTER_STAT.test(name);
+  return LOWER_BETTER_STAT.test(name) && !HIGHER_BETTER_STAT.test(name);
 }
 
 /**
