@@ -4083,10 +4083,7 @@ def _grade(v: Any) -> Optional[str]:
 def _tags(attach: Optional[Dict[str, Any]]) -> List[str]:
     if not attach:
         return []
-    tags = attach.get("Tags")
-    if isinstance(tags, list):
-        return [str(t) for t in tags if not isinstance(t, (dict, list))]
-    return []
+    return _as_list(attach.get("Tags"))  # one whitespace-separated string, like Flags
 
 
 def _port_types(p: Dict[str, Any]) -> List[str]:
