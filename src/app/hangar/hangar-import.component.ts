@@ -1,4 +1,5 @@
 import { logWarn } from '../core/log';
+import { toErrorKey } from '../core/describe-error';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -40,6 +41,8 @@ interface ImportEntry {
   shipCode: string | null;
   match: CodexListRow | null;
   matchKind: 'exact' | 'fuzzy' | null;
+  /** Copies: several pledges of one hull are one row, as `hangar_ships` holds one row per ship with a count. */
+  qty: number;
   alreadyInHangar: boolean;
   selected: boolean;
 }
@@ -89,10 +92,18 @@ const MAX_ENTRIES = 200;
       @if (parseError(); as err) {
         <div class="err">{{ err | translate }}</div>
       }
+      @if (loadError(); as err) {
+        <div class="err" role="alert">{{ err | translate }}</div>
+        <div class="actions">
+          <button type="button" scAction tier="secondary" [busy]="parsing()" (click)="retryRows()">
+            {{ 'errors.retry' | translate }}
+          </button>
+        </div>
+      }
 
       @if (entries().length > 0) {
         <div class="summary-row">
-          <span>{{ 'hangar.import.matched' | translate: { matched: matchedCount(), total: entries().length } }}</span>
+          <span>{{ 'hangar.import.matched' | translate: { matched: matchedCount(), total: totalCount() } }}</span>
           @if (!embedded()) {
             <button type="button" scAction tier="secondary" (click)="reset()">{{ 'hangar.import.chooseOther' | translate }}</button>
           }
@@ -105,7 +116,7 @@ const MAX_ENTRIES = 200;
                        [checked]="e.selected"
                        [disabled]="!e.match || e.alreadyInHangar"
                        (change)="toggle($index)" />
-                <span class="src">{{ e.sourceName }}</span>
+                <span class="src">{{ e.sourceName }}@if (e.qty > 1) { ×{{ e.qty }}}</span>
                 @if (e.customName) { <span class="nick">„{{ e.customName }}"</span> }
               </label>
               <span class="state">
@@ -194,8 +205,12 @@ export class HangarImportComponent {
   readonly parsing = signal(false);
   readonly importing = signal(false);
   readonly parseError = signal<string | null>(null);
+  /** i18n key: the hangar or the catalog could not be read, so the rows cannot be judged yet. */
+  readonly loadError = signal<string | null>(null);
   readonly dragActive = signal(false);
   readonly doneCount = signal(0);
+  /** The rows behind {@link loadError}, kept for its retry. */
+  private pendingRows: readonly unknown[] | null = null;
 
   constructor() {
     // untracked: buildEntries reads hangar.ships(), which would otherwise
@@ -207,10 +222,13 @@ export class HangarImportComponent {
   }
 
   matchedCount(): number {
-    return this.entries().filter((e) => e.match).length;
+    return countShips(this.entries().filter((e) => e.match));
+  }
+  totalCount(): number {
+    return countShips(this.entries());
   }
   selectedCount(): number {
-    return this.entries().filter((e) => e.selected).length;
+    return countShips(this.entries().filter((e) => e.selected));
   }
   matchName(e: ImportEntry): string {
     return e.match?.nameLocalized ?? e.match?.classNameSlug ?? '';
@@ -244,27 +262,28 @@ export class HangarImportComponent {
 
   reset(): void {
     this.entries.set([]);
+    this.clearResult();
+  }
+
+  private clearResult(): void {
     this.parseError.set(null);
+    this.loadError.set(null);
+    this.pendingRows = null;
     this.doneCount.set(0);
   }
 
   private async parseFile(file: File): Promise<void> {
     this.parsing.set(true);
-    this.parseError.set(null);
-    this.doneCount.set(0);
+    this.clearResult();
     try {
-      const text = await file.text();
-      const json = JSON.parse(text);
-      const list = Array.isArray(json) ? json : null;
-      if (!list) throw new Error('not-array');
-      await this.buildEntries(list);
-    } catch (err) {
-      const code = (err as Error).message;
-      this.parseError.set(
-        code === 'not-array' || code === 'no-ships'
-          ? 'hangar.import.errNoShips'
-          : 'hangar.import.errParse',
-      );
+      let json: unknown;
+      try {
+        json = JSON.parse(await file.text());
+      } catch {
+        this.parseError.set('hangar.import.errParse');
+        return;
+      }
+      await this.buildEntries(Array.isArray(json) ? json : []);
     } finally {
       this.parsing.set(false);
     }
@@ -273,98 +292,145 @@ export class HangarImportComponent {
   /** Load rows handed in by the browser extension (no file involved). */
   async loadRows(list: readonly unknown[]): Promise<void> {
     this.parsing.set(true);
-    this.parseError.set(null);
-    this.doneCount.set(0);
+    this.clearResult();
     try {
       await this.buildEntries(list);
-    } catch {
-      this.parseError.set('hangar.import.errNoShips');
     } finally {
       this.parsing.set(false);
     }
   }
 
+  /** Retry of {@link loadError} with the same rows. */
+  async retryRows(): Promise<void> {
+    if (this.pendingRows && !this.parsing()) await this.loadRows(this.pendingRows);
+  }
+
   private async buildEntries(list: readonly unknown[]): Promise<void> {
-    {
-      // Tolerant extraction: HTF core `name` is the ship type; `ship_code`
-      // (e.g. ANVL_Carrack) matches our classNameSlug convention directly.
-      const rawEntries = list
-        .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
-        .filter((r) => !r['entity_type'] || r['entity_type'] === 'ship')
-        .slice(0, MAX_ENTRIES);
-      if (rawEntries.length === 0) throw new Error('no-ships');
-
-      const inHangar = new Set(this.hangar.ships().map((s) => s.shipClassName));
-      const codes = [
-        ...new Set(
-          rawEntries
-            .map((r) => (typeof r['ship_code'] === 'string' ? (r['ship_code'] as string) : ''))
-            .filter(Boolean),
-        ),
-      ];
-      const exact = codes.length ? await this.codex.getShipsByClassNames(codes) : new Map<string, CodexListRow>();
-
-      const entries: ImportEntry[] = [];
-      for (const r of rawEntries) {
-        const sourceName = str(r['name']) || str(r['ship_name']) || str(r['ship_code']) || '?';
-        const shipCode = str(r['ship_code']) || null;
-        const nick = str(r['ship_name']);
-        let match: CodexListRow | null = shipCode ? (exact.get(shipCode) ?? null) : null;
-        let matchKind: ImportEntry['matchKind'] = match ? 'exact' : null;
-        if (!match && sourceName !== '?') {
-          // Fuzzy fallback: catalog name search, first hit wins — the preview
-          // shows the resolved name so the user can deselect bad matches.
-          try {
-            const res = await this.codex.listByKind('ship', { search: sourceName, limit: 1 });
-            match = res.rows[0] ?? null;
-            matchKind = match ? 'fuzzy' : null;
-          } catch (error) {
-            logWarn('hangar', 'import match search failed', { sourceName, error });
-            /* search unavailable → entry stays unmatched */
-          }
-        }
-        const already = !!match && inHangar.has(match.classNameSlug);
-        entries.push({
-          sourceName,
-          customName: nick && nick.toLowerCase() !== sourceName.toLowerCase() ? nick : null,
-          shipCode,
-          match,
-          matchKind,
-          alreadyInHangar: already,
-          selected: !!match && !already,
-        });
-      }
-      this.entries.set(entries);
+    // Tolerant extraction: HTF core `name` is the ship type; `ship_code`
+    // (e.g. ANVL_Carrack) matches our classNameSlug convention directly.
+    const rawEntries = list
+      .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
+      .filter((r) => !r['entity_type'] || r['entity_type'] === 'ship')
+      .slice(0, MAX_ENTRIES);
+    if (rawEntries.length === 0) {
+      this.parseError.set('hangar.import.errNoShips');
+      return;
     }
+    // Without the hangar as it is now every owned ship would look new. A failed
+    // read is an error state, never an empty hangar; loadAll parks it in `error`.
+    await this.hangar.loadAll();
+    const failed = this.hangar.error();
+    if (failed) {
+      this.failLoad(failed, list);
+      return;
+    }
+    try {
+      this.entries.set(await this.matchRows(rawEntries));
+    } catch (err) {
+      this.failLoad(toErrorKey('hangar', 'importMatch', err), list);
+    }
+  }
+
+  private failLoad(key: string, list: readonly unknown[]): void {
+    this.pendingRows = list;
+    this.loadError.set(key);
+  }
+
+  private async matchRows(rawEntries: readonly Record<string, unknown>[]): Promise<ImportEntry[]> {
+    const inHangar = new Set(this.hangar.ships().map((s) => s.shipClassName));
+    const codes = [...new Set(rawEntries.map((r) => str(r['ship_code'])).filter(Boolean))];
+    const exact = codes.length ? await this.codex.getShipsByClassNames(codes) : new Map<string, CodexListRow>();
+
+    const entries: ImportEntry[] = [];
+    for (const r of rawEntries) {
+      const sourceName = str(r['name']) || str(r['ship_name']) || str(r['ship_code']) || '?';
+      const shipCode = str(r['ship_code']) || null;
+      const nick = str(r['ship_name']);
+      const customName = nick && nick.toLowerCase() !== sourceName.toLowerCase() ? nick : null;
+      let match: CodexListRow | null = shipCode ? (exact.get(shipCode) ?? null) : null;
+      let matchKind: ImportEntry['matchKind'] = match ? 'exact' : null;
+      if (!match && sourceName !== '?') {
+        // Fuzzy fallback: catalog name search, first hit wins — the preview
+        // shows the resolved name so the user can deselect bad matches.
+        try {
+          const res = await this.codex.listByKind('ship', { search: sourceName, limit: 1 });
+          match = res.rows[0] ?? null;
+          matchKind = match ? 'fuzzy' : null;
+        } catch (error) {
+          logWarn('hangar', 'import match search failed', { sourceName, error });
+          /* search unavailable → entry stays unmatched */
+        }
+      }
+      const slug = match?.classNameSlug;
+      // One more pledge of the same hull. Guesses only join under the same source name: each stays a decision.
+      const same = slug
+        ? entries.find(
+            (e) =>
+              e.match?.classNameSlug === slug &&
+              e.matchKind === matchKind &&
+              (matchKind === 'exact' || e.sourceName === sourceName),
+          )
+        : undefined;
+      if (same) {
+        same.qty++;
+        same.customName ??= customName;
+        continue;
+      }
+      const already = !!slug && inHangar.has(slug);
+      entries.push({
+        sourceName,
+        customName,
+        shipCode,
+        match,
+        matchKind,
+        qty: 1,
+        alreadyInHangar: already,
+        selected: !!match && !already,
+      });
+    }
+    return entries;
   }
 
   async runImport(): Promise<void> {
     if (this.importing()) return;
     this.importing.set(true);
     let done = 0;
-    const next = [...this.entries()];
-    for (let i = 0; i < next.length; i++) {
-      const e = next[i];
+    // One write per hull: a confirmed guess may name the ship another row already holds.
+    const hulls = new Map<string, ImportEntry[]>();
+    for (const e of this.entries()) {
       if (!e.selected || !e.match || e.alreadyInHangar) continue;
-      const ship = await this.hangar.addShip(e.match.classNameSlug, 'owned');
-      if (ship) {
-        if (e.customName) await this.hangar.updateShip(ship.id, { customName: e.customName });
-        next[i] = { ...e, selected: false, alreadyInHangar: true };
-        done++;
+      hulls.set(e.match.classNameSlug, [...(hulls.get(e.match.classNameSlug) ?? []), e]);
+    }
+    const written = new Set<string>();
+    for (const [slug, rows] of hulls) {
+      const qty = countShips(rows);
+      const customName = rows.find((e) => e.customName)?.customName ?? null;
+      if (await this.hangar.addShip(slug, 'owned', { qty, customName })) {
+        written.add(slug);
+        done += qty;
       }
     }
-    this.entries.set(next);
+    this.entries.set(
+      this.entries().map((e) =>
+        e.match && written.has(e.match.classNameSlug) ? { ...e, selected: false, alreadyInHangar: true } : e,
+      ),
+    );
     this.doneCount.set(done);
     this.importing.set(false);
     if (done > 0) {
       this.analytics.track('hangar:fleet_import', {
         ships_imported: done,
-        total_in_file: next.length,
+        total_in_file: this.totalCount(),
         source: this.embedded() ? 'extension' : 'file',
       });
     }
     this.imported.emit(done);
   }
+}
+
+/** Ships behind a set of rows: every copy counts. */
+function countShips(rows: readonly ImportEntry[]): number {
+  return rows.reduce((n, e) => n + e.qty, 0);
 }
 
 function str(v: unknown): string {

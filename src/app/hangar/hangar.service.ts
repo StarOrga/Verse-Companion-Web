@@ -34,6 +34,11 @@ const ADOPT_FAILED = 'hangar.errors.adoptFailed';
 /** Postgres unique_violation — a concurrent device took the same slot. */
 const UNIQUE_VIOLATION = '23505';
 
+/** `hangar_ships.qty` allows 1..999 (migration 20261108130000). */
+function clampShipQty(qty: number): number {
+  return Math.min(999, Math.max(1, Math.round(qty)));
+}
+
 /**
  * "Recently chosen" facility (codex landing redesign, HangarPicker fly-out —
  * `implement-brief.md` §17): the top 3 ships/sets the user picked, most recent
@@ -202,21 +207,36 @@ export class HangarService {
 
   // ── ships ──────────────────────────────────────────────────────────────────
 
+  /**
+   * Adds a ship; `extra` lands in the same insert, so a new row never exists without its copies and name.
+   * A ship that is already there comes back as it is (`extra` is not applied): check its `status`.
+   */
   async addShip(
     shipClassName: string,
     status: HangarShipStatus = 'owned',
+    extra: { qty?: number; customName?: string | null } = {},
   ): Promise<HangarShip | null> {
     const userId = this.userId;
     if (!userId) return null;
+    const row = {
+      user_id: userId,
+      ship_class_name: shipClassName,
+      status,
+      ...(extra.qty !== undefined && extra.qty > 1 ? { qty: clampShipQty(extra.qty) } : {}),
+      ...(extra.customName ? { custom_name: extra.customName } : {}),
+    };
     const { data, error } = await this.sb.client
       .from('hangar_ships')
-      .insert({ user_id: userId, ship_class_name: shipClassName, status })
+      .insert(row)
       .select('*')
       .single();
     if (error) {
       // 23505 = duplicate (user_id, ship_class_name) — the ship is already in
-      // the hangar; surface it as a no-op rather than an error.
-      if ((error as { code?: string }).code === '23505') return this.shipByClassName(shipClassName);
+      // the hangar; surface it as a no-op rather than an error. Not in the
+      // cache = another device added it, or the answer to an earlier insert got lost.
+      if ((error as { code?: string }).code === UNIQUE_VIOLATION) {
+        return this.shipByClassName(shipClassName) ?? (await this.readShipByClassName(shipClassName));
+      }
       this.error.set(toErrorKey('hangar', 'addShip', error, { shipClassName }));
       return null;
     }
@@ -227,6 +247,22 @@ export class HangarService {
       status,
       ship_count: this.ships().length,
     });
+    return ship;
+  }
+
+  /** Reads one ship row the cache does not know and puts it there. Null (with `error` set) when that fails. */
+  private async readShipByClassName(shipClassName: string): Promise<HangarShip | null> {
+    const { data, error } = await this.sb.client
+      .from('hangar_ships')
+      .select('*')
+      .eq('ship_class_name', shipClassName)
+      .maybeSingle();
+    if (error || !data) {
+      this.error.set(toErrorKey('hangar', 'addShip', error, { shipClassName }));
+      return null;
+    }
+    const ship = mapHangarShip(data as HangarShipRow);
+    this.ships.set([ship, ...this.ships().filter((s) => s.id !== ship.id)]);
     return ship;
   }
 
@@ -269,7 +305,7 @@ export class HangarService {
     if ('status' in patch) update['status'] = patch.status;
     if ('selectedSkinId' in patch) update['selected_skin_id'] = patch.selectedSkinId;
     if ('notes' in patch) update['notes'] = patch.notes;
-    if ('qty' in patch && patch.qty !== undefined) update['qty'] = Math.min(999, Math.max(1, Math.round(patch.qty)));
+    if ('qty' in patch && patch.qty !== undefined) update['qty'] = clampShipQty(patch.qty);
     if ('origin' in patch) update['origin'] = patch.origin;
     const { data, error } = await this.sb.client
       .from('hangar_ships')

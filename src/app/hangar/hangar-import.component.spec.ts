@@ -15,7 +15,7 @@ describe('HangarImportComponent', () => {
   let fixture: ComponentFixture<HangarImportComponent>;
   let ships: ReturnType<typeof signal<{ shipClassName: string }[]>>;
   let codex: { getShipsByClassNames: Mock; listByKind: Mock };
-  let hangar: { ships: unknown; addShip: Mock; updateShip: Mock };
+  let hangar: { ships: unknown; error: ReturnType<typeof signal<string | null>>; loadAll: Mock; addShip: Mock; updateShip: Mock };
   let analytics: { track: Mock };
 
   function row(slug: string, name: string): CodexListRow {
@@ -30,6 +30,8 @@ describe('HangarImportComponent', () => {
     };
     hangar = {
       ships,
+      error: signal<string | null>(null),
+      loadAll: vi.fn().mockName('loadAll').mockResolvedValue(undefined),
       addShip: vi.fn().mockName('addShip').mockImplementation(async (slug: string) => ({ id: 'id-' + slug })),
       updateShip: vi.fn().mockName('updateShip').mockResolvedValue(true),
     };
@@ -63,7 +65,7 @@ describe('HangarImportComponent', () => {
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
     // file.text() resolves off the microtask queue: poll until parsing is over
-    for (let i = 0; i < 50 && !fixture.componentInstance.parseError() && fixture.componentInstance.entries().length === 0; i++) {
+    for (let i = 0; i < 50 && !fixture.componentInstance.parseError() && !fixture.componentInstance.loadError() && fixture.componentInstance.entries().length === 0; i++) {
       await new Promise((r) => setTimeout(r, 10));
     }
     await settle();
@@ -103,6 +105,53 @@ describe('HangarImportComponent', () => {
       expect((fixture.nativeElement.querySelector('.row input[type="checkbox"]') as HTMLInputElement).disabled).toBe(true);
     });
 
+    it('waits for the hangar before judging the rows, so an owned ship is not offered as new', async () => {
+      setup();
+      codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
+      hangar.loadAll.mockImplementation(async () => {
+        await Promise.resolve();
+        ships.set([{ shipClassName: 'ANVL_Carrack' }]);
+      });
+      await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_code: 'ANVL_Carrack' }]);
+      fixture.detectChanges();
+
+      expect(badges()).toEqual(['hangar.add.already']);
+    });
+
+    it('shows a retry instead of rows while the hangar cannot be read', async () => {
+      setup();
+      codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
+      hangar.loadAll.mockImplementation(async () => hangar.error.set('errors.offline'));
+      await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_code: 'ANVL_Carrack' }]);
+      fixture.detectChanges();
+
+      expect(badges()).toEqual([]);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.err')?.textContent).toContain('errors.offline');
+
+      hangar.loadAll.mockImplementation(async () => hangar.error.set(null));
+      Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'errors.retry')!.click();
+      await vi.waitFor(() => expect(fixture.componentInstance.entries().length).toBe(1));
+      fixture.detectChanges();
+      expect(badges()).toEqual(['hangar.import.exact']);
+      expect(el.querySelector('.err')).toBeNull();
+    });
+
+    it('counts several pledges of one hull as copies of one row', async () => {
+      setup();
+      codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
+      const pledge = { name: 'Carrack', ship_code: 'ANVL_Carrack' };
+      await fixture.componentInstance.loadRows([pledge, pledge]);
+      fixture.detectChanges();
+
+      expect(badges()).toEqual(['hangar.import.exact']);
+      expect(fixture.nativeElement.querySelector('.row .src').textContent).toContain('×2');
+      await fixture.componentInstance.runImport();
+      expect(hangar.addShip).toHaveBeenCalledTimes(1);
+      expect(hangar.addShip).toHaveBeenCalledWith('ANVL_Carrack', 'owned', { qty: 2, customName: null });
+      expect(fixture.componentInstance.doneCount()).toBe(2);
+    });
+
     it('badges an unmatched row as no match', async () => {
       setup();
       await fixture.componentInstance.loadRows([{ name: 'Nothing' }]);
@@ -132,12 +181,9 @@ describe('HangarImportComponent', () => {
   });
 
   describe('runImport', () => {
-    it('adds the ship, then sets the nickname as customName', async () => {
+    it('adds the ship together with its nickname', async () => {
       setup();
       codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
-      const order: string[] = [];
-      hangar.addShip.mockImplementation(async (slug: string) => (order.push('add'), { id: 'id-' + slug }));
-      hangar.updateShip.mockImplementation(async () => (order.push('update'), true));
       let imported = -1;
       fixture.componentInstance.imported.subscribe((n) => (imported = n));
       await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_name: 'Big Bertha', ship_code: 'ANVL_Carrack' }]);
@@ -146,9 +192,7 @@ describe('HangarImportComponent', () => {
       await fixture.componentInstance.runImport();
       fixture.detectChanges();
 
-      expect(hangar.addShip).toHaveBeenCalledWith('ANVL_Carrack', 'owned');
-      expect(hangar.updateShip).toHaveBeenCalledWith('id-ANVL_Carrack', { customName: 'Big Bertha' });
-      expect(order).toEqual(['add', 'update']);
+      expect(hangar.addShip).toHaveBeenCalledWith('ANVL_Carrack', 'owned', { qty: 1, customName: 'Big Bertha' });
       expect(imported).toBe(1);
       expect(badges()).toEqual(['hangar.add.already']);
       expect(analytics.track).toHaveBeenCalled();
@@ -159,8 +203,7 @@ describe('HangarImportComponent', () => {
       codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
       await fixture.componentInstance.loadRows([{ name: 'Carrack', ship_name: 'carrack', ship_code: 'ANVL_Carrack' }]);
       await fixture.componentInstance.runImport();
-      expect(hangar.addShip).toHaveBeenCalled();
-      expect(hangar.updateShip).not.toHaveBeenCalled();
+      expect(hangar.addShip).toHaveBeenCalledWith('ANVL_Carrack', 'owned', { qty: 1, customName: null });
     });
 
     it('counts only successful writes and leaves failed rows selected', async () => {

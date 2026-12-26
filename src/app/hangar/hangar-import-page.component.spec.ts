@@ -17,6 +17,8 @@ describe('HangarImportPageComponent', () => {
   let fixture: ComponentFixture<HangarImportPageComponent>;
   let bridge: { waitForExtension: Mock; requestPayload: Mock; confirmImported: Mock; discard: Mock };
 
+  let hangar: { ships: unknown; error: unknown; loadAll: Mock; addShip: Mock; updateShip: Mock };
+
   const SHIPS = [{ name: 'Carrack', ship_name: null, ship_code: 'ANVL_Carrack', entity_type: 'ship' }];
 
   async function setup(payload: unknown): Promise<void> {
@@ -25,6 +27,13 @@ describe('HangarImportPageComponent', () => {
       requestPayload: vi.fn().mockResolvedValue(payload),
       confirmImported: vi.fn(),
       discard: vi.fn(),
+    };
+    hangar = {
+      ships: signal([]),
+      error: signal<string | null>(null),
+      loadAll: vi.fn().mockResolvedValue(undefined),
+      addShip: vi.fn(),
+      updateShip: vi.fn(),
     };
     TestBed.configureTestingModule({
       imports: [HangarImportPageComponent],
@@ -41,7 +50,7 @@ describe('HangarImportPageComponent', () => {
             listByKind: vi.fn().mockResolvedValue({ rows: [], count: 0 }),
           },
         },
-        { provide: HangarService, useValue: { ships: signal([]), addShip: vi.fn(), updateShip: vi.fn() } },
+        { provide: HangarService, useValue: hangar },
       ],
     });
     fixture = TestBed.createComponent(HangarImportPageComponent);
