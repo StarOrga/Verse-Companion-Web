@@ -8055,23 +8055,6 @@
         "duplicate": "已經分享過了。",
         "setDone": "已分享給 {{n}} 位好友。"
       },
-      "crew": {
-        "open": "組員席位與回覆",
-        "hint": "為好友可以擔任的席位命名。",
-        "slotLabel": "席位名稱",
-        "removeSlot": "移除席位",
-        "addSlot": "新增席位",
-        "save": "儲存席位",
-        "counts": "參加 {{yes}} · 可能 {{maybe}} · 不參加 {{no}}"
-      },
-      "shared": {
-        "title": "好友分享的內容",
-        "by": "來自",
-        "readOnly": "僅供檢視",
-        "answer": "你的回覆",
-        "slot": "組員席位",
-        "noSlot": "無空位"
-      },
       "stock": {
         "adopt": "建立副本",
         "adopted": "副本已建立",
@@ -9558,9 +9541,6 @@
       "ships": "艦船",
       "sets": "套裝",
       "einsaetze_planned": "已規劃的任務",
-      "einsaetze_done": "已完成的任務",
-      "missions_30d": "任務（30 天）",
-      "kartograph_rank": "製圖師等級",
       "active_days_30": "活躍天數（30 天）"
     },
     "group": {
@@ -9574,7 +9554,8 @@
         "hangar": "機庫",
         "flagship": "旗艦",
         "presence": "線上狀態",
-        "stats": "比較數值"
+        "stats": "比較數值",
+        "play": "遊戲戰績"
       },
       "title": "好友可以看到的內容",
       "general": "一般",
@@ -9645,11 +9626,21 @@
       "noFriends": "有好友之後，你就可以在這裡邀請他們加入任務。",
       "noneShared": "還沒有好友與你分享任務。",
       "pickEinsatz": "任務",
+      "closedOption": "{{title}}（已完成）",
       "pickFriend": "好友",
       "invite": "邀請",
       "invited": "已邀請好友。",
       "already": "這位好友已經是此任務的一員。",
-      "slotsLabel": "組員席位，以逗號分隔（最多 {{max}} 個）",
+      "accessTitle": "誰可以檢視",
+      "accessNone": "只有你。你尚未與任何人分享此任務。",
+      "accessGroup": "團體",
+      "revoke": "撤銷",
+      "revokeFor": "撤銷 {{name}} 的存取權",
+      "revokeTitle": "要撤銷存取權嗎？",
+      "slotsTitle": "組員席位（最多 {{max}} 個）",
+      "slotName": "席位 {{n}} 的名稱",
+      "slotAdd": "新增席位",
+      "slotRemove": "移除席位",
       "slotsSave": "儲存席位",
       "crew": "組員",
       "counts": "{{yes}} 人接受、{{maybe}} 人可能、{{no}} 人婉拒",
@@ -9658,8 +9649,10 @@
       "taken": "已佔用",
       "you": "你",
       "take": "佔用席位",
+      "release": "讓出席位",
       "answer": "你的回覆",
-      "from": "來自 {{name}}"
+      "from": "來自",
+      "steps": "步驟"
     },
     "rsvp": {
       "yes": "接受",
@@ -9710,20 +9703,14 @@
       "friendPageHint": "好友的頁面會顯示他屬於你的哪些群組，例如"
     },
     "comparePanel": {
-      "title": "比較",
-      "hint": "你們如何使用 Verse Companion、各自在做什麼，並與你比較。只會顯示好友對你公開的內容。",
       "loading": "載入中…",
       "noFriends": "有好友之後，你就可以在這裡與他們比較。",
       "with": "比較對象",
-      "metric": "數值",
       "me": "你",
       "hidden": "未分享",
       "desktop": "桌面應用程式已連線",
       "yes": "是",
-      "no": "否",
-      "friendHides": "這位好友不會向你顯示他的比較數值。",
-      "webNote": "網站的使用頻率不會被記錄。「活躍天數」是最接近的真實數字。",
-      "tally": "你在 {{me}} 項領先,{{name}} 在 {{friend}} 項領先。"
+      "no": "否"
     },
     "friendPage": {
       "loading": "載入中…",
@@ -9768,6 +9755,69 @@
         "already_friends": "你已經與 {{name}} 是好友了。"
       },
       "toFriend": "{{name}} 的頁面"
+    },
+    "duel": {
+      "title": "對決",
+      "lead": {
+        "me": "你領先",
+        "friend": "{{name}} 領先",
+        "level": "平手"
+      },
+      "few": "可比較的數值還不夠",
+      "compared": "已比較 {{total}} 項中的 {{scored}} 項 · 最近 {{days}} 天",
+      "points": "得分：你 {{me}}，{{name}} {{friend}}",
+      "spoken": "{{metric}}：你 {{me}}，{{name}} {{friend}}。{{result}}。",
+      "fewer": "越少越好",
+      "missing": "此對決目前無法使用。你們可能已不再是好友。",
+      "recent": "你的遊戲資料最近才開始記錄，尚未涵蓋整個期間。",
+      "also": "此外，不計分（你 / {{name}}）",
+      "off": {
+        "byMe": "你沒有向 {{name}} 顯示比較數值，因此沒有對決。",
+        "byFriend": "{{name}} 沒有向你顯示比較數值，因此沒有對決。"
+      },
+      "hidden": {
+        "friend": "所有數值都計分。{{name}} 沒有向你顯示全部數字。",
+        "shareBack": "所有數值都計分。{{name}} 向你顯示了遊戲戰績。你也顯示後，雙方都能看到全部數字。"
+      },
+      "share": {
+        "button": "向 {{name}} 顯示我的遊戲戰績",
+        "title": "要向 {{name}} 顯示你的遊戲戰績嗎？",
+        "confirm": "顯示"
+      },
+      "connect": {
+        "hint": "缺少你的遊戲資料。請連接 VC 應用程式並在其中開啟即時同步。之後的遊戲內容從隔天起計入。",
+        "button": "連接應用程式"
+      },
+      "category": {
+        "contracts": "合約",
+        "trade": "貿易與工業",
+        "survival": "生存",
+        "exploration": "探索",
+        "crew": "船員與收藏"
+      },
+      "metric": {
+        "contracts_completed": "已完成的合約",
+        "success_rate": "成功率",
+        "sales": "銷售收入（aUEC）",
+        "refinery": "精煉作業",
+        "downed_rate": "每遊戲日倒地次數",
+        "ships_lost_rate": "每遊戲日損失艦船",
+        "destinations": "不同的目的地",
+        "kartograph_rank": "製圖師等級",
+        "einsaetze_done": "已完成的任務",
+        "blueprints": "獲得的藍圖"
+      },
+      "status": {
+        "not_comparable": "無法比較",
+        "no_data": "無資料",
+        "below_minimum": "尚未計分"
+      },
+      "rules": {
+        "title": "分數如何計算？",
+        "points": "每項數值 2 分，較佳的一方全得。相差不超過 5 % 時各得 1 分。",
+        "hidden": "你們沒有互相顯示的數字也會計入。",
+        "info": "艦船、套裝、已規劃的任務和活躍天數不計分。"
+      }
     }
   },
   "itemPath": {

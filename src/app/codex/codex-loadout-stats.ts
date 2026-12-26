@@ -22,7 +22,7 @@ import { equippedMass, itemMass, SummaryOccupant } from './ship-summary-panels';
 import { findStat, toFiniteNumber } from '../hangar/loadout-stats';
 import { KpiKey, MissionDef } from './codex-mission';
 import { sustainedDps, weaponParamsOf } from './codex-sustained-dps';
-import { mountShotDamage } from './codex-weapon-ballistics';
+import { mountShotDamage, pelletsPerShot } from './codex-weapon-ballistics';
 import {
   MissileCategory,
   MissileSignal,
@@ -571,8 +571,11 @@ export function buildOffensivePanel(occupants: readonly SummaryOccupant[]): Offe
       }
     }
 
-    for (const c of impactDamageChannels(o.ammoPayload ?? o.payload)) {
-      channelTotals.set(c.channel, (channelTotals.get(c.channel) ?? 0) + (offline ? 0 : c.value * o.count));
+    // The round (or the gun itself) holds one pellet: the bars add up to the alpha.
+    const round = impactDamageChannels(o.ammoPayload);
+    const pellets = pelletsPerShot(p?.weaponParams);
+    for (const c of round.length > 0 ? round : impactDamageChannels(o.payload)) {
+      channelTotals.set(c.channel, (channelTotals.get(c.channel) ?? 0) + (offline ? 0 : c.value * pellets * o.count));
     }
     const ammo = o.ammoPayload as { speed?: number | null; lifetime?: number | null } | undefined;
     const range = projectileRange(ammo?.speed, ammo?.lifetime);
@@ -780,10 +783,9 @@ export function buildDefensivePanel(
     (best, s) => (best === null || (s.hp ?? 0) > (best.hp ?? 0) ? s : best),
     null,
   );
-  const fullInSeconds =
-    strongest && strongest.hp != null && strongest.regen != null && strongest.regen > 0
-      ? strongest.hp / strongest.regen
-      : null;
+  // The whole pool over the whole regeneration, the two figures it stands
+  // beside: a reserve generator adds HP but no regeneration (P4b).
+  const fullInSeconds = shieldHp > 0 && shieldRegen > 0 ? shieldHp / shieldRegen : null;
   const distinctClasses = new Set(shields.map((s) => s.className)).size;
 
   const resistances: { channel: string; pct: number }[] = [];

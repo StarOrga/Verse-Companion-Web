@@ -173,3 +173,37 @@ def test_pool_survives_a_type_whose_records_cannot_be_written(tmp_path, monkeypa
         on_progress=lambda *a, **k: None,
     )
     assert total + n_fail == len(df.records)
+
+
+def test_a_lost_record_type_sends_the_caller_to_the_serial_dump(tmp_path, monkeypatch):
+    # A worker that dies takes the types still queued with it. Returning the
+    # tallies of the rest reported a dump with holes as a finished one.
+    from concurrent.futures import Future
+    from types import SimpleNamespace
+
+    from sc_extract import parallel_dump
+
+    class HalfDeadPool:
+        def __init__(self, **_kw):
+            pass
+
+        def submit(self, _fn, type_name):
+            fut: Future = Future()
+            if type_name == "Lost":
+                fut.set_exception(RuntimeError("a worker terminated abruptly"))
+            else:
+                fut.set_result((type_name, 1, 0, 1234))
+            return fut
+
+        def shutdown(self, **_kw):
+            pass
+
+    monkeypatch.setattr(parallel_dump, "ProcessPoolExecutor", HalfDeadPool)
+    df = SimpleNamespace(record_types={"Kept", "Lost"}, records=[object(), object()])
+    with pytest.raises(parallel_dump.PoolUnusable, match="1 of 2"):
+        dump_records_parallel(
+            df, b"x", tmp_path / "records", 2,
+            on_log=lambda lvl, m: None,
+            on_count=lambda k, v: None,
+            on_progress=lambda *a, **k: None,
+        )

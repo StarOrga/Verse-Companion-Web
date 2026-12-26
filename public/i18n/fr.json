@@ -8055,23 +8055,6 @@
         "duplicate": "Déjà partagé.",
         "setDone": "Partagé avec {{n}} amis."
       },
-      "crew": {
-        "open": "Postes d'équipage et réponses",
-        "hint": "Nomme les postes que tes amis peuvent prendre.",
-        "slotLabel": "Nom du poste",
-        "removeSlot": "Supprimer le poste",
-        "addSlot": "Ajouter un poste",
-        "save": "Enregistrer les postes",
-        "counts": "Oui {{yes}} · Peut-être {{maybe}} · Non {{no}}"
-      },
-      "shared": {
-        "title": "Partagé par des amis",
-        "by": "par",
-        "readOnly": "Lecture seule",
-        "answer": "Ta réponse",
-        "slot": "Poste d'équipage",
-        "noSlot": "Aucun poste"
-      },
       "stock": {
         "adopt": "Créer une copie",
         "adopted": "Copie créée",
@@ -9558,9 +9541,6 @@
       "ships": "Vaisseaux",
       "sets": "Sets",
       "einsaetze_planned": "Missions planifiées",
-      "einsaetze_done": "Missions terminées",
-      "missions_30d": "Missions (30 jours)",
-      "kartograph_rank": "Rang de cartographe",
       "active_days_30": "Jours actifs (30 jours)"
     },
     "group": {
@@ -9574,7 +9554,8 @@
         "hangar": "Hangar",
         "flagship": "Vaisseau amiral",
         "presence": "Statut en ligne",
-        "stats": "Valeurs de comparaison"
+        "stats": "Valeurs de comparaison",
+        "play": "Bilan de jeu"
       },
       "title": "Ce que voient tes amis",
       "general": "Général",
@@ -9645,11 +9626,21 @@
       "noFriends": "Dès que tu auras des amis, tu pourras les inviter dans une mission ici.",
       "noneShared": "Aucun ami n'a encore partagé de mission avec toi.",
       "pickEinsatz": "Mission",
+      "closedOption": "{{title}} (terminée)",
       "pickFriend": "Ami",
       "invite": "Inviter",
       "invited": "Ami invité.",
       "already": "Cet ami fait déjà partie de cette mission.",
-      "slotsLabel": "Postes d'équipage, séparés par des virgules (maximum {{max}})",
+      "accessTitle": "Qui a accès",
+      "accessNone": "Toi seul. Tu n'as encore partagé cette mission avec personne.",
+      "accessGroup": "Groupe",
+      "revoke": "Révoquer",
+      "revokeFor": "Révoquer l'accès de {{name}}",
+      "revokeTitle": "Révoquer l'accès ?",
+      "slotsTitle": "Postes d'équipage (maximum {{max}})",
+      "slotName": "Nom du poste {{n}}",
+      "slotAdd": "Ajouter un poste",
+      "slotRemove": "Supprimer le poste",
       "slotsSave": "Enregistrer les postes",
       "crew": "Équipage",
       "counts": "{{yes}} acceptés, {{maybe}} peut-être, {{no}} refusés",
@@ -9658,8 +9649,10 @@
       "taken": "Pris",
       "you": "Toi",
       "take": "Prendre le poste",
+      "release": "Libérer le poste",
       "answer": "Ta réponse",
-      "from": "de {{name}}"
+      "from": "par",
+      "steps": "Étapes"
     },
     "rsvp": {
       "yes": "Oui",
@@ -9710,20 +9703,14 @@
       "friendPageHint": "La page d'un ami indique dans lesquels de tes groupes il se trouve, par exemple"
     },
     "comparePanel": {
-      "title": "Comparaison",
-      "hint": "Comment vous utilisez Verse Companion et ce que vous faites chacun, comparé à toi. Seul ce que l'ami te montre apparaît.",
       "loading": "Chargement …",
       "noFriends": "Dès que tu auras des amis, tu pourras te comparer à eux ici.",
       "with": "Comparer avec",
-      "metric": "Valeur",
       "me": "Toi",
       "hidden": "non partagé",
       "desktop": "Application de bureau connectée",
       "yes": "Oui",
-      "no": "Non",
-      "friendHides": "Cet ami ne te montre pas ses valeurs de comparaison.",
-      "webNote": "La fréquence d'utilisation du site n'est pas enregistrée. « Jours actifs » est le chiffre réel le plus proche.",
-      "tally": "Tu mènes sur {{me}} valeurs, {{name}} sur {{friend}}."
+      "no": "Non"
     },
     "friendPage": {
       "loading": "Chargement …",
@@ -9768,6 +9755,69 @@
         "already_friends": "Tu es déjà ami avec {{name}}."
       },
       "toFriend": "Page de {{name}}"
+    },
+    "duel": {
+      "title": "Duel",
+      "lead": {
+        "me": "Tu es en tête",
+        "friend": "{{name}} est en tête",
+        "level": "Égalité"
+      },
+      "few": "Pas encore assez de valeurs comparables",
+      "compared": "{{scored}} valeurs comparées sur {{total}} · {{days}} derniers jours",
+      "points": "Points : toi {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}} : toi {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "moins, c'est mieux",
+      "missing": "Ce duel n'est pas disponible pour le moment. Vous n'êtes peut-être plus amis.",
+      "recent": "Tes données de jeu sont récentes. Elles ne couvrent pas encore toute la période.",
+      "also": "En plus, sans points (toi / {{name}})",
+      "off": {
+        "byMe": "Tu ne montres pas tes valeurs de comparaison à {{name}}, il n'y a donc pas de duel.",
+        "byFriend": "{{name}} ne te montre pas de valeurs de comparaison, il n'y a donc pas de duel."
+      },
+      "hidden": {
+        "friend": "Toutes les valeurs comptent. {{name}} ne te montre pas tous les chiffres.",
+        "shareBack": "Toutes les valeurs comptent. {{name}} te montre son bilan de jeu. Montre aussi le tien et vous verrez tous les deux tous les chiffres."
+      },
+      "share": {
+        "button": "Montrer mon bilan de jeu à {{name}}",
+        "title": "Montrer ton bilan de jeu à {{name}} ?",
+        "confirm": "Montrer"
+      },
+      "connect": {
+        "hint": "Tes données de jeu manquent. Connecte l'app VC et active-y la synchronisation en direct. Ce que tu joues ensuite compte dès le lendemain.",
+        "button": "Connecter l'app"
+      },
+      "category": {
+        "contracts": "Contrats",
+        "trade": "Commerce et industrie",
+        "survival": "Survie",
+        "exploration": "Exploration",
+        "crew": "Équipage et collection"
+      },
+      "metric": {
+        "contracts_completed": "Contrats terminés",
+        "success_rate": "Taux de réussite",
+        "sales": "Recettes de vente en aUEC",
+        "refinery": "Travaux de raffinerie",
+        "downed_rate": "Mises hors combat par jour de jeu",
+        "ships_lost_rate": "Vaisseaux perdus par jour de jeu",
+        "destinations": "Destinations différentes",
+        "kartograph_rank": "Rang de cartographe",
+        "einsaetze_done": "Missions terminées",
+        "blueprints": "Plans reçus"
+      },
+      "status": {
+        "not_comparable": "non comparable",
+        "no_data": "aucune donnée",
+        "below_minimum": "pas encore évalué"
+      },
+      "rules": {
+        "title": "Comment les points sont-ils comptés ?",
+        "points": "Chaque valeur rapporte 2 points. La meilleure prend les deux. Avec 5 % d'écart au plus, chacun en reçoit un.",
+        "hidden": "Les chiffres que vous ne vous montrez pas comptent aussi.",
+        "info": "Les vaisseaux, les sets, les missions planifiées et les jours actifs ne rapportent pas de points."
+      }
     }
   },
   "itemPath": {

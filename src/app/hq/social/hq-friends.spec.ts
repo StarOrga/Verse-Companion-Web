@@ -7,8 +7,11 @@ import { FriendsService } from '../../social/friends.service';
 import { emptyGraph } from '../../social/friends.types';
 import { SocialService } from '../../social/social.service';
 import { SharedEinsatz } from '../../social/social.types';
+import { HangarService } from '../../hangar/hangar.service';
+import { LoadoutShareService } from '../../social/loadout-share.service';
+import { HqNowFriendsComponent } from '../now/hq-now-friends.component';
+import { HqStockSharedComponent } from '../stock/hq-stock-shared.component';
 import { HqFriendShareComponent, audienceOf } from './hq-friend-share.component';
-import { HqSharedEinsaetzeComponent } from './hq-shared-einsaetze.component';
 
 const edge = (id: string, name: string, handle: string | null) => ({
   kind: 'incoming' as const,
@@ -87,41 +90,58 @@ describe('HqFriendShareComponent', () => {
   });
 });
 
-describe('HqSharedEinsaetzeComponent', () => {
-  const shared = (): SharedEinsatz => ({
-    einsatz_id: 'e9',
-    title: 'Bergbau Runde',
-    activity: null,
-    status: 'planned',
-    planned_at: null,
-    start_location: null,
-    updated_at: '2026-11-04T00:00:00Z',
-    owner_id: 'u2',
-    owner_name: 'Ada',
-    owner_handle: 'ada',
-    shared_at: '2026-11-04T00:00:00Z',
-    steps: [],
-    crew: { slots: [], counts: { yes: 1, maybe: 0, no: 0 }, my_answer: null, my_slot: null, rsvps: null },
-  });
-
-  it('renders nothing when nothing is shared', () => {
-    setup(friendsMock(), socialMock());
-    const f = TestBed.createComponent(HqSharedEinsaetzeComponent);
+describe('HqNowFriendsComponent', () => {
+  it('leads from a running shared Einsatz to /social, where it can be answered', async () => {
+    const social = socialMock({ onlineIds: signal(new Set<string>()), loadOnline: vi.fn().mockName('loadOnline').mockResolvedValue(undefined) });
+    social.sharedEinsaetze.set([{ einsatz_id: 'e1', title: 'Raid', status: 'active', crew: { counts: { yes: 2, maybe: 0, no: 0 } } } as SharedEinsatz]);
+    setup(friendsMock({ ...emptyGraph(), friends: [{ ...edge('u2', 'Ada', 'ada'), kind: 'friend' as const }] }), social);
+    const f = TestBed.createComponent(HqNowFriendsComponent);
     f.detectChanges();
-    expect((f.nativeElement as HTMLElement).querySelector('section')).toBeNull();
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).querySelector('a')?.getAttribute('href')).toBe('/social#social-einsatz');
   });
+});
 
-  it('shows who shared it as an anchor, offers no editing and answers through respond()', () => {
-    const respond = vi.fn().mockName('respond').mockResolvedValue(null);
-    const social = socialMock({ respond });
-    social.sharedEinsaetze.set([shared()]);
-    setup(friendsMock(), social);
-    const f = TestBed.createComponent(HqSharedEinsaetzeComponent);
-    f.detectChanges();
-    const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('.by a')?.getAttribute('href')).toBe('/social/ada');
-    expect(el.querySelector('input, .rm')).toBeNull();
-    (el.querySelector('.rsvp button') as HTMLButtonElement).click();
-    expect(respond).toHaveBeenCalledWith('e9', 'yes', null);
+describe('an account switch while HQ is open', () => {
+  const ada = { ...edge('u2', 'Ada', 'ada'), kind: 'friend' as const };
+
+  it('Jetzt loads the new account, Bestand drops the shared sets, a share panel starts over', async () => {
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    const friends = friendsMock({ ...emptyGraph(), friends: [ada] });
+    const social = socialMock({
+      onlineIds: signal(new Set<string>()),
+      sharedShipConfigs: signal([]),
+      loadOnline: vi.fn().mockName('loadOnline').mockResolvedValue(undefined),
+      loadSharedShipConfigs: vi.fn().mockName('loadSharedShipConfigs').mockResolvedValue(undefined),
+    }) as ReturnType<typeof socialMock> & { loadOnline: ReturnType<typeof vi.fn> };
+    const answers: ((rows: unknown[]) => void)[] = [];
+    setup(friends, social);
+    TestBed.overrideProvider(AuthService, { useValue: { user } });
+    TestBed.overrideProvider(LoadoutShareService, { useValue: { listSharedWithMe: () => new Promise((r) => answers.push(r)) } });
+    TestBed.overrideProvider(HangarService, { useValue: {} });
+
+    const now = TestBed.createComponent(HqNowFriendsComponent);
+    const stock = TestBed.createComponent(HqStockSharedComponent);
+    const share = TestBed.createComponent(HqFriendShareComponent);
+    share.componentRef.setInput('kind', 'loadout');
+    share.componentRef.setInput('subjectId', 'l1');
+    const all = [now, stock, share];
+    const settle = async () => {
+      for (const f of all) f.detectChanges();
+      for (const f of all) await f.whenStable();
+      for (const f of all) f.detectChanges();
+    };
+    await settle();
+    expect(social.loadOnline).toHaveBeenCalledTimes(1);
+    expect(social.loadGroups).toHaveBeenCalledTimes(1);
+    answers[0]([{ share_id: 's1', name: 'Set of A', owner_id: 'u2', owner_handle: 'ada', owner_name: 'Ada' }]);
+    await settle();
+    expect((stock.nativeElement as HTMLElement).textContent).toContain('Set of A');
+
+    user.set({ id: 'u9' });
+    await settle();
+    expect(social.loadOnline).toHaveBeenCalledTimes(2);
+    expect(social.loadGroups).toHaveBeenCalledTimes(2);
+    expect((stock.nativeElement as HTMLElement).textContent).not.toContain('Set of A');
   });
 });

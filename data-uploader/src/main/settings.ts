@@ -5,9 +5,10 @@
 
 import { app } from 'electron';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SettingsStore, type TextIO, type Settings } from '../lib/settings-store.js';
+import { writeFileAtomic } from './atomic-write.js';
 
 const SETTINGS_FILE = 'settings.json';
 
@@ -18,7 +19,7 @@ function store(): SettingsStore {
   const path = join(app.getPath('userData'), SETTINGS_FILE);
   const io: TextIO = {
     read: () => (existsSync(path) ? readFileSync(path, 'utf-8') : null),
-    write: (text) => writeFileSync(path, text, { encoding: 'utf-8', mode: 0o600 }),
+    write: (text) => writeFileAtomic(path, text),
   };
   _store = new SettingsStore(io, randomUUID);
   return _store;

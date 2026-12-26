@@ -1,12 +1,15 @@
 import {
+  MySocialVisibility,
   SocialStats,
-  compareRows,
+  applyVisibilityChange,
   effectiveVisibility,
   friendPath,
+  infoRows,
   inviteLinkFor,
   isEmptyOverride,
   isValidGroupName,
   isValidInviteToken,
+  normalizeVisibility,
   socialErrorKey,
 } from './social.types';
 
@@ -47,48 +50,55 @@ describe('social.types', () => {
   });
 
   describe('effectiveVisibility', () => {
-    const general = { hangar: true, flagship: true, presence: false, stats: true };
+    const general = { hangar: true, flagship: true, presence: false, stats: true, play: false };
 
     it('is the general setting without an override', () => {
       expect(effectiveVisibility(general, null)).toEqual(general);
     });
 
     it('lets a set facet win in both directions and inherits a null one', () => {
-      expect(effectiveVisibility(general, { hangar: false, flagship: null, presence: true, stats: null })).toEqual({
+      expect(effectiveVisibility(general, { hangar: false, flagship: null, presence: true, stats: null, play: null })).toEqual({
         hangar: false,
         flagship: true,
         presence: true,
         stats: true,
+        play: false,
       });
     });
   });
 
   it('isEmptyOverride is true only when every facet inherits', () => {
-    expect(isEmptyOverride({ hangar: null, flagship: null, presence: null, stats: null })).toBe(true);
-    expect(isEmptyOverride({ hangar: false, flagship: null, presence: null, stats: null })).toBe(false);
+    expect(isEmptyOverride({ hangar: null, flagship: null, presence: null, stats: null, play: null })).toBe(true);
+    expect(isEmptyOverride({ hangar: false, flagship: null, presence: null, stats: null, play: null })).toBe(false);
+    expect(isEmptyOverride({ hangar: null, flagship: null, presence: null, stats: null, play: true })).toBe(false);
   });
 
-  describe('compareRows', () => {
-    it('marks where I stand on every metric and leaves the boolean out', () => {
-      const rows = compareRows(stats({ ships: 9, sets: 2, missions_30d: 1 }), stats({ ships: 1, sets: 2, missions_30d: 3 }));
-      expect(rows.find((r) => r.metric === 'ships')?.standing).toBe('ahead');
-      expect(rows.find((r) => r.metric === 'sets')?.standing).toBe('even');
-      expect(rows.find((r) => r.metric === 'missions_30d')?.standing).toBe('behind');
-      expect(rows.map((r) => r.metric as string)).not.toContain('desktop_connected');
-      expect(rows[0].labelKey).toBe('social.compare.ships');
+  it('infoRows keeps only what earns no points, with a hidden presence as unknown', () => {
+    const rows = infoRows(stats({ ships: 9 }), stats({ active_days_30: null }));
+    expect(rows.map((r) => r.metric)).toEqual(['ships', 'sets', 'einsaetze_planned', 'active_days_30']);
+    expect(rows[0]).toEqual({ metric: 'ships', labelKey: 'social.compare.ships', me: 9, friend: 1 });
+    expect(rows[3].friend).toBeNull();
+  });
+
+  describe('play facet', () => {
+    const old = { hangar: true, flagship: true, presence: true, stats: true };
+    const none = { hangar: null, flagship: null, presence: null, stats: null };
+    const person = { user_id: 'a', display_name: null, username: 'pilot_a' };
+
+    it('a server without it reads as off and inherit', () => {
+      const raw = { general: old, overrides: [{ ...person, ...none, hangar: false }] } as unknown as MySocialVisibility;
+      const v = normalizeVisibility(raw);
+      expect(v.general.play).toBe(false);
+      expect(v.overrides[0].play).toBeNull();
     });
 
-    it('leaves only the presence metric open when the friend hides their presence', () => {
-      const rows = compareRows(stats(), stats({ active_days_30: null, desktop_connected: null }));
-      const days = rows.find((r) => r.metric === 'active_days_30');
-      expect(days?.friend).toBeNull();
-      expect(days?.standing).toBeNull();
-      expect(rows.find((r) => r.metric === 'ships')?.standing).toBe('even');
-    });
-
-    it('has no friend value and no standing when the friend hides the stats', () => {
-      const rows = compareRows(stats(), null);
-      expect(rows.every((r) => r.friend === null && r.standing === null)).toBe(true);
+    it('applyVisibilityChange touches one facet and drops an override that says nothing', () => {
+      const v: MySocialVisibility = { general: { ...old, play: false }, overrides: [] };
+      expect(applyVisibilityChange(v, { facet: 'play', on: true }).general).toEqual({ ...old, play: true });
+      const shared = applyVisibilityChange(v, { facet: 'play', on: true, friendId: 'a' });
+      expect(shared.general.play).toBe(false);
+      expect(shared.overrides).toEqual([{ user_id: 'a', display_name: null, username: null, ...none, play: true }]);
+      expect(applyVisibilityChange(shared, { facet: 'play', on: null, friendId: 'a' }).overrides).toEqual([]);
     });
   });
 

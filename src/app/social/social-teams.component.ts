@@ -95,7 +95,13 @@ import { TeamsService } from './teams.service';
                   }
                 </div>
               }
-              @if (open() === t.id) {
+              @if (open() === t.id && teams.memberErrors().get(t.id); as key) {
+                <div class="load-error" role="alert">
+                  <span>{{ key | translate }}</span>
+                  <button type="button" scAction tier="secondary" (click)="teams.loadMembers(t.id)">{{ 'errors.retry' | translate }}</button>
+                </div>
+              }
+              @if (open() === t.id && membersOf(t.id).length > 0) {
                 <ul class="members" [attr.aria-label]="'social.teams.membersLabel' | translate">
                   @for (m of membersOf(t.id); track m.user_id) {
                     <li>

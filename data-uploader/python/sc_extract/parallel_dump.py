@@ -163,7 +163,7 @@ def _report_delta(queue: Any, n: int, type_name: str) -> None:
 
 
 class PoolUnusable(RuntimeError):
-    """The worker pool could not be used at all — the caller must run serially.
+    """The worker pool did not do the whole dump — the caller must run serially.
 
     Raised INSTEAD of returning empty tallies. That distinction is the whole
     point: a dump that returns ``(Counter(), 0, 0)`` looks exactly like a run
@@ -190,8 +190,9 @@ def dump_records_parallel(
     Returns ``(per_type, total_written, n_unwritable)`` — the same tallies the
     serial path produces, so the caller's index/manifest code is unchanged.
 
-    Raises :class:`PoolUnusable` when the pool could not do the work at all, so
-    the caller falls back to the serial dump instead of shipping nothing.
+    Raises :class:`PoolUnusable` when the pool could not do the work, or lost
+    even one record type, so the caller falls back to the serial dump instead of
+    shipping a gap.
     """
     out_base.mkdir(parents=True, exist_ok=True)
     types = sorted(df.record_types)
@@ -272,13 +273,12 @@ def dump_records_parallel(
             except Exception:  # noqa: BLE001 — a leaked segment is not worth failing a run
                 pass
 
-    # Every type erroring out is not "a dump with no records" — it is a pool
-    # that never did any work (a dead worker fails each future in turn rather
-    # than raising once). Returning the empty tallies here would write an index
-    # claiming 0 records and let the run report success over an empty
-    # records/ directory, so say so and let the caller run serially.
-    if types and n_type_errors == len(types):
-        raise PoolUnusable(f"all {len(types)} record type(s) failed in the worker pool")
+    # A type whose future failed wrote none or only some of its records: a worker
+    # that dies (out of memory) breaks the pool and fails every type still
+    # queued. The tallies would then describe a dump with holes as a finished
+    # one, so say so and let the caller run serially.
+    if n_type_errors:
+        raise PoolUnusable(f"{n_type_errors} of {len(types)} record type(s) failed in the worker pool")
 
     on_log("info", f"record dump: {total:,} records via {len(worker_pids)} worker "
                    f"process(es) (pids {sorted(worker_pids)})")

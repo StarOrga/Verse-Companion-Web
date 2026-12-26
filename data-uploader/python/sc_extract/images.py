@@ -18,6 +18,8 @@ import shutil
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
+from .build_cache import copy_whole
+
 # Output quality. Bumped from 512px/q82 -> 1024px/q90 so the catalog can show
 # crisp icon art on hi-DPI displays without re-extracting. DDS sources are
 # typically 256-1024px, so 1024 is a no-upscale ceiling (thumbnail() never
@@ -85,6 +87,9 @@ class AssetExtractor:
         self.dir.mkdir(parents=True, exist_ok=True)
         self._lower = {n.lower(): n for n in p4k.namelist()}
         self._cache: Dict[str, Optional[str]] = {}  # p4k_key -> webp filename|None
+        # Which source owns an output name in this run, both lower-cased
+        # (Windows file names ignore case).
+        self._owner: Dict[str, str] = {}
         self.converted = 0
         self.misses = 0
 
@@ -138,10 +143,18 @@ class AssetExtractor:
         except ImportError:
             self.on_log("warn", "Pillow not installed — preview images skipped")
             return None
+        source = real.lower()
         out_name = f"{_safe_stem(p4k_key)}{suffix}.webp"
+        if self._owner.get(out_name.lower(), source) != source:
+            # Another folder's icon has the same file name: its own output name,
+            # or this entity would show that other picture.
+            tail = hashlib.sha256(source.encode()).hexdigest()[:8]
+            out_name = f"{_safe_stem(p4k_key)}_{tail}{suffix}.webp"
         out_path = self.dir / out_name
-        if out_path.exists():
+        # A file of an earlier run may hold an older picture (or half of one).
+        if out_name.lower() in self._owner and out_path.exists():
             return out_name
+        self._owner[out_name.lower()] = source
         try:
             with self.p4k.open(self.p4k.getinfo(real)) as f:
                 raw = f.read()
@@ -161,7 +174,7 @@ class AssetExtractor:
             img.save(out_path, "WEBP", quality=_WEBP_QUALITY, method=6)
             if cached is not None:
                 try:
-                    shutil.copyfile(out_path, cached)
+                    copy_whole(out_path, cached)
                 except OSError:
                     pass  # the cache is an optimization only
             self.converted += 1
@@ -176,7 +189,7 @@ class AssetExtractor:
         if self.cache_dir is None or not self._used:
             return 0
         removed = 0
-        for f in self.cache_dir.glob("*.webp"):
+        for f in [*self.cache_dir.glob("*.webp"), *self.cache_dir.glob("*.tmp")]:
             if f.name not in self._used:
                 try:
                     f.unlink()

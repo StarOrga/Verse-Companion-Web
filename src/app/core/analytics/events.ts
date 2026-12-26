@@ -175,6 +175,8 @@ export const EVENTS = {
   'social:share_create': ev<{ kind: 'einsatz' | 'ship_config' | 'loadout' }>('social', 'Etwas wurde mit Freunden geteilt (Einsatz, Schiffsvariante, Loadout).'),
   'social:shared_open': ev<{ kind: 'loadout' | 'hangar_loadout' | 'kartograph_badge' }>('social', 'Ein geteilter Inhalt wurde über einen Link geöffnet (nie der Token).'),
 
+  'social:duel_view': ev<{ surface: 'social' | 'friend'; state: 'scored' | 'few' | 'off' }>('social', 'Ein Duell mit einem Freund wurde angezeigt, einmal pro Freund und Seitenbesuch (Ort und ob es ein Ergebnis gab; nie wer und nie der Punktestand).'),
+
   // --- feedback ----------------------------------------------------------
   'feedback:composer_open': ev<{ surface: string }>('feedback', 'Das Feedback-Fenster wurde geöffnet.'),
   'feedback:item_submit': ev<{ kind: string; surface?: FeedbackSurface; length_bucket: 'short' | 'medium' | 'long'; attachments: number }>('feedback', 'Ein Feedback wurde abgeschickt (Art, Längen-Klasse, Anzahl Anhänge; nie der Text).'),

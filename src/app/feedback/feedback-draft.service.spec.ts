@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
@@ -269,5 +270,66 @@ describe('FeedbackDraftService', () => {
     TestBed.tick();
 
     expect(svc.entry(draftScopes.adminNew)).toBeNull();
+  });
+
+  describe('text that was not stored yet when the session ended', () => {
+    const session = signal<{ access_token: string } | null>(null);
+    let post: MockInstance<typeof fetch>;
+
+    async function writeAndLose(): Promise<void> {
+      setup();
+      session.set({ access_token: 'last-token' });
+      await svc.ready();
+      TestBed.tick();
+      svc.stage(draftScopes.userNew, 'half a sentence', []);
+      user.set(null);
+      session.set(null);
+      TestBed.tick();
+      expect(svc.entry(draftScopes.userNew)).toBeNull();
+    }
+
+    beforeEach(() => {
+      post = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 401 }));
+      TestBed.overrideProvider(AuthService, { useValue: { user, session } });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    it('is sent to its author once more, with the last token', async () => {
+      await writeAndLose();
+      expect(post).toHaveBeenCalledTimes(1);
+      const init = post.mock.calls[0][1] as RequestInit;
+      expect((init.headers as Record<string, string>)['Authorization']).toBe('Bearer last-token');
+      expect(JSON.parse(init.body as string)).toEqual([expect.objectContaining({ user_id: UID, body: 'half a sentence' })]);
+    });
+
+    it('is back when the same account signs in again', async () => {
+      await writeAndLose();
+      user.set({ id: UID });
+      TestBed.tick();
+      await svc.ready();
+      expect(svc.entry(draftScopes.userNew)?.body).toBe('half a sentence');
+      expect(svc.dirtyScopes()).toEqual([draftScopes.userNew]);
+    });
+
+    it('gives way to a newer stored draft', async () => {
+      await writeAndLose();
+      sb.rows = [{ user_id: UID, scope: draftScopes.userNew, feedback_id: null, body: 'written on the phone', images: [], updated_at: '2999-01-01T00:00:00Z' }];
+      user.set({ id: UID });
+      TestBed.tick();
+      await svc.ready();
+      expect(svc.entry(draftScopes.userNew)?.body).toBe('written on the phone');
+    });
+
+    it('is never shown to another account, nor to the author after it', async () => {
+      await writeAndLose();
+      user.set({ id: 'somebody-else' });
+      TestBed.tick();
+      await svc.ready();
+      expect(svc.entry(draftScopes.userNew)).toBeNull();
+      user.set({ id: UID });
+      TestBed.tick();
+      await svc.ready();
+      expect(svc.entry(draftScopes.userNew)).toBeNull();
+    });
   });
 });

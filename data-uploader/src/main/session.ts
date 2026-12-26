@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { SessionStore, type PersistedSession, type BlobIO, type SafeStorageLike } from '../lib/session-store.js';
 import { createTokenBroker, type TokenBroker, type TokenResult } from '../lib/token-broker.js';
 import { VersionStore, type TextIO } from '../lib/version-store.js';
+import { writeFileAtomic } from './atomic-write.js';
 import { refreshSession } from '../lib/token-refresh.js';
 import { fetchWithTimeout } from '../lib/fetch-timeout.js';
 import { API_BASE, SUPABASE_ANON_KEY } from '../lib/release-token.js';
@@ -81,7 +82,7 @@ function versionStore(): VersionStore {
   const path = join(app.getPath('userData'), SYNC_FILE);
   const io: TextIO = {
     read: () => (existsSync(path) ? readFileSync(path, 'utf-8') : null),
-    write: (text) => writeFileSync(path, text, 'utf-8'),
+    write: (text) => writeFileAtomic(path, text),
     remove: () => {
       try {
         rmSync(path, { force: true });

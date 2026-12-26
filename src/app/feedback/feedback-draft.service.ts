@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { environment } from '../../environments/environment';
@@ -123,12 +123,22 @@ export class FeedbackDraftService {
   /** Location of a pin whose first keystroke has not arrived yet (see `placePin`). */
   private readonly pinLocations = new Map<string, PinLocation>();
 
+  /** The account the drafts in memory belong to, with the last token it had. */
+  private writer: { uid: string; token: string | null } | null = null;
+  /** What an account had not stored yet when its session ended; staged again if the same account comes back. */
+  private parked: { uid: string; entries: readonly DraftEntry[] } | null = null;
+
   constructor() {
     // A sign-out/sign-in must not leak one account's drafts into the next.
     effect(() => {
       const uid = this.auth.user()?.id ?? null;
-      if (uid === this.loadedFor) return;
-      this.reset();
+      const token = uid ? (this.auth.session()?.access_token ?? null) : null;
+      untracked(() => {
+        const changed = uid !== (this.writer?.uid ?? null);
+        if (changed) this.rescue();
+        this.writer = uid ? { uid, token } : null;
+        if (changed && uid !== this.loadedFor) this.reset();
+      });
     });
 
     if (typeof window !== 'undefined') {
@@ -185,6 +195,7 @@ export class FeedbackDraftService {
       // and the next keystroke still writes. Never surfaced as a hard error —
       // a draft that fails to load must not block writing feedback.
       this._loaded.set(true);
+      if (forUid) this.unpark(forUid);
       return;
     }
     const next = new Map<string, DraftEntry>();
@@ -194,7 +205,33 @@ export class FeedbackDraftService {
     }
     this._entries.set(next);
     this._loaded.set(true);
+    if (forUid) this.unpark(forUid);
     this.importLegacyDrafts();
+  }
+
+  /**
+   * The session ended with text that is not stored yet (it can end at any moment, see SessionEndService). The access
+   * token outlives the session for a while, so the text goes to the account of its author with that; a refused write
+   * leaves the copy in memory, for a sign-in with the same account in this tab.
+   */
+  private rescue(): void {
+    const writer = this.writer;
+    if (!writer) return;
+    const entries = [...this._entries().values()].filter((e) => e.dirty && !isEmptyDraft(e.body, e.images));
+    if (entries.length === 0) return;
+    this.parked = { uid: writer.uid, entries };
+    if (writer.token) this.sendDirty(writer.uid, writer.token);
+  }
+
+  /** Back with the same account: what is newer than the stored row is staged again. Somebody else's is dropped. */
+  private unpark(uid: string): void {
+    const parked = this.parked;
+    this.parked = null;
+    if (parked?.uid !== uid) return;
+    for (const e of parked.entries) {
+      const stored = this._entries().get(e.scope);
+      if (!stored || Date.parse(stored.updatedAt) < Date.parse(e.updatedAt)) this.restore(e);
+    }
   }
 
   /** Drop everything in memory — a different account is signing in. */
@@ -505,8 +542,11 @@ export class FeedbackDraftService {
   flushBeacon(): void {
     const uid = this.uid;
     const token = this.auth.session()?.access_token;
-    if (!uid || !token || typeof fetch === 'undefined') return;
+    if (uid && token) this.sendDirty(uid, token);
+  }
 
+  private sendDirty(uid: string, token: string): void {
+    if (typeof fetch === 'undefined') return;
     const dirty = [...this._entries().values()].filter((e) => e.dirty && !isEmptyDraft(e.body, e.images));
     const row = (e: DraftEntry) => ({
       user_id: uid,

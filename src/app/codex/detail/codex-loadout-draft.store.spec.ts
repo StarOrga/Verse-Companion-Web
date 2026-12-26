@@ -264,6 +264,19 @@ describe('CodexLoadoutDraftStore', () => {
     expect(saved?.id).toBe('adopted');
   });
 
+  it('an asked-for save drops the stored row of a slot that was put back to stock', async () => {
+    const stored = [
+      { portName: PORT, className: 'BEHR_LaserCannon_S3', kind: 'weapon' },
+      { portName: 'kept', className: 'K', kind: 'item' },
+    ];
+    hangar.listConfigs.mockResolvedValue([{ id: 'c1', loadout: stored, isActive: true }]);
+    store.applyStoredLoadout(stored, { configId: 'c1' });
+    store.onRevertPaths([PORT]);
+    expect(store.draft().has(PORT)).toBe(false);
+    await store.saveLoadoutDraft();
+    expect(hangar.updateConfig).toHaveBeenCalledWith('c1', { loadout: [stored[1]] });
+  });
+
   it('saveLoadoutDraft resolves the written config, or null when nothing was written', async () => {
     expect(await store.saveLoadoutDraft()).toBeNull(); // nothing to save
     hangar.listConfigs.mockResolvedValue([{ id: 'c1', loadout: [], isActive: true }]);

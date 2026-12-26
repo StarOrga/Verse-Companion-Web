@@ -1,6 +1,7 @@
 import { logWarn } from '../core/log';
 import { Injectable, Injector, inject, signal } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { ConnectionState, DesktopProduct, connectionState } from './desktop-access';
 
@@ -38,8 +39,14 @@ export class DesktopConnectionService {
 
   private readonly _connections = signal<readonly DesktopConnection[]>([]);
   private readonly _loading = signal(false);
-  private inflight: Promise<void> | null = null;
+  private inflight: { userId: string; run: Promise<void> } | null = null;
   private loadedForUser: string | null = null;
+
+  /** The check-ins belong to one account; the next one in this tab starts without any. */
+  private readonly account = accountScope(() => {
+    this._connections.set([]);
+    this.loadedForUser = null;
+  });
 
   readonly connections = this._connections.asReadonly();
   readonly loading = this._loading.asReadonly();
@@ -72,17 +79,20 @@ export class DesktopConnectionService {
       return;
     }
     if (!force && this.loadedForUser === userId) return;
-    if (this.inflight) return this.inflight;
-    this.inflight = this.load(userId).finally(() => {
-      this.inflight = null;
+    if (this.inflight?.userId === userId) return this.inflight.run;
+    const run = this.load(userId).finally(() => {
+      if (this.inflight?.run === run) this.inflight = null;
     });
-    return this.inflight;
+    this.inflight = { userId, run };
+    return run;
   }
 
   private async load(userId: string): Promise<void> {
+    const stillMine = this.account.capture();
     this._loading.set(true);
     try {
       const { data, error } = await this.sb.client.rpc('my_desktop_connections');
+      if (!stillMine()) return;
       if (error) {
         // Quiet for the user — the menu simply shows "not connected yet".
         logWarn('desktop', 'connections load failed', error);

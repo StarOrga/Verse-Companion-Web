@@ -93,3 +93,11 @@ def test_skipped_generic_dump_still_counts_every_record(df: DataForge, tmp_path:
     counts = ex.run()
     assert counts["records_total"] == len(df.records)
     assert not (tmp_path / "records").exists()
+
+
+def test_a_cut_off_datacore_is_refused() -> None:
+    # Parsed without a word before: the records past the cut then failed one by
+    # one and the run still reported success.
+    blob = build_minimal_v8()
+    with pytest.raises(ValueError, match="cut off"):
+        DataForge(blob[:-1])

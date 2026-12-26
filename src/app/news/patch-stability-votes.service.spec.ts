@@ -68,6 +68,7 @@ describe('PatchStabilityVotesService', () => {
     await service.load('4.3');
     const user = TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string }>;
     user.set({ id: 'u2' });
+    TestBed.tick();
     service.ensure('4.3');
     expect(service.own().verdict).toBeNull();
     await vi.waitFor(() => expect(service.aggregate()).not.toBeNull());

@@ -244,6 +244,10 @@ nicht wegwerfen.
   weil `skin_export_app` die `skins.json` eines Schiffs erst nach dessen
   vollständigem Export schreibt und `--skip-existing` genau darauf keyt: beim
   Fortsetzen wird nur das eine angefangene Schiff neu gebaut.
+- **Fortsetzen, bevor die Pause gegriffen hat**, nimmt sie zurück: der Lauf
+  behält sein `PauseControl` und arbeitet weiter. Rollt er schon aus, startet
+  ihn der Renderer danach vom gespeicherten Stand neu
+  (`mustRestartAfterUnwind`). Ein ausgerollter Lauf wird nie als fertig verbucht.
 - **Transiente Serverfehler beenden keinen Lauf.** Jeder `ingest-catalog`-Request
   wird bei einem vorübergehenden Fehler mit exponentiellem Backoff wiederholt
   (5 Versuche). Meldet Postgres dagegen ein abgebrochenes Statement
@@ -255,6 +259,12 @@ nicht wegwerfen.
   `error` markiert, aber weder die Job-Datei noch das `out_dir` werden gelöscht
   — „Upload fortsetzen" macht am gespeicherten Cursor weiter. Aufgeräumt wird
   ausschließlich nach einem vollständig bestätigten Lauf.
+
+**Grenze für automatische Versuche.** Bleiben 3D-Hüllen oder Silhouetten unvollständig
+(ein Schiff, Paket oder Umriss lässt sich nicht bauen oder hochladen), versuchen es
+automatische Läufe dreimal je Spiel-Build und Uploader-Version. Danach lassen sie den
+Teil aus, nennen beim Start, was fehlt, und geben den Extrakt zum Aufräumen frei. Ein
+von Hand gestarteter Lauf versucht immer alles erneut.
 
 ## Unveränderte Subthemen überspringen
 

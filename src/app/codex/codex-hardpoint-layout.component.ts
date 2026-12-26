@@ -107,6 +107,11 @@ export interface LayoutChild {
   draftPaths?: string[];
 }
 
+/** Fold-preview figures that name a card stat by another label (figure key → stat key). */
+const SAME_QUANTITY: Readonly<Record<string, string>> = {
+  'codex.energy.unit.segments': 'codex.equipped.powerOutput',
+};
+
 /** The stat scaled to `mult` units where that is a sum, unchanged where it is not. */
 /** Card rows only the classic view shows (the Holotable keeps its own look). */
 const CLASSIC_ONLY_STATS: ReadonlySet<string> = new Set([
@@ -2075,7 +2080,10 @@ export class CodexHardpointLayoutComponent {
    * reconstructed from the exact percentage already computed for a changed
    * row: given the figure `v` and its percent change `p` against stock, the
    * stock value is `v / (1 + p/100)`, so the absolute delta is
-   * `v·p / (100 + p)` — an exact identity, not an estimate.
+   * `v·p / (100 + p)` — an exact identity, not an estimate. The percentage is
+   * the change of `stats[0]`, so it only prices a figure of that same quantity:
+   * a gun with twice the alpha but half the fire rate gains no DPS, and a
+   * quantum drive's speed says nothing about its range.
    */
   headlineFig(
     sec: RenderSection,
@@ -2084,7 +2092,8 @@ export class CodexHardpointLayoutComponent {
     const group = this.groupFigure(sec, row);
     if (!group) return null;
     const fig = group.stat;
-    const pct = row.slot.deltaPct;
+    const priced = row.slot.stats?.[0]?.labelKey;
+    const pct = priced === fig.labelKey || priced === SAME_QUANTITY[fig.labelKey] ? row.slot.deltaPct : null;
     let delta: number | null = null;
     if (pct != null && Number.isFinite(pct) && 100 + pct !== 0) {
       delta = Math.round((fig.value * pct) / (100 + pct));

@@ -8055,23 +8055,6 @@
         "duplicate": "이미 공유했어요.",
         "setDone": "친구 {{n}}명에게 공유했어요."
       },
-      "crew": {
-        "open": "크루 슬롯 및 참석 응답",
-        "hint": "친구들이 맡을 수 있는 슬롯의 이름을 정하세요.",
-        "slotLabel": "슬롯 이름",
-        "removeSlot": "슬롯 삭제",
-        "addSlot": "슬롯 추가",
-        "save": "슬롯 저장",
-        "counts": "참석 {{yes}} · 미정 {{maybe}} · 불참 {{no}}"
-      },
-      "shared": {
-        "title": "친구가 공유한 항목",
-        "by": "공유자",
-        "readOnly": "보기 전용",
-        "answer": "내 응답",
-        "slot": "크루 슬롯",
-        "noSlot": "슬롯 없음"
-      },
       "stock": {
         "adopt": "사본 만들기",
         "adopted": "사본을 만들었어요",
@@ -9558,9 +9541,6 @@
       "ships": "함선",
       "sets": "세트",
       "einsaetze_planned": "계획된 출격",
-      "einsaetze_done": "완료한 출격",
-      "missions_30d": "미션 (30일)",
-      "kartograph_rank": "지도 제작자 랭크",
       "active_days_30": "활동일 (30일)"
     },
     "group": {
@@ -9574,7 +9554,8 @@
         "hangar": "격납고",
         "flagship": "주력함",
         "presence": "온라인 상태",
-        "stats": "비교 수치"
+        "stats": "비교 수치",
+        "play": "플레이 기록"
       },
       "title": "친구에게 보이는 정보",
       "general": "일반",
@@ -9645,11 +9626,21 @@
       "noFriends": "친구가 생기면 여기서 출격에 초대할 수 있어요.",
       "noneShared": "아직 나와 출격을 공유한 친구가 없어요.",
       "pickEinsatz": "출격",
+      "closedOption": "{{title}} (종료됨)",
       "pickFriend": "친구",
       "invite": "초대",
       "invited": "친구를 초대했어요.",
       "already": "이 친구는 이미 이 출격에 참여 중이에요.",
-      "slotsLabel": "크루 슬롯, 쉼표로 구분 (최대 {{max}}개)",
+      "accessTitle": "볼 수 있는 사람",
+      "accessNone": "나만 볼 수 있어요. 아직 이 출격을 아무와도 공유하지 않았어요.",
+      "accessGroup": "그룹",
+      "revoke": "공유 취소",
+      "revokeFor": "{{name}} 공유 취소",
+      "revokeTitle": "공유를 취소할까요?",
+      "slotsTitle": "크루 슬롯 (최대 {{max}}개)",
+      "slotName": "슬롯 {{n}} 이름",
+      "slotAdd": "슬롯 추가",
+      "slotRemove": "슬롯 삭제",
       "slotsSave": "슬롯 저장",
       "crew": "크루",
       "counts": "수락 {{yes}}, 미정 {{maybe}}, 거절 {{no}}",
@@ -9658,8 +9649,10 @@
       "taken": "찼음",
       "you": "나",
       "take": "슬롯 맡기",
+      "release": "슬롯 비우기",
       "answer": "내 응답",
-      "from": "{{name}}님의 응답"
+      "from": "공유자",
+      "steps": "단계"
     },
     "rsvp": {
       "yes": "수락",
@@ -9710,20 +9703,14 @@
       "friendPageHint": "친구 페이지에는 그 친구가 내 어느 그룹에 있는지 표시돼요. 예를 들어"
     },
     "comparePanel": {
-      "title": "비교",
-      "hint": "Verse Companion을 어떻게 사용하고 각자 무엇을 하는지 나와 비교해요. 친구가 나에게 보여주는 정보만 표시돼요.",
       "loading": "불러오는 중 …",
       "noFriends": "친구가 생기면 여기서 나와 비교할 수 있어요.",
       "with": "비교 대상",
-      "metric": "값",
       "me": "나",
       "hidden": "공유되지 않음",
       "desktop": "데스크톱 앱 연결됨",
       "yes": "예",
-      "no": "아니요",
-      "friendHides": "이 친구는 비교 수치를 공개하지 않아요.",
-      "webNote": "웹사이트를 얼마나 자주 사용하는지는 기록되지 않아요. \"활동일\"이 가장 근접한 실제 수치예요.",
-      "tally": "내가 {{me}}개 항목에서 앞서고, {{name}}님이 {{friend}}개 항목에서 앞섭니다."
+      "no": "아니요"
     },
     "friendPage": {
       "loading": "불러오는 중 …",
@@ -9768,6 +9755,69 @@
         "already_friends": "이미 {{name}}님과 친구예요."
       },
       "toFriend": "{{name}}님의 페이지"
+    },
+    "duel": {
+      "title": "대결",
+      "lead": {
+        "me": "내가 앞서고 있어요",
+        "friend": "{{name}} 님이 앞서고 있어요",
+        "level": "동점"
+      },
+      "few": "비교할 수 있는 수치가 아직 부족해요",
+      "compared": "{{total}}개 중 {{scored}}개 비교 · 최근 {{days}}일",
+      "points": "점수: 나 {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: 나 {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "적을수록 좋음",
+      "missing": "지금은 이 대결을 볼 수 없어요. 더 이상 친구가 아닐 수 있어요.",
+      "recent": "플레이 데이터가 최근에 시작되었어요. 아직 전체 기간을 담고 있지 않아요.",
+      "also": "그 밖에, 점수 없음 (나 / {{name}})",
+      "off": {
+        "byMe": "{{name}} 님에게 비교 수치를 공개하지 않아서 대결이 없어요.",
+        "byFriend": "{{name}} 님이 비교 수치를 공개하지 않아서 대결이 없어요."
+      },
+      "hidden": {
+        "friend": "모든 수치가 반영돼요. {{name}} 님이 일부 숫자를 공개하지 않았어요.",
+        "shareBack": "모든 수치가 반영돼요. {{name}} 님이 플레이 기록을 공개했어요. 나도 공개하면 서로 모든 숫자를 볼 수 있어요."
+      },
+      "share": {
+        "button": "{{name}} 님에게 내 플레이 기록 공개",
+        "title": "{{name}} 님에게 플레이 기록을 공개할까요?",
+        "confirm": "공개"
+      },
+      "connect": {
+        "hint": "내 플레이 데이터가 없어요. VC 앱을 연결하고 앱에서 라이브 동기화를 켜세요. 그 뒤의 플레이는 다음 날부터 반영돼요.",
+        "button": "앱 연결"
+      },
+      "category": {
+        "contracts": "계약",
+        "trade": "무역과 산업",
+        "survival": "생존",
+        "exploration": "탐험",
+        "crew": "승무원과 수집"
+      },
+      "metric": {
+        "contracts_completed": "완료한 계약",
+        "success_rate": "성공률",
+        "sales": "판매 수익 (aUEC)",
+        "refinery": "정제 작업",
+        "downed_rate": "플레이한 날당 전투 불능 횟수",
+        "ships_lost_rate": "플레이한 날당 잃은 함선",
+        "destinations": "서로 다른 목적지",
+        "kartograph_rank": "지도 제작자 랭크",
+        "einsaetze_done": "완료한 출격",
+        "blueprints": "받은 설계도"
+      },
+      "status": {
+        "not_comparable": "비교 불가",
+        "no_data": "데이터 없음",
+        "below_minimum": "아직 채점 안 됨"
+      },
+      "rules": {
+        "title": "점수는 어떻게 계산되나요?",
+        "points": "수치마다 2점이에요. 더 나은 쪽이 모두 가져가고, 차이가 5 % 이내면 1점씩 받아요.",
+        "hidden": "서로 공개하지 않은 숫자도 반영돼요.",
+        "info": "함선, 세트, 계획된 출격, 활동일은 점수가 없어요."
+      }
     }
   },
   "itemPath": {

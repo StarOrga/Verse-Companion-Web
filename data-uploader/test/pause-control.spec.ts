@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   createPauseControl,
   isInterrupt,
+  mustRestartAfterUnwind,
   PausedError,
   CancelledError,
 } from '../src/lib/pause-control.js';
@@ -88,5 +89,33 @@ describe('isInterrupt', () => {
     expect(isInterrupt(new TypeError('fetch failed'))).toBe(false);
     expect(isInterrupt('paused')).toBe(false);
     expect(isInterrupt(null)).toBe(false);
+  });
+});
+
+describe('tripped', () => {
+  it('turns true with the first checkpoint that threw, not with the pause itself', () => {
+    const c = createPauseControl();
+    c.checkpoint();
+    c.pause();
+    expect(c.tripped()).toBe(false);
+    expect(() => c.checkpoint()).toThrow(PausedError);
+    expect(c.tripped()).toBe(true);
+  });
+});
+
+describe('mustRestartAfterUnwind', () => {
+  const job = { signal: 'running', resumable: true };
+
+  it('starts a run over that unwound while resume was already asked for', () => {
+    expect(mustRestartAfterUnwind({ interrupted: true, resumeRequested: true }, job)).toBe(true);
+  });
+
+  it('leaves every other end alone', () => {
+    // Ended normally; stopped by quitting; paused again; nothing left to do.
+    expect(mustRestartAfterUnwind({ interrupted: false, resumeRequested: true }, job)).toBe(false);
+    expect(mustRestartAfterUnwind({ interrupted: true, resumeRequested: false }, job)).toBe(false);
+    expect(mustRestartAfterUnwind({ interrupted: true, resumeRequested: true }, { ...job, signal: 'paused' })).toBe(false);
+    expect(mustRestartAfterUnwind({ interrupted: true, resumeRequested: true }, { ...job, resumable: false })).toBe(false);
+    expect(mustRestartAfterUnwind({ interrupted: true, resumeRequested: true }, null)).toBe(false);
   });
 });

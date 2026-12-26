@@ -62,7 +62,7 @@ type Phase = 'waiting' | 'ready' | 'empty' | 'done';
         @case ('done') {
           <div class="sc-card state done">
             <strong>{{ 'extension.importPage.done.title' | translate: { count: importedCount() } }}</strong>
-            <p>{{ 'extension.importPage.done.text' | translate }}</p>
+            <p>{{ (partly() ? 'extension.importPage.done.textPartly' : 'extension.importPage.done.text') | translate }}</p>
             <a scAction tier="primary" [routerLink]="hangarLink">
               {{ 'extension.importPage.done.hangarLink' | translate }}
             </a>
@@ -87,7 +87,8 @@ type Phase = 'waiting' | 'ready' | 'empty' | 'done';
             <sc-hangar-import
               [preloadedRows]="rows()"
               [embedded]="true"
-              (imported)="onImported($event)" />
+              (imported)="onImported($event)"
+              (finishedPartly)="onFinishedPartly($event)" />
             <button type="button" scAction tier="secondary" class="cancel" (click)="cancel()">
               {{ 'extension.importPage.cancel' | translate }}
             </button>
@@ -130,6 +131,8 @@ export class HangarImportPageComponent implements OnInit {
   readonly phase = signal<Phase>('waiting');
   readonly payload = signal<ExtensionHangarPayload | null>(null);
   readonly importedCount = signal(0);
+  /** Done, but without the ships that could not be saved. */
+  readonly partly = signal(false);
 
   /** Rows in Hangar-Transfer-Format shape, consumed by the shared import UI. */
   readonly rows = signal<readonly unknown[] | null>(null);
@@ -164,6 +167,17 @@ export class HangarImportPageComponent implements OnInit {
     // Telling the extension the fleet state is now known is what stops it from
     // offering the same unchanged hangar again tomorrow.
     if (fingerprint) this.bridge.confirmImported(fingerprint, count);
+    this.phase.set('done');
+  }
+
+  /**
+   * Finished without the ships that keep failing. The extension drops its list but does not learn this fleet as
+   * imported, so it offers the hangar again on the next visit and the missing ships are not lost.
+   */
+  onFinishedPartly(count: number): void {
+    this.bridge.discard();
+    this.importedCount.set(count);
+    this.partly.set(true);
     this.phase.set('done');
   }
 

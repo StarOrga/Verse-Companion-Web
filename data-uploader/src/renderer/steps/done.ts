@@ -6,7 +6,7 @@
  */
 
 import { t } from '../../lib/i18n.js';
-import { donePartTiles } from '../../lib/done-parts.js';
+import { donePartTiles, skippedRecordsText } from '../../lib/done-parts.js';
 import { $, escapeHtml } from '../dom.js';
 import { orderedCounts, state, resetForNewRun, SHUTDOWN_DELAY_SECS } from '../main.js';
 
@@ -38,6 +38,8 @@ export function renderDone(): string {
     .filter((p) => p.tone === 'warn' && p.warn)
     .map((p) => `<li><strong>${escapeHtml(p.label)}:</strong> ${escapeHtml(p.warn)}</li>`)
     .join('');
+  const skipped = skippedRecordsText(result?.skipped_records);
+  const warns = partWarns + (skipped ? `<li>${escapeHtml(skipped)}</li>` : '');
   // What was read from the game, at a glance: channel · patch · build · completeness.
   const meta = result
     ? [
@@ -58,7 +60,7 @@ export function renderDone(): string {
       </div>
       <p class="done-summary">${escapeHtml(meta)}</p>
       ${chips || partChips ? `<ul class="entity-strip done-counts">${chips}${partChips}</ul>` : ''}
-      ${partWarns ? `<ul class="done-part-warns">${partWarns}</ul>` : ''}
+      ${warns ? `<ul class="done-part-warns">${warns}</ul>` : ''}
       ${countdown}
       <div class="btn-row view-footer">
         <button type="button" id="done-open-web" class="btn">${t('done.openWeb')} ↗</button>

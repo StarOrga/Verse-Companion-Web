@@ -161,4 +161,17 @@ describe('AccessUnavailableComponent', () => {
     await fixture.whenStable();
     expect(signOut).toHaveBeenCalledTimes(1);
   });
+
+  it('stays usable when the sign-out fails or leads nowhere', async () => {
+    const { fixture, buttons } = create(null);
+    signOut.mockRejectedValueOnce(new Error('offline'));
+    await fixture.componentInstance.signOut().catch(() => undefined);
+    fixture.detectChanges();
+    expect(buttons().every((b) => !b.disabled)).toBe(true);
+
+    await fixture.componentInstance.signOut();
+    fixture.detectChanges();
+    expect(signOut).toHaveBeenCalledTimes(2);
+    expect(buttons().every((b) => !b.disabled)).toBe(true);
+  });
 });

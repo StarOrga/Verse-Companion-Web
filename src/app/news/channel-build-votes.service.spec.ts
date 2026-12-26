@@ -48,6 +48,7 @@ describe('ChannelBuildVotesService', () => {
     service.ensure();
     await vi.waitFor(() => expect(service.builds()).not.toBeNull());
     (TestBed.inject(AuthService).user as unknown as WritableSignal<{ id: string }>).set({ id: 'u2' });
+    TestBed.tick();
     service.ensure();
     expect(service.builds()).toBeNull();
     await vi.waitFor(() => expect(service.builds()).not.toBeNull());
