@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HqEinsatzService } from '../hq/data/hq-einsatz.service';
+import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
+import { ScStepComponent, StepKind } from '../shared/step/sc-step.component';
 import { edgeLabel } from './friends.types';
 import { SocialService } from './social.service';
 import { SocialEinsatzAccessComponent } from './social-einsatz-access.component';
 import { SocialEinsatzSlotsComponent } from './social-einsatz-slots.component';
 import { TeamsService } from './teams.service';
-import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer } from './social.types';
+import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SharedEinsatz, friendPath } from './social.types';
 
 /** Takes no more answers, so nobody new is invited either. */
 const isOver = (e: { status: string } | null): boolean => e?.status === 'done' || e?.status === 'archived';
@@ -24,7 +27,7 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
 @Component({
   selector: 'sc-social-einsatz',
   standalone: true,
-  imports: [NgTemplateOutlet, TranslatePipe, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent, SocialEinsatzAccessComponent],
+  imports: [NgTemplateOutlet, RouterLink, TranslatePipe, ScDatePipe, ScStepComponent, ScSelectComponent, ScActionDirective, SocialEinsatzSlotsComponent, SocialEinsatzAccessComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sc-card section" id="social-einsatz">
@@ -125,7 +128,18 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
           @for (e of social.sharedEinsaetze(); track e.einsatz_id) {
             <li class="shared-row">
               <strong>{{ e.title }}</strong>
-              <span class="by">{{ 'social.einsatz.from' | translate: { name: e.owner_name ?? e.owner_handle ?? '' } }}</span>
+              <span class="by">
+                {{ 'social.einsatz.from' | translate }}
+                <a [routerLink]="ownerPath(e)">{{ e.owner_name || e.owner_handle || '—' }}</a>
+              </span>
+              @if (e.planned_at) { <span class="by when">{{ e.planned_at | scDate: 'datetime' }}</span> }
+              @if (e.steps.length > 0) {
+                <div class="steps" role="list" [attr.aria-label]="'social.einsatz.steps' | translate">
+                  @for (s of e.steps; track s.ord) {
+                    <sc-step [kind]="stepKind(s.kind)" [state]="s.state" [label]="s.label" [qty]="s.qty" [location]="s.location" />
+                  }
+                </div>
+              }
               <p class="counts">{{ 'social.einsatz.counts' | translate: e.crew.counts }}</p>
               <ng-container *ngTemplateOutlet="rsvpList; context: { $implicit: e.crew }" />
               <ul class="slots">
@@ -135,6 +149,9 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
                     <span class="state">{{ s.mine ? ('social.einsatz.you' | translate) : s.taken ? (s.taker?.display_name ?? s.taker?.username ?? ('social.einsatz.taken' | translate)) : ('social.einsatz.open' | translate) }}</span>
                     @if (!s.taken && e.status !== 'done') {
                       <button type="button" scAction tier="secondary" (click)="take(e.einsatz_id, e.crew, s.id)">{{ 'social.einsatz.take' | translate }}</button>
+                    }
+                    @if (s.mine && e.status !== 'done') {
+                      <button type="button" scAction tier="secondary" class="release" (click)="release(e.einsatz_id, e.crew)">{{ 'social.einsatz.release' | translate }}</button>
                     }
                   </li>
                 }
@@ -176,6 +193,9 @@ const isOver = (e: { status: string } | null): boolean => e?.status === 'done' |
     .ans-no { color: var(--sc-fg-2); }
     .shared-row { padding: 10px 0; border-bottom: 1px solid var(--sc-border); }
     .by { color: var(--sc-fg-2); margin-left: 8px; }
+    .by a { color: var(--sc-accent); }
+    .by a:focus-visible { outline: 1px solid transparent; outline-offset: 0; box-shadow: var(--sc-focus-ring); border-radius: 4px; }
+    .steps { display: flex; flex-direction: column; margin-top: 8px; }
     .answers .on { border-color: var(--sc-accent); color: var(--sc-accent); }
     @media (pointer: coarse) { .answers button, .slots button { min-height: 48px; } }
   `],
@@ -315,7 +335,21 @@ export class SocialEinsatzComponent implements OnInit {
     await this.social.respond(id, a, slot);
   }
 
+  /** Taking a slot is a yes for whoever has not answered or said no: a "no" would free it again. */
   async take(id: string, crew: EinsatzCrew, slotId: string): Promise<void> {
-    await this.social.respond(id, crew.my_answer ?? 'yes', slotId);
+    await this.social.respond(id, crew.my_answer === 'maybe' ? 'maybe' : 'yes', slotId);
+  }
+
+  /** Gives the slot back, the answer stays. */
+  async release(id: string, crew: EinsatzCrew): Promise<void> {
+    await this.social.respond(id, crew.my_answer ?? 'yes', null);
+  }
+
+  protected ownerPath(e: SharedEinsatz): string[] {
+    return friendPath({ user_id: e.owner_id, username: e.owner_handle });
+  }
+
+  protected stepKind(kind: string): StepKind {
+    return kind as StepKind;
   }
 }

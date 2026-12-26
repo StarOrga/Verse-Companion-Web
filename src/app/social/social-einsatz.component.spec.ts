@@ -249,6 +249,34 @@ describe('SocialEinsatzComponent', () => {
     expect(el.querySelector('.shared-row .slots')?.textContent).toContain('Ana');
   });
 
+  it('an invitee sees owner, date and steps, and can give the slot back or take one after a no', async () => {
+    const mine = crew({ my_answer: 'maybe', my_slot: 's1', slots: [
+      { id: 's1', ord: 0, label: 'Pilot', taken: true, mine: true, taker: null },
+      { id: 's2', ord: 1, label: 'Gunner', taken: false, mine: false, taker: null },
+    ] });
+    const shared = {
+      einsatz_id: 'e9', title: 'Raid', activity: null, status: 'planned', planned_at: '2026-12-27T19:00:00Z', start_location: null,
+      updated_at: '', owner_id: 'o', owner_name: 'Owner', owner_handle: 'owner_test', shared_at: '', crew: mine,
+      steps: [{ ord: 0, kind: 'mine', label: 'Quantanium', qty: 3, location: 'Aberdeen', state: 'todo' }],
+    };
+    const rpc = setup({
+      list_friend_compare: compare,
+      list_einsaetze_shared_with_me: () => [shared],
+      respond_einsatz: () => ({ ...mine, my_answer: 'no', my_slot: null, slots: mine.slots.map((s) => ({ ...s, taken: false, mine: false })) }),
+    }, []);
+    const { fixture, el } = await mount();
+    const row = el.querySelector('.shared-row') as HTMLElement;
+    expect(row.querySelector('.by a')?.getAttribute('href')).toBe('/social/owner_test');
+    expect(row.querySelector('.when')?.textContent?.trim()).toBeTruthy();
+    expect(row.querySelector('[role=list] sc-step')?.textContent).toContain('Quantanium');
+    row.querySelector<HTMLButtonElement>('.release')!.click();
+    await settle(fixture);
+    expect(rpc).toHaveBeenCalledWith('respond_einsatz', { p_einsatz: 'e9', p_answer: 'maybe', p_slot: null });
+    row.querySelector<HTMLButtonElement>('.slots button')!.click();
+    await settle(fixture);
+    expect(rpc).toHaveBeenLastCalledWith('respond_einsatz', { p_einsatz: 'e9', p_answer: 'yes', p_slot: 's1' });
+  });
+
   it('a friend sees counts and open slots of a shared Einsatz and can answer', async () => {
     const shared = {
       einsatz_id: 'e9', title: 'Raid', activity: null, status: 'planned', planned_at: null, start_location: null,

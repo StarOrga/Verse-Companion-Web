@@ -8055,17 +8055,6 @@
         "duplicate": "Já compartilhado.",
         "setDone": "Compartilhado com {{n}} amigos."
       },
-      "crew": {
-        "counts": "Sim {{yes}} · Talvez {{maybe}} · Não {{no}}"
-      },
-      "shared": {
-        "title": "Compartilhado por amigos",
-        "by": "por",
-        "readOnly": "Somente visualização",
-        "answer": "Sua resposta",
-        "slot": "Vaga na tripulação",
-        "noSlot": "Sem vaga"
-      },
       "stock": {
         "adopt": "Criar uma cópia",
         "adopted": "Cópia criada",
@@ -9651,8 +9640,7 @@
       "taken": "Ocupada",
       "you": "Você",
       "take": "Ocupar vaga",
-      "answer": "Sua resposta",
-      "from": "de {{name}}"
+      "answer": "Sua resposta"
     },
     "rsvp": {
       "yes": "Sim",

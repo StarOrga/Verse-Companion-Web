@@ -8055,17 +8055,6 @@
         "duplicate": "すでに共有済みです。",
         "setDone": "{{n}}人のフレンドと共有しました。"
       },
-      "crew": {
-        "counts": "参加 {{yes}} · 未定 {{maybe}} · 不参加 {{no}}"
-      },
-      "shared": {
-        "title": "フレンドが共有",
-        "by": "共有者：",
-        "readOnly": "閲覧のみ",
-        "answer": "あなたの回答",
-        "slot": "クルー枠",
-        "noSlot": "枠なし"
-      },
       "stock": {
         "adopt": "コピーを作成",
         "adopted": "コピーを作成しました",
@@ -9651,8 +9640,7 @@
       "taken": "使用中",
       "you": "あなた",
       "take": "枠に入る",
-      "answer": "あなたの回答",
-      "from": "{{name}}より"
+      "answer": "あなたの回答"
     },
     "rsvp": {
       "yes": "承諾",

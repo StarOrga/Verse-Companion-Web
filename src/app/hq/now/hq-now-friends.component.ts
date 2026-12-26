@@ -6,11 +6,10 @@ import { FriendsService } from '../../social/friends.service';
 import { FriendEdgeRow, edgeLabel } from '../../social/friends.types';
 import { SocialService } from '../../social/social.service';
 import { friendPath } from '../../social/social.types';
-import { hqPage } from '../hq-routes';
 
 /**
  * Friends on HQ Jetzt (C10): one quiet line for who is online and one for an active Einsatz a
- * friend shared, with its yes count. Renders nothing without either, so an account without friends
+ * friend shared, with its yes count; it leads to /social, where shared Einsätze are answered. Renders nothing without either, so an account without friends
  * sees the page exactly as before.
  */
 @Component({
@@ -29,7 +28,7 @@ import { hqPage } from '../hq-routes';
     }
     @if (active(); as e) {
       <p class="line">
-        <a [routerLink]="plan.commands" [fragment]="plan.fragment">
+        <a routerLink="/social" fragment="social-einsatz">
           {{ 'hq.friends.now.active' | translate: { title: e.title, n: e.crew.counts.yes } }}
         </a>
       </p>
@@ -50,7 +49,6 @@ export class HqNowFriendsComponent {
   private readonly friends = inject(FriendsService);
   private readonly social = inject(SocialService);
 
-  protected readonly plan = hqPage('planen');
   protected readonly online = computed(() => {
     const ids = this.social.onlineIds();
     return this.friends.graph().friends.filter((f) => ids.has(f.user_id));

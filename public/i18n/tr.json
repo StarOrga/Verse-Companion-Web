@@ -8055,17 +8055,6 @@
         "duplicate": "Zaten paylaşıldı.",
         "setDone": "{{n}} arkadaşla paylaşıldı."
       },
-      "crew": {
-        "counts": "Evet {{yes}} · Belki {{maybe}} · Hayır {{no}}"
-      },
-      "shared": {
-        "title": "Arkadaşlar tarafından paylaşılanlar",
-        "by": "paylaşan:",
-        "readOnly": "Sadece görüntüle",
-        "answer": "Yanıtın",
-        "slot": "Mürettebat yeri",
-        "noSlot": "Yer yok"
-      },
       "stock": {
         "adopt": "Kopya oluştur",
         "adopted": "Kopya oluşturuldu",
@@ -9651,8 +9640,7 @@
       "taken": "Dolu",
       "you": "Sen",
       "take": "Yeri al",
-      "answer": "Yanıtın",
-      "from": "{{name}} tarafından"
+      "answer": "Yanıtın"
     },
     "rsvp": {
       "yes": "Evet",

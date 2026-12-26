@@ -8055,17 +8055,6 @@
         "duplicate": "Déjà partagé.",
         "setDone": "Partagé avec {{n}} amis."
       },
-      "crew": {
-        "counts": "Oui {{yes}} · Peut-être {{maybe}} · Non {{no}}"
-      },
-      "shared": {
-        "title": "Partagé par des amis",
-        "by": "par",
-        "readOnly": "Lecture seule",
-        "answer": "Ta réponse",
-        "slot": "Poste d'équipage",
-        "noSlot": "Aucun poste"
-      },
       "stock": {
         "adopt": "Créer une copie",
         "adopted": "Copie créée",
@@ -9651,8 +9640,7 @@
       "taken": "Pris",
       "you": "Toi",
       "take": "Prendre le poste",
-      "answer": "Ta réponse",
-      "from": "de {{name}}"
+      "answer": "Ta réponse"
     },
     "rsvp": {
       "yes": "Oui",

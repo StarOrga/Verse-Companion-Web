@@ -8055,17 +8055,6 @@
         "duplicate": "이미 공유했어요.",
         "setDone": "친구 {{n}}명에게 공유했어요."
       },
-      "crew": {
-        "counts": "참석 {{yes}} · 미정 {{maybe}} · 불참 {{no}}"
-      },
-      "shared": {
-        "title": "친구가 공유한 항목",
-        "by": "공유자",
-        "readOnly": "보기 전용",
-        "answer": "내 응답",
-        "slot": "크루 슬롯",
-        "noSlot": "슬롯 없음"
-      },
       "stock": {
         "adopt": "사본 만들기",
         "adopted": "사본을 만들었어요",
@@ -9651,8 +9640,7 @@
       "taken": "찼음",
       "you": "나",
       "take": "슬롯 맡기",
-      "answer": "내 응답",
-      "from": "{{name}}님의 응답"
+      "answer": "내 응답"
     },
     "rsvp": {
       "yes": "수락",

@@ -9029,17 +9029,6 @@
         "duplicate": "Das ist schon geteilt.",
         "setDone": "Geteilt mit {{n}} Freunden."
       },
-      "crew": {
-        "counts": "Zusagen {{yes}} · Vielleicht {{maybe}} · Absagen {{no}}"
-      },
-      "shared": {
-        "title": "Von Freunden geteilt",
-        "by": "von",
-        "readOnly": "Nur ansehen",
-        "answer": "Deine Antwort",
-        "slot": "Crew-Platz",
-        "noSlot": "Kein Platz"
-      },
       "stock": {
         "adopt": "Kopie anlegen",
         "adopted": "Kopie angelegt",
@@ -10660,8 +10649,10 @@
       "taken": "Belegt",
       "you": "Du",
       "take": "Platz nehmen",
+      "release": "Platz freigeben",
       "answer": "Deine Antwort",
-      "from": "von {{name}}"
+      "from": "von",
+      "steps": "Schritte"
     },
     "rsvp": {
       "yes": "Zusage",

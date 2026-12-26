@@ -12,7 +12,6 @@ import { LoadoutShareService } from '../../social/loadout-share.service';
 import { HqNowFriendsComponent } from '../now/hq-now-friends.component';
 import { HqStockSharedComponent } from '../stock/hq-stock-shared.component';
 import { HqFriendShareComponent, audienceOf } from './hq-friend-share.component';
-import { HqSharedEinsaetzeComponent } from './hq-shared-einsaetze.component';
 
 const edge = (id: string, name: string, handle: string | null) => ({
   kind: 'incoming' as const,
@@ -91,6 +90,18 @@ describe('HqFriendShareComponent', () => {
   });
 });
 
+describe('HqNowFriendsComponent', () => {
+  it('leads from a running shared Einsatz to /social, where it can be answered', async () => {
+    const social = socialMock({ onlineIds: signal(new Set<string>()), loadOnline: vi.fn().mockName('loadOnline').mockResolvedValue(undefined) });
+    social.sharedEinsaetze.set([{ einsatz_id: 'e1', title: 'Raid', status: 'active', crew: { counts: { yes: 2, maybe: 0, no: 0 } } } as SharedEinsatz]);
+    setup(friendsMock({ ...emptyGraph(), friends: [{ ...edge('u2', 'Ada', 'ada'), kind: 'friend' as const }] }), social);
+    const f = TestBed.createComponent(HqNowFriendsComponent);
+    f.detectChanges();
+    await f.whenStable();
+    expect((f.nativeElement as HTMLElement).querySelector('a')?.getAttribute('href')).toBe('/social#social-einsatz');
+  });
+});
+
 describe('an account switch while HQ is open', () => {
   const ada = { ...edge('u2', 'Ada', 'ada'), kind: 'friend' as const };
 
@@ -132,44 +143,5 @@ describe('an account switch while HQ is open', () => {
     expect(social.loadOnline).toHaveBeenCalledTimes(2);
     expect(social.loadGroups).toHaveBeenCalledTimes(2);
     expect((stock.nativeElement as HTMLElement).textContent).not.toContain('Set of A');
-  });
-});
-
-describe('HqSharedEinsaetzeComponent', () => {
-  const shared = (): SharedEinsatz => ({
-    einsatz_id: 'e9',
-    title: 'Bergbau Runde',
-    activity: null,
-    status: 'planned',
-    planned_at: null,
-    start_location: null,
-    updated_at: '2026-11-04T00:00:00Z',
-    owner_id: 'u2',
-    owner_name: 'Ada',
-    owner_handle: 'ada',
-    shared_at: '2026-11-04T00:00:00Z',
-    steps: [],
-    crew: { slots: [], counts: { yes: 1, maybe: 0, no: 0 }, my_answer: null, my_slot: null, rsvps: null },
-  });
-
-  it('renders nothing when nothing is shared', () => {
-    setup(friendsMock(), socialMock());
-    const f = TestBed.createComponent(HqSharedEinsaetzeComponent);
-    f.detectChanges();
-    expect((f.nativeElement as HTMLElement).querySelector('section')).toBeNull();
-  });
-
-  it('shows who shared it as an anchor, offers no editing and answers through respond()', () => {
-    const respond = vi.fn().mockName('respond').mockResolvedValue(null);
-    const social = socialMock({ respond });
-    social.sharedEinsaetze.set([shared()]);
-    setup(friendsMock(), social);
-    const f = TestBed.createComponent(HqSharedEinsaetzeComponent);
-    f.detectChanges();
-    const el = f.nativeElement as HTMLElement;
-    expect(el.querySelector('.by a')?.getAttribute('href')).toBe('/social/ada');
-    expect(el.querySelector('input, .rm')).toBeNull();
-    (el.querySelector('.rsvp button') as HTMLButtonElement).click();
-    expect(respond).toHaveBeenCalledWith('e9', 'yes', null);
   });
 });

@@ -8055,17 +8055,6 @@
         "duplicate": "Już udostępniono.",
         "setDone": "Udostępniono znajomym: {{n}}."
       },
-      "crew": {
-        "counts": "Tak {{yes}} · Może {{maybe}} · Nie {{no}}"
-      },
-      "shared": {
-        "title": "Udostępnione przez znajomych",
-        "by": "przez",
-        "readOnly": "Tylko podgląd",
-        "answer": "Twoja odpowiedź",
-        "slot": "Miejsce w załodze",
-        "noSlot": "Brak miejsca"
-      },
       "stock": {
         "adopt": "Utwórz kopię",
         "adopted": "Kopia utworzona",
@@ -9651,8 +9640,7 @@
       "taken": "Zajęte",
       "you": "Ty",
       "take": "Zajmij miejsce",
-      "answer": "Twoja odpowiedź",
-      "from": "od {{name}}"
+      "answer": "Twoja odpowiedź"
     },
     "rsvp": {
       "yes": "Tak",

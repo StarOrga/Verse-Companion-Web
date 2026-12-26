@@ -9029,17 +9029,6 @@
         "duplicate": "Already shared.",
         "setDone": "Shared with {{n}} friends."
       },
-      "crew": {
-        "counts": "Yes {{yes}} · Maybe {{maybe}} · No {{no}}"
-      },
-      "shared": {
-        "title": "Shared by friends",
-        "by": "by",
-        "readOnly": "View only",
-        "answer": "Your answer",
-        "slot": "Crew slot",
-        "noSlot": "No slot"
-      },
       "stock": {
         "adopt": "Create a copy",
         "adopted": "Copy created",
@@ -10660,8 +10649,10 @@
       "taken": "Taken",
       "you": "You",
       "take": "Take slot",
+      "release": "Give up slot",
       "answer": "Your answer",
-      "from": "from {{name}}"
+      "from": "from",
+      "steps": "Steps"
     },
     "rsvp": {
       "yes": "Yes",

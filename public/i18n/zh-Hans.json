@@ -8055,17 +8055,6 @@
         "duplicate": "已经分享过了。",
         "setDone": "已分享给 {{n}} 位好友。"
       },
-      "crew": {
-        "counts": "参加 {{yes}} · 可能 {{maybe}} · 不参加 {{no}}"
-      },
-      "shared": {
-        "title": "好友分享",
-        "by": "来自",
-        "readOnly": "仅查看",
-        "answer": "你的回复",
-        "slot": "船员席位",
-        "noSlot": "无席位"
-      },
       "stock": {
         "adopt": "创建副本",
         "adopted": "副本已创建",
@@ -9651,8 +9640,7 @@
       "taken": "已占用",
       "you": "你",
       "take": "占用席位",
-      "answer": "你的回复",
-      "from": "来自 {{name}}"
+      "answer": "你的回复"
     },
     "rsvp": {
       "yes": "接受",
