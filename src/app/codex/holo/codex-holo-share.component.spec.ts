@@ -6,6 +6,7 @@ import { HangarService } from '../../hangar/hangar.service';
 import { HangarShareLink, HangarShipConfig } from '../../hangar/hangar.types';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { CodexHoloForkGuard } from './codex-holo-fork-guard';
+import { fakeSupabase } from '../../testing/fake-supabase';
 
 function config(over: Partial<HangarShipConfig>): HangarShipConfig {
   return {
@@ -83,6 +84,7 @@ describe('CodexHoloShareComponent', () => {
     TestBed.configureTestingModule({
       imports: [CodexHoloShareComponent],
       providers: [
+        fakeSupabase().provider,
         provideTranslateService({}),
         { provide: HangarService, useValue: { createShareLink, revokeShareLink, refreshFollowedLoadout, listShareLinks } },
         { provide: ScConfirmService, useValue: { confirm } },
@@ -291,6 +293,7 @@ describe('CodexHoloShareComponent — wave 5 states', () => {
     TestBed.configureTestingModule({
       imports: [CodexHoloShareComponent],
       providers: [
+        fakeSupabase().provider,
         provideTranslateService({}),
         { provide: HangarService, useValue: { createShareLink: async () => null, revokeShareLink: async () => true, refreshFollowedLoadout: async () => null, listShareLinks: async () => [] } },
       ],

@@ -139,6 +139,7 @@ export const EVENTS = {
 
   // --- settings ----------------------------------------------------------
   'settings:username_update': ev('settings', 'Der Benutzername wurde gespeichert.'),
+  'settings:rsi_handle_update': ev('settings', 'Das RSI-Handle wurde gespeichert oder entfernt (nie der Wert).'),
   'settings:account_data_remove': ev('settings', 'Der Account wurde zurückgesetzt (Spieldaten gelöscht, Login bleibt).'),
   'settings:send_on_enter_toggle': ev<{ on: boolean }>('settings', 'Enter-sendet im Composer wurde umgeschaltet.'),
   'settings:feedback_fab_toggle': ev<{ on: boolean }>('settings', 'Der Feedback-Knopf wurde ein- oder ausgeblendet.'),

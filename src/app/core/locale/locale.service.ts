@@ -50,6 +50,13 @@ export class LocaleService {
   private languageChosenThisSession = false;
   private regionChosenThisSession = false;
 
+  /**
+   * The stored value came from an account that has since signed out. It bridges the time until the next profile
+   * arrives, but is nobody's choice any more: a next account on "automatic" (NULL) drops it.
+   */
+  private languageIsFormerAccounts = false;
+  private regionIsFormerAccounts = false;
+
   /** The full resolution result, including which step produced each value. */
   readonly resolved = computed(() =>
     resolveLocale({
@@ -86,6 +93,7 @@ export class LocaleService {
   setLanguage(setting: LanguageSetting): void {
     const value = setting === 'auto' ? null : (normalizeLanguage(setting) ?? null);
     this.languageChosenThisSession = true;
+    this.languageIsFormerAccounts = false;
     this.storedLanguage.set(value);
     this.profileLanguage.set(value);
     persist(LANG_STORAGE_KEY, value);
@@ -95,6 +103,7 @@ export class LocaleService {
   setRegion(setting: RegionSetting): void {
     const value = setting === 'auto' ? null : normalizeRegion(setting);
     this.regionChosenThisSession = true;
+    this.regionIsFormerAccounts = false;
     this.storedRegion.set(value);
     this.profileRegion.set(value);
     persist(REGION_STORAGE_KEY, value);
@@ -124,6 +133,17 @@ export class LocaleService {
       persist(REGION_STORAGE_KEY, reg);
       this.storedRegion.set(reg);
     }
+    // Only a read NULL: undefined is a failed read or a missing column and says nothing about the account.
+    if (language === null && this.languageIsFormerAccounts) {
+      this.storedLanguage.set(null);
+      persist(LANG_STORAGE_KEY, null);
+    }
+    if (region === null && this.regionIsFormerAccounts) {
+      this.storedRegion.set(null);
+      persist(REGION_STORAGE_KEY, null);
+    }
+    if (language !== undefined) this.languageIsFormerAccounts = false;
+    if (region !== undefined) this.regionIsFormerAccounts = false;
   }
 
   /**
@@ -134,6 +154,8 @@ export class LocaleService {
    * browser language from flashing in between.
    */
   clearProfile(): void {
+    if (this.profileLanguage() !== null) this.languageIsFormerAccounts = true;
+    if (this.profileRegion() !== null) this.regionIsFormerAccounts = true;
     this.profileLanguage.set(null);
     this.profileRegion.set(null);
     this.languageChosenThisSession = false;

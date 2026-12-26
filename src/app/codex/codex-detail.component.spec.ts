@@ -42,6 +42,7 @@ import type { CodexKind, CodexListRow } from './codex.service';
 import { CodexHoloForkGuard } from './holo/codex-holo-fork-guard';
 import { LOCAL_DRAFT_STORAGE_KEY } from './codex-loadout-draft';
 import type { SwapPick, SwapTarget } from './codex-swap-picker.component';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 // Port names driving `classifyShipModule`'s pattern rules (ship-module-sections.ts).
 const PORT_BY_SECTION: Record<string, string> = {
@@ -200,6 +201,7 @@ function configureSetup(
   TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
@@ -961,6 +963,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
   TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },

@@ -14,6 +14,7 @@ import { NachschubService } from '../../hq/nachschub/nachschub.service';
 import { SearchOpenService } from '../search-open.service';
 import { WishCartDialogComponent } from './wish-cart-dialog.component';
 import { WishCartService } from './wish-cart.service';
+import { fakeSupabase } from '../../testing/fake-supabase';
 
 const wish = (kind: string, className: string, over: Partial<WishRow> = {}): WishRow => ({
   kind, className, name: className.toUpperCase(), manufacturer: null, rsiUrl: null, notes: null, qty: 1, forClassName: '', createdAt: '2026-11-07T10:00:00Z', ...over,
@@ -37,6 +38,7 @@ function setup(rows: WishRow[], catalogue: { armor?: CodexListRow[]; weapon?: Co
   const searchOpen = { open: vi.fn().mockName('open'), openAfterRender: vi.fn().mockName('openAfterRender') };
   TestBed.configureTestingModule({
     providers: [
+      fakeSupabase().provider,
       provideRouter([{ path: '**', children: [] }]),
       { provide: AnalyticsService, useValue: { track } },
       { provide: SearchOpenService, useValue: searchOpen },

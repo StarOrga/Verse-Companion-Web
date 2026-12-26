@@ -89,6 +89,8 @@ describe('SettingsComponent layout', () => {
           provide: ProfileService,
           useValue: {
             username: signal('nomad'),
+            rsiHandle: signal(null),
+            loadFailed: signal(false),
             loaded: signal(true),
             refresh: async () => undefined,
             setUsername: async () => ({ error: null }),
@@ -139,6 +141,29 @@ describe('SettingsComponent layout', () => {
       ],
     });
   }
+
+  it('keeps what was typed into the name while the saved one was still loading', async () => {
+    configure();
+    let loaded!: () => void;
+    TestBed.overrideProvider(ProfileService, {
+      useValue: {
+        username: signal('nomad'),
+        rsiHandle: signal(null),
+        loadFailed: signal(false),
+        loaded: signal(false),
+        refresh: () => new Promise<void>((r) => (loaded = r)),
+        setUsername: async () => ({ error: null }),
+      },
+    });
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('input.text-input')!;
+    input.value = 'vagabond';
+    input.dispatchEvent(new Event('input'));
+    loaded();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.usernameInput()).toBe('vagabond');
+  });
 
   function setup(user: User | null = makeUser(), width = '360px', opts: ConfigureOpts = {}) {
     configure(user, opts);
@@ -415,8 +440,9 @@ describe('SettingsComponent layout', () => {
     // the same group — all three are "who this account is".
     expect(sections[0].querySelector('.account')).toBeTruthy();
     expect(sections[0].querySelector('sc-password-form')).toBeTruthy();
-    // Identity, the username editor and the password form.
-    expect(sections[0].querySelectorAll('.sc-card').length).toBe(3);
+    // Identity, the username editor, the RSI handle and the password form.
+    expect(sections[0].querySelector('sc-rsi-handle')).toBeTruthy();
+    expect(sections[0].querySelectorAll('.sc-card').length).toBe(4);
     expect(sections[1].querySelector('.locale-grid')).toBeTruthy();
   });
 
@@ -580,11 +606,13 @@ describe('SettingsComponent layout', () => {
       const uid = makeUser().id;
       localStorage.setItem(`sc.hq.supplies.sync.${uid}`, '{}');
       localStorage.setItem('sc.unrelated.key', '1');
+      localStorage.setItem('sc.search.recentRows', '[]');
       const reload = vi.spyOn(fixture.componentInstance as unknown as { reload(): void }, 'reload').mockImplementation(() => undefined);
       await fixture.componentInstance.resetAccount();
       expect(rpc).toHaveBeenCalledWith('reset_my_account');
       expect(localStorage.getItem(`sc.hq.supplies.sync.${uid}`)).toBeNull();
       expect(localStorage.getItem('sc.unrelated.key')).toBe('1');
+      expect(localStorage.getItem('sc.search.recentRows')).toBeNull();
       expect(reload).toHaveBeenCalled();
       localStorage.removeItem('sc.unrelated.key');
     });

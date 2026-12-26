@@ -67,7 +67,8 @@ describe('UI translation tables', () => {
       // An object with numbered keys flattens to the same paths, but the reader wants a list and shows nothing.
       expect(lists(en).filter((k) => at(TABLES[lang], k) !== undefined && !Array.isArray(at(TABLES[lang], k)))).toEqual([]);
       expect(broken).toEqual([]);
-      // A table that lost most of its content would silently read English everywhere.
+      // A table that lost most of its content would silently read English everywhere. The floor leaves room for the
+      // de/en keys added since the last refresh of the tables (10 % open on 2026-12-26).
       expect(table.size).toBeGreaterThan(english.size * 0.9);
     });
   }

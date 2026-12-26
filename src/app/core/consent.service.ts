@@ -72,6 +72,8 @@ const PREFERENCE_KEYS = [
   'sc.adminFeedback.workflowScope',
   'sc.adminFeedback.workflowKind',
   'sc.userFeedback.draft',
+  // What the reader searched for.
+  'sc.codex.recentSearches',
   // What the reader opened: search ranking and "Zuletzt geöffnet" (search-signals, search-recent-rows).
   'sc.search.recentOpened',
   'sc.search.recentRows',

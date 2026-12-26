@@ -458,6 +458,8 @@ it holds per account registers `accountScope(clear)` (`src/app/core/account-scop
 is left, `capture()` before a request tells afterwards whether the answer still belongs to the signed-in account.
 "Not empty" must never mean "loaded" across accounts. A session that ends elsewhere sends gated pages to the login
 (`src/app/auth/session-end.service.ts`); `AuthService.signOut()` always ends the session on the device, also offline.
+Recent searches and opened pages in localStorage go the same way (`src/app/core/recent-history.service.ts`): a new
+"recent" key joins its list, saved work never does.
 
 ## MCP access
 
