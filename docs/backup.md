@@ -19,21 +19,21 @@ empty database built from the migrations, every row count is compared, and a ran
 
 ## Setup (once)
 
-1. Cloudflare dashboard, R2: create a bucket, e.g. `vc-user-backup`. No public access, no custom domain.
-2. R2, "Manage API tokens": token with "Object Read & Write" for this one bucket only. Note account id, access key id
-   and secret.
+Works in the browser alone, also on a phone.
+
+1. [Create the bucket](https://dash.cloudflare.com/115d75098864fcf13d36dc1aec1d874a/r2/new) with the name
+   `vc-user-backup`. No public access, no custom domain, no jurisdiction (that would be another endpoint).
+2. [R2 API tokens](https://dash.cloudflare.com/115d75098864fcf13d36dc1aec1d874a/r2/api-tokens): token with "Object
+   Read & Write" for this one bucket only, no expiry. Cloudflare shows the access key id and the secret once.
 3. Make a passphrase (at least 20 characters) and store it in the password manager **first**. Without it no backup can
    be read, by nobody.
-4. In the checkout, one command per value (`gh` asks for it, nothing lands in the shell history):
-
-   ```
-   gh secret set BACKUP_R2_ACCOUNT_ID
-   gh secret set BACKUP_R2_BUCKET
-   gh secret set BACKUP_R2_ACCESS_KEY_ID
-   gh secret set BACKUP_R2_SECRET_ACCESS_KEY
-   gh secret set BACKUP_PASSPHRASE
-   ```
+4. [Add three repository secrets](https://github.com/StarOrga/Verse-Companion-Web/settings/secrets/actions/new):
+   `BACKUP_R2_ACCESS_KEY_ID`, `BACKUP_R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` (or `gh secret set <name>`, which asks
+   for the value). Another account or bucket name: `BACKUP_R2_ACCOUNT_ID`, `BACKUP_R2_BUCKET`.
 5. First run including the trial restore: `gh workflow run user-data-backup.yml -f reason=first -f drill=true`
+
+Whether the live database and the private files can be read, without a bucket and without storing anything:
+`gh workflow run user-data-backup.yml -f check=true`. A green check is **not** a backup.
 
 Until `BACKUP_PASSPHRASE` exists the nightly run fails (on purpose, a missing backup must not look green) and
 `npm run db:push` only warns.
