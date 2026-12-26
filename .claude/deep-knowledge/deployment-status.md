@@ -56,10 +56,10 @@ surface flips between deployed / pending / broken.
 
 ## Supabase Postgres
 
-- **Status:** ✅ migrations 00001–00006 applied. `npm run db:push` works
-  cleanly after migration-history was repaired (the cloud DB had stale
-  timestamp-version rows from earlier sessions; `supabase migration
-  repair --status reverted/applied` reconciles them).
+- **Status:** ✅ `npm run db:push` applies `supabase/migrations/` (user-data
+  backup first, `docs/backup.md`). Stale timestamp-version rows in the
+  migration history are reconciled with `supabase migration repair --status
+  reverted/applied`.
 
 ## Data Uploader — Windows binary
 
