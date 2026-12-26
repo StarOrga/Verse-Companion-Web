@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
 import { createPauseControl } from '../src/lib/pause-control.js';
+import { skinHooks } from '../src/lib/upload-hooks.js';
+import { UploadJobStore, createJob } from '../src/lib/upload-job.js';
 import { uploadSkins, uploadSkinsOutcome, type SkinUploadResult } from '../src/main/skin-ingest.js';
 
 interface CatalogSkin {
@@ -440,6 +442,24 @@ describe('uploadSkins', () => {
     expect(seen[0]).toEqual(['armor', 0, 6]);
     expect(seen.map(([, done]) => done)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(seen.every(([kind, , total]) => kind === 'armor' && total === 6)).toBe(true);
+  });
+});
+
+describe('a resumed upload', () => {
+  it('sends a ship that was built again since the job uploaded it', async () => {
+    stubHappyPath();
+    let file: string | null = null;
+    const store = new UploadJobStore({ read: () => file, write: (t) => void (file = t), remove: () => void (file = null) });
+    const job = createJob('job-1', '/out', { channel: 'LIVE', patchVersion: '4.0', buildNumber: '1' }, 0);
+    store.save({ ...job, skins: { status: 'running', doneShips: ['SHIP_A'] } });
+    // The rebuild with a hull left no `.uploaded` behind.
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+
+    const first = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, skinHooks(store));
+    expect(first[0]).toMatchObject({ ok: true, uploaded: 1 });
+    expect(first[0]!.cached).toBeUndefined();
+    const again = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, skinHooks(store));
+    expect(again[0]).toMatchObject({ ok: true, cached: true, uploaded: 0 });
   });
 });
 

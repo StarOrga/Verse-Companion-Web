@@ -98,8 +98,6 @@ export interface SkinUploadHooks {
   pace?: () => Promise<void>;
   /** Backoff sleep between retries of a transient sign/commit refusal (tests inject a no-op). */
   sleep?: (ms: number) => Promise<void>;
-  /** Ship ids a prior run already committed — skipped without touching disk. */
-  doneShips?: string[];
   /** Fired when a ship is fully committed, so a kill can't lose the progress. */
   onShipDone?: (shipId: string) => void;
   /**
@@ -325,7 +323,6 @@ export async function uploadSkins(
     else if (!r.skipped) bp.sent++;
     return r;
   };
-  const done = new Set(hooks.doneShips ?? []);
   // Resolved per call so a multi-hour run refreshes the JWT instead of reusing
   // the one captured at stage start.
   const getToken = typeof accessToken === 'function' ? accessToken : (): string => accessToken;
@@ -344,19 +341,10 @@ export async function uploadSkins(
       // Safe boundary between ships — a pause here costs nothing to replay.
       hooks.control?.checkpoint();
       await hooks.pace?.();
-      // Job-state cache: a ship this job already committed. Complements the
-      // on-disk marker below, which also survives a *new* job over the same dir.
-      if (done.has(shipId)) {
-        onLog(`${shipId}: already uploaded in this job — skipping`, 'info');
-        out.push({
-          ok: true, ship_id: shipId, uploaded: 0, committed: 0, cached: true,
-          package: await uploadShipPackage(shipId, dir),
-          blueprint: await uploadShipBlueprint(shipId, dir, false),
-        });
-        continue;
-      }
       // Upload-cache: a ship uploaded in a prior run carries a .uploaded marker
       // next to its assets — skip the (potentially multi-GB) re-PUT + re-commit.
+      // The marker alone decides: a rebuild removes it, while the job's own list
+      // of done ships still names the ship and would hide the new hull.
       const marker = resolve(dir, '.uploaded');
       if (existsSync(marker)) {
         onLog(`${shipId}: already uploaded — skipping`, 'info');
