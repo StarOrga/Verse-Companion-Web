@@ -989,18 +989,16 @@ class CodexExtractor:
             """Quantity off a CraftingCost_Resource `quantity` struct.
 
             VERIFIED shapes: ``SStandardCargoUnit{standardCargoUnits}`` (SCU)
-            and ``SMicroCargoUnit{microSCU}``; a bare number is also accepted.
+            and ``SMicroCargoUnit{microSCU}``; ``SCentiCargoUnit`` reads the
+            same way (``_scu_of``) and a bare number is also accepted.
             """
             if isinstance(node, (int, float)) and not isinstance(node, bool):
                 return float(node)
             if not isinstance(node, dict):
                 return None
-            scu = _to_float(node.get("standardCargoUnits"))
+            scu = _scu_of(node)
             if scu is not None:
                 return scu
-            micro = _to_float(node.get("microSCU"))
-            if micro is not None:
-                return micro / 1_000_000.0
             return _to_float(_pick(node, _BP_QTY_FIELDS))
 
         def _walk_costs(node: Any, slot: Optional[str], out: List[Dict[str, Any]],
