@@ -1351,7 +1351,9 @@ export function withPowerSignature(
   shipStats: Record<string, Record<string, unknown>> | null | undefined,
   schemaVersion: number | null | undefined,
 ): KpiSheet {
-  const facts = computePowerSheet({ occupants, shipStats, schemaVersion }).facts;
+  /** The default deal of these occupants when the caller already has it. */
+  power?: PowerSheet,
+  const facts = (power ?? computePowerSheet({ occupants, shipStats, schemaVersion })).facts;
   const ir = facts.find((f) => f.key === 'ir')?.value ?? null;
   const em = facts.find((f) => f.key === 'em')?.value ?? null;
   // #967 — idle / maximum / quantum from the EM model (codex-em-model.ts).

@@ -1,6 +1,5 @@
 import { toErrorKey } from '../core/describe-error';
 import { AnalyticsService } from '../core/analytics.service';
-import { withPowerSignature } from './codex-power';
 import { logWarn } from '../core/log';
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
@@ -111,10 +110,10 @@ import {
   ShipPayload,
 } from './codex.types';
 import { ammoClassNameFor } from './codex-equipped-stats';
-import { classifyShipModule, ShipModuleSection } from './ship-module-sections';
-import { carriedByPort, stockLoadoutClassNames } from './stock-loadout';
+import { defaultRankSheet, stockOccupants } from './codex-stock-sheet';
+import { stockLoadoutClassNames } from './stock-loadout';
 import { RankParts, SnapshotCut } from './codex-rank-parts';
-import { computeKpiSheet, KpiShipInput } from './codex-loadout-stats';
+import type { KpiShipInput } from './codex-loadout-stats';
 import { SummaryOccupant } from './ship-summary-panels';
 import { HoloSilhouette, parseHoloSilhouette, SilhouetteKind } from './holo-silhouette';
 import { MissileRecord, missileRecordOf } from './codex-missile';
@@ -2864,13 +2863,8 @@ export class CodexService {
           sizeClass: null, // schema gap — see the header comment.
           career: resolveCareerLabel(payload?.career ?? null),
           role: row.role?.trim() || null,
-          sheet: ((occ) =>
-            withPowerSignature(
-              computeKpiSheet(occ, this.cohortShipInput(payload)),
-              occ,
-              payload?.stats as Record<string, Record<string, unknown>> | null | undefined,
-              schemaVersion,
-            ))(this.cohortOccupantsFor(payload?.defaultLoadout ?? [], payloads, ammo)),
+          // The dock's default deal, as on the ship's own page: an untouched ship equals its row here.
+          sheet: defaultRankSheet(this.cohortOccupantsFor(payload?.defaultLoadout ?? [], payloads, ammo), this.cohortShipInput(payload), schemaVersion),
         });
       }
       if (i + 1 < rows.length && performance.now() - sliceStart >= COHORT_SLICE_MS) {
@@ -2935,39 +2929,13 @@ export class CodexService {
     return out;
   }
 
-  /** Resolved occupants for one ship's stock loadout — top-level mounts plus
-   * their direct sub-slots (a gun inside a gimbal), same shape the ship page
-   * feeds `computeKpiSheet` for its own stock/current sheets. */
+  /** Resolved occupants for one ship's stock loadout, read as the ship page reads its own. */
   private cohortOccupantsFor(
     entries: readonly LoadoutEntry[],
     payloads: Map<string, { kind: CodexKind; payload: unknown }>,
     ammo: Map<string, unknown>,
   ): SummaryOccupant[] {
-    const out: SummaryOccupant[] = [];
-    const pushOne = (className: string | null | undefined, port: string): void => {
-      if (!className) return;
-      const hit = payloads.get(className);
-      if (!hit) return;
-      const occupant = {
-        entityKind: (hit.payload as { entityKind?: string } | null)?.entityKind ?? hit.kind,
-        componentKind: (hit.payload as { kind?: string } | null)?.kind ?? null,
-        subType: (hit.payload as { subType?: string } | null)?.subType ?? null,
-        attachType: (hit.payload as { attachType?: string } | null)?.attachType ?? null,
-      };
-      out.push({
-        section: classifyShipModule(port, occupant) as ShipModuleSection,
-        kind: hit.kind,
-        payload: hit.payload,
-        ammoPayload: ammo.get(ammoClassNameFor(className, hit.payload) ?? ''),
-        count: 1,
-      });
-    };
-    for (const e of entries ?? []) {
-      const port = e.itemPortName || '—';
-      pushOne(e.entityClassName, port);
-      for (const [subPort, className] of carriedByPort(e)) pushOne(className, subPort);
-    }
-    return out;
+    return stockOccupants(entries, payloads, ammo);
   }
 
   private cohortShipInput(payload: ShipPayload | undefined): KpiShipInput | null {
