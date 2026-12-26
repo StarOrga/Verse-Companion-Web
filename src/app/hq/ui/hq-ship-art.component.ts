@@ -7,7 +7,7 @@ import { UpcomingShipsService } from '../../codex/upcoming-ships.service';
 /**
  * The picture of an own ship in the HQ: the hangar's tile art (blueprint drawing, then the store image) found from the
  * class name alone, so the HQ needs no codex card per ship. Decorative: the ship's name always stands beside it.
- * The box comes from the host (`width` / `height` set by the page).
+ * The box comes from the host (`width` / `height` set by the page, `--sc-img-max-h` = that height).
  */
 @Component({
   selector: 'sc-hq-ship-art',
@@ -18,7 +18,7 @@ import { UpcomingShipsService } from '../../codex/upcoming-ships.service';
   template: `<sc-ship-tile-art [shipId]="shipClass()" [candidates]="candidates()"><sc-codex-icon class="glyph" kind="ship" /></sc-ship-tile-art>`,
   styles: [
     `
-      :host { display: grid; place-items: center; overflow: hidden; --sc-img-max-h: 100%; }
+      :host { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; --sc-img-max-h: 100%; }
       .glyph { width: 60%; height: 60%; --sc-icon-max: 40px; opacity: 0.45; }
     `,
   ],

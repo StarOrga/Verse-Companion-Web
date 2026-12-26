@@ -131,13 +131,17 @@ module.exports = function hqFixtures(mode = 'live') {
       contract: { title: 'HRT: Vyk Senara', objective: 'Ziel lokalisieren', completed: 1, total: 3, endsAt: iso(-42 * 60e3) }, money: { uec: 4283120, crimeStat: 0 }, pilot: { name: 'Jerry' }, role: { crewRole: 'pilot', seatName: 'Pilot' }, net: { shardName: 'EU-1A-120', pingMs: 34 } } } : {}),
   } }];
 
-  const series = (n, f) => Array.from({ length: n }, (_, i) => ({ bucket: day(n - 1 - i), value: f(i) })).filter((p) => p.value !== 0);
+  // Like the rpc: 7d by day, 30d and 90d by week (bucket = Monday).
+  const monday = (new Date().getUTCDay() + 6) % 7;
+  let unit = 1;
+  const series = (n, f) => Array.from({ length: n }, (_, i) => ({ bucket: day(unit === 1 ? n - 1 - i : monday + (n - 1 - i) * 7), value: f(i) })).filter((p) => p.value !== 0);
   const hq_stats = ({ p_range = '30d' } = {}) => {
-    const n = p_range === '7d' ? 7 : 30, k = p_range === '90d' ? 3 : 1;
-    const net = (i) => Math.round((Math.sin(i / 2.7) + 0.55) * 210000) * k;
+    const n = p_range === '7d' ? 7 : p_range === '30d' ? 5 : 13, k = p_range === '7d' ? 1 : 4;
+    unit = p_range === '7d' ? 1 : 7;
+    const net = (i) => Math.round((Math.sin(i / 1.3) + 0.55) * 210000) * k;
     const s = series(n, net), sum = (l) => l.reduce((a, p) => a + p.value, 0);
     const m = series(n, (i) => (i * 5) % 7), f = series(n, (i) => (i % 6 === 0 ? 1 : 0)), one = (q) => series(n, (i) => (i % q === 1 ? 1 + (i % 2) : 0));
-    const w = p_range === '90d' ? 'week' : 'day';
+    const w = p_range === '7d' ? 'day' : 'week';
     return { range: p_range, bucket: w, auec: { earned: sum(s) + 1840000, spent: 1840000, net: sum(s), series: s }, missions: { total: sum(m), series: m }, contracts: { failed: 3, abandoned: 2, series: f },
       deaths_claims: { deaths: sum(one(5)), claims: sum(one(8)), series: one(5).map((p) => ({ bucket: p.bucket, deaths: p.value, claims: p.value > 1 ? 1 : 0 })) }, crimestat: { total: sum(one(11)), series: one(11) },
       refinery: { total: sum(one(4)), series: one(4) }, blueprints: { total: sum(one(3)), series: one(3) }, fines: { total: 2, amount: 12500, series: one(14) }, fuel: { total: sum(one(9)), series: one(9) } };

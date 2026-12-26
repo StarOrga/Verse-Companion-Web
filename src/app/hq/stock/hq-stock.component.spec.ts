@@ -146,10 +146,32 @@ describe('HqStockComponent · Frachtdeck', () => {
   it('bays per place with the ship hold at the ship place, containers with the Ø Q mark (I1, I2, I3)', () => {
     const { el } = mount();
     const bays = [...el.querySelectorAll('.bays .bay')].map((b) => b.textContent?.replace(/\s+/g, ' ').trim());
-    expect(bays).toContain('Area18ArcCorp');
+    expect(bays).toContain('Area18ArcCorp2');
     expect(bays.some((b) => b?.startsWith('Pfeil') && b.includes('Area18 (Stanton)'))).toBe(true);
     const q = [...el.querySelectorAll('sc-hq-crate .q')].map((x) => x.textContent?.trim());
     expect(q).toContain('Ø Q 727');
+  });
+
+  it('a link names its entry on the Inventar tab too: `?focus=` lights the container (B-02)', async () => {
+    const { el, fixture, qp } = mount();
+    const c = fixture.componentInstance['crates']()[0];
+    qp.next(convertToParamMap({ focus: c.className || c.name }));
+    // The entry waits for its row: a change of the list picks it up.
+    fixture.componentInstance.page.set(0);
+    fixture.componentInstance.q.set(' ');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('sc-hq-crate .crate.focus').length).toBeGreaterThan(0);
+  });
+
+  it('`?q=` of a search result filters the deck, and the reset takes it away again (B-03)', () => {
+    const { el, fixture, click, qp } = mount({ q: 'eisen' });
+    expect(fixture.componentInstance.q()).toBe('eisen');
+    expect([...el.querySelectorAll('.deck sc-hq-crate .nm')].every((n) => /eisen/i.test(n.textContent ?? ''))).toBe(true);
+    click(el.querySelector('.reset'));
+    expect(qp.value.get('q')).toBeNull();
+    expect(fixture.componentInstance.q()).toBe('');
   });
 
   it('only the reserved share is hatched (I5) and the hover names the reservation and the quality (I4)', () => {

@@ -15,7 +15,7 @@ const opt = (k, d) => (args.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.
 const has = (k) => args.includes(`--${k}`);
 const out = opt('out', '/tmp/hq'), origin = opt('base', 'http://127.0.0.1:4200');
 const fx = require('./hq-fixtures.cjs')(opt('mode', 'live'));
-const PAGES = { start: '/hq', storage: '/hq/storage', now: '/hq/now', plan: '/hq/plan', stats: '/hq/stats', spots: '/hq/spots', mining: '/hq/mining' };
+const PAGES = { start: '/hq', storage: '/hq/storage', hangar: '/hq/storage?bestand=hangar', sammlung: '/hq/storage?bestand=sammlung', alles: '/hq/storage?bestand=alles', focus: '/hq/storage?focus=fs-9', find: '/hq/storage?q=gold', now: '/hq/now', plan: '/hq/plan', stats: '/hq/stats', spots: '/hq/spots', mining: '/hq/mining' };
 const VIEWS = { desktop: { viewport: { width: 1440, height: 900 } }, wide: { viewport: { width: 2560, height: 1440 } }, laptop: { viewport: { width: 1180, height: 760 } }, tablet: { viewport: { width: 820, height: 1180 }, hasTouch: true }, phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } };
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const t = Math.floor(Date.now() / 1000);

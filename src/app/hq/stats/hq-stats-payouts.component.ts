@@ -7,6 +7,7 @@ import type { HqStatsRange } from '../data/hq-db.types';
 import { hqMining } from '../hq-routes';
 import { WorkOrdersService } from '../mining/data/work-orders.service';
 import { MiningNumberPipe } from '../mining/mining.ui';
+import { HQ_PLATE_STYLES } from '../ui/hq-material';
 import { payoutTotals } from '../plan/hq-crew-orders.util';
 
 /**
@@ -22,7 +23,7 @@ import { payoutTotals } from '../plan/hq-crew-orders.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (signedIn()) {
-      <section class="po" aria-labelledby="hq-stats-payouts" [attr.data-orders]="svc.state()">
+      <section class="po plate" aria-labelledby="hq-stats-payouts" [attr.data-orders]="svc.state()">
         <div class="head">
           <h3 id="hq-stats-payouts" class="h">{{ 'mining.list.title' | translate }}</h3>
           <a class="to" [routerLink]="listLink">{{ 'mining.hq.stats.toList' | translate }}</a>
@@ -60,9 +61,10 @@ import { payoutTotals } from '../plan/hq-crew-orders.util';
     }
   `,
   styles: [
+    HQ_PLATE_STYLES,
     `
       :host { display: block; margin-top: var(--sc-space-4, 16px); }
-      .po { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); border: 1px solid var(--sc-border); border-radius: 8px; background: var(--sc-bg-1); }
+      .po { display: flex; flex-direction: column; gap: var(--sc-space-2, 8px); padding: var(--sc-space-3, 12px) var(--sc-space-4, 16px); }
       .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sc-space-2, 8px) var(--sc-space-3, 12px); }
       .h { margin: 0; margin-right: auto; font: 600 1rem var(--sc-font-display, inherit); }
       .to { color: var(--sc-accent); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); }

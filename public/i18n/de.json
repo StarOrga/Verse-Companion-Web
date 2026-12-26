@@ -8833,6 +8833,14 @@
       "events": {
         "title": "Erledigte Events",
         "doneOn": "erledigt am {{date}}"
+      },
+      "fact": {
+        "earned": "Verdient",
+        "spent": "Ausgegeben",
+        "best": "Bester Tag",
+        "worst": "Schwächster Tag",
+        "bestWeek": "Beste Woche",
+        "worstWeek": "Schwächste Woche"
       }
     },
     "stock": {
