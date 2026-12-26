@@ -6018,6 +6018,7 @@
       "failed": "Not saved",
       "errSave": "Not saved: {{count}}. Try again – what is already saved is not added twice.",
       "retry": "Try again ({{count}})",
+      "finishWithout": "Finish without these",
       "matched": "{{matched}} of {{total}} entries matched to the catalog",
       "chooseOther": "Choose another file",
       "exact": "Match",
@@ -6754,6 +6755,7 @@
       "done": {
         "title": "{{count}} ships imported",
         "text": "The extension has been told about this state, so it will stay quiet until your hangar actually changes again.",
+        "textPartly": "Some ships could not be saved. The extension will offer the import again the next time you visit your RSI hangar.",
         "hangarLink": "Open my hangar"
       }
     },

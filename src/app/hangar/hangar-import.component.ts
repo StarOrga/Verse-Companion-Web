@@ -164,6 +164,11 @@ const EXACT_NAME = 4;
                   (click)="runImport()">
             {{ (importing() ? 'hangar.import.importing' : failedCount() > 0 ? 'hangar.import.retry' : 'hangar.import.confirm') | translate: { count: selectedCount() } }}
           </button>
+          @if (embedded() && failedCount() > 0 && doneCount() > 0) {
+            <button type="button" scAction tier="secondary" [disabled]="importing()" (click)="finishedPartly.emit(doneCount())">
+              {{ 'hangar.import.finishWithout' | translate }}
+            </button>
+          }
           @if (doneCount() > 0) {
             <span class="done-note">{{ 'hangar.import.done' | translate: { count: doneCount() } }}</span>
           }
@@ -230,6 +235,8 @@ export class HangarImportComponent {
    * the list is done, and it is never offered again after that.
    */
   readonly imported = output<number>();
+  /** The reader gives up on the rows that keep failing; carries the number of ships that were saved. */
+  readonly finishedPartly = output<number>();
 
   readonly entries = signal<ImportEntry[]>([]);
   readonly parsing = signal(false);
