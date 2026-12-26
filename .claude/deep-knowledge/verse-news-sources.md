@@ -114,7 +114,7 @@ dates the next MAIN patch. Everything that shows the answer renders it:
 
 | Surface | Route | What it renders |
 | --- | --- | --- |
-| "Aktuell im Verse" card (`buildVerdict`) | `/news` | the sentence and its basis caption |
+| "Aktuell im Verse" card (`buildVerdict`) | `/verse/news` | the sentence and its basis caption |
 | Monitor panel (`sc-patch-monitor`) | `/verse/patches` | the headline date, the distance and the rail's goal marker |
 | Forecast table, `live` row | `/verse/patches` (charts carousel) | the projected date |
 
