@@ -4,6 +4,18 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.326.0] - 2026-12-26
+
+### Added
+- HQ: one star chart stands behind all five pages: your places, stock, route and refinery orders sit on their planets, and changing the page flies there. → /hq
+- HQ: a button at the bottom right switches between the star chart and the previous view. → /hq
+- HQ: Start shows what is coming next with its time: arrival, end of the mission, refinery and planned Einsätze. → /hq
+- HQ: Now shows ship and body values as instruments under the planet you are at. → /hq/now
+
+### Fixed
+- HQ: signing in with another account in the same tab no longer shows the storage of the one before.
+- HQ: a link to an Einsatz switches to it when Plan is already open. → /hq/plan
+
 ## [0.325.10] - 2026-12-26
 
 ### Added

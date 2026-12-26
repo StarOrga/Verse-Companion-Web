@@ -189,7 +189,7 @@ export class ShellSceneComponent {
   constructor() {
     const root = this.document.documentElement;
     effect(() => {
-      const hidden = !(POSES[this.cam.target()].show.planet ?? 0);
+      const hidden = this.cam.covered() || !(POSES[this.cam.target()].show.planet ?? 0);
       const ms = this.cam.moveMs();
       untracked(() => {
         if (this.parkTimer !== null) clearTimeout(this.parkTimer);

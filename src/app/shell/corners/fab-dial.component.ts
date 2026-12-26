@@ -150,7 +150,7 @@ export class FabDialComponent {
     const view = this.corner.view();
     if (view) {
       const holo = view.holo();
-      list.push({ id: 'view', labelKey: holo ? 'corner.view.toClassic' : 'corner.view.toHolo', icon: holo ? VIEW_TO_CLASSIC : VIEW_TO_HOLO, run: () => view.toggle() });
+      list.push({ id: 'view', labelKey: holo ? (view.labels?.toClassic ?? 'corner.view.toClassic') : (view.labels?.toHolo ?? 'corner.view.toHolo'), icon: holo ? VIEW_TO_CLASSIC : (view.holoIcon ?? VIEW_TO_HOLO), run: () => view.toggle() });
     }
     for (const a of this.corner.actions()) {
       if ((a.order ?? 50) < 100) list.push({ id: a.id, labelKey: a.labelKey, icon: a.icon, run: a.run });

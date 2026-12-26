@@ -15,6 +15,7 @@ import { NachschubService } from '../nachschub/nachschub.service';
 import { HqAppConnectionService } from '../now/hq-app-connection.service';
 import type { HqAppStatus } from '../now/hq-app-status.util';
 import { HqLiveService } from '../now/hq-live.service';
+import { fakeSupabase } from '../../testing/fake-supabase';
 import type { HqInsight } from './hq-insights';
 import { agoText, clockText, durationParts, signedText } from './hq-start-format';
 import { HqStartInsightsService } from './hq-start-insights.service';
@@ -74,6 +75,7 @@ function providers(o: Setup) {
     list: [
       provideRouter([{ path: '**', children: [] }]),
       provideTranslateService(),
+      fakeSupabase().provider,
       { provide: BetaService, useValue: { isEnabled: () => signal(true) } },
       { provide: AnalyticsService, useValue: { track } },
       { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },

@@ -17,6 +17,10 @@ export interface PageViewToggle {
   /** true = Holotisch, false = Klassisch. */
   readonly holo: Signal<boolean>;
   readonly toggle: () => void;
+  /** Words of a page whose second view is not the Holotable (HQ: the star chart); i18n keys. */
+  readonly labels?: { readonly toHolo: string; readonly toClassic: string };
+  /** Icon of that view, inline SVG path data (24x24, stroked). */
+  readonly holoIcon?: string;
 }
 
 /** What a page hands the share FAB: the URL that captures its whole state, optionally its own popover. */

@@ -1,7 +1,7 @@
 import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideLocationMocks } from '@angular/common/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { TranslatePipe, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { BetaService } from '../core/beta.service';
@@ -11,6 +11,9 @@ import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { useViewport } from '../testing/viewport';
 import { HqInventoryService } from './data/hq-inventory.service';
 import { EventHqService } from './events/event-hq.service';
+import { AnalyticsService } from '../core/analytics.service';
+import { HqPlacesService } from './chart/hq-places.service';
+import { HQ_VIEW_KEY, type HqView, HqViewService } from './chart/hq-view.service';
 import { HqLandingComponent } from './hq-landing.component';
 import { HqPageFrameComponent } from './hq-page-frame.component';
 import { HqPageNavService, hqPageHotkey } from './hq-page-nav.service';
@@ -45,8 +48,10 @@ class NowStub { readonly headless = input(false); }
 class StatsStub { readonly headless = input(false); }
 
 const gameLive = signal(false);
+afterEach(() => localStorage.removeItem(HQ_VIEW_KEY));
 
-function providers(shell = true, page = 'planen') {
+function providers(shell = true, page = 'planen', view: HqView = 'classic') {
+  localStorage.setItem(HQ_VIEW_KEY, view);
   gameLive.set(false);
   return [
     provideRouter([{ path: '**', children: [] }]),
@@ -59,7 +64,7 @@ function providers(shell = true, page = 'planen') {
     { provide: NachschubService, useValue: { active: signal([{ id: 'n1' }]), loaded: signal(true), ensureLoaded: () => Promise.resolve(), reconcile: () => Promise.resolve() } },
     { provide: HqInventoryService, useValue: { items: signal([]), loaded: signal(true), error: signal(null), load: () => Promise.resolve() } },
     { provide: HangarService, useValue: { ships: signal([]), error: signal(null), loadAll: () => Promise.resolve() } },
-    { provide: ActivatedRoute, useValue: { data: of({ page }), snapshot: { data: { page }, fragment: null } } },
+    { provide: ActivatedRoute, useValue: { data: of({ page }), snapshot: { data: { page }, fragment: null, queryParamMap: convertToParamMap({}) } } },
   ];
 }
 
@@ -251,6 +256,68 @@ describe('HqPageFrameComponent', () => {
     nav.routeFocus.set({ id: 'e1' });
     nav.open('planen');
     expect(go).toHaveBeenCalledWith(['/hq/plan'], { queryParams: { einsatz: 'e1' } });
+  });
+});
+
+@Component({ selector: 'sc-hq-chart-now', standalone: true, template: 'chart now' })
+class ChartNowStub { readonly headless = input(false); }
+@Component({ selector: 'sc-hq-chart-stats', standalone: true, template: 'chart stats' })
+class ChartStatsStub { readonly headless = input(false); }
+@Component({ selector: 'sc-hq-chart-shelf', standalone: true, template: 'shelf' })
+class ShelfStub {}
+@Component({ selector: 'sc-hq-chart-start', standalone: true, template: 'chart start' })
+class ChartStartStub {}
+
+describe('the two views of the HQ (2026-12-26)', () => {
+  const load = vi.fn();
+  function mount(page: string) {
+    load.mockClear();
+    TestBed.configureTestingModule({ providers: [...providers(true, page, 'chart'), { provide: AnalyticsService, useValue: { track: () => undefined } }, { provide: HqPlacesService, useValue: { load, clock: signal(0) } }] });
+    TestBed.overrideComponent(HqPageFrameComponent, {
+      set: { imports: [TranslatePipe, PageHeaderComponent, StockStub, PlanStub, NowStub, StatsStub, ChartNowStub, ChartStatsStub, ShelfStub] },
+    });
+    const f = TestBed.createComponent(HqPageFrameComponent);
+    f.detectChanges();
+    return f;
+  }
+
+  for (const [page, chart, classic] of [['inventar', 'sc-hq-chart-shelf', 'sc-hq-stock'], ['jetzt', 'sc-hq-chart-now', 'sc-hq-now'], ['statistik', 'sc-hq-chart-stats', 'sc-hq-stats'], ['planen', 'sc-hq-plan', 'sc-hq-plan']]) {
+    it(`${page}: the switch changes between the chart and the previous page in place`, () => {
+      const f = mount(page);
+      const el = f.nativeElement as HTMLElement;
+      expect(el.classList.contains('hq-chart')).toBe(true);
+      expect(el.querySelector(chart)).not.toBeNull();
+      TestBed.inject(HqViewService).toggle();
+      f.detectChanges();
+      expect(el.classList.contains('hq-chart')).toBe(false);
+      expect(el.querySelector(classic)).not.toBeNull();
+      if (chart !== classic) expect(el.querySelector(chart)).toBeNull();
+      expect(el.querySelectorAll('h1').length).toBe(1);
+    });
+  }
+
+  it('only the chart loads what it joins at the places', () => {
+    mount('jetzt');
+    expect(load).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [...providers(true, 'jetzt', 'classic'), { provide: HqPlacesService, useValue: { load, clock: signal(0) } }] });
+    TestBed.overrideComponent(HqPageFrameComponent, { set: { imports: [TranslatePipe, PageHeaderComponent, NowStub] } });
+    load.mockClear();
+    TestBed.createComponent(HqPageFrameComponent).detectChanges();
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('Start switches too', () => {
+    TestBed.configureTestingModule({ providers: [...providers(true, 'start', 'chart'), { provide: AnalyticsService, useValue: { track: () => undefined } }] });
+    TestBed.overrideComponent(HqLandingComponent, { set: { imports: [StartStub, OverviewStub, ChartStartStub] } });
+    const f = TestBed.createComponent(HqLandingComponent);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('sc-hq-chart-start')).not.toBeNull();
+    TestBed.inject(HqViewService).toggle();
+    f.detectChanges();
+    expect(el.querySelector('sc-hq-chart-start')).toBeNull();
+    expect(el.querySelector('sc-hq-start')).not.toBeNull();
   });
 });
 

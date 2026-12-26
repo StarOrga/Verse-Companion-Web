@@ -51,3 +51,33 @@ describe('HqInventoryService.endReservation', () => {
     expect(svc.error()).toBe('errors.generic');
   });
 });
+
+describe('HqInventoryService: whose rows', () => {
+  it('another account starts empty, and a late answer for the one before is dropped', async () => {
+    const user = signal<{ id: string } | null>({ id: 'a' });
+    const row = { location: 'L', name: 'Item', qty: 2, unit: 'pcs', class_name: null };
+    let open: () => void = () => undefined;
+    let gate: Promise<void> = Promise.resolve();
+    const answer = (): object => new Proxy({}, { get: (_t, p) => (p === 'then' ? (res: (v: unknown) => unknown) => gate.then(() => res({ data: [row], error: null })) : () => answer()) });
+    TestBed.configureTestingModule({
+      providers: [{ provide: SupabaseClientProvider, useValue: { client: { from: () => answer() } } }, { provide: AuthService, useValue: { user } }],
+    });
+    const svc = TestBed.inject(HqInventoryService);
+    TestBed.tick();
+    await svc.load();
+    expect(svc.items()).toHaveLength(1);
+
+    gate = new Promise((res) => (open = res));
+    const late = svc.load();
+    user.set({ id: 'b' });
+    TestBed.tick();
+    expect(svc.items()).toEqual([]);
+    expect(svc.loaded()).toBe(false);
+    open();
+    await late;
+    expect(svc.items()).toEqual([]);
+    expect(svc.loaded()).toBe(false);
+    await svc.load();
+    expect(svc.items()).toHaveLength(1);
+  });
+});

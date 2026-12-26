@@ -152,6 +152,28 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(q).toContain('Ø Q 727');
   });
 
+  it('a link names its entry on the Inventar tab too: `?focus=` lights the container (B-02)', async () => {
+    const { el, fixture, qp } = mount();
+    const c = fixture.componentInstance['crates']()[0];
+    qp.next(convertToParamMap({ focus: c.className || c.name }));
+    // The entry waits for its row: a change of the list picks it up.
+    fixture.componentInstance.page.set(0);
+    fixture.componentInstance.q.set(' ');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('sc-hq-crate .crate.focus').length).toBeGreaterThan(0);
+  });
+
+  it('`?q=` of a search result filters the deck, and the reset takes it away again (B-03)', () => {
+    const { el, fixture, click, qp } = mount({ q: 'eisen' });
+    expect(fixture.componentInstance.q()).toBe('eisen');
+    expect([...el.querySelectorAll('.deck sc-hq-crate .nm')].every((n) => /eisen/i.test(n.textContent ?? ''))).toBe(true);
+    click(el.querySelector('.reset'));
+    expect(qp.value.get('q')).toBeNull();
+    expect(fixture.componentInstance.q()).toBe('');
+  });
+
   it('only the reserved share is hatched (I5) and the hover names the reservation and the quality (I4)', () => {
     const { el } = mount();
     const crate = [...el.querySelectorAll<HTMLElement>('sc-hq-crate button')].find((b) => b.textContent?.includes('Ø Q 727'))!;
@@ -285,6 +307,17 @@ describe('HqStockComponent · Frachtdeck', () => {
     } finally {
       registerSpotPlaces([]);
     }
+  });
+
+  it('emptying the search bar also takes away the word a link brought', () => {
+    const { chrome, qp, fixture } = mount({ q: 'eisen' });
+    const search = chrome.pageSearch()!;
+    search(''); // the shell hands over its empty field on the way in
+    expect(qp.value.get('q')).toBe('eisen');
+    search('eisen q>700');
+    search('');
+    fixture.detectChanges();
+    expect(qp.value.get('q')).toBeNull();
   });
 
   it('the subheader search is the page search, with alternatives at up to three hits (I14, I15)', () => {

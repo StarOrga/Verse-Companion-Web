@@ -110,6 +110,15 @@ const TICK_MS = 15_000;
       .card sc-mining-status { grid-area: status; justify-self: end; }
       .fig { grid-area: fig; justify-self: end; text-align: right; color: var(--sc-fg-1); font-size: max(var(--sc-fs-ui-min), var(--sc-fs-floor)); font-variant-numeric: tabular-nums; }
       .fig[data-figure='ready'] { color: var(--sc-warning); }
+      /* The star chart view: the orders close the page as one quiet row. */
+      :host-context(.hq-chart) { order: 1; }
+      :host-context(.hq-chart) .card { background: color-mix(in srgb, color-mix(in srgb, var(--surface-canvas) 46%, black) 78%, transparent); }
+      @media (min-width: 1024px) {
+        :host-context(.hq-chart) .orders { flex-direction: row; align-items: center; gap: var(--sc-space-4, 16px); padding-inline-end: 56px; }
+        :host-context(.hq-chart) .orders > :not(.head) { flex: 1; }
+        :host-context(.hq-chart) .orders > .more { flex: none; align-self: center; }
+        :host-context(.hq-chart) .head { flex: none; }
+      }
       /* Phones: name, then crew size, then status and figure side by side, all free to wrap. */
       @media (max-width: 560px) {
         .card { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'icon name name' 'icon meta meta' 'icon status fig'; }

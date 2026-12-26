@@ -7255,7 +7255,8 @@
           "reserved": "Rezerve",
           "scrap": "Sök",
           "actions": "İşlemler"
-        }
+        },
+        "variantsOne": "1 varyant"
       },
       "craftable": {
         "switch": "Yalnızca depomdan üretilebilenler",
@@ -7505,6 +7506,14 @@
         "empty": "Henüz bir şey planlanmadı",
         "emptyHint": "Bir Operasyon bir Einsatz'a dönüşür.",
         "open": "Planı aç"
+      },
+      "next": {
+        "now": {
+          "missionEnds": "Kalan görev süresi"
+        }
+      },
+      "storage": {
+        "where": "Nerede duruyor"
       }
     },
     "hotkey": "Kısayol: {{key}}",
@@ -7533,34 +7542,40 @@
       "undone": "Geri alındı",
       "event": {
         "shop": {
-          "purchase": "{{quantity}}× {{item}} satın alındı ({{shop}})"
+          "purchase": "{{quantity}}× {{item}} satın alındı ({{shop}})",
+          "sale": "{{quantity}}× {{item}} satıldı ({{shop}})"
         },
         "refinery": {
           "complete": "Rafineri tamamlandı: {{count}} sipariş ({{location}})"
         },
         "contract": {
           "completed": "Görev tamamlandı: {{name}}",
-          "accepted": "Görev kabul edildi"
+          "accepted": "Görev kabul edildi",
+          "failed": "Görev başarısız: {{name}}",
+          "abandoned": "Görev bırakıldı: {{name}}"
         },
         "qt": {
           "arrived": "Kuantum sıçraması bitti",
           "target": "Kuantum hedefi belirlendi"
         },
         "hangar": {
-          "ready": "Hangar hazır"
+          "ready": "Hangar hazır",
+          "queue": "Hangar istendi"
         },
         "inventory": {
           "opened": "Envanter açıldı ({{location}})"
         },
         "other": "Olay: {{type}}",
         "armistice": {
-          "exited": "Ateşkes bölgesinden çıkıldı"
+          "exited": "Ateşkes bölgesinden çıkıldı",
+          "entered": "Ateşkes bölgesine girildi"
         },
         "jurisdiction": {
           "changed": "Yargı bölgesi değişti"
         },
         "session": {
-          "quit": "Oyundan çıkıldı"
+          "quit": "Oyundan çıkıldı",
+          "joined": "Oyuna girildi"
         },
         "mobiglas": {
           "app": "mobiGlas uygulaması açıldı"
@@ -7568,6 +7583,35 @@
         "disconnect": "Bağlantı kesildi",
         "blueprint": {
           "received": "Şema alındı: {{name}}"
+        },
+        "restricted": {
+          "entered": "Yasak bölgeye girildi",
+          "exited": "Yasak bölgeden çıkıldı"
+        },
+        "monitored": {
+          "entered": "İzlenen alana girildi",
+          "exited": "İzlenen alandan çıkıldı",
+          "down": "İletişim dizisi devre dışı",
+          "restored": "İletişim dizisi yeniden çalışıyor"
+        },
+        "incapacitated": "Etkisiz hale geldi",
+        "injury": "Yaralandı",
+        "medbed": {
+          "healed": "Tıbbi yatakta iyileşti"
+        },
+        "vehicle": {
+          "destroyed": "Gemi kaybedildi: {{ship}}"
+        },
+        "insurance": {
+          "claim_requested": "Sigorta talebi gönderildi",
+          "claim_complete": "Sigorta talebi tamamlandı"
+        },
+        "crime": {
+          "fined": "Ceza ödendi: {{amount}} aUEC",
+          "crimestat_increased": "CrimeStat yükseldi"
+        },
+        "fuel": {
+          "low": "Yakıt az"
         }
       }
     },
@@ -8175,6 +8219,38 @@
       "note": "VC uygulamasından son {{days}} günün oturumları. aUEC bilançosu satışlar eksi alışlardır.",
       "durH": "{{h}} sa {{m}} dk",
       "durM": "{{m}} dk"
+    },
+    "chart": {
+      "aria": "Yerlerinin yıldız haritası",
+      "systems": "Yıldız sistemi",
+      "stop": "Durak {{n}}",
+      "places": "Yerlerin",
+      "all": "Tüm yerleri göster",
+      "unplaced": "Yer yok",
+      "off": "Bu yer haritada yok.",
+      "todo": "Burada yapılacaklar",
+      "refining": "Rafine ediliyor",
+      "stored": "Depolanan",
+      "nothing": "Şu anda burada sana ait bir şey yok.",
+      "counted": "Sayım: {{ago}}",
+      "openStock": "Depoda aç",
+      "noPlaces": "Henüz yer yok. Deponda bir şey olduğunda veya bir görev planlandığında görünürler.",
+      "toChart": "Yıldız haritasına geç",
+      "toClassic": "Önceki görünüme geç",
+      "horizon": {
+        "title": "Sırada",
+        "now": "Şimdi",
+        "quantum": "Varış",
+        "contract": "Görev bitiyor",
+        "refinery": "Rafinaj hazır",
+        "einsatz": "Görev planlandı"
+      },
+      "everywhere": "Her yer",
+      "map": {
+        "chart": "Harita",
+        "plan": "Şema"
+      },
+      "mapView": "Rotanın gösterimi"
     }
   },
   "verse": {

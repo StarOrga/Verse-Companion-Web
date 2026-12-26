@@ -76,6 +76,7 @@ supabase/.env
 **/.claude/token-config.json
 **/.claude/concept-active.json
 **/.claude/concept-waker-*.json
+**/.claude/concept-resume-offer.json
 **/.claude/concepts/
 **/.claude/session-opened-files.json
 **/.claude/scheduled_tasks.lock
@@ -99,6 +100,7 @@ supabase/.env
 **/.claude/batch.md
 **/.claude/batch-*.md
 **/.claude/auto-guide-active.json
+**/.claude/auto-guide-panel.js
 **/.claude/redirects/
 **/.claude/strict-mode.json
 **/.claude/run-contract.json

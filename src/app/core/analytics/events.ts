@@ -111,6 +111,7 @@ export const EVENTS = {
 
   // --- hq ----------------------------------------------------------------
   'hq:page_view': ev<{ page: string }>('hq', 'Eine Seite des Hangar-Headquarters wurde geöffnet (Start, Inventar, Jetzt, Planen, Statistik).'),
+  'hq:view_select': ev<{ view: 'chart' | 'classic' }>('hq', 'Die Ansicht des HQ wurde umgeschaltet (chart = Sternkarte, classic = bisherige Ansicht).'),
   'hq:next_step_select': ev<{ step: 'now' | 'empty' | 'stale' | 'unplaced' | 'plan'; action: 'open' | 'launch' | 'download' | 'manual' | 'propose' }>('hq', 'Auf HQ Start wurde die Aktion der Karte "Nächster Schritt" gewählt (welcher Schritt, welche Aktion).'),
   'hq:plan_create': ev<{ steps: number }>('hq', 'Ein Einsatz wurde geplant (Anzahl Schritte).'),
   'hq:plan_update': ev<{ change: 'status' | 'step' | 'remove' }>('hq', 'Ein Einsatz wurde geändert (Status, Schritt oder entfernt).'),
