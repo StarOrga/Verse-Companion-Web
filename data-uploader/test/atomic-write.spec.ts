@@ -4,13 +4,17 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const userData = vi.hoisted(() => ({ dir: '' }));
+const sync = vi.hoisted(() => ({ result: {} as unknown }));
 const disk = vi.hoisted(() => ({ dieMidWrite: false, busyRenames: 0 }));
 
 vi.mock('electron', () => ({
   app: { getPath: () => userData.dir, isPackaged: false, setLoginItemSettings: vi.fn() },
+  safeStorage: {},
 }));
 vi.mock('electron-log', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 vi.mock('../src/main/resources.js', () => ({ pacer: () => undefined }));
+vi.mock('../src/lib/sync.js', () => ({ syncServerCatalog: async () => sync.result }));
+vi.mock('../src/lib/token-broker.js', () => ({ createTokenBroker: () => ({ ensureAccessToken: async () => ({ token: 'jwt' }) }) }));
 // A kill mid-write leaves the first bytes in whatever file was being written.
 vi.mock('node:fs', async (original) => {
   const fs = await original<typeof import('node:fs')>();
@@ -61,6 +65,19 @@ describe('state files survive a kill in the middle of a write', () => {
     first.patchSettings({ pkgFps: false });
     disk.dieMidWrite = false;
     expect(readFileSync(file, 'utf-8')).toBe(before);
+  });
+});
+
+describe('sync-state.json', () => {
+  it('keeps the last server snapshot through a kill in the middle of a write', async () => {
+    const snapshot = { syncedAt: 1, channels: [], bundleCount: 0 };
+    sync.result = { ok: true, snapshot };
+    const session = await import('../src/main/session.js');
+    await session.runSync(() => {});
+    disk.dieMidWrite = true;
+    await session.runSync(() => {}).catch(() => undefined);
+    disk.dieMidWrite = false;
+    expect(session.getCachedSnapshot()).toEqual(snapshot);
   });
 });
 
