@@ -201,6 +201,8 @@ interface SkinShipResult {
 interface SkinExportFinal {
   ok: boolean;
   ships?: SkinShipResult[];
+  /** Ships the build lost — they never reach the upload. */
+  failedShips?: { ship_id: string; reason: string }[];
   error?: string;
 }
 interface SkinUploadResult {

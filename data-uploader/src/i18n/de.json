@@ -435,6 +435,7 @@
     "stepUploadDonePartial": "3D-Modelle hochgeladen — {{n}} fehlgeschlagen",
     "skippedNoModel": "{{n}} übersprungen (kein 3D-Modell)",
     "failedCount": "{{n}} fehlgeschlagen",
+    "notBuilt": "{{n}} Schiff(e) nicht gebaut",
     "packagesFailed": "{{n}} 3D-Paket(e) nicht hochgeladen",
     "drawingsFailed": "{{n}} Schiffszeichnung(en) nicht hochgeladen",
     "partialStatus": "{{live}} / {{attempted}} Schiffe hochgeladen — {{failed}} fehlgeschlagen (siehe Protokoll)",

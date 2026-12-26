@@ -90,12 +90,15 @@ export interface SkinUploadTally {
   packagesFailed: number;
   /** Ships whose drawings are not live. */
   blueprintsFailed: number;
+  /** Ships the local 3D build lost (crash, error), so they never reached the upload. */
+  notBuilt: number;
 }
 
 export function tallySkinUpload(
   results: readonly SkinUploadTallyInput[],
   shipsTotal?: number,
   packages: readonly StandalonePackageTally[] = [],
+  notBuilt = 0,
 ): SkinUploadTally {
   let gate: SkinGateCode | null = null;
   let fresh = 0;
@@ -122,7 +125,7 @@ export function tallySkinUpload(
   const live = fresh + cached;
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
-  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed };
+  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt };
 }
 
 /**
@@ -136,6 +139,7 @@ export function skinUploadComplete(tally: SkinUploadTally): boolean {
 /** What is missing on the server besides failed ships, each with its line. */
 function lostParts(tally: SkinUploadTally): { n: number; key: string }[] {
   return [
+    { n: tally.notBuilt, key: 'skins.notBuilt' },
     { n: tally.notAttempted, key: 'skins.gate.notAttempted' },
     { n: tally.packagesFailed, key: 'skins.packagesFailed' },
     { n: tally.blueprintsFailed, key: 'skins.drawingsFailed' },

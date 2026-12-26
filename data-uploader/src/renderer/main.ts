@@ -3701,7 +3701,8 @@ async function buildAndUploadSkins(
   }
   const ships = built.ships;
   state.skinResult = ships;
-  if (built.ships.length === 0) {
+  const notBuilt = built.failedShips?.length ?? 0;
+  if (built.ships.length === 0 && notBuilt === 0) {
     progress?.update({ indeterminate: false });
     setStage('skinsBuild', 'done');
     tipStage('skinsBuild', t('skins.none'));
@@ -3716,7 +3717,8 @@ async function buildAndUploadSkins(
   // await — the card kept the build stage's numbers, the bar never moved, and a
   // finished run was indistinguishable from a hung one.
   const uploadLabel = tOr('skins.stepUpload', 'Liveries werden hochgeladen');
-  setStage('skinsBuild', 'done', built.ships.length.toLocaleString());
+  setStage('skinsBuild', notBuilt > 0 ? 'warn' : 'done', built.ships.length.toLocaleString());
+  if (notBuilt > 0) tipStage('skinsBuild', t('skins.notBuilt', { n: notBuilt }));
   startStage('skinsUpload');
   progress?.update({
     phaseLabel: uploadLabel,
@@ -3773,7 +3775,7 @@ async function buildAndUploadSkins(
   // explained the gap was overwritten by the cleanup message moments later.
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
-  const tally = tallySkinUpload(outcome.results, built.ships.length, outcome.packages);
+  const tally = tallySkinUpload(outcome.results, built.ships.length, outcome.packages, notBuilt);
   // Repaint into a terminal state BEFORE the caller stops the clock: the card
   // freezes on whatever this last frame says, so it must not still read
   // "uploading" with a phantom ETA.

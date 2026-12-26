@@ -1336,6 +1336,7 @@ ipcMain.handle('sc:skin:start', async (event, req: SkinExportRequest): Promise<S
     // interruption the operator asked for.
     timer.finish(outcomeOf(final, final.ok ? null : uploadJob.view().signal), {
       items: final.ships?.length ?? null,
+      failed: final.failedShips?.length ?? null,
       fps: req.fps === true,
       items_pkg: req.items === true,
       armor: req.armor === true,

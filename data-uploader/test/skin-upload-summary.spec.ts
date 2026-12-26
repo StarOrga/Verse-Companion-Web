@@ -35,6 +35,7 @@ describe('tallySkinUpload', () => {
       notAttempted: 0,
       packagesFailed: 0,
       blueprintsFailed: 0,
+      notBuilt: 0,
     });
   });
 
@@ -224,6 +225,20 @@ describe('3D packages and drawings that did not land', () => {
       await loadI18n(loc);
       const { message } = skinUploadStatus(tallySkinUpload(lost, 2), t);
       expect(message, loc).not.toContain('skins.');
+    }
+  });
+});
+
+describe('ships the 3D build lost', () => {
+  it('keep a run open whose every built ship is live', async () => {
+    const tally = tallySkinUpload(fresh(3), 3, [], 2);
+    expect(tally).toMatchObject({ live: 3, failed: 0, notBuilt: 2 });
+    expect(skinUploadComplete(tally)).toBe(false);
+    for (const loc of ['en', 'de'] as const) {
+      await loadI18n(loc);
+      const { level, message } = skinUploadStatus(tally, t);
+      expect(level).toBe('warn');
+      expect(message, loc).toMatch(/2 (Schiff|ship)/);
     }
   });
 });
