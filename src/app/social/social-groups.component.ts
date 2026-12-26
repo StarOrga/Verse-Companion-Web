@@ -42,14 +42,15 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
         </button>
       </form>
 
-      @if (social.loadError(); as key) {
+      @if (social.loadErrors().groups; as key) {
         <div class="load-error" role="alert">
           <span>{{ key | translate }}</span>
           <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>
         </div>
       } @else if (social.groups().length === 0) {
         <p class="empty-inline">{{ 'social.groups.empty' | translate }}</p>
-      } @else {
+      }
+      @if (social.groups().length > 0) {
         <ul class="groups">
           @for (g of social.groups(); track g.id) {
             <li class="group">
@@ -65,7 +66,9 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
                   </button>
                 </span>
               </div>
-              @if (friends.graph().friends.length === 0) {
+              @if (friends.loadError() && friends.graph().friends.length === 0) {
+                <p class="empty-inline">{{ friends.loadError() ?? '' | translate }}</p>
+              } @else if (friends.graph().friends.length === 0) {
                 <p class="empty-inline">{{ 'social.groups.noFriends' | translate }}</p>
               } @else {
                 <ul class="chips" [attr.aria-label]="'social.groups.members' | translate">

@@ -269,6 +269,31 @@ def _safe_filename(name: str) -> str:
     return keep[:180] or "unnamed"
 
 
+# More broken records than this in one run is a layout change, not an odd record.
+_MAX_FAILED_RECORDS = 20
+
+
+def _finite(v: Any) -> Any:
+    """``v`` with every NaN / Infinity replaced by None."""
+    if isinstance(v, float):
+        return v if math.isfinite(v) else None
+    if isinstance(v, dict):
+        return {k: _finite(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_finite(x) for x in v]
+    return v
+
+
+def json_text(obj: Any, indent: Optional[int] = None) -> str:
+    """JSON the uploader can parse. ``json.dumps`` writes a non-finite float as
+    ``NaN`` / ``Infinity``, which ``JSON.parse`` rejects — one such number in
+    ``raw`` cost the whole entity. It becomes null instead."""
+    try:
+        return json.dumps(obj, ensure_ascii=False, indent=indent, allow_nan=False)
+    except ValueError:
+        return json.dumps(_finite(obj), ensure_ascii=False, indent=indent, allow_nan=False)
+
+
 def _classify_entity(filename: str, comps: List[Dict[str, Any]],
                      attach: Optional[Dict[str, Any]]) -> Optional[str]:
     """Which typed catalog an entity lands in — ``ships`` / ``weapons`` /
@@ -626,6 +651,42 @@ class CodexExtractor:
             self._bump("records_total", len(self.df.records))
         return self.counts
 
+    # ── one bad record ────────────────────────────────────────────────────────
+    #: Records whose projection failed in this run, as manifest warnings.
+    failed_records: Tuple[str, ...] = ()
+
+    def _guard(self, kind: str, r: Record, project: Callable[[Any], None]) -> None:
+        """``project(r)``; an unexpected record costs itself, not the run.
+
+        Never silent: logged here and listed in the manifest's ``warnings``.
+        More than ``_MAX_FAILED_RECORDS`` failures mean the record layout
+        changed, and then the run must stop instead of uploading a build full
+        of holes. Disk and memory errors are never the record's fault."""
+        try:
+            project(r)
+        except (OSError, MemoryError):
+            raise
+        except Exception as exc:  # noqa: BLE001 — any shape surprise in one record
+            msg = f"{kind}: {r.name} skipped: {type(exc).__name__}: {exc}"
+            self.failed_records += (msg,)
+            self.on_log("warn", msg)
+            if len(self.failed_records) > _MAX_FAILED_RECORDS:
+                raise RuntimeError(f"{len(self.failed_records)} records failed to project — "
+                                   f"the DataCore layout changed? last: {msg}") from exc
+
+    # ── one file per entity ───────────────────────────────────────────────────
+    def _write_entity(self, d: Path, obj: Dict[str, Any]) -> None:
+        """Write ``obj`` as ``<className>.json``. Windows file names ignore case
+        and ``_safe_filename`` folds odd characters, so two classes can want one
+        name; the second gets its guid appended instead of replacing the first.
+        The uploader keys on ``className`` in the file, never on the name."""
+        cls = obj["className"]
+        stem = _safe_filename(cls)
+        owners = self.__dict__.setdefault("_file_owner", {})
+        if owners.setdefault((d.name, stem.lower()), cls) != cls:
+            stem = f"{stem}__{str(obj['guid'])[:8]}"
+        (d / f"{stem}.json").write_text(json_text(obj, indent=2), encoding="utf-8")
+
     # ── full localization tables ──────────────────────────────────────────────
     def dump_localization(self) -> None:
         """Write the complete global.ini tables (key→value) per language.
@@ -699,9 +760,11 @@ class CodexExtractor:
         n = 0
         skipped: List[Any] = []   # (record, name key) of non-manufacturer records
         by_name_key: Dict[str, Dict[str, Any]] = {}
-        for r in self.df.records_by_type_name("SCItemManufacturer"):
+
+        def write_one(r: Record) -> None:
+            nonlocal n
             if not _is_catalog_entity(_strip_type_prefix(r.name)):
-                continue
+                return
             resolved = self.df.record_to_dict(r, max_depth=8)
             rv = resolved.get("_RecordValue_", {})
             loc = rv.get("Localization") if isinstance(rv.get("Localization"), dict) else {}
@@ -710,7 +773,7 @@ class CodexExtractor:
                 # but carry no code of their own. Not a catalog row; items that
                 # reference one are re-pointed to the maker it borrows from.
                 skipped.append((r, loc.get("Name")))
-                continue
+                return
             code = rv.get("Code")
             obj = {
                 "className": _strip_type_prefix(r.name),
@@ -723,9 +786,11 @@ class CodexExtractor:
             self._manu_cache[r.guid] = obj
             if loc.get("Name"):
                 by_name_key.setdefault(loc["Name"], obj)
-            (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._write_entity(d, obj)
             n += 1
+
+        for r in self.df.records_by_type_name("SCItemManufacturer"):
+            self._guard("manufacturers", r, write_one)
         # Alias the skipped records' guids to the real maker with the same name
         # key, so an item's AttachDef.Manufacturer still resolves to e.g. AEG.
         for r, name_key in skipped:
@@ -753,9 +818,11 @@ class CodexExtractor:
         d = self.out / "ammunition"
         d.mkdir(parents=True, exist_ok=True)
         n = 0
-        for r in self.df.records_by_type_name("AmmoParams"):
+
+        def write_one(r: Record) -> None:
+            nonlocal n
             if not _is_catalog_entity(_strip_type_prefix(r.name)):
-                continue
+                return
             resolved = self.df.record_to_dict(r, max_depth=12)
             rv = resolved.get("_RecordValue_", {})
             # damage block is nested under projectile params, not a flat `damage`
@@ -774,13 +841,15 @@ class CodexExtractor:
                 "raw": rv,  # keep everything (ammo schema is small + valuable)
                 "source": self.source,
             }
-            (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._write_entity(d, obj)
             n += 1
             # Ammunition silhouette (kind `ammo`): only when the AmmoParams
             # record itself points at a mesh (projectile/shell geometry). Most
             # ballistic rounds are pure physics with none — those are skipped.
             self._note_silhouette_candidate("ammo", obj["className"], [rv])
+
+        for r in self.df.records_by_type_name("AmmoParams"):
+            self._guard("ammunition", r, write_one)
         self._bump("ammunition", n)
 
     # ── missions ───────────────────────────────────────────────────────────────
@@ -789,7 +858,8 @@ class CodexExtractor:
 
         self._bump("missions", extract_missions(self.df, self._localized, self.out,
                                                 self.source, self.on_log,
-                                                contracts=self._blueprint_sources().missions))
+                                                contracts=self._blueprint_sources().missions,
+                                                guard=self._guard))
 
     # ── Verse locations ─────────────────────────────────────────────────────────
     def extract_locations(self) -> None:
@@ -930,18 +1000,16 @@ class CodexExtractor:
             """Quantity off a CraftingCost_Resource `quantity` struct.
 
             VERIFIED shapes: ``SStandardCargoUnit{standardCargoUnits}`` (SCU)
-            and ``SMicroCargoUnit{microSCU}``; a bare number is also accepted.
+            and ``SMicroCargoUnit{microSCU}``; ``SCentiCargoUnit`` reads the
+            same way (``_scu_of``) and a bare number is also accepted.
             """
             if isinstance(node, (int, float)) and not isinstance(node, bool):
                 return float(node)
             if not isinstance(node, dict):
                 return None
-            scu = _to_float(node.get("standardCargoUnits"))
+            scu = _scu_of(node)
             if scu is not None:
                 return scu
-            micro = _to_float(node.get("microSCU"))
-            if micro is not None:
-                return micro / 1_000_000.0
             return _to_float(_pick(node, _BP_QTY_FIELDS))
 
         def _walk_costs(node: Any, slot: Optional[str], out: List[Dict[str, Any]],
@@ -1043,10 +1111,11 @@ class CodexExtractor:
         total_dangling = 0
         # Dismantle yield is derived, not read: see _dismantle_global.
         dglobal = _dismantle_global(self.df)
-        # Ignore Legacy* record types (they are covered by the generic dump)
-        for r in self.df.records_by_type_name("CraftingBlueprintRecord"):
+
+        def write_one(r: Record) -> None:
+            nonlocal n, total_dangling
             if not _is_catalog_entity(_strip_type_prefix(r.name)):
-                continue
+                return
             resolved = self.df.record_to_dict(r, max_depth=16)
             rv = resolved.get("_RecordValue_", {})
             # VERIFIED live: a CraftingBlueprintRecord carries EVERYTHING under a
@@ -1205,9 +1274,12 @@ class CodexExtractor:
                 "raw": rv,
                 "source": self.source,
             }
-            (d / f"{_safe_filename(obj['className'])}.json").write_text(
-                json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+            self._write_entity(d, obj)
             n += 1
+
+        # Ignore Legacy* record types (they are covered by the generic dump)
+        for r in self.df.records_by_type_name("CraftingBlueprintRecord"):
+            self._guard("blueprints", r, write_one)
 
         if total_dangling:
             self.on_log("warn", f"blueprints: {total_dangling} ingredient GUID(s) "
@@ -1238,14 +1310,9 @@ class CodexExtractor:
         if len(self._planned_kinds) == total:
             ents = [ents[j] for j in _category_order(self._planned_kinds)]
         last_emit = 0.0
-        for i, r in enumerate(ents):
-            # Filter dev/test scaffolding + NPC/derelict/world variants out of the
-            # typed catalogs (ships/weapons/components/items) up front — same rule
-            # for every entity type. Cheap name check before the costly resolve;
-            # the raw record is still captured by dump_all_records().
-            if not _is_catalog_entity(_strip_type_prefix(r.name)):
-                n_skip += 1
-                continue
+
+        def write_one(r: Record) -> None:
+            nonlocal n_ship, n_wpn, n_comp, n_item, n_offroot
             fn = _norm_path(r.filename)
             resolved = self.df.record_to_dict(r, max_depth=20)
             comps = _components_of(resolved)
@@ -1259,21 +1326,18 @@ class CodexExtractor:
 
             if kind == "ships":
                 obj = self._project_ship(r, resolved, comps, attach)
-                ships_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                self._write_entity(ships_d, obj)
                 n_ship += 1
                 self._note_silhouette_candidate("ship", obj["className"], comps,
                                                 ground="/groundvehicles/" in fn)
             elif kind == "weapons":
                 obj = self._project_weapon(r, resolved, comps, attach, atype)
-                wpn_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                self._write_entity(wpn_d, obj)
                 n_wpn += 1
                 self._note_silhouette_candidate("weapon", obj["className"], comps)
             elif kind == "components":
                 obj = self._project_component(r, resolved, comps, attach, atype)
-                comp_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                self._write_entity(comp_d, obj)
                 n_comp += 1
                 self._note_silhouette_candidate("component", obj["className"], comps)
             elif kind == "items":
@@ -1281,8 +1345,7 @@ class CodexExtractor:
                 # armor/clothing pieces additionally carry a generic stat block
                 # (SCItemSuitArmorParams / SCItemClothingParams via _component_stats).
                 obj = self._project_item(r, resolved, comps, attach, atype)
-                item_d.joinpath(f"{_safe_filename(obj['className'])}.json").write_text(
-                    json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+                self._write_entity(item_d, obj)
                 n_item += 1
                 # Every item with a mesh gets a silhouette (tiles for armor,
                 # tools, consumables, ...). Silhouette kind is `item`, not
@@ -1291,6 +1354,16 @@ class CodexExtractor:
                 self._note_silhouette_candidate("item", obj["className"], comps)
             # entities with no AttachDef (rooms, AI templates, etc.) are still
             # captured by dump_all_records().
+
+        for i, r in enumerate(ents):
+            # Filter dev/test scaffolding + NPC/derelict/world variants out of the
+            # typed catalogs (ships/weapons/components/items) up front — same rule
+            # for every entity type. Cheap name check before the costly resolve;
+            # the raw record is still captured by dump_all_records().
+            if not _is_catalog_entity(_strip_type_prefix(r.name)):
+                n_skip += 1
+                continue
+            self._guard("entities", r, write_one)
 
             now = time.monotonic()
             if now - last_emit >= _COUNT_EMIT_S:
@@ -1345,10 +1418,10 @@ class CodexExtractor:
                 continue
             try:
                 resolved = self.df.record_to_dict(r, max_depth=_CLASSIFY_DEPTH)
+                comps = _components_of(resolved)
+                kind = _classify_entity(_norm_path(r.filename), comps, _attach_def(comps))
             except Exception:  # noqa: BLE001 — the projection loop reports it
                 continue
-            comps = _components_of(resolved)
-            kind = _classify_entity(_norm_path(r.filename), comps, _attach_def(comps))
             if kind:
                 expected[kind] += 1
                 self._planned_kinds[i] = kind
@@ -4000,7 +4073,7 @@ def _undefined_to_none(v: Any) -> Any:
 def _to_int(v: Any) -> Optional[int]:
     try:
         return int(v) if v is not None else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: Infinity
         return None
 
 
@@ -4014,10 +4087,7 @@ def _grade(v: Any) -> Optional[str]:
 def _tags(attach: Optional[Dict[str, Any]]) -> List[str]:
     if not attach:
         return []
-    tags = attach.get("Tags")
-    if isinstance(tags, list):
-        return [str(t) for t in tags if not isinstance(t, (dict, list))]
-    return []
+    return _as_list(attach.get("Tags"))  # one whitespace-separated string, like Flags
 
 
 def _port_types(p: Dict[str, Any]) -> List[str]:

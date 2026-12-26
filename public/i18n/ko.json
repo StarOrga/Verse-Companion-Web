@@ -8055,23 +8055,6 @@
         "duplicate": "이미 공유했어요.",
         "setDone": "친구 {{n}}명에게 공유했어요."
       },
-      "crew": {
-        "open": "크루 슬롯 및 참석 응답",
-        "hint": "친구들이 맡을 수 있는 슬롯의 이름을 정하세요.",
-        "slotLabel": "슬롯 이름",
-        "removeSlot": "슬롯 삭제",
-        "addSlot": "슬롯 추가",
-        "save": "슬롯 저장",
-        "counts": "참석 {{yes}} · 미정 {{maybe}} · 불참 {{no}}"
-      },
-      "shared": {
-        "title": "친구가 공유한 항목",
-        "by": "공유자",
-        "readOnly": "보기 전용",
-        "answer": "내 응답",
-        "slot": "크루 슬롯",
-        "noSlot": "슬롯 없음"
-      },
       "stock": {
         "adopt": "사본 만들기",
         "adopted": "사본을 만들었어요",
@@ -9645,11 +9628,21 @@
       "noFriends": "친구가 생기면 여기서 출격에 초대할 수 있어요.",
       "noneShared": "아직 나와 출격을 공유한 친구가 없어요.",
       "pickEinsatz": "출격",
+      "closedOption": "{{title}} (종료됨)",
       "pickFriend": "친구",
       "invite": "초대",
       "invited": "친구를 초대했어요.",
       "already": "이 친구는 이미 이 출격에 참여 중이에요.",
-      "slotsLabel": "크루 슬롯, 쉼표로 구분 (최대 {{max}}개)",
+      "accessTitle": "볼 수 있는 사람",
+      "accessNone": "나만 볼 수 있어요. 아직 이 출격을 아무와도 공유하지 않았어요.",
+      "accessGroup": "그룹",
+      "revoke": "공유 취소",
+      "revokeFor": "{{name}} 공유 취소",
+      "revokeTitle": "공유를 취소할까요?",
+      "slotsTitle": "크루 슬롯 (최대 {{max}}개)",
+      "slotName": "슬롯 {{n}} 이름",
+      "slotAdd": "슬롯 추가",
+      "slotRemove": "슬롯 삭제",
       "slotsSave": "슬롯 저장",
       "crew": "크루",
       "counts": "수락 {{yes}}, 미정 {{maybe}}, 거절 {{no}}",
@@ -9658,8 +9651,10 @@
       "taken": "찼음",
       "you": "나",
       "take": "슬롯 맡기",
+      "release": "슬롯 비우기",
       "answer": "내 응답",
-      "from": "{{name}}님의 응답"
+      "from": "공유자",
+      "steps": "단계"
     },
     "rsvp": {
       "yes": "수락",

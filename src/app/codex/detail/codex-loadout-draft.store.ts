@@ -138,6 +138,8 @@ export class CodexLoadoutDraftStore implements OnDestroy {
   /** The config a save writes to when the page was opened on one (`?config=`,
    * #646) — otherwise the ship's active config, as before. */
   private targetConfigId: string | null = null;
+  /** The paths the target config holds a non-stock part on, as last read or written. */
+  private storedPaths: ReadonlySet<string> = new Set();
   private readonly autosaveOnState = signal(false);
   /** Swaps on the own exemplar save themselves (D3) — the save bar steps aside unless a save failed. */
   readonly autosave = this.autosaveOnState.asReadonly();
@@ -169,6 +171,7 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     this.saveErrorState.set(null);
     this.readOnlySourceState.set(null);
     this.targetConfigId = null;
+    this.storedPaths = new Set();
   }
 
   /**
@@ -198,6 +201,7 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     this.saveErrorState.set(null);
     this.readOnlySourceState.set(opts.readOnly ?? null);
     this.targetConfigId = opts.configId ?? null;
+    this.storedPaths = new Set(opts.configId ? draft.keys() : []);
     this.savedPathsState.set(opts.configId ? new Set(draft.keys()) : new Set());
     this.savedDraftState.set(opts.configId ? new Map(draft) : null);
     for (const value of new Set(draft.values())) {
@@ -318,11 +322,22 @@ export class CodexLoadoutDraftStore implements OnDestroy {
    * untouched.
    */
   async saveLoadoutDraft(): Promise<HangarShipConfig | null> {
-    if (this.saveableEntries().length === 0) return null;
+    const reverted = this.revertedStoredPaths();
+    if (this.saveableEntries().length === 0 && reverted.length === 0) return null;
     this.cancelAutosaveTimer();
-    const extra = [...this.autosavePaths];
+    const extra = [...this.autosavePaths, ...reverted];
     this.autosavePaths.clear();
     return (await this.saveSnapshot(this.snapshot(extra)))?.updated ?? null;
+  }
+
+  /**
+   * Stored rows the table shows as stock again: the draft no longer names
+   * them, so an asked-for save has to, or the config keeps the old part.
+   */
+  private revertedStoredPaths(): string[] {
+    const draft = this.draftState();
+    const gone = [...this.storedPaths].filter((p) => !draft.has(p));
+    return [...touchedSavePaths(new Map(gone.map((p) => [p, null])), this.src.joinablePorts())];
   }
 
   /**
@@ -399,6 +414,7 @@ export class CodexLoadoutDraftStore implements OnDestroy {
           if (e?.portName && e.className && e.className !== this.stockValueForPath(e.portName)) saved.set(e.portName, e.className);
         }
         this.savedDraftState.set(saved);
+        this.storedPaths = new Set(saved.keys());
       }
       // The share popover snapshots the page's active config — hand it the
       // config that was just written, not the one loaded at page open.
@@ -579,8 +595,10 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     this.cancelAutosaveTimer();
     this.autosavePaths.clear();
     const target = this.targetConfigId;
+    const stored = this.storedPaths;
     this.reset();
     this.targetConfigId = target;
+    this.storedPaths = stored;
     this.persistDraftMirror();
   }
 

@@ -46,6 +46,8 @@ export class AccountPrefsService {
       }
       if (this.loadedFor === user.id) return;
       this.loadedFor = user.id;
+      // A switch without a sign-out in between: not known yet, instead of the other account's prefs.
+      this.state.set(null);
       void this.load(user.id);
     });
   }

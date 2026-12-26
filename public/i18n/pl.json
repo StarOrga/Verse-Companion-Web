@@ -8055,23 +8055,6 @@
         "duplicate": "Już udostępniono.",
         "setDone": "Udostępniono znajomym: {{n}}."
       },
-      "crew": {
-        "open": "Miejsca w załodze i odpowiedzi",
-        "hint": "Nazwij miejsca, które mogą zająć znajomi.",
-        "slotLabel": "Nazwa miejsca",
-        "removeSlot": "Usuń miejsce",
-        "addSlot": "Dodaj miejsce",
-        "save": "Zapisz miejsca",
-        "counts": "Tak {{yes}} · Może {{maybe}} · Nie {{no}}"
-      },
-      "shared": {
-        "title": "Udostępnione przez znajomych",
-        "by": "przez",
-        "readOnly": "Tylko podgląd",
-        "answer": "Twoja odpowiedź",
-        "slot": "Miejsce w załodze",
-        "noSlot": "Brak miejsca"
-      },
       "stock": {
         "adopt": "Utwórz kopię",
         "adopted": "Kopia utworzona",
@@ -9645,11 +9628,21 @@
       "noFriends": "Gdy będziesz mieć znajomych, zaprosisz ich tu do zadania.",
       "noneShared": "Żaden znajomy nie udostępnił ci jeszcze zadania.",
       "pickEinsatz": "Zadanie",
+      "closedOption": "{{title}} (zakończone)",
       "pickFriend": "Znajomy",
       "invite": "Zaproś",
       "invited": "Znajomy zaproszony.",
       "already": "Ten znajomy już należy do tego zadania.",
-      "slotsLabel": "Miejsca w załodze, oddzielone przecinkami (maks. {{max}})",
+      "accessTitle": "Kto ma dostęp",
+      "accessNone": "Tylko ty. To zadanie nie jest jeszcze nikomu udostępnione.",
+      "accessGroup": "Grupa",
+      "revoke": "Cofnij dostęp",
+      "revokeFor": "Cofnij dostęp: {{name}}",
+      "revokeTitle": "Cofnąć dostęp?",
+      "slotsTitle": "Miejsca w załodze (maks. {{max}})",
+      "slotName": "Nazwa miejsca {{n}}",
+      "slotAdd": "Dodaj miejsce",
+      "slotRemove": "Usuń miejsce",
       "slotsSave": "Zapisz miejsca",
       "crew": "Załoga",
       "counts": "potwierdzenia: {{yes}}, może: {{maybe}}, odmowy: {{no}}",
@@ -9658,8 +9651,10 @@
       "taken": "Zajęte",
       "you": "Ty",
       "take": "Zajmij miejsce",
+      "release": "Zwolnij miejsce",
       "answer": "Twoja odpowiedź",
-      "from": "od {{name}}"
+      "from": "przez",
+      "steps": "Kroki"
     },
     "rsvp": {
       "yes": "Tak",

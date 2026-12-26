@@ -9032,23 +9032,6 @@
         "duplicate": "Already shared.",
         "setDone": "Shared with {{n}} friends."
       },
-      "crew": {
-        "open": "Crew slots and RSVPs",
-        "hint": "Name the slots friends can take.",
-        "slotLabel": "Slot name",
-        "removeSlot": "Remove slot",
-        "addSlot": "Add slot",
-        "save": "Save slots",
-        "counts": "Yes {{yes}} · Maybe {{maybe}} · No {{no}}"
-      },
-      "shared": {
-        "title": "Shared by friends",
-        "by": "by",
-        "readOnly": "View only",
-        "answer": "Your answer",
-        "slot": "Crew slot",
-        "noSlot": "No slot"
-      },
       "stock": {
         "adopt": "Create a copy",
         "adopted": "Copy created",
@@ -10643,11 +10626,24 @@
       "noFriends": "Once you have friends you can invite them into a mission here.",
       "noneShared": "No friend has shared a mission with you yet.",
       "pickEinsatz": "Mission",
+      "closedOption": "{{title}} (finished)",
+      "closedNote": "This mission is finished. You can no longer invite anyone, but you can still revoke access.",
       "pickFriend": "Friend",
       "invite": "Invite",
       "invited": "Friend invited.",
       "already": "This friend is already part of this mission.",
-      "slotsLabel": "Crew slots, separated by commas (at most {{max}})",
+      "accessTitle": "Who has access",
+      "accessNone": "Only you. You have not shared this mission with anyone yet.",
+      "accessGroup": "Group",
+      "revoke": "Revoke",
+      "revokeFor": "Revoke access of {{name}}",
+      "revokeTitle": "Revoke access?",
+      "revokeFriend": "{{name}} will no longer see \"{{title}}\", unless you also share the mission with a group {{name}} is in. A crew slot held by {{name}} becomes free.",
+      "revokeGroup": "Everyone in \"{{name}}\" will no longer see \"{{title}}\", unless the mission is shared with them another way too. Their crew slots become free.",
+      "slotsTitle": "Crew slots (at most {{max}})",
+      "slotName": "Name of slot {{n}}",
+      "slotAdd": "Add slot",
+      "slotRemove": "Remove slot",
       "slotsSave": "Save slots",
       "crew": "Crew",
       "counts": "{{yes}} accepted, {{maybe}} maybe, {{no}} declined",
@@ -10656,8 +10652,10 @@
       "taken": "Taken",
       "you": "You",
       "take": "Take slot",
+      "release": "Give up slot",
       "answer": "Your answer",
-      "from": "from {{name}}"
+      "from": "from",
+      "steps": "Steps"
     },
     "rsvp": {
       "yes": "Yes",

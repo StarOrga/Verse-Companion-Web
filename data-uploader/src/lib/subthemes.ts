@@ -69,7 +69,9 @@ export const SUBTHEMES: readonly Subtheme[] = [
     key: 'strings',
     // 2: E14 — the English table gains the `scc_room_*` room labels
     // (ship_rooms.py), the translation pipeline's input for room names.
-    revision: 2,
+    // 3: records with odd values, unit costs in centiSCU, item tags and cut
+    // translations are read instead of dropped (extractor audit 2026-12-26).
+    revision: 3,
     phases: ['codex_locale_strings'],
     sources: [
       ...CATALOG_SHARED,
@@ -124,7 +126,9 @@ export const SUBTHEMES: readonly Subtheme[] = [
     // (energy pips → energy-weapon ammo on the classic ship page).
     // 21: ships carry `salvageScu` / `salvageStatus` and `providesMission` (extract schema 8).
     // 22: a hull whose stock fit sizes no hold takes its one hull-named cargo grid (#407: Nomad 24 SCU).
-    revision: 22,
+    // 23: records with odd values, unit costs in centiSCU, item tags and cut
+    // translations are read instead of dropped (extractor audit 2026-12-26).
+    revision: 23,
     phases: ['codex_ships'],
     sources: [
       ...CATALOG_SHARED,
@@ -146,11 +150,12 @@ export const SUBTHEMES: readonly Subtheme[] = [
   // resistance/absorption per damage type, weaponParams.fireModes and the mining
   // laser's extraction beam, suit armour resistances + carry capacity, mining
   // module values.
-  { key: 'components', revision: 8, phases: ['codex_components'], sources: CATALOG_SHARED },
+  // components 9, weapons 9, items 10: odd records and item tags kept (see strings 3).
+  { key: 'components', revision: 9, phases: ['codex_components'], sources: CATALOG_SHARED },
   // weapons 4: #343 — weaponParams gains regen.* / heat.* (sustained DPS).
-  { key: 'weapons', revision: 8, phases: ['codex_weapons', 'codex_ammunition'], sources: CATALOG_SHARED },
+  { key: 'weapons', revision: 9, phases: ['codex_weapons', 'codex_ammunition'], sources: CATALOG_SHARED },
   // items 5: missiles carry stats.SCItemMissileParams (feedback e7b6a2a1).
-  { key: 'items', revision: 9, phases: ['codex_items'], sources: CATALOG_SHARED },
+  { key: 'items', revision: 10, phases: ['codex_items'], sources: CATALOG_SHARED },
   {
     key: 'codex_extra',
     // 2: #643 — codex_item_ports.helper_name / position / rotation resolve on
@@ -171,7 +176,9 @@ export const SUBTHEMES: readonly Subtheme[] = [
     // 11: #1195 — codex_locations on real data: readable types (GUID-named type
     //     records), Lagrange rest stops / gateways from the containers their
     //     L-point opens, no star-origin hosts, system rows, cities.
-    revision: 11,
+    // 12: records with odd values, unit costs in centiSCU, item tags and cut
+    // translations are read instead of dropped (extractor audit 2026-12-26).
+    revision: 12,
     phases: [
       'codex_manufacturers',
       'codex_blueprints',

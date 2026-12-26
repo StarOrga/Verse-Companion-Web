@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { SocialService } from './social.service';
 import { EinsatzCrew, SharedEinsatz } from './social.types';
@@ -43,10 +45,10 @@ describe('SocialService', () => {
     expect(svc.groups().length).toBe(2);
     expect(svc.orgs().map((g) => g.id)).toEqual(['a']);
     expect(svc.einsatzgruppen().map((g) => g.id)).toEqual(['b']);
-    expect(svc.loadError()).toBeNull();
+    expect(svc.loadErrors()).toEqual({});
   });
 
-  it('a failed load sets loadError with a key and keeps the last value', async () => {
+  it('a failed load keeps its own error key and keeps the last value', async () => {
     const results: Record<string, RpcResult> = {
       list_online_friends: { data: [{ user_id: 'u1' }] },
     };
@@ -56,15 +58,39 @@ describe('SocialService', () => {
 
     results['list_online_friends'] = { error: { message: 'account_suspended' } };
     await svc.loadOnline();
-    expect(svc.loadError()).toBe('social.error.accountSuspended');
+    expect(svc.loadErrors().online).toBe('social.error.accountSuspended');
     expect(svc.onlineIds().has('u1')).toBe(true);
   });
 
   it('an unknown failure falls through to the shared translator, never raw text', async () => {
     const { svc } = setup({ list_friend_compare: { error: { message: 'canceling statement due to statement timeout' } } });
     await svc.loadCompare();
-    expect(svc.loadError()).toBe('errors.timeout');
+    expect(svc.loadErrors().compare).toBe('errors.timeout');
     expect(svc.compare()).toBeNull();
+  });
+
+  it('one list loading well never clears the failure of another, only its own next success does', async () => {
+    const results: Record<string, RpcResult> = {
+      list_einsaetze_shared_with_me: { error: { message: 'boom' } },
+      list_my_friend_groups: { data: [] },
+      list_friend_compare: { data: { me: {}, friends: [] } },
+    };
+    const { svc } = setup(results);
+    await svc.loadSharedEinsaetze();
+    await Promise.all([svc.loadGroups(), svc.loadCompare()]);
+    expect(Object.keys(svc.loadErrors())).toEqual(['einsaetze']);
+    expect(svc.loadError()).toBeNull(); // comparison and visibility are fine
+    results['list_einsaetze_shared_with_me'] = { data: [] };
+    await svc.loadSharedEinsaetze();
+    expect(svc.loadErrors()).toEqual({});
+  });
+
+  it('listShares answers its own failure and leaves the action error alone', async () => {
+    const { svc } = setup({ list_friend_shares: { error: { message: 'account_suspended' } } });
+    svc.error.set('social.error.groupFull');
+    expect(await svc.listShares('einsatz', 'e1')).toEqual({ kind: 'error', key: 'social.error.accountSuspended' });
+    expect(svc.error()).toBe('social.error.groupFull');
+    expect(svc.busy()).toBe(false);
   });
 
   it('createInvite stores the live link, revokeInvite clears it', async () => {
@@ -165,6 +191,72 @@ describe('SocialService', () => {
     expect(await svc.respond('e1', 'yes', 's1')).toBeNull();
     expect(svc.error()).toBe('social.error.slotTaken');
     expect(svc.sharedEinsaetze()[0].crew.my_answer).toBeNull();
+  });
+
+  describe('another account in the same tab', () => {
+    function twoAccounts() {
+      const user = signal<{ id: string } | null>({ id: 'a' });
+      const pending: { fn: string; resolve: (r: RpcResult) => void }[] = [];
+      const rpc = vi.fn().mockName('rpc').mockImplementation(
+        (fn: string) => new Promise<RpcResult>((r) => pending.push({ fn, resolve: (v) => r({ data: null, error: null, ...v }) })),
+      );
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: AuthService, useValue: { user } },
+          { provide: SupabaseClientProvider, useValue: { client: { rpc }, realClient: { rpc } } },
+        ],
+      });
+      return { user, pending, rpc, svc: TestBed.inject(SocialService) };
+    }
+    const groups = (id: string) => ({ data: [{ id, kind: 'org', name: id, created_at: 't', members: [] }] });
+
+    it('empties every signal, and keeps them on a mere token refresh', async () => {
+      const { user, pending, svc } = twoAccounts();
+      const load = svc.loadGroups();
+      pending[0].resolve(groups('of-a'));
+      await load;
+      svc.onlineIds.set(new Set(['f']));
+      svc.sharedEinsaetze.set([{ einsatz_id: 'e1' } as SharedEinsatz]);
+      svc.error.set('errors.generic');
+      user.set({ id: 'a' });
+      TestBed.tick();
+      expect(svc.groups().length).toBe(1);
+      user.set({ id: 'b' });
+      TestBed.tick();
+      expect(svc.groups()).toEqual([]);
+      expect(svc.onlineIds().size).toBe(0);
+      expect(svc.sharedEinsaetze()).toEqual([]);
+      expect(svc.error()).toBeNull();
+    });
+
+    it('drops the late answer of the first account and does not join its request', async () => {
+      const { user, pending, rpc, svc } = twoAccounts();
+      const ofA = svc.loadGroups();
+      user.set({ id: 'b' });
+      const ofB = svc.loadGroups(); // before any effect ran
+      expect(rpc).toHaveBeenCalledTimes(2);
+      pending[1].resolve(groups('of-b'));
+      await ofB;
+      pending[0].resolve(groups('of-a'));
+      await ofA;
+      TestBed.tick();
+      expect(svc.groups().map((g) => g.id)).toEqual(['of-b']);
+    });
+
+    it('a late action of the first account neither reports nor frees the busy state', async () => {
+      const { user, pending, svc } = twoAccounts();
+      const ofA = svc.createInvite();
+      user.set({ id: 'b' });
+      const ofB = svc.createInvite();
+      pending[0].resolve({ error: { message: 'invite_limit' } });
+      expect(await ofA).toBeNull();
+      expect(svc.error()).toBeNull();
+      expect(svc.busy()).toBe(true);
+      pending[1].resolve({ data: { token: 'b', expires_at: 'e' } });
+      await ofB;
+      expect(svc.invite()?.token).toBe('b');
+      expect(svc.busy()).toBe(false);
+    });
   });
 
   describe('friendOverview', () => {
