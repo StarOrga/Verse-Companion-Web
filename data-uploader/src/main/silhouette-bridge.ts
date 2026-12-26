@@ -48,14 +48,16 @@ export interface SilhouetteBuildResult {
 
 /**
  * What failed, from the skip list the sidecar wrote. An entity without a mesh or
- * without an outline is the build's own answer and not in here.
+ * without an outline is the build's own answer and not in here, and neither is one the
+ * converter is known not to turn into a mesh: it ends the same way every time.
  */
 function failedOf(outDir: string): string[] {
   try {
     const { skips } = JSON.parse(readFileSync(join(outDir, 'silhouettes', 'skips.json'), 'utf-8')) as {
-      skips: { className: string; reason: string; detail?: string }[];
+      skips: { className: string; reason: string; detail?: string; final?: boolean }[];
     };
     return skips
+      .filter((s) => !s.final)
       .filter((s) => s.reason === 'convert_failed' || s.detail?.startsWith('unreadable:'))
       .map((s) => s.className);
   } catch {

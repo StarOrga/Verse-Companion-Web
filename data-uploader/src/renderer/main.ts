@@ -18,7 +18,7 @@ import { isSettingsDialogOpen } from './settings-dialog.js';
 import { mustRestartAfterUnwind } from '../lib/pause-control.js';
 import { connErrorText, relTime } from './connection-text.js';
 import { friendlyUploadError } from './upload-error.js';
-import { partOutcome, type PartOutcome } from '../lib/part-outcome.js';
+import { partOutcome, partSettled, type PartOutcome } from '../lib/part-outcome.js';
 import { silhouetteReport } from '../lib/silhouette-report.js';
 import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost } from '../lib/retry-notice.js';
 import { initTooltips } from './tooltip.js';
@@ -2864,9 +2864,11 @@ async function doUploadAfterAuth(): Promise<void> {
   if (!hullsSettled && skins === 'warn') hullsSettled = await giveUpHulls(ledgerKey);
 
   // Upload confirmed — reclaim the run's extracted files so they don't fill
-  // the disk. Best-effort: the main process guards + swallows failures.
-  const outDir = hullsSettled ? state.lastResult?.output_dir : undefined;
-  if (!hullsSettled) {
+  // the disk. Best-effort: the main process guards + swallows failures. An open
+  // part needs them: without the extract the next start reads the whole P4K again.
+  const settled = hullsSettled && partSettled(sil, silGivenUp !== '');
+  const outDir = settled ? state.lastResult?.output_dir : undefined;
+  if (!settled) {
     drawerAppendLog(t('subthemes.contOpen'));
     // Without the flag the startup sweep eats this extract once it is a day old.
     const kept = state.lastResult?.output_dir;

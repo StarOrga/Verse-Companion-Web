@@ -17,3 +17,8 @@ export function partOutcome(run: { notBuilt: boolean; notUploaded: boolean }): P
   if (run.notUploaded) return 'held';
   return run.notBuilt ? 'warn' : 'ok';
 }
+
+/** Nothing needs the extract for this part any more: it landed, was not due, or was given up. */
+export function partSettled(outcome: PartOutcome | 'skipped', gaveUp: boolean): boolean {
+  return outcome === 'ok' || outcome === 'skipped' || gaveUp;
+}

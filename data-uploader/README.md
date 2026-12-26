@@ -262,11 +262,12 @@ nicht wegwerfen.
 
 **Grenze für automatische Versuche.** Bleiben 3D-Hüllen oder Silhouetten unvollständig
 (ein Schiff, Paket oder Umriss lässt sich nicht bauen), versuchen es automatische
-Läufe dreimal je Spiel-Build und Uploader-Version. Ein Lauf, den Download, Netz,
-Server, Anmeldung oder die Kostensperre aufhält, zählt nicht mit. Schiffe ohne
-Hardpoint-Anker sind nur ein Hinweis. Danach lassen sie den
-Teil aus, nennen beim Start, was fehlt, und geben den Extrakt zum Aufräumen frei. Ein
-von Hand gestarteter Lauf versucht immer alles erneut.
+Läufe dreimal je Spiel-Build und Uploader-Version. Danach lassen sie den Teil aus,
+nennen beim Start, was fehlt, und geben den Extrakt zum Aufräumen frei; bis dahin
+bleibt er liegen, solange Hüllen oder Silhouetten offen sind. Ein Lauf, den Download,
+Netz, Server, Anmeldung oder die Kostensperre aufhält, zählt nicht mit, und ein von
+Hand gestarteter versucht immer alles erneut. Kein Grund für einen neuen Versuch sind
+Schiffe ohne Hardpoint-Anker und Meshes, die der Konverter nachweislich nicht kann.
 
 ## Unveränderte Subthemen überspringen
 
