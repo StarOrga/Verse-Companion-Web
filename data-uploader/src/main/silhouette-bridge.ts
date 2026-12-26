@@ -37,6 +37,18 @@ export interface SilhouetteBuildResult {
   /** Ship rows written / ship rows without a single anchor (#643 coverage). */
   ships?: number;
   shipsWithoutAnchors?: number;
+  /** Entities without an outline per reason (`convert_failed`, `no_mesh`, …). */
+  skipReasons?: Record<string, number>;
+}
+
+/**
+ * A build that wrote no outline at all because the converter failed (blocked by
+ * a virus scanner, for one) did not work, whatever its exit code says. Taken for
+ * a success it was recorded as uploaded and never tried again. Single meshes that
+ * do not convert are normal and stay skips.
+ */
+function convertedNothing(r: SilhouetteBuildResult): boolean {
+  return r.written === 0 && (r.skipReasons?.['convert_failed'] ?? 0) > 0;
 }
 
 export interface SilhouetteBuildFinal {
@@ -145,6 +157,11 @@ export function startSilhouetteBuild(
     );
     child.on('exit', (code, signal) => {
       if (cancelled) return resolveP({ ok: false, error: 'cancelled' });
+      if (code === 0 && result && convertedNothing(result)) {
+        const error = `no silhouette built: ${result.skipReasons?.['convert_failed']} conversion(s) failed`;
+        log.error(`[silhouette-bridge] ${error}`);
+        return resolveP({ ok: false, error });
+      }
       if (code === 0 && result) return resolveP({ ok: true, result });
       const error = sidecarExitError({ lastError, code, signal, tail: stderrTail });
       log.error(`[silhouette-bridge] silhouette build ended without a result: ${error}`);
