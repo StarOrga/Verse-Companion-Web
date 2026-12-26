@@ -1,4 +1,5 @@
 import type { CodexKind } from './codex.service';
+import { PAYLOAD_COPY } from './codex.types';
 
 /**
  * `rank-parts.json` of a build: what the "Einordnung" cohort
@@ -97,8 +98,10 @@ export function parseRankParts(body: unknown): RankParts | null {
     // `then`: a promise resolving to a payload probes it; no payload has that key.
     const known = (k: string | symbol): boolean =>
       typeof k !== 'string' || carried.has(k) || k === 'then' || k in Object.prototype;
+    // A copy stays a slice: guarded by the same keys, never a plain object with holes.
+    const copy = (patch: object): unknown => guarded({ ...slice, ...patch }, carried);
     return new Proxy(slice, {
-      get: (t, k, r) => (known(k) ? Reflect.get(t, k, r) : fail(String(k))),
+      get: (t, k, r) => (k === PAYLOAD_COPY ? copy : known(k) ? Reflect.get(t, k, r) : fail(String(k))),
       has: (t, k) => (known(k) ? Reflect.has(t, k) : fail(String(k))),
       getOwnPropertyDescriptor: (t, k) => (known(k) ? Reflect.getOwnPropertyDescriptor(t, k) : fail(String(k))),
       ownKeys: () => fail('the payload keys'),
