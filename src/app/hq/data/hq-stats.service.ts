@@ -12,21 +12,19 @@ const rangeDays: Record<HqStatsRange, number> = { '7d': 7, '30d': 30, '90d': 90 
 const dayKey = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * The bucket keys of a range, oldest first, ending at `now`'s bucket. Day buckets are the
- * calendar days; week buckets are Mondays (Postgres `date_trunc('week')`), UTC.
+ * The bucket keys of a range, oldest first, ending at `now`'s bucket. The server counts everything since `now - days`,
+ * so the first bucket is the one that instant falls into (a partial day or week): leaving it out would drop events the
+ * totals contain. Day buckets are the calendar days, week buckets are Mondays (Postgres `date_trunc('week')`), UTC.
  */
 export function bucketKeys(range: HqStatsRange, bucket: 'day' | 'week', now: number = Date.now()): string[] {
-  const days = rangeDays[range];
+  const start = (ms: number): number => {
+    const d = new Date(ms);
+    const day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    return bucket === 'day' ? day : day - ((d.getUTCDay() + 6) % 7) * DAY_MS;
+  };
+  const step = (bucket === 'day' ? 1 : 7) * DAY_MS;
   const keys: string[] = [];
-  if (bucket === 'day') {
-    for (let i = days - 1; i >= 0; i--) keys.push(dayKey(now - i * DAY_MS));
-    return keys;
-  }
-  const d = new Date(now);
-  const sinceMonday = (d.getUTCDay() + 6) % 7;
-  const thisMonday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - sinceMonday * DAY_MS;
-  const weeks = Math.ceil(days / 7);
-  for (let i = weeks - 1; i >= 0; i--) keys.push(dayKey(thisMonday - i * 7 * DAY_MS));
+  for (let at = start(now - rangeDays[range] * DAY_MS); at <= start(now); at += step) keys.push(dayKey(at));
   return keys;
 }
 
@@ -58,7 +56,7 @@ export function zeroFillPair(
 
 /** The RPC result with every series zero-filled and every total a number. Empty/partial data = zeros. */
 export function normalizeStats(raw: Partial<HqStats> | null | undefined, range: HqStatsRange, now: number = Date.now()): HqStats {
-  const bucket = raw?.bucket ?? (range === '90d' ? 'week' : 'day');
+  const bucket = raw?.bucket ?? (range === '7d' ? 'day' : 'week');
   const n = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const fill = (s: readonly HqStatsPoint[] | undefined) => zeroFill(s, range, bucket, now);
   return {
