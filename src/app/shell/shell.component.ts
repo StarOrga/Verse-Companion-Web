@@ -1044,7 +1044,7 @@ import { avatarUrlOf } from './avatar-url';
       .admin-more { display: block; }
     }
     @media (min-width: 721px) and (max-width: 999px) {
-      .brand .title { display: none; }
+      .topbar { flex-wrap: wrap; row-gap: 8px; } .actions { margin-left: auto; } .brand .title { display: none; } /* an admin's actions wrap, never leave the screen */
       .brand .alpha-badge { position: static; transform: none; }
     }
     @media (min-width: 721px) and (max-width: 819px) {
