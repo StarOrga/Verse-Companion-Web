@@ -24,12 +24,14 @@ export class PatchReadService {
   private readonly prefs = inject(AccountPrefsService);
   private readonly auth = inject(AuthService);
   private readonly local = signal<string | null>(readLocal());
-  private readonly session = signal<ReadState | null>(null);
+  /** What this tab wrote, for the reader who wrote it: a sign-out does not reload the page. */
+  private readonly session = signal<{ user: string | null; state: ReadState } | null>(null);
+  private readonly userId = computed(() => this.auth.user()?.id ?? null);
 
   /** Stored state; null while the account's prefs have not loaded yet. */
   readonly state = computed<ReadState | null>(() => {
     const s = this.session();
-    if (s) return s;
+    if (s && s.user === this.userId()) return s.state;
     if (this.auth.user()) {
       const p = this.prefs.prefs();
       return p === null ? null : parseReadState(p[PATCH_READ_PREF_KEY]);
@@ -66,7 +68,7 @@ export class PatchReadService {
 
   private persist(next: ReadState): void {
     const raw = serializeReadState(next);
-    this.session.set(next);
+    this.session.set({ user: this.userId(), state: next });
     if (this.auth.user()) {
       this.prefs.set(PATCH_READ_PREF_KEY, raw);
       return;

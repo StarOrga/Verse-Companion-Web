@@ -71,26 +71,36 @@ export class PatchStabilityVotesService {
     return a ? communityCorrection(S, a) : null;
   }
 
+  /** Whose own vote is in the aggregate: a sign-out does not reload the page, the next account asks again. */
+  private loadedFor: string | null = null;
+  private userId(): string | null {
+    return this.auth.user()?.id ?? null;
+  }
+
   /** Load `line` unless it is already the loaded (or failed) line — chips ask on every render, only the first asks the server. */
   ensure(line: string): void {
-    if (this._line() !== line) void this.load(line);
+    if (this._line() !== line || this.loadedFor !== this.userId()) void this.load(line);
   }
 
   async load(line: string): Promise<void> {
-    if (this._line() !== line) this._aggregate.set(null);
+    const user = this.userId();
+    if (this._line() !== line || this.loadedFor !== user) this._aggregate.set(null);
     this._line.set(line);
+    this.loadedFor = user;
+    const stale = () => this._line() !== line || this.loadedFor !== user; // a newer load took over
     this._loading.set(true);
     try {
       const { data, error } = await this.sb.client.rpc('patch_stability_vote_state', { p_line: line });
+      if (stale()) return;
       if (error) throw error;
-      if (this._line() !== line) return; // a newer load took over
       const row = (Array.isArray(data) ? data[0] : data) as VoteStateRow | null;
       this._aggregate.set(toVoteAggregate(row));
       this._error.set(null);
     } catch (err) {
+      if (stale()) return;
       this._error.set(toErrorKey('news', 'stability vote state load', err, { line }));
     } finally {
-      this._loading.set(false);
+      if (!stale()) this._loading.set(false);
     }
   }
 

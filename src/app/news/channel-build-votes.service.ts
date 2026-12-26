@@ -87,7 +87,11 @@ export class ChannelBuildVotesService {
   private readonly _loading = signal(false);
   private readonly _saving = signal(false);
   private readonly _error = signal<string | null>(null);
-  private started = false;
+  /** Whose own votes are loaded (undefined: nothing yet). A sign-out does not reload the page, so the next account asks again. */
+  private loadedFor: string | null | undefined;
+  private userId(): string | null {
+    return this.auth.user()?.id ?? null;
+  }
 
   /** Null until the first successful load. */
   readonly builds = this._builds.asReadonly();
@@ -96,26 +100,29 @@ export class ChannelBuildVotesService {
   /** `errors.*` i18n key of the last failure; null when fine. */
   readonly error = this._error.asReadonly();
 
-  /** Load once; later calls are no-ops (a failed first load is retried with `load()`). */
+  /** Load once per account; later calls are no-ops (a failed first load is retried with `load()`). */
   ensure(): void {
-    if (this.started) return;
-    this.started = true;
+    if (this.loadedFor === this.userId()) return;
     void this.load();
   }
 
   async load(): Promise<void> {
-    this.started = true;
+    const user = this.userId();
+    if (this.loadedFor !== undefined && this.loadedFor !== user) this._builds.set(null);
+    this.loadedFor = user;
     this._loading.set(true);
     try {
       const { data, error } = await this.sb.client.rpc('patch_channel_build_vote_state');
+      if (this.loadedFor !== user) return;
       if (error) throw error;
       const rows = (Array.isArray(data) ? data : []) as BuildVoteStateRow[];
       this._builds.set(rows.map((r) => toChannelBuildVotes(r)).filter((b): b is ChannelBuildVotes => b !== null));
       this._error.set(null);
     } catch (err) {
+      if (this.loadedFor !== user) return;
       this._error.set(toErrorKey('news', 'build vote state load', err));
     } finally {
-      this._loading.set(false);
+      if (this.loadedFor === user) this._loading.set(false);
     }
   }
 
