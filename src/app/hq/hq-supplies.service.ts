@@ -404,13 +404,6 @@ export class HqSuppliesService {
     }
   }
 
-  /** Point lines at another item (an announced ship's wish became a real ship's: kind and class change, M2). */
-  retarget(ids: readonly string[], entityKind: string, className: string): void {
-    const set = new Set(ids);
-    const now = nowIso();
-    this.commit(this.rows().map((i) => (set.has(i.id) && !i.deletedAt ? { ...i, entityKind, className, updatedAt: now, dirty: true } : i)));
-  }
-
   /** Move lines into a Nachschub (or out of it with null). */
   assignPackage(ids: readonly string[], packageId: string | null): void {
     const set = new Set(ids);
