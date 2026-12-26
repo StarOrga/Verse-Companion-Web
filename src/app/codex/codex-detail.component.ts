@@ -3317,6 +3317,7 @@ export class CodexDetailComponent implements OnInit {
         name: this.ingredientName(i),
         role: this.ingredientRole(i) || null,
         qty: i.quantity != null ? this.fmtQty(i.quantity) : null,
+        unit: i.unit,
         minQuality: this.needsQuality(i.minQuality) ? this.fmtQuality(i.minQuality) : null,
       })),
       // #1223: what the item hands back in the fabricator, from the same blueprint row.

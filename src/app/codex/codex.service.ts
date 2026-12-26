@@ -110,6 +110,7 @@ import {
   ShipPayload,
 } from './codex.types';
 import { ammoClassNameFor } from './codex-equipped-stats';
+import { withItemIngredients } from './codex-crafting';
 import { defaultRankSheet, stockOccupants } from './codex-stock-sheet';
 import { stockLoadoutClassNames } from './stock-loadout';
 import { RankParts, SnapshotCut } from './codex-rank-parts';
@@ -3325,7 +3326,7 @@ export class CodexService {
       mapIngredient(i as Record<string, unknown>),
     );
 
-    return { classNameSlug: className, row, ingredients };
+    return { classNameSlug: className, row, ingredients: withItemIngredients(ingredients, className, row['payload']) };
   }
 
   /**
@@ -3365,8 +3366,10 @@ export class CodexService {
     return {
       classNameSlug: className,
       row,
-      ingredients: ((ingRows ?? []) as unknown[]).map((i) =>
-        mapIngredient(i as Record<string, unknown>),
+      ingredients: withItemIngredients(
+        ((ingRows ?? []) as unknown[]).map((i) => mapIngredient(i as Record<string, unknown>)),
+        className,
+        row['payload'],
       ),
     };
   }
