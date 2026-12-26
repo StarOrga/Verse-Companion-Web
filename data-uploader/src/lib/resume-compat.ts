@@ -73,6 +73,24 @@ export function resumeCompat({ job, current, extractToolVersion }: ResumeCompatI
 }
 
 /**
+ * The job with the outline step open again: outlines that went up with some
+ * missing, or that a changed builder makes anew. The rows ride on the catalog
+ * cursor as phase `codex_silhouettes`: left marked done, the new outlines would
+ * be skipped.
+ */
+export function reopenSilhouettes(job: UploadJobState): UploadJobState {
+  return {
+    ...job,
+    silhouettes: { status: 'pending' },
+    catalog: {
+      ...job.catalog,
+      donePhases: job.catalog.donePhases.filter((p) => p !== SILHOUETTE_PHASE),
+      cursor: job.catalog.cursor?.phase === SILHOUETTE_PHASE ? null : (job.catalog.cursor ?? null),
+    },
+  };
+}
+
+/**
  * The job after a `reset`: the named stages start over, the origin becomes this
  * uploader (the stages left alone are identical under both — that is what made
  * it a reset and not a restart).
@@ -82,17 +100,7 @@ export function applyReset(
   stages: readonly ('silhouettes' | 'skins')[],
   current: JobOrigin,
 ): UploadJobState {
-  const next: UploadJobState = { ...job, origin: current };
-  if (stages.includes('silhouettes')) {
-    next.silhouettes = { status: 'pending' };
-    // The silhouette rows ride on the catalog cursor as phase
-    // `codex_silhouettes`: left marked done, the new outlines would be skipped.
-    next.catalog = {
-      ...job.catalog,
-      donePhases: job.catalog.donePhases.filter((p) => p !== SILHOUETTE_PHASE),
-      cursor: job.catalog.cursor?.phase === SILHOUETTE_PHASE ? null : (job.catalog.cursor ?? null),
-    };
-  }
+  const next: UploadJobState = { ...(stages.includes('silhouettes') ? reopenSilhouettes(job) : job), origin: current };
   if (stages.includes('skins')) next.skins = { status: 'pending', doneShips: [] };
   return next;
 }

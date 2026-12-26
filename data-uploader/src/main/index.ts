@@ -86,6 +86,7 @@ import { isInterrupt, PausedError } from '../lib/pause-control.js';
 import { ProgressHub } from '../lib/progress-hub.js';
 import { initTray, updateTray, destroyTray, notifyHidden, hasTray, type TrayMenuLabels } from './tray.js';
 import { applyLedger, decideAutoRun, describeDecision, formatIdentity, pickSubthemeCandidates, type AutoRunDecision, type LedgerVerdict } from '../lib/auto-run.js';
+import { reopenSilhouettes } from '../lib/resume-compat.js';
 import { withoutGaveUp } from '../lib/retry-limit.js';
 import { clearAttempts, registerRetryLimitIpc, retryLimit } from './retry-limit.js';
 import { planSubthemes, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
@@ -1594,7 +1595,7 @@ ipcMain.handle(
 // wiring as the catalog — its rows are phase `codex_silhouettes` of that cursor.
 ipcMain.handle(
   'sc:catalog:silhouettes',
-  async (event, accessToken: string, outDir: string, buildId?: string | null): Promise<CatalogUploadResult> => {
+  async (event, accessToken: string, outDir: string, buildId?: string | null, complete = true): Promise<CatalogUploadResult> => {
     const timer = runs.startPhase('silhouette_upload');
     try {
       const result = await uploadCatalog(
@@ -1613,7 +1614,8 @@ ipcMain.handle(
           ...(typeof buildId === 'string' && buildId ? { buildId } : {}),
         },
       );
-      if (result.ok) uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done' } }));
+      // With some of them missing the step stays open: a resume builds those again.
+      if (result.ok) uploadJob.update((s) => (complete ? { ...s, silhouettes: { status: 'done' } } : reopenSilhouettes(s)));
       timer.finish(outcomeOf(result), catalogCounts(result), result.errorCode ?? null);
       return result;
     } catch (err) {
@@ -1653,9 +1655,9 @@ ipcMain.handle('sc:catalog:currentBuild', async (_e, key: LedgerKey): Promise<st
   return fetchLiveBuildId({ apiBase: API_BASE, anonKey: SUPABASE_ANON_KEY, accessToken: token }, key);
 });
 
-/** The Silhouetten step had nothing to send (skipped by the ledger, or no build) — record it as passed. */
+/** The plan leaves the Silhouetten step out — passed, but nothing was uploaded. */
 ipcMain.handle('sc:catalog:silhouettesSkipped', () => {
-  uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done' } }));
+  uploadJob.update((s) => ({ ...s, silhouettes: { status: 'done', skipped: true } }));
 });
 
 // ============= Cleanup IPC =============

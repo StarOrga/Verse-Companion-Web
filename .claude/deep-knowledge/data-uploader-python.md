@@ -81,18 +81,20 @@ errors="replace")` at import for ALL entrypoints, the bridges pass `-X utf8`
 
 ## CI
 
-`.github/workflows/data-uploader-build.yml` has two jobs:
+`.github/workflows/data-uploader-build.yml` has these test and build jobs:
 
 - `python-sidecar-test` (ubuntu, Python 3.11) — runs pytest against the
   synthetic fixture, no scdatatools install (pip only installs pytest).
   `test_end_to_end.py` (extract, outlines and 3D build over a P4K it writes itself,
-  only the mesh converter is a stand-in) is skipped there: it needs the full
-  `requirements.txt` and `npm ci` in `data-uploader/`. Run it before a release.
+  only the mesh converter is a stand-in) is skipped there.
+- `python-end-to-end` (ubuntu, Python 3.11) — the full `requirements.txt` and
+  `npm ci`: runs `test_end_to_end.py` and the P4K reader tests that need
+  scdatatools. `SC_E2E=1` makes a missing dependency fail instead of skip.
 - `build-windows` (windows, triggered by `data-uploader-v*` tag) — runs
   `fetch-embedded-python.js` against PBS Windows 3.11.x + full
   requirements.txt including scdatatools.
 
-Both must succeed before the binary publishes.
+The sidecar tests must succeed before the binary publishes.
 
 The PBS download retries transient failures (network errors, 5xx, a stream
 that breaks mid-body) 4× with 2s/4s/8s backoff and logs every attempt as

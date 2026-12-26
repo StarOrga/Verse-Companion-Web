@@ -5,8 +5,8 @@ one P4K file with a DataCore, an English table and two meshes. Only the mesh
 converter is a stand-in, a script that writes a box; reading the archive, every
 file handed from one step to the next, the optimizer and the results are real.
 
-Needs the full requirements and `npm ci` in data-uploader; CI installs only
-pytest and numpy, so these tests are skipped there.
+Needs the full requirements and `npm ci` in data-uploader: without them the
+tests are skipped, except in the CI job for them (SC_E2E=1), where they fail.
 """
 from __future__ import annotations
 
@@ -23,13 +23,18 @@ import pytest
 from dcb_builder import build_v8
 from ivo_builder import live_ship_mesh
 
-zstd = pytest.importorskip("zstandard")
-pytest.importorskip("scdatatools.p4k")
+REQUIRED = os.environ.get("SC_E2E") == "1"
+if REQUIRED:
+    import scdatatools.p4k  # noqa: F401
+    import zstandard as zstd
+else:
+    zstd = pytest.importorskip("zstandard")
+    pytest.importorskip("scdatatools.p4k")
 NODE = shutil.which("node")
 ROOT = Path(__file__).resolve().parents[1]
 GLTF_CLI = ROOT.parent / "node_modules" / "@gltf-transform" / "cli" / "bin" / "cli.js"
 pytestmark = pytest.mark.skipif(
-    not NODE or not GLTF_CLI.exists() or sys.platform == "win32",
+    not REQUIRED and (not NODE or not GLTF_CLI.exists() or sys.platform == "win32"),
     reason="needs node, data-uploader/node_modules and a script as the converter")
 
 SHIP = "AEGS_Falcon"
@@ -104,6 +109,9 @@ import struct, sys
 from pathlib import Path
 sys.path.insert(0, {root!r})
 from sc_extract.glb_materials import write_glb
+if {crash}:
+    print("  OverflowException: Arithmetic operation resulted in an overflow.")
+    sys.exit(1)
 n = 24  # one box, each side a grid: big enough to count as a model
 size = (6.0, 2.0, 12.0) if "falcon" in sys.argv[1].lower() else (0.3, 0.3, 1.5)
 points, index = [], []
@@ -154,8 +162,11 @@ class Host:
             (f"Data/{ITEM_MESH}",
              live_ship_mesh({"muzzle": (0.0, 0.7, 0.0)}, ((-.15, -.75, -.15), (.15, .75, .15)))),
         ])
+        self.install_converter()
+
+    def install_converter(self, crash=False):
         self.converter.write_text(CONVERTER.format(
-            python=sys.executable, root=str(ROOT)), encoding="utf-8")
+            python=sys.executable, root=str(ROOT), crash=crash), encoding="utf-8")
         self.converter.chmod(0o755)
 
     def _run(self, module, *args):
@@ -245,3 +256,27 @@ def test_a_converter_the_system_blocks_leaves_a_run_the_next_one_completes(host)
     assert not list(host.skins.rglob("package.retry"))
     assert host.hull().stat().st_size > 0
     assert host.item_model().exists()
+
+
+def test_a_mesh_the_converter_cannot_read_is_named_every_time_until_a_new_one_can(host):
+    host.extract()
+    host.install_converter(crash=True)
+    for _run in range(2):  # the second one answers from what the first remembered
+        lost = host.models()
+        assert [f["ship_id"] for f in lost["failed_ships"]] == [SHIP]
+        assert [f["className"] for f in lost["failed_packages"]] == [ITEM]
+        assert "OverflowException" in lost["failed_packages"][0]["reason"]
+        assert (host.skins / "_items" / ITEM / "package.retry").exists()
+
+    host.install_converter()
+    fixed = host.models()
+    assert fixed["failed_ships"] == [] and fixed["failed_packages"] == []
+    assert host.hull().exists() and host.item_model().exists()
+
+    # What the host does with a part of the wrong size: take it away and mark the package.
+    host.item_model().unlink()
+    host.hull().unlink()
+    (host.skins / "_items" / ITEM / "package.retry").touch()
+    host.models()
+    assert host.hull().exists() and host.item_model().exists()
+    assert not list(host.skins.rglob("package.retry"))

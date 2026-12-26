@@ -17,7 +17,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { API_BASE } from '../lib/release-token.js';
 import { isInterrupt, type PauseControl } from '../lib/pause-control.js';
@@ -30,6 +30,7 @@ import {
   planPackage,
   withRetry,
   type PackageKind,
+  type PackagePlan,
   type UploadObject,
 } from '../lib/asset-package.js';
 
@@ -59,6 +60,8 @@ export interface PackageUploadResult {
   incomplete?: boolean;
   /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
   refused?: true;
+  /** A file of it was gone or damaged on disk; the package is marked, so the next build makes it again. */
+  damaged?: true;
 }
 
 export interface PackageUploadDeps {
@@ -67,15 +70,45 @@ export interface PackageUploadDeps {
   control?: PauseControl;
   /** `type:sha` keys known to be in storage — shared across entities of one run. */
   known: Set<string>;
+  /** Shared like `known`: set once the server said it has no storage for packages, so nobody asks again. */
+  server?: { noStorage: boolean };
   concurrency?: number;
 }
 
 const SIGN_CHUNK = 200;
+/** The 501 of a server without R2: every package gets the same answer. */
+export const NO_STORAGE = 'r2_required';
 const MARKER = '.package-uploaded';
 /** Written by the exporter (`skin_export_app.PACKAGE_RETRY`) next to a package that lacks parts. */
 const INCOMPLETE_MARKER = 'package.retry';
 
 const sha256Buf = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
+
+/** The manifest cannot be read, or a part it names is gone or has another size on disk. */
+class DamagedPackage extends Error {}
+
+function readPlan(bytes: Buffer, sha: string): PackagePlan {
+  try {
+    return planPackage(JSON.parse(bytes.toString('utf-8')), sha, bytes.byteLength);
+  } catch (err) {
+    throw new DamagedPackage(`package.json: ${(err as Error).message}`);
+  }
+}
+
+const intact = (file: string, o: UploadObject): boolean => existsSync(file) && statSync(file).size === o.bytes;
+
+/**
+ * Has the next build make this package again. The build reuses every part that
+ * is there under its name, so the ones of the wrong size go away first.
+ */
+function markForRebuild(entity: PackageEntity, objects: readonly UploadObject[]): void {
+  const damaged = objects.filter((o) => {
+    const file = localFile(entity.outRoot, o);
+    return file !== null && !intact(file, o);
+  });
+  for (const o of damaged) rmSync(localFile(entity.outRoot, o)!, { force: true });
+  writeFileSync(resolve(entity.dir, INCOMPLETE_MARKER), damaged.map((o) => `${o.type} ${o.sha256}`).join('\n'));
+}
 
 function localFile(outRoot: string, o: UploadObject): string | null {
   if (o.type === 'part') return resolve(outRoot, '_parts', `${o.sha256}.glb`);
@@ -97,6 +130,7 @@ async function putBytes(url: string, bytes: Buffer, contentType: string): Promis
 export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDeps): Promise<PackageUploadResult> {
   const manifestPath = resolve(entity.dir, 'package.json');
   const label = entity.shipId ?? entity.dir;
+  let objects: readonly UploadObject[] = [];
   try {
     if (!existsSync(manifestPath)) return { ok: true, entity: label, cached: true, uploaded: 0, reused: 0 };
     if (existsSync(resolve(entity.dir, INCOMPLETE_MARKER))) {
@@ -109,7 +143,9 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
     if (existsSync(marker) && readFileSync(marker, 'utf-8').trim() === manifestSha) {
       return { ok: true, entity: label, cached: true, uploaded: 0, reused: 0 };
     }
-    const plan = planPackage(JSON.parse(manifestBytes.toString('utf-8')), manifestSha, manifestBytes.byteLength);
+    const plan = readPlan(manifestBytes, manifestSha);
+    objects = plan.objects;
+    if (deps.server?.noStorage) return { ok: false, entity: label, error: NO_STORAGE, refused: true };
     const base = { kind: plan.kind, entity_class: plan.entityClass, manifest_sha256: manifestSha };
 
     const todo = plan.objects.filter((o) => !deps.known.has(`${o.type}:${o.sha256}`) || o.type === 'manifest');
@@ -136,6 +172,7 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
           deps.onLog(`${label}: R2 cost gate closed (${signed.error}) — package upload stopped`, 'error');
           return { ok: false, entity: label, error: signed.error, gate: signed.error };
         }
+        if (signed.error === NO_STORAGE && deps.server) deps.server.noStorage = true;
         deps.onLog(`${label}: package sign refused — ${signed.error}`, 'error');
         return { ok: false, entity: label, error: signed.error, ...refusalOf(signed) };
       }
@@ -160,9 +197,7 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
         const file = localFile(entity.outRoot, o);
         let bytes: Buffer;
         if (file) {
-          if (!existsSync(file) || statSync(file).size !== o.bytes) {
-            throw new Error(`${o.type} ${o.sha256} missing or wrong size on disk`);
-          }
+          if (!intact(file, o)) throw new DamagedPackage(`${o.type} ${o.sha256} missing or wrong size on disk`);
           bytes = readFileSync(file);
         } else {
           bytes = manifestBytes;
@@ -202,6 +237,15 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
     return { ok: true, entity: label, uploaded, reused, cached: unchanged };
   } catch (err) {
     if (isInterrupt(err)) throw err;
+    if (err instanceof DamagedPackage) {
+      deps.onLog(`${label}: ${err.message} — the next build makes the package again`, 'warn');
+      try {
+        markForRebuild(entity, objects);
+      } catch (e) {
+        deps.onLog(`${label}: could not be marked for a new build — ${(e as Error).message}`, 'warn');
+      }
+      return { ok: false, entity: label, error: err.message, damaged: true };
+    }
     deps.onLog(`${label}: package upload failed — ${(err as Error).message}`, 'warn');
     return { ok: false, entity: label, error: (err as Error).message, ...refusalOf(err) };
   }

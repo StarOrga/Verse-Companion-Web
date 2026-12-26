@@ -12,7 +12,7 @@ from sc_extract.assets3d import items as items_mod
 def _builder(out):
     pkg = object.__new__(app._PackageBuilder)
     pkg.source, pkg.out, pkg.rows, pkg.failed = None, out, [], []
-    pkg.store = SimpleNamespace(unfinished=[], checkpoint=lambda: None, flush=lambda: None, render_dir=None)
+    pkg.store = SimpleNamespace(unfinished=[], broken=[], checkpoint=lambda: None, flush=lambda: None, render_dir=None)
     return pkg
 
 
@@ -51,3 +51,51 @@ def test_a_package_that_lacks_parts_is_marked_until_it_is_complete(tmp_path, mon
     broken[0] = False
     pkg.standalone("items", ["GUN"], None)
     assert not (folder / "package.retry").exists()
+
+
+def test_a_model_the_converter_cannot_make_is_named_every_run_and_never_sent(tmp_path, monkeypatch):
+    """Remembered in the part index, so the second run converts nothing."""
+    from pathlib import Path
+
+    from sc_extract.assets3d.parts import PartStore
+    folder = tmp_path / items_mod.ITEMS_DIR / "GUN"
+    folder.mkdir(parents=True)
+    converted = []
+
+    def convert(self, geo, mtl, scratch):
+        converted.append(geo)
+        raise RuntimeError("cgf-converter produced no glb")
+    monkeypatch.setattr(PartStore, "convert_raw", convert)
+
+    def build(cls, _source, store, _out):
+        ref = store.export("Data/gun.cgf")
+        manifest = {"entity": {"className": cls}, "placements": [], "parts": {},
+                    "root": {"sha256": ref.sha256} if ref.sha256 else None}
+        return SimpleNamespace(manifest=manifest, manifest_bytes=1, root_bytes=0, unique_part_bytes=0)
+    monkeypatch.setattr(items_mod, "build_item_package", build)
+    for _run in range(2):
+        pkg = _builder(tmp_path)
+        pkg.store = PartStore(tmp_path / "_parts", lambda p: b"mesh", lambda p: True,
+                              Path("conv.exe"), lambda *a: None, tmp_path / "w")
+        pkg.standalone("items", ["GUN"], None)
+        assert pkg.failed == [{"kind": "items", "className": "GUN",
+                               "reason": "no model: gun.cgf: RuntimeError: cgf-converter produced no glb"}]
+        assert (folder / "package.retry").exists()
+    assert converted == ["Data/gun.cgf"]
+
+
+def test_an_item_whose_mesh_is_empty_is_no_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(items_mod, "build_item_package", lambda cls, *_: SimpleNamespace(
+        manifest={"entity": {"className": cls}, "placements": [], "parts": {}, "root": None},
+        manifest_bytes=1, root_bytes=0, unique_part_bytes=0))
+    pkg = _builder(tmp_path)
+    assert len(pkg.standalone("items", ["LIGHT"], None)) == 1
+    assert pkg.failed == []
+
+
+def test_a_part_asked_for_twice_is_named_once(tmp_path, monkeypatch):
+    pkg = _builder(tmp_path)
+    monkeypatch.setattr(items_mod, "build_item_package",
+                        lambda *_: pkg.store.unfinished.extend(["Data/b.cgf", "Data/a.cgf", "data/B.cgf"]))
+    pkg.standalone("items", ["GUN"], None)
+    assert pkg.failed[0]["reason"] == "part(s) not built: Data/b.cgf, Data/a.cgf"
