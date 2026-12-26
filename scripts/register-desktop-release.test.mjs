@@ -57,6 +57,22 @@ test('register reports the previous alpha pointer for rollback', async () => {
   assert.deepEqual(state, { product: 'uploader', version: '1.2.3', releaseId: 'new', previousAlphaReleaseId: 'old' });
 });
 
+test('a failed read-back puts the old pointer back and frees the version for a re-run', async () => {
+  const calls = [];
+  const alpha = { current: 'old' };
+  const inner = stateFetch(calls, { alpha });
+  let failed = false;
+  const fetchImpl = async (url, init = {}) => {
+    if (!failed && alpha.current === 'new' && (init.method ?? 'GET') === 'GET') { failed = true; throw new Error('fetch failed'); }
+    return inner(url, init);
+  };
+  let state = null;
+  await assert.rejects(registerRelease({ ...base, fetchImpl, onRegistered: (s) => { state = s; } }), /fetch failed/);
+  assert.equal(state, null);
+  assert.equal(alpha.current, 'old');
+  assert.ok(calls.some((c) => c.method === 'DELETE' && c.path.startsWith('desktop_releases?id=eq.new')));
+});
+
 test('rollback restores the previous alpha pointer, then deletes the new row', async () => {
   const calls = [];
   const alpha = { current: 'old' };

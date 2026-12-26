@@ -88,19 +88,20 @@ export class PatchStabilityVotesService {
     if (this._line() !== line) this._aggregate.set(null);
     this._line.set(line);
     this._loading.set(true);
-    const stillMine = this.account.capture();
+    const sameAccount = this.account.capture();
+    const stillMine = () => sameAccount() && this._line() === line; // else a newer load took over
     try {
       const { data, error } = await this.sb.client.rpc('patch_stability_vote_state', { p_line: line });
       if (!stillMine()) return;
       if (error) throw error;
-      if (this._line() !== line) return; // a newer load took over
       const row = (Array.isArray(data) ? data[0] : data) as VoteStateRow | null;
       this._aggregate.set(toVoteAggregate(row));
       this._error.set(null);
     } catch (err) {
       if (stillMine()) this._error.set(toErrorKey('news', 'stability vote state load', err, { line }));
     } finally {
-      this._loading.set(false);
+      // After an account switch (line null) nothing loads any more; a newer line clears its own flag.
+      if (this._line() === line || this._line() === null) this._loading.set(false);
     }
   }
 

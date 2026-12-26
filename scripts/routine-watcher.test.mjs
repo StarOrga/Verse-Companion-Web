@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  BACKOFF_MIN, GATE_FETCH_TIMEOUT_MS, HARD_CAP_MIN, IDLE_KILL_MIN, MAX_ATTEMPTS, applyRun, ciVerdict, classifyBranch, classifyExit,
+  BACKOFF_MIN, GATE_FETCH_TIMEOUT_MS, HARD_CAP_MIN, IDLE_KILL_MIN, MAX_ATTEMPTS, applyRun, bookRun, ciVerdict, classifyBranch, classifyExit,
   describeSpawnFailure, emptyState, isHang, itemKey, mayRemoveRunFile, mergedSinceClaim, needsDeployCheck, parkMessage, planQueue,
   productionLive, runClaimVerdict, shortIdOfBranch, shouldNotify, watchdogStep,
 } from './lib/routine-watcher-core.mjs';
@@ -86,6 +86,48 @@ for (const kind of ['usage-limit', 'auth', 'transient']) {
 }
 test('applyRun: a PC shutdown charges nothing', () => {
   assert.deepEqual(applyRun({ state: emptyState(), snapshot: [item('a')], unresolvedIds: ['a'], claimedIds: ['a'], outcome: { kind: 'interrupted' }, now: 0 }).charged, []);
+});
+
+test('bookRun: a repeated postflight charges a run once, and only who was claimed', () => {
+  const run = { sid: 's', snapshot: [item('a'), item('b')], claimedIds: ['a'] };
+  const outcome = { kind: 'crash', reason: 'x' };
+  const first = bookRun({ state: emptyState(), run, unresolvedIds: ['a', 'b'], outcome, now: 0 });
+  assert.deepEqual(first.charged, ['a']);
+  // end-run failed: the next tick reads the run file again, the items are open by now
+  const again = bookRun({ state: first.state, run: JSON.parse(JSON.stringify(first.run)), unresolvedIds: ['a', 'b'], outcome, now: 1 });
+  assert.deepEqual(again.charged, []);
+  assert.equal(again.state.items.a.attempts, 1);
+  assert.equal(again.state.items.b, undefined);
+});
+test('rescueWorktree: work that cannot be committed keeps its worktree', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scc-rescue-'));
+  const before = process.env.SCC_ROUTINE_HOME;
+  process.env.SCC_ROUTINE_HOME = join(dir, 'home');
+  try {
+    const { rescueWorktree } = await import('./routine-watcher.mjs');
+    const origin = join(dir, 'origin.git');
+    const wt = join(dir, 'scfb-12345678');
+    const git = (cwd, ...args) => { const r = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+    git(dir, 'init', '-q', '--bare', origin);
+    git(dir, 'init', '-q', '-b', 'main', wt);
+    for (const [k, v] of [['user.email', 't@example.com'], ['user.name', 't'], ['commit.gpgsign', 'false']]) git(wt, 'config', k, v);
+    git(wt, 'commit', '-q', '--allow-empty', '-m', 'base');
+    git(wt, 'remote', 'add', 'origin', origin);
+    git(wt, 'push', '-q', 'origin', 'main');
+    git(wt, 'fetch', '-q', 'origin');
+    git(wt, 'checkout', '-q', '-b', 'feat/feedback-12345678');
+    writeFileSync(join(wt, 'work.txt'), 'unsaved');
+    // What a killed git leaves behind.
+    const lock = join(wt, '.git', 'index.lock');
+    writeFileSync(lock, '');
+    assert.deepEqual(rescueWorktree(wt, 'sid', 'killed'), { branch: 'feat/feedback-12345678', pushed: false });
+    rmSync(lock);
+    assert.equal(rescueWorktree(wt, 'sid', 'killed').pushed, true);
+    assert.equal(git(origin, 'show', 'feat/feedback-12345678:work.txt'), 'unsaved');
+  } finally {
+    if (before === undefined) delete process.env.SCC_ROUTINE_HOME; else process.env.SCC_ROUTINE_HOME = before;
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('planQueue: the attempts run out, then the item is parked and never run again', () => {

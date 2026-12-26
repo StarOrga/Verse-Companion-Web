@@ -32,3 +32,8 @@ test('a migration applied by name under another timestamp counts as applied', ()
   const byName = [...applied, { version: '20261221093000', name: 'one_off' }];
   assert.deepEqual(missingMigrations(['20261221090000_one_off.sql'], byName, NOW), { blocking: [], old: [] });
 });
+
+test('a new migration that reuses the name of an applied one is still missing', () => {
+  const files = ['20261220000000_reset.sql', '20261225100000_reset.sql'];
+  assert.deepEqual(missingMigrations(files, applied, NOW), { blocking: ['20261225100000_reset.sql'], old: [] });
+});
