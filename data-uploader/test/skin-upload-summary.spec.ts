@@ -40,6 +40,9 @@ describe('tallySkinUpload', () => {
       blueprintsFailed: 0,
       notBuilt: 0,
       refused: [],
+      damaged: [],
+      waiting: ['?'],
+      noStorage: false,
     });
   });
 
@@ -294,8 +297,24 @@ describe('which run uses up an attempt', () => {
       expect(skinsOutcome(tally, 0)).toBe('warn');
       expect(skinUploadStatus(tally, echo).message).toContain('skins.refused{"names":"IDRIS"}');
     }
-    // Another part only met an outage: it still waits for the server.
-    expect(skinsOutcome(tallySkinUpload([ship, ...failed(1)], 2), 0)).toBe('held');
+    // One 5xx next to it does not hide it, but in an outage everything waits for the server.
+    expect(skinsOutcome(tallySkinUpload([ship, ...failed(1)], 2), 0)).toBe('warn');
+    expect(skinsOutcome(tallySkinUpload([ship, ...failed(2)], 3), 0)).toBe('held');
+    expect(skinsOutcome(tallySkinUpload([ship, { ok: false, gate: 'r2_free_tier_guard' }], 3), 0)).toBe('held');
+  });
+
+  it('one that found a package damaged on disk', () => {
+    const tally = tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, damaged: true } }], 1, [
+      { kind: 'item', total: 2, live: 1, damaged: ['gun'] },
+    ]);
+    expect(skinsOutcome(tally, 0)).toBe('warn');
+    expect(skinUploadStatus(tally, echo).message).toContain('skins.damaged{"names":"IDRIS, gun"}');
+  });
+
+  it('one against a server without storage for packages, with the reason once', () => {
+    const tally = tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, refused: true, error: 'r2_required' } }], 1);
+    expect(skinsOutcome(tally, 0)).toBe('warn');
+    expect(skinUploadStatus(tally, echo).message).toContain('skins.noStorage');
   });
 
   it('nor one that sent everything', () => {

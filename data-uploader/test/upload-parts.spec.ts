@@ -3,7 +3,7 @@ import { load as loadI18n } from '../src/lib/i18n.js';
 import { RetryLimit } from '../src/lib/retry-limit.js';
 import { currentRun } from '../src/lib/retry-notice.js';
 import type { StepCalls, StepContext, StepView } from '../src/lib/run-steps.js';
-import type { SkinUploadTallyInput } from '../src/lib/skin-upload-summary.js';
+import type { SkinUploadTallyInput, StandalonePackageTally } from '../src/lib/skin-upload-summary.js';
 import type { SubthemeKey } from '../src/lib/subthemes.js';
 import { runContinuation, runLocalParts, type PartsEnd } from '../src/lib/upload-parts.js';
 
@@ -43,6 +43,8 @@ class World {
   outlineUpload = async (): Promise<{ ok: boolean; error?: string }> => ({ ok: true });
   hulls: () => HullBuild = () => ({ ok: true });
   uploadShip: (id: string) => Partial<SkinUploadTallyInput> = () => ({});
+  /** What the upload found besides ships. */
+  packages: () => StandalonePackageTally[] = () => [];
   duringUpload: () => 'paused' | null = () => null;
 
   private context(): StepContext {
@@ -98,7 +100,7 @@ class World {
           this.sent.push(ships.map((s) => s.shipId));
           const interrupted = this.duringUpload();
           if (interrupted) return { interrupted };
-          return { interrupted: null, results: ships.map((s) => ({ ok: true, ship_id: s.shipId, ...this.uploadShip(s.shipId) })), packages: [] };
+          return { interrupted: null, results: ships.map((s) => ({ ok: true, ship_id: s.shipId, ...this.uploadShip(s.shipId) })), packages: this.packages() };
         },
         onEvent: () => off,
       },
@@ -296,9 +298,41 @@ describe('an upload the server refuses for good', () => {
     await pc.full(['silhouettes']);
     expect(JSON.parse(pc.attempts!)).toMatchObject([{ attempts: 1, failed: ['AURORA', 'IDRIS'] }]);
     pc.hulls = () => ({ ok: true });
-    pc.uploadShip = (id) => (id === 'IDRIS' ? { ok: false, refused: true } : { ok: false });
+    pc.uploadShip = (id) => (id === 'IDRIS' ? { ok: false, refused: true } : { ok: false, blueprint: { ok: false } });
     await pc.next();
     expect(JSON.parse(pc.attempts!)).toMatchObject([{ attempts: 1 }]);
+  });
+
+  it('counts although one more ship met a 5xx, and the last warning names both', async () => {
+    pc.uploadShip = (id) => (id === 'IDRIS' ? { ok: false, refused: true } : { ok: false });
+    await pc.full();
+    await pc.next();
+    await pc.next();
+    expect(pc.extract).toBe('gone');
+    expect(pc.status).toContain('IDRIS, AURORA');
+  });
+
+  it('ends against a server without storage for packages, and says that', async () => {
+    pc.uploadShip = () => ({ package: { ok: false, refused: true, error: 'r2_required' } });
+    await pc.full();
+    expect(pc.status).toContain('keinen Speicher für 3D-Pakete');
+    await pc.next();
+    await pc.next();
+    expect(pc.extract).toBe('gone');
+    expect(pc.status).toContain('keinen Speicher für 3D-Pakete');
+  });
+});
+
+describe('a package with a damaged file on disk', () => {
+  it('stays open for the next build and is given up after the third automatic run', async () => {
+    pc.packages = () => [{ kind: 'item', total: 2, live: 1, damaged: ['gun'] }];
+    await pc.full();
+    expect(pc.extract).toBe('kept');
+    expect(JSON.parse(pc.attempts!)).toMatchObject([{ attempts: 1, failed: ['gun'] }]);
+    await pc.next();
+    await pc.next();
+    expect(pc.extract).toBe('gone');
+    expect(pc.status).toContain('gun');
   });
 });
 
