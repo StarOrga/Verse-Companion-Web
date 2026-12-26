@@ -8418,6 +8418,10 @@
         "plan": {
           "title": "„{{name}}“ hat noch keine Einsätze"
         },
+        "failed": {
+          "title": "Nicht alles konnte geladen werden",
+          "sub": "Lade den markierten Bereich neu, dann siehst du hier, was als Nächstes kommt."
+        },
         "clear": {
           "title": "Alles erledigt",
           "sub": "Das Lager ist gezählt und die Planung ist auf dem Stand."

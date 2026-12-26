@@ -29,6 +29,8 @@ interface Setup {
   items?: { location: string; name: string }[];
   /** Age in days of the one inventory count; none = no count. */
   countAgeDays?: number;
+  /** The stock read failed (nothing loaded). */
+  invError?: string;
   live?: boolean;
   app?: HqAppStatus;
   lastSign?: string | null;
@@ -95,9 +97,9 @@ function providers(o: Setup) {
         provide: HqInventoryService,
         useValue: {
           snapshots: signal(o.countAgeDays === undefined ? [] : [{ location: 'Stanton4_NewBabbage', taken_at: new Date(Date.now() - o.countAgeDays * DAY - 3_600_000).toISOString() }]),
-          items: signal((o.items ?? [{ location: 'Stanton4_NewBabbage', name: 'Medpen' }]).map((i) => ({ ...i, class_name: null, qty: 1, unit: 'pcs' }))),
-          error: signal(null),
-          loaded: signal(true),
+          items: signal(o.invError ? [] : (o.items ?? [{ location: 'Stanton4_NewBabbage', name: 'Medpen' }]).map((i) => ({ ...i, class_name: null, qty: 1, unit: 'pcs' }))),
+          error: signal(o.invError ?? null),
+          loaded: signal(!o.invError),
           load: () => Promise.resolve(),
         },
       },
@@ -286,6 +288,12 @@ describe('HqStartComponent (HQ redesign: Next step, Storage and Plan, statistics
       TestBed.resetTestingModule();
       const b = await mount({ countAgeDays: 22, ops: [{ id: 'n1', name: 'Ev', done: 0, total: 2, einsaetze: 0, type: 'event' }] });
       expect(b.col('plan').querySelector('a.act')).toBeNull();
+    });
+
+    it('ships do not hide a failed stock read: error with retry, and the card does not say all set', async () => {
+      const { col, card } = await mount({ ships: 4, invError: 'errors.hq.stock' });
+      expect(col('storage').querySelector('[role="alert"]')?.textContent).toContain('errors.hq.stock');
+      expect(card.querySelector('[data-step]')?.getAttribute('data-step')).toBe('failed');
     });
 
     it('a failed load is an error with retry, never the empty state', async () => {

@@ -127,10 +127,12 @@ export class HqStartState {
     return oldest === null ? 0 : Math.floor((now - oldest) / DAY_MS);
   });
   readonly stock = computed<'loading' | 'error' | 'ready'>(() => {
-    if (this.ships() > 0 || this.items() > 0) return 'ready';
-    if (!this.signedIn()) return 'ready';
-    if (this.hangar.error() || (this.inv.error() && !this.inv.loaded())) return 'error';
-    return this.hangarLoaded() && this.inv.loaded() ? 'ready' : 'loading';
+    if (this.items() > 0 || !this.signedIn()) return 'ready';
+    // Ships alone do not make a stock read that failed or still runs a count of zero entries.
+    if (!this.inv.loaded()) return this.inv.error() ? 'error' : 'loading';
+    if (this.ships() > 0) return 'ready';
+    if (this.hangar.error()) return 'error';
+    return this.hangarLoaded() ? 'ready' : 'loading';
   });
   readonly stockError = computed(() => this.hangar.error() ?? this.inv.error());
   readonly storageEmpty = computed(() => this.stock() === 'ready' && this.ships() === 0 && this.items() === 0);
@@ -221,6 +223,7 @@ export class HqStartState {
       contracts: readContracts(this.live.state()).map((c) => c.name),
       // The inventory counts too: ships alone would claim "all set" a moment before a stale count arrives.
       settled: this.stock() !== 'loading' && this.plan() !== 'loading' && (this.inv.loaded() || !!this.inv.error() || !this.signedIn()),
+      failed: this.stock() === 'error' || this.plan() === 'error',
       storageEmpty: this.storageEmpty(),
       staleDays: this.stock() === 'ready' ? this.staleDays() : 0,
       unplaced: this.stock() === 'ready' ? this.unplaced() : 0,
