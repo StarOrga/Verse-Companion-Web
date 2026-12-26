@@ -934,7 +934,10 @@ def main() -> int:
             head = ", ".join(f"{f['ship_id']} ({f['reason']})" for f in failed[:20])
             log("warn", f"{len(failed)} ship(s) were not built: {head}"
                         + (f" … +{len(failed) - 20}" if len(failed) > 20 else ""))
-        if refs and not ships_out:
+        # The other packages of this run do not depend on a ship: build them even
+        # when every ship failed, and report the ships as `failed_ships`.
+        others = bool(failed) and (args.fps or args.items or args.armor)
+        if refs and not ships_out and not others:
             error(f"no ships exported ({len(failed)} ship(s) failed to build)" if failed
                   else "no ships exported (no hull mesh found for any requested ship)")
             return 1
