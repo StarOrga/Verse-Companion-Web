@@ -54,6 +54,7 @@ const CATALOG_SHARED = [
   'data-uploader/python/sc_extract/extract.py',
   'data-uploader/python/sc_extract/dataforge.py',
   'data-uploader/python/sc_extract/dataforge_extract.py',
+  'data-uploader/python/sc_extract/entity_output.py',
   'data-uploader/python/sc_extract/datacore_schema.json',
   'data-uploader/python/sc_extract/p4k_compat.py',
   'data-uploader/python/sc_extract/parallel_dump.py',
