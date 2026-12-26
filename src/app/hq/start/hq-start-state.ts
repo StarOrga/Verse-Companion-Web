@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { loadPerAccount } from '../../auth/account-change';
 import { AuthService } from '../../auth/auth.service';
 import { DesktopCapabilityService } from '../../core/desktop-capability.service';
 import { SccAppLauncherService } from '../../desktop/scc-app-launcher.service';
@@ -243,13 +244,11 @@ export class HqStartState {
       mq.addEventListener('change', on);
       destroyRef.onDestroy(() => mq.removeEventListener('change', on));
     }
-    effect(() => {
-      if (!this.signedIn()) return;
-      untracked(() => {
-        void this.loadStock();
-        void this.ns.ensureLoaded();
-        if (this.orders.state() === 'idle') void this.orders.load();
-      });
+    loadPerAccount(() => {
+      this.hangarLoaded.set(false);
+      void this.loadStock();
+      void this.ns.ensureLoaded();
+      if (this.orders.state() === 'idle') void this.orders.load();
     });
     // The running game seen here means the app is on this machine's account: the action may say "start" from now
     // on, also once the game is closed again.
