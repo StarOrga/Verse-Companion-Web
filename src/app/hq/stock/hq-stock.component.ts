@@ -890,7 +890,13 @@ export class HqStockComponent implements OnInit {
       this.origin();
       this.role();
       this.art();
-      untracked(() => this.page.set(0));
+      untracked(() => {
+        this.page.set(0);
+        const sel = this.selection();
+        if (!sel.size) return;
+        const kept = this.shownCrates().filter((c) => sel.has(c.key)).map((c) => c.key);
+        if (kept.length < sel.size) this.selection.set(new Set(kept));
+      });
     });
     // The Codex lanes / roles and the scrap state of what is shown (I9, H1, I18); both degrade to "other" / "unknown".
     effect(() => {
