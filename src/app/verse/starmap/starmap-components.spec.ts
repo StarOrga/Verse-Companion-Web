@@ -137,6 +137,17 @@ describe('star map components', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('the star map keeps room for the stage footer and its glow stays inside the page margin', () => {
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    const host = f.nativeElement as HTMLElement;
+    host.style.setProperty('--sc-footer-h', '80px');
+    host.style.setProperty('--sc-page-gutter', '16px');
+    f.detectChanges();
+    expect(getComputedStyle(host.querySelector('.page')!).paddingBottom).toBe('80px');
+    const glow = getComputedStyle(host.querySelector('sc-comet-track.comet')!, '::before');
+    expect([glow.left, glow.right]).toEqual(['-16px', '-16px']);
+  });
+
   it('glyph is a real anchor to the explorer with the lit count', () => {
     const f = TestBed.createComponent(ExplorerGlyphComponent);
     f.detectChanges();
