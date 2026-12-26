@@ -11,7 +11,7 @@ describe('DOCK_WIDTH_STYLE', () => {
     const fixture = TestBed.createComponent(DockPageComponent);
     const page = fixture.nativeElement as HTMLElement;
     const main = document.createElement('main');
-    main.setAttribute('style', '--sc-page-gutter: 28px; --sc-page-max: 1280px; --sc-content-max: 1280px; --sc-dock-w: min(100% - 56px, 1280px); width: 600px; box-sizing: border-box;' + (frame ? '' : 'padding-inline: 28px;'));
+    main.setAttribute('style', '--sc-page-gutter: 28px; --sc-page-max: 1280px; --sc-content-max: 1280px; --sc-dock-w: min(100% - 56px, 1280px); width: 600px; box-sizing: border-box;' + (frame ? 'display: block;' : 'padding-inline: 28px;'));
     if (frame) main.className = 'sc-frame';
     page.parentElement!.replaceChild(main, page);
     main.appendChild(page);
