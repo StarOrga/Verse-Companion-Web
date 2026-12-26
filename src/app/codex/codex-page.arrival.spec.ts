@@ -15,6 +15,7 @@ class BrowseStub {
   readonly headingLevel = input(1);
   readonly progressive = input(false);
   readonly fit = input(false);
+  readonly inView = input(true);
 }
 
 describe('Codex page: a navigation to /codex while it is on screen', () => {

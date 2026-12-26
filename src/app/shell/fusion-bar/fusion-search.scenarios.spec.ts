@@ -135,6 +135,18 @@ describe('FusionSearchComponent search scenarios (B3.3)', () => {
       expect(s.navigate).toHaveBeenCalled();
     });
 
+    it('the search context follows the Codex list in view, not the URL the router last saw', async () => {
+      const s = await setupOn('/codex?kind=ship#more');
+      const chrome = TestBed.inject(ShellChromeService);
+      chrome.setCodexKind('weapon');
+      s.fixture.detectChanges();
+      expect(s.engine.context().key).toBe('codexIndex');
+      expect(s.engine.context().labelParams).toEqual({ kind: 'weapon' });
+      chrome.setCodexKind(null);
+      s.fixture.detectChanges();
+      expect(s.engine.context().key).toBe('codex');
+    });
+
     it('Enter on the overview (/codex#more) filters the list in place, on the stage above it goes to the results', async () => {
       const s = await setupOn('/codex?kind=ship#more');
       const page = vi.fn();

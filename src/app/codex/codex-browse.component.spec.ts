@@ -17,6 +17,7 @@ import { AuthService } from '../auth/auth.service';
 import { RoleService } from '../auth/role.service';
 import { BetaService } from '../core/beta.service';
 import { UpcomingShipsService } from './upcoming-ships.service';
+import { ShellChromeService } from '../shell/fusion-bar/shell-chrome.service';
 import { BuyOption, UexShopService } from './uex-shop.service';
 import { WeaponFacetRow } from './codex-weapon-taxonomy';
 import { HoloSilhouette } from './holo-silhouette';
@@ -337,6 +338,18 @@ describe('CodexBrowseComponent', () => {
       await settle();
       expect(location.path()).toContain('q=gladius');
       expect(cmp.searchInput()).toBe('gladius');
+    });
+
+    it('tells the bar which list is in view', async () => {
+      const { cmp, fixture, settle } = await open('/?kind=armor');
+      const chrome = TestBed.inject(ShellChromeService);
+      expect(chrome.codexKind()).toBe('item');
+      cmp.setCategory('weapon');
+      await settle();
+      expect(chrome.codexKind()).toBe('weapon');
+      fixture.componentRef.setInput('inView', false);
+      await settle();
+      expect(chrome.codexKind()).toBeNull();
     });
 
     it('a parameter merged into the query (the cart) leaves the list alone and its URL complete', async () => {

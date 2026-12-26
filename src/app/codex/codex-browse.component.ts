@@ -919,6 +919,8 @@ export class CodexBrowseComponent implements OnInit {
    * flight: one frame for all its cards was the flight's longest (concept 20261109-1752, r6).
    */
   readonly progressive = input(false);
+  /** The list is what the reader looks at; false while /codex shows its landing above it. */
+  readonly inView = input(true);
   /** #481: fill the host's height and scroll the tree and the list inside it (the /codex lower part, from 768px). */
   readonly fit = input(false);
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
@@ -2135,6 +2137,12 @@ export class CodexBrowseComponent implements OnInit {
         else this.onSearchInput(term);
       }),
     );
+    // The bar's search knows which list the reader is in (its kind chip); armour is a part of the items.
+    effect(() => {
+      const c = this.category();
+      this.chrome.setCodexKind(this.inView() ? (c === ARMOR_CATEGORY ? 'item' : c) : null);
+    });
+    inject(DestroyRef).onDestroy(() => this.chrome.setCodexKind(null));
     // Package D: in-game prices for the ship rows on screen.
     effect(() => {
       const rows = this.rows();

@@ -1016,7 +1016,8 @@ export class FusionSearchComponent {
     });
     // Where the reader stands: route + HQ page + the section anchor in the URL (C1/C2).
     effect(() => {
-      const ctx = searchContextOf(this.url(), this.chrome.hqPage());
+      const kind = this.chrome.codexKind();
+      const ctx = searchContextOf(kind ? `/codex/index?kind=${kind}` : this.url(), this.chrome.hqPage());
       untracked(() => this.engine.setContext(ctx));
     });
     // "Leg etwas in den Nachschub" (HQ Start, Planen): this field takes it, wherever it stands.
