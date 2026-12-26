@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { workedDuel } from './social-duel.testing';
 import { SocialCompareComponent } from './social-compare.component';
 import { SocialFriendComponent } from './social-friend.component';
 import { SocialGroupsComponent } from './social-groups.component';
@@ -84,6 +85,15 @@ describe('SocialComponent notice', () => {
     setup({ get_my_social_visibility: () => ({ ...allOn, general: { ...allOn.general, hangar: false } }) });
     const { el } = await mount(SocialComponent);
     expect(el.querySelector('.notice')).toBeNull();
+  });
+
+  it('sharing the play values, which start off, does not count as a changed default', async () => {
+    const override = { user_id: 'a', display_name: null, username: 'pilot_a', hangar: null, flagship: null, presence: null, stats: null, play: true };
+    setup({ get_my_social_visibility: () => ({ general: { ...allOn.general, play: true }, overrides: [override] }) });
+    expect((await mount(SocialComponent)).el.querySelector('.notice')).not.toBeNull();
+    TestBed.resetTestingModule();
+    setup({ get_my_social_visibility: () => ({ ...allOn, overrides: [{ ...override, hangar: false }] }) });
+    expect((await mount(SocialComponent)).el.querySelector('.notice')).toBeNull();
   });
 
   it('opens the visibility popup from the notice button', async () => {
@@ -217,29 +227,40 @@ describe('SocialGroupsComponent', () => {
 });
 
 describe('SocialCompareComponent', () => {
-  it('shows me versus a friend and marks the weaker value as a warning, not an error', async () => {
-    setup({
-      list_friend_compare: () => ({
-        me: stats({ ships: 1 }),
-        friends: [{ user_id: 'a', display_name: null, username: 'pilot_a', stats: stats({ ships: 9 }) }],
-      }),
-    });
-    const { el } = await mount(SocialCompareComponent);
-    const first = el.querySelector('tbody tr') as HTMLElement;
-    const cells = first.querySelectorAll('td');
-    expect(cells[0].textContent?.trim()).toBe('1');
-    expect(cells[0].classList).toContain('behind');
-    expect(cells[1].classList).toContain('ahead');
-    expect(el.textContent).toContain('social.comparePanel.webNote');
+  const friend = (id: string, over: Partial<SocialStats> | null = {}) => ({
+    user_id: id, display_name: null, username: 'pilot_' + id, stats: over && stats(over),
   });
 
-  it('says a hiding friend hides, instead of showing zeros', async () => {
-    setup({
-      list_friend_compare: () => ({ me: stats(), friends: [{ user_id: 'a', display_name: null, username: 'pilot_a', stats: null }] }),
+  it('shows the duel with the first friend and the plain numbers below, without a verdict on them', async () => {
+    const rpc = setup({
+      list_friend_compare: () => ({ me: stats({ ships: 1200 }), friends: [friend('a', { ships: 9, active_days_30: null }), friend('b')] }),
+      friend_duel: () => workedDuel(),
     });
     const { el } = await mount(SocialCompareComponent);
-    expect(el.textContent).toContain('social.comparePanel.friendHides');
-    expect(el.querySelectorAll('.hidden-val').length).toBeGreaterThan(0);
+    expect(rpc).toHaveBeenCalledWith('friend_duel', { p_friend: 'a' });
+    expect(el.querySelector('.tally')).not.toBeNull();
+    const rows = Array.from(el.querySelectorAll('.also dd')).map((d) => d.textContent?.replace(/\s+/g, ' ').trim());
+    expect(rows.length).toBe(5);
+    expect(rows[0]).toMatch(/^1.?200 \/ 9$/);
+    expect(rows[3]).toBe('5 / social.comparePanel.hidden');
+    expect(el.querySelector('.also .behind')).toBeNull();
+  });
+
+  it('leaves the plain numbers out when the friend hides them', async () => {
+    setup({
+      list_friend_compare: () => ({ me: stats(), friends: [friend('a', null)] }),
+      friend_duel: () => ({ status: 'off', off_by_me: false }),
+    });
+    const { el } = await mount(SocialCompareComponent);
+    expect(el.textContent).toContain('social.duel.off.byFriend');
+    expect(el.querySelector('.also')).toBeNull();
+  });
+
+  it('asks for no duel without friends', async () => {
+    const rpc = setup({ list_friend_compare: () => ({ me: stats(), friends: [] }) });
+    const { el } = await mount(SocialCompareComponent);
+    expect(el.textContent).toContain('social.comparePanel.noFriends');
+    expect(rpc).not.toHaveBeenCalledWith('friend_duel', expect.anything());
   });
 });
 
@@ -249,7 +270,7 @@ describe('SocialVisibilityDialogComponent', () => {
     overrides: [{ user_id: 'a', display_name: null, username: 'pilot_a', hangar: false, flagship: null, presence: null, stats: null }],
   };
 
-  it('saves a general switch at once with all four facets', async () => {
+  it('saves an old switch with the four old facets, never with play', async () => {
     const rpc = setup({ get_my_social_visibility: () => vis });
     const { fixture, el } = await mount(SocialVisibilityDialogComponent);
     el.querySelectorAll<HTMLButtonElement>('button.switch')[2].click();
@@ -257,6 +278,18 @@ describe('SocialVisibilityDialogComponent', () => {
     expect(rpc).toHaveBeenCalledWith('set_my_social_visibility', {
       p_hangar: true, p_flagship: true, p_presence: false, p_stats: true,
     });
+  });
+
+  it('shows the play switch off when the server does not know it, and saves it on its own', async () => {
+    const rpc = setup({ get_my_social_visibility: () => vis });
+    const { fixture, el } = await mount(SocialVisibilityDialogComponent);
+    const play = el.querySelectorAll<HTMLButtonElement>('button.switch')[4];
+    expect(play.getAttribute('aria-checked')).toBe('false');
+    expect(el.textContent).toContain('social.visibility.duelNote');
+    play.click();
+    await settle(fixture);
+    expect(rpc).toHaveBeenCalledWith('set_my_play_visibility', { p_on: true });
+    expect(rpc).not.toHaveBeenCalledWith('set_my_social_visibility', expect.anything());
   });
 });
 
@@ -289,17 +322,12 @@ describe('SocialFriendComponent', () => {
     expect(el.querySelectorAll('.shared sc-item-path').length).toBeGreaterThan(0);
   });
 
-  it('shows the comparison as a versus board with a tally, the weaker side as a warning, never danger', async () => {
-    setup({ friend_overview: () => overview }, [route('pilot_a')]);
+  it('shows the duel with this friend from their id, and links the hangar', async () => {
+    const rpc = setup({ friend_overview: () => overview, friend_duel: () => workedDuel() }, [route('pilot_a')]);
     const { el } = await mount(SocialFriendComponent);
-    const board = el.querySelector('#social-compare.vs-card') as HTMLElement;
-    expect(board).not.toBeNull();
-    const scores = Array.from(board.querySelectorAll('.tally .score')).map((s) => s.textContent?.trim());
-    expect(scores).toEqual(['0', '1']);
-    const first = board.querySelector('tbody tr') as HTMLElement;
-    expect(first.querySelector('.val.me')?.classList).toContain('behind');
-    expect(first.querySelector('.val.fr')?.classList).toContain('ahead');
-    expect(board.querySelector('.danger')).toBeNull();
+    expect(rpc).toHaveBeenCalledWith('friend_duel', { p_friend: 'a' });
+    expect(rpc).not.toHaveBeenCalledWith('list_friend_compare');
+    expect(Array.from(el.querySelectorAll('#social-compare .score')).map((x) => x.textContent)).toEqual(['11', '9']);
     expect(el.querySelector('.ships a.ship-link')?.getAttribute('href')).toBe('/codex/ship/ANVL_Carrack');
   });
 

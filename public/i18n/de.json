@@ -5835,7 +5835,9 @@
         "title": "Freunde und Sichtbarkeit",
         "p1": "Freunde sind Konten, mit denen du dich über eine Anfrage oder einen persönlichen Einladungslink verbunden hast; ein Einladungslink läuft ab und kann von dir widerrufen werden. Solange ihr befreundet seid, sehen deine Freunde standardmäßig deinen Hangar, dein Flaggschiff, ob du online bist und die Vergleichszahlen auf der Social-Seite (zum Beispiel wie oft du Verse Companion nutzt). Jeden dieser Punkte kannst du auf der Social-Seite im Sichtbarkeits-Popup allgemein oder für einen einzelnen Freund ausschalten.",
         "p2": "Dafür speichert die Tabelle user_presence pro Konto den Zeitpunkt deines letzten Besuchs und eine Aktivitätsmaske der letzten 30 Tage (je Tag aktiv oder nicht) — keine Seitenverläufe. „Online“ heißt: in den letzten Minuten gesehen.",
-        "p3": "Gruppen (zum Beispiel Orgs oder Einsatzgruppen) sind eine private Liste von dir: Die Mitglieder sehen weder die Gruppe noch ihren Namen. Einsätze, Loadouts und Schiffsvarianten sieht nur, mit wem du sie ausdrücklich teilst. Beendest du eine Freundschaft, endet jede Sichtbarkeit sofort."
+        "p3": "Gruppen (zum Beispiel Orgs oder Einsatzgruppen) sind eine private Liste von dir: Die Mitglieder sehen weder die Gruppe noch ihren Namen. Einsätze, Loadouts und Schiffsvarianten sieht nur, mit wem du sie ausdrücklich teilst. Beendest du eine Freundschaft, endet jede Sichtbarkeit sofort.",
+        "p4": "Auf der Social-Seite kannst du dich mit einem Freund im Duell messen. Dafür rechnen wir aus den Spielereignissen, die deine VC-App per Live-Sync hochlädt, und aus deinen Angaben in Verse Companion Werte aus: abgeschlossene Aufträge, Erfolgsquote, Verkäufe, Raffinerie-Aufträge, Ausfälle und verlorene Schiffe pro Spieltag, Zahl der Reiseziele, Kartograph-Rang, erledigte Einsätze und erhaltene Baupläne. Dein Freund bekommt nie einzelne Ereignisse, Zeiten oder Orte. Den Stand dieser Werte speichern wir einmal am Tag unter deinem Konto; der nächste Stand ersetzt ihn, und mit dem Konto wird er gelöscht. Das Ergebnis eines Duells wird nicht gespeichert.",
+        "p5": "Die Zahlen deiner Spielbilanz (Erfolgsquote, Verkäufe, Raffinerie, Ausfälle, verlorene Schiffe, Reiseziele, Baupläne) sind von Anfang an verborgen. Ein Freund sieht sie nur, wenn ihr beide sie einander zeigt. Für die Punkte zählen sie trotzdem immer. Deshalb verraten die Punkte auch bei verborgenen Zahlen, wer vorn liegt, und bei 1 : 1, dass ihr höchstens 5 % auseinanderliegt. So lässt sich deine Zahl schätzen, bei kleinen Zahlen sogar genau ablesen. Willst du das nicht, schalte im Sichtbarkeits-Popup die Vergleichswerte aus, für alle oder für einen Freund. Dann gibt es kein Duell."
       }
     },
     "imprint": {
@@ -10541,9 +10543,6 @@
       "ships": "Schiffe",
       "sets": "Sets",
       "einsaetze_planned": "Geplante Einsätze",
-      "einsaetze_done": "Erledigte Einsätze",
-      "missions_30d": "Missionen (30 Tage)",
-      "kartograph_rank": "Kartograph-Rang",
       "active_days_30": "Aktive Tage (30 Tage)"
     },
     "group": {
@@ -10557,7 +10556,8 @@
         "hangar": "Hangar",
         "flagship": "Flaggschiff",
         "presence": "Online-Status",
-        "stats": "Vergleichswerte"
+        "stats": "Vergleichswerte",
+        "play": "Spielbilanz"
       },
       "title": "Was Freunde sehen",
       "general": "Allgemein",
@@ -10566,7 +10566,8 @@
         "hangar": "Deine Schiffe (auch Wünsche), ohne Notizen und ohne Konfigurationen.",
         "flagship": "Das Schiff, das du in deinem Hangar oben angeheftet hast.",
         "presence": "Ob du gerade online bist. Nie ein genauer Zeitpunkt.",
-        "stats": "Zahlen wie Schiffe, Sets, Einsätze, aktive Tage und Kartograph-Rang."
+        "stats": "Zahlen wie Schiffe, Sets, Einsätze, aktive Tage und Kartograph-Rang. Ist das aus, gibt es auch kein Duell.",
+        "play": "Erfolgsquote, Verkäufe, Raffinerie, Ausfälle, verlorene Schiffe, Reiseziele und Baupläne. Zahlen seht ihr erst, wenn ihr beide sie zeigt."
       },
       "perFriend": "Pro Freund",
       "perFriendHint": "Wähle einen Freund und lege fest, ob er etwas anderes sieht als der Rest.",
@@ -10577,7 +10578,8 @@
       "off": "Aus",
       "result": "Dieser Freund sieht:",
       "nothing": "nichts davon",
-      "eyebrow": "Social"
+      "eyebrow": "Social",
+      "duelNote": "Im Duell zählt die Spielbilanz immer mit, auch wenn sie aus ist. An den Punkten sieht ein Freund, wer bei einem Wert vorn liegt. Bei 1 : 1 weiß er, dass ihr höchstens 5 % auseinanderliegt; bei kleinen Zahlen heißt das: gleich viel. Willst du das nicht, schalte die Vergleichswerte aus."
     },
     "teams": {
       "title": "Gruppen",
@@ -10708,20 +10710,14 @@
       "friendPageHint": "Die Seite eines Freundes zeigt, in welchen deiner Gruppen er ist, zum Beispiel"
     },
     "comparePanel": {
-      "title": "Vergleich",
-      "hint": "Wie ihr Verse Companion nutzt und was ihr so macht, verglichen mit dir. Es erscheint nur, was der Freund dir zeigt.",
       "loading": "Wird geladen …",
       "noFriends": "Sobald du Freunde hast, kannst du dich hier mit ihnen vergleichen.",
       "with": "Vergleich mit",
-      "metric": "Wert",
       "me": "Du",
       "hidden": "nicht geteilt",
       "desktop": "Desktop-App verbunden",
       "yes": "Ja",
-      "no": "Nein",
-      "friendHides": "Dieser Freund zeigt dir seine Vergleichswerte nicht.",
-      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl.",
-      "tally": "Du liegst bei {{me}} Werten vorn, {{name}} bei {{friend}}."
+      "no": "Nein"
     },
     "friendPage": {
       "loading": "Wird geladen …",
@@ -10766,6 +10762,74 @@
         "already_friends": "Ihr seid schon befreundet mit {{name}}."
       },
       "toFriend": "Seite von {{name}}"
+    },
+    "duel": {
+      "title": "Duell",
+      "lead": {
+        "me": "Du liegst vorn",
+        "friend": "{{name}} liegt vorn",
+        "level": "Gleichstand"
+      },
+      "few": "Noch zu wenig vergleichbare Werte",
+      "compared": "{{scored}} von {{total}} Werten verglichen · letzte {{days}} Tage",
+      "points": "Punkte: du {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: du {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "weniger ist besser",
+      "missing": "Dieses Duell gibt es gerade nicht. Vielleicht seid ihr nicht mehr befreundet.",
+      "recent": "Deine Spieldaten gibt es erst seit Kurzem. Sie decken noch nicht den ganzen Zeitraum ab.",
+      "also": "Außerdem, ohne Punkte (du / {{name}})",
+      "off": {
+        "byMe": "Du zeigst {{name}} deine Vergleichswerte nicht. Deshalb gibt es kein Duell.",
+        "byFriend": "{{name}} zeigt dir keine Vergleichswerte. Deshalb gibt es kein Duell."
+      },
+      "hidden": {
+        "friend": "Alle Werte zählen. {{name}} zeigt dir nicht jede Zahl.",
+        "shareBack": "Alle Werte zählen. {{name}} zeigt dir die Spielbilanz. Zeig deine auch, dann seht ihr beide alle Zahlen."
+      },
+      "share": {
+        "button": "{{name}} meine Spielbilanz zeigen",
+        "title": "{{name}} deine Spielbilanz zeigen?",
+        "message": "Dazu gehören Erfolgsquote, Verkäufe, Raffinerie-Aufträge, Ausfälle, verlorene Schiffe, Reiseziele und Baupläne. Ihr seht die Zahlen, sobald ihr beide sie zeigt. Das gilt nur für {{name}}, und du kannst es jederzeit unter „Was Freunde sehen“ ausschalten.",
+        "confirm": "Zeigen"
+      },
+      "connect": {
+        "hint": "Von dir fehlen Spieldaten. Verbinde die VC-App und schalte dort den Live-Sync ein. Was du dann spielst, zählt ab dem nächsten Tag.",
+        "button": "App verbinden"
+      },
+      "category": {
+        "contracts": "Aufträge",
+        "trade": "Handel und Industrie",
+        "survival": "Überleben",
+        "exploration": "Erkundung",
+        "crew": "Crew und Sammlung"
+      },
+      "metric": {
+        "contracts_completed": "Abgeschlossene Aufträge",
+        "success_rate": "Erfolgsquote",
+        "sales": "Verkaufserlös in aUEC",
+        "refinery": "Raffinerie-Aufträge",
+        "downed_rate": "Ausfälle pro Spieltag",
+        "ships_lost_rate": "Verlorene Schiffe pro Spieltag",
+        "destinations": "Verschiedene Reiseziele",
+        "kartograph_rank": "Kartograph-Rang",
+        "einsaetze_done": "Erledigte Einsätze",
+        "blueprints": "Erhaltene Baupläne"
+      },
+      "status": {
+        "not_comparable": "nicht vergleichbar",
+        "no_data": "keine Daten",
+        "below_minimum": "noch nicht gewertet"
+      },
+      "rules": {
+        "title": "Wie werden die Punkte gezählt?",
+        "points": "Jeder Wert bringt 2 Punkte. Der bessere bekommt beide. Liegt ihr höchstens 5 % auseinander, bekommt jeder einen.",
+        "window": "Es zählen die letzten {{days}} vollen Tage, heute zählt ab morgen. Kartograph-Rang und erledigte Einsätze zählen seit Beginn. Die Zahlen werden einmal am Tag aktualisiert.",
+        "fewer": "Bei Ausfällen und verlorenen Schiffen ist weniger besser, gerechnet pro Spieltag. So gewinnt nicht, wer weniger spielt.",
+        "missing": "Fehlende Daten sind keine Niederlage. Der Wert zählt dann für keinen von euch. Das gilt auch, wenn ihr beide bei 0 steht, außer bei Ausfällen und verlorenen Schiffen.",
+        "minimum": "Die Erfolgsquote braucht bei euch beiden 5 beendete Aufträge, Ausfälle und verlorene Schiffe je 3 Spieltage. Ein Ergebnis gibt es ab 3 verglichenen Werten.",
+        "hidden": "Auch Zahlen, die ihr einander nicht zeigt, zählen mit.",
+        "info": "Schiffe, Sets, geplante Einsätze und aktive Tage bringen keine Punkte."
+      }
     }
   },
   "itemPath": {
