@@ -1551,7 +1551,8 @@ export class FusionSearchComponent {
           return;
         }
         if (this.engine.commit()) return;
-        const opt = this.activeOption() ?? (this.hasText() ? (this.options()[0] ?? null) : null);
+        // While a search runs the rows belong to the term before it: only a picked one opens.
+        const opt = this.activeOption() ?? (this.hasText() && !this.engine.loading() ? (this.options()[0] ?? null) : null);
         if (!opt) return;
         this.openOption(opt, ev.ctrlKey || ev.metaKey);
         return;

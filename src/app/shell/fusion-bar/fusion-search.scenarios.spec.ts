@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { ShellChromeService } from './shell-chrome.service';
 import { fakeEngine, fxGroup, fxHit, setupFusionSearch } from './fusion-search.testing';
 
 @Component({ selector: 'sc-scenario-page', template: '', standalone: true })
@@ -117,6 +118,20 @@ describe('FusionSearchComponent search scenarios (B3.3)', () => {
       s.type('aegis re');
       const more = s.el.querySelector('a.more') as HTMLAnchorElement;
       expect(more.getAttribute('href')).toContain('/codex/index');
+    });
+
+    it('Enter while the newer search still loads opens nothing, unless a row was picked', async () => {
+      const s = await setupOn('/verse');
+      TestBed.inject(ShellChromeService).setStageSearch('docked');
+      s.type('aegis re');
+      s.engine.loading.set(true);
+      s.fixture.detectChanges();
+      s.key('Enter');
+      expect(s.navigate).not.toHaveBeenCalled();
+      expect(s.cmp.open()).toBe(true);
+      s.engine.loading.set(false);
+      s.key('Enter');
+      expect(s.navigate).toHaveBeenCalled();
     });
 
     it('Enter on typed text without an option off the Codex: opens the index results page', async () => {
