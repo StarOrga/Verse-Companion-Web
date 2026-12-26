@@ -297,7 +297,7 @@ async function parkItem({ item, reason, attempts }, prs) {
 }
 
 /** Uncommitted work of a dead run goes to the remote before the worktree does. */
-function rescueWorktree(dir, runSid, reason) {
+export function rescueWorktree(dir, runSid, reason) {
   const branch = shOk('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD']);
   if (!branch || branch === 'HEAD' || !branch.startsWith('feat/feedback-')) return { branch, pushed: false };
   if (shOk('git', ['-C', dir, 'status', '--porcelain'])) {
@@ -305,7 +305,11 @@ function rescueWorktree(dir, runSid, reason) {
       sh('git', ['-C', dir, 'add', '-A']);
       sh('git', ['-C', dir, 'commit', '-m', `wip: rescued by the feedback watcher (run ${runSid?.slice(0, 8) ?? '?'}: ${reason})`]);
       log(`rescued uncommitted work on ${branch}`);
-    } catch (e) { log(`rescue commit failed on ${branch}: ${e.message}`); }
+    } catch (e) {
+      // Going on would find no commit of its own and call the worktree empty, and it would be deleted with the work in it.
+      log(`rescue commit failed on ${branch}, worktree stays: ${e.message}`);
+      return { branch, pushed: false };
+    }
   }
   const head = shOk('git', ['-C', dir, 'rev-parse', 'HEAD']);
   const base = shOk('git', ['-C', dir, 'merge-base', 'HEAD', 'origin/main']);

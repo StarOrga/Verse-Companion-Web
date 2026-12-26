@@ -88,6 +88,37 @@ test('applyRun: a PC shutdown charges nothing', () => {
   assert.deepEqual(applyRun({ state: emptyState(), snapshot: [item('a')], unresolvedIds: ['a'], claimedIds: ['a'], outcome: { kind: 'interrupted' }, now: 0 }).charged, []);
 });
 
+test('rescueWorktree: work that cannot be committed keeps its worktree', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scc-rescue-'));
+  const before = process.env.SCC_ROUTINE_HOME;
+  process.env.SCC_ROUTINE_HOME = join(dir, 'home');
+  try {
+    const { rescueWorktree } = await import('./routine-watcher.mjs');
+    const origin = join(dir, 'origin.git');
+    const wt = join(dir, 'scfb-12345678');
+    const git = (cwd, ...args) => { const r = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+    git(dir, 'init', '-q', '--bare', origin);
+    git(dir, 'init', '-q', '-b', 'main', wt);
+    for (const [k, v] of [['user.email', 't@example.com'], ['user.name', 't'], ['commit.gpgsign', 'false']]) git(wt, 'config', k, v);
+    git(wt, 'commit', '-q', '--allow-empty', '-m', 'base');
+    git(wt, 'remote', 'add', 'origin', origin);
+    git(wt, 'push', '-q', 'origin', 'main');
+    git(wt, 'fetch', '-q', 'origin');
+    git(wt, 'checkout', '-q', '-b', 'feat/feedback-12345678');
+    writeFileSync(join(wt, 'work.txt'), 'unsaved');
+    // What a killed git leaves behind.
+    const lock = join(wt, '.git', 'index.lock');
+    writeFileSync(lock, '');
+    assert.deepEqual(rescueWorktree(wt, 'sid', 'killed'), { branch: 'feat/feedback-12345678', pushed: false });
+    rmSync(lock);
+    assert.equal(rescueWorktree(wt, 'sid', 'killed').pushed, true);
+    assert.equal(git(origin, 'show', 'feat/feedback-12345678:work.txt'), 'unsaved');
+  } finally {
+    if (before === undefined) delete process.env.SCC_ROUTINE_HOME; else process.env.SCC_ROUTINE_HOME = before;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('planQueue: the attempts run out, then the item is parked and never run again', () => {
   let state = emptyState();
   const it = item('a', 'm1');
