@@ -596,6 +596,16 @@ class _WorkerSink:
         self.queue.put(event)
 
 
+def _build_one(run: "_ShipRun", ref: ShipRef) -> Tuple[Optional[dict], Optional[dict]]:
+    """``run.build(ref)``; one ship never costs the run — serial or parallel."""
+    try:
+        return run.build(ref)
+    except Exception as exc:  # noqa: BLE001
+        log("warn", f"{ref.ship_id}: build failed: {type(exc).__name__}: {exc}")
+        return None, {"ship_id": ref.ship_id, "paints": 0,
+                      "reason": f"build failed: {type(exc).__name__}"}
+
+
 def _worker_main(args, wid: int, tasks, events_q, active=None) -> None:
     """Spawned process: build ships from the shared queue until the sentinel,
     or until the live limits no longer leave room for this worker (checked
@@ -618,12 +628,7 @@ def _worker_main(args, wid: int, tasks, events_q, active=None) -> None:
         idx, ref_fields = item
         ref = ShipRef(**ref_fields)
         events_q.put({"type": "__start", "worker": wid, "idx": idx})
-        try:
-            entry, barren = run.build(ref)
-        except Exception as exc:  # noqa: BLE001 — one ship never costs the worker
-            log("warn", f"{ref.ship_id}: build failed: {type(exc).__name__}: {exc}")
-            entry, barren = None, {"ship_id": ref.ship_id, "paints": 0,
-                                   "reason": f"build failed: {type(exc).__name__}"}
+        entry, barren = _build_one(run, ref)
         events_q.put({"type": "__ship", "worker": wid, "idx": idx,
                       "entry": entry, "barren": barren})
     pkg = run.pkg
@@ -843,6 +848,11 @@ def main() -> int:
                                         results, pkg_parts, timing,
                                         live_workers=lambda: live.workers, max_workers=cap)
             workers = max(workers, pkg_stats.pop("peak", workers))
+            # Every worker ended before these were taken from the queue: they
+            # belong in the verdict, not only in a warning line.
+            for i, ref in jobs:
+                results.setdefault(i, (None, {"ship_id": ref.ship_id, "paints": 0,
+                                              "reason": "not built (no worker left)"}))
         elif jobs:
             assert run is not None
             for n, (i, ref) in enumerate(jobs):
@@ -852,7 +862,7 @@ def main() -> int:
                 # show during this loop (only the phase-level pct above), so a
                 # whole-catalog build of many ships looked frozen ship-to-ship.
                 progress("ships", current=done_now + 1, total=len(refs))
-                results[i] = run.build(ref)
+                results[i] = _build_one(run, ref)
 
         ships_out: list[dict] = []
         # Ships that were admitted to the manifest but wrote no model (#512).
