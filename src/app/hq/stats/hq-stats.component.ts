@@ -243,6 +243,8 @@ export interface HqTile {
         padding: 1px 8px; border: 1px solid var(--sc-fg-2); border-radius: 999px;
         font-size: max(0.7rem, var(--sc-fs-floor)); letter-spacing: 0.12em; text-transform: uppercase; color: var(--sc-fg-2);
       }
+      /* Narrow tiles: the lead tile and the box above say it, a stamp would cover the tile's name. */
+      @media (max-width: 720px) { .tile:not(.hero) > .stamp { display: none; } }
       .overlay {
         align-self: center; justify-self: center; z-index: 1; box-sizing: border-box;
         width: min(100% - 2 * var(--sc-space-3, 12px), 30rem); margin-block: var(--sc-space-4, 16px);

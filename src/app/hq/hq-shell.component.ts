@@ -88,6 +88,8 @@ export const HQ_TABS: readonly HqTab[] = [
   styles: [
     `
       :host { display: block; }
+      /* A short page still fills the view, so the page bar stands in its lane and not under the last card. */
+      @media (max-width: 1023px) { :host { display: flex; flex-direction: column; min-height: calc(100vh - 208px); min-height: calc(100dvh - 208px); } sc-hq-page-bar { margin-top: auto; } }
       /* The phone bar spans the viewport on every HQ page, as it does on Start (whose stage is full width): inside
          the page frame it steps out of the frame's side gutter. */
       @media (max-width: 1023px) { sc-hq-page-bar.bleed { margin-inline-start: calc(-1 * var(--sc-page-gutter, 16px)); } }

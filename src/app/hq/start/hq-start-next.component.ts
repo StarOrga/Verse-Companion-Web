@@ -192,6 +192,10 @@ const ICON = {
       .sub { display: flex; flex-wrap: wrap; gap: 0 var(--sc-space-2, 8px); margin: 0; color: var(--sc-fg-1); font-size: 0.875rem; line-height: 1.4; }
       .sub > span:not(:last-child)::after { content: '·'; margin-left: var(--sc-space-2, 8px); color: var(--sc-fg-2); }
       .go.sc-action, .go ::ng-deep .sc-action { min-height: 44px; padding: var(--sc-space-2, 8px) 20px; }
+      @media (min-width: 721px) and (max-width: 1099px) {
+        .sky::after { background: linear-gradient(90deg, var(--_deep) 38%, color-mix(in srgb, var(--_deep) 62%, transparent) 58%, transparent 82%); opacity: 0.92; }
+        .title { font-size: 1.75rem; }
+      }
       @media (max-width: 720px) {
         /* The planet rises over the card's top right corner, the text starts under its dark limb. */
         .next { grid-template-columns: minmax(0, 1fr); align-content: end; min-height: 336px; padding: 112px var(--sc-space-4, 16px) var(--sc-space-4, 16px); }

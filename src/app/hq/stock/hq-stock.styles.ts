@@ -101,6 +101,7 @@ export const HQ_STOCK_STYLES = `
       .main { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-areas: 'left log'; gap: 14px; align-items: start; }
       .left { grid-area: left; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
       .log { grid-area: log; position: sticky; top: var(--sc-space-3, 12px); }
+      :host(.framed) .log { top: 0; }
       @container (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'log' 'left'; } .log { position: static; } }
       /* The bays: one per place, as wide as what lies there, with the body it stands on. */
       .bays { display: flex; flex-wrap: wrap; gap: var(--sc-space-2, 8px); }

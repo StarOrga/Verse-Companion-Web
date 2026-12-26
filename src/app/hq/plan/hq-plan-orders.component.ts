@@ -125,6 +125,8 @@ const TICK_MS = 15_000;
         .card sc-mining-status { justify-self: start; }
         .fig { justify-self: start; text-align: left; }
       }
+      /* Phones: title and action share the row, the way to the list stands under them. */
+      @media (max-width: 720px) { .all { order: 1; flex-basis: 100%; display: flex; align-items: center; min-height: 48px; } }
     `,
   ],
 })

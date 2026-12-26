@@ -387,10 +387,12 @@ const UPCOMING = 4;
         background: var(--sc-surface, #111); box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
       }
       @media (max-width: 1023px) { .now { grid-template-columns: minmax(0, 1fr); } .mapcol { flex: none; height: clamp(260px, 46svh, 480px); } .stage.tall { min-height: 320px; } }
+      @media (min-width: 761px) and (max-width: 1099px) { .sky::after { background: linear-gradient(90deg, var(--_deep) 22%, transparent 72%), linear-gradient(0deg, var(--_deep) 30%, transparent 78%); opacity: 0.9; } }
       @media (max-width: 760px) {
         /* The step to do comes before the map; the run bar's words get the full width. */
         .now { display: flex; flex-direction: column; }
         .deck { display: contents; }
+        .phead { min-height: 0; }
         .mapcol { order: 3; }
         .run { flex-wrap: wrap; width: 100%; }
         .run-t { flex: 1; }
