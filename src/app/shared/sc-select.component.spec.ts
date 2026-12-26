@@ -531,4 +531,14 @@ describe('ScSelectComponent — filterable and groups', () => {
     expect(q<HTMLInputElement>('.filter')!.value).toBe('l');
     expect(labels()).toEqual(['Lorville · Stanton']);
   });
+
+  it('Enter that confirms an IME candidate does not pick an option', () => {
+    q<HTMLButtonElement>('.trigger')!.click();
+    fixture.detectChanges();
+    type('PYRO');
+    q('.filter')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.value()).toBeNull();
+    expect(q('.filter')).not.toBeNull();
+  });
 });

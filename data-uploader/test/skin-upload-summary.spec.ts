@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  lostNames,
   packagesNotBuilt,
+  shipsToUpload,
+  skinsOutcome,
   tallySkinUpload,
   skinUploadFrame,
   skinUploadStatus,
@@ -232,6 +233,12 @@ describe('3D packages and drawings that did not land', () => {
 });
 
 describe('ships the 3D build lost', () => {
+  it('are not sent, although their folder with the icons is there', () => {
+    const ships = [{ ship_id: 'FINE' }, { ship_id: 'TIMED_OUT' }];
+    expect(shipsToUpload(ships, [{ ship_id: 'TIMED_OUT' }, { ship_id: 'NEVER_BUILT' }])).toEqual([{ ship_id: 'FINE' }]);
+    expect(shipsToUpload(ships, undefined)).toEqual(ships);
+  });
+
   it('keep a run open whose every built ship is live', async () => {
     const tally = tallySkinUpload(fresh(3), 3, [], 2);
     expect(tally).toMatchObject({ live: 3, failed: 0, notBuilt: 2 });
@@ -246,16 +253,37 @@ describe('ships the 3D build lost', () => {
 });
 
 describe('packages the 3D build lost', () => {
-  it('keep the run open and are named with everything else that is missing', () => {
-    const results = [
-      { ship_id: 'LIVE', ok: true },
-      { ship_id: 'FAILED', ok: false },
-      { ship_id: 'NO_PACKAGE', ok: true, package: { ok: false } },
-    ];
-    const uploaded = [{ kind: 'armor', total: 3, live: 2, failed: ['helmet_02'] }];
-    const tally = tallySkinUpload([results[0]!], 1, [packagesNotBuilt(['helmet_01'])]);
+  it('keep the run open', () => {
+    const tally = tallySkinUpload([{ ok: true }], 1, [packagesNotBuilt(['helmet_01'])]);
     expect(tally.packagesFailed).toBe(1);
     expect(skinUploadComplete(tally)).toBe(false);
-    expect(lostNames(results, uploaded, ['helmet_01'])).toEqual(['helmet_01', 'FAILED', 'NO_PACKAGE', 'helmet_02']);
+  });
+});
+
+describe('which run uses up an attempt', () => {
+  const lostPackage = [packagesNotBuilt(['helmet_01'])];
+
+  it('one that could not build something', () => {
+    expect(skinsOutcome(tallySkinUpload(fresh(2), 2, [], 1), 0)).toBe('warn');
+    expect(skinsOutcome(tallySkinUpload(fresh(2), 2, lostPackage), 1)).toBe('warn');
+  });
+
+  it('not one the network, the server, the sign-in or the cost gate stopped', () => {
+    const gate = 'r2_free_tier_guard' as const;
+    for (const tally of [
+      tallySkinUpload([...fresh(1), ...failed(1)], 2),
+      tallySkinUpload([{ ok: true, package: { ok: false } }], 1),
+      tallySkinUpload([{ ok: true, blueprint: { ok: false } }], 1),
+      tallySkinUpload(fresh(1), 1, [{ kind: 'armor', total: 3, live: 2 }]),
+      tallySkinUpload([{ ok: false, gate }], 5),
+    ]) {
+      expect(skinsOutcome(tally, 0)).toBe('held');
+    }
+    // Something not built as well: what was built still waits for the server.
+    expect(skinsOutcome(tallySkinUpload(failed(1), 1, lostPackage, 1), 1)).toBe('held');
+  });
+
+  it('nor one that sent everything', () => {
+    expect(skinsOutcome(tallySkinUpload([...fresh(2), ...empty(1)], 3), 0)).toBe('ok');
   });
 });

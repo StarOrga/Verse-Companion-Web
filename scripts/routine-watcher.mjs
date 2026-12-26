@@ -300,7 +300,13 @@ async function parkItem({ item, reason, attempts }, prs) {
 export function rescueWorktree(dir, runSid, reason) {
   const branch = shOk('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD']);
   if (!branch || branch === 'HEAD' || !branch.startsWith('feat/feedback-')) return { branch, pushed: false };
-  if (shOk('git', ['-C', dir, 'status', '--porcelain'])) {
+  const changes = shOk('git', ['-C', dir, 'status', '--porcelain']);
+  if (changes === null) {
+    // Unknown is not clean: the worktree may hold work nobody has seen.
+    log(`git status failed on ${branch}, worktree stays`);
+    return { branch, pushed: false };
+  }
+  if (changes) {
     try {
       sh('git', ['-C', dir, 'add', '-A']);
       sh('git', ['-C', dir, 'commit', '-m', `wip: rescued by the feedback watcher (run ${runSid?.slice(0, 8) ?? '?'}: ${reason})`]);

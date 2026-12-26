@@ -109,7 +109,7 @@ The differences that matter:
   non-revoked build plus the `token_revoked` kill switch — unlike the uploader's
   token path it is **never** a channel bypass. An unauthenticated app therefore
   silently self-updates on stable; beta/alpha need a website sign-in
-  (`/apps/starscape/connect`, formerly `/desktop/connect` — kept live for installed builds — the loopback handshake, session DPAPI-sealed on disk).
+  (`/apps/starscape/connect`, formerly `/desktop/connect` — kept live for installed builds — the loopback handshake behind an explicit "Connect" click, session DPAPI-sealed on disk).
 - **The clamp costs the download, not the verdict.** Since
   `20260830120000_starscape_ring_version_hint` the resolver also returns
   `requested_version` — the version the caller's OWN ring is on, resolved

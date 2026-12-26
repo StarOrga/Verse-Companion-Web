@@ -1492,6 +1492,8 @@ export class FusionSearchComponent {
   }
 
   onKeydown(ev: KeyboardEvent): void {
+    // Enter, arrows and Escape belong to an open IME (ja/ko/zh): they pick or drop its candidate.
+    if (ev.isComposing) return;
     const n = this.options().length;
     switch (ev.key) {
       case 'ArrowDown':

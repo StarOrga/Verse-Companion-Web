@@ -54,6 +54,8 @@ export interface PackageUploadResult {
   reused?: number;
   error?: string;
   gate?: SkinGateCode;
+  /** Not sent because parts of it could not be built; the build already names it as lost. */
+  incomplete?: boolean;
 }
 
 export interface PackageUploadDeps {
@@ -67,6 +69,8 @@ export interface PackageUploadDeps {
 
 const SIGN_CHUNK = 200;
 const MARKER = '.package-uploaded';
+/** Written by the exporter (`skin_export_app.PACKAGE_RETRY`) next to a package that lacks parts. */
+const INCOMPLETE_MARKER = 'package.retry';
 
 const sha256Buf = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
 
@@ -92,6 +96,10 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
   const label = entity.shipId ?? entity.dir;
   try {
     if (!existsSync(manifestPath)) return { ok: true, entity: label, cached: true, uploaded: 0, reused: 0 };
+    if (existsSync(resolve(entity.dir, INCOMPLETE_MARKER))) {
+      deps.onLog(`${label}: package lacks parts that could not be built — not uploaded, the one on the server stays`, 'warn');
+      return { ok: true, entity: label, incomplete: true, uploaded: 0, reused: 0 };
+    }
     const manifestBytes = readFileSync(manifestPath);
     const manifestSha = sha256Buf(manifestBytes);
     const marker = resolve(entity.dir, MARKER);
