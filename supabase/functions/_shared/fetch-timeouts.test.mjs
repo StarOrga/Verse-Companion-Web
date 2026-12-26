@@ -5,6 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+// CI runs these tests under Deno without --allow-read; the Node run (npm run test:functions) reads the files.
+const noRead = typeof Deno !== 'undefined';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 /** Generated text of the public docs: its fetch() calls are samples for readers. */
 const SKIP = new Set(['readme-sync/content.ts']);
@@ -30,7 +32,7 @@ test('the check sees a call without a deadline', () => {
   assert.equal(hasDeadline(timed), true);
 });
 
-test('every fetch has a deadline', () => {
+test('every fetch has a deadline', { skip: noRead && 'no read permission' }, () => {
   const files = readdirSync(ROOT, { recursive: true }).map((f) => String(f).replaceAll('\\', '/'))
     .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !SKIP.has(f));
   const found = files.flatMap((f) => fetchCalls(readFileSync(`${ROOT}/${f}`, 'utf8')).map((call) => ({ f, call })));
