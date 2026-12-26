@@ -15,6 +15,7 @@ import {
   FriendShareKind,
   FriendShareRow,
   InviteRedeemResult,
+  LoadResult,
   MySocialVisibility,
   RsvpAnswer,
   ShareAudience,
@@ -22,6 +23,7 @@ import {
   SharedEinsatz,
   SharedShipConfig,
   SocialCompare,
+  SocialLoad,
   SocialVisibility,
   VisibilityOverride,
   socialErrorKey,
@@ -34,9 +36,9 @@ import {
  * LoadoutShareService.
  *
  * Every call is an RPC pinned to `auth.uid()` server-side; the tables have no
- * policy at all. `error` is the last failed action, `loadError` the last failed
- * load (which renders an error state with retry, never the empty state). Both
- * hold an i18n KEY, never a message.
+ * policy at all. `error` is the last failed action, `loadErrors` the failure of
+ * each list (which renders an error state with retry, never the empty state).
+ * Both hold an i18n KEY, never a message.
  *
  * Everything here belongs to one account: a change of the signed-in user
  * empties it, and an answer that arrives for the previous account is dropped.
@@ -62,7 +64,10 @@ export class SocialService {
 
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
-  readonly loadError = signal<string | null>(null);
+  /** One entry per list, cleared only by that list's own next success. */
+  readonly loadErrors = signal<Partial<Record<SocialLoad, string>>>({});
+  /** Comparison and visibility only: the two screens that do not read {@link loadErrors} yet. */
+  readonly loadError = computed(() => this.loadErrors().compare ?? this.loadErrors().visibility ?? null);
 
   readonly orgs = computed(() => this.groups().filter((g) => g.kind === 'org'));
   readonly einsatzgruppen = computed(() => this.groups().filter((g) => g.kind === 'einsatzgruppe'));
@@ -78,13 +83,13 @@ export class SocialService {
     this.compare.set(null);
     this.busy.set(false);
     this.error.set(null);
-    this.loadError.set(null);
+    this.loadErrors.set({});
   }
 
   // --- Loads ---------------------------------------------------------------
 
   async loadInvite(): Promise<void> {
-    const rows = await this.load<FriendInvite[]>('my_friend_invite');
+    const rows = await this.load<FriendInvite[]>('invite', 'my_friend_invite');
     if (rows) this.invite.set(rows[0] ?? null);
   }
 
@@ -94,7 +99,7 @@ export class SocialService {
   loadGroups(): Promise<void> {
     this.account.now(); // a request of the previous account is not joined
     if (this.groupsInFlight) return this.groupsInFlight;
-    const run: Promise<void> = this.load<FriendGroup[]>('list_my_friend_groups')
+    const run: Promise<void> = this.load<FriendGroup[]>('groups', 'list_my_friend_groups')
       .then((rows) => {
         if (rows) this.groups.set(rows);
       })
@@ -106,27 +111,27 @@ export class SocialService {
   }
 
   async loadVisibility(): Promise<void> {
-    const data = await this.load<MySocialVisibility>('get_my_social_visibility');
+    const data = await this.load<MySocialVisibility>('visibility', 'get_my_social_visibility');
     if (data) this.visibility.set(data);
   }
 
   async loadOnline(): Promise<void> {
-    const rows = await this.load<{ user_id: string }[]>('list_online_friends');
+    const rows = await this.load<{ user_id: string }[]>('online', 'list_online_friends');
     if (rows) this.onlineIds.set(new Set(rows.map((r) => r.user_id)));
   }
 
   async loadSharedEinsaetze(): Promise<void> {
-    const rows = await this.load<SharedEinsatz[]>('list_einsaetze_shared_with_me');
+    const rows = await this.load<SharedEinsatz[]>('einsaetze', 'list_einsaetze_shared_with_me');
     if (rows) this.sharedEinsaetze.set(rows);
   }
 
   async loadSharedShipConfigs(): Promise<void> {
-    const rows = await this.load<SharedShipConfig[]>('list_ship_configs_shared_with_me');
+    const rows = await this.load<SharedShipConfig[]>('shipConfigs', 'list_ship_configs_shared_with_me');
     if (rows) this.sharedShipConfigs.set(rows);
   }
 
   async loadCompare(): Promise<void> {
-    const data = await this.load<SocialCompare>('list_friend_compare');
+    const data = await this.load<SocialCompare>('compare', 'list_friend_compare');
     if (data) this.compare.set(data);
   }
 
@@ -274,9 +279,9 @@ export class SocialService {
     return n;
   }
 
-  /** The audience of one Einsatz or ship variant, owner view. Null on failure. */
-  async listShares(kind: FriendShareKind, subjectId: string): Promise<FriendShareRow[] | null> {
-    return this.act<FriendShareRow[] | null>('list_friend_shares', { p_kind: kind, p_subject: subjectId }, null);
+  /** The audience of one Einsatz or ship variant, owner view. */
+  listShares(kind: FriendShareKind, subjectId: string): Promise<LoadResult<FriendShareRow[]>> {
+    return this.read<FriendShareRow[]>('list_friend_shares', { p_kind: kind, p_subject: subjectId });
   }
 
   async revokeShare(shareId: string): Promise<boolean> {
@@ -334,18 +339,29 @@ export class SocialService {
     return socialErrorKey(messageOf(e)) ?? toErrorKey('social', fn, e);
   }
 
-  /** A read: failure goes to `loadError` and leaves the last good value in place. Null for a former account. */
-  private async load<T>(fn: string): Promise<T | null> {
+  /** Loads one list: failure goes to its entry in `loadErrors` and leaves the last good value in place. */
+  private async load<T>(what: SocialLoad, fn: string): Promise<T | null> {
+    const res = await this.read<T>(fn);
+    if (!res) return null;
+    this.loadErrors.update((errors) => {
+      const next = { ...errors };
+      if (res.kind === 'error') next[what] = res.key;
+      else delete next[what];
+      return next;
+    });
+    return res.kind === 'ok' ? res.data : null;
+  }
+
+  /** A read that leaves `busy` and `error` alone, those belong to actions. */
+  private async read<T>(fn: string, args?: Record<string, unknown>): Promise<LoadResult<T>> {
     const account = this.account.now();
+    let res: LoadResult<T>;
     try {
-      const data = await this.call<T>(fn);
-      if (!this.account.still(account)) return null;
-      this.loadError.set(null);
-      return data;
+      res = { kind: 'ok', data: await this.call<T>(fn, args) };
     } catch (e) {
-      if (this.account.still(account)) this.loadError.set(this.keyOf(fn, e));
-      return null;
+      res = { kind: 'error', key: this.keyOf(fn, e) };
     }
+    return this.account.still(account) ? res : null;
   }
 
   /** An action: `busy` while it runs, failure goes to `error` and resolves to `fallback`. */

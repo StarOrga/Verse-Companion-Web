@@ -45,10 +45,10 @@ describe('SocialService', () => {
     expect(svc.groups().length).toBe(2);
     expect(svc.orgs().map((g) => g.id)).toEqual(['a']);
     expect(svc.einsatzgruppen().map((g) => g.id)).toEqual(['b']);
-    expect(svc.loadError()).toBeNull();
+    expect(svc.loadErrors()).toEqual({});
   });
 
-  it('a failed load sets loadError with a key and keeps the last value', async () => {
+  it('a failed load keeps its own error key and keeps the last value', async () => {
     const results: Record<string, RpcResult> = {
       list_online_friends: { data: [{ user_id: 'u1' }] },
     };
@@ -58,15 +58,39 @@ describe('SocialService', () => {
 
     results['list_online_friends'] = { error: { message: 'account_suspended' } };
     await svc.loadOnline();
-    expect(svc.loadError()).toBe('social.error.accountSuspended');
+    expect(svc.loadErrors().online).toBe('social.error.accountSuspended');
     expect(svc.onlineIds().has('u1')).toBe(true);
   });
 
   it('an unknown failure falls through to the shared translator, never raw text', async () => {
     const { svc } = setup({ list_friend_compare: { error: { message: 'canceling statement due to statement timeout' } } });
     await svc.loadCompare();
-    expect(svc.loadError()).toBe('errors.timeout');
+    expect(svc.loadErrors().compare).toBe('errors.timeout');
     expect(svc.compare()).toBeNull();
+  });
+
+  it('one list loading well never clears the failure of another, only its own next success does', async () => {
+    const results: Record<string, RpcResult> = {
+      list_einsaetze_shared_with_me: { error: { message: 'boom' } },
+      list_my_friend_groups: { data: [] },
+      list_friend_compare: { data: { me: {}, friends: [] } },
+    };
+    const { svc } = setup(results);
+    await svc.loadSharedEinsaetze();
+    await Promise.all([svc.loadGroups(), svc.loadCompare()]);
+    expect(Object.keys(svc.loadErrors())).toEqual(['einsaetze']);
+    expect(svc.loadError()).toBeNull(); // comparison and visibility are fine
+    results['list_einsaetze_shared_with_me'] = { data: [] };
+    await svc.loadSharedEinsaetze();
+    expect(svc.loadErrors()).toEqual({});
+  });
+
+  it('listShares answers its own failure and leaves the action error alone', async () => {
+    const { svc } = setup({ list_friend_shares: { error: { message: 'account_suspended' } } });
+    svc.error.set('social.error.groupFull');
+    expect(await svc.listShares('einsatz', 'e1')).toEqual({ kind: 'error', key: 'social.error.accountSuspended' });
+    expect(svc.error()).toBe('social.error.groupFull');
+    expect(svc.busy()).toBe(false);
   });
 
   it('createInvite stores the live link, revokeInvite clears it', async () => {

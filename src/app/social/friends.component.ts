@@ -92,16 +92,24 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
 
       <div class="sc-card section">
         <h2>{{ 'friends.list.title' | translate }}</h2>
-        @if (friends.loading() && graph().friends.length === 0) {
-          <p class="empty-inline">{{ 'friends.loading' | translate }}</p>
-        } @else if (graph().friends.length === 0) {
-          <div class="empty-state">
-            <p class="empty-inline">{{ 'friends.list.empty' | translate }}</p>
-            <p class="hint">{{ 'social.page.emptyHint' | translate }}</p>
-            <button type="button" scAction tier="secondary" (click)="inviteRequested.emit()">
-              {{ 'social.page.emptyCta' | translate }}
-            </button>
+        @if (friends.loadError(); as key) {
+          <div class="flash error load-error" role="alert">
+            <span>{{ key | translate }}</span>
+            <button type="button" scAction tier="secondary" [busy]="friends.loading()" (click)="friends.load()">{{ 'errors.retry' | translate }}</button>
           </div>
+        }
+        @if (graph().friends.length === 0) {
+          @if (friends.loading()) {
+            <p class="empty-inline">{{ 'friends.loading' | translate }}</p>
+          } @else if (!friends.loadError()) {
+            <div class="empty-state">
+              <p class="empty-inline">{{ 'friends.list.empty' | translate }}</p>
+              <p class="hint">{{ 'social.page.emptyHint' | translate }}</p>
+              <button type="button" scAction tier="secondary" (click)="inviteRequested.emit()">
+                {{ 'social.page.emptyCta' | translate }}
+              </button>
+            </div>
+          }
         } @else {
           <ul class="edge-list">
             @for (e of graph().friends; track e.user_id) {
@@ -253,6 +261,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
       align-items: center;
       gap: 8px;
     }
+    .load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
     .edge-link { color: var(--sc-fg-0); text-decoration: none; }
     .edge-link:hover { color: var(--sc-accent); text-decoration: underline; }
     .online-dot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--sc-success); vertical-align: middle; }

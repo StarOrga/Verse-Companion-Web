@@ -26,13 +26,6 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
       <h2>{{ 'social.einsatz.title' | translate }}</h2>
       <p class="hint">{{ 'social.einsatz.hint' | translate }}</p>
 
-      @if (social.loadError(); as key) {
-        <div class="load-error" role="alert">
-          <span>{{ key | translate }}</span>
-          <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>
-        </div>
-      }
-
       <ng-template #rsvpList let-crew>
         @if (crew.rsvps && crew.rsvps.length > 0) {
           <ul class="rsvps">
@@ -48,11 +41,23 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
         }
       </ng-template>
 
+      <ng-template #loadFailed let-key let-retry="retry">
+        <div class="load-error" role="alert">
+          <span>{{ key | translate }}</span>
+          <button type="button" scAction tier="secondary" (click)="retry()">{{ 'errors.retry' | translate }}</button>
+        </div>
+      </ng-template>
+
       <h3>{{ 'social.einsatz.mine' | translate }}</h3>
+      @if (audienceError(); as key) {
+        <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: key, retry: reloadAudience }" />
+      }
       @if (einsatzOptions().length === 0) {
         <p class="empty-inline">{{ 'social.einsatz.noneOwn' | translate }}</p>
       } @else if (friendOptions().length === 0 && teamOptions().length === 0) {
-        <p class="empty-inline">{{ 'social.einsatz.noFriends' | translate }}</p>
+        @if (!audienceError()) {
+          <p class="empty-inline">{{ 'social.einsatz.noFriends' | translate }}</p>
+        }
       } @else {
         <div class="pick">
           <sc-select [options]="einsatzOptions()" [value]="einsatzId()" [allowEmpty]="false"
@@ -99,9 +104,12 @@ import { EinsatzCrew, RSVP_ANSWERS, RsvpAnswer, SLOTS_MAX, SLOT_LABEL_MAX } from
       }
 
       <h3>{{ 'social.einsatz.withMe' | translate }}</h3>
-      @if (social.sharedEinsaetze().length === 0) {
+      @if (social.loadErrors().einsaetze; as key) {
+        <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: key, retry: reloadShared }" />
+      } @else if (social.sharedEinsaetze().length === 0) {
         <p class="empty-inline">{{ 'social.einsatz.noneShared' | translate }}</p>
-      } @else {
+      }
+      @if (social.sharedEinsaetze().length > 0) {
         <ul class="shared">
           @for (e of social.sharedEinsaetze(); track e.einsatz_id) {
             <li class="shared-row">
@@ -208,11 +216,22 @@ export class SocialEinsatzComponent implements OnInit {
     this.reload();
   }
 
+  /** The friends and groups to invite come from two lists; each failure counts, a full other list hides none. */
+  readonly audienceError = computed(() => this.social.loadErrors().compare ?? this.teams.loadError());
+
   reload(): void {
-    void this.social.loadCompare();
-    void this.social.loadSharedEinsaetze();
-    void this.teams.load();
+    this.reloadAudience();
+    this.reloadShared();
   }
+
+  protected readonly reloadAudience = (): void => {
+    void this.social.loadCompare();
+    void this.teams.load();
+  };
+
+  protected readonly reloadShared = (): void => {
+    void this.social.loadSharedEinsaetze();
+  };
 
   async pickEinsatz(id: string | null): Promise<void> {
     this.einsatz.set(id);

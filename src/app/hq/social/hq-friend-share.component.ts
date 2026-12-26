@@ -55,6 +55,10 @@ export function audienceOf(value: string | null): { friendId: string } | { group
             @if (social.error(); as key) {
               <p class="err" role="alert">{{ key | translate }}</p>
             }
+            @if (loadError(); as key) {
+              <p class="err" role="alert">{{ key | translate }}</p>
+              <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button>
+            }
             @if (rows().length) {
               <ul class="rows">
                 @for (r of rows(); track r.share_id) {
@@ -103,6 +107,7 @@ export class HqFriendShareComponent {
   protected readonly open = signal(false);
   protected readonly choice = signal<string | null>(null);
   protected readonly rows = signal<FriendShareRow[]>([]);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly flash = signal<{ key: string; params?: Record<string, unknown> } | null>(null);
 
   /** Only an account with friends (or, for a set, groups) sees the entry at all. */
@@ -135,6 +140,7 @@ export class HqFriendShareComponent {
         this.open.set(false);
         this.choice.set(null);
         this.rows.set([]);
+        this.loadError.set(null);
         this.flash.set(null);
       });
     });
@@ -155,9 +161,12 @@ export class HqFriendShareComponent {
     if (this.open()) await this.reload();
   }
 
-  private async reload(): Promise<void> {
+  protected async reload(): Promise<void> {
     if (this.kind() === 'loadout') return;
-    this.rows.set((await this.social.listShares(this.kind() as FriendShareKind, this.subjectId())) ?? this.rows());
+    const res = await this.social.listShares(this.kind() as FriendShareKind, this.subjectId());
+    if (!res) return;
+    this.loadError.set(res.kind === 'error' ? res.key : null);
+    if (res.kind === 'ok') this.rows.set(res.data ?? []);
   }
 
   protected async share(): Promise<void> {

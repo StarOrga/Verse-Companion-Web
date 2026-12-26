@@ -47,14 +47,14 @@ describe('FriendsService', () => {
   it('load() failure sets an i18n key, never the raw message', async () => {
     const { svc } = setup({ list_my_friend_edges: { error: { message: 'account_suspended' } } });
     await svc.load();
-    expect(svc.error()).toBe('friends.error.accountSuspended');
+    expect(svc.loadError()).toBe('friends.error.accountSuspended');
     expect(svc.loading()).toBe(false);
   });
 
   it('load() maps an unknown error to the generic key', async () => {
     const { svc } = setup({ list_my_friend_edges: { error: { message: 'relation "x" does not exist' } } });
     await svc.load();
-    expect(svc.error()).toBe('friends.error.generic');
+    expect(svc.loadError()).toBe('friends.error.generic');
   });
 
   it('reset() empties the graph and drops an answer still on its way for the previous account', async () => {

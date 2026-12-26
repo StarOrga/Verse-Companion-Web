@@ -55,6 +55,21 @@ describe('TeamsService', () => {
     expect(svc.loaded()).toBe(true);
   });
 
+  it('a member list that loads well does not clear a failed group list, and the other way round', async () => {
+    let bad = 'list_my_groups';
+    setup((fn) => (fn === bad ? { error: { message: 'boom' } } : { data: [] }));
+    const svc = TestBed.inject(TeamsService);
+    await svc.load();
+    await svc.loadMembers('g1');
+    expect(svc.loadError()).toBeTruthy();
+    expect(svc.memberErrors().size).toBe(0);
+    bad = 'list_group_members';
+    await svc.loadMembers('g1');
+    await svc.load();
+    expect(svc.loadError()).toBeNull();
+    expect(svc.memberErrors().get('g1')).toBeTruthy();
+  });
+
   it('another account in the same tab starts empty and drops the late list of the first', async () => {
     const user = signal<{ id: string } | null>({ id: 'a' });
     const pending: ((v: unknown) => void)[] = [];

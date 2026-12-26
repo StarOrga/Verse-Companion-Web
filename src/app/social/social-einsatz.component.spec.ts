@@ -26,7 +26,11 @@ const crew = (over: Partial<EinsatzCrew> = {}): EinsatzCrew => ({
 function setup(handlers: Record<string, Handler>, items: { id: string; title: string; status: string }[]) {
   const rpc = vi.fn().mockName('rpc').mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
     const h = handlers[fn];
-    return { data: h ? h(args) : null, error: null };
+    try {
+      return { data: h ? await h(args) : null, error: null };
+    } catch (e) {
+      return { data: null, error: { message: (e as Error).message } };
+    }
   });
   const client = { rpc };
   TestBed.configureTestingModule({
@@ -39,12 +43,16 @@ function setup(handlers: Record<string, Handler>, items: { id: string; title: st
   return rpc;
 }
 
-async function mount() {
-  const fixture = TestBed.createComponent(SocialEinsatzComponent);
+async function settle(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
   for (let i = 0; i < 3; i++) {
     fixture.detectChanges();
     await fixture.whenStable();
   }
+}
+
+async function mount() {
+  const fixture = TestBed.createComponent(SocialEinsatzComponent);
+  await settle(fixture);
   return { fixture, el: fixture.nativeElement as HTMLElement };
 }
 
@@ -122,6 +130,33 @@ describe('SocialEinsatzComponent', () => {
     const { el } = await mount();
     expect(el.textContent).toContain('social.einsatz.noneOwn');
     expect(el.textContent).toContain('social.einsatz.noneShared');
+  });
+
+  it('a failed list of shared Einsätze is an error with retry, not "nothing shared"', async () => {
+    let broken = true;
+    setup({
+      list_friend_compare: compare,
+      list_einsaetze_shared_with_me: () => {
+        if (broken) throw new Error('boom');
+        return [];
+      },
+    }, []);
+    const { fixture, el } = await mount();
+    expect(el.textContent).not.toContain('social.einsatz.noneShared');
+    broken = false;
+    el.querySelector<HTMLButtonElement>('.load-error button')!.click();
+    await settle(fixture);
+    expect(el.querySelector('.load-error')).toBeNull();
+    expect(el.textContent).toContain('social.einsatz.noneShared');
+  });
+
+  it('friends that could not be loaded are not "no friends"', async () => {
+    setup({ list_friend_compare: () => { throw new Error('boom'); }, list_einsaetze_shared_with_me: () => [] }, [
+      { id: 'e1', title: 'Mining run', status: 'planned' },
+    ]);
+    const { el } = await mount();
+    expect(el.querySelector('.load-error')).not.toBeNull();
+    expect(el.textContent).not.toContain('social.einsatz.noFriends');
   });
 
   const team = { id: 'g1', name: 'Crew', role: 'owner', member_count: 3, joined_at: '', invite_code: null, invite_expires_at: null };

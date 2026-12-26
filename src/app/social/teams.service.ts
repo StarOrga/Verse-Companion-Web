@@ -10,7 +10,7 @@ import { Team, TeamEinsatzShare, TeamMember, TeamRole, socialErrorKey } from './
  * accept no client write. Sharing an Einsatz with a group goes through
  * `SocialService.shareEinsatz(id, { teamId })`, the one invite path.
  *
- * `error` / `loadError` hold an i18n key, never a message. A change of the signed-in
+ * `error` / `loadError` / `memberErrors` hold an i18n key, never a message. A change of the signed-in
  * user empties the store and drops answers that still arrive for the previous one.
  */
 @Injectable({ providedIn: 'root' })
@@ -26,13 +26,16 @@ export class TeamsService {
   readonly members = signal<ReadonlyMap<string, TeamMember[]>>(new Map());
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  /** The group list's own failure; a member list keeps its own in {@link memberErrors}, by group id. */
   readonly loadError = signal<string | null>(null);
+  readonly memberErrors = signal<ReadonlyMap<string, string>>(new Map());
   readonly loaded = signal(false);
   readonly count = computed(() => this.teams().length);
 
   private reset(): void {
     this.teams.set([]);
     this.members.set(new Map());
+    this.memberErrors.set(new Map());
     this.busy.set(false);
     this.error.set(null);
     this.loadError.set(null);
@@ -60,9 +63,10 @@ export class TeamsService {
       const rows = await this.call<TeamMember[]>('list_group_members', { p_group: groupId });
       if (!this.account.still(account)) return;
       this.members.update((m) => new Map(m).set(groupId, rows ?? []));
-      this.loadError.set(null);
+      this.memberErrors.update((m) => new Map([...m].filter(([id]) => id !== groupId)));
     } catch (e) {
-      if (this.account.still(account)) this.loadError.set(this.keyOf('list_group_members', e));
+      if (!this.account.still(account)) return;
+      this.memberErrors.update((m) => new Map(m).set(groupId, this.keyOf('list_group_members', e)));
     }
   }
 

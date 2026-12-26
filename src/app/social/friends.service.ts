@@ -19,7 +19,7 @@ import {
  * the actor to `auth.uid()`. That is also why nothing here passes a
  * "reporter"/"requester" id — the server decides who is acting.
  *
- * `error` holds an i18n KEY, not a message: the RPCs raise stable one-word
+ * `error` (the last action) and `loadError` (the graph) hold an i18n KEY, not a message: the RPCs raise stable one-word
  * codes and `friendErrorKey()` maps them, so no raw SQL text can reach a
  * template.
  */
@@ -36,6 +36,7 @@ export class FriendsService {
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly loadError = signal<string | null>(null);
 
   readonly incomingCount = computed(() => this.graph().incoming.length);
   readonly friendCount = computed(() => this.graph().friends.length);
@@ -50,6 +51,7 @@ export class FriendsService {
     this.loading.set(false);
     this.busy.set(false);
     this.error.set(null);
+    this.loadError.set(null);
   }
 
   /** Reloads the whole graph in one round trip. */
@@ -61,9 +63,9 @@ export class FriendsService {
       if (epoch !== this.epoch) return;
       if (error) throw error;
       this.graph.set(groupFriendEdges((data ?? []) as FriendEdgeRow[]));
-      this.error.set(null);
+      this.loadError.set(null);
     } catch (e) {
-      if (epoch === this.epoch) this.error.set(friendErrorKey(messageOf(e)));
+      if (epoch === this.epoch) this.loadError.set(friendErrorKey(messageOf(e)));
     } finally {
       if (epoch === this.epoch) this.loading.set(false);
     }

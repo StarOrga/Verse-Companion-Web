@@ -95,6 +95,17 @@ describe('SocialComponent notice', () => {
   });
 });
 
+describe('SocialGroupsComponent', () => {
+  it('shows its own failed load although other lists loaded, and no empty state next to it', async () => {
+    setup({ list_my_friend_groups: () => { throw new Error('boom'); }, list_friend_compare: () => ({ me: stats(), friends: [] }) });
+    const { fixture, el } = await mount(SocialGroupsComponent);
+    await fixture.componentInstance.social.loadCompare();
+    await settle(fixture);
+    expect(el.querySelector('.load-error button')).not.toBeNull();
+    expect(el.textContent).not.toContain('social.groups.empty');
+  });
+});
+
 describe('Social pages after an account switch in the same tab', () => {
   const user = signal<{ id: string } | null>({ id: 'a' });
   const auth = { provide: AuthService, useValue: { user, realUser: user } };

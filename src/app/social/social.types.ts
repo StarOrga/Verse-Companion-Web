@@ -110,6 +110,14 @@ export function isEmptyOverride(override: VisibilityOverride): boolean {
   return VISIBILITY_FACETS.every((f) => override[f] === null);
 }
 
+// --- Loads -----------------------------------------------------------------
+
+/** The lists SocialService holds. Each keeps its own failure. */
+export type SocialLoad = 'invite' | 'groups' | 'visibility' | 'online' | 'einsaetze' | 'shipConfigs' | 'compare';
+
+/** A read whose caller holds the data. `key` = i18n key of the failure, `null` = the account changed meanwhile. */
+export type LoadResult<T> = { kind: 'ok'; data: T } | { kind: 'error'; key: string } | null;
+
 // --- Shares ----------------------------------------------------------------
 
 export type FriendShareKind = 'einsatz' | 'ship_config';
