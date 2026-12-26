@@ -1,4 +1,4 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
@@ -83,6 +83,27 @@ export class HangarService {
 
   constructor() {
     this.flagshipClassName.set(this.readFlagship());
+    effect(() => {
+      const uid = this.userId;
+      untracked(() => this.dropOtherUsersData(uid));
+    });
+  }
+
+  /** Whose ships and sets the signals hold. */
+  private heldFor: string | null = null;
+
+  /** Signing out does not reload the app: the next account must never see the hangar of the one before. */
+  private dropOtherUsersData(uid: string | null): void {
+    if (this.heldFor === uid) return;
+    const had = this.heldFor !== null;
+    this.heldFor = uid;
+    if (!had) return;
+    this.ships.set([]);
+    this.roleLoadouts.set([]);
+    this.error.set(null);
+    this.loading.set(false);
+    this.flagshipClassName.set(this.readFlagship());
+    this.loadAllInFlight = null; // a read of the account before is not this account's answer
   }
 
   /**
@@ -166,15 +187,18 @@ export class HangarService {
   /** Loads ships + role loadouts in one go. Errors land in `error`. Concurrent
    * callers (a page's own load + a dependent lookup) share one round trip. */
   loadAll(): Promise<void> {
+    this.dropOtherUsersData(this.userId);
     if (!this.loadAllInFlight) {
-      this.loadAllInFlight = this.loadAllOnce().finally(() => {
-        this.loadAllInFlight = null;
+      const run: Promise<void> = this.loadAllOnce().finally(() => {
+        if (this.loadAllInFlight === run) this.loadAllInFlight = null;
       });
+      this.loadAllInFlight = run;
     }
     return this.loadAllInFlight;
   }
 
   private async loadAllOnce(): Promise<void> {
+    const uid = this.userId;
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -189,6 +213,7 @@ export class HangarService {
           .select('*')
           .order('updated_at', { ascending: false }),
       ]);
+      if (this.userId !== uid) return; // the account changed while this ran
       if (shipsRes.error) throw shipsRes.error;
       if (loadoutsRes.error) throw loadoutsRes.error;
       this.ships.set(((shipsRes.data ?? []) as HangarShipRow[]).map(mapHangarShip));
@@ -199,9 +224,9 @@ export class HangarService {
       // constructor may have run before auth resolved). DB-first, see below.
       await this.syncFlagship();
     } catch (err) {
-      this.error.set(toErrorKey('hangar', 'loadAll', err));
+      if (this.userId === uid) this.error.set(toErrorKey('hangar', 'loadAll', err));
     } finally {
-      this.loading.set(false);
+      if (this.userId === uid) this.loading.set(false);
     }
   }
 
