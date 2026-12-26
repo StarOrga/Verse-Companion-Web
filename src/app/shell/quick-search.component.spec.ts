@@ -52,6 +52,23 @@ describe('QuickSearchComponent', () => {
     return ev;
   }
 
+  it('Ctrl+K and "/" leave an open modal window alone', () => {
+    const fixture = create();
+    const modal = document.createElement('div');
+    modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(modal);
+    try {
+      press('k', { ctrlKey: true });
+      press('/');
+      expect(fixture.componentInstance.visible()).toBe(false);
+    } finally {
+      modal.remove();
+    }
+    press('/');
+    expect(fixture.componentInstance.visible()).toBe(true);
+    fixture.componentInstance.close();
+  });
+
   describe('Ctrl+K routing', () => {
     it('off the Codex (no bar mounted) Ctrl+K opens the overlay', () => {
       const fixture = create();
