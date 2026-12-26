@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
 import { createPauseControl } from '../src/lib/pause-control.js';
+import { skinHooks } from '../src/lib/upload-hooks.js';
+import { UploadJobStore, createJob } from '../src/lib/upload-job.js';
 import { uploadSkins, uploadSkinsOutcome, type SkinUploadResult } from '../src/main/skin-ingest.js';
 
 interface CatalogSkin {
@@ -443,6 +445,24 @@ describe('uploadSkins', () => {
   });
 });
 
+describe('a resumed upload', () => {
+  it('sends a ship that was built again since the job uploaded it', async () => {
+    stubHappyPath();
+    let file: string | null = null;
+    const store = new UploadJobStore({ read: () => file, write: (t) => void (file = t), remove: () => void (file = null) });
+    const job = createJob('job-1', '/out', { channel: 'LIVE', patchVersion: '4.0', buildNumber: '1' }, 0);
+    store.save({ ...job, skins: { status: 'running', doneShips: ['SHIP_A'] } });
+    // The rebuild with a hull left no `.uploaded` behind.
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+
+    const first = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, skinHooks(store));
+    expect(first[0]).toMatchObject({ ok: true, uploaded: 1 });
+    expect(first[0]!.cached).toBeUndefined();
+    const again = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, skinHooks(store));
+    expect(again[0]).toMatchObject({ ok: true, cached: true, uploaded: 0 });
+  });
+});
+
 describe('uploadSkinsOutcome', () => {
   it('answers a pause or a discard as such, never with an empty result list', async () => {
     const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
@@ -471,5 +491,61 @@ describe('uploadSkinsOutcome', () => {
     await writeFile(join(ship, '..', '_items', 'broken', 'package.json'), '{ not json');
     const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_EMPTY', dir: ship }], () => {});
     expect(outcome).toMatchObject({ interrupted: null, packages: [{ kind: 'item', total: 2, live: 1 }] });
+  });
+
+  it('sends no package that lacks parts, and does not count it: the build named it already', async () => {
+    const ship = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: null }]);
+    await writeFile(join(ship, '.uploaded'), 'SHIP_A 1 rows');
+    const gun = join(ship, '..', '_items', 'gun');
+    await mkdir(gun, { recursive: true });
+    for (const dir of [ship, gun]) {
+      await writeFile(join(dir, 'package.json'), '{ "parts": {} }');
+      await writeFile(join(dir, 'package.retry'), 'Data/b.cgf');
+    }
+    const logs: string[] = [];
+    const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_A', dir: ship }], (m) => void logs.push(m));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(outcome).toMatchObject({
+      interrupted: null,
+      results: [{ ok: true, cached: true, package: { ok: true, incomplete: true } }],
+      packages: [{ kind: 'item', total: 0, live: 0 }],
+    });
+    expect(logs.filter((l) => l.includes('lacks parts'))).toHaveLength(2);
+  });
+
+  it('still sends the FPS / item / armor packages of a run in which every ship failed', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'sc-skins-'));
+    await mkdir(join(root, '_items', 'gun'), { recursive: true });
+    await writeFile(join(root, '_items', 'gun', 'package.json'), '{ not json');
+    const outcome = await uploadSkinsOutcome('jwt', [], () => {}, { exportRoot: root });
+    expect(outcome).toMatchObject({ interrupted: null, results: [], packages: [{ kind: 'item', total: 1 }] });
+  });
+
+  it.each([
+    [400, true], [404, true], [409, true], [413, true],
+    [401, false], [403, false], [408, false], [429, false], [500, false], [503, false],
+  ])('a sign call answered with %i is final: %s', async (status, final) => {
+    fetchMock.mockImplementation(async () => ({ ok: false, status, json: async () => ({ error: 'nope' }) }));
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+    const res = await uploadSkins('jwt', [{ shipId: 'SHIP_A', dir }], () => {}, { sleep: async () => {} });
+    expect(res[0]).toMatchObject({ ok: false, error: 'nope' });
+    expect(res[0]!.refused).toBe(final ? true : undefined);
+  });
+
+  it('names a package and a file the server refused for good', async () => {
+    fetchMock.mockImplementation(async (url: string | URL, init?: { body?: unknown }) => {
+      if (!String(url).includes('ingest-skins')) return { ok: false, status: 413, json: async () => ({}) };
+      if (String(init?.body).includes('package_')) return { ok: false, status: 400, json: async () => ({ error: 'invalid_body' }) };
+      return { ok: true, status: 200, json: async () => ({ uploads: [{ path: 'SHIP_A/standard.glb', token: 't', signedUrl: 'http://x/upload' }] }) };
+    });
+    const dir = await makeShip('SHIP_A', [{ id: 'standard', name: 'Standard', model: 'models/standard.glb' }]);
+    const gun = join(dir, '..', '_items', 'gun');
+    await mkdir(gun, { recursive: true });
+    await writeFile(join(gun, 'package.json'), JSON.stringify({ schemaVersion: 1, kind: 'item', entity: { className: 'gun' }, parts: {} }));
+    const outcome = await uploadSkinsOutcome('jwt', [{ shipId: 'SHIP_A', dir }], () => {});
+    expect(outcome).toMatchObject({
+      results: [{ ok: false, refused: true, error: expect.stringContaining('413') }],
+      packages: [{ kind: 'item', total: 1, live: 0, refused: ['gun'] }],
+    });
   });
 });

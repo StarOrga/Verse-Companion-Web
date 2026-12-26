@@ -6,6 +6,7 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { fakeSupabase } from '../../testing/fake-supabase';
+import { bucketKeys } from '../data/hq-stats.service';
 import { HqLiveService } from '../now/hq-live.service';
 import { HqLiveStore } from '../now/hq-live.store';
 import { buildPlaces } from './hq-chart-places';
@@ -84,8 +85,9 @@ describe('star chart view: Stats', () => {
   }
 
   it('the aUEC result leads, the eight other figures stand beside it, each opens its table', async () => {
-    const series = [{ bucket: '2026-12-01', value: -50 }, { bucket: '2026-12-08', value: 150 }];
-    const f = await mount({ auec: { earned: 200, spent: 100, net: 100, series }, missions: { total: 2, series: [] } });
+    const [before, now] = bucketKeys('30d', 'week').slice(-2);
+    const series = [{ bucket: before, value: -50 }, { bucket: now, value: 150 }];
+    const f = await mount({ bucket: 'week', auec: { earned: 200, spent: 100, net: 100, series }, missions: { total: 2, series: [] } });
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('.lead .big')?.textContent).toBe('+100');
     expect(el.querySelectorAll('.list .row')).toHaveLength(8);

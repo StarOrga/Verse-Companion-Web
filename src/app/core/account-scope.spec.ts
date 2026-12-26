@@ -81,6 +81,20 @@ describe('two accounts in one tab', () => {
     expect(clear).toHaveBeenCalledTimes(2);
   });
 
+  it('does not wipe what a request loads before the effect ran', () => {
+    const clear = vi.fn();
+    const scope = TestBed.runInInjectionContext(() => accountScope(clear));
+    TestBed.tick();
+    const ofA = scope.capture();
+    user.set({ id: 'b' });
+    const ofB = scope.capture();
+    expect(clear).toHaveBeenCalledTimes(1);
+    TestBed.tick();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(ofA()).toBe(false);
+    expect(ofB()).toBe(true);
+  });
+
   describe('hangar', () => {
     const ship = (uid: string) => ({ id: `ship-${uid}`, user_id: uid, ship_class_name: `hull_${uid}`, status: 'owned', pinned_rank: null });
     beforeEach(() => {

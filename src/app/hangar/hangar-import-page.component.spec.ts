@@ -10,12 +10,15 @@ import { AnalyticsService } from '../core/analytics.service';
 import { LocaleService } from '../core/locale/locale.service';
 import { CodexService } from '../codex/codex.service';
 import { HangarService } from './hangar.service';
+import { WishlistStore } from '../hq/data/wishlist.store';
 
 // Smoke for /hangar/import: waits for the extension, hands the rows to the
 // shared import UI, and shows the empty state when nothing arrives.
 describe('HangarImportPageComponent', () => {
   let fixture: ComponentFixture<HangarImportPageComponent>;
   let bridge: { waitForExtension: Mock; requestPayload: Mock; confirmImported: Mock; discard: Mock };
+
+  let hangar: { ships: unknown; error: unknown; loadAll: Mock; addShip: Mock; updateShip: Mock; shipByClassName: Mock };
 
   const SHIPS = [{ name: 'Carrack', ship_name: null, ship_code: 'ANVL_Carrack', entity_type: 'ship' }];
 
@@ -25,6 +28,14 @@ describe('HangarImportPageComponent', () => {
       requestPayload: vi.fn().mockResolvedValue(payload),
       confirmImported: vi.fn(),
       discard: vi.fn(),
+    };
+    hangar = {
+      ships: signal([]),
+      error: signal<string | null>(null),
+      loadAll: vi.fn().mockResolvedValue(undefined),
+      addShip,
+      updateShip: vi.fn(),
+      shipByClassName: vi.fn().mockReturnValue(null),
     };
     TestBed.configureTestingModule({
       imports: [HangarImportPageComponent],
@@ -37,11 +48,12 @@ describe('HangarImportPageComponent', () => {
         {
           provide: CodexService,
           useValue: {
-            getShipsByClassNames: vi.fn().mockResolvedValue(new Map([['ANVL_Carrack', { classNameSlug: 'ANVL_Carrack' }]])),
+            getShipsByClassNames: vi.fn().mockResolvedValue(new Map([['ANVL_Carrack', { classNameSlug: 'ANVL_Carrack' }], ['RSI_Aurora', { classNameSlug: 'RSI_Aurora' }]])),
             listByKind: vi.fn().mockResolvedValue({ rows: [], count: 0 }),
           },
         },
-        { provide: HangarService, useValue: { ships: signal([]), addShip, updateShip: vi.fn(), loadAll: vi.fn(), shipByClassName: () => null } },
+        { provide: WishlistStore, useValue: {} },
+        { provide: HangarService, useValue: hangar },
       ],
     });
     fixture = TestBed.createComponent(HangarImportPageComponent);
@@ -94,6 +106,30 @@ describe('HangarImportPageComponent', () => {
     await vi.waitFor(() => expect(bridge.confirmImported).toHaveBeenCalledWith('fp', 1));
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.state.done')).toBeTruthy();
+  });
+
+  it('finishes without a ship that keeps failing, and does not confirm the fleet', async () => {
+    const addShip = vi.fn().mockImplementation(async (slug: string) => (slug === 'ANVL_Carrack' ? { id: 'x' } : null));
+    const ships = [...SHIPS, { name: 'Aurora', ship_name: null, ship_code: 'RSI_Aurora', entity_type: 'ship' }];
+    await setup({ version: 1, source: 'rsi', capturedAt: 1700000000000, fingerprint: 'fp', ships }, addShip);
+    const button = (key: string) =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('sc-hangar-import .actions button'))
+        .find((b) => b.textContent?.trim() === key);
+    const clickWhenThere = (key: string) =>
+      vi.waitFor(() => {
+        fixture.detectChanges();
+        const b = button(key);
+        expect(b).toBeTruthy();
+        b!.click();
+      });
+    await clickWhenThere('hangar.import.confirm');
+    await clickWhenThere('hangar.import.finishWithout');
+    fixture.detectChanges();
+
+    expect(bridge.discard).toHaveBeenCalledTimes(1);
+    expect(bridge.confirmImported).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.importedCount()).toBe(1);
+    expect(fixture.nativeElement.querySelector('.state.done').textContent).toContain('done.textPartly');
   });
 
   it('cancel discards the stash and shows the empty state', async () => {

@@ -20,6 +20,9 @@
  * failed ships are named separately instead of vanishing into the gap.
  */
 
+import { shortNames } from './short-names.js';
+import { partOutcome, type PartOutcome } from './part-outcome.js';
+
 /**
  * Refusals of the R2 cost gate in `ingest-skins` (sign step). They close the
  * gate for every ship, so the upload stops at the first one. Lives here (pure,
@@ -51,12 +54,15 @@ export type SkinUploadOutcome<R extends SkinUploadTallyInput = SkinUploadTallyIn
 /** The subset of `SkinUploadResult` the tally reads. */
 export interface SkinUploadTallyInput {
   ok: boolean;
+  ship_id?: string;
+  /** The server refused it for good; the ship counts as failed all the same. */
+  refused?: true;
   cached?: boolean;
   empty?: boolean;
   gate?: SkinGateCode;
   /** 3D package and drawings of the ship: they never fail the ship, but they are not on the server either. */
-  package?: { ok: boolean; gate?: SkinGateCode };
-  blueprint?: { ok: boolean; gate?: SkinGateCode };
+  package?: { ok: boolean; gate?: SkinGateCode; refused?: true };
+  blueprint?: { ok: boolean; gate?: SkinGateCode; refused?: true };
 }
 
 /** One kind of package (FPS weapon, item, armor) uploaded after the ships. */
@@ -65,6 +71,8 @@ export interface StandalonePackageTally {
   total: number;
   live: number;
   gate?: SkinGateCode;
+  /** Class names of the ones the server refused for good. */
+  refused?: string[];
 }
 
 export interface SkinUploadTally {
@@ -92,6 +100,8 @@ export interface SkinUploadTally {
   blueprintsFailed: number;
   /** Ships the local 3D build lost (crash, error), so they never reached the upload. */
   notBuilt: number;
+  /** Ships and packages among the lost ones that the server refused for good, one entry per lost part. */
+  refused: string[];
 }
 
 export function tallySkinUpload(
@@ -107,10 +117,12 @@ export function tallySkinUpload(
   let failed = 0;
   let packagesFailed = 0;
   let blueprintsFailed = 0;
+  const refused: string[] = [];
   for (const r of results) {
     gate ??= r.gate ?? r.package?.gate ?? r.blueprint?.gate ?? null;
     if (r.package?.ok === false) packagesFailed++;
     if (r.blueprint?.ok === false) blueprintsFailed++;
+    for (const part of [r, r.package, r.blueprint]) if (part?.ok === false && part.refused) refused.push(r.ship_id ?? '?');
     if (!r.ok) failed++;
     else if (r.empty) empty++;
     else if (r.cached) cached++;
@@ -119,13 +131,32 @@ export function tallySkinUpload(
   for (const p of packages) {
     gate ??= p.gate ?? null;
     packagesFailed += p.total - p.live;
+    refused.push(...(p.refused ?? []));
   }
   const total = results.length;
   const attempted = total - empty;
   const live = fresh + cached;
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
-  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt };
+  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt, refused };
+}
+
+/**
+ * The ships to send. One whose hull failed for a reason that may pass (time-out,
+ * full disk) still has its icons, but a commit without a model takes the hull
+ * that is live now off the server. It waits for the build that gets it done.
+ */
+export function shipsToUpload<S extends { ship_id: string }>(
+  ships: readonly S[],
+  failed: readonly { ship_id: string }[] = [],
+): S[] {
+  const lost = new Set(failed.map((f) => f.ship_id));
+  return ships.filter((s) => !lost.has(s.ship_id));
+}
+
+/** The ships and packages of this kind the 3D build itself lost, as one more tally of packages. */
+export function packagesNotBuilt(failed: readonly string[]): StandalonePackageTally {
+  return { kind: 'not_built', total: failed.length, live: 0 };
 }
 
 /**
@@ -134,6 +165,20 @@ export function tallySkinUpload(
  */
 export function skinUploadComplete(tally: SkinUploadTally): boolean {
   return !tally.gate && lostParts(tally).every((p) => p.n === 0) && tally.failed === 0;
+}
+
+/**
+ * What the run means for the hulls. `packagesNotBuilt` of the tally's lost
+ * packages failed in the build, the rest on the way to the server, for good or not.
+ */
+export function skinsOutcome(tally: SkinUploadTally, packagesNotBuilt: number): PartOutcome {
+  return partOutcome({
+    notBuilt: tally.notBuilt + packagesNotBuilt > 0,
+    refused: tally.refused.length > 0,
+    notUploaded:
+      tally.gate !== null ||
+      tally.failed + tally.notAttempted + tally.packagesFailed + tally.blueprintsFailed > packagesNotBuilt + tally.refused.length,
+  });
 }
 
 /** What is missing on the server besides failed ships, each with its line. */
@@ -147,9 +192,12 @@ function lostParts(tally: SkinUploadTally): { n: number; key: string }[] {
 }
 
 function lostNotes(tally: SkinUploadTally, t: SkinUploadTranslate): string[] {
-  return lostParts(tally)
+  const notes = lostParts(tally)
     .filter((p) => p.n > 0)
     .map((p) => t(p.key, { n: p.n }));
+  const refused = [...new Set(tally.refused)];
+  if (refused.length) notes.push(t('skins.refused', { names: shortNames(refused) }));
+  return notes;
 }
 
 /** Minimal translate signature — `lib/i18n.t` fits, tests pass a stub. */

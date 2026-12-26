@@ -28,6 +28,7 @@ describe('VerseApiService', () => {
   let fromRes: Res;
   let calls: { method: string; args: unknown[] }[];
   const authed = signal(true);
+  const user = signal<{ id: string } | null>({ id: 'u1' });
 
   beforeEach(() => {
     calls = [];
@@ -37,10 +38,11 @@ describe('VerseApiService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: SupabaseClientProvider, useValue: { client } },
-        { provide: AuthService, useValue: { isAuthenticated: authed, user: () => ({ id: 'u1' }) } },
+        { provide: AuthService, useValue: { isAuthenticated: authed, user } },
       ],
     });
     authed.set(true);
+    user.set({ id: 'u1' });
   });
 
   afterEach(() => TestBed.resetTestingModule());
@@ -145,6 +147,45 @@ describe('VerseApiService', () => {
     await svc.loadExplorer();
     expect(svc.explorer()).toBeNull();
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('forgets stars and seen marks when another account signs in in the same tab', async () => {
+    const payload = { data: { patches: [], total_stars: 5, streak: {}, kartograph: {}, rewards: {} }, error: null };
+    rpc.mockResolvedValue(payload);
+    const svc = TestBed.inject(VerseApiService);
+    TestBed.tick();
+    await svc.loadExplorer();
+    fromRes = { data: [{ item_key: 'news:1' }], error: null };
+    await svc.loadSeen();
+    expect(svc.explorerState()).toBe('ready');
+    expect(svc.seen().size).toBe(1);
+
+    // Still loading for the first account when the second one signs in: that answer is not theirs.
+    let answer!: (r: unknown) => void;
+    rpc.mockImplementation((fn: string) => (fn === 'verse_explorer_state' ? new Promise((r) => (answer = r)) : Promise.resolve(payload)));
+    const late = svc.loadExplorer();
+    await new Promise((r) => setTimeout(r));
+    user.set({ id: 'u2' });
+    TestBed.tick();
+    expect(svc.explorer()).toBeNull();
+    expect(svc.explorerState()).toBe('idle');
+    expect(svc.seen().size).toBe(0);
+    answer(payload);
+    await late;
+    expect(svc.explorer()).toBeNull();
+    expect(svc.explorerState()).toBe('idle');
+  });
+
+  it('keeps an eager load when the first sign-in is confirmed', async () => {
+    user.set(null);
+    rpc.mockResolvedValue({ data: { patches: [], total_stars: 0, streak: {}, kartograph: {}, rewards: {} }, error: null });
+    const svc = TestBed.inject(VerseApiService);
+    TestBed.tick();
+    const load = svc.loadExplorer();
+    user.set({ id: 'u1' });
+    TestBed.tick();
+    await load;
+    expect(svc.explorerState()).toBe('ready');
   });
 
   it('runs the constellation fill once and lets overlapping loads wait for it', async () => {

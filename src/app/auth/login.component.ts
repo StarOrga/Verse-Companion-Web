@@ -1,5 +1,5 @@
 import { toErrorKey } from '../core/describe-error';
-import { authErrorKey } from './auth-error-key';
+import { authErrorKey, resetErrorKey } from './auth-error-key';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -83,6 +83,10 @@ type Panel = 'signIn' | 'apply' | 'reset';
           <div class="lg-panel-body">
             @if (panel() === 'signIn') {
               <h2 class="st" style="--i: 0">{{ 'auth.signIn' | translate }}</h2>
+
+              @if (sessionEnded && !denied() && !suspended()) {
+                <div class="notice ended" role="status">{{ 'auth.sessionEnded' | translate }}</div>
+              }
 
               @if (denied()) {
                 <div class="notice denied" role="alert">{{ 'auth.deniedInvite' | translate }}</div>
@@ -443,6 +447,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
     .notice.denied { background: rgba(251, 191, 36, 0.1); border: 1px solid var(--sc-warning); color: var(--sc-warning); }
     /* --sc-danger, not --sc-accent-hot: this is an error state shown to the
        affected user, not an elevated-access surface. */
+    .notice.ended { background: var(--sc-bg-1); border: 1px solid var(--sc-border); color: var(--sc-fg-1); }
     .notice.suspended { background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-fg-0); }
     .suspended__title { margin: 0 0 6px; font-weight: 600; color: var(--sc-danger); }
     .suspended__reason { margin: 0 0 6px; overflow-wrap: anywhere; }
@@ -639,6 +644,9 @@ export class LoginComponent {
   /** Set when the approvedGuard bounced an un-invited account back here. */
   readonly denied = signal(this.route.snapshot.queryParamMap.get('denied') === 'invite');
 
+  /** The session ended without a sign-out on this page (another tab, revoked, expired): say why the login is here. */
+  readonly sessionEnded = this.route.snapshot.queryParamMap.get('ended') === '1';
+
   /**
    * Set when the approvedGuard dropped a SUSPENDED session back here
    * (`?denied=suspended`, feedback cf0ddf7d phase 2). The query param is only
@@ -758,8 +766,9 @@ export class LoginComponent {
     this.resetError.set(null);
     try {
       const { error } = await this.auth.sendPasswordReset(this.resetForm.getRawValue().email);
-      if (error && error.status === 429) {
-        this.resetError.set(authErrorKey(error, 'reset'));
+      const failed = resetErrorKey(error, 'reset');
+      if (failed) {
+        this.resetError.set(failed);
         return;
       }
       this.resetDone.set(true);

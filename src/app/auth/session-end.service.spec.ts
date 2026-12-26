@@ -58,7 +58,7 @@ describe('SessionEndService', () => {
     stored = null;
     await fire('SIGNED_OUT', null);
     expect(router.parseUrl(router.url).root.children['primary'].segments.join('/')).toBe('login');
-    expect(router.parseUrl(router.url).queryParams).toEqual({ redirect: '/codex?kind=ship' });
+    expect(router.parseUrl(router.url).queryParams).toEqual({ redirect: '/codex?kind=ship', ended: '1' });
   });
 
   it('leaves public pages and the desktop connect pages alone', async () => {

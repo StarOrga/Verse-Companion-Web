@@ -51,6 +51,11 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
             {{ 'social.invite.revoke' | translate }}
           </button>
         </div>
+      } @else if (social.loadErrors().invite; as key) {
+        <div class="flash error load-error" role="alert">
+          <span>{{ key | translate }}</span>
+          <button type="button" scAction tier="secondary" (click)="social.loadInvite()">{{ 'errors.retry' | translate }}</button>
+        </div>
       } @else {
         <button type="button" scAction tier="primary" class="create" [disabled]="social.busy()" (click)="create()">
           {{ 'social.invite.create' | translate }}
@@ -89,6 +94,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
     .empty-inline { color: var(--sc-fg-2); font-style: italic; margin: 10px 0 0; }
     .flash { padding: 10px 14px; border-radius: 4px; font-size: 0.9rem; margin-top: 10px; }
     .flash.error { background: rgba(248, 113, 113, 0.1); border: 1px solid var(--sc-danger); color: var(--sc-danger); }
+    .load-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .flash.success { background: rgba(74, 222, 128, 0.1); border: 1px solid var(--sc-success); color: var(--sc-success); }
     .link-row, .field-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
@@ -181,11 +187,16 @@ export class SocialInviteBoxComponent implements OnInit {
     event.preventDefault();
     if (!this.handleValid()) return;
     this.flash.set(null);
-    this.found.set(await this.friends.findByUsername(this.handleInput()));
+    const handle = this.handleInput();
+    const found = await this.friends.findByUsername(handle);
+    // An answer for a name that was changed meanwhile, and a failed call, are no "not found".
+    if (handle !== this.handleInput() || this.friends.error()) return;
+    this.found.set(found);
     this.searched.set(true);
   }
 
   async sendRequest(target: FoundUser): Promise<void> {
+    this.flash.set(null);
     const result = await this.friends.sendRequest(target.user_id);
     if (!result) return;
     this.found.set(null);

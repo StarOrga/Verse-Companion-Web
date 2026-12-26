@@ -342,6 +342,10 @@ begin
 
   v_me_play := public.social_visible(caller, p_friend, 'play');
   v_friend_play := public.social_visible(p_friend, caller, 'play');
+  -- Both rows are taken in one fixed order: two friends opening each other's duel at the
+  -- same moment would otherwise lock them crosswise and one would get a deadlock error.
+  perform public.social_duel_values(least(caller, p_friend));
+  perform public.social_duel_values(greatest(caller, p_friend));
   select d.live, d.recent into v_live, v_recent from public.social_duel_values(caller) d;
 
   return jsonb_build_object(

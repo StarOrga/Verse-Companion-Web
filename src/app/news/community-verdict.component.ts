@@ -236,6 +236,7 @@ export class CommunityVerdictComponent {
   readonly lockedUntil = computed(() => this.fmt(this.src().own().nextChangeAt));
 
   private readonly ensure = effect(() => {
+    void this.auth.user()?.id; // a change of account empties the votes: ask again
     const line = this.line();
     if (this.source()) return;
     untracked(() => this.votes.ensure(line));

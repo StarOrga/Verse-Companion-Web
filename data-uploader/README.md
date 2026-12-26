@@ -260,6 +260,15 @@ nicht wegwerfen.
   — „Upload fortsetzen" macht am gespeicherten Cursor weiter. Aufgeräumt wird
   ausschließlich nach einem vollständig bestätigten Lauf.
 
+**Grenze für automatische Versuche.** Bleiben 3D-Hüllen oder Silhouetten unvollständig
+(ein Schiff, Paket oder Umriss lässt sich nicht bauen, oder der Server lehnt es
+endgültig ab), versuchen es automatische Läufe dreimal je Spiel-Build und Uploader-Version. Danach lassen sie den Teil aus,
+nennen beim Start, was fehlt, und geben den Extrakt zum Aufräumen frei; bis dahin
+bleibt er liegen, solange Hüllen oder Silhouetten offen sind. Ein Lauf, den Download,
+Netz, Server, Anmeldung oder die Kostensperre aufhält, zählt nicht mit, und ein von
+Hand gestarteter versucht immer alles erneut. Kein Grund für einen neuen Versuch sind
+Schiffe ohne Hardpoint-Anker und Meshes, die der Konverter nachweislich nicht kann.
+
 ## Unveränderte Subthemen überspringen
 
 Jeder Kategorie-Balken ist ein **Subthema** (Strings, Schiffe, Komponenten,

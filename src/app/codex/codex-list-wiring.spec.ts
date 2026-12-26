@@ -445,7 +445,7 @@ describe('CodexService list reads: snapshot first, database as the exact fallbac
       ]);
       const components = kindFile('component', [{ class_name: 'BOTH', name_localized: 'As component' }]);
       const items = kindFile('item', []);
-      const ships = kindFile('ship', [{ class_name: 'SHIP_A', name_localized: 'Ship A', manufacturer_code: 'AEGS' }], SHIP_KEYS);
+      const ships = kindFile('ship', [{ class_name: 'SHIP_A', name_localized: 'Ship A', guid: 'g-1', manufacturer_code: 'AEGS' }], SHIP_KEYS);
       const { svc, calls } = setup(
         files(weapons, components, items, ships),
         only('codex_ammunition', [{ class_name: 'AMMO_A', name_localized: 'Ammo A', size: 1, name: null }]),
@@ -470,6 +470,7 @@ describe('CodexService list reads: snapshot first, database as the exact fallbac
         manufacturerCode: 'AEGS',
         size: null,
         grade: null,
+        guid: 'g-1',
       });
       expect(out.get('AMMO_A')?.kind).toBe('ammunition');
       expect(out.has('NOPE')).toBe(false);

@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { API_BASE, RELEASE_TOKEN, TOOL_VERSION } from '../lib/release-token.js';
 import { isInterrupt, PausedError, type PauseControl } from '../lib/pause-control.js';
+import { HttpError, refusalOf } from '../lib/http-refusal.js';
 import { fetchWithTimeout, isTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
 import {
   isSkinGateCode,
@@ -71,6 +72,8 @@ export interface SkinUploadResult {
    * failed blueprint never fails the ship.
    */
   blueprint?: BlueprintUploadResult;
+  /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
+  refused?: true;
 }
 
 type LogFn = (message: string, level?: 'info' | 'warn' | 'error') => void;
@@ -98,10 +101,10 @@ export interface SkinUploadHooks {
   pace?: () => Promise<void>;
   /** Backoff sleep between retries of a transient sign/commit refusal (tests inject a no-op). */
   sleep?: (ms: number) => Promise<void>;
-  /** Ship ids a prior run already committed — skipped without touching disk. */
-  doneShips?: string[];
   /** Fired when a ship is fully committed, so a kill can't lose the progress. */
   onShipDone?: (shipId: string) => void;
+  /** Output folder of the 3D build. Default: the folder the first ship lies in. */
+  exportRoot?: string;
   /**
    * Fired after every ship, whatever its outcome. The upload stage is a single
    * multi-minute `await` from the renderer's point of view, so without this the
@@ -230,7 +233,7 @@ async function putSigned(u: SignedUpload | undefined, file: string, contentType:
     { method: 'PUT', headers: { 'content-type': contentType, 'x-upsert': 'true' }, body: bytes },
     putTimeoutMs(bytes.byteLength),
   );
-  if (!res.ok) throw new Error(`PUT ${file} failed: HTTP ${res.status}`);
+  if (!res.ok) throw new HttpError(`PUT ${file} failed: HTTP ${res.status}`, res.status);
 }
 
 /**
@@ -325,7 +328,6 @@ export async function uploadSkins(
     else if (!r.skipped) bp.sent++;
     return r;
   };
-  const done = new Set(hooks.doneShips ?? []);
   // Resolved per call so a multi-hour run refreshes the JWT instead of reusing
   // the one captured at stage start.
   const getToken = typeof accessToken === 'function' ? accessToken : (): string => accessToken;
@@ -344,19 +346,10 @@ export async function uploadSkins(
       // Safe boundary between ships — a pause here costs nothing to replay.
       hooks.control?.checkpoint();
       await hooks.pace?.();
-      // Job-state cache: a ship this job already committed. Complements the
-      // on-disk marker below, which also survives a *new* job over the same dir.
-      if (done.has(shipId)) {
-        onLog(`${shipId}: already uploaded in this job — skipping`, 'info');
-        out.push({
-          ok: true, ship_id: shipId, uploaded: 0, committed: 0, cached: true,
-          package: await uploadShipPackage(shipId, dir),
-          blueprint: await uploadShipBlueprint(shipId, dir, false),
-        });
-        continue;
-      }
       // Upload-cache: a ship uploaded in a prior run carries a .uploaded marker
       // next to its assets — skip the (potentially multi-GB) re-PUT + re-commit.
+      // The marker alone decides: a rebuild removes it, while the job's own list
+      // of done ships still names the ship and would hide the new hull.
       const marker = resolve(dir, '.uploaded');
       if (existsSync(marker)) {
         onLog(`${shipId}: already uploaded — skipping`, 'info');
@@ -423,7 +416,7 @@ export async function uploadSkins(
       }
       if (!signed.ok) {
         onLog(`${shipId}: sign failed — ${describeReply(signed)}`, 'error');
-        out.push({ ok: false, ship_id: shipId, error: signed.error });
+        out.push({ ok: false, ship_id: shipId, error: signed.error, ...refusalOf(signed) });
         continue;
       }
       const uploads = (signed.json['uploads'] as SignedUpload[] | undefined) ?? [];
@@ -468,7 +461,7 @@ export async function uploadSkins(
       const committed = await callIngestRetrying(getToken, { action: 'commit', ship_id: cat.ship, skins }, hooks.sleep);
       if (!committed.ok) {
         onLog(`${shipId}: commit failed after ${n} object(s) — ${describeReply(committed)}`, 'error');
-        out.push({ ok: false, ship_id: shipId, uploaded: n, error: committed.error });
+        out.push({ ok: false, ship_id: shipId, uploaded: n, error: committed.error, ...refusalOf(committed) });
         continue;
       }
       const count = (committed.json['count'] as number | undefined) ?? skins.length;
@@ -489,7 +482,7 @@ export async function uploadSkins(
       // recorded as a per-ship upload failure.
       if (isInterrupt(err)) throw err;
       onLog(`${shipId}: ${(err as Error).message}`, 'error');
-      out.push({ ok: false, ship_id: shipId, error: (err as Error).message });
+      out.push({ ok: false, ship_id: shipId, error: (err as Error).message, ...refusalOf(err) });
     } finally {
       // Every exit path counts — a run where most ships are skipped must still
       // move the bar, otherwise "no visible progress" reads as "hung".
@@ -502,8 +495,8 @@ export async function uploadSkins(
   }
   // FPS weapon (`<out>/_fps/<className>/`) and vehicle item (`<out>/_items/<className>/`)
   // packages share the export root with the ships and ride the same run; they need no hull.
-  if (!packageGate && ships.length > 0) {
-    const root = exportRootOf(ships[0]!.dir);
+  const root = hooks.exportRoot ?? (ships[0] && exportRootOf(ships[0].dir));
+  if (!packageGate && root) {
     for (const [kind, sub, label] of [
       ['fps_weapon', '_fps', 'FPS weapon'],
       ['item', '_items', 'Item'],
@@ -515,7 +508,10 @@ export async function uploadSkins(
         : [];
       let ok = 0;
       let doneCount = 0;
+      // Named by the build as not built already; counting them here would double them.
+      let incomplete = 0;
       let gate: SkinGateCode | undefined;
+      const refused: string[] = [];
       if (classes.length) hooks.onPackageProgress?.(kind, 0, classes.length, '');
       // Sequential, one package took ~4–5 s of round trips — 4435 armor
       // packages were ~5 h. A few at a time; the gate stops the remaining ones.
@@ -526,12 +522,14 @@ export async function uploadSkins(
           { kind, dir: resolve(kindDir, className), outRoot: root },
           { call: (body) => callIngest(getToken, body), onLog, control: hooks.control, known: knownObjects },
         );
-        if (r.ok) ok++;
+        if (r.incomplete) incomplete++;
+        else if (r.ok) ok++;
         if (r.gate) gate = r.gate;
+        else if (r.refused) refused.push(className);
         hooks.onPackageProgress?.(kind, ++doneCount, classes.length, className);
       });
       if (classes.length) onLog(`${label} packages: ${ok}/${classes.length} live`, ok === classes.length ? 'info' : 'warn');
-      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length, live: ok, ...(gate ? { gate } : {}) });
+      if (classes.length) hooks.onPackagesDone?.({ kind, total: classes.length - incomplete, live: ok, ...(gate ? { gate } : {}), ...(refused.length ? { refused } : {}) });
       if (gate) break;
     }
   }

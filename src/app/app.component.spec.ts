@@ -83,7 +83,7 @@ describe('AppComponent — profile locale on account switch', () => {
         { provide: PresenceService, useValue: { init: () => undefined } as Partial<PresenceService> },
         // The request counter and the 30-day presence mask belong to the social specs; the presence
         // interval would also keep whenStable() pending forever.
-        { provide: FriendsService, useValue: { load: () => Promise.resolve(), reset: () => undefined } as unknown as FriendsService },
+        { provide: FriendsService, useValue: { load: () => Promise.resolve() } as unknown as FriendsService },
         { provide: SocialPresenceService, useValue: { init: () => undefined } as Partial<SocialPresenceService> },
         // The impersonation banner reads the real role; keep it off the DB.
         { provide: RoleService, useValue: { realRole: signal(null) } as unknown as RoleService },
@@ -96,17 +96,28 @@ describe('AppComponent — profile locale on account switch', () => {
       .compileComponents();
   });
 
-  it('empties the friend graph before it loads the next account, and on sign-out', async () => {
-    const friends = TestBed.inject(FriendsService);
-    const calls: string[] = [];
-    vi.spyOn(friends, 'reset').mockImplementation(() => void calls.push('reset'));
-    vi.spyOn(friends, 'load').mockImplementation(async () => void calls.push('load'));
+  it('loads the friend graph once per account', () => {
+    const load = vi.spyOn(TestBed.inject(FriendsService), 'load').mockResolvedValue(undefined);
     const fixture = TestBed.createComponent(AppComponent);
-    for (const id of ['a', 'b', null]) {
+    for (const id of ['a', 'a', 'b', null]) {
       user.set(id ? ({ id } as User) : null);
       fixture.detectChanges();
     }
-    expect(calls).toEqual(['reset', 'load', 'reset', 'load', 'reset']);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the profile of the first account on a direct switch, before the answer for the next one', async () => {
+    const locale = TestBed.inject(LocaleService);
+    const order: string[] = [];
+    vi.spyOn(locale, 'hydrateFromProfile').mockImplementation((lang) => void order.push(`hydrate ${lang}`));
+    vi.spyOn(locale, 'clearProfile').mockImplementation(() => void order.push('clear'));
+    const fixture = TestBed.createComponent(AppComponent);
+    for (const id of ['a', 'b']) {
+      user.set({ id } as User);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    }
+    expect(order).toEqual(['hydrate de', 'clear', 'hydrate en']);
   });
 
   it('hydrates the profile per account and clears it on sign-out', async () => {

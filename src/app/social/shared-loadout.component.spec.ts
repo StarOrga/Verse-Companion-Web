@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -22,14 +23,15 @@ const view = (over: Partial<SharedLoadoutView> = {}): SharedLoadoutView => ({
   ...over,
 });
 
-async function mount(token: string, result: SharedLoadoutView | null) {
+async function mount(token: string, result: SharedLoadoutView | null, failure: string | null = null) {
+  const error = signal(failure);
   const getShared = vi.fn().mockName('getShared').mockResolvedValue(result);
   TestBed.configureTestingModule({
     imports: [SharedLoadoutComponent],
     providers: [
       provideRouter([]),
       provideTranslateService({}),
-      { provide: LoadoutShareService, useValue: { getShared } },
+      { provide: LoadoutShareService, useValue: { getShared, error } },
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token }) } } },
     ],
   });
@@ -37,7 +39,7 @@ async function mount(token: string, result: SharedLoadoutView | null) {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, el: fixture.nativeElement as HTMLElement, getShared };
+  return { fixture, el: fixture.nativeElement as HTMLElement, getShared, error };
 }
 
 describe('SharedLoadoutComponent', () => {
@@ -66,6 +68,18 @@ describe('SharedLoadoutComponent', () => {
     expect(el.textContent).toContain('share.view.unavailable.title');
     expect(el.textContent).toContain('share.view.unavailable.body');
     expect(el.querySelector('h1')?.textContent).toContain('share.view.unavailable.title'); // the state title is the page heading, no loadout name
+  });
+
+  it('a failed call is an error with retry, never "the link is dead"', async () => {
+    const { fixture, el, getShared, error } = await mount(TOKEN, null, 'share.error.generic');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('share.error.generic');
+    expect(el.textContent).not.toContain('share.view.unavailable.title');
+    error.set(null);
+    getShared.mockResolvedValue(view());
+    el.querySelector<HTMLButtonElement>('[role=alert] button')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('h1')?.textContent).toContain('Gladius Dogfight');
   });
 
   it('a malformed token never becomes a round trip and shows not-found', async () => {

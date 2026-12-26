@@ -144,6 +144,7 @@
     "continueDiscord": "Mit Discord fortfahren",
     "inviteOnly": "Zugang nur auf Einladung. Bitte einen Admin um eine Einladung.",
     "deniedInvite": "Dieser Account wurde noch nicht eingeladen. Die Seite ist nur auf Einladung zugänglich — bitte einen Admin um eine Einladung.",
+    "sessionEnded": "Deine Sitzung ist abgelaufen oder wurde anderswo beendet. Melde dich an, dann geht es weiter, wo du warst.",
     "deniedSignup": "Dieses Konto ist noch nicht freigeschaltet. Der Zugang ist nur auf Einladung möglich — bitte zuerst Zugang anfragen und dich danach erneut anmelden.",
     "unavailable": {
       "title": "Dein Zugang konnte nicht geprüft werden",
@@ -836,6 +837,7 @@
       "title": "Kauforte für {{name}}",
       "loading": "Kauforte werden geladen …",
       "none": "Kein Kaufort im Spiel bekannt.",
+      "error": "Die Kauforte ließen sich nicht laden.",
       "from": "ab {{price}} aUEC",
       "placeOne": "1 Ort",
       "places": "{{count}} Orte",
@@ -4611,6 +4613,15 @@
       "errTaken": "Dieser Benutzername ist bereits vergeben.",
       "errGeneric": "Benutzername konnte nicht gespeichert werden. Bitte erneut versuchen."
     },
+    "rsiHandle": {
+      "title": "RSI-Handle",
+      "hint": "Damit die VC-App Event-Fortschritt dem richtigen Spielkonto zuordnet. Freiwillig; leer lassen entfernt es.",
+      "placeholder": "Dein_Handle",
+      "saved": "RSI-Handle gespeichert.",
+      "removed": "RSI-Handle entfernt.",
+      "errInvalid": "Ungültiges RSI-Handle. 3–60 Zeichen: Buchstaben, Ziffern, _ und -.",
+      "errLoad": "Dein RSI-Handle konnte nicht geladen werden."
+    },
     "locale": {
       "title": "Sprache & Region",
       "hint": "Die Sprache bestimmt die Übersetzung und die ausgeschriebenen Monatsnamen, die Region bestimmt die Reihenfolge im Datum und die Uhrzeit-Schreibweise. „Automatisch“ übernimmt, was dein Browser meldet.",
@@ -4731,10 +4742,10 @@
     },
     "reset": {
       "title": "Account zurücksetzen",
-      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
+      "warning": "Löscht deine Daten: Hangar, Loadouts, HQ-Bestand und Nachschub, Einsätze, Verse-Fortschritt, Spots, Wunschliste und deine Einstellungen. Login, Benutzername, RSI-Handle, Freunde, Gruppen und deine Uploads bleiben. Nicht rückgängig machbar.",
       "resetBtn": "Account zurücksetzen",
       "resetting": "Setze zurück…",
-      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
+      "confirm": "Alle Daten deines Accounts ({{email}}) werden gelöscht: Hangar, Loadouts, HQ, Einsätze, Verse-Fortschritt, Spots, Wunschliste und Einstellungen. Dein Login, Benutzername, RSI-Handle, Freunde und Uploads bleiben. Das lässt sich nicht rückgängig machen. Sicher?"
     },
     "danger": {
       "title": "Account löschen",
@@ -4783,6 +4794,7 @@
       "status": {
         "allowlisted": "{{email}} zur Allowlist hinzugefügt.",
         "approved_existing": "{{email}} hatte bereits einen Account — freigegeben.",
+        "role_kept": "{{email}} hatte bereits einen Account. Die Rolle bleibt {{role}}, ändern kannst du sie in der Personenliste.",
         "invited": "{{email}} zur Allowlist hinzugefügt und eingeladen."
       },
       "unknownError": "Registrieren fehlgeschlagen.",
@@ -4890,7 +4902,8 @@
         "scopes": "Scopes",
         "lastUsed": "Zuletzt verwendet",
         "created": "Erstellt",
-        "actions": "Aktionen"
+        "actions": "Aktionen",
+        "expires": "Läuft ab"
       },
       "neverUsed": "nie",
       "revoke": "Widerrufen",
@@ -4900,19 +4913,29 @@
       "revokeError": "Widerruf fehlgeschlagen",
       "dialog": {
         "title": "API-Token erstellen",
-        "subtitle": "Namen + ein oder mehrere Scopes wählen. Der Klartext-Token wird EINMALIG angezeigt — vor dem Schließen sichern.",
+        "subtitle": "Namen vergeben, Vorlage oder einzelne Scopes wählen, Laufzeit festlegen. Der Token wird EINMALIG im Klartext angezeigt — vor dem Schließen sichern.",
         "nameLabel": "Name",
         "scopesLabel": "Scopes",
         "create": "Token erstellen",
         "creating": "Erstelle…",
-        "errorTitle": "Token konnte nicht erstellt werden"
+        "errorTitle": "Token konnte nicht erstellt werden",
+        "templatesLabel": "Vorlage",
+        "templateCustom": "Eigene Auswahl",
+        "leastPrivilege": "Nur freigeben, was der Client braucht. Ein Token bekommt nachträglich keine Scopes dazu — dann einen neuen erstellen.",
+        "expiryLabel": "Läuft ab",
+        "neverWarning": "Ein Token ohne Ablauf bleibt gültig, bis du ihn widerrufst. Besser eine Laufzeit wählen und rotieren.",
+        "error": {
+          "duplicateName": "Diesen Namen hast du schon einmal vergeben, vielleicht für einen widerrufenen Token. Nimm einen anderen.",
+          "expiryNotApplied": "Der Server hat die Laufzeit nicht übernommen, der Token wurde deshalb gleich widerrufen. Versuch es nach dem nächsten Server-Update erneut.",
+          "expiryNotAppliedActive": "Der Server hat die Laufzeit nicht übernommen, und der Token ließ sich nicht widerrufen. Er steht in der Liste: Widerrufe ihn dort."
+        }
       },
       "scopeDescriptions": {
-        "news:read": "Liest /v1/news",
-        "patch:read": "Liest /v1/patch",
-        "ships:read": "Liest /v1/ships",
-        "components:read": "Liest /v1/components",
-        "keybinds:read": "Liest /v1/keybinds (Tastenbelegung + Kategorien)",
+        "news:read": "Comm-Links, Patchnotes, Videos (/v1/news)",
+        "patch:read": "Aktuelle LIVE- / PTU- / EPTU-Versionen (/v1/patch)",
+        "ships:read": "Schiffe mit Werten (/v1/ships)",
+        "components:read": "Schiffskomponenten (/v1/components)",
+        "keybinds:read": "Tastenbelegungen + Kategorien (/v1/keybinds)",
         "*:read": "Kürzel: alle Read-Endpoints",
         "admin:tokens": "Token-Verwaltung (Admin-Rolle bleibt erforderlich)"
       },
@@ -4922,10 +4945,42 @@
         "copy": "Kopieren",
         "copied": "Kopiert",
         "ack": "Ich hab's gesichert",
-        "tokenLabel": "Klartext-Token"
+        "tokenLabel": "Klartext-Token",
+        "validUntil": "Gültig bis {{date}}.",
+        "noExpiry": "Dieser Token läuft nie ab — widerrufe ihn, sobald er nicht mehr gebraucht wird."
       },
       "revokeTitle": "Token widerrufen?",
-      "eyebrow": "API-Tokens"
+      "eyebrow": "API-Tokens",
+      "thirdPartyHint": "Die API liefert nur Verse Companions eigene Daten. Preise, Handelsrouten und andere Community-Daten kommen direkt von ihren Quellen (UEX und weitere) — siehe API-Dokumentation.",
+      "expired": "Abgelaufen",
+      "expiry": {
+        "days": "In {{days}} Tagen",
+        "never": "Nie"
+      },
+      "template": {
+        "codex": {
+          "title": "Nur öffentliche Codex-Daten",
+          "desc": "Schiffe, Komponenten und Tastenbelegungen — nur lesen."
+        },
+        "patchWatch": {
+          "title": "Patch- & News-Monitor",
+          "desc": "Patch-Versionen und News, z. B. für einen Discord-Bot."
+        },
+        "readAll": {
+          "title": "Alles lesen",
+          "desc": "Alle Lese-Scopes, die die API heute bietet, 30 Tage."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Spieldaten (Codex)",
+          "desc": "Aus den Spieldateien extrahierte Daten."
+        },
+        "verse": {
+          "title": "Verse & Patches",
+          "desc": "Patch-Kanäle und gesammelte News."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Name, Username oder E-Mail suchen…",
@@ -5152,7 +5207,11 @@
         "nothing_to_do": "Es gab nichts zu übersetzen.",
         "phase_unknown": "Der Auftrag steht in einem unbekannten Schritt.",
         "job_cleanup_pending": "Der vorige Auftrag wird noch aufgeräumt. Bitte in einer Minute erneut versuchen.",
-        "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen."
+        "resubmit_limit": "Das Anlegen eines Batches ist mehrfach ohne Antwort geblieben. Der Auftrag wurde gestoppt, damit kein Batch doppelt bezahlt wird. Bitte in der Anthropic-Konsole nach verwaisten Batches sehen.",
+        "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet.",
+        "month_cap": "Das Monatslimit ist erreicht: der Lauf wurde gestoppt.",
+        "answer_truncated": "Die Antwort wurde abgeschnitten, weil die Texte für einen Schritt zu lang sind. Die Kosten sind verbucht. Starte den Lauf erneut. Bricht er wieder hier ab, übersetze diese Sprache in der Datei.",
+        "bad_params": "Die Anfrage war ungültig."
       },
       "glossary": {
         "title": "Glossar",
@@ -5601,6 +5660,35 @@
       "rail": {
         "label": "KI-Übersetzung: Bereiche",
         "goto": "Zu {{page}}"
+      },
+      "apps": {
+        "subtitle": "Claude-Übersetzung unserer eigenen Apps: Abdeckung pro Sprache, KI-Läufe und Export. Gleiches Monatslimit wie die Spieltexte.",
+        "switchLabel": "Produkt",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Browser-Erweiterung",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape hat noch keine Texttabelle: sein Tray-Menü ist fest in die App kompiliert ({{ path }}). Sobald es eine bekommt, lässt es sich hier wie die anderen Apps übersetzen.",
+        "source": "{{ count }} englische Texte · {{ path }}",
+        "spendShared": "Ausgaben diesen Monat (UTC, alle Produkte)",
+        "disabled": "Die Claude-API-Übersetzung ist ausgeschaltet (Ingame-Übersicht). KI-Läufe starten, sobald sie an ist.",
+        "coverageDetail": "{{ shipped }} ausgeliefert, {{ pending }} KI-übersetzt und warten auf Export, {{ missing }} fehlen, von {{ total }}.",
+        "pending": "{{ count }} warten auf Export",
+        "running": "Übersetze … {{ done }} / {{ total }}",
+        "run": "KI-Lauf ({{ count }})",
+        "export": "Export",
+        "exportHint": "Lädt die Sprachdatei mit den eingearbeiteten KI-Übersetzungen herunter. Sie ersetzt {{ path }} im Repo.",
+        "runTitle": "KI-Lauf starten?",
+        "runText": "{{ count }} fehlende Texte mit Claude nach {{ lang }} übersetzen? Die Ausgaben zählen auf das gemeinsame Monatslimit; der Lauf stoppt, wenn es erreicht ist.",
+        "runConfirm": "Übersetzen",
+        "runDone": "{{ accepted }} Texte übersetzt, {{ rejected }} verworfen (Platzhalter nicht erhalten).",
+        "ingameOnly": "Dieser Bereich betrifft nur die Spieltexte: Community-Quellen, CIG und die Übersetzungskarten gibt es für unsere eigenen Apps nicht.",
+        "toIngame": "Für Ingame öffnen",
+        "glossaryShared": "Das Glossar gilt für alle Produkte: Spielbegriffe lauten im Spiel und in unseren Apps gleich."
       }
     }
   },
@@ -5662,11 +5750,14 @@
   },
   "desktopConnect": {
     "titleConnect": "Starscape verbinden",
+    "titleConfirm": "Starscape verbinden?",
     "titleConnecting": "Verbinde…",
     "titleConnected": "Verbunden",
     "titleFailed": "Verbindung fehlgeschlagen",
     "authorizing": "Prüfe deine Session…",
-    "loginRequired": "Melde dich an, danach geht die Anmeldung automatisch an Starscape.",
+    "loginRequired": "Melde dich an, danach bestätigst du die Verbindung.",
+    "confirmInfo": "Nur bestätigen, wenn du die Anmeldung selbst in Starscape gestartet hast (Port {{port}}).",
+    "confirm": "Verbinden",
     "redirecting": "Übergebe deine Anmeldung an Starscape.",
     "handedOverHint": "Die App übernimmt deine Anmeldung, du kannst dieses Fenster schließen. Ist sie nicht verbunden, starte die Verbindung in der App neu.",
     "connected": "Starscape ist mit deinem Konto verbunden. Du kannst dieses Fenster schließen.",
@@ -5787,7 +5878,8 @@
         "p3": "Dazu kommt ein Profil-Datensatz mit dem, was die App für dich braucht: ein Anzeigename (beim Anlegen automatisch der Teil deiner E-Mail-Adresse vor dem @), dein selbst gewählter Nutzername, Sprach- und Spielkanal-Einstellung, optional dein RSI-Handle und dein Flaggschiff sowie deine Rolle (Viewer, Collaborator, Admin) und ob dein Konto freigeschaltet ist. Rolle und Freischaltung entscheiden, was du sehen und tun darfst.",
         "p4": "Funktionsdaten, die du anlegst (Hangar-Schiffe, Loadouts, Schiffs-Links, gespeicherte Entwürfe, Einstellungen), liegen unter deinem Konto und sind für dich lesbar — durchgesetzt per Row-Level-Security in der Datenbank. Ausnahmen: Feedback, das du absendest, sehen die Maintainer, und zwar mit deinem Konto als Absender, damit sie antworten können; und was du Freunden zeigst (siehe „Freunde und Sichtbarkeit“).",
         "p5": "Konten sind nur auf Einladung nutzbar. Nicht freigeschaltete Registrierungen kommen nicht über die Anmeldeseite hinaus und können samt Daten entfernt werden.",
-        "p6": "Verbindest du die VC-App und schaltest dort den Live-Sync ein, liegt dein aktueller Spielstand (zum Beispiel Ort, Schiff und Mission) unter deinem Konto. Gibst du in der App zusätzlich die Spielwerte frei, kommen Werte wie Treibstoff, Schilde, Kontostand und dein Spielername dazu; davon ist immer nur der letzte Stand gespeichert. Sicherst du Telemetrie-Aufzeichnungen online, verschlüsselt die App sie vorher auf deinem PC: Wir können sie nicht lesen. Spielwerte und Aufzeichnungen sind freiwillig, nur für dein Konto abrufbar und werden mit dem Konto gelöscht."
+        "p6": "Verbindest du die VC-App und schaltest dort den Live-Sync ein, liegt dein aktueller Spielstand (zum Beispiel Ort, Schiff und Mission) unter deinem Konto. Gibst du in der App zusätzlich die Spielwerte frei, kommen Werte wie Treibstoff, Schilde, Kontostand und dein Spielername dazu; davon ist immer nur der letzte Stand gespeichert. Sicherst du Telemetrie-Aufzeichnungen online, verschlüsselt die App sie vorher auf deinem PC: Wir können sie nicht lesen. Spielwerte und Aufzeichnungen sind freiwillig, nur für dein Konto abrufbar und werden mit dem Konto gelöscht.",
+        "p7": "Beantragst du einen Zugang, speichern wir zu deinem Antrag kurz einen Hash deiner IP-Adresse (nicht die Adresse selbst), damit niemand das Formular mit Anträgen überfluten kann; spätestens nach zwei Stunden wird er gelöscht."
       },
       "google": {
         "title": "Anmeldung mit Google",
@@ -5835,7 +5927,9 @@
         "title": "Freunde und Sichtbarkeit",
         "p1": "Freunde sind Konten, mit denen du dich über eine Anfrage oder einen persönlichen Einladungslink verbunden hast; ein Einladungslink läuft ab und kann von dir widerrufen werden. Solange ihr befreundet seid, sehen deine Freunde standardmäßig deinen Hangar, dein Flaggschiff, ob du online bist und die Vergleichszahlen auf der Social-Seite (zum Beispiel wie oft du Verse Companion nutzt). Jeden dieser Punkte kannst du auf der Social-Seite im Sichtbarkeits-Popup allgemein oder für einen einzelnen Freund ausschalten.",
         "p2": "Dafür speichert die Tabelle user_presence pro Konto den Zeitpunkt deines letzten Besuchs und eine Aktivitätsmaske der letzten 30 Tage (je Tag aktiv oder nicht) — keine Seitenverläufe. „Online“ heißt: in den letzten Minuten gesehen.",
-        "p3": "Gruppen (zum Beispiel Orgs oder Einsatzgruppen) sind eine private Liste von dir: Die Mitglieder sehen weder die Gruppe noch ihren Namen. Einsätze, Loadouts und Schiffsvarianten sieht nur, mit wem du sie ausdrücklich teilst. Beendest du eine Freundschaft, endet jede Sichtbarkeit sofort."
+        "p3": "Gruppen (zum Beispiel Orgs oder Einsatzgruppen) sind eine private Liste von dir: Die Mitglieder sehen weder die Gruppe noch ihren Namen. Einsätze, Loadouts und Schiffsvarianten sieht nur, mit wem du sie ausdrücklich teilst. Beendest du eine Freundschaft, endet jede Sichtbarkeit sofort.",
+        "p4": "Auf der Social-Seite kannst du dich mit einem Freund im Duell messen. Dafür rechnen wir aus den Spielereignissen, die deine VC-App per Live-Sync hochlädt, und aus deinen Angaben in Verse Companion Werte aus: abgeschlossene Aufträge, Erfolgsquote, Verkäufe, Raffinerie-Aufträge, Ausfälle und verlorene Schiffe pro Spieltag, Zahl der Reiseziele, Kartograph-Rang, erledigte Einsätze und erhaltene Baupläne. Dein Freund bekommt nie einzelne Ereignisse, Zeiten oder Orte. Den Stand dieser Werte speichern wir einmal am Tag unter deinem Konto; der nächste Stand ersetzt ihn, und mit dem Konto wird er gelöscht. Das Ergebnis eines Duells wird nicht gespeichert.",
+        "p5": "Die Zahlen deiner Spielbilanz (Erfolgsquote, Verkäufe, Raffinerie, Ausfälle, verlorene Schiffe, Reiseziele, Baupläne) sind von Anfang an verborgen. Ein Freund sieht sie nur, wenn ihr beide sie einander zeigt. Für die Punkte zählen sie trotzdem immer. Deshalb verraten die Punkte auch bei verborgenen Zahlen, wer vorn liegt, und bei 1 : 1, dass ihr höchstens 5 % auseinanderliegt. So lässt sich deine Zahl schätzen, bei kleinen Zahlen sogar genau ablesen. Willst du das nicht, schalte im Sichtbarkeits-Popup die Vergleichswerte aus, für alle oder für einen Freund. Dann gibt es kein Duell."
       }
     },
     "imprint": {
@@ -6018,10 +6112,12 @@
       "failed": "Nicht gespeichert",
       "errSave": "Nicht gespeichert: {{count}}. Versuche es noch einmal – was schon gespeichert ist, wird nicht doppelt angelegt.",
       "retry": "Erneut versuchen ({{count}})",
+      "finishWithout": "Ohne diese abschließen",
       "matched": "{{matched}} von {{total}} Einträgen im Katalog gefunden",
       "chooseOther": "Andere Datei wählen",
       "exact": "Treffer",
       "fuzzy": "Beste Vermutung: {{name}}",
+      "raise": "Im Hangar: {{have}}, wird auf {{qty}} erhöht",
       "noMatch": "Kein Katalog-Treffer",
       "confirm": "{{count}} Schiffe importieren",
       "importing": "Importiere…",
@@ -6068,6 +6164,7 @@
       "loadError": "Das geteilte Loadout konnte nicht geladen werden"
     },
     "errors": {
+      "adoptOwn": "Das ist dein eigener Link. Das Loadout liegt schon in deinem Hangar.",
       "adoptFailed": "Von dem geteilten Loadout konnte keine Kopie angelegt werden."
     }
   },
@@ -6754,6 +6851,7 @@
       "done": {
         "title": "{{count}} Schiffe importiert",
         "text": "Die Erweiterung kennt diesen Stand jetzt und bleibt still, bis sich dein Hangar wirklich wieder ändert.",
+        "textPartly": "Einige Schiffe konnten nicht gespeichert werden. Die Erweiterung bietet dir den Import beim nächsten Besuch deines RSI-Hangars wieder an.",
         "hangarLink": "Meinen Hangar öffnen"
       }
     },
@@ -7723,6 +7821,8 @@
       "putBack": "Zurücknehmen",
       "placeIs": "Ort: {{place}}",
       "noMerchant": "Kein Händler bekannt, daher noch kein Kaufschritt.",
+      "sourcesFailed": "Händler und Baupläne konnten nicht geladen werden.",
+      "sourcesRetry": "Händler und Baupläne für {{name}} erneut laden",
       "openCodex": "Im Codex öffnen",
       "setPlace": "Ort festlegen",
       "setPlaceOf": "Ort für {{name}}",
@@ -8420,6 +8520,10 @@
         },
         "plan": {
           "title": "„{{name}}“ hat noch keine Einsätze"
+        },
+        "failed": {
+          "title": "Nicht alles konnte geladen werden",
+          "sub": "Lade den markierten Bereich neu, dann siehst du hier, was als Nächstes kommt."
         },
         "clear": {
           "title": "Alles erledigt",
@@ -10516,6 +10620,7 @@
       "einsatzNotFound": "Dieser Einsatz ist nicht mehr verfügbar.",
       "einsatzClosed": "Dieser Einsatz ist abgeschlossen und nimmt keine Antworten mehr an.",
       "configNotFound": "Diese Schiffs-Variante gibt es nicht mehr.",
+      "shipUnavailable": "Dieses Schiff lässt sich gerade nicht in deinen Hangar übernehmen.",
       "loadoutNotFound": "Dieses Set gibt es nicht mehr.",
       "shareNotFound": "Diese Freigabe gibt es nicht mehr.",
       "tooManySlots": "Ein Einsatz hat höchstens 12 Crew-Plätze.",
@@ -10539,9 +10644,6 @@
       "ships": "Schiffe",
       "sets": "Sets",
       "einsaetze_planned": "Geplante Einsätze",
-      "einsaetze_done": "Erledigte Einsätze",
-      "missions_30d": "Missionen (30 Tage)",
-      "kartograph_rank": "Kartograph-Rang",
       "active_days_30": "Aktive Tage (30 Tage)"
     },
     "group": {
@@ -10555,7 +10657,8 @@
         "hangar": "Hangar",
         "flagship": "Flaggschiff",
         "presence": "Online-Status",
-        "stats": "Vergleichswerte"
+        "stats": "Vergleichswerte",
+        "play": "Spielbilanz"
       },
       "title": "Was Freunde sehen",
       "general": "Allgemein",
@@ -10564,7 +10667,8 @@
         "hangar": "Deine Schiffe (auch Wünsche), ohne Notizen und ohne Konfigurationen.",
         "flagship": "Das Schiff, das du in deinem Hangar oben angeheftet hast.",
         "presence": "Ob du gerade online bist. Nie ein genauer Zeitpunkt.",
-        "stats": "Zahlen wie Schiffe, Sets, Einsätze, aktive Tage und Kartograph-Rang."
+        "stats": "Zahlen wie Schiffe, Sets, Einsätze, aktive Tage und Kartograph-Rang. Ist das aus, gibt es auch kein Duell.",
+        "play": "Erfolgsquote, Verkäufe, Raffinerie, Ausfälle, verlorene Schiffe, Reiseziele und Baupläne. Zahlen seht ihr erst, wenn ihr beide sie zeigt."
       },
       "perFriend": "Pro Freund",
       "perFriendHint": "Wähle einen Freund und lege fest, ob er etwas anderes sieht als der Rest.",
@@ -10575,7 +10679,8 @@
       "off": "Aus",
       "result": "Dieser Freund sieht:",
       "nothing": "nichts davon",
-      "eyebrow": "Social"
+      "eyebrow": "Social",
+      "duelNote": "Im Duell zählt die Spielbilanz immer mit, auch wenn sie aus ist. An den Punkten sieht ein Freund, wer bei einem Wert vorn liegt. Bei 1 : 1 weiß er, dass ihr höchstens 5 % auseinanderliegt; bei kleinen Zahlen heißt das: gleich viel. Willst du das nicht, schalte die Vergleichswerte aus."
     },
     "teams": {
       "title": "Gruppen",
@@ -10616,9 +10721,11 @@
     "einsatz": {
       "title": "Geteilter Einsatz",
       "audienceFriend": "Ein Freund",
+      "audienceList": "Eine private Freundesliste",
       "audienceGroup": "Eine Gruppe",
       "pickAudience": "Einen Freund oder eine Gruppe einladen",
       "pickGroup": "Gruppe wählen",
+      "pickList": "Freundesliste wählen",
       "hint": "Lade einen Freund in einen deiner Einsätze als gemeinsames Ziel ein. Er sieht die Schritte, antwortet und nimmt einen Crew-Platz. Es gibt kein eigenes Ziel: Der Einsatz ist der Plan.",
       "mine": "In meinen Einsatz einladen",
       "withMe": "Mit mir geteilte Einsätze",
@@ -10630,8 +10737,8 @@
       "closedNote": "Dieser Einsatz ist abgeschlossen. Einladen kannst du niemanden mehr, aber Zugriff entziehen.",
       "pickFriend": "Freund",
       "invite": "Einladen",
-      "invited": "Freund eingeladen.",
-      "already": "Dieser Freund ist schon Teil dieses Einsatzes.",
+      "invitedName": "{{name}} eingeladen.",
+      "alreadyName": "{{name}} hat schon Zugriff auf diesen Einsatz.",
       "accessTitle": "Wer Zugriff hat",
       "accessNone": "Nur du. Diesen Einsatz hast du noch mit niemandem geteilt.",
       "accessGroup": "Gruppe",
@@ -10706,20 +10813,14 @@
       "friendPageHint": "Die Seite eines Freundes zeigt, in welchen deiner Gruppen er ist, zum Beispiel"
     },
     "comparePanel": {
-      "title": "Vergleich",
-      "hint": "Wie ihr Verse Companion nutzt und was ihr so macht, verglichen mit dir. Es erscheint nur, was der Freund dir zeigt.",
       "loading": "Wird geladen …",
       "noFriends": "Sobald du Freunde hast, kannst du dich hier mit ihnen vergleichen.",
       "with": "Vergleich mit",
-      "metric": "Wert",
       "me": "Du",
       "hidden": "nicht geteilt",
       "desktop": "Desktop-App verbunden",
       "yes": "Ja",
-      "no": "Nein",
-      "friendHides": "Dieser Freund zeigt dir seine Vergleichswerte nicht.",
-      "webNote": "Wie oft jemand die Webseite nutzt, wird nicht erfasst. „Aktive Tage“ ist die nächste echte Zahl.",
-      "tally": "Du liegst bei {{me}} Werten vorn, {{name}} bei {{friend}}."
+      "no": "Nein"
     },
     "friendPage": {
       "loading": "Wird geladen …",
@@ -10764,6 +10865,74 @@
         "already_friends": "Ihr seid schon befreundet mit {{name}}."
       },
       "toFriend": "Seite von {{name}}"
+    },
+    "duel": {
+      "title": "Duell",
+      "lead": {
+        "me": "Du liegst vorn",
+        "friend": "{{name}} liegt vorn",
+        "level": "Gleichstand"
+      },
+      "few": "Noch zu wenig vergleichbare Werte",
+      "compared": "{{scored}} von {{total}} Werten verglichen · letzte {{days}} Tage",
+      "points": "Punkte: du {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: du {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "weniger ist besser",
+      "missing": "Dieses Duell gibt es gerade nicht. Vielleicht seid ihr nicht mehr befreundet.",
+      "recent": "Deine Spieldaten gibt es erst seit Kurzem. Sie decken noch nicht den ganzen Zeitraum ab.",
+      "also": "Außerdem, ohne Punkte (du / {{name}})",
+      "off": {
+        "byMe": "Du zeigst {{name}} deine Vergleichswerte nicht. Deshalb gibt es kein Duell.",
+        "byFriend": "{{name}} zeigt dir keine Vergleichswerte. Deshalb gibt es kein Duell."
+      },
+      "hidden": {
+        "friend": "Alle Werte zählen. {{name}} zeigt dir nicht jede Zahl.",
+        "shareBack": "Alle Werte zählen. {{name}} zeigt dir die Spielbilanz. Zeig deine auch, dann seht ihr beide alle Zahlen."
+      },
+      "share": {
+        "button": "{{name}} meine Spielbilanz zeigen",
+        "title": "{{name}} deine Spielbilanz zeigen?",
+        "message": "Dazu gehören Erfolgsquote, Verkäufe, Raffinerie-Aufträge, Ausfälle, verlorene Schiffe, Reiseziele und Baupläne. Ihr seht die Zahlen, sobald ihr beide sie zeigt. Das gilt nur für {{name}}, und du kannst es jederzeit unter „Was Freunde sehen“ ausschalten.",
+        "confirm": "Zeigen"
+      },
+      "connect": {
+        "hint": "Von dir fehlen Spieldaten. Verbinde die VC-App und schalte dort den Live-Sync ein. Was du dann spielst, zählt ab dem nächsten Tag.",
+        "button": "App verbinden"
+      },
+      "category": {
+        "contracts": "Aufträge",
+        "trade": "Handel und Industrie",
+        "survival": "Überleben",
+        "exploration": "Erkundung",
+        "crew": "Crew und Sammlung"
+      },
+      "metric": {
+        "contracts_completed": "Abgeschlossene Aufträge",
+        "success_rate": "Erfolgsquote",
+        "sales": "Verkaufserlös in aUEC",
+        "refinery": "Raffinerie-Aufträge",
+        "downed_rate": "Ausfälle pro Spieltag",
+        "ships_lost_rate": "Verlorene Schiffe pro Spieltag",
+        "destinations": "Verschiedene Reiseziele",
+        "kartograph_rank": "Kartograph-Rang",
+        "einsaetze_done": "Erledigte Einsätze",
+        "blueprints": "Erhaltene Baupläne"
+      },
+      "status": {
+        "not_comparable": "nicht vergleichbar",
+        "no_data": "keine Daten",
+        "below_minimum": "noch nicht gewertet"
+      },
+      "rules": {
+        "title": "Wie werden die Punkte gezählt?",
+        "points": "Jeder Wert bringt 2 Punkte. Der bessere bekommt beide. Liegt ihr höchstens 5 % auseinander, bekommt jeder einen.",
+        "window": "Es zählen die letzten {{days}} vollen Tage, heute zählt ab morgen. Kartograph-Rang und erledigte Einsätze zählen seit Beginn. Die Zahlen werden einmal am Tag aktualisiert.",
+        "fewer": "Bei Ausfällen und verlorenen Schiffen ist weniger besser, gerechnet pro Spieltag. So gewinnt nicht, wer weniger spielt.",
+        "missing": "Fehlende Daten sind keine Niederlage. Der Wert zählt dann für keinen von euch. Das gilt auch, wenn ihr beide bei 0 steht, außer bei Ausfällen und verlorenen Schiffen.",
+        "minimum": "Die Erfolgsquote braucht bei euch beiden 5 beendete Aufträge, Ausfälle und verlorene Schiffe je 3 Spieltage. Ein Ergebnis gibt es ab 3 verglichenen Werten.",
+        "hidden": "Auch Zahlen, die ihr einander nicht zeigt, zählen mit.",
+        "info": "Schiffe, Sets, geplante Einsätze und aktive Tage bringen keine Punkte."
+      }
     }
   },
   "itemPath": {

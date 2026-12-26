@@ -12,6 +12,7 @@ import { Role, RoleService } from '../auth/role.service';
 import { AuthService } from '../auth/auth.service';
 import { isDeleteBlocked, isProtectedAccount, isRoleChangeBlocked, isUnapprovedAccount } from './admin-protection';
 import { AnalyticsService } from '../core/analytics.service';
+import { AdminFlash, RegisterResponse, roleKept } from './register-response';
 import { PeopleRow, mergePeopleRows } from './people-rows';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { ScSelectComponent, ScSelectOption } from '../shared/sc-select.component';
@@ -137,22 +138,6 @@ type RoleFilter = 'all' | Role;
  * `people-rows.ts` so they can be tested without a TestBed.
  */
 type AdminPeopleRow = PeopleRow<AdminUserRow, AllowedEmailRow>;
-
-/** Register-form response contract (C5 — `invite-user` edge function). */
-type RegisterStatus = 'allowlisted' | 'approved_existing' | 'invited';
-/** A success/error line under a form: an i18n key the template translates. */
-interface AdminFlash {
-  kind: 'success' | 'error';
-  key: string;
-  params?: Record<string, unknown>;
-}
-
-interface RegisterResponse {
-  status?: RegisterStatus;
-  user_exists?: boolean;
-  error?: string;
-  message?: string;
-}
 
 /** Higher rank = "more privileged"; used for role-column sorting. */
 const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 };
@@ -314,12 +299,12 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
                     class="role-select"
                     [options]="roleOptions"
                     [allowEmpty]="false"
-                    [value]="requestRole(r.id)"
+                    [value]="requestRole(r)"
                     (valueChange)="setRequestRole(r.id, asRole($event))"
                     [ariaLabel]="'admin.col.role' | translate"
                     [disabled]="accessBusy()" />
                   <button type="button" scAction tier="secondary"
-                          (click)="acceptRequest(r)" [disabled]="accessBusy()">
+                          (click)="acceptRequest(r)" [disabled]="accessBusy() || !canAccept(r)">
                     {{ 'admin.requests.accept' | translate }}
                   </button>
                   <button type="button" scAction tier="secondary" tone="danger"
@@ -498,6 +483,10 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
           @if (modMsg(); as m) {
             <p class="mod-flash" role="status">{{ m | translate }}</p>
           }
+          <!-- With the form open its own line says it; a refused button without a form says it here. -->
+          @if (!modTarget() && moderation.error(); as key) {
+            <p class="err" role="alert">{{ key | translate }}</p>
+          }
         </div>
       }
 
@@ -520,6 +509,11 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
         <div class="err">
           <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ errorMsg()! | translate }}
           <button type="button" scAction tier="secondary" [busy]="busy()" (click)="refresh()">{{ 'admin.retry' | translate }}</button>
+        </div>
+      }
+      @if (flaggedUsers().length === 0 && moderation.error(); as key) {
+        <div class="err" role="alert">
+          <strong>{{ 'admin.errorTitle' | translate }}:</strong> {{ key | translate }}
         </div>
       }
       @if (allowlistErrorMsg()) {
@@ -1266,6 +1260,8 @@ export class AdminComponent implements OnInit {
   private readonly pollBusy = signal(false);
 
   constructor() {
+    // The service outlives the page: a refusal of an earlier visit is not news.
+    this.moderation.error.set(null);
     // The copy confirmation fades on a timer; leaving the page cancels it.
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -1527,7 +1523,7 @@ export class AdminComponent implements OnInit {
     }
     this.inviteBusy.set(false);
     const statusKey = payload.status ? `admin.register.status.${payload.status}` : 'admin.register.status.allowlisted';
-    this.inviteMsg.set({ kind: 'success', key: statusKey, params: { email } });
+    this.inviteMsg.set(roleKept(this.translate, email, role, payload) ?? { kind: 'success', key: statusKey, params: { email } });
     this.inviteEmail.set('');
     this.sendInvite.set(false);
     await Promise.all([this.refresh(), this.refreshAllowlist()]);
@@ -1658,8 +1654,25 @@ export class AdminComponent implements OnInit {
     return handle ?? name ?? '—';
   }
 
-  requestRole(id: string): Role {
-    return this.requestRoles()[id] ?? 'viewer';
+  /**
+   * The picked role, else `viewer`; for an applicant whose account is already approved, the role that account
+   * has: accepting writes the role, so the plain default would take an admin's or collaborator's access away.
+   * Else the role its allowlist entry carries, for the same reason.
+   */
+  requestRole(row: AccessRequestRow): Role {
+    const picked = this.requestRoles()[row.id];
+    if (picked) return picked;
+    const email = row.email.toLowerCase();
+    const account = this.users().find((u) => u.email.toLowerCase() === email);
+    if (account && !isUnapprovedAccount(account)) return account.role;
+    return this.allowedEmails().find((a) => a.email.toLowerCase() === email)?.role ?? 'viewer';
+  }
+
+  /** False while the row whose role {@link requestRole} has to suggest is not loaded: a guess could lower it. */
+  canAccept(row: AccessRequestRow): boolean {
+    const email = row.email.toLowerCase();
+    const inList = (rows: readonly { email: string }[]) => rows.some((r) => r.email.toLowerCase() === email);
+    return row.joined ? inList(this.users()) : !row.allowlisted || inList(this.allowedEmails());
   }
 
   setRequestRole(id: string, role: Role): void {
@@ -1687,7 +1700,8 @@ export class AdminComponent implements OnInit {
    * dropping someone.
    */
   async acceptRequest(row: AccessRequestRow) {
-    const role = this.requestRole(row.id);
+    if (!this.canAccept(row)) return;
+    const role = this.requestRole(row);
     // No mail for an address that already has an account: `inviteUserByEmail`
     // refuses those, and there is nothing to invite them TO — they can already
     // sign in. The admin is told so explicitly below, because "accepted" would
@@ -1718,7 +1732,7 @@ export class AdminComponent implements OnInit {
       });
       return;
     }
-    this.accessMsg.set({
+    this.accessMsg.set(roleKept(this.translate, row.email, role, payload) ?? {
       kind: 'success',
       key: invited ? 'admin.requests.accepted' : 'admin.requests.acceptedNoMail',
       params: { email: row.email },

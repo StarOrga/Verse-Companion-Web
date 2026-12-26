@@ -25,6 +25,7 @@ describe('HqEinsatzService', () => {
       return {};
     }
     if (call.target === 'hq_einsaetze') {
+      if (up && failPush) return { error: { message: 'permission denied', code: '42501' } };
       const ids = chainArgs(call, 'in');
       if (ids) return { data: einsaetze.filter((e) => (ids[1] as string[]).includes(e.id)) };
       if (up) {
@@ -56,6 +57,7 @@ describe('HqEinsatzService', () => {
 
   let rejectIds: Set<string>;
   let truncateSteps = false;
+  let failPush = false;
   const user = signal<{ id: string } | null>({ id: 'u1' });
 
   function make(): HqEinsatzService {
@@ -78,6 +80,7 @@ describe('HqEinsatzService', () => {
     stepRows = [];
     rejectIds = new Set();
     truncateSteps = false;
+    failPush = false;
     user.set({ id: 'u1' });
     clearStorage();
   });
@@ -201,6 +204,33 @@ describe('HqEinsatzService', () => {
     expect(einsaetze[0].status).toBe('active');
     expect(localStorage.getItem(einsatzCacheKey('u1'))).toBeNull();
     expect(s.items()).toEqual([]);
+  });
+
+  it('keeps an unsent Einsatz when the last push on sign-out fails and syncs it on that account\'s next sign-in', async () => {
+    const s = make();
+    await s.sync();
+    s.create({ title: 'Unsent run', steps });
+    failPush = true; // the session is already gone: the server refuses the write
+    user.set(null);
+    TestBed.flushEffects();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.items()).toEqual([]);
+    expect(localStorage.getItem(einsatzCacheKey('u1'))).not.toBeNull();
+
+    failPush = false;
+    user.set({ id: 'u2' });
+    TestBed.flushEffects();
+    await s.sync();
+    expect(s.items()).toEqual([]);
+    expect(einsaetze).toEqual([]);
+
+    user.set({ id: 'u1' });
+    TestBed.flushEffects();
+    await s.sync();
+    expect(einsaetze.map((e) => e.title)).toEqual(['Unsent run']);
+    expect(stepRows.length).toBe(3);
+    expect(s.items()[0].dirty).toBe(false);
   });
 
   describe('addStep (search CTA "Zum Einsatz")', () => {

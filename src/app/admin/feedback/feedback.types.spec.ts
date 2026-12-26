@@ -1443,6 +1443,13 @@ describe('turnOf / adminAsk (whose move is it)', () => {
     expect(adminAsk(r)).toBeNull();
   });
 
+  it('so does one that was asked before the topic was released', () => {
+    const r = row('a', 'needs_input_author', T0, { source: 'user', triaged: false });
+    expect(turnOf(r)).toBe('user');
+    expect(adminAsk(r)).toBeNull();
+    expect(turnOf({ ...r, status: 'open' })).toBe('admin');
+  });
+
   it('open and in_progress are the routine\'s, a post-ship continuation too', () => {
     expect(turnOf(row('a', 'open', T0))).toBe('routine');
     expect(turnOf(row('b', 'in_progress', T0))).toBe('routine');

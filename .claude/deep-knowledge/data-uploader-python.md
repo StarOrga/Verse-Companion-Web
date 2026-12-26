@@ -85,6 +85,9 @@ errors="replace")` at import for ALL entrypoints, the bridges pass `-X utf8`
 
 - `python-sidecar-test` (ubuntu, Python 3.11) — runs pytest against the
   synthetic fixture, no scdatatools install (pip only installs pytest).
+  `test_end_to_end.py` (extract, outlines and 3D build over a P4K it writes itself,
+  only the mesh converter is a stand-in) is skipped there: it needs the full
+  `requirements.txt` and `npm ci` in `data-uploader/`. Run it before a release.
 - `build-windows` (windows, triggered by `data-uploader-v*` tag) — runs
   `fetch-embedded-python.js` against PBS Windows 3.11.x + full
   requirements.txt including scdatatools.

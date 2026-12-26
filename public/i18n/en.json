@@ -144,6 +144,7 @@
     "continueDiscord": "Continue with Discord",
     "inviteOnly": "Access is invite-only. Ask an admin to invite you.",
     "deniedInvite": "This account hasn't been invited yet. The site is invite-only — ask an admin to send you an invitation.",
+    "sessionEnded": "Your session expired or was ended elsewhere. Sign in to pick up where you left off.",
     "deniedSignup": "This account is not approved yet. Access is invite-only — request access first, then sign in again.",
     "unavailable": {
       "title": "We couldn't verify your access",
@@ -836,6 +837,7 @@
       "title": "Where to buy {{name}}",
       "loading": "Loading shops …",
       "none": "No in-game shop known.",
+      "error": "The shops could not be loaded.",
       "from": "from {{price}} aUEC",
       "placeOne": "1 place",
       "places": "{{count}} places",
@@ -4611,6 +4613,15 @@
       "errTaken": "That username is already taken.",
       "errGeneric": "Could not save username. Please try again."
     },
+    "rsiHandle": {
+      "title": "RSI handle",
+      "hint": "Lets the VC app match event progress to the right game account. Optional; clear the field to remove it.",
+      "placeholder": "Your_Handle",
+      "saved": "RSI handle saved.",
+      "removed": "RSI handle removed.",
+      "errInvalid": "Invalid RSI handle. 3–60 characters: letters, digits, _ and -.",
+      "errLoad": "Your RSI handle could not be loaded."
+    },
     "locale": {
       "title": "Language & region",
       "hint": "The language picks the translation and the spelled-out month names; the region picks the order of the date fields and the clock convention. “Automatic” follows whatever your browser reports.",
@@ -4731,10 +4742,10 @@
     },
     "reset": {
       "title": "Reset account",
-      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, friends, groups and uploads stay. This cannot be undone.",
+      "warning": "Deletes your data: hangar, loadouts, HQ stock and supplies, operations, Verse progress, spots, wishlist and your settings. Your login, username, RSI handle, friends, groups and uploads stay. This cannot be undone.",
       "resetBtn": "Reset account",
       "resetting": "Resetting…",
-      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, friends and uploads stay. This cannot be undone. Are you sure?"
+      "confirm": "All data of your account ({{email}}) will be deleted: hangar, loadouts, HQ, operations, Verse progress, spots, wishlist and settings. Your login, username, RSI handle, friends and uploads stay. This cannot be undone. Are you sure?"
     },
     "danger": {
       "title": "Delete account",
@@ -4783,6 +4794,7 @@
       "status": {
         "allowlisted": "{{email}} added to the allowlist.",
         "approved_existing": "{{email}} already had an account — approved.",
+        "role_kept": "{{email}} already had an account. The role stays {{role}}; you can change it in the people list.",
         "invited": "{{email}} added to the allowlist and invited."
       },
       "unknownError": "Registration failed.",
@@ -4890,7 +4902,8 @@
         "scopes": "Scopes",
         "lastUsed": "Last used",
         "created": "Created",
-        "actions": "Actions"
+        "actions": "Actions",
+        "expires": "Expires"
       },
       "neverUsed": "never",
       "revoke": "Revoke",
@@ -4900,19 +4913,29 @@
       "revokeError": "Revoke failed",
       "dialog": {
         "title": "Create API token",
-        "subtitle": "Pick a friendly name + one or more scopes. The plaintext token is shown ONCE — save it before closing.",
+        "subtitle": "Name it, pick a template or single scopes and choose a lifetime. The plaintext token is shown ONCE — save it before closing.",
         "nameLabel": "Name",
         "scopesLabel": "Scopes",
         "create": "Create token",
         "creating": "Creating…",
-        "errorTitle": "Could not create token"
+        "errorTitle": "Could not create token",
+        "templatesLabel": "Template",
+        "templateCustom": "Custom selection",
+        "leastPrivilege": "Grant only what the client needs. A token never gains scopes later — create a new one instead.",
+        "expiryLabel": "Expires",
+        "neverWarning": "A token without expiry stays valid until you revoke it. Prefer a lifetime and rotate.",
+        "error": {
+          "duplicateName": "You already used this name, maybe for a revoked token. Pick another one.",
+          "expiryNotApplied": "The server did not apply the lifetime, so the token was revoked again. Try again after the next server update.",
+          "expiryNotAppliedActive": "The server did not apply the lifetime and the token could not be revoked. It is in the list: revoke it there."
+        }
       },
       "scopeDescriptions": {
-        "news:read": "Read /v1/news",
-        "patch:read": "Read /v1/patch",
-        "ships:read": "Read /v1/ships",
-        "components:read": "Read /v1/components",
-        "keybinds:read": "Read /v1/keybinds (keybindings + categories)",
+        "news:read": "Comm-Links, patch notes, videos (/v1/news)",
+        "patch:read": "Current LIVE / PTU / EPTU versions (/v1/patch)",
+        "ships:read": "Ships with their stats (/v1/ships)",
+        "components:read": "Ship components (/v1/components)",
+        "keybinds:read": "Keybindings + categories (/v1/keybinds)",
         "*:read": "Shortcut: all read endpoints",
         "admin:tokens": "Manage tokens (admin role still required)"
       },
@@ -4922,10 +4945,42 @@
         "copy": "Copy",
         "copied": "Copied",
         "ack": "I have saved it",
-        "tokenLabel": "Plaintext token"
+        "tokenLabel": "Plaintext token",
+        "validUntil": "Valid until {{date}}.",
+        "noExpiry": "This token never expires — revoke it when it is no longer needed."
       },
       "revokeTitle": "Revoke token?",
-      "eyebrow": "API tokens"
+      "eyebrow": "API tokens",
+      "thirdPartyHint": "The API serves only Verse Companion's own data. Prices, trade routes and other community data come straight from their sources (UEX and others) — see the API documentation.",
+      "expired": "Expired",
+      "expiry": {
+        "days": "In {{days}} days",
+        "never": "Never"
+      },
+      "template": {
+        "codex": {
+          "title": "Public Codex data only",
+          "desc": "Ships, components and keybinds — read only."
+        },
+        "patchWatch": {
+          "title": "Patch & news monitor",
+          "desc": "Patch versions and news, e.g. for a Discord bot."
+        },
+        "readAll": {
+          "title": "Read everything",
+          "desc": "Every read scope the API offers today, 30 days."
+        }
+      },
+      "category": {
+        "game": {
+          "title": "Game data (Codex)",
+          "desc": "Data extracted from the game files."
+        },
+        "verse": {
+          "title": "Verse & patches",
+          "desc": "Patch channels and aggregated news."
+        }
+      }
     },
     "filter": {
       "searchPlaceholder": "Search name, username or email…",
@@ -5152,7 +5207,11 @@
         "nothing_to_do": "There was nothing to translate.",
         "phase_unknown": "The job is in an unknown step.",
         "job_cleanup_pending": "The previous job is still being cleaned up. Please try again in a minute.",
-        "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches."
+        "resubmit_limit": "Creating a batch went unanswered several times. The job was stopped so that no batch is paid for twice. Please check the Anthropic Console for orphaned batches.",
+        "disabled": "Claude API translation is switched off.",
+        "month_cap": "The monthly limit is reached: the run stopped.",
+        "answer_truncated": "The answer was cut off because the texts are too long for one step. The cost is booked. Start the run again; if it stops here again, translate this language in the file.",
+        "bad_params": "The request was not valid."
       },
       "glossary": {
         "title": "Glossary",
@@ -5601,6 +5660,35 @@
       "rail": {
         "label": "AI translation: sections",
         "goto": "Go to {{page}}"
+      },
+      "apps": {
+        "subtitle": "Claude translation of our own apps: coverage per language, AI runs and export. Same monthly limit as the game texts.",
+        "switchLabel": "Product",
+        "product": {
+          "ingame": "Ingame",
+          "web": "Verse Companion Web",
+          "app": "Verse Companion App",
+          "uploader": "Data Uploader",
+          "extension": "Browser extension",
+          "starscape": "Starscape"
+        },
+        "noTable": "Starscape has no string table yet: its tray menu is compiled into the app ({{ path }}). Once it gets one, it can be translated here like the other apps.",
+        "source": "{{ count }} English strings · {{ path }}",
+        "spendShared": "Spend this month (UTC, all products)",
+        "disabled": "Claude API translation is switched off (Ingame overview). AI runs start once it is on.",
+        "coverageDetail": "{{ shipped }} shipped, {{ pending }} AI-translated and waiting for export, {{ missing }} missing, of {{ total }}.",
+        "pending": "{{ count }} waiting for export",
+        "running": "Translating … {{ done }} / {{ total }}",
+        "run": "AI run ({{ count }})",
+        "export": "Export",
+        "exportHint": "Downloads the language file with the AI translations merged in. It replaces {{ path }} in the repo.",
+        "runTitle": "Start AI run?",
+        "runText": "Translate {{ count }} missing strings into {{ lang }} with Claude? The spend counts against the shared monthly limit; the run stops when the limit is reached.",
+        "runConfirm": "Translate",
+        "runDone": "{{ accepted }} strings translated, {{ rejected }} rejected (placeholders not kept).",
+        "ingameOnly": "This section is about the game texts only: community sources, CIG and the translation cards do not exist for our own apps.",
+        "toIngame": "Open for Ingame",
+        "glossaryShared": "The glossary applies to every product: game terms read the same in the game and in our apps."
       }
     }
   },
@@ -5662,11 +5750,14 @@
   },
   "desktopConnect": {
     "titleConnect": "Connect Starscape",
+    "titleConfirm": "Connect Starscape?",
     "titleConnecting": "Connecting…",
     "titleConnected": "Connected",
     "titleFailed": "Connection failed",
     "authorizing": "Checking your session…",
-    "loginRequired": "Sign in, then your sign-in goes to Starscape automatically.",
+    "loginRequired": "Sign in, then confirm the connection.",
+    "confirmInfo": "Only confirm if you started the sign-in in Starscape yourself (port {{port}}).",
+    "confirm": "Connect",
     "redirecting": "Handing your sign-in to Starscape.",
     "handedOverHint": "The app is taking over your session, you can close this window. If it did not connect, start the connection again in the app.",
     "connected": "Starscape is connected to your account. You can close this window.",
@@ -5787,7 +5878,8 @@
         "p3": "On top of that there is a profile record with what the app needs for you: a display name (initially the part of your e-mail address before the @), the username you pick yourself, your language and game-channel preference, optionally your RSI handle and your flagship, plus your role (viewer, collaborator, admin) and whether your account is approved. Role and approval decide what you may see and do.",
         "p4": "Feature data you create (hangar ships, loadouts, ship links, saved drafts, settings) is stored under your account and readable by you — enforced with row-level security in the database. Exceptions: feedback you send is visible to the maintainers, with your account as the sender so they can reply; and what you show to friends (see \"Friends and visibility\").",
         "p5": "Accounts are invite-only. Sign-ups that are not approved never get past the login page and can be removed together with their data.",
-        "p6": "If you connect the VC app and turn on live sync there, your current game state (for example location, ship and mission) is stored under your account. If you also release the game values in the app, values such as fuel, shields, balance and your player name are added; only their latest state is ever stored. If you back up telemetry recordings online, the app encrypts them on your PC first: we cannot read them. Game values and recordings are optional, available only to your account and deleted together with the account."
+        "p6": "If you connect the VC app and turn on live sync there, your current game state (for example location, ship and mission) is stored under your account. If you also release the game values in the app, values such as fuel, shields, balance and your player name are added; only their latest state is ever stored. If you back up telemetry recordings online, the app encrypts them on your PC first: we cannot read them. Game values and recordings are optional, available only to your account and deleted together with the account.",
+        "p7": "If you ask for access, we briefly store a hash of your IP address (not the address itself) with your request so that nobody can flood the form; it is deleted after two hours at the latest."
       },
       "google": {
         "title": "Signing in with Google",
@@ -5835,7 +5927,9 @@
         "title": "Friends and visibility",
         "p1": "Friends are accounts you connected with through a request or a personal invite link; an invite link expires and you can revoke it. While you are friends, they see your hangar, your flagship, whether you are online and the comparison numbers on the Social page (for example how often you use Verse Companion) by default. You can switch each of these off in the visibility popup on the Social page, in general or for a single friend.",
         "p2": "For this the user_presence table stores, per account, the time of your last visit and an activity mask for the last 30 days (active or not per day) — no browsing history. \"Online\" means seen within the last few minutes.",
-        "p3": "Groups (for example orgs or squads) are a private list of yours: the members see neither the group nor its name. Einsätze, loadouts and ship variants are only visible to whom you explicitly share them with. Ending a friendship ends all visibility at once."
+        "p3": "Groups (for example orgs or squads) are a private list of yours: the members see neither the group nor its name. Einsätze, loadouts and ship variants are only visible to whom you explicitly share them with. Ending a friendship ends all visibility at once.",
+        "p4": "On the Social page you can measure yourself against a friend in a duel. For this we calculate values from the game events your VC app uploads through live sync and from what you keep in Verse Companion: contracts completed, success rate, sales, refinery jobs, times downed and ships lost per play day, number of destinations, Kartograph rank, finished missions and blueprints received. Your friend never gets single events, times or places. We store the state of these values under your account once a day; the next one replaces it, and it is deleted with the account. The result of a duel is not stored.",
+        "p5": "The numbers of your play values (success rate, sales, refinery, times downed, ships lost, destinations, blueprints) are hidden from the start. A friend sees them only when you both show them to each other. They still always count for the points. So even with hidden numbers the points reveal who is ahead, and at 1 : 1 that you are at most 5 % apart, which lets a friend estimate your number, or even read it off when the numbers are small. If you do not want that, switch off the comparison numbers in the visibility popup, for everyone or for one friend. Then there is no duel."
       }
     },
     "imprint": {
@@ -6018,10 +6112,12 @@
       "failed": "Not saved",
       "errSave": "Not saved: {{count}}. Try again – what is already saved is not added twice.",
       "retry": "Try again ({{count}})",
+      "finishWithout": "Finish without these",
       "matched": "{{matched}} of {{total}} entries matched to the catalog",
       "chooseOther": "Choose another file",
       "exact": "Match",
       "fuzzy": "Best guess: {{name}}",
+      "raise": "In hangar: {{have}}, will be raised to {{qty}}",
       "noMatch": "No catalog match",
       "confirm": "Import {{count}} ships",
       "importing": "Importing…",
@@ -6068,6 +6164,7 @@
       "loadError": "The shared loadout could not be loaded"
     },
     "errors": {
+      "adoptOwn": "This is your own link. The loadout is already in your hangar.",
       "adoptFailed": "A copy of the shared loadout could not be created."
     }
   },
@@ -6754,6 +6851,7 @@
       "done": {
         "title": "{{count}} ships imported",
         "text": "The extension has been told about this state, so it will stay quiet until your hangar actually changes again.",
+        "textPartly": "Some ships could not be saved. The extension will offer the import again the next time you visit your RSI hangar.",
         "hangarLink": "Open my hangar"
       }
     },
@@ -7723,6 +7821,8 @@
       "putBack": "Put back",
       "placeIs": "Place: {{place}}",
       "noMerchant": "No merchant known, so no buy step yet.",
+      "sourcesFailed": "Merchants and blueprints could not be loaded.",
+      "sourcesRetry": "Load merchants and blueprints for {{name}} again",
       "openCodex": "Open in Codex",
       "setPlace": "Set place",
       "setPlaceOf": "Place for {{name}}",
@@ -8420,6 +8520,10 @@
         },
         "plan": {
           "title": "“{{name}}” has no Einsätze yet"
+        },
+        "failed": {
+          "title": "Not everything could be loaded",
+          "sub": "Load the marked area again, then you see here what comes next."
         },
         "clear": {
           "title": "All set",
@@ -10516,6 +10620,7 @@
       "einsatzNotFound": "This mission is no longer available.",
       "einsatzClosed": "This mission is finished and takes no more answers.",
       "configNotFound": "This ship variant no longer exists.",
+      "shipUnavailable": "This ship cannot be added to your hangar right now.",
       "loadoutNotFound": "This set no longer exists.",
       "shareNotFound": "This share no longer exists.",
       "tooManySlots": "A mission has at most 12 crew slots.",
@@ -10539,9 +10644,6 @@
       "ships": "Ships",
       "sets": "Sets",
       "einsaetze_planned": "Planned missions",
-      "einsaetze_done": "Finished missions",
-      "missions_30d": "Missions (30 days)",
-      "kartograph_rank": "Kartograph rank",
       "active_days_30": "Active days (30 days)"
     },
     "group": {
@@ -10555,7 +10657,8 @@
         "hangar": "Hangar",
         "flagship": "Flagship",
         "presence": "Online status",
-        "stats": "Comparison numbers"
+        "stats": "Comparison numbers",
+        "play": "Play values"
       },
       "title": "What friends see",
       "general": "In general",
@@ -10564,7 +10667,8 @@
         "hangar": "Your ships (including wishes), without notes and without configurations.",
         "flagship": "The ship you pinned at the top of your hangar.",
         "presence": "Whether you are online right now. Never an exact time.",
-        "stats": "Numbers such as ships, sets, missions, active days and Kartograph rank."
+        "stats": "Numbers such as ships, sets, missions, active days and Kartograph rank. With this off there is no duel either.",
+        "play": "Success rate, sales, refinery, times downed, ships lost, destinations and blueprints. You only see the numbers once you both show them."
       },
       "perFriend": "Per friend",
       "perFriendHint": "Pick a friend and decide whether they see something different from the rest.",
@@ -10575,7 +10679,8 @@
       "off": "Off",
       "result": "This friend sees:",
       "nothing": "none of it",
-      "eyebrow": "Social"
+      "eyebrow": "Social",
+      "duelNote": "Play values always count in the duel, even when they are off. The points tell a friend who is ahead on a value. At 1 : 1 they know you are at most 5 % apart; for small numbers that means the same number. If you do not want that, switch off the comparison numbers."
     },
     "teams": {
       "title": "Groups",
@@ -10616,9 +10721,11 @@
     "einsatz": {
       "title": "Shared mission",
       "audienceFriend": "A friend",
+      "audienceList": "A private friend list",
       "audienceGroup": "A group",
       "pickAudience": "Invite a friend or a group",
       "pickGroup": "Pick a group",
+      "pickList": "Pick a friend list",
       "hint": "Invite a friend into one of your missions as your shared goal. They see the steps, answer, and take a crew slot. There is no separate goal: the mission is the plan.",
       "mine": "Invite to my mission",
       "withMe": "Missions shared with me",
@@ -10630,8 +10737,8 @@
       "closedNote": "This mission is finished. You can no longer invite anyone, but you can still revoke access.",
       "pickFriend": "Friend",
       "invite": "Invite",
-      "invited": "Friend invited.",
-      "already": "This friend is already part of this mission.",
+      "invitedName": "{{name}} invited.",
+      "alreadyName": "{{name}} already has access to this mission.",
       "accessTitle": "Who has access",
       "accessNone": "Only you. You have not shared this mission with anyone yet.",
       "accessGroup": "Group",
@@ -10706,20 +10813,14 @@
       "friendPageHint": "A friend's page shows which of your groups they are in, for example"
     },
     "comparePanel": {
-      "title": "Comparison",
-      "hint": "How you use Verse Companion and what you each do, compared with you. Only what the friend shows you appears.",
       "loading": "Loading …",
       "noFriends": "Once you have friends you can compare yourself with them here.",
       "with": "Compare with",
-      "metric": "Value",
       "me": "You",
       "hidden": "not shared",
       "desktop": "Desktop app connected",
       "yes": "Yes",
-      "no": "No",
-      "friendHides": "This friend does not show you their comparison numbers.",
-      "webNote": "How often someone uses the website is not recorded. \"Active days\" is the closest real number.",
-      "tally": "You lead in {{me}} values, {{name}} in {{friend}}."
+      "no": "No"
     },
     "friendPage": {
       "loading": "Loading …",
@@ -10764,6 +10865,74 @@
         "already_friends": "You are already friends with {{name}}."
       },
       "toFriend": "{{name}}'s page"
+    },
+    "duel": {
+      "title": "Duel",
+      "lead": {
+        "me": "You are ahead",
+        "friend": "{{name}} is ahead",
+        "level": "Level"
+      },
+      "few": "Not enough comparable values yet",
+      "compared": "{{scored}} of {{total}} values compared · last {{days}} days",
+      "points": "Points: you {{me}}, {{name}} {{friend}}",
+      "spoken": "{{metric}}: you {{me}}, {{name}} {{friend}}. {{result}}.",
+      "fewer": "fewer is better",
+      "missing": "This duel is not available right now. You may no longer be friends.",
+      "recent": "Your play data only started recently. It does not cover the whole period yet.",
+      "also": "Also, without points (you / {{name}})",
+      "off": {
+        "byMe": "You do not show {{name}} your comparison numbers, so there is no duel.",
+        "byFriend": "{{name}} does not show you comparison numbers, so there is no duel."
+      },
+      "hidden": {
+        "friend": "All values count. {{name}} does not show you every number.",
+        "shareBack": "All values count. {{name}} shows you their play values. Show yours too and you both see every number."
+      },
+      "share": {
+        "button": "Show {{name}} my play values",
+        "title": "Show {{name}} your play values?",
+        "message": "These are success rate, sales, refinery jobs, times downed, ships lost, destinations and blueprints. You see each other's numbers once you both show them. This applies to {{name}} only, and you can switch it off any time under \"What friends see\".",
+        "confirm": "Show"
+      },
+      "connect": {
+        "hint": "Your play data is missing. Connect the VC app and turn on live sync there. What you play from then on counts from the next day.",
+        "button": "Connect the app"
+      },
+      "category": {
+        "contracts": "Contracts",
+        "trade": "Trade and industry",
+        "survival": "Survival",
+        "exploration": "Exploration",
+        "crew": "Crew and collection"
+      },
+      "metric": {
+        "contracts_completed": "Contracts completed",
+        "success_rate": "Success rate",
+        "sales": "Sales proceeds in aUEC",
+        "refinery": "Refinery jobs",
+        "downed_rate": "Times downed per play day",
+        "ships_lost_rate": "Ships lost per play day",
+        "destinations": "Different destinations",
+        "kartograph_rank": "Kartograph rank",
+        "einsaetze_done": "Finished missions",
+        "blueprints": "Blueprints received"
+      },
+      "status": {
+        "not_comparable": "not comparable",
+        "no_data": "no data",
+        "below_minimum": "not scored yet"
+      },
+      "rules": {
+        "title": "How are the points counted?",
+        "points": "Every value is worth 2 points. The better one takes both. If you are at most 5 % apart, you get one each.",
+        "window": "The last {{days}} full days count, today counts from tomorrow. Kartograph rank and finished missions count from the beginning. The numbers update once a day.",
+        "fewer": "For times downed and ships lost, fewer is better, counted per play day. That way playing less does not win.",
+        "missing": "Missing data is not a defeat. The value then counts for neither of you. The same goes when you both are at 0, except for times downed and ships lost.",
+        "minimum": "The success rate needs 5 finished contracts from each of you, times downed and ships lost need 3 play days each. There is a result from 3 compared values on.",
+        "hidden": "Numbers you do not show each other count as well.",
+        "info": "Ships, sets, planned missions and active days earn no points."
+      }
     }
   },
   "itemPath": {

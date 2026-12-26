@@ -17,6 +17,7 @@ import {
   ms,
   newClientId,
   nextWatermark,
+  settleSignedOutCache,
 } from './hq-supplies-sync';
 
 export type EinsatzStatus = HqEinsatzRow['status'];
@@ -347,20 +348,25 @@ export class HqEinsatzService {
     void this.sync();
   }
 
-  /** Sign-out on a shared browser: one last push attempt, then the account's cache is gone. */
+  /**
+   * Sign-out on a shared browser: one last push attempt, then the account's cache is gone. Edits the server did not
+   * take (the session usually ended before this runs) stay behind for that account's next sign-in.
+   */
   private async finalPush(prev: string, rows: readonly Einsatz[]): Promise<void> {
+    let unsent = rows.filter((r) => r.dirty);
     try {
-      await this.pushDirty(prev, rows.filter((r) => r.dirty).slice(0, PUSH_BATCH), () => true);
+      while (unsent.length) {
+        await this.pushDirty(prev, unsent.slice(0, PUSH_BATCH), () => true);
+        unsent = unsent.slice(PUSH_BATCH);
+      }
     } catch (err) {
       logWarn('hq', 'einsatz final push failed', err);
-    } finally {
-      if (this.uid !== prev) {
-        try {
-          localStorage.removeItem(einsatzCacheKey(prev));
-        } catch (err) {
-          logWarn('hq', 'einsatz cache removal failed', err);
-        }
-      }
+    }
+    if (this.uid === prev) return;
+    try {
+      settleSignedOutCache(einsatzCacheKey(prev), prev, unsent);
+    } catch (err) {
+      logWarn('hq', 'einsatz cache removal failed', err);
     }
   }
 

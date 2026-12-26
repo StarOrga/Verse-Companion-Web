@@ -27,6 +27,7 @@ import { app } from 'electron';
 import log from 'electron-log';
 import { packagedPythonMissing, pythonSpawnEnoentMessage } from '../lib/python-locate.js';
 import { sidecarEnv } from './sidecar-env.js';
+import { onChildEnd } from './child-end.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -89,6 +90,7 @@ export interface PythonExtractEvent {
     entity_counts: Record<string, number>;
     manifest_path: string;
     output_dir: string;
+    skipped_records?: number;
     tool_version: string;
   };
   // 'error' event includes error_type
@@ -313,7 +315,7 @@ export function startExtraction(
       lastError = msg;
       resolveP({ ok: false, error: msg });
     });
-    child.on('exit', (code, signal) => {
+    onChildEnd(child, (code, signal) => {
       if (cancelled) {
         resolveP({ ok: false, error: 'cancelled' });
         return;

@@ -47,6 +47,7 @@ describe('rehydrateResult', () => {
     schema_version: 2,
     quality_score: 97.5,
     entity_counts: { ships: 3, weapons: 12, bogus: 'x' },
+    skipped_records: 2,
     tool_version: '0.25.0',
   });
   const disk = (files: Record<string, string>, dirs: string[] = [OUT]): ExtractIO => ({
@@ -74,6 +75,7 @@ describe('rehydrateResult', () => {
         entity_counts: { ships: 3, weapons: 12 },
         manifest_path: MANIFEST,
         output_dir: OUT,
+        skipped_records: 2,
         tool_version: '0.25.0',
       },
     });

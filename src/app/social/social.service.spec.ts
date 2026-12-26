@@ -79,7 +79,6 @@ describe('SocialService', () => {
     await svc.loadSharedEinsaetze();
     await Promise.all([svc.loadGroups(), svc.loadCompare()]);
     expect(Object.keys(svc.loadErrors())).toEqual(['einsaetze']);
-    expect(svc.loadError()).toBeNull(); // comparison and visibility are fine
     results['list_einsaetze_shared_with_me'] = { data: [] };
     await svc.loadSharedEinsaetze();
     expect(svc.loadErrors()).toEqual({});
@@ -144,13 +143,109 @@ describe('SocialService', () => {
     expect(svc.busy()).toBe(false);
   });
 
-  it('setFriendVisibility sends null facets through as inherit', async () => {
-    const { svc, rpc } = setup();
-    await svc.setFriendVisibility('u', { hangar: false, flagship: null, presence: null, stats: true });
-    expect(rpc).toHaveBeenCalledWith('set_friend_visibility', {
-      p_friend: 'u', p_hangar: false, p_flagship: null, p_presence: null, p_stats: true,
+  describe('visibility switches', () => {
+    const on = { hangar: true, flagship: true, presence: true, stats: true, play: false };
+    const args = (over: Record<string, boolean> = {}) => ({ p_hangar: true, p_flagship: true, p_presence: true, p_stats: true, ...over });
+
+    /** A server that stores what it is sent; `reject` names the facets whose switch-off fails. */
+    function server(reject: string[] = []) {
+      let stored = { ...on };
+      let release: (() => void)[] = [];
+      let inFlight = 0;
+      let most = 0;
+      const rpc = vi.fn().mockName('rpc').mockImplementation(async (fn: string, a?: Record<string, boolean>) => {
+        if (fn === 'get_my_social_visibility') return { data: { general: { ...stored }, overrides: [] }, error: null };
+        most = Math.max(most, ++inFlight);
+        await new Promise<void>((r) => release.push(r));
+        inFlight--;
+        if (reject.some((f) => a?.['p_' + f] === false)) return { data: null, error: { message: 'account_suspended' } };
+        if (fn === 'set_my_social_visibility') {
+          stored = { ...stored, hangar: a!['p_hangar'], flagship: a!['p_flagship'], presence: a!['p_presence'], stats: a!['p_stats'] };
+        }
+        if (fn === 'set_my_play_visibility') stored = { ...stored, play: a!['p_on'] };
+        return { data: null, error: null };
+      });
+      TestBed.configureTestingModule({
+        providers: [{ provide: SupabaseClientProvider, useValue: { client: { rpc }, realClient: { rpc } } }],
+      });
+      const next = async () => {
+        await vi.waitFor(() => expect(release.length).toBe(1));
+        release[0]();
+        release = [];
+      };
+      return { svc: TestBed.inject(SocialService), rpc, next, stored: () => stored, most: () => most };
+    }
+
+    it('a second switch flipped before the first was saved keeps both', async () => {
+      const { svc, rpc, next, stored, most } = server();
+      await svc.loadVisibility();
+      const first = svc.setVisibility('hangar', false);
+      const second = svc.setVisibility('presence', false);
+      expect(svc.visibility()?.general).toEqual({ ...on, hangar: false, presence: false });
+      await next();
+      expect(await first).toBe(true);
+      expect(svc.visibility()?.general).toEqual({ ...on, hangar: false, presence: false });
+      await next();
+      expect(await second).toBe(true);
+      expect(rpc).toHaveBeenCalledWith('set_my_social_visibility', args({ p_hangar: false }));
+      expect(rpc).toHaveBeenCalledWith('set_my_social_visibility', args({ p_hangar: false, p_presence: false }));
+      expect(stored()).toEqual({ ...on, hangar: false, presence: false });
+      expect(svc.visibility()?.general).toEqual(stored());
+      expect(most()).toBe(1);
+      expect(svc.visibilitySaves()).toBe(2);
     });
-    expect(rpc).toHaveBeenCalledWith('get_my_social_visibility');
+
+    it('takes back only the switch that failed and still says so', async () => {
+      const { svc, next, stored } = server(['hangar']);
+      await svc.loadVisibility();
+      const first = svc.setVisibility('hangar', false);
+      const second = svc.setVisibility('presence', false);
+      await next();
+      expect(await first).toBe(false);
+      expect(svc.visibility()?.general).toEqual({ ...on, presence: false });
+      await next();
+      expect(await second).toBe(true);
+      expect(stored()).toEqual({ ...on, presence: false });
+      expect(svc.visibility()?.general).toEqual({ ...on, presence: false });
+      expect(svc.error()).toBe('social.error.accountSuspended');
+    });
+
+    it('a read that started before the switch does not turn it back on screen', async () => {
+      const { svc, next } = server();
+      await svc.loadVisibility();
+      const read = svc.loadVisibility();
+      const save = svc.setVisibility('stats', false);
+      await read;
+      expect(svc.visibility()?.general.stats).toBe(false);
+      await next();
+      await save;
+      expect(svc.visibility()?.general.stats).toBe(false);
+    });
+
+    it('sends a friend exception with null as inherit', async () => {
+      const { svc, rpc } = setup({
+        get_my_social_visibility: {
+          data: { general: on, overrides: [{ user_id: 'u', display_name: null, username: 'a', hangar: false, flagship: null, presence: null, stats: null, play: true }] },
+        },
+      });
+      await svc.loadVisibility();
+      await svc.setFriendVisibility('u', 'stats', true);
+      expect(rpc).toHaveBeenCalledWith('set_friend_visibility', {
+        p_friend: 'u', p_hangar: false, p_flagship: null, p_presence: null, p_stats: true,
+      });
+    });
+
+    it('play travels alone through its own calls, even before the settings are loaded', async () => {
+      const { svc, rpc } = setup();
+      expect(await svc.setFriendVisibility('u', 'play', true)).toBe(true);
+      expect(rpc).toHaveBeenCalledWith('set_friend_play_visibility', { p_friend: 'u', p_on: true });
+      await svc.setFriendVisibility('u', 'play', null);
+      expect(rpc).toHaveBeenCalledWith('set_friend_play_visibility', { p_friend: 'u', p_on: null });
+      await svc.setVisibility('play', true);
+      expect(rpc).toHaveBeenCalledWith('set_my_play_visibility', { p_on: true });
+      expect(await svc.setVisibility('hangar', false)).toBe(false);
+      expect(rpc).not.toHaveBeenCalledWith('set_my_social_visibility', expect.anything());
+    });
   });
 
   it('shareEinsatz sends exactly one audience', async () => {
@@ -241,6 +336,26 @@ describe('SocialService', () => {
       await ofA;
       TestBed.tick();
       expect(svc.groups().map((g) => g.id)).toEqual(['of-b']);
+    });
+
+    it('a switch still waiting never reaches the settings of the next account', async () => {
+      const { user, pending, rpc, svc } = twoAccounts();
+      const all = { general: { hangar: true, flagship: true, presence: true, stats: true, play: false }, overrides: [] };
+      const load = svc.loadVisibility();
+      pending[0].resolve({ data: all });
+      await load;
+      const first = svc.setVisibility('hangar', false);
+      const second = svc.setVisibility('play', true);
+      await vi.waitFor(() => expect(pending.length).toBe(2));
+      user.set({ id: 'b' });
+      const ofB = svc.loadVisibility();
+      pending[2].resolve({ data: all });
+      await ofB;
+      pending[1].resolve({ data: null });
+      expect(await first).toBe(false);
+      expect(await second).toBe(false);
+      expect(rpc).not.toHaveBeenCalledWith('set_my_play_visibility', expect.anything());
+      expect(svc.visibility()?.general).toEqual(all.general);
     });
 
     it('a late action of the first account neither reports nor frees the busy state', async () => {

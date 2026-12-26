@@ -8,6 +8,7 @@ import { pageScrollY } from '../../core/page-scroll-y';
 import { onScrollTick } from '../../core/scroll-tick';
 import { SectionRailComponent, SectionRailGo, SectionRailItem } from '../../shared/section-rail/section-rail.component';
 import { translateTick } from '../../shared/section-rail/translate-tick';
+import type { TranslationProduct } from './app-translations.logic';
 
 export type TranslationsTab = 'overview' | 'cards' | 'sources' | 'outreach' | 'alerts' | 'glossary';
 export const TRANSLATIONS_TABS: readonly TranslationsTab[] = ['overview', 'cards', 'sources', 'outreach', 'alerts', 'glossary'];
@@ -22,9 +23,18 @@ export const TRANSLATIONS_TAB_ICONS: Readonly<Record<TranslationsTab, string>> =
   glossary: 'M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z M5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5',
 };
 
-/** Real URL of a section: the overview is the bare page, every other section a `?tab=` deep link. */
-export function translationsTabHref(tab: TranslationsTab): string {
-  return tab === 'overview' ? '/admin/translations' : `/admin/translations?tab=${tab}`;
+/** Query of a section and product: defaults (overview, ingame) stay out of the URL. */
+export function translationsQuery(tab: TranslationsTab, product: TranslationProduct = 'ingame'): Record<string, string> {
+  const q: Record<string, string> = {};
+  if (tab !== 'overview') q['tab'] = tab;
+  if (product !== 'ingame') q['product'] = product;
+  return q;
+}
+
+/** Real URL of a section: the overview is the bare page, every other section a `?tab=` deep link; `?product=` rides along. */
+export function translationsTabHref(tab: TranslationsTab, product: TranslationProduct = 'ingame'): string {
+  const q = new URLSearchParams(translationsQuery(tab, product)).toString();
+  return q ? `/admin/translations?${q}` : '/admin/translations';
 }
 
 /** The tab a `?tab=` value names; anything unknown is the overview. */
@@ -33,10 +43,10 @@ export function parseTranslationsTab(v: string | null | undefined): Translations
 }
 
 /** A plain left click stays in the page (router); modified clicks keep the browser's own behaviour. */
-function goTo(router: Router, ev: MouseEvent, tab: TranslationsTab): void {
+function goTo(router: Router, ev: MouseEvent, tab: TranslationsTab, product: TranslationProduct): void {
   if (!isPlainLeftClick(ev)) return;
   ev.preventDefault();
-  void router.navigateByUrl(translationsTabHref(tab));
+  void router.navigateByUrl(translationsTabHref(tab, product));
 }
 
 /**
@@ -62,6 +72,7 @@ export class TranslationsRailComponent {
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   readonly active = input<TranslationsTab>('overview');
+  readonly product = input<TranslationProduct>('ingame');
   private readonly lang = translateTick(this.translate);
 
   protected readonly items = computed<SectionRailItem[]>(() => {
@@ -70,7 +81,7 @@ export class TranslationsRailComponent {
       const name = this.translate.instant('admin.translations.tabs.' + t) as string;
       return {
         id: t,
-        href: translationsTabHref(t),
+        href: translationsTabHref(t, this.product()),
         label: name,
         icon: TRANSLATIONS_TAB_ICONS[t],
         active: this.active() === t,
@@ -81,7 +92,7 @@ export class TranslationsRailComponent {
   });
 
   protected onGo(ev: SectionRailGo): void {
-    goTo(this.router, ev.event, ev.item.id as TranslationsTab);
+    goTo(this.router, ev.event, ev.item.id as TranslationsTab, this.product());
   }
 }
 
@@ -163,11 +174,12 @@ const BAR_SLACK_PX = 12;
 export class TranslationsPageBarComponent {
   private readonly router = inject(Router);
   readonly active = input<TranslationsTab>('overview');
+  readonly product = input<TranslationProduct>('ingame');
   readonly hidden = signal(false);
   protected readonly shellOn = inject(BetaService).isEnabled('shell');
   protected readonly tabs = TRANSLATIONS_TABS;
   protected readonly icons = TRANSLATIONS_TAB_ICONS;
-  protected readonly href = translationsTabHref;
+  protected readonly href = (t: TranslationsTab) => translationsTabHref(t, this.product());
 
   constructor() {
     dockInLane('page', () => !this.hidden());
@@ -194,6 +206,6 @@ export class TranslationsPageBarComponent {
   }
 
   protected go(ev: MouseEvent, tab: TranslationsTab): void {
-    goTo(this.router, ev, tab);
+    goTo(this.router, ev, tab, this.product());
   }
 }

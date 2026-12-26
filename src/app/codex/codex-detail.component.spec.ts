@@ -42,6 +42,7 @@ import type { CodexKind, CodexListRow } from './codex.service';
 import { CodexHoloForkGuard } from './holo/codex-holo-fork-guard';
 import { LOCAL_DRAFT_STORAGE_KEY } from './codex-loadout-draft';
 import type { SwapPick, SwapTarget } from './codex-swap-picker.component';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 // Port names driving `classifyShipModule`'s pattern rules (ship-module-sections.ts).
 const PORT_BY_SECTION: Record<string, string> = {
@@ -200,6 +201,7 @@ function configureSetup(
   TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
@@ -231,7 +233,7 @@ function configureSetup(
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(null) } as Partial<AuthService> },
-      { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
+      { provide: AccountPrefsService, useValue: { prefs: signal(null), value: () => undefined, set: () => undefined } as unknown as Partial<AccountPrefsService> },
       { provide: RoleService, useValue: { isAdmin: signal(false) } as unknown as Partial<RoleService> },
       {
         provide: ShipSkinsService,
@@ -1019,6 +1021,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
   TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },
@@ -1048,7 +1051,7 @@ function configureCharacterisation(opts: CharacterisationOpts): void {
         } as Partial<HangarService>,
       },
       { provide: AuthService, useValue: { user: signal(opts.user ?? null) } as unknown as Partial<AuthService> },
-      { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } as unknown as Partial<AccountPrefsService> },
+      { provide: AccountPrefsService, useValue: { prefs: signal(null), value: () => undefined, set: () => undefined } as unknown as Partial<AccountPrefsService> },
       {
         provide: RoleService,
         useValue: { isAdmin: signal(false), isCollaborator: signal(false) } as unknown as Partial<RoleService>,

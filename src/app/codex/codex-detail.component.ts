@@ -12,6 +12,8 @@ import { noteOpenedPage } from '../shell/merkliste/merkliste-opened';
 import { CompareIconComponent } from './compare-icon.component';
 import { ingredientTokenOfCrate } from '../hq/stock/hq-stock-ref';
 import { logWarn } from '../core/log';
+import { onRecentHistoryCleared } from '../core/recent-history.service';
+import { pushRecentShip } from './recent-ships';
 import { defaultMissionForClass } from './holo/codex-holo-columns';
 import { AnalyticsService } from '../core/analytics.service';
 import { toErrorKey } from '../core/describe-error';
@@ -2595,32 +2597,9 @@ export class CodexDetailComponent implements OnInit {
   /**
    * Wave 2.5 (user decision 1): "recently viewed" ship slugs, most-recent
    * first, capped at 20 — the Holotable "Einordnung" top-3 candidate pool.
-   * A tiny, purely-local read history; never sent anywhere.
+   * Stored on this device with the preferences consent only (recent-ships.ts).
    */
-  private static readonly RECENT_SHIPS_KEY = 'sc.codex.recentShips';
-  private static readonly RECENT_SHIPS_CAP = 20;
   readonly recentlyViewedShips = signal<string[]>([]);
-
-  private loadRecentShips(): string[] {
-    try {
-      const raw = localStorage.getItem(CodexDetailComponent.RECENT_SHIPS_KEY);
-      const list = raw ? (JSON.parse(raw) as unknown) : [];
-      return Array.isArray(list) ? list.filter((v): v is string => typeof v === 'string') : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private recordRecentShip(classNameSlug: string): void {
-    const existing = this.loadRecentShips().filter((s) => s !== classNameSlug);
-    const next = [classNameSlug, ...existing].slice(0, CodexDetailComponent.RECENT_SHIPS_CAP);
-    this.recentlyViewedShips.set(next);
-    try {
-      localStorage.setItem(CodexDetailComponent.RECENT_SHIPS_KEY, JSON.stringify(next));
-    } catch {
-      /* localStorage unavailable — the in-memory list still works this tab */
-    }
-  }
 
   readonly loading = signal(true);
   /** i18n key, never raw text. */
@@ -3383,6 +3362,7 @@ export class CodexDetailComponent implements OnInit {
   private readonly lang = signal<Lang>(toLang(this.t.getCurrentLang() || this.t.getFallbackLang()));
 
   constructor() {
+    onRecentHistoryCleared(() => this.recentlyViewedShips.set([]));
     // Crafting: which parts have a recipe, this ship's stored qualities, and
     // the recipes those qualities need (a reload restores the crafted cards).
     effect(() => {
@@ -3690,8 +3670,7 @@ export class CodexDetailComponent implements OnInit {
         // that in the service).
         if (kind === 'ship') {
           void this.svc.silhouette?.('ship', d.classNameSlug)?.then((s) => this.shipSilhouette.set(s));
-          this.recentlyViewedShips.set(this.loadRecentShips());
-          this.recordRecentShip(d.classNameSlug);
+          this.recentlyViewedShips.update((list) => pushRecentShip(list, d.classNameSlug));
         }
       }
     } catch (err) {

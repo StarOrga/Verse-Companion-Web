@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { AuthService } from '../auth/auth.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { FriendsService } from './friends.service';
 import { FriendEdgeRow } from './friends.types';
@@ -57,13 +59,16 @@ describe('FriendsService', () => {
     expect(svc.loadError()).toBe('friends.error.generic');
   });
 
-  it('reset() empties the graph and drops an answer still on its way for the previous account', async () => {
+  it('another account empties the graph and drops an answer still on its way for the previous one', async () => {
+    const user = signal<{ id: string } | null>({ id: 'ua' });
+    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { user } }] });
     const { svc, rpc } = setup({ list_my_friend_edges: { data: [edge('friend', 'a')] } });
     await svc.load();
     let answerLate: (v: unknown) => void = () => undefined;
     rpc.mockImplementationOnce(() => new Promise((r) => (answerLate = r)));
     const late = svc.load();
-    svc.reset();
+    user.set({ id: 'ub' });
+    TestBed.tick();
     expect(svc.friendCount()).toBe(0);
     rpc.mockImplementationOnce(async () => ({ data: [edge('friend', 'b')], error: null }));
     await svc.load();
@@ -130,12 +135,20 @@ describe('FriendsService', () => {
     });
 
     it(m.name + ' failure resolves false with an error key and no reload', async () => {
-      const { svc, rpc } = setup({ [m.fn]: { error: { message: 'request_expired' } } });
+      const { svc, rpc } = setup({ [m.fn]: { error: { message: 'blocked' } } });
       expect(await m.call(svc)).toBe(false);
-      expect(svc.error()).toBe('friends.error.requestExpired');
+      expect(svc.error()).toBe('friends.error.blocked');
       expect(rpc).toHaveBeenCalledTimes(1);
     });
   }
+
+  it.each(['request_expired', 'request_not_found'])('%s reloads the graph: the request is gone', async (message) => {
+    const { svc, rpc } = setup({ respond_friend_request: { error: { message } }, withdraw_friend_request: { error: { message } } });
+    expect(await svc.respond('r1', true)).toBe(false);
+    expect(await svc.withdraw('r2')).toBe(false);
+    expect(rpc.mock.calls.filter((c) => c[0] === 'list_my_friend_edges').length).toBe(2);
+    expect(svc.error()).not.toBeNull();
+  });
 
   it('report() sends a trimmed reason (null when blank) and returns the verdict', async () => {
     const { svc, rpc } = setup({ report_user: { data: 'duplicate' } });

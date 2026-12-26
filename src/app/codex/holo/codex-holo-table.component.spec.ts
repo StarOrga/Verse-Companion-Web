@@ -9,6 +9,7 @@ import { fakeShipBlueprints } from '../ship-blueprint/ship-blueprint.testing';
 import { AssetPackageService } from '../asset-package/asset-package.service';
 import type { HardpointFrame, HardpointMarker } from '../hardpoint-map';
 import { HoloAnchorFixture, JAVELIN_ANCHORS, NOMAD_ANCHORS, leaderPins } from '../testing/holo-anchors.fixture';
+import { fakeSupabase } from '../../testing/fake-supabase';
 
 function pin(portName: string, index: number, over: Partial<StagePin> = {}): StagePin {
   return {
@@ -33,7 +34,7 @@ describe('CodexHoloTableComponent', () => {
   function setup(inputs: Record<string, unknown> = {}): ComponentFixture<CodexHoloTableComponent> {
     TestBed.configureTestingModule({
       imports: [CodexHoloTableComponent],
-      providers: [provideTranslateService({ fallbackLang: 'en' })],
+      providers: [fakeSupabase().provider, provideTranslateService({ fallbackLang: 'en' })],
     });
     const fixture = TestBed.createComponent(CodexHoloTableComponent);
     fixture.componentRef.setInput('pins', PINS);
@@ -371,6 +372,7 @@ describe('CodexHoloTableComponent', () => {
       TestBed.configureTestingModule({
         imports: [CodexHoloTableComponent],
         providers: [
+          fakeSupabase().provider,
           provideTranslateService({ fallbackLang: 'en' }),
           { provide: ShipBlueprintService, useValue: blueprints },
           // No package for this hull: the extractor's positions are used.
@@ -422,7 +424,7 @@ describe('CodexHoloTableComponent', () => {
     function leaderSetup(fx: HoloAnchorFixture, inputs: Record<string, unknown> = {}) {
       TestBed.configureTestingModule({
         imports: [CodexHoloTableComponent],
-        providers: [provideTranslateService({ fallbackLang: 'en' })],
+        providers: [fakeSupabase().provider, provideTranslateService({ fallbackLang: 'en' })],
       });
       const fixture = TestBed.createComponent(CodexHoloTableComponent);
       // A desktop-sized surface of its own, whatever the test window is.

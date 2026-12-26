@@ -13,6 +13,9 @@ import { normalizeLanguage, normalizeRegion } from './region.data';
 export const LANG_STORAGE_KEY = 'sc.lang';
 /** Explicit region (ISO 3166-1 alpha-2). */
 export const REGION_STORAGE_KEY = 'sc.region';
+/** '1' while the value of the key above came from an account that has left (see `languageIsFormerAccounts`). */
+export const LANG_FORMER_KEY = 'sc.lang.former';
+export const REGION_FORMER_KEY = 'sc.region.former';
 
 /**
  * Single source of truth for "who is this user, locale-wise" (feedback
@@ -50,6 +53,24 @@ export class LocaleService {
   private languageChosenThisSession = false;
   private regionChosenThisSession = false;
 
+  /**
+   * The stored value came from an account that has since signed out. It bridges the time until the next profile
+   * arrives, but is nobody's choice any more: a next account on "automatic" (NULL) drops it. Stored beside the value,
+   * because the next sign-in often comes after a reload.
+   */
+  private get languageIsFormerAccounts(): boolean {
+    return readStored(LANG_FORMER_KEY) !== null;
+  }
+  private set languageIsFormerAccounts(former: boolean) {
+    persist(LANG_FORMER_KEY, former ? '1' : null);
+  }
+  private get regionIsFormerAccounts(): boolean {
+    return readStored(REGION_FORMER_KEY) !== null;
+  }
+  private set regionIsFormerAccounts(former: boolean) {
+    persist(REGION_FORMER_KEY, former ? '1' : null);
+  }
+
   /** The full resolution result, including which step produced each value. */
   readonly resolved = computed(() =>
     resolveLocale({
@@ -86,6 +107,7 @@ export class LocaleService {
   setLanguage(setting: LanguageSetting): void {
     const value = setting === 'auto' ? null : (normalizeLanguage(setting) ?? null);
     this.languageChosenThisSession = true;
+    this.languageIsFormerAccounts = false;
     this.storedLanguage.set(value);
     this.profileLanguage.set(value);
     persist(LANG_STORAGE_KEY, value);
@@ -95,6 +117,7 @@ export class LocaleService {
   setRegion(setting: RegionSetting): void {
     const value = setting === 'auto' ? null : normalizeRegion(setting);
     this.regionChosenThisSession = true;
+    this.regionIsFormerAccounts = false;
     this.storedRegion.set(value);
     this.profileRegion.set(value);
     persist(REGION_STORAGE_KEY, value);
@@ -124,6 +147,17 @@ export class LocaleService {
       persist(REGION_STORAGE_KEY, reg);
       this.storedRegion.set(reg);
     }
+    // Only a read NULL: undefined is a failed read or a missing column and says nothing about the account.
+    if (language === null && this.languageIsFormerAccounts) {
+      this.storedLanguage.set(null);
+      persist(LANG_STORAGE_KEY, null);
+    }
+    if (region === null && this.regionIsFormerAccounts) {
+      this.storedRegion.set(null);
+      persist(REGION_STORAGE_KEY, null);
+    }
+    if (language !== undefined) this.languageIsFormerAccounts = false;
+    if (region !== undefined) this.regionIsFormerAccounts = false;
   }
 
   /**
@@ -134,6 +168,8 @@ export class LocaleService {
    * browser language from flashing in between.
    */
   clearProfile(): void {
+    if (this.profileLanguage() !== null) this.languageIsFormerAccounts = true;
+    if (this.profileRegion() !== null) this.regionIsFormerAccounts = true;
     this.profileLanguage.set(null);
     this.profileRegion.set(null);
     this.languageChosenThisSession = false;

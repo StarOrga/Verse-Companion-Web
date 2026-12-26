@@ -4,6 +4,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { AuthService } from './auth/auth.service';
 import { SessionEndService } from './auth/session-end.service';
 import { PresenceService } from './auth/presence.service';
+import { useAutoRefresh } from './core/auto-refresh';
 import { FriendsService } from './social/friends.service';
 import { SocialPresenceService } from './social/social-presence.service';
 import { AnalyticsService } from './core/analytics.service';
@@ -13,6 +14,7 @@ import { ConsentBannerComponent } from './core/consent-banner.component';
 import { LocaleService } from './core/locale/locale.service';
 import { dismissBootSplash } from './core/boot-splash';
 import { claimRootAttr } from './core/root-var';
+import { RecentHistoryService } from './core/recent-history.service';
 import { RouteLoadRecoveryService } from './core/route-load-recovery.service';
 import { SupabaseClientProvider } from './core/supabase.client';
 import { SwUpdateService } from './core/sw-update.service';
@@ -69,6 +71,7 @@ export class AppComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly presence = inject(PresenceService);
   private readonly sessionEnd = inject(SessionEndService);
+  private readonly recentHistory = inject(RecentHistoryService);
   private readonly socialPresence = inject(SocialPresenceService);
   private readonly friends = inject(FriendsService);
   private readonly sb = inject(SupabaseClientProvider);
@@ -100,20 +103,17 @@ export class AppComponent implements OnInit {
     // Rendered, page not yet: the boot sky shows (an html:has() on the outlet restyled the whole
     // document on every DOM change for the app's lifetime — perf-report "Wave 2c root cause").
     claimRootAttr('data-sc-booting', this, '');
-    // The open-request counter on the account menu needs the graph once per
-    // sign-in, not per navigation. Failure-silent (load() keeps its own error
-    // signal); a sign-out or another account empties the graph first, so a
-    // counter or a friend never outlives its account.
+    // The open-request counter on the account menu needs the graph once per sign-in, not per navigation.
+    // Failure-silent (load() keeps its own error signal); the service itself forgets the previous account.
     let friendsFor: string | null = null;
     effect(() => {
-      const id = this.auth.realUser()?.id ?? null;
+      const id = this.auth.user()?.id ?? null;
       if (id === friendsFor) return;
       friendsFor = id;
-      untracked(() => {
-        this.friends.reset();
-        if (id) void this.friends.load();
-      });
+      if (id) untracked(() => void this.friends.load());
     });
+    // A tab stays open for days: without this the counter never shows a new request.
+    useAutoRefresh(() => this.friends.refresh(), { intervalMs: 5 * 60_000, enabled: () => !!this.auth.user() });
     // After auth is ready and a user appears, load their stored locale
     // preferences and apply them — once per account, so a switch made in the
     // current session is never overridden (see appliedProfileFor).
@@ -129,6 +129,8 @@ export class AppComponent implements OnInit {
         return;
       }
       if (this.appliedProfileFor === user.id) return;
+      // Another account without a sign-out in between (a sign-in in another tab).
+      if (this.appliedProfileFor !== null) this.locale.clearProfile();
       this.appliedProfileFor = user.id;
       this.sb.client
         .from('profiles')
@@ -177,6 +179,8 @@ export class AppComponent implements OnInit {
     this.auth.init();
     // A session that ends in another tab sends this one to the login, with the way back.
     this.sessionEnd.init();
+    // Recent searches and opened pages go with the account that left them.
+    this.recentHistory.init();
     // Keeps the admin "last seen" honest for members who stay signed in.
     this.presence.init();
     // Online status and the 30-day activity mask (user_presence); without

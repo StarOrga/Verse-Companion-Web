@@ -29,6 +29,7 @@ import { RankShipInput } from './codex-rank';
 import { NOMAD_POWER_FIXTURE, fixtureOccupant, type OccupantFixture } from './testing/nomad-power.fixture';
 import type { ShipPayload, LoadoutEntry } from './codex.types';
 import type { CodexKind } from './codex.service';
+import { fakeSupabase } from '../testing/fake-supabase';
 
 const PORT_BY_SECTION: Record<string, string> = {
   powerPlants: 'hardpoint_powerplant_01',
@@ -143,6 +144,7 @@ async function setup(
   await TestBed.configureTestingModule({
     imports: [CodexDetailComponent],
     providers: [
+      fakeSupabase().provider,
       provideNoShipBlueprints(),
       provideRouter([]),
       { provide: ItemPathService, useValue: fakeItemPath() }, { provide: HqItemMarksService, useValue: fakeItemMarks() },

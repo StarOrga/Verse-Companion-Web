@@ -36,6 +36,8 @@ describe('TranslationsService', () => {
     expect(res.total).toBe(120);
     expect(chainArgs(calls[0], 'or')).toEqual(['source_term.ilike.%hull%,target_term.ilike.%hull%']);
     expect(chainArgs(calls[0], 'range')).toEqual([50, 99]);
+    // The same term in 14 languages: without a tie-breaker two pages can show one row twice and skip another.
+    expect(calls[0].chain.filter(([m]) => m === 'order').map(([, a]) => a[0])).toEqual(['source_term', 'id']);
   });
 
   it('flags a target edit as origin admin', async () => {

@@ -433,11 +433,70 @@ describe('AdminComponent', () => {
 
     it('accept does not mail an applicant who already has an account', async () => {
       world.requests = [request({ joined: true })];
+      world.users = [user('u9', 'applicant@example.com', 'viewer')];
       const f = await mount();
       button(requestRow(f), 'admin.requests.accept').click();
       await settle(f);
       expect((called('invite-user')[0].args as { body: { sendInvite: boolean } }).body.sendInvite).toBe(false);
       expect(f.componentInstance.accessMsg()?.key).toBe('admin.requests.acceptedNoMail');
+    });
+
+    it('accept keeps the role an approved account already has, unless another one is picked', async () => {
+      world.requests = [request({ joined: true })];
+      world.users = [user('u9', 'APPLICANT@example.com', 'collaborator', { is_approved: true })];
+      const f = await mount();
+      const [r] = f.componentInstance.accessRequests();
+      expect(f.componentInstance.requestRole(r)).toBe('collaborator');
+      await f.componentInstance.acceptRequest(r);
+      expect((called('invite-user')[0].args as { body: { role: string } }).body.role).toBe('collaborator');
+      f.componentInstance.setRequestRole(r.id, 'viewer');
+      expect(f.componentInstance.requestRole(r)).toBe('viewer');
+    });
+
+    it('accept suggests the role the address was registered with beforehand', async () => {
+      world.requests = [request({ allowlisted: true })];
+      world.allowed = [{ email: 'Applicant@example.com', role: 'collaborator', note: null, created_at: T0, consumed_at: null, joined: false }];
+      const f = await mount();
+      button(requestRow(f), 'admin.requests.accept').click();
+      await settle(f);
+      expect((called('invite-user')[0].args as { body: { role: string } }).body.role).toBe('collaborator');
+    });
+
+    it.each([
+      ['an account', { joined: true }, 'list_users_for_admin'],
+      ['an allowlist entry', { allowlisted: true }, 'list_allowed_emails'],
+    ])('accept waits while the role of %s is not known', async (_what, extra, rpc) => {
+      world.requests = [request(extra)];
+      world.override[rpc] = () => ({ error: { message: 'boom', code: 'XX000' } });
+      const f = await mount();
+      expect(button(requestRow(f), 'admin.requests.accept').disabled).toBe(true);
+      await f.componentInstance.acceptRequest(f.componentInstance.accessRequests()[0]);
+      expect(called('invite-user').length).toBe(0);
+    });
+
+    it('says so when an account keeps its role although another one was picked', async () => {
+      world.requests = [request({ joined: true })];
+      world.users = [user('u9', 'applicant@example.com', 'viewer')];
+      world.override['invite-user'] = () => ({ data: { status: 'approved_existing', role: 'admin' } });
+      const f = await mount();
+      const c = f.componentInstance;
+      c.inviteEmail.set('boss@example.com');
+      c.inviteRole.set('collaborator');
+      await c.onRegisterSubmit(new Event('submit'));
+      expect(c.inviteMsg()?.key).toBe('admin.register.status.role_kept');
+      await c.acceptRequest(c.accessRequests()[0]);
+      expect(c.accessMsg()?.key).toBe('admin.register.status.role_kept');
+      c.inviteEmail.set('boss@example.com');
+      c.inviteRole.set('admin');
+      await c.onRegisterSubmit(new Event('submit'));
+      expect(c.inviteMsg()?.key).toBe('admin.register.status.approved_existing');
+    });
+
+    it('accept gives an account nobody has approved yet the plain viewer role', async () => {
+      world.requests = [request({ joined: true })];
+      world.users = [user('u9', 'applicant@example.com', 'admin', { is_approved: false })];
+      const f = await mount();
+      expect(f.componentInstance.requestRole(f.componentInstance.accessRequests()[0])).toBe('viewer');
     });
 
     it('accept does NOT decide the request when the invite fails', async () => {
@@ -482,6 +541,28 @@ describe('AdminComponent', () => {
       expect(called('decide_access_request')[0].args).toEqual({ request_id: 'req-1', accept: false });
       expect(called('invite-user').length).toBe(0);
       expect(f.componentInstance.accessMsg()?.key).toBe('admin.requests.declined');
+    });
+  });
+
+  describe('moderation errors', () => {
+    const refuse = () => ({ error: { message: 'boom' } });
+
+    it('a failed "reviewed" says so in the card although no form is open', async () => {
+      world.users = [user('u2', 'flagged@example.com', 'viewer', { report_count: 2 })];
+      world.override['resolve_reports_for_user'] = refuse;
+      const f = await mount();
+      button(el(f).querySelector('#reports')!, 'admin.moderation.markReviewed').click();
+      await settle(f);
+      expect(el(f).querySelector('#reports [role=alert]')?.textContent).toContain('admin.moderation.error');
+    });
+
+    it('a failed lift from the row menu says so when there is no such card', async () => {
+      world.users = [user('u2', 'gone@example.com', 'viewer', { suspended_at: T0 })];
+      world.override['unsuspend_user'] = refuse;
+      const f = await mount();
+      act(f, 'gone@example.com', 'unsuspend');
+      await settle(f);
+      expect(el(f).querySelector('#people [role=alert]')?.textContent).toContain('admin.moderation.error');
     });
   });
 

@@ -80,3 +80,11 @@ function detectLocale(): LocaleId {
       : 'en';
   return LOCALES.includes(fromBrowser) ? fromBrowser : 'en';
 }
+
+// `t()` returns the key itself when a string is missing — so for the dynamic
+// extractor keys (phase / stage / counter names that the Python side invents)
+// fall back to the bare key instead of leaking "run.counter.foo" into the UI.
+export function tOr(key: string, fallback: string, params: Record<string, string | number> = {}): string {
+  const v = t(key, params);
+  return v === key ? fallback : v;
+}

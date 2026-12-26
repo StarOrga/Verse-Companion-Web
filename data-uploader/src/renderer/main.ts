@@ -9,18 +9,20 @@
 // Shared design tokens are imported here (not via @import in styles.css) so the
 // build can strip their remote Google-Fonts @import — see electron.vite.config.ts.
 import '@starorga/star-ui/lib/design-tokens.css';
-import { load as loadI18n, t } from '../lib/i18n.js';
+import { load as loadI18n, t, tOr } from '../lib/i18n.js';
 import { shouldAutoResume, shouldQuitAfterAutoRun, launchAction, planContinuation, type ContinuationPlan } from '../lib/auto-run.js';
 import { catalogAlreadyLanded } from '../lib/resume-compat.js';
 import { showCountdownBanner, tickCountdownBanner, repaintCountdownBanner } from './countdown-banner.js';
 import { LaunchCountdown, updateGateOf } from '../lib/launch-countdown.js';
 import { isSettingsDialogOpen } from './settings-dialog.js';
 import { mustRestartAfterUnwind } from '../lib/pause-control.js';
+import { connErrorText, relTime } from './connection-text.js';
 import { friendlyUploadError } from './upload-error.js';
+import { subthemeName, type StepContext } from '../lib/run-steps.js';
+import { markContinuationStages, runContinuation, runLocalParts } from '../lib/upload-parts.js';
+import { currentRun, gaveUpText } from '../lib/retry-notice.js';
 import { initTooltips } from './tooltip.js';
-import { tallySkinUpload, skinUploadFrame, skinUploadStatus } from '../lib/skin-upload-summary.js';
-import { SKINS_CACHE_PREFIX, skinsCacheLabel } from '../lib/skins-cache.js';
-import { emptyDoneParts, type DonePart, type DonePartKey } from '../lib/done-parts.js';
+import { emptyDoneParts, skippedRecordsText, type DonePart, type DonePartKey } from '../lib/done-parts.js';
 import { buildRunPlan, rememberedWhenDone, type RunPlan, type WhenDone } from '../lib/run-plan.js';
 import { CATALOG_SUBTHEMES, phasesOf, type SubthemeKey, type SubthemePlan } from '../lib/subthemes.js';
 import { openSettingsDialog, closeSettingsDialogIfOpen } from './settings-dialog.js';
@@ -43,7 +45,6 @@ import {
 import { whenDoneChipHtml, wireWhenDoneChip, closeWhenDonePopoverIfOpen } from './when-done-chip.js';
 import { beginRunEta, endRunEta, initRunEta, noteRunEta, refreshRunEta, setRunSizeBytes } from './run-eta.js';
 import { RUN_STEP_KEYS, type RunStepKey } from '../lib/run-estimate.js';
-import { createLogBudget, type LogBudget } from '../lib/log-budget.js';
 import { classifyExtractError } from '../lib/extract-error.js';
 import {
   bannerModel,
@@ -183,12 +184,6 @@ function isPipelineView(v: ViewName = state.view): v is PipelineStep {
   return (PIPELINE_STEPS as readonly string[]).includes(v);
 }
 
-interface SkinShipResult {
-  ship_id: string;
-  export_dir: string;
-  skins: { skin_id: string; name: string; has_model: boolean; has_icon: boolean }[];
-}
-
 interface ExtractResultPayload {
   channel: string;
   patch_version: string;
@@ -198,6 +193,8 @@ interface ExtractResultPayload {
   entity_counts: Record<string, number>;
   manifest_path: string;
   output_dir: string;
+  /** Odd records the extract left out (named in the log and the manifest's `warnings`). */
+  skipped_records?: number;
   tool_version: string;
 }
 
@@ -229,26 +226,9 @@ export function orderedCounts(counts: Record<string, number>): [string, number][
   return Object.entries(counts).sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
 }
 
-// `t()` returns the key itself when a string is missing — so for the dynamic
-// extractor keys (phase / stage / counter names that the Python side invents)
-// fall back to the bare key instead of leaking "run.counter.foo" into the UI.
-function tOr(key: string, fallback: string, params: Record<string, string | number> = {}): string {
-  const v = t(key, params);
-  return v === key ? fallback : v;
-}
 const phaseLabel = (p: string): string => tOr(`run.phase.${p}`, p);
-/** Short name of a package kind (`fps_weapon` / `item` / `armor`) for the stage meta. */
-const packageLabel = (kind: string | undefined): string => tOr(`skins.packageKind.${kind ?? ''}`, kind ?? '');
 const stageLabel = (s: string): string => tOr(`run.stage.${s}`, s);
 const counterLabel = (k: string): string => tOr(`run.counter.${k}`, k);
-/** Silhouette build counter keys (singular entity kinds) → extract counter keys. */
-const SILHOUETTE_KIND_COUNTER: Record<string, string> = {
-  ship: 'ships',
-  vehicle: 'vehicles',
-  component: 'components',
-  weapon: 'weapons',
-  item: 'items',
-};
 
 function fmtElapsed(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -294,7 +274,6 @@ export const state = {
   authToken: null as string | null,
   // 3D-livery build result from the upload step (skins ride along the normal
   // extract → upload flow — no separate view).
-  skinResult: null as SkinShipResult[] | null,
   /** Warn-level outcome of the last skin upload (failed ships) — survives the cleanup status line. */
   skinUploadStatus: null as string | null,
   /** Outcome of the silhouette and 3D-model parts for the Done screen (lib/done-parts). */
@@ -569,7 +548,7 @@ async function maybeAutoRun(): Promise<void> {
     }
     setStatus(t('autorun.resuming'));
     await applyAutoRunPreset();
-    await doResumeUpload();
+    await doResumeUpload(true);
     return;
   }
 
@@ -581,7 +560,9 @@ async function maybeAutoRun(): Promise<void> {
   }
   if (operatorHasMoved()) return;
   // Same build with parts open → the popover names them as the reason for the yellow light.
-  setOpenParts(decision.kind === 'parts' ? decision.pending : null);
+  setOpenParts(decision.kind === 'parts' ? decision.pending : decision.gaveUp?.map((g) => g.part));
+  // Stays on screen: such a launch does not close itself (`shouldQuitAfterAutoRun`).
+  if (decision.gaveUp) setStatus(gaveUpText(decision.gaveUp));
   if (!decision.run || !decision.channel) {
     // Nothing to upload and nobody watching → close again instead of leaving a
     // tray icon behind for the rest of the day (feedback 71b1e402), unless the
@@ -977,24 +958,6 @@ function setConnBusy(busy: boolean): void {
   if (btn) btn.disabled = busy;
 }
 
-function relTime(unixSeconds: number): string {
-  const deltaSec = Math.max(0, Math.floor(Date.now() / 1000) - unixSeconds);
-  if (deltaSec < 60) return t('sync.justNow');
-  const mins = Math.floor(deltaSec / 60);
-  if (mins < 60) return t('sync.minutesAgo', { n: String(mins) });
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return t('sync.hoursAgo', { n: String(hours) });
-  const days = Math.floor(hours / 24);
-  return t('sync.daysAgo', { n: String(days) });
-}
-
-function connErrorText(code: string): string {
-  if (code === 'reconnect') return t('session.expiredHint');
-  if (code === 'not_connected') return t('session.offline');
-  if (code === 'sync_failed') return t('sync.failed');
-  return code;
-}
-
 // Inline line icons (Tabler set, MIT). The renderer CSP blocks CDN webfonts,
 // so icons ship as inline SVG — they inherit `currentColor` + size from CSS.
 const IC_CLOUD =
@@ -1346,23 +1309,6 @@ function paintManualBanner(): void {
 // The last update event, so a language switch can repaint the banner in place.
 let lastUpdateEvent: UpdateEvent | null = null;
 
-/**
- * Python `log` events into the transcript, so the copied log is not nearly empty
- * during a run. warn/error always; info only up to PY_LOG_INFO_CAP lines per
- * build (the builds log per entity - thousands of DOM rows otherwise), with one
- * notice at the moment the cap is first hit.
- */
-const PY_LOG_INFO_CAP = 150;
-function forwardPyLog(budget: LogBudget, ev: { message?: string; level?: string }): void {
-  if (!ev.message) return;
-  const lvl = ev.level === 'error' || ev.level === 'warn' ? ev.level : 'info';
-  if (budget.take(lvl)) {
-    drawerAppendLog(ev.message, lvl);
-  } else if (budget.dropped === 1) {
-    drawerAppendLog(t('run.logTruncated'), 'info');
-  }
-}
-
 /** Version whose installer is staged (renderer view), for banner states that keep it. */
 let stagedVersionSeen: string | null = null;
 
@@ -1548,6 +1494,7 @@ export async function startRun(plan: RunPlan): Promise<void> {
   if (plan.unattended) await applyAutoRunPreset();
   else await window.sc.resources.restoreOperator().catch(() => undefined);
   state.runPlan = plan;
+  currentRun.automatic = plan.unattended;
   state.whenDone = plan.whenDone;
   setRunSizeBytes(state.channels.find((c) => c.selected)?.sizeBytes ?? 0);
   beginRunEta();
@@ -1568,7 +1515,6 @@ export async function startRun(plan: RunPlan): Promise<void> {
 export function resetForNewRun(): void {
   state.lastResult = null;
   state.extractDone = false;
-  state.skinResult = null;
   state.skinUploadStatus = null;
   state.doneParts = emptyDoneParts();
   state.runPlan = null;
@@ -1906,23 +1852,6 @@ function continuationKey(cont: ContinuationPlan, how: 'reuse' | 'local'): string
   return `subthemes.cont${what}${how === 'reuse' ? 'Reuse' : 'Local'}`;
 }
 
-/**
- * A continuation never shows a step it does not run: the Metadaten rows
- * (bundle, entries) and whatever is not pending are marked skipped up front,
- * so no row flashes "running" for work that never starts.
- */
-function markContinuationStages(cont: ContinuationPlan): void {
-  setStage('bundle', 'skipped');
-  setStage('entries', 'skipped');
-  if (!cont.steps.includes('silhouettes')) {
-    setStage('silBuild', 'skipped');
-    setStage('silUpload', 'skipped');
-  }
-  if (!cont.steps.includes('hulls')) {
-    setStage('skinsBuild', 'skipped');
-    setStage('skinsUpload', 'skipped');
-  }
-}
 
 /** Metadaten step, first row: read the game data out of the Data.p4k. Returns true on success. */
 async function runRealExtract(): Promise<boolean> {
@@ -1968,12 +1897,16 @@ async function runRealExtract(): Promise<boolean> {
         buildNumber: channel.buildNumber ?? '',
       },
       state.forceAll,
+      currentRun.automatic,
     );
     state.subthemePlan = plan;
-    if (plan.reason === 'ledger') setOpenParts(plan.pending);
+    const gaveUp = plan.gaveUp?.map((g) => g.part) ?? [];
+    if (plan.reason === 'ledger') setOpenParts([...plan.pending, ...gaveUp]);
+    if (gaveUp.length) appendLog(gaveUpText(plan.gaveUp), 'warn');
     refreshRunEta();
-    if (plan.skip.length) {
-      appendLog(t('subthemes.skipping', { list: plan.skip.map(subthemeName).join(', ') }));
+    const same = plan.skip.filter((k) => !gaveUp.some((g) => g === k));
+    if (same.length) {
+      appendLog(t('subthemes.skipping', { list: same.map(subthemeName).join(', ') }));
     }
     if (plan.reason === 'ledger' && planContinuation(plan.pending, true)) {
       // Only silhouettes and/or 3D hulls are open: the catalogue, bundle and
@@ -1991,7 +1924,7 @@ async function runRealExtract(): Promise<boolean> {
         .catch(() => null);
       const cont = planContinuation(plan.pending, Boolean(reused))!;
       state.continuation = cont;
-      markContinuationStages(cont);
+      markContinuationStages(steps.view, cont);
       if (reused) {
         state.lastResult = reused;
         state.extractDone = true;
@@ -2008,12 +1941,13 @@ async function runRealExtract(): Promise<boolean> {
     if (plan.reason === 'ledger' && plan.pending.length === 0) {
       // Same game build, nothing the uploader would now do differently — no
       // extraction, no upload. "Alles neu erzwingen" on the Install step overrides.
-      appendLog(t('subthemes.allCurrent'), 'success');
-      setStatus(t('subthemes.allCurrent'));
+      const verdict = gaveUpText(plan.gaveUp) || t('subthemes.allCurrent');
+      appendLog(verdict, gaveUp.length ? 'warn' : 'success');
+      setStatus(verdict);
       for (const key of ['extract', 'bundle', 'entries', 'silBuild', 'silUpload', 'skinsBuild', 'skinsUpload'] as const) {
         setStage(key, 'skipped');
       }
-      tipStage('extract', t('subthemes.allCurrent'));
+      tipStage('extract', verdict);
       progress.update({ overallPct: 100, indeterminate: false });
       progress.stop();
       noteOverallPct(100);
@@ -2133,8 +2067,10 @@ async function runRealExtract(): Promise<boolean> {
         },
       );
       appendLog(summary, 'success');
-      setStage('extract', 'done', totalEntities);
-      tipStage('extract', summary);
+      const skipped = skippedRecordsText(final.result.skipped_records);
+      if (skipped) appendLog(skipped, 'warn');
+      setStage('extract', skipped ? 'warn' : 'done', totalEntities);
+      tipStage('extract', [summary, skipped].filter(Boolean).join('\n'));
       return true;
     }
     return failExtract(final.error);
@@ -2534,8 +2470,9 @@ async function ensureResultForResume(): Promise<boolean> {
 /** Set while a resume is being set up, so a double click / Space cannot start it twice. */
 let resumeInFlight = false;
 
-async function doResumeUpload(): Promise<void> {
+async function doResumeUpload(automatic = false): Promise<void> {
   if (resumeInFlight) return;
+  currentRun.automatic = automatic;
   resumeInFlight = true;
   paintNav();
   const btn = $('#btn-resume-upload') as HTMLButtonElement | null;
@@ -2628,7 +2565,7 @@ async function doStartUpload(): Promise<void> {
     if (state.continuation.steps.includes('silhouettes')) own.push('silBuild', 'silUpload');
     if (state.continuation.steps.includes('hulls')) own.push('skinsBuild', 'skinsUpload');
     resetStages(own);
-    markContinuationStages(state.continuation);
+    markContinuationStages(steps.view, state.continuation);
   } else {
     resetStages(['bundle', 'entries', 'silBuild', 'silUpload', 'skinsBuild', 'skinsUpload']);
   }
@@ -2698,11 +2635,27 @@ function leaveForResume(): void {
   setAuthStatus(t('upload.job.paused'), 'warn');
 }
 
-/** Paused with work left — a pause that came in after the last upload has nothing to hold. */
-async function pausedForResume(): Promise<boolean> {
-  const job = await window.sc.uploadJob.get();
-  return job.state?.status === 'paused' && job.resumable;
-}
+/** The bridge, screen and state the outline and hull steps run with (`lib/upload-parts`). */
+const steps: StepContext = {
+  sc: window.sc,
+  view: {
+    get progress() {
+      return uploadProgress;
+    },
+    goStep,
+    setStage,
+    setStageMeta,
+    startStage,
+    tipStage,
+    activeStage,
+    setAuthStatus,
+    log: drawerAppendLog,
+    notePart,
+    setOpenParts,
+  },
+  state,
+  installFor,
+};
 
 async function doUploadAfterAuth(): Promise<void> {
   if (!state.authToken || !state.lastResult) return;
@@ -2724,7 +2677,7 @@ async function doUploadAfterAuth(): Promise<void> {
     buildNumber: result.build_number,
   };
   if (state.continuation) {
-    await runContinuation(result, ledgerKey, state.continuation);
+    if ((await runContinuation(steps, result, ledgerKey, state.continuation)) === 'paused') leaveForResume();
     return;
   }
 
@@ -2811,81 +2764,8 @@ async function doUploadAfterAuth(): Promise<void> {
   const landed = CATALOG_SUBTHEMES.filter((k) => !skipped.has(k));
   if (landed.length && !codexDone) void window.sc.subthemes.record(ledgerKey, landed);
 
-  // ── Step 2 · Silhouetten: build → send to that build ─────────────────────
-  goStep('silhouettes');
-  const sil = await runSilhouetteStep(result, skipped.has('silhouettes'));
-  if (sil === 'paused') return leaveForResume();
-  if (sil === 'ok') void window.sc.subthemes.record(ledgerKey, ['silhouettes']);
-
-  // ── Step 3 · 3D-Modelle: build → upload ──────────────────────────────────
-  goStep('models');
-  // The extract stays on disk until the hulls landed: a later start continues
-  // the models from it instead of reading the P4K again (models-only run).
-  let hullsSettled = skipped.has('hulls');
-  let skins: SkinsOutcome = 'warn';
-  // Reads the extract's build manifest, cached per patch version. Fully
-  // non-fatal: the codex is already confirmed.
-  try {
-    if (skipped.has('hulls')) {
-      setStage('skinsBuild', 'skipped');
-      setStage('skinsUpload', 'skipped');
-      drawerAppendLog(t('subthemes.skipped', { name: subthemeName('hulls') }));
-      notePart('models', { kind: 'skipped' });
-    } else {
-      // True only when every ship landed — a lost ship, a pause or missing
-      // tools leave the hulls unrecorded, so the next run uploads them again.
-      skins = await buildAndUploadSkins(result, uploadProgress);
-      if (skins === 'ok') {
-        hullsSettled = true;
-        void window.sc.subthemes.record(ledgerKey, ['hulls']);
-      }
-    }
-  } catch (err) {
-    uploadProgress?.update({ indeterminate: false });
-    const msg = `${t('skins.buildFailed')}: ${(err as Error).message}`;
-    // Kept for the final "Upload OK" line, which would otherwise paper over it.
-    state.skinUploadStatus = msg;
-    setStage(activeStage() ?? 'skinsBuild', 'warn');
-    setAuthStatus(msg, 'warn');
-    notePart('models', { kind: 'missing', warn: msg });
-  }
-  uploadProgress?.stop();
-
-  // Paused during the model step — never clean up an out_dir a resume needs.
-  // The step's own answer decides: by now the job may already say "running"
-  // again (tray Resume), and finishing it here would end the run half done.
-  if (skins === 'interrupted' || (!hullsSettled && (await pausedForResume()))) return leaveForResume();
-
-  // Every step confirmed — drop the job file so the next launch doesn't offer
-  // to resume an upload that already finished.
-  await window.sc.uploadJob.finish();
-
-  // Upload confirmed — reclaim the run's extracted files so they don't fill
-  // the disk. Best-effort: the main process guards + swallows failures.
-  const outDir = hullsSettled ? state.lastResult?.output_dir : undefined;
-  if (!hullsSettled) {
-    drawerAppendLog(t('subthemes.contOpen'));
-    // Without the flag the startup sweep eats this extract once it is a day old.
-    const kept = state.lastResult?.output_dir;
-    if (kept) void window.sc.cleanup.keepForContinuation(kept);
-  }
-  if (outDir) {
-    const cleaned = await window.sc.cleanup.extractDir(outDir, {
-      bundleId: r.bundleId,
-      channel: result.channel,
-      version: result.patch_version,
-    });
-    if (cleaned.ok) {
-      // A model step that lost ships must not be papered over by "Upload OK":
-      // the codex IS confirmed, but the operator still has to act on the
-      // failed liveries, so that verdict stays on screen — as a warning.
-      const skinsWarn = state.skinUploadStatus;
-      setAuthStatus(
-        `${t('upload.uploadOk')} · ` + t('upload.cleaned') + (skinsWarn ? ` · ${skinsWarn}` : ''),
-        skinsWarn ? 'warn' : 'ok',
-      );
-    }
-  }
+  const parts = await runLocalParts(steps, { result, ledgerKey, skipped, bundleId: r.bundleId });
+  if (parts === 'paused') return leaveForResume();
 
   // Every step confirmed and cleaned up — hand off to the Done step, which
   // owns the summary and (when armed) the shutdown/quit countdown.
@@ -2895,189 +2775,9 @@ async function doUploadAfterAuth(): Promise<void> {
   await maybeQuitAfterUpload();
 }
 
-/**
- * The open parts are only the silhouettes and/or the 3D hulls (lib/auto-run
- * `planContinuation`): this runs exactly `cont.steps`. No bundle, no metadata,
- * no catalogue upload, no new codex build row - the silhouettes attach to the
- * published row the server already holds, the hull build skips every ship
- * already built on disk, so an interrupted model build continues.
- */
-async function runContinuation(
-  result: ExtractResultPayload,
-  ledgerKey: { channel: string; patchVersion: string; buildNumber: string },
-  cont: ContinuationPlan,
-): Promise<void> {
-  markContinuationStages(cont);
-  let silOk = !cont.steps.includes('silhouettes');
-  let hullsOk = !cont.steps.includes('hulls');
-  let skins: SkinsOutcome = 'warn';
-  if (cont.steps.includes('silhouettes')) {
-    goStep('silhouettes');
-    const buildId = await window.sc.catalog.currentBuild(ledgerKey).catch(() => null);
-    if (!buildId) {
-      // Nothing to attach the outlines to - never mint a row for them.
-      setStage('silBuild', 'skipped');
-      setStage('silUpload', 'skipped');
-      drawerAppendLog(t('subthemes.noLiveBuild'), 'warn');
-      setAuthStatus(t('subthemes.noLiveBuild'), 'warn');
-      notePart('silhouettes', { kind: 'missing', warn: t('subthemes.noLiveBuild') });
-    } else {
-      const sil = await runSilhouetteStep(result, false, buildId);
-      if (sil === 'paused') return leaveForResume();
-      if (sil === 'ok') {
-        silOk = true;
-        void window.sc.subthemes.record(ledgerKey, ['silhouettes']);
-      }
-    }
-  }
-  if (cont.steps.includes('hulls')) {
-    goStep('models');
-    try {
-      skins = await buildAndUploadSkins(result, uploadProgress);
-      hullsOk = skins === 'ok';
-      if (hullsOk) void window.sc.subthemes.record(ledgerKey, ['hulls']);
-    } catch (err) {
-      uploadProgress?.update({ indeterminate: false });
-      const msg = `${t('skins.buildFailed')}: ${(err as Error).message}`;
-      state.skinUploadStatus = msg;
-      setStage(activeStage() ?? 'skinsBuild', 'warn');
-      setAuthStatus(msg, 'warn');
-      notePart('models', { kind: 'missing', warn: msg });
-    }
-  }
-  uploadProgress?.stop();
-  if (skins === 'interrupted' || (!(silOk && hullsOk) && (await pausedForResume()))) return leaveForResume();
-  await window.sc.uploadJob.finish();
-  state.continuation = null;
-  if (silOk && hullsOk) {
-    // Everything open is on the server: the extract has served its purpose.
-    await window.sc.cleanup.extractDir(result.output_dir, { channel: result.channel, version: result.patch_version });
-    setAuthStatus(t('subthemes.contDone'), 'ok');
-    setOpenParts(null);
-  } else {
-    // Kept on disk: the next start continues from it — flagged, so the startup
-    // sweep does not take it once it is a day old.
-    void window.sc.cleanup.keepForContinuation(result.output_dir);
-    if (!state.skinUploadStatus) setAuthStatus(t('subthemes.contOpen'), 'warn');
-  }
-}
-
 /** Record a run part's outcome for the Done screen's tiles. */
 function notePart(key: DonePartKey, part: DonePart): void {
   state.doneParts = { ...state.doneParts, [key]: part };
-}
-
-/**
- * Step 2 · Silhouetten. Builds the top-down outlines (Holotable + tile art)
- * locally, then sends them to the build row the Codex step created. Non-fatal
- * like before: without outlines the Codex simply shows its entries without
- * geometry — only a pause stops the run here.
- */
-async function runSilhouetteStep(
-  result: ExtractResultPayload,
-  skip: boolean,
-  buildId?: string,
-): Promise<'ok' | 'warn' | 'skipped' | 'paused'> {
-  if (skip) {
-    setStage('silBuild', 'skipped');
-    setStage('silUpload', 'skipped');
-    drawerAppendLog(t('subthemes.skipped', { name: subthemeName('silhouettes') }));
-    notePart('silhouettes', { kind: 'skipped' });
-    await window.sc.catalog.silhouettesSkipped();
-    return 'skipped';
-  }
-  const job = await window.sc.uploadJob.get();
-  if (job.state?.silhouettes?.status === 'done') {
-    // A resume past this step: its rows are on the server already.
-    setStage('silBuild', 'done');
-    setStage('silUpload', 'done');
-    notePart('silhouettes', { kind: 'done' });
-    return 'ok';
-  }
-
-  // 1. build
-  startStage('silBuild');
-  drawerAppendLog(`▶ ${t('pipeline.stage.silBuild')}`);
-  const notes: string[] = [];
-  let warned = false;
-  let built: SilhouetteOutcome = 'failed';
-  try {
-    built = await buildSilhouettes(result, uploadProgress, {
-      shouldStop: pauseRequested,
-      report: (msg, cls, extras) => {
-        const line = extras?.detail ? `${msg}: ${extras.detail}` : msg;
-        notes.push(line);
-        drawerAppendLog(line, cls === 'ok' ? 'success' : cls);
-        if (cls !== 'ok') warned = true;
-        tipStage('silBuild', notes.join('\n'));
-      },
-      onProgress: (current, total) =>
-        setStageMeta('silBuild', `${current.toLocaleString()} / ${total.toLocaleString()}`),
-    });
-  } catch (err) {
-    warned = true;
-    const line = `${t('silhouettes.buildFailed')}: ${(err as Error).message}`;
-    notes.push(line);
-    tipStage('silBuild', line);
-  }
-  uploadProgress?.update({ indeterminate: false });
-  if (built === 'stopped') {
-    setStage('silBuild', 'paused');
-    return 'paused';
-  }
-  if (built !== 'ok') {
-    setStage('silBuild', 'warn');
-    setStage('silUpload', 'skipped');
-    notePart('silhouettes', { kind: 'missing', warn: notes.join('\n') || t('silhouettes.buildFailed') });
-    await window.sc.catalog.silhouettesSkipped();
-    return 'warn';
-  }
-  setStage('silBuild', warned ? 'warn' : 'done');
-
-  // 2. upload
-  if (!state.authToken) {
-    notePart('silhouettes', { kind: 'missing', warn: t('pipeline.silUploadFailed') });
-    return 'warn';
-  }
-  startStage('silUpload');
-  uploadProgress?.update({ phaseLabel: t('pipeline.stage.silUpload'), indeterminate: true, detail: '', hint: '' });
-  const unsub = window.sc.catalog.onEvent((ev) => {
-    if (ev.phase !== 'codex_silhouettes') return;
-    setStageMeta('silUpload', `${ev.current.toLocaleString()} / ${ev.total.toLocaleString()}`);
-    uploadProgress?.update({
-      phaseLabel: t('pipeline.stage.silUpload'),
-      current: ev.current,
-      total: ev.total > 0 ? ev.total : undefined,
-      overallPct: ev.total > 0 ? (ev.current / ev.total) * 100 : undefined,
-      indeterminate: false,
-    });
-  });
-  try {
-    const res = await window.sc.catalog.silhouettes(state.authToken, result.output_dir, buildId ?? null);
-    if (res.ok) {
-      const n = res.counts?.['silhouettes'] ?? 0;
-      uploadProgress?.update({ overallPct: 100, indeterminate: false });
-      setStage('silUpload', 'done', n.toLocaleString());
-      notePart('silhouettes', { kind: 'count', n, warn: warned ? notes.join('\n') : undefined });
-      return warned ? 'warn' : 'ok';
-    }
-    if (res.error === 'paused' || res.error === 'cancelled') return 'paused';
-    const msg = `${t('pipeline.silUploadFailed')}: ${res.error ?? '—'}`;
-    setStage('silUpload', 'warn');
-    tipStage('silUpload', msg);
-    drawerAppendLog(msg, 'warn');
-    notePart('silhouettes', { kind: 'missing', warn: msg });
-    return 'warn';
-  } catch (err) {
-    const msg = `${t('pipeline.silUploadFailed')}: ${(err as Error).message}`;
-    setStage('silUpload', 'warn');
-    tipStage('silUpload', msg);
-    notePart('silhouettes', { kind: 'missing', warn: msg });
-    return 'warn';
-  } finally {
-    unsub();
-    uploadProgress?.update({ indeterminate: false });
-  }
 }
 
 /**
@@ -3195,9 +2895,6 @@ function resetUploadCategories(): void {
 // any failure is surfaced as a warning but never blocks the confirmed upload.
 // `progress` is optional so this stays callable without a mounted view (tests).
 /** Localized name of a subtheme for log lines. */
-function subthemeName(key: SubthemeKey): string {
-  return tOr(`subthemes.names.${key}`, key);
-}
 
 async function promoteToCodex(
   outDir: string | undefined,
@@ -3426,7 +3123,7 @@ export async function maybeShutdownAfterUpload(): Promise<void> {
  * job. No match throws (the callers turn it into a visible warning) instead of
  * skipping the stage silently.
  */
-function installFor(result: ExtractResultPayload): (typeof state.channels)[number] {
+function installFor(result: { channel: string }): (typeof state.channels)[number] {
   const tag = result.channel.toLowerCase();
   const matching = state.channels.filter((c) => c.channel.toLowerCase() === tag);
   const ch = matching.find((c) => c.selected) ?? matching[0];
@@ -3441,335 +3138,6 @@ function gameP4kFor(result: ExtractResultPayload): string | null {
   } catch {
     return null;
   }
-}
-
-/** How a silhouette build ended — `stopped` is a pause/abort, not a failure. */
-type SilhouetteOutcome = 'ok' | 'failed' | 'stopped';
-
-interface SilhouetteBuildHooks {
-  /** True once the operator paused/aborted — checked at stage boundaries. */
-  shouldStop: () => Promise<boolean>;
-  /** Where the outcome line goes: the upload status box, or the run log. */
-  report: (msg: string, cls: 'ok' | 'warn' | 'error', extras?: StatusExtras) => void;
-  /** Per-entity position — the Upload card's stage row shows it. */
-  onProgress?: (current: number, total: number) => void;
-}
-
-/** Id of the silhouette build in flight — lets the Run step's abort cancel it. */
-let currentSilhouetteJobId: string | null = null;
-
-// Build the top-down outline (Codex Holotable + generic tile-view art) for
-// every ship/weapon/component/armor item the extract's silhouette manifest
-// named. Runs as the last step of the extraction (local work, no network);
-// the upload only falls back to it when that run's outcome is unknown. Reuses the SAME cgf-converter binary the 3D-skin build downloads
-// (`ensureTools()` is idempotent — a no-op once the binary is on disk, so
-// calling it again here never re-downloads it). Entirely non-fatal: a failure
-// here only means the Codex falls back to "ohne Geometrie" for this run.
-async function buildSilhouettes(
-  result: ExtractResultPayload,
-  progress: ProgressController | null | undefined,
-  hooks: SilhouetteBuildHooks,
-): Promise<SilhouetteOutcome> {
-  const ch = installFor(result);
-
-  const manifest = `${result.output_dir}/silhouettes/_build_manifest.json`;
-  const label = t('silhouettes.building');
-
-  // 1. ensure cgf-converter (shared with the skin build — see module docstring).
-  const toolsLabel = t('skins.stepTools', {}) || 'Build-Tools werden geladen';
-  progress?.update({ phaseLabel: toolsLabel, indeterminate: true, detail: '' });
-  const unsubTools = window.sc.skin.onToolProgress((pct) =>
-    progress?.update({ phaseLabel: toolsLabel, current: pct, total: 100, overallPct: pct, indeterminate: false }),
-  );
-  const tools = await window.sc.skin.ensureTools();
-  unsubTools();
-  if (await hooks.shouldStop()) return 'stopped';
-  if (!tools.ok) {
-    progress?.update({ indeterminate: false });
-    hooks.report(`${t('silhouettes.toolsFailed')}: ${tools.error ?? '—'}`, 'warn');
-    return 'failed';
-  }
-
-  // 2. build silhouettes (streams; per-entity progress + cache-hit/error logs
-  // from silhouette_build_app.py, same events.py shape the skin build uses).
-  progress?.update({
-    phaseLabel: label,
-    indeterminate: true,
-    detail: '',
-    hint: t('silhouettes.hint'),
-  });
-  const silhouetteCounters: Record<string, number> = {};
-  const silhouetteLogBudget = createLogBudget(PY_LOG_INFO_CAP);
-  const unsub = window.sc.silhouette.onEvent((ev) => {
-    currentSilhouetteJobId = ev.jobId;
-    if (ev.type === 'phase' && ev.phase) {
-      progress?.update({ phaseLabel: `${label}: ${ev.phase}`, overallPct: ev.pct });
-    } else if (ev.type === 'progress') {
-      if (typeof ev.current === 'number' && typeof ev.total === 'number') hooks.onProgress?.(ev.current, ev.total);
-      progress?.update({
-        // The card appends "x / y" itself; the lead names the work.
-        stageLabel: label,
-        current: ev.current,
-        total: ev.total,
-        overallPct: ev.pct,
-        detail: ev.detail,
-      });
-    } else if (ev.type === 'count' && ev.counter) {
-      // The build counts per entity kind (`ship`, `component`, …); show them
-      // under the same plural labels the extract uses.
-      silhouetteCounters[SILHOUETTE_KIND_COUNTER[ev.counter.key] ?? ev.counter.key] = ev.counter.value;
-      progress?.update({ counters: { ...silhouetteCounters } });
-    } else if (ev.type === 'log') {
-      if (ev.level === 'error') progress?.update({ detail: ev.message ?? '' });
-      forwardPyLog(silhouetteLogBudget, ev);
-    }
-  });
-  const built = await window.sc.silhouette
-    .start({
-      p4kPath: ch.dataP4kPath,
-      outDir: result.output_dir,
-      converterPath: tools.path ?? '',
-      toolVersion: result.tool_version,
-      build: {
-        channel: result.channel,
-        patchVersion: result.patch_version,
-        buildNumber: result.build_number,
-      },
-      manifestPath: manifest,
-    })
-    .finally(() => {
-      unsub();
-      currentSilhouetteJobId = null;
-    });
-  progress?.update({ indeterminate: false });
-  // `paused` / `cancelled` come back when the operator stopped the build —
-  // control flow, not a failure (same as the skin build's own pause path).
-  if (!built.ok && (built.error === 'paused' || built.error === 'cancelled')) {
-    return 'stopped';
-  }
-  if (!built.ok) {
-    hooks.report(t('silhouettes.buildFailed'), 'warn', { detail: built.error ?? undefined });
-    return 'failed';
-  }
-  const { written = 0, skipped = 0, cached = 0 } = built.result ?? {};
-  hooks.report(t('silhouettes.done', { written, cached, skipped }), 'ok');
-  // Coverage line (#643): a ship silhouette without anchors shows no hardpoint
-  // pins on the website — say how many, so a silent regression is visible.
-  const { ships = 0, shipsWithoutAnchors = 0 } = built.result ?? {};
-  if (ships > 0) {
-    hooks.report(
-      t('silhouettes.anchorCoverage', { withAnchors: ships - shipsWithoutAnchors, ships, without: shipsWithoutAnchors }),
-      shipsWithoutAnchors > 0 ? 'warn' : 'ok',
-    );
-  }
-  return 'ok';
-}
-
-// ============= 3D liveries (built + uploaded inside the normal upload) =======
-
-// Build + upload every ship's 3D liveries as part of the confirmed bundle
-// upload — skins are a sub-property of each ship, not a separate view. Driven
-// by the extract's skins/_build_manifest.json and cached per patch version:
-// the first run of a patch is long (builds all glbs), re-runs skip ships that
-// are already built + uploaded. Entirely non-fatal — the bundle upload has
-// already succeeded, so any skin failure only means liveries aren't refreshed.
-/** True once the operator asked to pause/cancel — checked at stage boundaries. */
-async function pauseRequested(): Promise<boolean> {
-  try {
-    return (await window.sc.uploadJob.get()).signal !== 'running';
-  } catch {
-    return false;
-  }
-}
-
-/** `ok` = every hull is on the server; only that may be recorded in the ledger. */
-type SkinsOutcome = 'ok' | 'warn' | 'interrupted';
-
-async function buildAndUploadSkins(
-  result: ExtractResultPayload,
-  progress?: ProgressController | null,
-): Promise<SkinsOutcome> {
-  state.skinUploadStatus = null;
-  if (!state.authToken) return 'warn';
-  const ch = installFor(result);
-  startStage('skinsBuild');
-
-  const manifest = `${result.output_dir}/skins/_build_manifest.json`;
-  const cacheLabel = skinsCacheLabel(result.output_dir, result.channel, result.patch_version);
-  const skinsOut = `${ch.installPath}/.sc-companion-extracts/${SKINS_CACHE_PREFIX}${cacheLabel}`;
-  const label = t('skins.building');
-
-  // 1. ensure cgf-converter (first-use download ~117 MB).
-  const toolsLabel = t('skins.stepTools');
-  progress?.update({ phaseLabel: toolsLabel, indeterminate: true, detail: '' });
-  const unsubTools = window.sc.skin.onToolProgress((pct) =>
-    progress?.update({ phaseLabel: toolsLabel, current: pct, total: 100, overallPct: pct, indeterminate: false }),
-  );
-  const tools = await window.sc.skin.ensureTools();
-  unsubTools();
-  // The tool download is a single long fetch with no checkpoint of its own, so
-  // honour a pause that arrived while it ran instead of starting a multi-hour
-  // build the operator just asked us to stop.
-  if (await pauseRequested()) return 'interrupted';
-  if (!tools.ok) {
-    progress?.update({ indeterminate: false });
-    const msg = `${t('skins.toolsFailed')}: ${tools.error ?? '—'}`;
-    setAuthStatus(msg, 'warn');
-    setStage('skinsBuild', 'warn');
-    notePart('models', { kind: 'missing', warn: msg });
-    return 'warn';
-  }
-
-  // 2. build glbs (streams; first run per patch is long, cached runs are quick).
-  // Reads ev.pct (phase events) AND ev.current/ev.total (ships progress
-  // events, see skin_export_app.py) so the card shows "ship X / Y" plus a
-  // moving overall bar instead of just a static phase word.
-  progress?.update({
-    phaseLabel: label,
-    indeterminate: true,
-    detail: '',
-    hint: t('skins.hintBuild'),
-  });
-  const skinCounters: Record<string, number> = {};
-  const skinLogBudget = createLogBudget(PY_LOG_INFO_CAP);
-  const unsub = window.sc.skin.onEvent((ev) => {
-    if (ev.type === 'phase' && ev.phase) {
-      progress?.update({ phaseLabel: `${label}: ${ev.phase}`, overallPct: ev.pct });
-    } else if (ev.type === 'progress') {
-      if (typeof ev.current === 'number' && typeof ev.total === 'number') setStageMeta('skinsBuild', `${ev.current} / ${ev.total}`);
-      progress?.update({
-        stageLabel: label,
-        current: ev.current,
-        total: ev.total,
-        overallPct: ev.pct,
-        detail: ev.detail,
-      });
-    } else if (ev.type === 'count' && ev.counter) {
-      // One count per ship id — hundreds of keys. Shown as two totals.
-      skinCounters[ev.counter.key] = ev.counter.value;
-      const perShip = Object.values(skinCounters);
-      progress?.update({
-        counters: { ships: perShip.length, skins: perShip.reduce((a, b) => a + b, 0) },
-      });
-    } else if (ev.type === 'log') {
-      if (ev.level === 'error') progress?.update({ detail: ev.message ?? '' });
-      forwardPyLog(skinLogBudget, ev);
-    }
-  });
-  const built = await window.sc.skin
-    .start({ p4kPath: ch.dataP4kPath, outDir: skinsOut, manifest, skipExisting: true, gameBuild: result.build_number })
-    .finally(unsub);
-  // `paused` / `cancelled` come back when the operator stopped the build (main
-  // kills the Python child on pause — see `interruptLocalSkinBuild`). That is
-  // control flow, not a failure: the caller reads the job state and reports it.
-  if (!built.ok && (built.error === 'paused' || built.error === 'cancelled')) {
-    progress?.update({ indeterminate: false });
-    progress?.stop();
-    return 'interrupted';
-  }
-  if (!built.ok || !built.ships) {
-    progress?.update({ indeterminate: false });
-    const msg = tOr('skins.buildFailed', '3D-Skins-Build fehlgeschlagen (Bundle ist hochgeladen)');
-    setAuthStatus(msg, 'warn', { detail: built.error ?? undefined });
-    setStage('skinsBuild', 'warn');
-    notePart('models', { kind: 'missing', warn: built.error ? `${msg}: ${built.error}` : msg });
-    return 'warn';
-  }
-  const ships = built.ships;
-  state.skinResult = ships;
-  const notBuilt = built.failedShips?.length ?? 0;
-  if (built.ships.length === 0 && notBuilt === 0) {
-    progress?.update({ indeterminate: false });
-    setStage('skinsBuild', 'done');
-    tipStage('skinsBuild', t('skins.none'));
-    setStage('skinsUpload', 'skipped');
-    notePart('models', { kind: 'missing', warn: t('skins.none') });
-    return 'ok';
-  }
-
-  // 3. upload (upload-cache skips ships already shipped in a prior run).
-  // Determinate from the first frame: main streams a `progress` event per ship
-  // (see skin-ingest `onProgress`). Without it this stage was a single opaque
-  // await — the card kept the build stage's numbers, the bar never moved, and a
-  // finished run was indistinguishable from a hung one.
-  const uploadLabel = tOr('skins.stepUpload', 'Liveries werden hochgeladen');
-  setStage('skinsBuild', notBuilt > 0 ? 'warn' : 'done', built.ships.length.toLocaleString());
-  if (notBuilt > 0) tipStage('skinsBuild', t('skins.notBuilt', { n: notBuilt }));
-  startStage('skinsUpload');
-  progress?.update({
-    phaseLabel: uploadLabel,
-    indeterminate: false,
-    current: 0,
-    total: built.ships.length,
-    overallPct: 0,
-    detail: '',
-    hint: tOr('skins.hintUpload', 'Große Livery-Dateien werden übertragen — je nach Größe dauert das.'),
-  });
-  const unsubUpload = window.sc.skin.onEvent((ev) => {
-    if (ev.type === 'progress' && ev.stage === 'packages') {
-      // Ships are done; the FPS / item / armor packages follow in the same
-      // call and get their own label and counter.
-      const total = ev.total ?? 0;
-      const cur = ev.current ?? 0;
-      setStageMeta('skinsUpload', `${packageLabel(ev.phase)} ${cur} / ${total}`);
-      progress?.update({
-        phaseLabel: tOr(`skins.stepPackages.${ev.phase ?? ''}`, packageLabel(ev.phase)),
-        current: cur,
-        total,
-        overallPct: total > 0 ? (cur / total) * 100 : undefined,
-        detail: ev.detail ?? '',
-        hint: tOr('skins.hintPackages', 'Die Schiffe sind fertig — jetzt folgen Waffen-, Item- und Rüstungspakete.'),
-      });
-    } else if (ev.type === 'progress') {
-      if (typeof ev.current === 'number') setStageMeta('skinsUpload', `${ev.current} / ${ev.total ?? ships.length}`);
-      const total = ev.total ?? ships.length;
-      progress?.update({
-        current: ev.current,
-        total,
-        overallPct: total > 0 ? ((ev.current ?? 0) / total) * 100 : undefined,
-        detail: ev.detail ?? '',
-      });
-    } else if (ev.type === 'log' && (ev.level === 'warn' || ev.level === 'error')) {
-      progress?.update({ detail: ev.message ?? '' });
-    }
-  });
-  const outcome = await window.sc.skin
-    .upload(
-      state.authToken,
-      built.ships.map((s) => ({ shipId: s.ship_id, dir: s.export_dir })),
-    )
-    .finally(unsubUpload);
-  if (outcome.interrupted) {
-    progress?.stop();
-    return 'interrupted';
-  }
-  // One tally feeds the card AND the status line (lib/skin-upload-summary):
-  // `current / total` is live / attempted, the percentage is that same
-  // fraction, and skipped (no livery model) or failed ships are named in the
-  // detail line. The old frame painted live over ships.length with a
-  // hard-coded 100 % — "251 / 276 (100 %)" — and the status line that
-  // explained the gap was overwritten by the cleanup message moments later.
-  // ships.length as the total: when the R2 cost gate stops the run, the
-  // ships it never reached are named as "not attempted".
-  const tally = tallySkinUpload(outcome.results, built.ships.length, outcome.packages, notBuilt);
-  // Repaint into a terminal state BEFORE the caller stops the clock: the card
-  // freezes on whatever this last frame says, so it must not still read
-  // "uploading" with a phantom ETA.
-  progress?.update({
-    ...skinUploadFrame(tally, t),
-    indeterminate: false,
-    hint: '',
-  });
-  const status = skinUploadStatus(tally, t);
-  state.skinUploadStatus = status.level === 'warn' ? status.message : null;
-  // Success is a check mark with its line as the tooltip; a lost ship stays
-  // in the status box, because the operator has to act on it.
-  setStage('skinsUpload', status.level === 'warn' ? 'warn' : 'done', `${tally.live} / ${tally.attempted}`);
-  tipStage('skinsUpload', status.message);
-  // The 3D-model tile on Done: ships whose models are live now (fresh + cached).
-  notePart('models', { kind: 'count', n: tally.live, warn: status.level === 'warn' ? status.message : undefined });
-  if (status.level === 'warn') setAuthStatus(status.message, status.level);
-  return status.level === 'warn' ? 'warn' : 'ok';
 }
 
 void init();

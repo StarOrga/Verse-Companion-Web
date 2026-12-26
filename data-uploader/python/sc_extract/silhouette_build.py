@@ -118,6 +118,21 @@ def _skip_entry(kind: str, class_name: str, reason: str, detail: str) -> Dict[st
     return {"kind": kind, "className": class_name, "reason": reason, "detail": (detail or "")[:300]}
 
 
+KNOWN_BAD_DETAIL = "LOD0 known not to convert"
+_LOD1_TRY = "; lod1: "
+
+
+def _is_final(reason: str, detail: str) -> bool:
+    """The converter cannot do this mesh, nor its LOD1 if it has one: the next
+    run ends the same way, so the host does not wait for this outline. A time
+    limit, a dead worker or an unreadable file is not final."""
+    from .silhouette_export import CONVERTER_NO_OUTPUT, SKIP_CONVERT_FAILED
+    lod0, tried, lod1 = detail.partition(_LOD1_TRY)
+    return (reason == SKIP_CONVERT_FAILED and "; lod1 unreadable: " not in detail
+            and (CONVERTER_NO_OUTPUT in lod0 or lod0.startswith(KNOWN_BAD_DETAIL))
+            and (not tried or CONVERTER_NO_OUTPUT in lod1))
+
+
 def build_rows(
     exporter: Any,
     entities: List[Dict[str, Any]],
@@ -183,7 +198,10 @@ def build_rows(
             if silhouette is None:
                 stats["skipped"] += 1
                 reason, detail = skip or (SKIP_EMPTY, "trace found no outline")
-                skips.append(_skip_entry(kind, class_name, reason, detail))
+                entry = _skip_entry(kind, class_name, reason, detail)
+                if _is_final(reason, detail):
+                    entry["final"] = True
+                skips.append(entry)
                 continue
             anchor_in = (_ship_anchor_inputs(out_dir, class_name)
                          if kind == "ship" else {"frame": None, "transforms": {}, "port_names": ()})
@@ -301,7 +319,7 @@ def build_rows(
                 continue
             if lod1_sibling(mesh) and getattr(exporter, "known_bad", lambda _s: False)(src):
                 # Failed on an earlier run with this very mesh + converter: go straight to LOD1.
-                retry.append((mesh, (SKIP_CONVERT_FAILED, "LOD0 known not to convert")))
+                retry.append((mesh, (SKIP_CONVERT_FAILED, KNOWN_BAD_DETAIL)))
                 continue
             mesh_id = _safe_filename(Path(mesh).stem)
             pending[submit(pool, exporter.compute, src, mesh_id, tolerance_m)] = mesh
@@ -348,11 +366,11 @@ def build_rows(
                 sil = fut.result()
             except SilhouetteSkip as exc:
                 log("info", f"LOD1 retry {Path(mesh).stem}: skipped ({exc.reason})")
-                finish(mesh, None, False, (skip[0], f"{skip[1]}; lod1: {exc.reason}: {exc.detail}"))
+                finish(mesh, None, False, (skip[0], f"{skip[1]}{_LOD1_TRY}{exc.reason}: {exc.detail}"))
                 return
             except Exception as exc:  # noqa: BLE001
                 log("info", f"LOD1 retry {Path(mesh).stem}: failed ({type(exc).__name__})")
-                finish(mesh, None, False, (skip[0], f"{skip[1]}; lod1: {type(exc).__name__}: {exc}"))
+                finish(mesh, None, False, (skip[0], f"{skip[1]}{_LOD1_TRY}{type(exc).__name__}: {exc}"))
                 return
             if sil is None:
                 log("info", f"LOD1 retry {Path(mesh).stem}: traced no outline")
@@ -368,7 +386,7 @@ def build_rows(
             for fut in overdue(list(lod_jobs)):
                 mesh, lod, skip = lod_jobs.pop(fut)
                 _, detail = budget_skip(lod)
-                finish(mesh, None, False, (skip[0], f"{skip[1]}; lod1: {detail}"))
+                finish(mesh, None, False, (skip[0], f"{skip[1]}{_LOD1_TRY}{detail}"))
     finally:
         gate.close()
         # Never wait for an abandoned (stuck) worker: the `with` form would block here forever.

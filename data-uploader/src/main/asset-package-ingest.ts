@@ -21,6 +21,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { API_BASE } from '../lib/release-token.js';
 import { isInterrupt, type PauseControl } from '../lib/pause-control.js';
+import { HttpError, refusalOf } from '../lib/http-refusal.js';
 import { fetchWithTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
 import { isSkinGateCode, type SkinGateCode } from '../lib/skin-upload-summary.js';
 import {
@@ -33,7 +34,7 @@ import {
 } from '../lib/asset-package.js';
 
 /** Same shape as `callIngest` in skin-ingest.ts, injected to avoid an import cycle. */
-export type IngestCall = (body: unknown) => Promise<{ ok: boolean; json: Record<string, unknown>; error?: string }>;
+export type IngestCall = (body: unknown) => Promise<{ ok: boolean; status?: number; json: Record<string, unknown>; error?: string }>;
 
 export interface PackageEntity {
   kind: PackageKind;
@@ -54,6 +55,10 @@ export interface PackageUploadResult {
   reused?: number;
   error?: string;
   gate?: SkinGateCode;
+  /** Not sent because parts of it could not be built; the build already names it as lost. */
+  incomplete?: boolean;
+  /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
+  refused?: true;
 }
 
 export interface PackageUploadDeps {
@@ -67,6 +72,8 @@ export interface PackageUploadDeps {
 
 const SIGN_CHUNK = 200;
 const MARKER = '.package-uploaded';
+/** Written by the exporter (`skin_export_app.PACKAGE_RETRY`) next to a package that lacks parts. */
+const INCOMPLETE_MARKER = 'package.retry';
 
 const sha256Buf = (b: Buffer): string => createHash('sha256').update(b).digest('hex');
 
@@ -83,7 +90,7 @@ async function putBytes(url: string, bytes: Buffer, contentType: string): Promis
     { method: 'PUT', headers: { 'content-type': contentType }, body: bytes },
     putTimeoutMs(bytes.byteLength),
   );
-  if (!res.ok) throw new Error(`PUT failed: HTTP ${res.status}`);
+  if (!res.ok) throw new HttpError(`PUT failed: HTTP ${res.status}`, res.status);
 }
 
 /** Uploads one entity's package. Never throws except for pause/cancel. */
@@ -92,6 +99,10 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
   const label = entity.shipId ?? entity.dir;
   try {
     if (!existsSync(manifestPath)) return { ok: true, entity: label, cached: true, uploaded: 0, reused: 0 };
+    if (existsSync(resolve(entity.dir, INCOMPLETE_MARKER))) {
+      deps.onLog(`${label}: package lacks parts that could not be built — not uploaded, the one on the server stays`, 'warn');
+      return { ok: true, entity: label, incomplete: true, uploaded: 0, reused: 0 };
+    }
     const manifestBytes = readFileSync(manifestPath);
     const manifestSha = sha256Buf(manifestBytes);
     const marker = resolve(entity.dir, MARKER);
@@ -115,7 +126,7 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
           if (!r.ok && (isSkinGateCode(r.error) || /^(uploader_outdated|r2_required|invalid_body|unsafe_id)$/.test(r.error ?? ''))) {
             return r; // not worth retrying
           }
-          if (!r.ok) throw new Error(r.error ?? 'sign failed');
+          if (!r.ok) throw new HttpError(r.error ?? 'sign failed', r.status);
           return r;
         },
         { retryable: (e) => !isInterrupt(e) },
@@ -126,7 +137,7 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
           return { ok: false, entity: label, error: signed.error, gate: signed.error };
         }
         deps.onLog(`${label}: package sign refused — ${signed.error}`, 'error');
-        return { ok: false, entity: label, error: signed.error };
+        return { ok: false, entity: label, error: signed.error, ...refusalOf(signed) };
       }
       if (signed.json['unchanged'] === true) {
         unchanged = true;
@@ -169,14 +180,14 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
           const r = await deps.call({ action: 'package_commit', ...base, ...(entity.shipId ? { ship_id: entity.shipId } : {}) });
           // 409s name a real defect (missing object, size) — retrying cannot fix them.
           if (!r.ok && /^(package_|manifest_|unsafe_id|uploader_outdated)/.test(r.error ?? '')) return r;
-          if (!r.ok) throw new Error(r.error ?? 'commit failed');
+          if (!r.ok) throw new HttpError(r.error ?? 'commit failed', r.status);
           return r;
         },
         { retryable: (e) => !isInterrupt(e) },
       );
       if (!committed.ok) {
         deps.onLog(`${label}: package commit failed — ${committed.error}`, 'warn');
-        return { ok: false, entity: label, uploaded, error: committed.error };
+        return { ok: false, entity: label, uploaded, error: committed.error, ...refusalOf(committed) };
       }
     }
     try {
@@ -192,7 +203,7 @@ export async function uploadPackage(entity: PackageEntity, deps: PackageUploadDe
   } catch (err) {
     if (isInterrupt(err)) throw err;
     deps.onLog(`${label}: package upload failed — ${(err as Error).message}`, 'warn');
-    return { ok: false, entity: label, error: (err as Error).message };
+    return { ok: false, entity: label, error: (err as Error).message, ...refusalOf(err) };
   }
 }
 

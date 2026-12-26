@@ -298,7 +298,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       expect(line.querySelector('.pl')?.textContent).toBe('Moved from Lorville to Höhle 7');
       expect(line.querySelector('.again')).toBeNull();
       // The place filter finds the line under the place it left and under the place it went to, not under a third.
-      for (const [ort, n] of [['Lorville', 1], ['spot:s1', 1], ['Area18', 0]] as const) {
+      for (const [ort, n] of [['Lorville', 1], ['lorville', 1], ['spot:s1', 1], ['Area18', 0]] as const) {
         qp.next(convertToParamMap({ ort }));
         fixture.detectChanges();
         expand();

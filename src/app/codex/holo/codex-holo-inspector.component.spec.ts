@@ -8,6 +8,7 @@ import { CodexService } from '../codex.service';
 import { CodexHoloInspectorComponent, partFocusOf } from './codex-holo-inspector.component';
 import type { PinGroup, StagePin } from './codex-holo-model';
 import type { PlacementRow } from '../asset-package/asset-package-viewer.component';
+import { fakeSupabase } from '../../testing/fake-supabase';
 
 function slot(over: Partial<LayoutSlot> = {}): LayoutSlot {
   return {
@@ -74,6 +75,7 @@ describe('CodexHoloInspectorComponent', () => {
     TestBed.configureTestingModule({
       imports: [CodexHoloInspectorComponent],
       providers: [
+        fakeSupabase().provider,
         provideRouter([]),
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: ItemPathService, useValue: fakeItemPath() },

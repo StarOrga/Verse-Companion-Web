@@ -225,6 +225,7 @@ describe('FeedbackSpotService', () => {
 describe('FeedbackComposerComponent — reference line', () => {
   class Drafts {
     readonly entries = signal(new Map()).asReadonly();
+    readonly late = signal(new Map()).asReadonly();
     ready = () => Promise.resolve();
     entry = () => null;
     stage = () => undefined;

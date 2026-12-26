@@ -104,8 +104,9 @@ export class ChannelBuildVotesService {
   /** `errors.*` i18n key of the last failure; null when fine. */
   readonly error = this._error.asReadonly();
 
-  /** Load once; later calls are no-ops (a failed first load is retried with `load()`). */
+  /** Load once per account; later calls are no-ops (a failed first load is retried with `load()`). */
   ensure(): void {
+    this.account.sync();
     if (this.started) return;
     this.started = true;
     void this.load();

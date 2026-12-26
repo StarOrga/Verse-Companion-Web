@@ -252,6 +252,7 @@ export class AdminEventsComponent {
     this.selectedId.set(id);
     this.editing.set(null);
     this.actionError.set(null);
+    this.history.set([]);
     void this.loadHistory(id);
   }
 
@@ -263,11 +264,14 @@ export class AdminEventsComponent {
         .eq('event_id', id)
         .order('created_at', { ascending: false })
         .limit(50);
+      // Another event was picked meanwhile: a late answer belongs to neither its list nor its error line.
+      if (id !== this.selectedId()) return;
       if (error) throw error;
       this.history.set(
         ((data ?? []) as unknown as { id: number; actor_kind: 'ai' | 'admin'; created_at: string; note: string | null }[]).map((h) => ({ id: h.id, actorKind: h.actor_kind, at: h.created_at.slice(0, 16).replace('T', ' '), note: h.note })),
       );
     } catch (err) {
+      if (id !== this.selectedId()) return;
       this.actionError.set(toErrorKey('admin', 'events.history', err));
     }
   }

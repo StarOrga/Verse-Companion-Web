@@ -84,6 +84,7 @@
     "copyFailed": "Failed",
     "copyEmpty": "Log is empty",
     "logTruncated": "More info lines hidden. Warnings and errors still appear.",
+    "skippedRecords": "{{n}} game data record(s) unreadable and left out – names in the log.",
     "doneSummary": "Done — quality {{score}}/100 · {{entities}} entities in {{time}}",
     "bundleReady": "Extraction complete — the bundle is ready to upload.",
     "bundleReadyCta": "Bundle ready — upload now",
@@ -438,6 +439,7 @@
     "notBuilt": "{{n}} ship(s) not built",
     "packagesFailed": "{{n}} 3D package(s) not uploaded",
     "drawingsFailed": "{{n}} ship drawing(s) not uploaded",
+    "refused": "Refused by the server for good: {{names}}",
     "partialStatus": "{{live}} / {{attempted}} ships uploaded — {{failed}} failed (see log)",
     "gate": {
       "r2UsageUnknown": "Upload stopped: the R2 cost gate cannot read this month's usage right now. Ships already uploaded stay live — start again later.",
@@ -452,7 +454,8 @@
     "toolsFailed": "Build tools unavailable — silhouettes skipped",
     "buildFailed": "Silhouette build failed — the Codex goes up without outlines",
     "done": "{{written}} silhouettes built ({{cached}} cached, {{skipped}} without geometry)",
-    "anchorCoverage": "Hardpoint anchors: {{withAnchors}}/{{ships}} ships, {{without}} ship(s) with a silhouette but no anchors"
+    "anchorCoverage": "Hardpoint anchors: {{withAnchors}}/{{ships}} ships, {{without}} ship(s) with a silhouette but no anchors",
+    "failed": "{{n}} silhouette(s) not built: {{names}}"
   },
   "progress": {
     "still": "still working",
@@ -506,7 +509,8 @@
     "contBothLocal": "Silhouettes and 3D models are open. The game files are read locally to build them — catalogue, bundle and metadata are not uploaded again.",
     "contDone": "Everything that was open for this build is on the server.",
     "contOpen": "Not everything is uploaded yet — the extract stays on disk, the next start continues.",
-    "noLiveBuild": "The server has no published codex for this build yet — the silhouettes are not uploaded."
+    "noLiveBuild": "The server has no published codex for this build yet — the silhouettes are not uploaded.",
+    "gaveUp": "{{parts}}: still incomplete after {{n}} automatic attempts. No further automatic attempt for this game build – a run you start yourself tries everything again."
   },
   "res": {
     "title": "Performance",

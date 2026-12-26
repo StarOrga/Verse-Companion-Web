@@ -109,6 +109,29 @@ describe('UserFeedbackService — withdraw (feedback 892013b6)', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('forgets the topics when another account signs in in the same tab', async () => {
+    setup([topic(OPEN_TOPIC, true)]);
+    await svc.refresh();
+    expect(svc.topics().length).toBe(1);
+
+    user.set(null);
+    TestBed.tick();
+    user.set({ id: 'user-2' });
+    TestBed.tick();
+    expect(svc.topics()).toEqual([]);
+    expect(svc.loaded()).toBe(false);
+  });
+
+  it('drops a list that arrives after the account changed', async () => {
+    setup([topic(OPEN_TOPIC, true)]);
+    const late = svc.refresh();
+    user.set({ id: 'user-2' });
+    TestBed.tick();
+    await late;
+    expect(svc.topics()).toEqual([]);
+    expect(svc.loaded()).toBe(false);
+  });
+
   it('reads can_delete off the view instead of guessing from the coarse status', async () => {
     setup([topic(OPEN_TOPIC, true), topic(WORKED_TOPIC, false)]);
     await svc.refresh();

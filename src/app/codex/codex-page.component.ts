@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, NgZone, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { SceneCameraService } from '../shell/scene/scene-camera.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Location, NgTemplateOutlet } from '@angular/common';
 import { isPlainLeftClick } from '../core/modified-click.util';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,6 +11,7 @@ import { RefineryReferenceComponent } from './refinery/refinery-reference.compon
 import { CommoditiesComponent } from './commodities/commodities.component';
 import { TradeRoutesComponent } from './trade-routes/trade-routes.component';
 import { KeybindsComponent } from './keybinds.component';
+import { PageArrival, onPageArrival } from './codex-url-state';
 import { CODEX_MORE_ANCHOR, CodexLowerView, CodexToolView, lowerViewOf } from './codex-more-anchor';
 
 /** The two parts of the Codex page: the landing on top and the overview under it ("Mehr in Codex"). */
@@ -215,7 +216,9 @@ const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
 export class CodexPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
+  private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
+  private readonly injector = inject(Injector);
   private readonly lower = viewChild.required<ElementRef<HTMLElement>>('more');
   private glide: PageGlide | null = null;
   readonly anchor = CODEX_MORE_ANCHOR;
@@ -234,6 +237,8 @@ export class CodexPageComponent {
   });
   /** True while a deep link to the overview waits for the page to grow tall enough to land on it. */
   private settling = false;
+  /** Ends the hold of a deep link on the lower part, while it runs. */
+  private endHold: (() => void) | null = null;
   /**
    * The overview under the stage is built after the landing: its first frame (stage and hologram)
    * is the camera flight's destination, and the overview's filter rail and cards in that same
@@ -245,6 +250,8 @@ export class CodexPageComponent {
   constructor() {
     const destroy = inject(DestroyRef);
     this.deferLower(destroy);
+    const arrivals = onPageArrival(this.router, this.route, this.location, (to) => this.onArrival(to));
+    destroy.onDestroy(() => arrivals.unsubscribe());
     // The cue's stage box is one viewport minus the chrome above the page (topbar height
     // differs per width, banners come and go) — measured as the Verse briefing does it
     // and published as --cx-chrome on the host.
@@ -282,7 +289,7 @@ export class CodexPageComponent {
       if (this.opened === 'more') {
         this.settling = true;
         let gone = false;
-        const stop = holdOnLower(g, () => lowerStart(this.lower().nativeElement), () => {
+        const stop = this.endHold = holdOnLower(g, () => lowerStart(this.lower().nativeElement), () => {
           this.settling = false;
           // Leaving the page ends the hold too: then the address bar already belongs to the next page.
           if (!gone) this.syncUrl(this.part() === 'fly' ? 'top' : this.part());
@@ -337,6 +344,30 @@ export class CodexPageComponent {
   /** "Mehr in Codex": all the way down to the overview. */
   toMore(): void {
     this.show(CODEX_MORE_ANCHOR);
+  }
+
+  /**
+   * A link or Back/Forward led to /codex while the page is on screen (the router keeps the component): the
+   * anchor says which part and which lower view. The scroll policy leaves a navigation that only changes
+   * the query where it is, so the page goes there itself.
+   */
+  private onArrival({ fragment, merged }: PageArrival): void {
+    if (merged) {
+      // Not about the page's parts: the router put back the anchor it knows, the reader has not moved.
+      if (!this.settling) this.syncUrl(this.part());
+      return;
+    }
+    this.endHold?.();
+    const view = lowerViewOf(fragment);
+    if (!view) {
+      if (this.part() !== 'top') window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    if (this.part() === 'docked' && view === this.view()) return;
+    this.view.set(view);
+    this.lowerReady.set(true);
+    // Landing like any other link to an anchor, once the lower part stands.
+    if (this.part() !== 'docked') afterNextRender(() => this.glide?.jumpToLower(), { injector: this.injector });
   }
 
   private show(view: CodexLowerView): void {

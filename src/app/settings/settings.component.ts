@@ -10,6 +10,7 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -17,6 +18,7 @@ import { Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../auth/auth.service';
+import { accountScope } from '../core/account-scope';
 import { PasswordFormComponent } from '../auth/password-form.component';
 import { ProfileService } from '../auth/profile.service';
 import { RoleService } from '../auth/role.service';
@@ -35,6 +37,8 @@ import { PICKER_REGIONS } from '../core/locale/region.data';
 import { ScDatePipe } from '../core/locale/sc-date.pipe';
 import { readEdgeErrorCode } from '../core/edge-error';
 import { toErrorKey } from '../core/describe-error';
+import { RsiHandleComponent } from './rsi-handle.component';
+import { RecentHistoryService } from '../core/recent-history.service';
 import { SupabaseClientProvider } from '../core/supabase.client';
 import { ScConfirmService } from '../shared/dialog/sc-confirm.service';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -112,7 +116,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'sc-settings',
   standalone: true,
-  imports: [ScActionDirective, PasswordFormComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
+  imports: [ScActionDirective, PasswordFormComponent, RsiHandleComponent, RouterLink, ScDatePipe, TranslatePipe, ScTooltipDirective, ScSelectComponent, SectionRailComponent, PageHeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="page" [class.pm-on]="shellOn()">
@@ -209,7 +213,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                     type="text"
                     class="text-input"
                     [value]="usernameInput()"
-                    (input)="usernameInput.set(asInput($event))"
+                    (input)="onUsernameInput(asInput($event))"
                     [placeholder]="'settings.username.placeholder' | translate"
                     [attr.aria-label]="'settings.username.label' | translate"
                     [disabled]="usernameSaving()"
@@ -232,6 +236,8 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
                   <div class="flash error">{{ e | translate }}</div>
                 }
               </div>
+
+              <sc-rsi-handle class="sc-card section" />
 
               <!-- Password lives with identity, not in the danger zone: for an
                    INVITED account this is not a change, it is the first one
@@ -958,13 +964,27 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   // here immediately updates the avatar/account-menu across the shell.
   private readonly savedUsername = computed(() => this.profile.username() ?? '');
   readonly usernameInput = signal<string>('');
+  private readonly usernameTouched = signal(false);
+  /** The saved name fills the field whenever it arrives, but never over what the reader typed. */
+  private readonly seedUsername = effect(() => {
+    const saved = this.profile.username() ?? '';
+    if (!this.usernameTouched()) this.usernameInput.set(saved);
+  });
   readonly usernameSaving = signal(false);
   readonly usernameOk = signal(false);
   readonly usernameError = signal<string | null>(null);
+  /** Text typed for one account must never be saved to the next one in this tab. */
+  private readonly account = accountScope(() => {
+    this.usernameTouched.set(false);
+    this.usernameSaving.set(false);
+    this.usernameOk.set(false);
+    this.usernameError.set(null);
+  });
   readonly usernameDirty = computed(
     () => this.usernameInput().trim() !== this.savedUsername().trim(),
   );
 
+  private readonly recentHistory = inject(RecentHistoryService);
   readonly idCopied = signal(false);
 
   // Danger zone
@@ -1022,9 +1042,15 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
   });
 
   async ngOnInit() {
-    // Seed the edit field from the shared handle (loaded once by ProfileService).
     if (!this.profile.loaded()) await this.profile.refresh();
-    this.usernameInput.set(this.profile.username() ?? '');
+  }
+
+  onUsernameInput(value: string) {
+    this.usernameTouched.set(true);
+    this.usernameInput.set(value);
+    // The verdict was about the previous name.
+    this.usernameOk.set(false);
+    this.usernameError.set(null);
   }
 
   ngAfterViewInit() {
@@ -1229,7 +1255,9 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.usernameOk.set(false);
     this.usernameError.set(null);
     const next = this.usernameInput().trim();
+    const mine = this.account.capture();
     const { error } = await this.profile.setUsername(next);
+    if (!mine()) return;
     if (error) {
       const msg = error.message ?? '';
       if (msg.includes('username_invalid')) {
@@ -1242,9 +1270,8 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
       this.usernameSaving.set(false);
       return;
     }
-    // savedUsername now derives from ProfileService (updated by setUsername),
-    // so usernameDirty resets automatically.
-    this.usernameInput.set(next);
+    // The field follows the saved name (updated by setUsername) again.
+    this.usernameTouched.set(false);
     this.usernameOk.set(true);
     this.usernameSaving.set(false);
     this.analytics.track('settings:username_update');
@@ -1365,6 +1392,8 @@ export class SettingsComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.analytics.track('settings:account_data_remove');
     clearUserCaches(user.id);
+    // Its rows can name ships and sets that no longer exist.
+    this.recentHistory.clear();
     this.reload();
   }
 

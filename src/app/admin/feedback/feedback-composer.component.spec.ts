@@ -32,6 +32,11 @@ class FakeDraftStore {
   uploadUrl: string | null = 'https://db.test/storage/v1/object/public/feedback-images/u/1.jpg';
 
   readonly entries = this.map.asReadonly();
+  readonly late = signal<ReadonlyMap<string, DraftEntry>>(new Map());
+
+  takeLate(): void {
+    this.late.set(new Map());
+  }
 
   seed(scope: string, entry: Partial<DraftEntry>): void {
     const next = new Map(this.map());
@@ -410,6 +415,25 @@ describe('FeedbackComposerComponent — account-bound drafts', () => {
     fixture.detectChanges();
 
     expect(drafts.flushed).toContain(SCOPE);
+    expect(cmp.draft()).toBe('second topic');
+  });
+
+  it('a send that lands after the reader moved on leaves the next topic\'s draft alone', async () => {
+    drafts.seed(SCOPE, { body: 'first topic' });
+    drafts.seed(OTHER, { body: 'second topic' });
+    await mount();
+    let land!: (ok: boolean) => void;
+    fixture.componentRef.setInput('onSubmit', () => new Promise<boolean>((r) => (land = r)));
+    fixture.detectChanges();
+    const sending = cmp.submit();
+
+    fixture.componentRef.setInput('draftScope', OTHER);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(cmp.draft()).toBe('second topic'));
+    land(true);
+    await sending;
+
+    expect(drafts.cleared).toEqual([SCOPE]);
     expect(cmp.draft()).toBe('second topic');
   });
 
@@ -1513,6 +1537,25 @@ describe('FeedbackComposerComponent - focus on open (admin feedback #327)', () =
     expect(document.activeElement).toBe(ta);
     expect(ta.value).toBe('Half a report');
     expect(ta.selectionStart).toBe(ta.value.length);
+  });
+
+  it('adds a stored draft that arrives after the box opened below the typed text, caret kept', async () => {
+    const ta = await mount(true, '');
+    ta.value = 'New words';
+    ta.dispatchEvent(new Event('input'));
+    ta.setSelectionRange(3, 3);
+    const stored: DraftEntry = {
+      scope: 'user:new', feedbackId: null, body: 'Saved earlier', images: [], updatedAt: '2026-07-29T10:00:00Z', dirty: false, failed: false,
+    };
+    drafts.late.set(new Map([['user:new', stored]]));
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(ta.value).toBe('New words\n\nSaved earlier');
+      expect(ta.selectionStart).toBe(3);
+    });
+    expect(drafts.staged.at(-1)?.body).toBe('New words\n\nSaved earlier');
+    expect(drafts.late().size).toBe(0);
   });
 
   it('leaves focus alone by default (a reply box must not steal it)', async () => {

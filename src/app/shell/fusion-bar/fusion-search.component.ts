@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -61,6 +61,7 @@ import { FusionSearchChipComponent } from './fusion-search-chip.component';
 import { FusionSearchHintComponent, SearchHint } from './fusion-search-hint.component';
 import { SEARCH_ACTION_ICONS, SEARCH_KIND_ICONS, SearchIconKind } from './search-icons';
 import { preferenceStorage } from '../../core/consent.service';
+import { onRecentHistoryCleared } from '../../core/recent-history.service';
 import { RECENT_ROWS_SHOWN, StoredRow, pushRecentRow, readRecentRows } from './search-recent-rows';
 import { ItemPathComponent } from '../../shared/item-path/item-path.component';
 import { RowActionResult, SearchRowActionsService } from './search-row-actions.service';
@@ -819,6 +820,7 @@ export class FusionSearchComponent {
   private readonly searchOpen = inject(SearchOpenService);
   protected readonly chrome = inject(ShellChromeService);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly t = inject(TranslateService);
   private readonly injector = inject(Injector);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -983,6 +985,7 @@ export class FusionSearchComponent {
   private statusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    onRecentHistoryCleared(() => this.recentRows.set([]));
     // The demo's steps: placeholder, then each example in turn, three rounds, then the placeholder stays.
     effect((onCleanup) => {
       if (!this.demoOn()) {
@@ -1488,6 +1491,8 @@ export class FusionSearchComponent {
   }
 
   onKeydown(ev: KeyboardEvent): void {
+    // Enter, arrows and Escape belong to an open IME (ja/ko/zh): they pick or drop its candidate.
+    if (ev.isComposing) return;
     const n = this.options().length;
     switch (ev.key) {
       case 'ArrowDown':
@@ -1551,7 +1556,8 @@ export class FusionSearchComponent {
           return;
         }
         if (this.engine.commit()) return;
-        const opt = this.activeOption() ?? (this.hasText() ? (this.options()[0] ?? null) : null);
+        // While a search runs the rows belong to the term before it: only a picked one opens.
+        const opt = this.activeOption() ?? (this.hasText() && !this.engine.loading() ? (this.options()[0] ?? null) : null);
         if (!opt) return;
         this.openOption(opt, ev.ctrlKey || ev.metaKey);
         return;
@@ -1563,7 +1569,9 @@ export class FusionSearchComponent {
 
   private openResultsPage(term: string, newTab: boolean): void {
     this.engine.remember(term);
-    const onBrowse = /^\/codex\/(index|upcoming)(\?|$)/.test(this.url());
+    // The overview is /codex#more (the old /codex/index redirects there); its anchor follows the scroll in the
+    // address bar only, not in the router's URL.
+    const onBrowse = /^\/codex(\/upcoming(\?|#|$)|(\?[^#]*)?#more$)/.test(this.location.path(true));
     const page = this.chrome.pageSearch();
     if (onBrowse && page && !newTab) {
       page(term);

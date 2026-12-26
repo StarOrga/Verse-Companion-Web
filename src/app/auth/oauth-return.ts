@@ -45,7 +45,9 @@ export function withRedirectQuery(href: string, stash: unknown): string | null {
   for (const [name, value] of wanted.searchParams) {
     if (!AUTH_PARAMS.has(name) && !present.has(name)) url.searchParams.append(name, value);
   }
-  if (!url.hash) url.hash = wanted.hash;
+  // Supabase reads a session from the fragment as well.
+  const fragmentKeys = [...new URLSearchParams(wanted.hash.slice(1)).keys()];
+  if (!url.hash && !fragmentKeys.some((name) => AUTH_PARAMS.has(name))) url.hash = wanted.hash;
   return url.href;
 }
 
