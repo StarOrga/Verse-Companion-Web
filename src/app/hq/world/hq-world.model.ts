@@ -78,6 +78,12 @@ const ALIASES: Readonly<Record<string, WorldId>> = {
   pyro1: 'pyro', pyroi: 'pyro', pyro2: 'monox', pyroii: 'monox', pyro3: 'bloom', pyroiii: 'bloom', pyro5: 'crusader', pyrov: 'crusader', pyro6: 'terminus', pyrovi: 'terminus',
 };
 
+/** Landing zones and stations by the body they stand on or orbit, matched inside a longer name ("Lorville CBD"). */
+const SITES: readonly (readonly [string, WorldId])[] = [
+  ['lorville', 'hurston'], ['everusharbor', 'hurston'], ['orison', 'crusader'], ['seraphim', 'crusader'], ['grimhex', 'yela'], ['area18', 'arccorp'], ['baijini', 'arccorp'],
+  ['newbabbage', 'microtech'], ['porttressler', 'microtech'], ['levski', 'delamar'], ['ruinstation', 'terminus'], ['orbituary', 'bloom'], ['checkmate', 'monox'],
+];
+
 /**
  * The body to draw for a place: the innermost name that is a known body wins ("Stanton › Crusader › Daymar" is Daymar),
  * then the names' catalogue body. Nothing known: {@link DEEP_SPACE}.
@@ -88,6 +94,8 @@ export function worldOf(...names: readonly (string | null | undefined)[]): World
     if (!f) continue;
     if (f !== DEEP_SPACE && f in WORLD_LOOKS) return f;
     if (ALIASES[f]) return ALIASES[f];
+    const site = SITES.find(([name]) => f.includes(name));
+    if (site) return site[1];
   }
   return DEEP_SPACE;
 }
