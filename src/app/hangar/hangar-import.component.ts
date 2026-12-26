@@ -47,6 +47,8 @@ interface ImportEntry {
   matchKind: 'exact' | 'fuzzy' | null;
   /** Copies: several pledges of one hull are one row, as `hangar_ships` holds one row per ship with a count. */
   qty: number;
+  /** Copies the hangar already holds, 0 when the ship is not owned. Fewer than `qty`: the import raises the count. */
+  have: number;
   alreadyInHangar: boolean;
   selected: boolean;
   /** the last import run could not save this row; it stays selected for a retry */
@@ -54,8 +56,6 @@ interface ImportEntry {
   /** hangar id once the ship is saved but its nickname is not: a retry only writes the name */
   savedId: string | null;
 }
-
-const MAX_ENTRIES = 200;
 
 /**
  * Where rows come from. In a file `ship_name` is the owner's nickname; the browser extension puts the pledge's
@@ -144,6 +144,8 @@ const EXACT_NAME = 4;
                   <span class="badge miss">{{ 'hangar.import.failed' | translate }}</span>
                 } @else if (e.alreadyInHangar) {
                   <span class="badge muted">{{ 'hangar.add.already' | translate }}</span>
+                } @else if (e.have > 0) {
+                  <span class="badge ok">{{ 'hangar.import.raise' | translate: { have: e.have, qty: e.qty } }}</span>
                 } @else if (e.match && e.matchKind === 'exact') {
                   <span class="badge ok">{{ 'hangar.import.exact' | translate }}</span>
                 } @else if (e.match) {
@@ -265,10 +267,10 @@ export class HangarImportComponent {
     return countShips(this.entries());
   }
   selectedCount(): number {
-    return countShips(this.entries().filter((e) => e.selected));
+    return countNew(this.entries().filter((e) => e.selected));
   }
   failedCount(): number {
-    return countShips(this.entries().filter((e) => e.failed));
+    return countNew(this.entries().filter((e) => e.failed));
   }
   matchName(e: ImportEntry): string {
     return e.match?.nameLocalized ?? e.match?.classNameSlug ?? '';
@@ -354,8 +356,7 @@ export class HangarImportComponent {
     // (e.g. ANVL_Carrack) matches our classNameSlug convention directly.
     const rawEntries = list
       .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object')
-      .filter((r) => !r['entity_type'] || r['entity_type'] === 'ship')
-      .slice(0, MAX_ENTRIES);
+      .filter((r) => !r['entity_type'] || r['entity_type'] === 'ship');
     if (rawEntries.length === 0) {
       this.parseError.set('hangar.import.errNoShips');
       return;
@@ -385,12 +386,14 @@ export class HangarImportComponent {
     source: RowSource,
   ): Promise<ImportEntry[]> {
     // A wished ship is not there yet: importing it turns the wish into an owned ship.
-    const inHangar = new Set(
-      this.hangar.ships().filter((s) => s.status === 'owned').map((s) => s.shipClassName),
+    const owned = new Map(
+      this.hangar.ships().filter((s) => s.status === 'owned').map((s) => [s.shipClassName, s.qty ?? 1]),
     );
     const codes = [...new Set(rawEntries.map((r) => str(r['ship_code'])).filter(Boolean))];
     const exact = codes.length ? await this.codex.getShipsByClassNames(codes) : new Map<string, CodexListRow>();
 
+    // Every row counts, however long the list: a silent cap lost ships while the import still reported success. The work
+    // stays bounded by the distinct names, each searched once.
     const guesses = new Map<string, Pick<ImportEntry, 'match' | 'matchKind'>>();
     const entries: ImportEntry[] = [];
     for (const r of rawEntries) {
@@ -420,7 +423,6 @@ export class HangarImportComponent {
         same.customName ??= customName;
         continue;
       }
-      const already = !!slug && inHangar.has(slug);
       entries.push({
         sourceName,
         customName,
@@ -428,13 +430,17 @@ export class HangarImportComponent {
         match,
         matchKind,
         qty: 1,
-        alreadyInHangar: already,
-        selected: matchKind === 'exact' && !already,
+        have: (slug && owned.get(slug)) || 0,
+        alreadyInHangar: false,
+        selected: false,
         failed: false,
         savedId: null,
       });
     }
-    return entries;
+    return entries.map((e) => {
+      const alreadyInHangar = e.have >= e.qty;
+      return { ...e, alreadyInHangar, selected: e.matchKind === 'exact' && !alreadyInHangar };
+    });
   }
 
   /**
@@ -457,7 +463,7 @@ export class HangarImportComponent {
     const next = foldHulls(this.entries());
     const save = async (i: number, id: string, customName: string | null): Promise<void> => {
       const e = next[i];
-      if (!e.savedId) done += e.qty;
+      if (!e.savedId) done += e.qty - e.have;
       const named = !customName || (await this.hangar.updateShip(id, { customName }));
       next[i] = named
         ? { ...e, selected: false, alreadyInHangar: true, failed: false, savedId: id }
@@ -485,8 +491,8 @@ export class HangarImportComponent {
       for (let i = 0; i < next.length; i++) {
         const e = next[i];
         const ship = e.failed && !e.savedId && e.match ? this.hangar.shipByClassName(e.match.classNameSlug) : null;
-        // Still a wish: turning it into an owned ship is what failed.
-        if (ship && ship.status !== 'wishlist') await save(i, ship.id, ship.customName ? null : e.customName);
+        // Still a wish, or still too few copies: that is what failed.
+        if (ship && ship.status !== 'wishlist' && (ship.qty ?? 1) >= e.qty) await save(i, ship.id, ship.customName ? null : e.customName);
       }
     }
     // An unticked guess for a hull that is saved now has nothing left to add.
@@ -513,6 +519,8 @@ export class HangarImportComponent {
       this.hangar.ships().find((s) => s.shipClassName === slug) ??
       (await (qty > 1 ? this.hangar.addShip(slug, 'owned', { qty }) : this.hangar.addShip(slug, 'owned')));
     if (ship?.status === 'wishlist') return (await this.fulfilWish(ship, qty)) ? ship : null;
+    // The list knows of more copies than the hangar: raise the count, never lower it.
+    if (ship && (ship.qty ?? 1) < qty) return (await this.hangar.updateShip(ship.id, { qty })) ? ship : null;
     return ship;
   }
 
@@ -547,6 +555,11 @@ function foldHulls(rows: readonly ImportEntry[]): ImportEntry[] {
     else out[i] = { ...out[i], qty: out[i].qty + e.qty, customName: out[i].customName ?? e.customName };
   }
   return out;
+}
+
+/** Ships an import of these rows adds: the copies the hangar does not hold yet. */
+function countNew(rows: readonly ImportEntry[]): number {
+  return rows.reduce((n, e) => n + e.qty - e.have, 0);
 }
 
 /** Ships behind a set of rows: every copy counts. */

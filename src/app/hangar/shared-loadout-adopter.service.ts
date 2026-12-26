@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { HqOwnershipService } from '../hq/hq-ownership.service';
 import { HangarService } from './hangar.service';
 
 /** Where a shared link opens on the Holotable, read-only (#646). */
@@ -25,6 +26,7 @@ export function holoConfigLink(shipClassName: string, configId: string): { comma
 @Injectable({ providedIn: 'root' })
 export class SharedLoadoutAdopter {
   private readonly hangar = inject(HangarService);
+  private readonly ownership = inject(HqOwnershipService);
   private readonly router = inject(Router);
 
   /** False when the adopt failed (`HangarService.error` carries the reason). */
@@ -32,6 +34,7 @@ export class SharedLoadoutAdopter {
     const adopted = await this.hangar.adoptSharedLoadout(token);
     if (!adopted) return false;
     await this.hangar.loadAll();
+    this.ownership.invalidate(); // the HQ's list of variants is read once per session
     const link = holoConfigLink(shipClassName, adopted.id);
     await this.router.navigate(link.commands, { queryParams: link.queryParams });
     return true;

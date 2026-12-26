@@ -6112,6 +6112,7 @@
       "chooseOther": "Andere Datei wählen",
       "exact": "Treffer",
       "fuzzy": "Beste Vermutung: {{name}}",
+      "raise": "Im Hangar: {{have}}, wird auf {{qty}} erhöht",
       "noMatch": "Kein Katalog-Treffer",
       "confirm": "{{count}} Schiffe importieren",
       "importing": "Importiere…",
@@ -6158,6 +6159,7 @@
       "loadError": "Das geteilte Loadout konnte nicht geladen werden"
     },
     "errors": {
+      "adoptOwn": "Das ist dein eigener Link. Das Loadout liegt schon in deinem Hangar.",
       "adoptFailed": "Von dem geteilten Loadout konnte keine Kopie angelegt werden."
     }
   },

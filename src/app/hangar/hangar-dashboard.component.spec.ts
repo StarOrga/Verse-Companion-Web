@@ -153,6 +153,18 @@ describe('HangarDashboardComponent role loadouts', () => {
       expect(nav).toHaveBeenCalledWith(['/hq/locker', 'set-2']);
     });
 
+    it('creates one set on a double click', async () => {
+      write = () => ({ data: setRow('set-2', 'Boarding') });
+      const { fixture, calls, el } = await setup();
+      typeInto(nameInput(el), 'Boarding');
+      fixture.detectChanges();
+      const button = buttonByKey(el.querySelector('.new-loadout')!, 'hangar.roleLoadouts.create');
+      button.click();
+      button.click();
+      await settle(fixture);
+      expect(calls.filter((c) => c.chain.some(([m]) => m === 'insert')).length).toBe(1);
+    });
+
     it('keeps the typed name and shows the error banner when the write fails', async () => {
       write = () => ({ error: forbidden });
       const { fixture, hangar, el } = await setup();

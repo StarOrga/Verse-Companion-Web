@@ -6112,6 +6112,7 @@
       "chooseOther": "Choose another file",
       "exact": "Match",
       "fuzzy": "Best guess: {{name}}",
+      "raise": "In hangar: {{have}}, will be raised to {{qty}}",
       "noMatch": "No catalog match",
       "confirm": "Import {{count}} ships",
       "importing": "Importing…",
@@ -6158,6 +6159,7 @@
       "loadError": "The shared loadout could not be loaded"
     },
     "errors": {
+      "adoptOwn": "This is your own link. The loadout is already in your hangar.",
       "adoptFailed": "A copy of the shared loadout could not be created."
     }
   },
