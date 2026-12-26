@@ -6023,6 +6023,7 @@
       "chooseOther": "Andere Datei wählen",
       "exact": "Treffer",
       "fuzzy": "Beste Vermutung: {{name}}",
+      "raise": "Im Hangar: {{have}}, wird auf {{qty}} erhöht",
       "noMatch": "Kein Katalog-Treffer",
       "confirm": "{{count}} Schiffe importieren",
       "importing": "Importiere…",

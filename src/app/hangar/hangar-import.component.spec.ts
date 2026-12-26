@@ -35,7 +35,7 @@ describe('HangarImportComponent', () => {
       ships,
       error: signal<string | null>(null),
       loadAll: vi.fn().mockName('loadAll').mockResolvedValue(undefined),
-      addShip: vi.fn().mockName('addShip').mockImplementation(async (slug: string) => ({ id: 'id-' + slug })),
+      addShip: vi.fn().mockName('addShip').mockImplementation(async (slug: string, _s: string, extra?: { qty?: number }) => ({ id: 'id-' + slug, qty: extra?.qty ?? 1 })),
       updateShip: vi.fn().mockName('updateShip').mockResolvedValue(true),
       shipByClassName: vi.fn().mockName('shipByClassName').mockImplementation((slug: string) => ships().find((s) => s.shipClassName === slug) ?? null),
     };
@@ -359,6 +359,42 @@ describe('HangarImportComponent', () => {
       expect(fixture.componentInstance.selectedCount()).toBe(1);
       expect(analytics.track).not.toHaveBeenCalled();
       expect(badges()).toEqual(['hangar.import.failed']);
+    });
+
+    describe('a ship already owned', () => {
+      async function load(have: number, listed: number): Promise<void> {
+        setup();
+        ships.set([{ id: 'o1', shipClassName: 'ANVL_Carrack', status: 'owned', qty: have, customName: null }]);
+        codex.getShipsByClassNames.mockResolvedValue(new Map([['ANVL_Carrack', row('ANVL_Carrack', 'Carrack')]]));
+        await fixture.componentInstance.loadRows(Array.from({ length: listed }, () => ({ name: 'Carrack', ship_code: 'ANVL_Carrack' })));
+        fixture.detectChanges();
+      }
+
+      it('gets the listed number of copies when it has fewer', async () => {
+        await load(1, 3);
+        expect(badges()).toEqual(['hangar.import.raise']);
+        expect(fixture.componentInstance.selectedCount()).toBe(2);
+        await fixture.componentInstance.runImport();
+        expect(hangar.updateShip.mock.calls).toEqual([['o1', { qty: 3 }]]);
+        expect(hangar.addShip).not.toHaveBeenCalled();
+        expect(fixture.componentInstance.doneCount()).toBe(2);
+      });
+
+      it('keeps the row for a retry when raising fails', async () => {
+        await load(1, 3);
+        hangar.updateShip.mockResolvedValue(false);
+        await fixture.componentInstance.runImport();
+        fixture.detectChanges();
+        expect(badges()).toEqual(['hangar.import.failed']);
+        expect(fixture.componentInstance.doneCount()).toBe(0);
+      });
+
+      it('never loses copies the list does not name', async () => {
+        await load(4, 2);
+        expect(badges()).toEqual(['hangar.add.already']);
+        await fixture.componentInstance.runImport();
+        expect(hangar.updateShip).not.toHaveBeenCalled();
+      });
     });
 
     describe('a wished ship that was bought', () => {
