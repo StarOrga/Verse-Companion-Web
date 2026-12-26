@@ -35,6 +35,14 @@ describe('HQ star chart: places', () => {
     expect(p.items).toHaveLength(1);
   });
 
+  it('places named in another script stay apart and can be selected', () => {
+    const { places } = buildPlaces(src({ items: [row('Мой склад', 'Gold'), row('仓库', 'Iron')] }));
+    expect(places).toHaveLength(2);
+    expect(places.every((p) => p.key !== '')).toBe(true);
+  });
+
+
+
   it('steps at one place in a row are one stop; coming back is a new one', () => {
     expect(stopsOf([step('Area18', 'a'), step('Area18', 'b'), step('Lorville', 'c'), step('Area18', 'd')]).map((s) => [s.n, s.steps.length])).toEqual([[1, 2], [2, 1], [3, 1]]);
   });
