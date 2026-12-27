@@ -891,7 +891,6 @@ export class HqNachschubFlowComponent {
     this.leftOut.update((x) => new Set([...x].filter((k) => k !== l.key)));
   }
 
-  /** A line that would be bought but has no merchant and no place of the reader's own. */
   /** The shops or the recipe of the line could not be read; the reader's own place still counts. */
   protected sourcesFailed(l: ProposalLine): boolean {
     return !this.hasOwnPlace(l) && !!l.className && this.sourcesSvc.sources().get(l.className)?.state === 'failed';
