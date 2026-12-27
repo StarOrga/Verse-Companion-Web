@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { NavigationEnd, Router } from '@angular/router';
 import { WishNamesService } from '../../codex/search/wish-names.service';
 import { CodexService } from '../../codex/codex.service';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
 import { humanizeClassName } from '../../codex/codex-format';
 import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
@@ -52,6 +53,7 @@ export class WishCartService {
   private readonly store = inject(WishlistStore);
   private readonly hangar = inject(HangarService);
   private readonly names = inject(WishNamesService);
+  private readonly blueprintNames = inject(BlueprintNamesService);
   private readonly inventory = inject(HqInventoryService);
   private readonly codex = inject(CodexService);
   private readonly undo = inject(UndoToastService);
@@ -87,12 +89,15 @@ export class WishCartService {
     // Ask for the names of what the cart shows.
     effect(() => {
       const items = this.rawItems();
-      untracked(() =>
-        this.names.request([
-          ...items.filter((i) => !i.name && i.kind !== 'upcoming').map((i) => i.className),
+      untracked(() => {
+        const nameless = items.filter((i) => !i.name);
+        this.names.request(nameless.filter((i) => i.kind !== 'upcoming' && i.kind !== 'blueprint').map((i) => i.className));
+        // Blueprints are no catalogue entries of their own: their names (usually the crafted item's) have their own lookup.
+        void this.blueprintNames.request([
+          ...nameless.filter((i) => i.kind === 'blueprint').map((i) => i.className),
           ...items.map((i) => i.forClassName ?? '').filter(Boolean),
-        ]),
-      );
+        ]);
+      });
     });
   }
 
@@ -144,6 +149,7 @@ export class WishCartService {
 
   /** The display name: the stored name, else the catalogue name, else the readable class name. */
   nameOf(i: Pick<CartItem, 'kind' | 'className' | 'name'>): string {
+    if (i.kind === 'blueprint') return i.name?.trim() || this.blueprintNames.nameOf(i.className);
     return i.name?.trim() || this.names.nameOf(i.kind, i.className) || humanizeClassName(i.className);
   }
 

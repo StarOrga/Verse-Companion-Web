@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { toErrorKey } from '../../core/describe-error';
 import { humanizeClassName } from '../../codex/codex-format';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import type { StepKind } from '../../shared/step/sc-step.component';
 import { ScPopupComponent } from '../../shared/popup/sc-popup.component';
@@ -556,7 +557,14 @@ export class HqNachschubFlowComponent {
   private readonly removed = signal<ReadonlySet<string>>(new Set());
 
   private readonly wish = computed(() => this.svc.freeWishPositions());
-  protected readonly groups = computed(() => groupWish(this.wish()));
+  private readonly blueprintNames = inject(BlueprintNamesService);
+  /** A blueprint group without a stored blueprint name (only its material is wished) carries the catalogue name, never the class name. */
+  protected readonly groups = computed(() =>
+    groupWish(this.wish()).map((g) => {
+      const cls = g.blueprint?.name?.trim() ? null : groupBlueprintClass(g);
+      return cls ? { ...g, title: this.blueprintNames.nameOf(cls) } : g;
+    }),
+  );
   protected readonly pieces = computed(() => pickedPieces(this.picks()));
   protected readonly craft = inject(HqCraftableService);
   /** Step 1's groups as shown: with the switch "Nur aus meinem Lager baubar" only the blueprints the stock covers. */
@@ -708,6 +716,12 @@ export class HqNachschubFlowComponent {
   }
 
   constructor() {
+    // The names of the blueprints material is wished for or already planned for.
+    effect(() => {
+      const cls = [...this.wish(), ...this.existing()].map((r) => r.forClassName ?? '').filter(Boolean);
+      const nameless = this.wish().filter((r) => r.kind === 'blueprint' && !r.name?.trim()).map((r) => r.className);
+      untracked(() => void this.blueprintNames.request([...cls, ...nameless]));
+    });
     // Switch on: the material need of every wished blueprint is looked up once.
     effect(() => {
       if (!this.craft.onlyCraftable()) return;
@@ -782,7 +796,7 @@ export class HqNachschubFlowComponent {
 
   protected bpName(forClassName: string): string {
     const g = this.groups().find((x) => x.id === `bp:${forClassName.toLowerCase()}`);
-    return g?.title ?? humanizeClassName(forClassName);
+    return g?.title ?? this.blueprintNames.nameOf(forClassName);
   }
 
   protected share(g: FlowGroup): number {
