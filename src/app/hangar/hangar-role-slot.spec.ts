@@ -152,6 +152,22 @@ describe('HangarService.setRoleLoadoutSlot', () => {
     expect(svc.roleLoadouts()[0].items).toEqual([p4ar]);
   });
 
+  const P4AR = { slot: 'primary', className: 'behr_rifle_ballistic_01', kind: 'weapon' };
+  const C54 = { className: 'gmni_smg_energy_01', kind: 'weapon' };
+
+  it('keeps a piece another tab put in a slot the caller showed empty', async () => {
+    const stub = makeClient([row('t2', [P4AR])], []);
+    const back = await makeService(stub.client).setRoleLoadoutSlot('set-1', 'primary', C54, null);
+    expect(stub.written.length).toBe(0);
+    expect(back?.items).toEqual([P4AR]);
+  });
+
+  it('fills a slot shown empty that still is', async () => {
+    const stub = makeClient([row('t1', [])], [[row('t2', [{ slot: 'primary', ...C54 }])]]);
+    await makeService(stub.client).setRoleLoadoutSlot('set-1', 'primary', C54, null);
+    expect(stub.written).toEqual([{ items: [{ slot: 'primary', ...C54 }], guard: 't1' }]);
+  });
+
   /** A client whose read answers `read` and whose write answers `write` (both `{ data, error }`). */
   function failingClient(read: unknown, write: unknown = { data: [], error: null }) {
     const from = () => {

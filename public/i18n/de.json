@@ -1667,7 +1667,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}} %"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",

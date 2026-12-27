@@ -1125,6 +1125,28 @@ export function groupIdenticalSlots<T extends GroupableSlot>(slots: T[]): Groupe
   return out;
 }
 
+/** What {@link separateMixedDrafts} reads of a slot besides its group. */
+interface DraftableSlot extends GroupableSlot {
+  draftState?: string | null;
+  children?: readonly { className?: string | null; count?: number; draftState?: string | null }[];
+}
+
+/**
+ * A `groupKey` names the STOCK identity, so a run stays one row while the pilot
+ * swaps it as a whole. When only some of its hardpoints were swapped, one row
+ * would claim the new part (and its total) for all of them: "2× AllStop, 6,600
+ * shield HP" on a ship carrying one. Such a run splits by what is installed.
+ */
+export function separateMixedDrafts<T extends DraftableSlot>(slots: readonly T[]): T[] {
+  const installed = (s: T): string =>
+    s.draftState || s.children?.some((c) => c.draftState)
+      ? [s.className, ...(s.children ?? []).map((c) => `${c.count ?? 1}×${c.className ?? ''}`)].join('|')
+      : '';
+  const variants = new Map<string, Set<string>>();
+  for (const s of slots) if (s.groupKey) variants.set(s.groupKey, (variants.get(s.groupKey) ?? new Set()).add(installed(s)));
+  return slots.map((s) => (s.groupKey && variants.get(s.groupKey)!.size > 1 ? { ...s, groupKey: `${s.groupKey}|draft:${installed(s)}` } : s));
+}
+
 /**
  * The size badge for a grouped row: "3× S3" when several identical sized items
  * share a category, "S3" for a single one, and nothing at all when the extract

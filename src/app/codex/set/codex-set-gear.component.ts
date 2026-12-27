@@ -211,6 +211,11 @@ export interface GearSlotRow {
       }
       .gear-slot { min-width: 0; }
       .gear-row { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+      /* The path stations and the clear button leave a filled tile ~120px ("1 P…"): they go under it. */
+      @container gear (max-width: 400px) {
+        .gear-row { flex-wrap: wrap; }
+        .gear-row > .gear-tile { flex-basis: 100%; }
+      }
 
       .gear-tile {
         flex: 1 1 auto;
