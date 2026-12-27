@@ -24,3 +24,16 @@ test('a turned-down value and a failure are not kept', async () => {
   await assert.rejects(read('x', async () => { throw new Error('boom'); }));
   assert.equal(await read('x', async () => 7), 7);
 });
+
+test('a refusal is asked only for a call that would build, and reaches that caller alone', async () => {
+  let asked = 0;
+  let builds = 0;
+  const read = createReadThrough(new TtlCache<number>(1000), () => true, () => 0);
+  const build = async () => ++builds;
+  const refuse = () => { asked++; return -1; };
+  assert.equal(await read('a', build, refuse), -1);
+  // Refused, not stored: the next caller builds, a joining one and a cached one are never asked.
+  assert.deepEqual(await Promise.all([read('a', build), read('a', build, refuse)]), [1, 1]);
+  assert.equal(await read('a', build, refuse), 1);
+  assert.deepEqual([asked, builds], [1, 1]);
+});

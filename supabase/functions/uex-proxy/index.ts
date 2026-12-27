@@ -14,7 +14,9 @@
 
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { ALLOWED_RESOURCES, upstreamUrl } from './allow.ts';
+import { clientIp } from '../_shared/client-ip.ts';
 import { withPosthog } from '../_shared/posthog.ts';
+import { RateLimiter } from '../_shared/rate-limiter.ts';
 import { TtlCache, createReadThrough } from '../_shared/ttl-cache.ts';
 
 const CORS_HEADERS = {
@@ -37,6 +39,12 @@ interface UexAnswer {
 // A public endpoint in front of a rate-limited token: the browser cache alone let every visitor (and any
 // script) spend one upstream call per request. Now all callers of one worker share an answer per URL.
 const cached = createReadThrough(new TtlCache<UexAnswer>(CACHE_SECONDS * 1000, 60), (a) => a.status === 200);
+
+// Calls one address may cause at UEX (its quota: 120 a minute, shared by everybody). Only a call nothing is cached
+// for counts. The most one page needs is a long HQ shopping list on a cold worker: about 80 at once.
+const CALLS_PER_CALLER = 240;
+const WINDOW_MS = 10 * 60 * 1000;
+const limiter = new RateLimiter(CALLS_PER_CALLER, WINDOW_MS);
 
 /** One upstream GET. Upstream text only goes to the log, never to the caller. */
 async function fetchUex(url: string): Promise<UexAnswer> {
@@ -67,13 +75,14 @@ async function fetchUex(url: string): Promise<UexAnswer> {
 Deno.serve(withPosthog('uex-proxy', async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS });
 
-  const json = (body: unknown, status = 200, cacheSeconds = 0) =>
+  const json = (body: unknown, status = 200, cacheSeconds = 0, extra: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), {
       status,
       headers: {
         ...CORS_HEADERS,
         'Content-Type': 'application/json',
         ...(cacheSeconds > 0 ? { 'Cache-Control': `public, max-age=${cacheSeconds}` } : {}),
+        ...extra,
       },
     });
 
@@ -88,7 +97,9 @@ Deno.serve(withPosthog('uex-proxy', async (req: Request) => {
   if (!upstream.ok) return json({ error: upstream.error, allowed: [...ALLOWED_RESOURCES] }, 400);
 
   const target = upstream.url.toString();
-  const answer = await cached(target, () => fetchUex(target));
+  const ip = clientIp(req);
+  const answer = await cached(target, () => fetchUex(target), () => (limiter.take(ip, 1) ? null : { status: 429, body: { error: 'rate_limited' } }));
+  if (answer.status === 429) return json(answer.body, 429, 0, { 'Retry-After': String(limiter.retryAfterSeconds(ip)) });
   // UEX responses are cacheable for a few minutes — prices move slowly and the
   // upstream rate limit is 120/min, so a short shared cache protects the token.
   return json(answer.body, answer.status, answer.status === 200 ? CACHE_SECONDS : 0);
