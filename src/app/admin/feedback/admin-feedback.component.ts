@@ -9,7 +9,9 @@ import {
   DestroyRef,
   ElementRef,
   HostListener,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -2174,9 +2176,7 @@ export class AdminFeedbackComponent implements OnInit {
 
   /**
    * Escape closes the top-most sheet — and stops there. The FAB shell listens
-   * for Escape on the document to step the panel down (maximized → docked →
-   * minimized); with a sheet open that key belongs to the sheet, and since this
-   * host sits inside the panel its listener runs first.
+   * for Escape on the document to step the panel down; this host sits inside it.
    */
   @HostListener('keydown.escape', ['$event'])
   onEscape(ev: Event): void {
@@ -2191,6 +2191,7 @@ export class AdminFeedbackComponent implements OnInit {
 
   /** Where the keyboard was before a sheet opened — it goes back there on close. */
   private readonly _returnFocus: HTMLElement[] = [];
+  private readonly injector = inject(Injector);
 
   /** Put the keyboard into the sheet that just opened (the TOP sheet's back button). */
   private focusSheet(): void {
@@ -2202,10 +2203,10 @@ export class AdminFeedbackComponent implements OnInit {
     });
   }
 
-  /** Hand the keyboard back to whatever opened the sheet that just closed. */
+  /** Hand the keyboard back to whatever opened the closed sheet, once the page behind it is visible again (its transition starts hidden). */
   private returnFocus(): void {
     const el = this._returnFocus.pop();
-    if (el && el.isConnected) requestAnimationFrame(() => el.focus());
+    if (el && el.isConnected) afterNextRender(() => requestAnimationFrame(() => el.focus()), { injector: this.injector });
   }
 
   /**
