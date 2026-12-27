@@ -54,7 +54,10 @@ Deno.serve(withPosthog('process-p4k', async (req: Request) => {
 
   // Mark processing.
   const { error: procErr } = await admin.from('p4k_uploads').update({ status: 'processing' }).eq('id', row.id);
-  if (procErr) return json({ error: 'status_update_failed', message: procErr.message }, 500);
+  if (procErr) {
+    console.error('[process-p4k] status update failed', procErr.message);
+    return json({ error: 'status_update_failed' }, 500);
+  }
 
   try {
     // Fetch only the header via a signed URL + Range request, never the whole (multi-GB) file.
@@ -80,7 +83,9 @@ Deno.serve(withPosthog('process-p4k', async (req: Request) => {
 
     return json({ ok: true, result });
   } catch (err) {
-    const msg = (err as Error)?.message ?? String(err);
+    // The row and the answer are the uploader's to read: the reason (storage, database) stays in the log.
+    console.error('[process-p4k] failed', (err as Error)?.message ?? String(err));
+    const msg = 'processing_failed';
     const { error: failErr } = await admin.from('p4k_uploads').update({
       status: 'failed',
       error: msg,

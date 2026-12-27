@@ -504,6 +504,6 @@ Deno.serve(withPosthog('patch-stability-sample', async (req) => {
     return await runDaily(wantsForce);
   } catch (err) {
     console.error('patch-stability-sample failed:', err);
-    return json({ ok: false, error: String(err) }, 500);
+    return json({ ok: false, error: 'sample_failed' }, 500); // public route: the reason stays in the log
   }
 }, { cron: true }));
