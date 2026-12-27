@@ -1596,6 +1596,22 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     expect(document.activeElement).toBe(el.querySelector('.sheet.topic .sh-btn'));
   });
 
+  it('a closed sheet hands the focus back once the page behind it is visible again', async () => {
+    const { fixture, cmp, el } = await mountPage(false);
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const opener = el.querySelector<HTMLButtonElement>('.tb-btn.filter')!;
+    opener.focus();
+    opener.click();
+    fixture.detectChanges();
+    await frame();
+    expect(document.activeElement).toBe(el.querySelector('.sheet.filters .sh-btn'));
+    cmp.closeFilters();
+    // The app renders a frame later (event coalescing); until then the page is still hidden.
+    await frame();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('β on at 1280px: the list stays left, the opened topic docks right', async () => {
     const { fixture, cmp, el } = await mountPage(true);
     expect(cmp.twoPane()).toBe(true);
