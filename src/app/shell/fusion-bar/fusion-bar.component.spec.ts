@@ -125,6 +125,7 @@ describe('FusionBarComponent', () => {
 
     const fbtn = el.querySelector('.fbtn') as HTMLButtonElement;
     expect(fbtn.querySelector('i')?.textContent).toContain('1');
+    expect(fbtn.getAttribute('aria-label'), 'a phone hides the word, the name stays').toBe('fusionBar.filters 1');
     fbtn.click();
     fixture.detectChanges();
     expect(fbtn.getAttribute('aria-expanded')).toBe('true');

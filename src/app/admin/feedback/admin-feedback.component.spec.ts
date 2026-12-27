@@ -1581,6 +1581,21 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     expect(cmp.overlayOpen(), 'the stream hides behind the sheet').toBe(true);
   });
 
+  it('Tab stays in an open sheet: its end leads back to its first button', async () => {
+    const { fixture, cmp, el } = await mountPage(false);
+    const leave = (sheet: string) => el.querySelector<HTMLElement>(`${sheet} + .cdk-focus-trap-anchor`)?.focus();
+    cmp.openFilters();
+    fixture.detectChanges();
+    leave('.sheet.filters');
+    expect(document.activeElement).toBe(el.querySelector('.sheet.filters .sh-btn'));
+    cmp.closeFilters();
+
+    cmp.openTopic('r1');
+    fixture.detectChanges();
+    leave('.sheet.topic');
+    expect(document.activeElement).toBe(el.querySelector('.sheet.topic .sh-btn'));
+  });
+
   it('β on at 1280px: the list stays left, the opened topic docks right', async () => {
     const { fixture, cmp, el } = await mountPage(true);
     expect(cmp.twoPane()).toBe(true);

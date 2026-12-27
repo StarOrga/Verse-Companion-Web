@@ -123,6 +123,13 @@ describe('AdminComponent', () => {
       expect(el(f).querySelector('#reports')).toBeNull();
     });
 
+    it('grows its links to the touch size on a phone', async () => {
+      world.users = [user(ME, 'user@example.com', 'admin')];
+      const f = await mount();
+      el(f).style.setProperty('--sc-tap-min', '48px');
+      expect(links(f).map((a) => a.getBoundingClientRect().height)).toEqual([48, 48]);
+    });
+
     it('adds Conspicuous accounts between the two while an account has open reports', async () => {
       world.users = [user(ME, 'user@example.com', 'admin'), user('u2', 'flagged@example.com', 'viewer', { report_count: 2 })];
       const f = await mount();
