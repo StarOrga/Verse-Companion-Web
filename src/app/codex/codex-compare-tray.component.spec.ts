@@ -2,8 +2,9 @@ import type { Mock } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { CodexService } from './codex.service';
+import { weaponBallisticRows } from './codex-weapon-ballistics';
 import { CodexCompareTrayComponent } from './codex-compare-tray.component';
 
 describe('CodexCompareTrayComponent', () => {
@@ -12,12 +13,14 @@ describe('CodexCompareTrayComponent', () => {
   let unpin: Mock;
   let clearCompare: Mock;
   let getDetail: Mock;
+  let getAmmoPayloads: Mock;
 
   function mount(initial: string[], detail: (kind: string, slug: string) => Promise<unknown> = async () => null) {
     keys.set(initial);
     rejected.set(null);
     unpin = vi.fn().mockName('unpin');
     clearCompare = vi.fn().mockName('clearCompare');
+    getAmmoPayloads = vi.fn().mockName('getAmmoPayloads').mockResolvedValue(new Map());
     getDetail = vi.fn().mockName('getDetail').mockImplementation(detail);
     TestBed.configureTestingModule({
       providers: [
@@ -25,7 +28,7 @@ describe('CodexCompareTrayComponent', () => {
         provideTranslateService({}),
         {
           provide: CodexService,
-          useValue: { compareKeys: keys, compareRejectedKind: rejected, unpin, clearCompare, getDetail },
+          useValue: { compareKeys: keys, compareRejectedKind: rejected, unpin, clearCompare, getDetail, getAmmoPayloads },
         },
       ],
     });
@@ -174,6 +177,62 @@ describe('CodexCompareTrayComponent', () => {
     expect(diff.getAttribute('aria-pressed')).toBe('true');
     expect(diff.classList).toContain('on');
     expect(getComputedStyle(diff).backgroundColor).not.toBe(before);
+  });
+
+  describe('two guns', () => {
+    const GUNS: Record<string, { rpm: number; dmg: number }> = { gun_a: { rpm: 600, dmg: 40 }, gun_b: { rpm: 300, dmg: 100 } };
+    const gun = async (kind: string, slug: string) => ({
+      kind, classNameSlug: slug, row: { name_localized: slug, weapon_class: 'Ship' }, ports: [],
+      payload: { weaponParams: { fireRate: GUNS[slug].rpm, projectilesPerShot: 1, ammoClassName: slug + '_round' } },
+    });
+    const round = (slug: string) => ({ speed: 1000, lifetime: 2, impactDamage: { energy: GUNS[slug].dmg } });
+    const settle = async (f: { detectChanges(): void }) => {
+      await new Promise((r) => setTimeout(r));
+      f.detectChanges();
+    };
+
+    it('compares damage per shot and burst DPS as the gun page works them out, and names the class in words', async () => {
+      const { fixture } = mount(['weapon:gun_a', 'weapon:gun_b'], gun);
+      getAmmoPayloads.mockImplementation(async ([n]: string[]) => new Map([[n, round(n.replace('_round', ''))]]));
+      const t = TestBed.inject(TranslateService);
+      t.setTranslation('de', { codex: { weaponClass: { Ship: 'Schiff' } } });
+      t.use('de');
+      await settle(fixture);
+      const rows = fixture.componentInstance.tableRows();
+      const row = (id: string) => rows.find((r) => r.id === id)!;
+      const page = (slug: string, key: string) =>
+        weaponBallisticRows({ fireRate: GUNS[slug].rpm, projectilesPerShot: 1 }, round(slug)).find((r) => r.key === key)!.value;
+      for (const key of ['Alpha Damage', 'Burst DPS']) {
+        expect(row('wp_' + key).values).toEqual([page('gun_a', key), page('gun_b', key)]);
+        expect(row('wp_' + key).highlight).toEqual(['worst', 'best']);
+        expect(row('wp_' + key).group).toBe('offense');
+      }
+      expect(page('gun_a', 'Burst DPS')).toMatch(/^400/);
+      expect(row('wp_Burst DPS').labelKey).toBe('codex.stat.burstDps');
+      // The page's own names, and no engine internals such as the round's class name.
+      expect(row('wp_Fire Rate').labelKey).toBe('codex.stat.fireRate');
+      expect(rows.some((r) => /class name/i.test(r.label ?? ''))).toBe(false);
+      expect(row('weaponClass').values).toEqual(['Schiff', 'Schiff']);
+    });
+
+    it('keeps a gun whose round could not be read in the table, names it and reads it again on retry', async () => {
+      let down = true;
+      const { fixture } = mount(['weapon:gun_a', 'weapon:gun_b'], gun);
+      getAmmoPayloads.mockImplementation(async ([n]: string[], report: { failed: number }) => {
+        if (down && n === 'gun_b_round') { report.failed++; return new Map(); }
+        return new Map([[n, round(n.replace('_round', ''))]]);
+      });
+      await settle(fixture);
+      const c = fixture.componentInstance;
+      expect(c.columns().length).toBe(2);
+      expect(c.unreadNames()).toBe('gun_b');
+      expect(c.tableRows().find((r) => r.id === 'wp_Burst DPS')!.values[1]).toBeNull();
+      down = false;
+      c.retry();
+      await settle(fixture);
+      expect(c.unread().length).toBe(0);
+      expect(c.tableRows().find((r) => r.id === 'wp_Burst DPS')!.values[1]).toMatch(/^500/);
+    });
   });
 
   it('announces a rejected mixed-kind pin', () => {

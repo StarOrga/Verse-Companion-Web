@@ -13,6 +13,7 @@ import { normalizeSheet } from '../events/event-sheet';
 import { NachschubFocusService } from '../nachschub/nachschub-focus.service';
 import { NachschubNamingService } from '../nachschub/nachschub-naming';
 import { type Nachschub, type WishPosition, positionKey } from '../nachschub/nachschub.model';
+import { BlueprintNamesService } from '../../codex/blueprint-name';
 import { NachschubService } from '../nachschub/nachschub.service';
 import { litCubes } from '../nachschub/nachschub-crate.component';
 import { HqNeedSourcesService } from './hq-need-sources.service';
@@ -455,6 +456,7 @@ describe('HqNachschubFlowComponent', () => {
     const fake = {
       wishPositions: () => live(),
       freeWishPositions: () => live(),
+      live,
       packages: signal<Nachschub[]>([]),
       linesOf: () => [],
       createFromWishlist: created,
@@ -910,6 +912,15 @@ describe('HqNachschubFlowComponent', () => {
     expect(f.componentInstance['nextSlot']()).toBe(2);
     fake.packages.set(Array.from({ length: 7 }, (_, i) => nach('n' + i, 'N' + i, i + 1)));
     expect(f.componentInstance['nextSlot']()).toBeNull();
+  });
+
+  it('names a craft group after its blueprint when only the material is wished, never by the class name', () => {
+    const { f, el } = setup([{ kind: 'material', className: 'laranite', name: 'Laranite', qty: 2, forClassName: 'BP_CRAFT_KLWE_LaserRepeater_S3' }]);
+    expect(el.querySelector('.grp h3')?.textContent).not.toContain('BP');
+    vi.spyOn(TestBed.inject(BlueprintNamesService), 'nameOf').mockReturnValue('CF-337 Panther Repeater');
+    (TestBed.inject(NachschubService) as unknown as { live: { update(fn: (w: readonly WishPosition[]) => readonly WishPosition[]): void } }).live.update((w) => [...w]);
+    f.detectChanges();
+    expect(el.querySelector('.grp h3')?.textContent).toBe('CF-337 Panther Repeater');
   });
 
   it('a blueprint follows its material when only part of the material is taken (2x becomes 1x)', () => {

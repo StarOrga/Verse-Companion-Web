@@ -14,10 +14,15 @@ import { RouterLink } from '@angular/router';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import { CodexDetail, CodexKind, CodexService, pickLocalizedDistinct, toLang } from './codex.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ammoClassNameFor } from './codex-equipped-stats';
+import { weaponBallisticRows } from './codex-weapon-ballistics';
+import { isEngineInternalStatLabel, statLabelI18nKey } from './detail/stat-labels';
 import {
+  CompareAttr,
   CompareColumn,
   CompareTableRow,
   buildCompareTable,
+  classifyStatPurpose,
   cleanLocaleValue,
   collectCompareAttributes,
   groupCompareRows,
@@ -247,6 +252,10 @@ interface PinnedRef {
     /* Phone: collapsed, the tray runs from the left edge up to the launcher's
        lane instead of centring across it. The expanded comparison is an sc-popup. */
     @media (max-width: 720px) {
+      /* The values are the point: names wrap in a narrow column, so two entries fit beside them. */
+      .cmp th, .cmp td { padding-inline: 8px; }
+      .cmp .rowhead { white-space: normal; overflow-wrap: anywhere; hyphens: auto; width: 116px; min-width: 116px; max-width: 116px; letter-spacing: 0; }
+      .cmp thead th { white-space: normal; }
       .tray {
         left: var(--sc-toast-end, 16px); right: var(--sc-fab-clear-inline); transform: none;
         max-width: none;
@@ -283,6 +292,8 @@ export class CodexCompareTrayComponent {
   /** Pins whose last read failed: the comparison names them and offers a retry; the next pin change or opening reads them again too. */
   private readonly failed = signal<ReadonlySet<string>>(new Set());
   private readonly pending = new Set<string>();
+  /** The round each pinned gun fires, by pin key: damage and DPS are worked out from it, as on the gun's own page. */
+  private readonly ammo = signal<ReadonlyMap<string, unknown>>(new Map());
   private readonly details = computed(() =>
     this.refs()
       .map((r) => this.loaded().get(r.key))
@@ -334,12 +345,28 @@ export class CodexCompareTrayComponent {
     this.setFailed(r.key, false);
     try {
       const detail = await this.svc.getDetail(r.kind, r.className);
+      const round = r.kind === 'weapon' && detail ? await this.readRound(detail) : null;
+      if (round) this.ammo.update((m) => new Map(m).set(r.key, round.payload));
       this.loaded.update((m) => new Map(m).set(r.key, detail));
+      // The gun is there, its damage is not: say so and offer the retry instead of a bare dash.
+      if (round?.failed) this.setFailed(r.key, true);
     } catch {
       // Unreadable pin: its chip keeps the readable class name, the table leaves the column out and says so.
       this.setFailed(r.key, true);
     } finally {
       this.pending.delete(r.key);
+    }
+  }
+
+  private async readRound(d: CodexDetail): Promise<{ payload: unknown; failed: boolean }> {
+    const name = ammoClassNameFor(d.classNameSlug, d.payload);
+    if (!name) return { payload: undefined, failed: false };
+    const report = { failed: 0 };
+    try {
+      const found = await this.svc.getAmmoPayloads([name], report);
+      return { payload: found.get(name), failed: report.failed > 0 };
+    } catch {
+      return { payload: undefined, failed: true };
     }
   }
 
@@ -369,14 +396,39 @@ export class CodexCompareTrayComponent {
   readonly tableRows = computed<CompareTableRow[]>(() => {
     const ds = this.details();
     if (ds.length < 2) return [];
-    const perEntity = ds.map((d) =>
-      collectCompareAttributes(
+    const perEntity = ds.map((d) => {
+      // As on the entry's own page: no engine internals, and the field names in words of the app language.
+      const attrs = collectCompareAttributes(
         { kind: d.kind, payload: d.payload, row: d.row, ports: d.ports },
         this.dataLang(),
-      ),
-    );
+      )
+        .filter((a) => !a.label || !isEngineInternalStatLabel(a.label))
+        .map((a) => (a.labelKey || !a.label ? a : { ...a, labelKey: statLabelI18nKey(a.label) }));
+      return d.kind === 'weapon' ? this.withGunRows(d, attrs) : attrs;
+    });
     return buildCompareTable(this.columns(), perEntity);
   });
+
+  /** A gun's attributes with its class in words and the rows its own page adds: damage per shot, burst DPS, speed, range. */
+  private withGunRows(d: CodexDetail, attrs: CompareAttr[]): CompareAttr[] {
+    const out = attrs.map((a) => (a.id === 'weaponClass' ? { ...a, value: this.weaponClassName(a.value) } : a));
+    const params = (d.payload as { weaponParams?: unknown } | undefined)?.weaponParams;
+    for (const r of weaponBallisticRows(params, this.ammo().get(`${d.kind}:${d.classNameSlug}`))) {
+      const id = 'wp_' + r.key;
+      if (out.some((a) => a.id === id)) continue;
+      out.push({
+        id, labelKey: statLabelI18nKey(r.key), label: r.key, value: r.unit ? `${r.value} ${r.unit}` : r.value,
+        group: classifyStatPurpose(r.key, r.unit),
+      });
+    }
+    return out;
+  }
+
+  private weaponClassName(raw: string): string {
+    const key = 'codex.weaponClass.' + raw;
+    const text = this.t.instant(key) as string;
+    return text === key ? raw : text;
+  }
 
   /** Rows bucketed by purpose (same buckets as the detail view), diff-filtered. */
   readonly groupedRows = computed(() => {
