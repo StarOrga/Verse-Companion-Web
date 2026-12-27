@@ -50,7 +50,8 @@ describe('HqStockMoveService (HQ redesign C1)', () => {
       items: signal(opts.items ?? [eisenA18, eisenLor]),
       snapshots: signal([{ location: 'Area18' }, { location: 'Lorville' }]),
       removals: signal([{ id: 'm1', at: '2026-11-07T12:00:00Z', location: 'Area18', name: 'Eisen', class_name: 'iron', qty: 2, unit: 'scu', quality: null, kind: 'add' }]),
-      load: vi.fn().mockName('load').mockResolvedValue(undefined),
+      reload: vi.fn().mockName('reload').mockResolvedValue(undefined),
+      exclusive: (write: () => Promise<boolean>) => write(),
     };
     const analytics = { track: vi.fn().mockName('track') };
     registerSpotPlaces([{ id: 's1', name: 'Höhle 7', system_code: 'STANTON', parent_body: 'Daymar' }]);
@@ -95,7 +96,7 @@ describe('HqStockMoveService (HQ redesign C1)', () => {
     expect((ops[6].payload as Record<string, unknown>[])[0]).toMatchObject({ location: 'spot:s1', at: '2026-11-07T12:00:00Z', kind: 'add', qty: 2 });
     expect(ops[7].filters['id']).toEqual(['m1']);
     expect(analytics.track).toHaveBeenCalledWith('hq:inventory_update', { change: 'move', whole: true, spot: true });
-    expect(inv.load).toHaveBeenCalled();
+    expect(inv.reload).toHaveBeenCalled();
     expect(svc.error()).toBeNull();
   });
 
@@ -214,7 +215,7 @@ describe('HqStockMoveService (HQ redesign C1)', () => {
     expect(ops[6].filters).toEqual({ user_id: 'u1', id: (ops[4].payload as { id: string }).id });
     expect(svc.error()).toBe('errors.timeout');
     expect(analytics.track).not.toHaveBeenCalled();
-    expect(inv.load).toHaveBeenCalled();
+    expect(inv.reload).toHaveBeenCalled();
   });
 
   it('a failed write after a skipped move line has no line to take back', async () => {

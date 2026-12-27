@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { loadPerAccount } from '../../auth/account-change';
+import { loadPerAccount } from '../../core/account-scope';
 import { AuthService } from '../../auth/auth.service';
 import { DesktopCapabilityService } from '../../core/desktop-capability.service';
 import { SccAppLauncherService } from '../../desktop/scc-app-launcher.service';

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { SupabaseClientProvider } from '../core/supabase.client';
+import { logWarn } from '../core/log';
 import { cleanLocaleValue, humanizeBlueprintName } from './codex-format';
 import { CodexService, ResolvedEntity, pickLocalized } from './codex.service';
 import type { Lang, LocalizedText } from './codex.types';
@@ -88,7 +89,12 @@ export class BlueprintNamesService {
     const resolved = new Map<string, ResolvedEntity>();
     const outList = [...outputs];
     for (let i = 0; i < outList.length; i += CHUNK) {
-      for (const [k, v] of await this.codex.resolveEntities(outList.slice(i, i + CHUNK))) resolved.set(k, v);
+      try {
+        for (const [k, v] of await this.codex.resolveEntities(outList.slice(i, i + CHUNK))) resolved.set(k, v);
+      } catch (err) {
+        // Their names fall back to the class name; the blueprints that have a name of their own keep it.
+        logWarn('codex', 'blueprint output names failed', err);
+      }
     }
     const out = new Map<string, string>();
     for (const c of asked) {

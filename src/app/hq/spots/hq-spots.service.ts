@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from '../../auth/account-change';
+import { accountScope } from '../../core/account-scope';
 import { TranslateService } from '@ngx-translate/core';
 import { registerSpotPlaces, setGoneSpotLabel } from '../stock/hq-spot-places';
 
@@ -35,7 +35,7 @@ export class HqSpotsService {
   constructor() {
     // Stock at a deleted spot keeps its place: name it in the UI language, never by its raw id.
     inject(TranslateService, { optional: true })?.stream('hq.spots.gonePlace').subscribe((label: string) => setGoneSpotLabel(label === 'hq.spots.gonePlace' ? '' : label));
-    onAccountChange(() => {
+    accountScope(() => {
       this.setSpots([]);
       this.loaded.set(false);
       this.loading.set(false);

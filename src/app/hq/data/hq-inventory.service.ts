@@ -184,6 +184,8 @@ export class HqInventoryService {
   readonly locations = computed(() => groupLocations(this.snapshots(), this.items()));
 
   private inFlight: Promise<void> | null = null;
+  /** The end of the last stock write (see {@link exclusive}). */
+  private writes: Promise<unknown> = Promise.resolve();
   private loadedAt = 0;
   private readonly kindsAsked = new Set<string>();
   private uid: string | null = null;
@@ -228,7 +230,7 @@ export class HqInventoryService {
   }
 
   /** The rows after a write: a read that was already running started before it and would bring the old amounts back. */
-  private async reload(): Promise<void> {
+  async reload(): Promise<void> {
     if (this.inFlight) await this.inFlight;
     await this.load();
   }
@@ -237,6 +239,18 @@ export class HqInventoryService {
   private async ready(): Promise<boolean> {
     if (!this.loaded()) await this.load();
     return this.loaded();
+  }
+
+  /**
+   * Runs stock writes one after the other. Each one works out the new amounts from the loaded rows, so two at a time
+   * would both start from the same amount and the second would overwrite the first. A write whose account is gone when
+   * its turn comes does nothing. Never call it from inside a write: that waits for itself.
+   */
+  exclusive(write: () => Promise<boolean>): Promise<boolean> {
+    const uid = this.auth.user()?.id ?? null;
+    const run = this.writes.then(() => ((this.auth.user()?.id ?? null) === uid ? write() : false));
+    this.writes = run.catch(() => undefined);
+    return run;
   }
 
   private async loadOnce(): Promise<void> {
@@ -368,7 +382,11 @@ export class HqInventoryService {
    * Undo of a replaced snapshot (desktop `inventory.snapshot` event, `applied.previous`): puts the
    * previous snapshot and its items back. False on an unusable `previous` or a failed write.
    */
-  async restoreSnapshot(previous: unknown): Promise<boolean> {
+  restoreSnapshot(previous: unknown): Promise<boolean> {
+    return this.exclusive(() => this.restoreSnapshotNow(previous));
+  }
+
+  private async restoreSnapshotNow(previous: unknown): Promise<boolean> {
     const userId = this.auth.user()?.id;
     const snap = parsePreviousSnapshot(previous);
     if (!userId || !snap) return false;
@@ -417,7 +435,11 @@ export class HqInventoryService {
    * Adds `qty` to what already lies at `location`. Without `quality` the item's total grows (the unknown remainder);
    * with a `quality` that stack grows and so does the total. (addManual overwrites.)
    */
-  async addStock(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null = null, origin: 'pledge' | 'ingame' | null = null, quality?: number | null): Promise<boolean> {
+  addStock(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null = null, origin: 'pledge' | 'ingame' | null = null, quality?: number | null): Promise<boolean> {
+    return this.exclusive(() => this.addStockNow(location, item, qty, unit, classRef, origin, quality));
+  }
+
+  private async addStockNow(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null, origin: 'pledge' | 'ingame' | null, quality: number | null | undefined): Promise<boolean> {
     if (!(await this.ready())) return false;
     const loc = location.trim();
     const have = this.itemOf(loc, item, classRef);
@@ -426,14 +448,18 @@ export class HqInventoryService {
     if (have && unit === 'scu' && have.unit !== 'scu') return false;
     const ql = parseQuality(quality ?? null);
     const cur = ql === null ? 0 : (this.knownOf(have ?? ({ stacks: [] } as unknown as HqInventoryItemRow)).find((s) => s.quality === ql)?.qty ?? 0);
-    return this.addManual(loc, have?.name ?? item, ql === null ? roundQty((have?.qty ?? 0) + qty) : roundQty(cur + qty), have?.unit ?? unit, classRef ?? have?.class_name ?? null, origin, ql);
+    return this.addManualNow(loc, have?.name ?? item, ql === null ? roundQty((have?.qty ?? 0) + qty) : roundQty(cur + qty), have?.unit ?? unit, classRef ?? have?.class_name ?? null, origin, ql);
   }
 
   /**
    * Takes `qty` back out of a place (undo of {@link addStock}); the row goes at zero. False on failure. No removal is
    * logged; the matching fresh `add` line of the Ladeprotokoll (same place, item and amount, last 10 minutes) goes.
    */
-  async removeStock(location: string, item: string, qty: number, classRef: string | null = null, quality?: number | null): Promise<boolean> {
+  removeStock(location: string, item: string, qty: number, classRef: string | null = null, quality?: number | null): Promise<boolean> {
+    return this.exclusive(() => this.removeStockNow(location, item, qty, classRef, quality));
+  }
+
+  private async removeStockNow(location: string, item: string, qty: number, classRef: string | null, quality: number | null | undefined): Promise<boolean> {
     if (!(await this.ready())) return false;
     const loc = location.trim();
     const have = this.itemOf(loc, item, classRef);
@@ -453,7 +479,7 @@ export class HqInventoryService {
   /**
    * Writes an item row's new total and, when given, its new known stacks and reservations. Order keeps the DB guards
    * satisfied: reservations and stacks that shrink go first, then the item qty (or its delete, which takes the stacks
-   * and reservations along), then stacks that grow, then new reservations. `stacks` null = leave as is. A `removal` is
+   * and reservations along), then stacks that grow, then reservations that grow and new ones. `stacks` null = leave as is. A `removal` is
    * logged after the write (best effort).
    */
   private async writeRow(
@@ -473,17 +499,21 @@ export class HqInventoryService {
     try {
       const c = this.sb.client;
       const at = (t: string) => c.from(t as never).delete().eq('user_id', userId).eq('location', have.location).eq('name', have.name);
+      const grown: HqStockReservation[] = [];
+      const resize = async (r: HqStockReservation) => {
+        const res = await c.from('hq_inventory_reservations' as never).update({ amount: roundQty(r.amount) } as never).eq('user_id', userId).eq('id', r.id as string);
+        if (res.error) throw res.error;
+      };
       if (reservations && qty > 0) {
         const keep = new Map(reservations.filter((r) => r.id).map((r) => [r.id as string, r]));
         for (const old of reservationsOf(have)) {
           if (!old.id) continue;
           const next = keep.get(old.id);
-          const res = !next
-            ? await c.from('hq_inventory_reservations' as never).delete().eq('user_id', userId).eq('id', old.id)
-            : next.amount !== old.amount
-              ? await c.from('hq_inventory_reservations' as never).update({ amount: roundQty(next.amount) } as never).eq('user_id', userId).eq('id', old.id)
-              : null;
-          if (res?.error) throw res.error;
+          if (!next) {
+            const res = await c.from('hq_inventory_reservations' as never).delete().eq('user_id', userId).eq('id', old.id);
+            if (res.error) throw res.error;
+          } else if (next.amount > old.amount) grown.push(next);
+          else if (next.amount !== old.amount) await resize(next);
         }
       }
       // Stacks: gone or smaller first (before the total shrinks), bigger or new ones after the total grew.
@@ -514,6 +544,7 @@ export class HqInventoryService {
       if (stacks && qty > 0) {
         for (const [q, v] of after) if (v > (before.get(q) ?? 0)) await writeStack(q, v);
       }
+      for (const r of grown) await resize(r);
       if (reservations && qty > 0) {
         for (const r of reservations.filter((x) => !x.id)) {
           const ins = await c.from('hq_inventory_reservations' as never).insert(this.reservationInsert(have, userId, r) as never);
@@ -539,6 +570,8 @@ export class HqInventoryService {
       note: r.note.slice(0, RESERVATION_NOTE_MAX),
       friend_id: r.friendId ?? null,
       expires_at: r.expiresAt ?? null,
+      // Its place in the order (the newest shrinks first) comes back with a reservation that is put back.
+      ...(r.at ? { created_at: r.at } : {}),
     };
   }
 
@@ -586,7 +619,11 @@ export class HqInventoryService {
    * Takes `amount` out of an item: with `ref.quality` from that stack, else the unknown remainder first, then the
    * lowest qualities. Free stock first, then the newest reservations shrink. 0 left = the row goes.
    */
-  async takeOut(row: HqStackRef, amount: number, kind: Extract<HqRemovalKind, 'take' | 'reduce'> = 'take'): Promise<boolean> {
+  takeOut(row: HqStackRef, amount: number, kind: Extract<HqRemovalKind, 'take' | 'reduce'> = 'take'): Promise<boolean> {
+    return this.exclusive(() => this.takeOutNow(row, amount, kind));
+  }
+
+  private async takeOutNow(row: HqStackRef, amount: number, kind: Extract<HqRemovalKind, 'take' | 'reduce'>): Promise<boolean> {
     const have = this.rowOf(row);
     if (!have || !(amount > 0)) return false;
     const cut = Math.min(amount, have.qty);
@@ -597,16 +634,65 @@ export class HqInventoryService {
     return this.writeRow(have, next.qty, takeFromStacks(have.qty, have.stacks, cut, q), changed ? next.reservations : null, 'take', { kind, amount: cut, quality: q });
   }
 
+  /**
+   * Undo of a {@link takeOut} without a quality: `before` is the row as it was, `amount` what was taken. Puts back the
+   * amount, its quality stacks and what the take-out cut from reservations. What happened to the row since then stays:
+   * the amounts are added to today's row, and a reservation that was only cut and has ended since does not come back.
+   */
+  undoTakeOut(before: HqInventoryItemRow, amount: number): Promise<boolean> {
+    return this.exclusive(() => this.undoTakeOutNow(before, amount));
+  }
+
+  private async undoTakeOutNow(before: HqInventoryItemRow, amount: number): Promise<boolean> {
+    if (!(await this.ready())) return false;
+    const back = Math.min(amount, before.qty);
+    if (!(back > 0)) return false;
+    const left = new Map(takeFromStacks(before.qty, before.stacks, back, null).map((s) => [s.quality, s.qty]));
+    const kept = new Map(takeOut(before.qty, reservationsOf(before), back).reservations.map((r) => [r.id, r.amount]));
+
+    let have = this.rowOf(before);
+    const added = !have;
+    if (!have) {
+      const origin = (before as unknown as { origin?: 'pledge' | 'ingame' | null }).origin ?? null;
+      if (!(await this.addManualNow(before.location, before.name, back, before.unit, before.class_name, origin, null))) return false;
+      have = this.rowOf(before);
+      if (!have) return false;
+    }
+    const stacks = new Map(this.knownOf(have).map((s) => [s.quality, s.qty]));
+    for (const s of this.knownOf(before)) {
+      const taken = roundQty(s.qty - (left.get(s.quality) ?? 0));
+      if (taken > 0) stacks.set(s.quality, roundQty((stacks.get(s.quality) ?? 0) + taken));
+    }
+    const reservations = reservationsOf(have);
+    for (const r of reservationsOf(before)) {
+      const cut = roundQty(r.amount - (kept.get(r.id) ?? 0));
+      if (!(cut > 0)) continue;
+      const at = reservations.findIndex((x) => x.id === r.id);
+      if (at >= 0) reservations[at] = { ...reservations[at], amount: roundQty(reservations[at].amount + cut) };
+      else if (!kept.has(r.id)) reservations.push({ ...r, id: undefined });
+    }
+    const total = added ? have.qty : roundQty(have.qty + back);
+    return this.writeRow(have, total, [...stacks].map(([quality, qty]) => ({ quality, qty })), reservations, 'add', added ? undefined : { kind: 'add', amount: back });
+  }
+
   /** Correction of the TOTAL: sets the row's amount; reservations above the new amount shrink (newest first). A reduction is logged as a removal. */
-  async setAmount(row: HqStackRef, qty: number): Promise<boolean> {
+  setAmount(row: HqStackRef, qty: number): Promise<boolean> {
+    return this.exclusive(() => this.setAmountNow(row, qty));
+  }
+
+  private async setAmountNow(row: HqStackRef, qty: number): Promise<boolean> {
     const have = this.rowOf(row);
     if (!have || !Number.isFinite(qty) || qty <= 0) return false;
     if (qty >= have.qty) return this.writeRow(have, qty, null, null, 'correct', { kind: 'raise', amount: roundQty(qty - have.qty) });
-    return this.takeOut({ location: row.location, name: row.name }, roundQty(have.qty - qty), 'reduce');
+    return this.takeOutNow({ location: row.location, name: row.name }, roundQty(have.qty - qty), 'reduce');
   }
 
   /** Deletes the row from the list, its stacks and reservations with it. Logged as a removal of the whole amount. */
-  async deleteRow(row: HqStackRef): Promise<boolean> {
+  deleteRow(row: HqStackRef): Promise<boolean> {
+    return this.exclusive(() => this.deleteRowNow(row));
+  }
+
+  private async deleteRowNow(row: HqStackRef): Promise<boolean> {
     const have = this.rowOf(row);
     return have ? this.writeRow(have, 0, null, null, 'remove', { kind: 'delete', amount: have.qty }) : false;
   }
@@ -616,7 +702,11 @@ export class HqInventoryService {
    * expiry, quality). With `quality` it must fit that stack's free amount, else the item's. False when neither a friend nor
    * a text is given, the amount exceeds the free stock or the list is full.
    */
-  async reserve(row: HqStackRef, amount: number, target: string | HqReserveTarget): Promise<boolean> {
+  reserve(row: HqStackRef, amount: number, target: string | HqReserveTarget): Promise<boolean> {
+    return this.exclusive(() => this.reserveNow(row, amount, target));
+  }
+
+  private async reserveNow(row: HqStackRef, amount: number, target: string | HqReserveTarget): Promise<boolean> {
     const have = this.rowOf(row);
     const t: HqReserveTarget = typeof target === 'string' ? { note: target } : target;
     const note = (t.note ?? '').trim().slice(0, RESERVATION_NOTE_MAX);
@@ -636,7 +726,11 @@ export class HqInventoryService {
   }
 
   /** Edits a stored reservation (amount, text, friend, expiry, quality); `null` clears friend / expiry / quality. The DB re-checks the stack and the friendship. */
-  async updateReservation(row: HqStackRef, id: string, patch: { amount?: number } & HqReserveTarget): Promise<boolean> {
+  updateReservation(row: HqStackRef, id: string, patch: { amount?: number } & HqReserveTarget): Promise<boolean> {
+    return this.exclusive(() => this.updateReservationNow(row, id, patch));
+  }
+
+  private async updateReservationNow(row: HqStackRef, id: string, patch: { amount?: number } & HqReserveTarget): Promise<boolean> {
     const have = this.rowOf(row);
     const userId = this.auth.user()?.id;
     const cur = have ? reservationsOf(have).find((r) => r.id === id) : undefined;
@@ -666,7 +760,11 @@ export class HqInventoryService {
    * Ends reservation `index`: `handedOut` = it left the store (the amount goes out of the row - of the reservation's
    * quality stack if it names one - logged as a `handout` removal), otherwise it is released back into the free stock.
    */
-  async endReservation(row: HqStackRef, index: number, handedOut: boolean): Promise<boolean> {
+  endReservation(row: HqStackRef, index: number, handedOut: boolean): Promise<boolean> {
+    return this.exclusive(() => this.endReservationNow(row, index, handedOut));
+  }
+
+  private async endReservationNow(row: HqStackRef, index: number, handedOut: boolean): Promise<boolean> {
     const have = this.rowOf(row);
     const list = have ? reservationsOf(have) : [];
     const r = list[index];
@@ -683,7 +781,11 @@ export class HqInventoryService {
    * TOTAL (the old behaviour, what the released app writes). With a `quality` 1..1000 `qty` is that quality's new stack
    * and the total follows (total - old stack + new stack); an existing split stays. False on invalid input or failure.
    */
-  async addManual(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null = null, origin: 'pledge' | 'ingame' | null = null, quality: number | null = null): Promise<boolean> {
+  addManual(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null = null, origin: 'pledge' | 'ingame' | null = null, quality: number | null = null): Promise<boolean> {
+    return this.exclusive(() => this.addManualNow(location, item, qty, unit, classRef, origin, quality));
+  }
+
+  private async addManualNow(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null, origin: 'pledge' | 'ingame' | null, quality: number | null): Promise<boolean> {
     const loc = location.trim().slice(0, HQ_LOCATION_MAX);
     const name = item.trim().slice(0, HQ_ITEM_NAME_MAX);
     const q = Number(qty);

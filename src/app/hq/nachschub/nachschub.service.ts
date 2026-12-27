@@ -1,5 +1,5 @@
 import { Injectable, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
-import { onAccountChange } from '../../auth/account-change';
+import { accountScope } from '../../core/account-scope';
 import { AuthService } from '../../auth/auth.service';
 import { humanizeClassName } from '../../codex/codex-format';
 import { AnalyticsService } from '../../core/analytics.service';
@@ -143,7 +143,7 @@ export class NachschubService {
 
   constructor() {
     // Another account's stock is not loaded yet: read as 0 it would become the baseline and close every line on arrival.
-    onAccountChange(() => {
+    accountScope(() => {
       this.stockOk = false;
       this.stockLoad = null;
       this.legacyReconciled = false;

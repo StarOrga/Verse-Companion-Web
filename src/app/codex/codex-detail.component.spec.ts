@@ -1854,6 +1854,12 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
   // A swap mirrors its draft into localStorage; left behind it opens in the next spec.
   afterEach(() => localStorage.removeItem('scc-codex-loadout:v1'));
 
+  it('a ship page loads although the names of its parts cannot be read', async () => {
+    const fixture = await setup('ship', [], WEB_SHIP, { resolveEntities: async () => { throw new Error('timeout'); } });
+    expect(fixture.componentInstance.detail()).not.toBeNull();
+    expect(fixture.componentInstance.error()).toBeNull();
+  });
+
   it('a build compared with itself shows no delta, with its own parts read by its id', async () => {
     const { cmp, entityReads } = await open();
     const side = await cmp.resolvePatchComparisonSide(cmp.detail()!, build);

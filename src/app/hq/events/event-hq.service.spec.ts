@@ -101,6 +101,66 @@ describe('EventHqService claim / resume / end pass', () => {
     expect(fulfil).toHaveBeenCalled();
   });
 
+  /** The state service as it behaves: a report is what the next read returns. */
+  function claims(add: (origin: string) => boolean) {
+    const env = setup({ addStock: true });
+    const state = { status: 'open', progress: {}, claimed: {} as Record<string, unknown> };
+    let up = true;
+    const states = TestBed.inject(UserEventStateService) as unknown as { stateOf: () => unknown };
+    states.stateOf = () => state;
+    env.claim.mockImplementation(async (_e: string, id: string, channel: string, stored: boolean) => {
+      if (up) state.claimed[id] = { channel, stored, at: '', by: 'user' };
+      return up;
+    });
+    const stored: string[] = [];
+    const inv = TestBed.inject(HqInventoryService) as unknown as { addStock: (...a: unknown[]) => Promise<boolean> };
+    inv.addStock = async (...a) => {
+      const origin = a[5] as string;
+      if (!add(origin)) return false;
+      stored.push(`${String(a[1])}:${String(a[4])}:${origin}`);
+      return true;
+    };
+    return { ...env, state, stored, server: (v: boolean) => (up = v) };
+  }
+
+  it('"both" that failed halfway stores only the missing half on the retry', async () => {
+    let up = false;
+    const c = claims((o) => up || o === 'pledge');
+    expect(await c.svc.claim('ev', reward, 'both', true, false)).toBe(false);
+    expect(c.state.claimed['r1']).toEqual(expect.objectContaining({ channel: 'pledge', stored: true }));
+    expect(c.svc.settledClaims('ev')).toEqual({});
+    up = true;
+    expect(await c.svc.claim('ev', reward, 'both', true, false)).toBe(true);
+    expect(c.stored).toEqual(['Reward:ITEM_X:pledge', 'Reward:ITEM_X:ingame']);
+    expect(c.state.claimed['r1']).toEqual(expect.objectContaining({ channel: 'both', stored: true }));
+    expect(c.fulfil.mock.calls.map((x) => x[1])).toEqual([1, 1]);
+    expect(Object.keys(c.svc.settledClaims('ev'))).toEqual(['r1']);
+  });
+
+  it('nothing landed and the correction failed too: the retry still stores it', async () => {
+    let up = false;
+    const c = claims(() => {
+      c.server(up);
+      return up;
+    });
+    expect(await c.svc.claim('ev', reward, 'ingame', true, false)).toBe(false);
+    expect(c.state.claimed['r1']).toEqual(expect.objectContaining({ stored: true }));
+    up = true;
+    c.server(true);
+    expect(await c.svc.claim('ev', reward, 'ingame', true, false)).toBe(true);
+    expect(c.stored).toEqual(['Reward:ITEM_X:ingame']);
+  });
+
+  it('a reward without a class is stored by its name; a ship without one is recorded as not stored', async () => {
+    const c = claims(() => true);
+    const bare = { id: 'r2', name: 'Medal', className: null } as never;
+    expect(await c.svc.claim('ev', bare, 'ingame', true, false)).toBe(true);
+    expect(c.stored).toEqual(['Medal:null:ingame']);
+    const ship = { id: 'r3', name: 'Ship', className: null } as never;
+    expect(await c.svc.claim('ev', ship, 'ingame', true, true)).toBe(true);
+    expect(c.state.claimed['r3']).toEqual(expect.objectContaining({ stored: false }));
+  });
+
   it('resume reloads the Nachschuebe before it looks for a free slot', async () => {
     const { svc, reload } = setup({ addStock: true });
     await svc.resume('n');

@@ -92,6 +92,27 @@ describe('HqReserveDialogComponent (D2 / I8)', () => {
     expect(await amount()).toBe('4');
   });
 
+  it('several containers, one fails: it says how many worked and the page is told that something changed', async () => {
+    const { fixture, el, inv } = mount();
+    const lead = { ...crate, key: 'k2', name: 'Blei' } as DeckCrate;
+    inv.items.update((l) => [...l, { ...l[0], name: 'Blei' }]);
+    fixture.componentRef.setInput('crates', [crate, lead]);
+    inv.reserve.mockImplementation(async (ref: { name: string }) => {
+      if (ref.name === 'Eisen') inv.error.set('errors.timeout');
+      else inv.error.set(null);
+      return ref.name !== 'Eisen';
+    });
+    const page = fixture.componentInstance;
+    page['note'].set('Verkauf');
+    await page['save']();
+    fixture.detectChanges();
+    const said = el.querySelector('.dlg-err')?.textContent;
+    expect(said).toContain('errors.timeout');
+    expect(said).toContain('hq.bestand.deck.rsv.partial');
+    expect(page['partial']()).toEqual({ n: 1, total: 2 });
+    expect(page['changed']()).toBe(true);
+  });
+
   it('the selects are named by their visible label, not wrapped in one', () => {
     const { el } = mount();
     for (const sel of ['sc-select.friend', 'sc-select.quality']) {

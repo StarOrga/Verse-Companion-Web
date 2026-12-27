@@ -2249,11 +2249,12 @@ export class CodexService {
    * Batch-resolve a set of class names to their kind + display fields, for the
    * default-loadout view. One query per entity table (`.in(class_name, …)`)
    * instead of N×5 head-count probes — first table that owns a class name wins.
-   * Names that resolve to none are simply absent from the map.
+   * Names that resolve to none are simply absent from the map; a failed read
+   * throws, so "not in the build" is never said of something nobody could look up.
    */
   async resolveEntities(classNames: string[]): Promise<Map<string, ResolvedEntity>> {
     const out = new Map<string, ResolvedEntity>();
-    const build = await this.loadCurrentBuild();
+    const build = await this.buildOrThrow();
     const names = Array.from(new Set(classNames.filter(Boolean)));
     if (!build || names.length === 0) return out;
 
@@ -2280,7 +2281,8 @@ export class CodexService {
           .select(selects[kind]!)
           .eq('build_id', build.id)
           .in('class_name', names);
-        return error || !data ? [] : (data as unknown as Record<string, unknown>[]);
+        if (error) throw error;
+        return (data ?? []) as unknown as Record<string, unknown>[];
       }),
     );
     // Merged in table order, so "first owner wins" does not depend on which answer lands first.

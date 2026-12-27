@@ -5,7 +5,7 @@ import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { readMigrated, removeWithLegacy } from '../../core/storage-keys';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from '../../auth/account-change';
+import { accountScope } from '../../core/account-scope';
 import { HqInventoryService } from '../data/hq-inventory.service';
 import { BLUEPRINT_PLACE, NEWS_FAVORITES_STORAGE_KEY, SammlungEntry, bookmarksToCopy } from './sammlung.model';
 
@@ -44,7 +44,7 @@ export class SammlungService {
   private loadedFor: string | null = null;
 
   constructor() {
-    onAccountChange(() => {
+    accountScope(() => {
       this.news.set(new Set());
       this.gallery.set(new Set());
       this.loadedFor = null;

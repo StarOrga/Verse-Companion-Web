@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ScActionDirective } from '../../shared/action/sc-action.directive';
 import { translateTick } from '../../shared/section-rail/translate-tick';
-import { loadPerAccount } from '../../auth/account-change';
+import { loadPerAccount } from '../../core/account-scope';
 import { HQ_PAGE_ICONS } from '../hq-page-nav.service';
 import { hqPage } from '../hq-routes';
 import { HqInsight, HqInsightText, HqInsightValue, INSIGHT_SHOWN } from './hq-insights';

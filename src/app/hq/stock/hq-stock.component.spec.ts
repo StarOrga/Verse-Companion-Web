@@ -154,6 +154,17 @@ describe('HqStockComponent · Frachtdeck', () => {
     expect(chip(el, 'kind.sets')!.querySelector('b')?.textContent).toBe('1');
   });
 
+  it('a filter drops from the selection what it hides, and keeps what stays in view', () => {
+    const { fixture, el, click } = mount();
+    const page = fixture.componentInstance;
+    const all = page['shownCrates']();
+    const armor = all.find((c) => c.className === 'cds_helmet_pembroke')!;
+    const other = all.find((c) => c.key !== armor.key)!;
+    page.selection.set(new Set([armor.key, other.key]));
+    click(chip(el, 'kind.armor'));
+    expect([...page.selection()]).toEqual([armor.key]);
+  });
+
   it('one filter bar: sub-kinds unfold inline behind the chosen kind, never a second chip row (F7, I9)', () => {
     const { el, click } = mount();
     click(chip(el, 'kind.armor'));

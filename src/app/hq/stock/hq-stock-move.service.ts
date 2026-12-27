@@ -76,7 +76,11 @@ export class HqStockMoveService {
   }
 
   /** Moves the entry. False on a blocked plan or a failed write; then {@link error} holds the key and the entry is unchanged. */
-  async move(req: MoveRequest): Promise<boolean> {
+  move(req: MoveRequest): Promise<boolean> {
+    return this.inv.exclusive(() => this.moveNow(req));
+  }
+
+  private async moveNow(req: MoveRequest): Promise<boolean> {
     const userId = this.auth.user()?.id;
     const source = this.rowAt(req.location, req.name);
     const plan = this.plan(req);
@@ -157,14 +161,14 @@ export class HqStockMoveService {
       const spotRefused = !targetTouched && spotIdOf(plan.to) !== null && (err as { code?: string } | null)?.code === '23514';
       if (spotRefused) logWarn('hq', 'move: target spot refused', err);
       this.error.set(spotRefused ? 'hq.bestand.move.block.spotGone' : toErrorKey('hq', 'inventory.move', err));
-      await this.inv.load();
+      await this.inv.reload();
       return false;
     }
 
     if (plan.whole) await this.moveLog(userId, plan);
     await this.fixCounts(userId, plan);
     this.analytics.track('hq:inventory_update', { change: 'move', whole: plan.whole, spot: spotIdOf(plan.to) !== null });
-    await this.inv.load();
+    await this.inv.reload();
     return true;
   }
 

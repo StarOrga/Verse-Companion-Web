@@ -1,4 +1,4 @@
-import { effect, inject, untracked } from '@angular/core';
+import { computed, effect, inject, untracked } from '@angular/core';
 import { AuthService } from '../auth/auth.service';
 
 /** What a root service needs to keep the data of one account away from the next one in the same tab. */
@@ -43,4 +43,13 @@ export function accountScope(clear: () => void): AccountScope {
       return () => sentFor === null || sentFor === current();
     },
   };
+}
+
+/** Runs `load` for the signed-in account, and again when another one signs in under the open page. */
+export function loadPerAccount(load: () => void): void {
+  const auth = inject(AuthService);
+  const uid = computed(() => auth.user()?.id ?? null);
+  effect(() => {
+    if (uid()) untracked(load);
+  });
 }

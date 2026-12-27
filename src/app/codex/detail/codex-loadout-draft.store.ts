@@ -291,7 +291,11 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     try {
       const [payloads, resolved] = await Promise.all([
         this.svc.getEntityPayloads([className]),
-        this.svc.resolveEntities([className]),
+        // Only the name and maker of the row: without them the swapped-in item still shows its values.
+        this.svc.resolveEntities([className]).catch((err: unknown) => {
+          logWarn('codex', 'draft names failed', err);
+          return new Map<string, ResolvedEntity>();
+        }),
       ]);
       const ammoNames = ammoClassNamesFor([className], (cn) => payloads.get(cn)?.payload);
       extendHydration(this.hydrationEpoch, ammoNames, epoch);
