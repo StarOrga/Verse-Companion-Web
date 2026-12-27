@@ -60,7 +60,7 @@ const RPC = {
   friend_duel: DUEL,
   get_my_social_visibility: { general: { hangar: true, flagship: true, presence: true, stats: true, play: true }, overrides: [] },
   pending_access_requests: [
-    { id: 'r1', email: 'a.rather.long.name.with.dots@subdomain.example-organisation.com', handle: `${LONG}Two`, message: 'Hi, I fly with the org since 3.18 and would like to plan our mining runs here. Is there still room?', created_at: T, allowlisted: true, joined: false },
+    { id: 'r1', email: 'a.rather.long.name.with.many.dots.and.words.in.it@example.com', handle: `${LONG}Two`, message: 'Hi, I fly with the org since 3.18 and would like to plan our mining runs here. Is there still room?', created_at: T, allowlisted: true, joined: false },
     { id: 'r2', email: 'short@example.com', handle: null, message: null, created_at: T, allowlisted: false, joined: false },
   ],
   list_users_for_admin: [{ id: ME, email: user.email, display_name: null, username: 'gate', role: 'admin', created_at: T, last_sign_in_at: T, last_seen_at: T, report_count: 0 }],
