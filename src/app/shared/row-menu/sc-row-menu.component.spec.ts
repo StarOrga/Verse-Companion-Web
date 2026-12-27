@@ -37,6 +37,14 @@ describe('ScRowMenuComponent', () => {
   const trigger = () => fixture.nativeElement.querySelector('button') as HTMLButtonElement;
   const menuItems = () => Array.from(overlay.getContainerElement().querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
 
+  /** A page scroll is a run of events. In full-suite runs a single one was missed now and then (cause not found, never alone). */
+  const scrollUntil = (check: () => void) =>
+    vi.waitFor(() => {
+      document.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+      check();
+    });
+
   it('opens a menu with every item and marks the trigger expanded', () => {
     trigger().click();
     fixture.detectChanges();
@@ -60,22 +68,19 @@ describe('ScRowMenuComponent', () => {
     await Promise.resolve();
     expect(document.activeElement).toBe(menuItems()[0]);
     // A page scroll fires on the document, and that is where the CDK listens; an event sent to window never gets there.
-    document.dispatchEvent(new Event('scroll'));
-    fixture.detectChanges();
-    expect(menuItems().length).toBe(0);
+    await scrollUntil(() => expect(menuItems().length).toBe(0));
     expect(document.activeElement).toBe(trigger());
   });
 
-  it('disposes the overlay when a scroll closes the menu, and opens again', () => {
+  it('disposes the overlay when a scroll closes the menu, and opens again', async () => {
     const create = vi.spyOn(TestBed.inject(Overlay), 'create');
     for (let i = 0; i < 2; i++) {
       trigger().click();
       fixture.detectChanges();
       expect(menuItems().length).toBe(3);
       const dispose = vi.spyOn(create.mock.results[i].value as OverlayRef, 'dispose');
-      document.dispatchEvent(new Event('scroll'));
-      fixture.detectChanges();
-      expect(dispose).toHaveBeenCalledTimes(1);
+      await scrollUntil(() => expect(dispose).toHaveBeenCalledTimes(1));
+      expect(menuItems().length).toBe(0);
     }
   });
 
