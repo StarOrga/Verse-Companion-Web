@@ -91,6 +91,20 @@ describe('HqEinsatzService', () => {
     expect(einsatzBadge({ steps: steps as never })).toEqual({ multi: true, n: 3 });
   });
 
+  it('runs one more pass for everybody who asks while one is running, and that pass has their edits', async () => {
+    const s = make();
+    const first = s.sync();
+    s.create({ title: 'Pembroke run', steps });
+    await Promise.all([first, ...Array.from({ length: 5 }, () => s.sync())]);
+    const reads = () => fake.calls.filter((c) => c.target === 'hq_einsaetze' && !chainArgs(c, 'upsert')).length;
+    // The sign-in pass and the shared one behind it.
+    expect(reads()).toBe(2);
+    expect(einsaetze.map((e) => e.title)).toEqual(['Pembroke run']);
+    // The shared pass is spent: the next call reads again.
+    await s.sync();
+    expect(reads()).toBe(3);
+  });
+
   it('creates an Einsatz with ordered steps and refuses an empty one', () => {
     const s = make();
     expect(s.create({ title: '  ', steps })).toBeNull();

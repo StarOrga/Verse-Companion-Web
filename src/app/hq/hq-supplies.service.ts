@@ -158,6 +158,8 @@ export class HqSuppliesService {
   private uid: string | null = null;
   private watermark: string | null = null;
   private inFlight: Promise<void> | null = null;
+  /** The one pass that waits behind `inFlight`. */
+  private queued: Promise<void> | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** Undo source for {@link restore}, oldest first; bounded. */
   private readonly removedSnapshots = new Map<string, SupplyItem>();
@@ -473,8 +475,16 @@ export class HqSuppliesService {
   /** Push dirty rows, then pull what changed on the server. Never throws; failures land in `syncError`. */
   sync(): Promise<void> {
     if (!this.uid) return Promise.resolve();
-    // A caller that awaits sync() expects its own edits to be pushed: queue one more pass behind a running one.
-    if (this.inFlight) return this.inFlight.then(() => this.sync());
+    // A caller that awaits sync() expects its own edits to be pushed: one more pass runs behind a running one.
+    // Everyone who asks meanwhile shares it (it starts after all of them asked): the live agent asks once per
+    // unapplied event, and each used to get a full pass of its own.
+    if (this.inFlight) {
+      const next = (): Promise<void> => {
+        this.queued = null;
+        return this.sync();
+      };
+      return (this.queued ??= this.inFlight.then(next, next));
+    }
     const uid = this.uid;
     this.inFlight = this.run(uid).finally(() => {
       this.inFlight = null;
