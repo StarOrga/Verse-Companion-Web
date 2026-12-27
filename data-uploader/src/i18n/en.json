@@ -439,8 +439,9 @@
     "notBuilt": "{{n}} ship(s) not built",
     "packagesFailed": "{{n}} 3D package(s) not uploaded",
     "drawingsFailed": "{{n}} ship drawing(s) not uploaded",
+    "withheld": "3D model cannot be built, the one on the server stays: {{names}}",
     "noStorage": "The server has no storage set up for 3D packages (r2_required)",
-    "damaged": "Files were missing or damaged, the next run builds again: {{names}}",
+    "damaged": "Failed on this PC (file missing or unreadable), the next run tries again: {{names}}",
     "refused": "Refused by the server for good: {{names}}",
     "partialStatus": "{{live}} / {{attempted}} ships uploaded — {{failed}} failed (see log)",
     "gate": {

@@ -262,7 +262,7 @@ but the run ends as a warning and the hulls are not recorded in the ledger
 (`skinUploadComplete`, `src/lib/skin-upload-summary.ts`): the next run retries it.
 The same holds for ships the build itself lost (`failed_ships` in the result of
 `skin_export_app`; a ship without a hull mesh is not one of them) and for packages
-whose build raised or whose model the converter cannot make (`failed_packages`, and `package.failed` on a ship; a ship
+whose build raised (`failed_packages`, and `package.failed` on a ship; a ship
 without a DataCore entity has no package and is not one of them).
 
 Automatic runs try an incomplete part (`hulls`, `silhouettes`) three times per game
@@ -282,8 +282,12 @@ A tool timeout, a full disk or a locked file is never cached as "has no geometry
 the hull (`retry` in skins.json) or package (`package.retry` next to package.json)
 is built again within that limit. Until then neither is uploaded: the complete one on
 the server stays. A failure of the converter itself is remembered (same inputs, same
-result), but named on every run, and nothing without its model is uploaded: neither the
-ship, whose commit would take the live hull away, nor the item package.
+result) and reported as `withheld_ships` / `withheld_packages`: named on every run, but
+no attempt, and nothing stays open for it. The package is not uploaded. Of the ship only
+the paint icons go up, with `keep_model: true`: `ingest-skins` then leaves the live model
+alone. Sign echoes the flag; without the echo (an older deployed function, which would
+drop the model) nothing of the ship is sent. What fails on this PC before the server is
+asked (`src/lib/local-failure.ts`: a file gone, a hull that cannot be drawn) is an attempt.
 
 Orphan parts after a manifest change are left in place (see storage.md).
 

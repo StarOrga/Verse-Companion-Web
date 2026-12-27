@@ -88,6 +88,8 @@ export interface StepCalls {
       ships?: BuiltShip[];
       failedShips?: { ship_id: string; reason: string }[];
       failedPackages?: string[];
+      /** Ships and packages whose model the tools cannot make; no attempt. */
+      withheld?: string[];
       error?: string;
     }>;
     upload(
