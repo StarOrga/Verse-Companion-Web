@@ -111,6 +111,24 @@ describe('PhoneLaneService', () => {
     bar.remove();
   });
 
+  it('a growing bar is published in the next frame, not inside the observer (no "ResizeObserver loop")', async () => {
+    const loops: string[] = [];
+    const onError = (e: ErrorEvent) => loops.push(e.message);
+    window.addEventListener('error', onError);
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    const bar = box(58, 'sticky');
+    const handle = lane.dock('transient', bar);
+    await frame();
+    // The bar's height follows the row it publishes, as a tray does that moves with its own offset.
+    bar.style.height = 'calc(60px + var(--sc-lane-transient-h) / 2)';
+    for (let i = 0; i < 12; i++) await frame();
+    window.removeEventListener('error', onError);
+    expect(loops).toEqual([]);
+    expect(parseFloat(rootVar('--sc-lane-transient-h'))).toBeGreaterThan(100);
+    handle.undock();
+    bar.remove();
+  });
+
   it('the shell bar is the bottom row; with it the page row no longer needs the launcher lane', () => {
     const bar = box(58, 'sticky');
     const handle = lane.dock('page', bar);
