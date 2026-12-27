@@ -174,7 +174,7 @@ describe('CodexSetStageComponent', () => {
     expect(note?.textContent).toContain('codex.set.gear.cleared');
     note!.querySelector<HTMLButtonElement>('button.undo')!.click();
     await fixture.whenStable();
-    expect(setSlotCalls[1]).toEqual(['set-a', 'helmet', { className: 'Test_Helmet', kind: 'item' }, undefined]);
+    expect(setSlotCalls[1]).toEqual(['set-a', 'helmet', { className: 'Test_Helmet', kind: 'item' }, null]);
   });
 
   it('gives every readiness icon a keyboard-reachable, labelled image (AUD-119)', () => {

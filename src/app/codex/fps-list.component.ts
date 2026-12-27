@@ -1353,9 +1353,9 @@ export class FpsListComponent {
     const set = this.targetSet();
     if (!set || this.equipBusy()) return;
     const clearing = this.isEquipped(r, slot);
-    // A clear names the piece this page showed in the slot, so a newer one that
-    // another tab put there survives (the service hands back the fresh set).
-    const shown = clearing ? (set.items.find((i) => i.slot === slot)?.className ?? undefined) : undefined;
+    // The write names the piece this page showed in the slot (`null` = empty), so a
+    // newer one that another tab put there survives (the service hands back the fresh set).
+    const shown = set.items.find((i) => i.slot === slot)?.className || null;
     const key = `${r.classNameSlug}|${slot}`;
     this.equipBusy.set(key);
     this.equipFailed.set(null);
@@ -1370,8 +1370,9 @@ export class FpsListComponent {
         .catch(() => null);
       if (updated) {
         this.targetSet.set(updated);
-        // A clear that met another tab's newer piece leaves it there — say so.
-        if (clearing && updated.items.some((i) => i.slot === slot && i.className)) {
+        // A write that met another tab's newer piece leaves it there — say so.
+        const now = updated.items.find((i) => i.slot === slot)?.className || null;
+        if (now !== (clearing ? null : r.classNameSlug)) {
           this.equipConflict.set(key);
         } else {
           this.equipConfirm.set({ item: this.cardName(r), slot: this.slotLabel(slot), removed: clearing });
