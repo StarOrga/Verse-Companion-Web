@@ -395,6 +395,9 @@ export class CodexLandingDataService {
 
   /** Newest flight-ready item of each category, rotation order; categories without data are omitted. */
   async rotationItems(): Promise<LandingItem[]> {
+    // The memos are keyed on the build: asked before it is known, they would read every catalogue twice.
+    // A failed lookup is not decided here, each category meets it itself.
+    await this.codex.loadCurrentBuild().catch(() => null);
     const all = await Promise.all(LANDING_CATEGORIES.map((c) => this.newestItem(c)));
     return all.filter((i): i is LandingItem => i !== null);
   }
