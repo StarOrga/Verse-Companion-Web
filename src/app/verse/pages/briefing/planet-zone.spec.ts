@@ -260,6 +260,20 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     admin.set(false);
   });
 
+  it('asks for the votes on the LIVE line again after a change of account', () => {
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    const ensure = vi.fn();
+    TestBed.overrideProvider(AuthService, { useValue: { isAuthenticated: signal(false), user } });
+    TestBed.overrideProvider(PatchStabilityVotesService, { useValue: { line: () => null, correctionFor: () => null, ensure } });
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    expect(ensure).toHaveBeenCalledWith('4.3');
+    ensure.mockClear();
+    user.set({ id: 'u2' });
+    fixture.detectChanges();
+    expect(ensure).toHaveBeenCalledWith('4.3');
+  });
+
   it('builds in steps: the stage first, then doors and beacons, the hub last, and the page keeps its height meanwhile', async () => {
     TestBed.overrideProvider(VERSE_STAGED_BUILD, { useValue: true });
     const fixture = TestBed.createComponent(VerseBriefingComponent);
@@ -453,6 +467,28 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     fixture.detectChanges();
     el.querySelectorAll<HTMLButtonElement>('.hrow button.step')[0].click();
     expect(title()).toBe('/verse/news?item=n1');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  it('never switches the hero by itself under reduced motion, the chevrons still do', fakeAsync(() => {
+    const real = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((q: string) =>
+      q.includes('prefers-reduced-motion: reduce')
+        ? ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
+        : real(q));
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const title = (): string | null | undefined => {
+      fixture.detectChanges();
+      return el.querySelector('.hrow a.tl')?.getAttribute('href');
+    };
+    expect(title()).toBe('/verse/news?item=n1');
+    tick(HERO_MS * 2);
+    expect(title()).toBe('/verse/news?item=n1');
+    el.querySelectorAll<HTMLButtonElement>('.hrow button.step')[1].click();
+    expect(title()).toBe('/verse/patches/4.3');
     fixture.destroy();
     discardPeriodicTasks();
   }));

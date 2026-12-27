@@ -177,12 +177,14 @@ describe('Verse briefing — component', () => {
     counts: { news: { recent: 4, total: 40 }, patches: { recent: 2 }, gallery: { recent: 7, total: 900 } },
   };
   const loadSeen = vi.fn().mockName('loadSeen');
+  const user = signal<{ id: string } | null>(null);
 
   beforeEach(() => {
     sessionStorage.removeItem(INTRO_FLAG);
     track.mockClear();
     trackShown.mockClear();
     loadSeen.mockClear();
+    user.set(null);
     cancels.length = 0;
     TestBed.configureTestingModule({
       providers: [
@@ -199,7 +201,7 @@ describe('Verse briefing — component', () => {
         { provide: AnalyticsService, useValue: { track, flags: () => ({}) } },
         { provide: BriefingGalleryFillService, useValue: { items: signal([]), load: () => Promise.resolve() } },
         { provide: BetaService, useValue: { state: beta, isEnabled: (a: string) => () => beta()[a] } },
-        { provide: AuthService, useValue: { isAuthenticated: signal(false), user: signal(null) } },
+        { provide: AuthService, useValue: { isAuthenticated: signal(false), user } },
         { provide: RoleService, useValue: { isAdmin: signal(false) } },
         {
           provide: VerseApiService,
@@ -229,6 +231,21 @@ describe('Verse briefing — component', () => {
     TestBed.resetTestingModule();
     beta.set({ ...beta(), shell: false });
     sessionStorage.removeItem(INTRO_FLAG);
+  });
+
+  it('reads the seen marks once the stored session is known, and again for another account', () => {
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    loadSeen.mockClear();
+    user.set({ id: 'u1' });
+    fixture.detectChanges();
+    expect(loadSeen).toHaveBeenCalledTimes(1);
+    user.set({ id: 'u1' }); // a refreshed token is the same account
+    fixture.detectChanges();
+    expect(loadSeen).toHaveBeenCalledTimes(1);
+    user.set({ id: 'u2' });
+    fixture.detectChanges();
+    expect(loadSeen).toHaveBeenCalledTimes(2);
   });
 
   it('renders the hero CTA, moons and the constellation star-map link as anchors and the story pills as buttons', () => {
