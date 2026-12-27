@@ -384,10 +384,6 @@ import { BRAND_NAME } from '../core/brand';
       .meta { flex: 1 1 320px; }
       .whatsnew { flex: 1 1 100%; }
     }
-    /* The feedback dial floats over the page's end corner: until the centred frame clears it, the links keep its lane free. */
-    @media (min-width: 641px) and (max-width: 1463px) {
-      .site-footer:not(.overlay) .whatsnew { padding-inline-end: var(--sc-fab-clear-inline); }
-    }
     @media (max-width: 640px) {
       .inner { flex-direction: column; align-items: flex-start; gap: 10px; }
       .badge-label { max-width: none; }
