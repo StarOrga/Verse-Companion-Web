@@ -59,7 +59,7 @@ describe('ScRowMenuComponent', () => {
     fixture.detectChanges();
     await Promise.resolve();
     expect(document.activeElement).toBe(menuItems()[0]);
-    window.dispatchEvent(new Event('scroll'));
+    document.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
     expect(menuItems().length).toBe(0);
     expect(document.activeElement).toBe(trigger());
