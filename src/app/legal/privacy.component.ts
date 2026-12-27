@@ -138,6 +138,10 @@ import { TranslatePipe } from '@ngx-translate/core';
       gap: 6px;
     }
     .link-list a { color: var(--sc-accent); }
+    /* As on the about and imprint pages: the link is a control, on touch it gets the full hit area. */
+    @media (pointer: coarse) {
+      .link-list li > a { display: flex; align-items: center; min-height: var(--sc-tap-min); }
+    }
   `],
 })
 export class PrivacyComponent {}
