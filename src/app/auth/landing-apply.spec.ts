@@ -68,6 +68,30 @@ describe('LoginComponent — landing + apply', () => {
     expect(fixture.nativeElement.querySelector('.notice.sent')).toBeTruthy();
   });
 
+  it('hands the focus to the panel heading when the pressed button goes away', async () => {
+    const fixture = setup();
+    const el: HTMLElement = fixture.nativeElement;
+    const press = (sel: string) => {
+      const button = el.querySelector<HTMLButtonElement>(sel)!;
+      button.focus();
+      button.click();
+      fixture.detectChanges();
+    };
+    press('.hero-cta');
+    expect(document.activeElement?.textContent).toBe('auth.apply.title');
+
+    fixture.componentInstance.applyForm.patchValue({ email: 'pilot@example.com' });
+    fixture.detectChanges();
+    press('button[type=submit]');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('.notice.sent')).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe('auth.apply.title');
+
+    press('.back-btn');
+    expect(document.activeElement?.textContent).toBe('auth.signIn');
+  });
+
   it('treats a duplicate application as success, not as an error', async () => {
     const fixture = setup();
     const comp = fixture.componentInstance;

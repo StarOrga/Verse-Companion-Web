@@ -1,6 +1,6 @@
 import { toErrorKey } from '../core/describe-error';
 import { authErrorKey, resetErrorKey } from './auth-error-key';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -82,7 +82,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
         <section class="lg-panel login-card" [attr.aria-label]="'auth.landing.consoleAria' | translate">
           <div class="lg-panel-body">
             @if (panel() === 'signIn') {
-              <h2 class="st" style="--i: 0">{{ 'auth.signIn' | translate }}</h2>
+              <h2 class="st" style="--i: 0" tabindex="-1">{{ 'auth.signIn' | translate }}</h2>
 
               @if (sessionEnded && !denied() && !suspended()) {
                 <div class="notice ended" role="status">{{ 'auth.sessionEnded' | translate }}</div>
@@ -184,7 +184,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 </button>
               </p>
             } @else if (panel() === 'reset') {
-              <h2>{{ 'auth.reset.title' | translate }}</h2>
+              <h2 tabindex="-1">{{ 'auth.reset.title' | translate }}</h2>
 
               @if (resetDone()) {
                 <div class="notice sent" role="status">{{ 'auth.reset.sent' | translate }}</div>
@@ -216,7 +216,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
                 </form>
               }
             } @else {
-              <h2>{{ 'auth.apply.title' | translate }}</h2>
+              <h2 tabindex="-1">{{ 'auth.apply.title' | translate }}</h2>
 
               @if (applyDone()) {
                 <div class="notice sent" role="status">{{ 'auth.apply.sent' | translate }}</div>
@@ -437,6 +437,7 @@ type Panel = 'signIn' | 'apply' | 'reset';
       text-transform: uppercase;
       color: var(--sc-fg-0);
     }
+    .lg-panel h2:focus { outline: none; }
     .apply-hint {
       margin: 0 0 16px;
       color: var(--sc-fg-2);
@@ -617,6 +618,8 @@ export class LoginComponent {
   private readonly accessRequests = inject(AccessRequestService);
   private readonly imp = inject(ImpersonationService);
   private readonly account = inject(AccountStatusService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /**
    * True while previewing as the signed-out visitor (defect B). Only `'anon'`
@@ -728,9 +731,18 @@ export class LoginComponent {
     if (next !== url.pathname + url.search + url.hash) window.history.replaceState(window.history.state, '', next);
   }
 
+  /** The pressed button goes away with its panel; without a new place the focus would fall back to the page's top. */
+  private focusHeading(): void {
+    afterNextRender(() => {
+      const at = document.activeElement;
+      if (!at || at === document.body) this.host.nativeElement.querySelector<HTMLElement>('.lg-panel h2')?.focus();
+    }, { injector: this.injector });
+  }
+
   showApply(): void {
     this.switched.set(true);
     this.panel.set('apply');
+    this.focusHeading();
     this.applyError.set(null);
     // Carry over whatever they already typed in the sign-in form.
     const typed = this.form.getRawValue().email;
@@ -742,11 +754,13 @@ export class LoginComponent {
   showSignIn(): void {
     this.switched.set(true);
     this.panel.set('signIn');
+    this.focusHeading();
   }
 
   showReset(): void {
     this.switched.set(true);
     this.panel.set('reset');
+    this.focusHeading();
     this.resetError.set(null);
     const typed = this.form.getRawValue().email;
     if (typed && !this.resetForm.getRawValue().email) {
@@ -772,6 +786,7 @@ export class LoginComponent {
         return;
       }
       this.resetDone.set(true);
+      this.focusHeading();
     } catch (err) {
       this.resetError.set(authErrorKey(err, 'reset'));
     } finally {
@@ -842,6 +857,7 @@ export class LoginComponent {
 
     if (result.kind === 'ok' || result.kind === 'duplicate') {
       this.applyDone.set(true);
+      this.focusHeading();
       this.analytics.track('auth:access_request', { duplicate: result.kind === 'duplicate' });
       return;
     }
