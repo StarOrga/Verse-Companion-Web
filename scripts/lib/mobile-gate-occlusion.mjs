@@ -34,6 +34,15 @@ export function pageOcclusionAudit(opts) {
   );
   if (overlay) return { findings: findings, skipped: 'overlay-open' };
 
+  /** Scrolled out of its own strip (a tab row that scrolls sideways): not on screen, so nothing covers it. */
+  function clippedAway(el, x, y) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowX + getComputedStyle(p).overflowY)) continue;
+      const b = p.getBoundingClientRect();
+      if (x < b.left || x > b.right || y < b.top || y > b.bottom) return true;
+    }
+    return false;
+  }
   function freeWhenScrolled(el) {
     const x = window.scrollX;
     const y = window.scrollY;
@@ -59,6 +68,7 @@ export function pageOcclusionAudit(opts) {
     const cx = Math.min(Math.max(r.left + r.width / 2, 2), vw - 2);
     const cy = Math.min(Math.max(r.top + r.height / 2, 2), vh - 2);
     if (cy < r.top - 1 || cy > r.bottom + 1) continue; // center scrolled out of view
+    if (clippedAway(el, cx, cy)) continue;
     const top = document.elementFromPoint(cx, cy);
     if (!top || top === el || el.contains(top) || top.contains(el)) continue;
     let anc = top;
