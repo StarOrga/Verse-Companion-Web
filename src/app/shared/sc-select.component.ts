@@ -123,7 +123,7 @@ let uid = 0;
           data-in="filter"
         />
       }
-      <ul class="list" [id]="listId" role="listbox">
+      <ul class="list" [id]="listId" role="listbox" [attr.aria-label]="ariaLabel() || null">
         @for (o of shown(); track o.value; let i = $index) {
           @if (o.groupKey && o.groupKey !== shown()[i - 1]?.groupKey) {
             <li class="group" role="presentation" data-out="group">{{ o.groupKey | translate }}</li>
