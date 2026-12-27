@@ -1600,6 +1600,8 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     const { fixture, cmp, el } = await mountPage(false);
     const frame = () => new Promise((r) => requestAnimationFrame(r));
     const opener = el.querySelector<HTMLButtonElement>('.tb-btn.filter')!;
+    // As in the app: a transition holds the old, hidden state in the moment of the render.
+    opener.style.transition = 'all 0.01ms';
     opener.focus();
     opener.click();
     fixture.detectChanges();
@@ -1609,6 +1611,7 @@ describe('AdminFeedbackComponent — two panes on the β board (stage D)', () =>
     // The app renders a frame later (event coalescing); until then the page is still hidden.
     await frame();
     fixture.detectChanges();
+    await frame();
     expect(document.activeElement).toBe(opener);
   });
 

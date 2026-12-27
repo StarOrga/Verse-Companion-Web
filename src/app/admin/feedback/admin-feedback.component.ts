@@ -2206,10 +2206,10 @@ export class AdminFeedbackComponent implements OnInit {
     });
   }
 
-  /** Hand the keyboard back to whatever opened the closed sheet, once the page behind it is rendered visible again. */
+  /** Hand the keyboard back to whatever opened the closed sheet, once the page behind it is visible again (its transition starts hidden). */
   private returnFocus(): void {
     const el = this._returnFocus.pop();
-    if (el && el.isConnected) afterNextRender(() => el.focus(), { injector: this.injector });
+    if (el && el.isConnected) afterNextRender(() => requestAnimationFrame(() => el.focus()), { injector: this.injector });
   }
 
   /**
