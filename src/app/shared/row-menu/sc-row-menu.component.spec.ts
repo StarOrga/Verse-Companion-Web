@@ -54,6 +54,17 @@ describe('ScRowMenuComponent', () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  it('gives the focus back to the trigger when a scroll closes the menu', async () => {
+    trigger().click();
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(document.activeElement).toBe(menuItems()[0]);
+    window.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(menuItems().length).toBe(0);
+    expect(document.activeElement).toBe(trigger());
+  });
+
   it('does not emit for a disabled item and keeps the menu open', () => {
     trigger().click();
     fixture.detectChanges();

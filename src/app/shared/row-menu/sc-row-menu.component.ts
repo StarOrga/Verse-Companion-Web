@@ -128,11 +128,15 @@ export class ScRowMenuComponent {
       backdropClass: 'cdk-overlay-transparent-backdrop',
     });
     ref.backdropClick().subscribe(() => this.close(false));
-    ref.detachments().subscribe(() => this.open.set(false));
+    ref.detachments().subscribe(() => {
+      this.open.set(false);
+      // A scroll closes the menu too and takes the focused entry with it: the keyboard goes back to the row.
+      if (document.activeElement === document.body) this.trigger().nativeElement.focus({ preventScroll: true });
+    });
     ref.attach(new TemplatePortal(this.panel(), this.vcr));
     this.ref = ref;
     this.open.set(true);
-    queueMicrotask(() => this.menuItems()[0]?.focus());
+    queueMicrotask(() => this.menuItems()[0]?.focus({ preventScroll: true }));
   }
 
   private close(refocus: boolean): void {
