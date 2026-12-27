@@ -130,6 +130,9 @@ export class ScRowMenuComponent {
     ref.backdropClick().subscribe(() => this.close(false));
     ref.detachments().subscribe(() => {
       this.open.set(false);
+      // The scroll strategy only detaches; without this every such close leaves an empty overlay behind.
+      if (this.ref === ref) this.ref = null;
+      ref.dispose();
       // A scroll closes the menu too and takes the focused entry with it: the keyboard goes back to the row.
       if (document.activeElement === document.body) this.trigger().nativeElement.focus({ preventScroll: true });
     });
