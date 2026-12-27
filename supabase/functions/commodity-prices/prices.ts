@@ -164,7 +164,7 @@ export function upstreamFor(base: string, params: URLSearchParams): URL | null {
   return plan.kind === 'invalid' ? null : plan.upstream;
 }
 
-/** An upstream call that failed; `status` is what the proxy answers (502 / 504). */
+/** An upstream call that failed; `status` is what the proxy answers (502 / 504; 429 = this caller's own limit). */
 export class UpstreamError extends Error {
   readonly status: number;
   constructor(message: string, status: number) {
@@ -192,14 +192,16 @@ export interface ResolverDeps {
 /**
  * The whole request logic without HTTP: query → answer. Cached per upstream URL, so every price request
  * of a cache window shares ONE upstream call, whatever ids it names; concurrent misses share the call too.
+ * `mayCall` is asked only when this request would cause an upstream call; false = the last good prices if there
+ * are any (`stale: true`), else 429.
  */
-export function createResolver(deps: ResolverDeps): (params: URLSearchParams) => Promise<Answer> {
+export function createResolver(deps: ResolverDeps): (params: URLSearchParams, mayCall?: () => boolean) => Promise<Answer> {
   const inFlight = new Map<string, Promise<unknown>>();
 
   /** The cached answer, or on an upstream failure the last good one within STALE_MAX_SECONDS (`stale: true`). */
-  async function loadOrStale(plan: Exclude<Plan, { kind: 'invalid' }>): Promise<{ body: unknown; stale: boolean }> {
+  async function loadOrStale(plan: Exclude<Plan, { kind: 'invalid' }>, mayCall: () => boolean): Promise<{ body: unknown; stale: boolean }> {
     try {
-      return { body: await load(plan), stale: false };
+      return { body: await load(plan, mayCall), stale: false };
     } catch (e) {
       const old = deps.cache.getStale(plan.upstream.toString(), deps.now().getTime(), STALE_MAX_SECONDS * 1000);
       if (old === undefined) throw e;
@@ -207,12 +209,13 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
     }
   }
 
-  function load(plan: Exclude<Plan, { kind: 'invalid' }>): Promise<unknown> {
+  async function load(plan: Exclude<Plan, { kind: 'invalid' }>, mayCall: () => boolean): Promise<unknown> {
     const key = plan.upstream.toString();
     const hit = deps.cache.get(key, deps.now().getTime());
-    if (hit) return Promise.resolve(hit);
+    if (hit) return hit;
     let pending = inFlight.get(key);
     if (!pending) {
+      if (!mayCall()) throw new UpstreamError('rate_limited', 429);
       pending = (async () => {
         const data = await deps.fetchData(key);
         const at = deps.now();
@@ -233,11 +236,11 @@ export function createResolver(deps: ResolverDeps): (params: URLSearchParams) =>
     return pending;
   }
 
-  return async (params) => {
+  return async (params, mayCall = () => true) => {
     const plan = planFor(deps.base, params);
     if (plan.kind === 'invalid') return { status: 400, body: { error: plan.error }, cacheSeconds: 0 };
     try {
-      const { body, stale } = await loadOrStale(plan);
+      const { body, stale } = await loadOrStale(plan, mayCall);
       const cacheSeconds = stale ? STALE_CACHE_SECONDS : CACHE_SECONDS;
       if (plan.kind === 'all') {
         const all: CommodityPricesAllBody = { ...(body as CommodityPricesBody), scope: 'all' };

@@ -36,8 +36,9 @@
 //            503 server misconfigured (secrets missing).
 
 import { resolveTelemetrySecrets } from './_config.ts';
-import { RateLimiter, clamp, isJobDiagnostics, logTextOf, mapEvent, type StoredLogRef, type WireContext } from './_forward.ts';
+import { RATE_LIMIT_PER_IP, RATE_WINDOW_MS, clamp, isJobDiagnostics, logTextOf, mapEvent, type StoredLogRef, type WireContext } from './_forward.ts';
 import { clientIp } from '../_shared/client-ip.ts';
+import { RateLimiter } from '../_shared/rate-limiter.ts';
 import { safeEqual } from '../_shared/safe-equal.ts';
 import { captureBatch, withPosthog, type BatchEvent } from '../_shared/posthog.ts';
 import { diagLogWriter, diagR2, purgeExpiredDiagLogs } from '../_shared/diag-log.ts';
@@ -58,7 +59,7 @@ function json(body: unknown, status = 200): Response {
 
 const REPLAY_WINDOW_MS = 10 * 60 * 1000;
 const MAX_BODY_BYTES = 1024 * 1024;
-const limiter = new RateLimiter();
+const limiter = new RateLimiter(RATE_LIMIT_PER_IP, RATE_WINDOW_MS);
 const MAX_BATCH = 200;
 const SECRETS = resolveTelemetrySecrets((k) => Deno.env.get(k));
 if (!SECRETS.ok) {
@@ -144,7 +145,7 @@ Deno.serve(withPosthog('ingest-telemetry', async (req: Request): Promise<Respons
   const sessionHash = body.sessionId ? await sha256Hex(`${SECRETS.hashSalt}:s:${body.sessionId}`) : null;
   const installHash = body.installId ? await sha256Hex(`${SECRETS.hashSalt}:i:${body.installId}`) : null;
 
-  // --- per-IP rate limit (per isolate, see _forward.ts) ---
+  // --- per-IP rate limit (per isolate, see _shared/rate-limiter.ts) ---
   if (!limiter.take(ipHash, events.length)) {
     return new Response(JSON.stringify({ error: 'rate_limited' }), {
       status: 429,
