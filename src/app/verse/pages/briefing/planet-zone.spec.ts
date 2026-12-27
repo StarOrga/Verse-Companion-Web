@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { Component, signal } from '@angular/core';
-import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../core/analytics.service';
@@ -274,6 +274,14 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     expect(ensure).toHaveBeenCalledWith('4.3');
   });
 
+  // The steps chain a frame, an idle slot and the image decodes, each with a fallback of its own (250 + 600 + 800 ms):
+  // a busy machine uses them up, so no count of short sleeps covers the chain.
+  const arrives = (fixture: ComponentFixture<unknown>, check: () => void) =>
+    vi.waitFor(() => {
+      fixture.detectChanges();
+      check();
+    }, { timeout: 10_000, interval: 25 });
+
   it('builds in steps: the stage first, then doors and beacons, the hub last, and the page keeps its height meanwhile', async () => {
     TestBed.overrideProvider(VERSE_STAGED_BUILD, { useValue: true });
     const fixture = TestBed.createComponent(VerseBriefingComponent);
@@ -282,20 +290,12 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     expect(el.querySelector('.bstage')).not.toBeNull();
     expect(el.querySelector('sc-briefing-transmit, sc-briefing-beacons, sc-briefing-hub')).toBeNull();
     expect(el.querySelector('.hub-hold')).not.toBeNull();
-    for (let i = 0; i < 40 && !el.querySelector('sc-briefing-hub'); i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      fixture.detectChanges();
-    }
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-hub')).not.toBeNull());
     expect(el.querySelector('sc-briefing-transmit')).not.toBeNull();
     expect(el.querySelector('sc-briefing-beacons')).not.toBeNull();
-    expect(el.querySelector('sc-briefing-hub')).not.toBeNull();
     expect(el.querySelector('.hub-hold')).toBeNull();
     // The columns are painted one by one after their images decoded, all three in the end.
-    for (let i = 0; i < 80 && el.querySelector('sc-briefing-hub')?.getAttribute('data-cols') !== '3'; i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      fixture.detectChanges();
-    }
-    expect(el.querySelector('sc-briefing-hub')?.getAttribute('data-cols')).toBe('3');
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-hub')?.getAttribute('data-cols')).toBe('3'));
     // Page 2 must be the end of the document: the hub is a snap area, and a scroll-margin of its own would put
     // its snap position before the end (rest scroll, footer under the window edge). Only the root's scroll-padding offsets it.
     expect(getComputedStyle(el.querySelector('sc-briefing-hub') as Element).scrollMarginTop).toBe('0px');
@@ -311,19 +311,15 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     const fixture = TestBed.createComponent(VerseBriefingComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-beacons')).not.toBeNull());
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 25));
       fixture.detectChanges();
     }
-    expect(el.querySelector('sc-briefing-beacons')).not.toBeNull();
     expect(el.querySelector('sc-briefing-hub')).toBeNull();
     expect(el.querySelector('.hub-hold')).not.toBeNull();
     camera.flying.set(false);
-    for (let i = 0; i < 40 && !el.querySelector('sc-briefing-hub'); i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      fixture.detectChanges();
-    }
-    expect(el.querySelector('sc-briefing-hub')).not.toBeNull();
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-hub')).not.toBeNull());
     fixture.destroy();
   });
 

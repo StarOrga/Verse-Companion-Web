@@ -59,7 +59,8 @@ describe('ScRowMenuComponent', () => {
     fixture.detectChanges();
     await Promise.resolve();
     expect(document.activeElement).toBe(menuItems()[0]);
-    window.dispatchEvent(new Event('scroll'));
+    // A page scroll fires on the document, and that is where the CDK listens; an event sent to window never gets there.
+    document.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
     expect(menuItems().length).toBe(0);
     expect(document.activeElement).toBe(trigger());

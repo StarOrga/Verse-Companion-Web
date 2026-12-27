@@ -109,7 +109,7 @@ import { PanelNavigationService } from '../../feedback/panel-navigation.service'
 import { FeedbackComposerSeedService } from '../../feedback/feedback-composer-seed.service';
 import { ScDatePipe } from '../../core/locale/sc-date.pipe';
 import { ScDateRelativePipe } from '../../core/locale/sc-relative-date.pipe';
-import { formatScDate } from '../../core/locale/date-format';
+import { formatScDate, relativeDayBucket } from '../../core/locale/date-format';
 import { LocaleService } from '../../core/locale/locale.service';
 import { FeedbackLiveService } from './feedback-live.service';
 import { type FeedbackSender, isAutomatic, replySenderOf, senderFilterKey, senderNameKey, senderOf, senderTitleKey } from './feedback-sender';
@@ -1818,11 +1818,8 @@ export class AdminFeedbackComponent implements OnInit {
 
   /** Day heading: Today / Yesterday for the two most recent days, else a localized date. */
   dayLabel(dayStart: number): string {
-    const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-    const today = startOf(new Date());
-    const DAY_MS = 86_400_000;
-    if (dayStart === today) return this.translate.instant('adminFeedback.dateGroup.today');
-    if (dayStart === today - DAY_MS) return this.translate.instant('adminFeedback.dateGroup.yesterday');
+    const bucket = relativeDayBucket(dayStart);
+    if (bucket === 'today' || bucket === 'yesterday') return this.translate.instant(`adminFeedback.dateGroup.${bucket}`);
     return formatScDate(new Date(dayStart), { language: this.locale.language(), region: this.locale.region() });
   }
 
