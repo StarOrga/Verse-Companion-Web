@@ -1,3 +1,4 @@
+import { groupIdenticalSlots } from './codex-equipped-stats';
 import type { Mock } from 'vitest';
 import { PageCornerService } from '../shell/corners/page-corner.service';
 import { HqItemMarksService } from '../hq/data/hq-item-marks.service';
@@ -1900,6 +1901,27 @@ describe('CodexDetailComponent — every baseline is the same calculation', () =
     expect(await swap('hardpoint_weapon_top.hardpoint_class_2', 'GUN_B')).toBe(60);
     const chips = [...cmp.occupantsBySection().values()].flat().map((o) => (o.payload as { className?: string } | null)?.className);
     expect(chips).toContain('GUN_B');
+  });
+
+  it('one of two folded generators swapped: the row splits instead of claiming two of the new part', async () => {
+    const web = webPayloads().get('WEB')!;
+    const other = { ...web, payload: { ...(web.payload as object), className: 'OTHER' } };
+    const fixture = await setup('ship', [], WEB_SHIP, {
+      resolveEntities: async (names) => new Map(names.map((n) => [n, { kind: 'component', className: n } as never])),
+      getEntityPayloads: async (names) => (names.includes('OTHER') ? webPayloads(names).set('OTHER', other) : webPayloads(names)),
+      getAmmoPayloads: async (names) => webAmmo(names),
+    });
+    const cmp = fixture.componentInstance;
+    const rows = () => groupIdenticalSlots(cmp.moduleSections().find((s) => s.section === 'shields')!.slots).map((g) => `${g.count}x ${g.slot.className}`);
+    const swap = async (rawPorts: string[]) => {
+      cmp.onSwapPicked({ className: 'OTHER', target: { port: 'Shield', count: rawPorts.length, className: 'WEB', kind: 'component', name: null, size: 1, rawPorts } as SwapTarget });
+      await new Promise((r) => setTimeout(r));
+    };
+    expect(rows(), 'two active, one in reserve').toEqual(['2x WEB', '1x WEB']);
+    await swap(['hardpoint_shield_generator_01']);
+    expect(rows()).toEqual(['1x OTHER', '1x WEB', '1x WEB']);
+    await swap(['hardpoint_shield_generator_01', 'hardpoint_shield_generator_02']);
+    expect(rows(), 'swapped as a whole it stays one row').toEqual(['2x OTHER', '1x WEB']);
   });
 
   it('an untouched ship ranks with the sheet its own cohort row carries', async () => {

@@ -149,6 +149,7 @@ import {
   equippedStatsNoteKey,
   equippedTypeLabel,
   isWeaponMountPort,
+  separateMixedDrafts,
   weaponStatsUnavailable,
 } from './codex-equipped-stats';
 import {
@@ -5763,7 +5764,7 @@ export class CodexDetailComponent implements OnInit {
     // which is information; an EMPTY block would just be noise.
     return [...buckets.entries()].map(([section, slots]) => ({
       section,
-      slots,
+      slots: separateMixedDrafts(slots),
       notes: this.sectionNotes(section, slots),
     }));
   });
