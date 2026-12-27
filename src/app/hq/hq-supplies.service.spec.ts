@@ -114,6 +114,20 @@ describe('HqSuppliesService', () => {
   });
   afterEach(clearStorage);
 
+  it('runs one more pass for everybody who asks while one is running, and that pass has their edits', async () => {
+    const s = make();
+    const first = s.sync();
+    s.add('Quantum drive', 1);
+    await Promise.all([first, ...Array.from({ length: 5 }, () => s.sync())]);
+    const reads = () => fake.calls.filter((c) => c.target === 'hq_supplies' && !chainArgs(c, 'upsert')).length;
+    // The sign-in pass and the shared one behind it.
+    expect(reads()).toBe(2);
+    expect(server.map((r) => r.name)).toEqual(['Quantum drive']);
+    // The shared pass is spent: the next call reads again.
+    await s.sync();
+    expect(reads()).toBe(3);
+  });
+
   it('adds a line, merges the same open name like a cart', async () => {
     const s = make();
     await s.sync();
