@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "Los 7 espacios de Operación están ocupados. La selección va a una Operación existente.",
     "toExisting": "A una Operación existente",
-    "open": "Abrir «{{name}}» en el Codex"
+    "open": "Abrir «{{name}}» en el Codex",
+    "qtyFailed": "No se guardó la nueva cantidad, sigue valiendo la anterior."
   },
   "pathCtl": {
     "node": {

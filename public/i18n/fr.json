@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "Les 7 emplacements d'opération sont utilisés. La sélection va dans une opération existante.",
     "toExisting": "Dans une opération existante",
-    "open": "Ouvrir « {{name}} » dans le Codex"
+    "open": "Ouvrir « {{name}} » dans le Codex",
+    "qtyFailed": "La nouvelle quantité n'a pas été enregistrée, l'ancienne reste valable."
   },
   "pathCtl": {
     "node": {

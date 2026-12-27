@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "Las 7 ranuras de Operación están ocupadas. La selección se añade a una Operación existente.",
     "toExisting": "A una Operación existente",
-    "open": "Abrir «{{name}}» en el Codex"
+    "open": "Abrir «{{name}}» en el Codex",
+    "qtyFailed": "No se ha guardado la nueva cantidad, sigue valiendo la anterior."
   },
   "pathCtl": {
     "node": {

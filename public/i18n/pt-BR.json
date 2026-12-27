@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "Todos os 7 slots de Operação estão em uso. A seleção vai para uma Operação existente.",
     "toExisting": "Para uma Operação existente",
-    "open": "Abrir “{{name}}” no Codex"
+    "open": "Abrir “{{name}}” no Codex",
+    "qtyFailed": "A nova quantidade não foi salva, a anterior continua valendo."
   },
   "pathCtl": {
     "node": {

@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "7 個行動欄位已全部使用。所選內容將加入現有的行動。",
     "toExisting": "加入現有的行動",
-    "open": "在 Codex 中開啟「{{name}}」"
+    "open": "在 Codex 中開啟「{{name}}」",
+    "qtyFailed": "新數量未儲存，仍為原來的數量。"
   },
   "pathCtl": {
     "node": {

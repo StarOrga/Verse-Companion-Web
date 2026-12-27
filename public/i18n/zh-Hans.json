@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "7 个行动槽位已全部占用。所选内容将加入现有行动。",
     "toExisting": "加入现有行动",
-    "open": "在 Codex 中打开“{{name}}”"
+    "open": "在 Codex 中打开“{{name}}”",
+    "qtyFailed": "新数量未保存，仍为原来的数量。"
   },
   "pathCtl": {
     "node": {

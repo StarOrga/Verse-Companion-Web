@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "작전 슬롯 7개가 모두 사용 중이에요. 선택한 항목은 기존 작전에 추가돼요.",
     "toExisting": "기존 작전에 추가",
-    "open": "Codex에서 “{{name}}” 열기"
+    "open": "Codex에서 “{{name}}” 열기",
+    "qtyFailed": "새 수량을 저장하지 못했습니다. 이전 수량이 유지됩니다."
   },
   "pathCtl": {
     "node": {

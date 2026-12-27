@@ -10673,7 +10673,8 @@
     },
     "slotsFullHint": "7 Operasyon slotunun hepsi dolu. Seçim mevcut bir Operasyona gider.",
     "toExisting": "Mevcut bir Operasyona",
-    "open": "“{{name}}” Codex'te aç"
+    "open": "“{{name}}” Codex'te aç",
+    "qtyFailed": "Yeni miktar kaydedilmedi, eskisi geçerli."
   },
   "pathCtl": {
     "node": {
