@@ -1,6 +1,16 @@
-import type { CodexListRow } from '../codex.service';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../auth/auth.service';
+import { AccountPrefsService } from '../../core/account-prefs.service';
+import { SupabaseClientProvider } from '../../core/supabase.client';
+import { NewsService } from '../../news/news.service';
+import { CodexBuildDiffService } from '../codex-build-diff.service';
+import { CodexService, type CodexListRow } from '../codex.service';
+import { UpcomingShipsService } from '../upcoming-ships.service';
 import { LandingPaint } from './codex-landing-data.types';
 import {
+  CodexLandingDataService,
   classCohort,
   dedupeByName,
   entryName,
@@ -174,5 +184,49 @@ describe('class comparison + size facts', () => {
     expect(factsFor('ship', null, null)).toEqual([]);
     expect(factsFor('component', null, 2)).toEqual([{ id: 'size', value: 'S2' }]);
     expect(factsFor('tool', null, null)).toEqual([]);
+  });
+});
+
+describe('CodexLandingDataService: opening the landing', () => {
+  it('reads each catalogue once although the rotation and the list both start before the build is known', async () => {
+    const build = signal<{ id: string; patchVersion: string } | null>(null);
+    let loading: Promise<unknown> | null = null;
+    const loadCurrentBuild = () =>
+      (loading ??= new Promise((r) => setTimeout(r)).then(() => {
+        build.set({ id: 'b1', patchVersion: '4.4.0' });
+        return build();
+      }));
+    const listByKind = vi.fn(async () => {
+      await loadCurrentBuild();
+      return { rows: [] as CodexListRow[] };
+    });
+    const listFpsCatalog = vi.fn(async () => {
+      await loadCurrentBuild();
+      return [] as CodexListRow[];
+    });
+    const none = () => Promise.resolve([]);
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService(),
+        { provide: CodexService, useValue: { build, loadCurrentBuild, listByKind, listFpsCatalog } },
+        {
+          provide: CodexBuildDiffService,
+          useValue: {
+            addedShipsMemo: none, addedClassNamesMemo: none, changedClassNamesMemo: none, patchHistoryMemo: none,
+            patchNewsMemo: () => Promise.resolve({ added: [], changed: [] }),
+          },
+        },
+        { provide: UpcomingShipsService, useValue: { ensureLoaded: none, newIds: () => new Set(), concept: () => [] } },
+        { provide: SupabaseClientProvider, useValue: {} },
+        { provide: AuthService, useValue: { user: signal(null) } },
+        { provide: AccountPrefsService, useValue: { prefs: signal(null) } },
+        { provide: NewsService, useValue: {} },
+      ],
+    });
+    const data = TestBed.inject(CodexLandingDataService);
+    await Promise.all([data.rotationItems(), data.codexNews()]);
+    // Ships, components and tools; armour and hand weapons.
+    expect(listByKind).toHaveBeenCalledTimes(3);
+    expect(listFpsCatalog).toHaveBeenCalledTimes(2);
   });
 });
