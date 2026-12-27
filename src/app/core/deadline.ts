@@ -18,6 +18,17 @@
 /** Upper bound for one read — above the `authenticated` statement timeout (8 s) plus transfer. */
 export const READ_TIMEOUT_MS = 20_000;
 
+/**
+ * How long a queue of writes waits for the one in front without any sign of progress. The write itself is NOT aborted
+ * (see above): the queue gives it up, says so and reads again before the next one. Above {@link READ_TIMEOUT_MS}.
+ */
+export const WRITE_WAIT_MS = 30_000;
+
+/** Resolves after `ms`, without a zone macrotask (see {@link deadlineSignal}). */
+export function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => AbortSignal.timeout(ms).addEventListener('abort', () => resolve(), { once: true }));
+}
+
 /** How long a read counts as just made, for readers that only need the data to be there (`load({ reuse: true })`). */
 export const REUSE_MS = 10_000;
 

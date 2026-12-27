@@ -137,6 +137,31 @@ describe('EventHqService claim / resume / end pass', () => {
     expect(Object.keys(c.svc.settledClaims('ev'))).toEqual(['r1']);
   });
 
+  it('a ship that is in the Hangar counts as stored although its origin could not be written', async () => {
+    const c = claims(() => true);
+    const ships: { id: string; status: string; qty: number }[] = [];
+    Object.assign(TestBed.inject(HangarService), {
+      shipByClassName: () => ships[0],
+      addShip: async () => (ships.push({ id: 's', status: 'owned', qty: 1 }), ships[0]),
+      updateShip: async (_id: string, patch: { qty?: number }) => {
+        if (!patch.qty) return false;
+        ships[0].qty = patch.qty;
+        return true;
+      },
+    });
+    expect(await c.svc.claim('ev', reward, 'ingame', true, true)).toBe(true);
+    expect(await c.svc.claim('ev', reward, 'ingame', true, true)).toBe(true);
+    expect(ships).toEqual([{ id: 's', status: 'owned', qty: 1 }]);
+  });
+
+  it('a claim that failed and is then confirmed without storing is settled', async () => {
+    const c = claims(() => false);
+    expect(await c.svc.claim('ev', reward, 'ingame', true, false)).toBe(false);
+    expect(c.svc.settledClaims('ev')).toEqual({});
+    expect(await c.svc.claim('ev', reward, 'ingame', false, false)).toBe(true);
+    expect(Object.keys(c.svc.settledClaims('ev'))).toEqual(['r1']);
+  });
+
   it('nothing landed and the correction failed too: the retry still stores it', async () => {
     let up = false;
     const c = claims(() => {
