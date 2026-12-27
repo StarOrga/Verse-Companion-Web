@@ -25,6 +25,7 @@ import { resolve } from 'node:path';
 import { API_BASE } from '../lib/release-token.js';
 import { isInterrupt } from '../lib/pause-control.js';
 import { HttpError, refusalOf } from '../lib/http-refusal.js';
+import { damageOf, local } from '../lib/local-failure.js';
 import { fetchWithTimeout, putTimeoutMs } from '../lib/fetch-timeout.js';
 import { isSkinGateCode, type SkinGateCode } from '../lib/skin-upload-summary.js';
 import { BLUEPRINT_GENERATOR, buildBlueprints, type BlueprintFiles } from '../lib/blueprint/build.js';
@@ -54,6 +55,8 @@ export interface BlueprintUploadResult {
   unsupported?: boolean;
   /** The server refused it for good (`lib/http-refusal`): trying again ends the same way. */
   refused?: true;
+  /** It failed on this PC: the hull cannot be read or drawn. */
+  damaged?: true;
 }
 
 export interface BlueprintUploadDeps {
@@ -145,7 +148,7 @@ export async function uploadBlueprint(
   try {
     const hullFile = hullFileOf(dir);
     if (!hullFile) return { ok: true, skipped: 'no_hull' };
-    const drawing = await drawingFor(dir, readFileSync(hullFile), deps.draw ?? defaultDraw);
+    const drawing = await local(() => drawingFor(dir, readFileSync(hullFile), deps.draw ?? defaultDraw));
     if (!drawing) {
       deps.onLog(`${shipId}: hull has no drawable geometry — no blueprint`, 'warn');
       return { ok: true, skipped: 'not_drawable' };
@@ -218,6 +221,6 @@ export async function uploadBlueprint(
   } catch (err) {
     if (isInterrupt(err)) throw err;
     deps.onLog(`${shipId}: blueprint failed — ${(err as Error).message}`, 'error');
-    return { ok: false, error: (err as Error).message, ...refusalOf(err) };
+    return { ok: false, error: (err as Error).message, ...refusalOf(err), ...damageOf(err) };
   }
 }

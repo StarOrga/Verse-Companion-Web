@@ -152,7 +152,9 @@ export class VerseApiService {
     }
     const stillMine = this.account.capture();
     try {
-      const { data, error } = await this.sb.client.from('verse_seen').select('item_key').limit(500);
+      const { data, error } = await this.sb.client.from('verse_seen').select('item_key')
+        // The newest 500: without an order the cut could drop what was just seen.
+        .order('seen_at', { ascending: false }).limit(500);
       if (!stillMine()) return;
       if (error) throw error;
       this._seen.set(new Set((data ?? []).map((r: { item_key: string }) => r.item_key)));

@@ -439,8 +439,9 @@
     "notBuilt": "{{n}} Schiff(e) nicht gebaut",
     "packagesFailed": "{{n}} 3D-Paket(e) nicht hochgeladen",
     "drawingsFailed": "{{n}} Schiffszeichnung(en) nicht hochgeladen",
+    "withheld": "3D-Modell nicht baubar, der Stand auf dem Server bleibt: {{names}}",
     "noStorage": "Der Server hat keinen Speicher für 3D-Pakete eingerichtet (r2_required)",
-    "damaged": "Dateien fehlten oder waren beschädigt, der nächste Lauf baut neu: {{names}}",
+    "damaged": "Auf diesem PC fehlgeschlagen (Datei fehlt oder ist unlesbar), der nächste Lauf versucht es neu: {{names}}",
     "refused": "Vom Server endgültig abgelehnt: {{names}}",
     "partialStatus": "{{live}} / {{attempted}} Schiffe hochgeladen — {{failed}} fehlgeschlagen (siehe Protokoll)",
     "gate": {

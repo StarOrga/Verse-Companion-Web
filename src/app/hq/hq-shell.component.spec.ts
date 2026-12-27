@@ -28,14 +28,15 @@ describe('HqShellComponent', () => {
     expect(HQ_TABS.length).toBe(5);
   });
 
-  it('never squeezes a tab below its label on a phone (the strip scrolls)', () => {
+  it('scrolls the tab strip on a narrow screen instead of pushing the labels into each other', () => {
     const el: HTMLElement = setup().nativeElement;
-    el.style.width = '300px';
-    const tabs = Array.from(el.querySelectorAll<HTMLElement>('.hq-tab'));
-    // The global touch rule (styles.scss, pointer: coarse).
-    for (const t of tabs) t.style.minWidth = '48px';
-    expect(tabs.length).toBe(5);
-    for (const t of tabs) expect(t.scrollWidth, t.textContent!).toBeLessThanOrEqual(t.clientWidth);
+    const strip = el.querySelector<HTMLElement>('nav.hq-tabs')!;
+    strip.style.width = '140px';
+    const tabs = strip.querySelectorAll<HTMLElement>('.hq-tab');
+    // styles.scss gives every link on a touch screen this minimum, which allows it to shrink below its label.
+    tabs.forEach((tab) => (tab.style.minWidth = '48px'));
+    for (const tab of tabs) expect(tab.scrollWidth).toBeLessThanOrEqual(tab.clientWidth);
+    expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
   });
 
   it('shows the Nachschub link to Planen with the number of active slots (zero without any)', () => {

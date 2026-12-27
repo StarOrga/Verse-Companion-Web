@@ -292,7 +292,7 @@ export class NachschubService {
   private async loadStock(): Promise<boolean> {
     const uid = this.auth.user()?.id;
     try {
-      await Promise.all([this.inventory.load(), this.hangar.loadAll()]);
+      await Promise.all([this.inventory.load({ reuse: true }), this.hangar.loadAll({ reuse: true })]);
       if (this.auth.user()?.id !== uid) return false;
       this.stockOk = this.inventory.loaded() && !this.inventory.error() && !this.hangar.error();
       return this.stockOk;

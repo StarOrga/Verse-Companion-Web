@@ -505,3 +505,32 @@ drawing.
 
 Not changed: the big planet behind the hub (`planet/`), and the hub heads' own CSS discs
 (`briefing-hub`), which still paint the SVG art at 20 px.
+
+## 9. What the shell and HQ load without need (audit 2026-12-26)
+
+Production build and faked backend answers. "Before" is `8972493f`.
+
+| What | Before | After |
+|---|---|---|
+| Code loaded statically with the shell, on top of `main` | 1618 kB (480 kB gzip) | 1220 kB (377 kB gzip) |
+| `release-notes.json` on every page | 1011 kB (250 kB gzip) | not requested |
+| Backend requests in the first 6 s, `/hq/storage?bestand=hangar` (one run) | 70 | 59 |
+| Backend requests in the first 6 s, `/hq/plan` (one run) | 53 | 46 |
+| Initial bundle | 983 kB | 983 kB |
+
+- The admin board, the user feedback panel and the feedback dock sit in `@defer` blocks. Never
+  import one of them outside its block: one other use of the symbol pulls it back into the shell.
+- The version check reads `<meta name="app-version">`, not the release notes.
+- `load({ reuse: true })` in `HangarService` / `HqInventoryService` takes an answer younger than
+  10 s (`REUSE_MS`), never after an error or for another account. Only for opening a page.
+
+Startup times (FCP, LCP, long tasks) were not compared: the machine was under load.
+
+Still open:
+
+- `codex-format.ts` (19 kB) is in the initial bundle only for `setNumberLocale`.
+- The shell still loads the QR hand-off (~43 kB), `wish-cart-dialog` (~23 kB) and the
+  `item-path` / `wish-removal-dialog` chunk (~96 kB).
+- Codex index: at 390 px a layout shift of 6.0 while the list grows; at 1280 px 12 requests to
+  `codex_items` and 8 to `codex_ships` (not compared for duplicates).
+- Change detection on the codex index and HQ was not profiled.

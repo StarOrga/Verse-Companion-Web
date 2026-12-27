@@ -11,7 +11,7 @@ from sc_extract.assets3d import items as items_mod
 
 def _builder(out):
     pkg = object.__new__(app._PackageBuilder)
-    pkg.source, pkg.out, pkg.rows, pkg.failed = None, out, [], []
+    pkg.source, pkg.out, pkg.rows, pkg.failed, pkg.withheld = None, out, [], [], []
     pkg.store = SimpleNamespace(unfinished=[], broken=[], checkpoint=lambda: None, flush=lambda: None, render_dir=None)
     return pkg
 
@@ -78,8 +78,9 @@ def test_a_model_the_converter_cannot_make_is_named_every_run_and_never_sent(tmp
         pkg.store = PartStore(tmp_path / "_parts", lambda p: b"mesh", lambda p: True,
                               Path("conv.exe"), lambda *a: None, tmp_path / "w")
         pkg.standalone("items", ["GUN"], None)
-        assert pkg.failed == [{"kind": "items", "className": "GUN",
-                               "reason": "no model: gun.cgf: RuntimeError: cgf-converter produced no glb"}]
+        assert pkg.failed == []
+        assert pkg.withheld == [{"kind": "items", "className": "GUN",
+                                 "reason": "no model: gun.cgf: RuntimeError: cgf-converter produced no glb"}]
         assert (folder / "package.retry").exists()
     assert converted == ["Data/gun.cgf"]
 
@@ -90,7 +91,7 @@ def test_an_item_whose_mesh_is_empty_is_no_failure(tmp_path, monkeypatch):
         manifest_bytes=1, root_bytes=0, unique_part_bytes=0))
     pkg = _builder(tmp_path)
     assert len(pkg.standalone("items", ["LIGHT"], None)) == 1
-    assert pkg.failed == []
+    assert pkg.failed == pkg.withheld == []
 
 
 def test_a_part_asked_for_twice_is_named_once(tmp_path, monkeypatch):

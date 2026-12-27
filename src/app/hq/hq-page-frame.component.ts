@@ -141,7 +141,7 @@ export class HqPageFrameComponent {
     // A finished Nachschub archives itself whenever Lager or Hangar change (was the landing's job, r4 s3-a1).
     void this.nachschub.ensureLoaded();
     const stockReady = signal(false);
-    void Promise.all([this.inventory.load(), this.hangar.loadAll()]).then(() =>
+    void Promise.all([this.inventory.load({ reuse: true }), this.hangar.loadAll({ reuse: true })]).then(() =>
       stockReady.set(this.inventory.loaded() && !this.inventory.error() && !this.hangar.error()),
     );
     effect(() => {

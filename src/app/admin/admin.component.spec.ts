@@ -163,6 +163,16 @@ describe('AdminComponent', () => {
     });
   });
 
+  it('lists every account when there are more than one answer holds', async () => {
+    const all = Array.from({ length: 1003 }, (_, i) => user('u' + i, `u${i}@example.com`, 'viewer'));
+    world.override['list_users_for_admin'] = (call) => {
+      const [from, to] = call.chain.find(([m]) => m === 'range')![1] as [number, number];
+      return { data: all.slice(from, to + 1) };
+    };
+    const f = await mount();
+    expect(f.componentInstance.users().length).toBe(1003);
+  });
+
   describe('sortable headers', () => {
     it('are real buttons inside the th, with aria-sort on the th', async () => {
       world.users = [user(ME, 'me@example.com', 'admin')];

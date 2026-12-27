@@ -43,7 +43,7 @@ class FooterStub { readonly overlay = input(false); }
  * normal accent" edit fails here instead of shipping silently.
  */
 describe('ShellComponent - elevated-access marking in the account menu', () => {
-  function setup(opts: { targets: ViewAs[]; active: boolean; admin: boolean }) {
+  async function setup(opts: { targets: ViewAs[]; active: boolean; admin: boolean }) {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
@@ -89,6 +89,7 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
         imports: [QuickSearchStub, VerseStatusChipStub, FeedbackFabStub, UserFeedbackFabStub, FooterStub],
       },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     // The dropdown only exists once the avatar opens it.
@@ -101,8 +102,8 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     return Array.from(el.querySelectorAll<HTMLElement>('.dropdown-item'));
   }
 
-  it('marks every "view as" target with the copper (collab) class', () => {
-    const el = setup({ targets: ['collaborator', 'viewer', 'anon'], active: false, admin: true });
+  it('marks every "view as" target with the copper (collab) class', async () => {
+    const el = await setup({ targets: ['collaborator', 'viewer', 'anon'], active: false, admin: true });
 
     const targets = items(el).filter((b) => /nav\.viewAs\.(collaborator|viewer|anon)/.test(b.textContent ?? ''));
 
@@ -112,8 +113,8 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     }
   });
 
-  it('marks the group header red AND states the restriction in words', () => {
-    const el = setup({ targets: ['viewer', 'anon'], active: false, admin: false });
+  it('marks the group header red AND states the restriction in words', async () => {
+    const el = await setup({ targets: ['viewer', 'anon'], active: false, admin: false });
 
     const sep = el.querySelector('.dropdown-sep.collab');
 
@@ -123,8 +124,8 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     expect(sep!.querySelector('.sc-sr-only')?.textContent).toContain('nav.viewAs.restricted');
   });
 
-  it('keeps the exit inside the copper group - it is an elevated control too', () => {
-    const el = setup({ targets: [], active: true, admin: true });
+  it('keeps the exit inside the copper group - it is an elevated control too', async () => {
+    const el = await setup({ targets: [], active: true, admin: true });
 
     const exit = items(el).find((b) => (b.textContent ?? '').includes('nav.viewAs.exit'));
 
@@ -133,8 +134,8 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     expect(el.querySelector('.dropdown-sep.collab')).toBeTruthy();
   });
 
-  it('marks the admin-only API-tokens entry red and labels it', () => {
-    const el = setup({ targets: ['viewer'], active: false, admin: true });
+  it('marks the admin-only API-tokens entry red and labels it', async () => {
+    const el = await setup({ targets: ['viewer'], active: false, admin: true });
 
     const tokens = el.querySelector<HTMLAnchorElement>('a.dropdown-item[href="/admin/api-tokens"]');
 
@@ -143,8 +144,8 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     expect(tokens!.querySelector('.sc-sr-only')?.textContent).toContain('nav.adminOnly');
   });
 
-  it('leaves the entries every signed-in user may use in the normal accent', () => {
-    const el = setup({ targets: ['viewer', 'anon'], active: false, admin: true });
+  it('leaves the entries every signed-in user may use in the normal accent', async () => {
+    const el = await setup({ targets: ['viewer', 'anon'], active: false, admin: true });
 
     for (const href of ['/settings', '/social']) {
       const item = el.querySelector<HTMLAnchorElement>('a.dropdown-item[href="' + href + '"]');
@@ -159,8 +160,8 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     expect(signOut!.getAttribute('aria-label')).toBe('nav.signOut');
   });
 
-  it('orders the menu: Social, Einstellungen - divider - Admin, Integrationen - divider - Ansehen als', () => {
-    const el = setup({ targets: ['collaborator', 'viewer', 'anon'], active: false, admin: true });
+  it('orders the menu: Social, Einstellungen - divider - Admin, Integrationen - divider - Ansehen als', async () => {
+    const el = await setup({ targets: ['collaborator', 'viewer', 'anon'], active: false, admin: true });
     const seq = Array.from(el.querySelectorAll<HTMLElement>('.dropdown .dd-body > a.dropdown-item, .dropdown .dd-body > button.dropdown-item, .dropdown .dd-body > hr, .dropdown .dd-body > .dropdown-sep'))
       .map((n) => (n.tagName === 'HR' ? '|' : n.classList.contains('dropdown-sep') ? '|' : (n.getAttribute('href') ?? n.textContent!.trim())));
     expect(seq).toEqual([
@@ -170,16 +171,16 @@ describe('ShellComponent - elevated-access marking in the account menu', () => {
     ]);
   });
 
-  it('never scrolls sideways: the divider stays inside the menu width', () => {
-    const el = setup({ targets: ['collaborator', 'viewer', 'anon'], active: false, admin: true });
+  it('never scrolls sideways: the divider stays inside the menu width', async () => {
+    const el = await setup({ targets: ['collaborator', 'viewer', 'anon'], active: false, admin: true });
     const body = el.querySelector<HTMLElement>('.dropdown .scp-b')!;
     expect(el.querySelector('.dropdown hr.menu-sep')).not.toBeNull();
     // A divider of width: 100% plus side margins once overflowed the body by 4px: a horizontal scrollbar.
     expect(body.scrollWidth).toBeLessThanOrEqual(body.clientWidth);
   });
 
-  it('shows no elevated surface at all for a plain viewer', () => {
-    const el = setup({ targets: [], active: false, admin: false });
+  it('shows no elevated surface at all for a plain viewer', async () => {
+    const el = await setup({ targets: [], active: false, admin: false });
 
     expect(el.querySelector('.dropdown-sep.collab')).toBeNull();
     expect(el.querySelector('.dropdown-item.elevated')).toBeNull();
