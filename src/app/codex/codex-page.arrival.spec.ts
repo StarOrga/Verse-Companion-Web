@@ -66,10 +66,11 @@ describe('Codex page: a navigation to /codex while it is on screen', () => {
   it('a merged parameter (the cart) does not move the reader', async () => {
     const { page, router, location } = await open('/codex');
     page.toMore();
-    await vi.waitFor(() => expect(page.part()).toBe('docked'), 4000);
+    // A smooth scroll takes as many frames as the machine has to spare: a loaded one is still on its way after 4 s.
+    await vi.waitFor(() => expect(page.part()).toBe('docked'), { timeout: 15_000, interval: 50 });
     const at = window.scrollY;
     await router.navigate([], { queryParams: { cart: '1' }, queryParamsHandling: 'merge', preserveFragment: true });
     expect(window.scrollY).toBe(at);
     expect(location.path(true)).toContain('#more');
-  });
+  }, 20_000);
 });
