@@ -40,7 +40,7 @@ const THUMB = { width: 480, height: 270 } as const;
     @if (!signedIn()) {
       <p class="note">{{ 'starmap.signedOut' | translate }}
         <a routerLink="/login" [queryParams]="{ redirect: '/verse/explorer/rank' }">{{ 'starmap.signIn' | translate }}</a></p>
-    } @else if (api.explorerState() === 'error') {
+    } @else if (api.explorerState() === 'error' && !api.explorer()) {
       <p class="note" role="alert">{{ (api.explorerError() ?? 'errors.generic') | translate }}
         <button type="button" scAction tier="secondary" (click)="reload()">{{ 'errors.retry' | translate }}</button></p>
     } @else if (!api.explorer()) {
@@ -167,8 +167,9 @@ export class MyConstellationsComponent implements AfterViewInit {
         `${BRAND_NAME} · ${p.patchLine}`,
         `${location.origin}/verse/explorer`,
       );
-      if (channel) this.analytics.track('verse:starscape_share', { image_id: `constellation-${p.patchLine}`, channel });
+      if (channel && channel !== 'failed') this.analytics.track('verse:starscape_share', { image_id: `constellation-${p.patchLine}`, channel });
       if (channel === 'copy') this.status.set('starmap.gallery.copied');
+      else if (channel === 'failed') this.status.set('starmap.gallery.copyFailed');
     } catch (err) {
       logWarn('starmap', 'share render failed', err);
       this.status.set('starmap.export.failed');

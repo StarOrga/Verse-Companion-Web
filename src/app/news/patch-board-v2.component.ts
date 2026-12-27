@@ -477,7 +477,7 @@ const DAY_MS = 86_400_000;
     }
     @media (max-width: 900px) {
       .head { grid-template-columns: minmax(0, 1fr); }
-      .ch { grid-template-columns: 96px minmax(0, 1fr); }
+      .ch { grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); }
       .sent { grid-column: 1 / -1; padding-right: 0; }
       .sv { max-width: none; grid-template-columns: 60px minmax(0, 1fr) auto auto; }
       .art { width: 38%; opacity: 0.5; }

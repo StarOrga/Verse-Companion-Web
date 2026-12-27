@@ -39,6 +39,7 @@ import { PageHeaderComponent } from '../../shared/page-header/page-header.compon
 import { PageCrumb } from '../../shared/page-header/nav-origin.service';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
 import { ScLaneDirective } from '../../shell/lane/phone-lane';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   AdminAsk,
   AnswerOptions,
@@ -217,7 +218,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
   selector: 'sc-admin-feedback',
   standalone: true,
   imports: [
-    ScLaneDirective,
+    ScLaneDirective, CdkTrapFocus,
     ScDatePipe,
     ScDateRelativePipe,
     NgTemplateOutlet,
@@ -817,7 +818,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
           [class.in-pane]="twoPane()"
           [attr.data-pane]="twoPane() ? 'thread' : null"
           [attr.role]="twoPane() ? 'region' : 'dialog'"
-          [attr.aria-modal]="twoPane() ? null : 'true'"
+          [attr.aria-modal]="twoPane() ? null : 'true'" [cdkTrapFocus]="!twoPane()"
           [attr.aria-label]="cardTitle(m, 96)"
           [attr.inert]="declineTopicRow() ? '' : null">
           <header class="sh-head">
@@ -1025,11 +1026,10 @@ type AvatarTone = 'adm' | 'col' | 'usr';
 
       <!-- ============================================================ -->
       <!-- FILTER SHEET: three questions, each answered by a wrapping row of
-           chips (≥ 48 px). Stacked full-width rows spent the whole horizontal
-           axis on one option and pushed the later ones out of the sheet's
-           scroll port — feedback 04013a4c saw a half-cut "Nutzer-Feedback". -->
+           chips (≥ 48 px). Stacked full-width rows pushed the later options out
+           of the sheet's scroll port (feedback 04013a4c). -->
       @if (filtersOpen()) {
-        <div class="sheet filters" role="dialog" aria-modal="true" [attr.aria-label]="'adminFeedback.filters.title' | translate">
+        <div class="sheet filters" role="dialog" aria-modal="true" cdkTrapFocus [attr.aria-label]="'adminFeedback.filters.title' | translate">
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="closeFilters()" [attr.aria-label]="'adminFeedback.filters.done' | translate" [scTooltip]="'adminFeedback.filters.done' | translate">←</button>
             <span class="sh-title">{{ 'adminFeedback.filters.title' | translate }}</span>
@@ -1083,7 +1083,7 @@ type AvatarTone = 'adm' | 'col' | 'usr';
       <!-- DECLINE SHEET: "nicht umsetzen" with the mandatory explanation the
            author gets to read (feedback 5920cf8c, d5a779da). -->
       @if (declineTopicRow(); as m) {
-        <div class="sheet decline" role="dialog" aria-modal="true" [attr.aria-label]="'adminFeedback.decline.mark' | translate">
+        <div class="sheet decline" role="dialog" aria-modal="true" cdkTrapFocus [attr.aria-label]="'adminFeedback.decline.mark' | translate">
           <header class="sh-head">
             <button type="button" class="sh-btn" (click)="cancelDeclineForm()" [attr.aria-label]="'adminFeedback.decline.cancel' | translate" [scTooltip]="'adminFeedback.decline.cancel' | translate">←</button>
             <span class="sh-title">{{ 'adminFeedback.decline.mark' | translate }}</span>

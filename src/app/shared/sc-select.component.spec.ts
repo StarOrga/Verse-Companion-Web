@@ -67,6 +67,12 @@ describe('ScSelectComponent', () => {
     expect(el('.value')!.textContent!.trim()).toBe('tax.inGame');
   });
 
+  it('gives the open list the name of the field', () => {
+    trigger().click();
+    fixture.detectChanges();
+    expect(el('[role=listbox]')!.getAttribute('aria-label')).toBe('Scope');
+  });
+
   it('opens on click and lists the placeholder plus every option', () => {
     expect(el('.panel')).toBeNull();
     trigger().click();

@@ -9580,6 +9580,7 @@
     }
   },
   "starmap": {
+    "stale": "Der letzte Stand bleibt stehen, das Neuladen hat nicht geklappt.",
     "title": "Sternkarte",
     "signedOut": "Melde dich an, um deine Sternkarte zu sehen.",
     "signIn": "Anmelden",
@@ -9721,7 +9722,8 @@
       "thumbAria": "Sternkarten-Wallpaper von Patch {{patch}}",
       "download": "4K herunterladen",
       "share": "Teilen",
-      "copied": "Link kopiert."
+      "copied": "Link kopiert.",
+      "copyFailed": "Der Browser hat das Kopieren nicht erlaubt. Bitte versuch es noch einmal."
     },
     "badge": {
       "share": "Abzeichen teilen",

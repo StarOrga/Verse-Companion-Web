@@ -18,6 +18,7 @@ import {
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { isModalOpen } from '../../shared/dialog/modal-open';
 import { AuthService } from '../../auth/auth.service';
 import { HangarService } from '../../hangar/hangar.service';
 import { HqOwnershipService } from '../../hq/hq-ownership.service';
@@ -1447,6 +1448,7 @@ export class FusionSearchComponent {
         this.close();
         return;
       }
+      if (isModalOpen()) return;
       this.searchOpen.open();
       return;
     }
@@ -1459,6 +1461,7 @@ export class FusionSearchComponent {
       return;
     }
     if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !isEditableTarget(ev.target)) {
+      if (isModalOpen()) return;
       ev.preventDefault();
       if (this.chrome.stageSearch() === 'stage' && this.hub.activate()) return;
       this.focus();

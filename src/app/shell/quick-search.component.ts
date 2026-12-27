@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import { isModalOpen } from '../shared/dialog/modal-open';
 import { AnalyticsService } from '../core/analytics.service';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -207,13 +208,14 @@ export class QuickSearchComponent {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === 'k') {
       ev.preventDefault();
       if (this.visible()) this.close();
-      else this.trigger();
+      else if (!isModalOpen()) this.trigger();
       return;
     }
     if (this.visible()) return;
     // Escape is handled by ScDialogDirective on the panel: focus is trapped
     // there while open.
     if (ev.key === '/' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !isEditableTarget(ev.target)) {
+      if (isModalOpen()) return;
       ev.preventDefault();
       this.trigger();
       return;

@@ -2,7 +2,7 @@ import type { Mock } from 'vitest';
 import { Component, input, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { RoleService } from '../../auth/role.service';
 import { ScConfirmService } from '../../shared/dialog/sc-confirm.service';
 import { UndoToastService } from '../../shared/undo-toast/undo-toast.service';
@@ -137,6 +137,17 @@ describe('star map components', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
+  it('the star map keeps room for the stage footer and its glow stays inside the page margin', () => {
+    const f = TestBed.createComponent(ExplorerPageComponent);
+    const host = f.nativeElement as HTMLElement;
+    host.style.setProperty('--sc-footer-h', '80px');
+    host.style.setProperty('--sc-page-gutter', '16px');
+    f.detectChanges();
+    expect(getComputedStyle(host.querySelector('.page')!).paddingBottom).toBe('80px');
+    const glow = getComputedStyle(host.querySelector('sc-comet-track.comet')!, '::before');
+    expect([glow.left, glow.right]).toEqual(['-16px', '-16px']);
+  });
+
   it('glyph is a real anchor to the explorer with the lit count', () => {
     const f = TestBed.createComponent(ExplorerGlyphComponent);
     f.detectChanges();
@@ -238,6 +249,7 @@ describe('star map components', () => {
     expect(f.nativeElement.querySelector('a[href^="/login"]')).not.toBeNull();
     f.destroy();
     authed.set(true);
+    explorer.set(null);
     explorerState.set('error');
     f = TestBed.createComponent(RankPageComponent);
     f.detectChanges();
@@ -638,6 +650,23 @@ describe('star map components', () => {
     expect(loadExplorer).toHaveBeenCalled();
   });
 
+  it('a failed reload keeps the map, the rank and the star maps, with a hint to retry', async () => {
+    explorerState.set('error');
+    for (const [cmp, content] of [[ExplorerPageComponent, 'sc-star-dome'], [RankPageComponent, '.standing']] as const) {
+      loadExplorer.mockClear();
+      const f = TestBed.createComponent<unknown>(cmp);
+      f.detectChanges();
+      expect(f.nativeElement.querySelector(content)).not.toBeNull();
+      expect(f.nativeElement.querySelector('[role=alert]')).toBeNull();
+      (f.nativeElement.querySelector('.stale button') as HTMLButtonElement).click();
+      expect(loadExplorer).toHaveBeenCalledTimes(1);
+      await f.whenStable();
+    }
+    const mine = TestBed.createComponent(MyConstellationsComponent);
+    mine.detectChanges();
+    expect(mine.nativeElement.querySelectorAll('.card').length).toBe(1);
+  });
+
   it('celebrates a constellation complete on entry once per patch line, never again', () => {
     const f = TestBed.createComponent(ExplorerPageComponent);
     f.detectChanges();
@@ -782,6 +811,31 @@ describe('Kartograph badge page', () => {
     expect(f.nativeElement.querySelector('canvas')).not.toBeNull();
     expect(f.nativeElement.querySelector('a')?.getAttribute('href')).toBe('/verse/explorer');
     expect(TestBed.inject(VerseApiService).constellation).toHaveBeenCalledWith('4.4');
+  });
+
+  it('draws the figure of the badge in the link, never the one before it', async () => {
+    const query = new BehaviorSubject(convertToParamMap({ rank: '2', patch: '4.4', stars: '7', sun: '0' }));
+    const answers = new Map<string, (points: number[][] | null) => void>();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideTranslateService({}),
+        { provide: ActivatedRoute, useValue: { queryParamMap: query, snapshot: { queryParamMap: query.value } } },
+        {
+          provide: VerseApiService,
+          useValue: { constellation: (line: string) => new Promise((r) => answers.set(line, (points) => r({ ok: true, data: points && { points } }))) },
+        },
+      ],
+    });
+    const f = TestBed.createComponent(KartographBadgeComponent);
+    const shown = () => (f.componentInstance as unknown as { points: () => readonly unknown[] }).points().length;
+    f.detectChanges();
+    query.next(convertToParamMap({ rank: '3', patch: '4.5', stars: '7', sun: '0' }));
+    f.detectChanges();
+    answers.get('4.5')!(null);
+    answers.get('4.4')!(FALLBACK_POINTS as unknown as number[][]);
+    await f.whenStable();
+    expect(shown()).toBe(1);
   });
 
   it('refuses an unusable link', () => {

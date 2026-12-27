@@ -719,7 +719,7 @@ const ROLE_RANK: Record<Role, number> = { admin: 3, collaborator: 2, viewer: 1 }
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      min-height: 36px;
+      min-height: max(36px, var(--sc-tap-min, 0px));
       padding: 0 var(--sc-space-3);
       border-radius: 999px;
       color: var(--sc-fg-1);

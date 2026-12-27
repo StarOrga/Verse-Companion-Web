@@ -104,6 +104,18 @@ describe('ShellComponent condensed header', () => {
   const button = () => el.querySelector<HTMLButtonElement>('.admin-more-btn')!;
   const items = () => Array.from(el.querySelectorAll<HTMLAnchorElement>('.admin-dropdown .dropdown-item'));
 
+  describe('in a narrow window', () => {
+    useViewport(830);
+
+    it('wraps the actions instead of pushing the account button off a narrow window', () => {
+      setup(true);
+      // What the real search field, status chip and touch sizes add beside the stubs.
+      el.querySelector<HTMLElement>('sc-quick-search')!.setAttribute('style', 'display: block; width: 400px; flex: none');
+      const topbar = el.querySelector('.topbar')!;
+      expect(el.querySelector('.avatar-btn')!.getBoundingClientRect().right).toBeLessThanOrEqual(topbar.getBoundingClientRect().right);
+    });
+  });
+
   it('a plain viewer gets no admin menu at all', () => {
     setup(false);
     expect(el.querySelector('.admin-more')).toBeNull();

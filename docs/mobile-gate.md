@@ -20,7 +20,7 @@ turns the judgement into assertions that run at the latest at ship time.
 ## Running it
 
 ```bash
-npm run gate:mobile             # public routes only — 4 devices x 3 routes
+npm run gate:mobile             # public routes only — 4 devices x 6 routes
 npm run gate:mobile:auth        # + the 14 signed-in routes and the FAB panels
 npm run gate:mobile:quick       # 2 devices, public routes (fast inner loop)
 npm run gate:mobile:selftest    # prove the checks themselves still work
@@ -319,7 +319,7 @@ at all. It does not pretend otherwise: the header lists them under `UNCHECKED`
 and the verdict reads
 
 ```
-  RESULT: GREEN for the 3 route(s) audited — 14 route(s) went UNCHECKED (see above).
+  RESULT: GREEN for the 6 route(s) audited — 14 route(s) went UNCHECKED (see above).
 ```
 
 rather than a bare GREEN. Treat that as "the public surface is fine and the
