@@ -120,7 +120,7 @@ describe('HqInventoryService: every row counts', () => {
             const at = items.findIndex((i) => i['name'] === row['name'] && i['location'] === row['location']);
             if (at >= 0) items[at] = { ...items[at], ...row };
             else items.push(row);
-            return {};
+            return call.target === 'hq_inventory_items' && onWrite ? onWrite() : {};
           }
           if (failReads) return { error: { message: 'boom', code: '500' } };
           const all = [...(call.target === 'hq_inventory_stacks' ? stacks : items)];
@@ -130,17 +130,22 @@ describe('HqInventoryService: every row counts', () => {
         return { data: [] };
       },
     });
+    calls = server.calls;
     TestBed.configureTestingModule({
       providers: [server.provider, { provide: AuthService, useValue: { user } }],
     });
     return TestBed.inject(HqInventoryService);
   }
   const item = (n: number, qty = 5): Row => ({ user_id: 'u1', location: 'Area18', name: `Item ${String(n).padStart(4, '0')}`, qty, unit: 'pcs', class_name: null, updated_at: NOW });
+  let calls: unknown[] = [];
   let gate: Promise<void> = Promise.resolve();
   let failReads = false;
+  /** What happens to a write of an item: stored without an answer that says so, stored but not answered yet, or never answered. */
+  let onWrite: (() => Promise<object>) | null = null;
   beforeEach(() => {
     gate = Promise.resolve();
     failReads = false;
+    onWrite = null;
   });
 
   it('reads past the 1000 rows the API answers at once, items and stacks', async () => {
@@ -181,6 +186,57 @@ describe('HqInventoryService: every row counts', () => {
     user.set({ id: 'u2' });
     expect(await late).toBe(false);
     expect(items[0]['qty']).toBe(8);
+  });
+
+  it('a write that landed although it reported an error is counted by the next one', async () => {
+    const items = [item(1)];
+    const svc = make(items);
+    await svc.load();
+    onWrite = async () => ({ error: { message: 'Failed to fetch' } });
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(false);
+    expect(svc.error()).not.toBeNull();
+    expect(svc.items()[0].qty).toBe(6);
+    onWrite = null;
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(true);
+    expect(items[0]['qty']).toBe(7);
+  });
+
+  it('stored is stored: a failed read after the write is no reason to add again, and the next write reads first', async () => {
+    const items = [item(1)];
+    const svc = make(items);
+    await svc.load();
+    onWrite = async () => {
+      failReads = true;
+      return {};
+    };
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(true);
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(false);
+    expect(items[0]['qty']).toBe(6);
+    onWrite = null;
+    failReads = false;
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(true);
+    expect(items[0]['qty']).toBe(7);
+  });
+
+  it('a write without an answer ends in an error, lets the next one through and takes no further step when it wakes up', async () => {
+    const items = [item(1)];
+    const stacks: Row[] = [];
+    const svc = make(items, stacks);
+    await svc.load();
+    svc.writeWaitMs = 60;
+    let wake: (v: object) => void = () => undefined;
+    onWrite = () => new Promise((res) => (wake = res));
+    const hung = svc.addStock('Area18', 'Item 0001', 1, 'pcs', null, null, 700);
+    const next = svc.addStock('Area18', 'Item 0001', 2, 'pcs');
+    expect(await hung).toBe(false);
+    expect(svc.error()).toBe('errors.timeout');
+    onWrite = null;
+    expect(await next).toBe(true);
+    expect(items[0]['qty']).toBe(8);
+    const sent = calls.length;
+    wake({});
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls.length).toBe(sent);
   });
 
   it('an addition shows its new amount even when an older read was still running', async () => {

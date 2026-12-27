@@ -51,7 +51,8 @@ describe('HqStockMoveService (HQ redesign C1)', () => {
       snapshots: signal([{ location: 'Area18' }, { location: 'Lorville' }]),
       removals: signal([{ id: 'm1', at: '2026-11-07T12:00:00Z', location: 'Area18', name: 'Eisen', class_name: 'iron', qty: 2, unit: 'scu', quality: null, kind: 'add' }]),
       reload: vi.fn().mockName('reload').mockResolvedValue(undefined),
-      exclusive: (write: () => Promise<boolean>) => write(),
+      exclusive: (write: (live: () => boolean) => Promise<boolean>) => write(() => true),
+      error: signal<string | null>(null),
     };
     const analytics = { track: vi.fn().mockName('track') };
     registerSpotPlaces([{ id: 's1', name: 'Höhle 7', system_code: 'STANTON', parent_body: 'Daymar' }]);

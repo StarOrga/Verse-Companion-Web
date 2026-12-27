@@ -1,7 +1,8 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { AnalyticsService } from '../../core/analytics.service';
 import { AuthService } from '../../auth/auth.service';
-import { REUSE_MS } from '../../core/deadline';
+import { REUSE_MS, WRITE_WAIT_MS, pause } from '../../core/deadline';
 import { toErrorKey } from '../../core/describe-error';
 import { logWarn } from '../../core/log';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -128,6 +129,12 @@ async function readAll(page: (from: number, to: number) => PromiseLike<PageAnswe
 
 const itemKey = (i: Pick<HqInventoryItemRow, 'location' | 'name'>): string => `${i.location}\u0000${i.name}`;
 
+/** One write of the queue: `over` once it was given up, `at` the time of its last step. */
+interface WriteTurn {
+  over: boolean;
+  at: number;
+}
+
 /** Reservation rows grouped by their item. */
 function reservationsByItem(rows: readonly HqReservationRow[]): Map<string, HqStockReservation[]> {
   const out = new Map<string, HqStockReservation[]>();
@@ -186,6 +193,12 @@ export class HqInventoryService {
   private inFlight: Promise<void> | null = null;
   /** The end of the last stock write (see {@link exclusive}). */
   private writes: Promise<unknown> = Promise.resolve();
+  /** The write whose turn it is. */
+  private turn: WriteTurn = { over: false, at: 0 };
+  /** The rows may differ from the server (a write or the read after it failed): the next write reads first. */
+  private stale = false;
+  /** See {@link WRITE_WAIT_MS}; specs shorten it. */
+  writeWaitMs = WRITE_WAIT_MS;
   private loadedAt = 0;
   private readonly kindsAsked = new Set<string>();
   private uid: string | null = null;
@@ -203,6 +216,7 @@ export class HqInventoryService {
     this.uid = id;
     if (!before || before === id) return;
     this.inFlight = null;
+    this.stale = false;
     this.loadedAt = 0;
     this.snapshots.set([]);
     this.items.set([]);
@@ -231,8 +245,32 @@ export class HqInventoryService {
 
   /** The rows after a write: a read that was already running started before it and would bring the old amounts back. */
   async reload(): Promise<void> {
+    this.stale = true;
     if (this.inFlight) await this.inFlight;
+    this.turn.at = Date.now();
     await this.load();
+    if (this.loadedAt) this.stale = false;
+  }
+
+  /** A failed write may have written a part: read what is there now, then say what failed (a read clears the error). */
+  private async writeFailed(turn: WriteTurn, op: string, err: unknown): Promise<false> {
+    if (turn.over) return false; // its queue has reported it already, and another write may be running
+    const key = toErrorKey('hq', `inventory.${op}`, err);
+    this.error.set(key);
+    await this.reload();
+    if (!turn.over) this.error.set(key);
+    return false;
+  }
+
+  /** The client for the steps of one write: every step counts as progress, and a write given up takes no further one. */
+  private writer(turn: WriteTurn): Pick<SupabaseClient, 'from'> {
+    const client = this.sb.client;
+    const from = (table: string): unknown => {
+      if (turn.over) throw new Error('the write was given up');
+      turn.at = Date.now();
+      return client.from(table);
+    };
+    return { from: from as SupabaseClient['from'] };
   }
 
   /** Sums are built on the loaded rows: without them the amount already stored would be overwritten. */
@@ -245,12 +283,41 @@ export class HqInventoryService {
    * Runs stock writes one after the other. Each one works out the new amounts from the loaded rows, so two at a time
    * would both start from the same amount and the second would overwrite the first. A write whose account is gone when
    * its turn comes does nothing. Never call it from inside a write: that waits for itself.
+   *
+   * A write without progress for {@link WRITE_WAIT_MS} is given up with an error, so it cannot hold up the others. It
+   * may still land, so the next one reads first. `live` says whether the write may take its next step.
    */
-  exclusive(write: () => Promise<boolean>): Promise<boolean> {
+  exclusive(write: (live: () => boolean) => Promise<boolean>): Promise<boolean> {
     const uid = this.auth.user()?.id ?? null;
-    const run = this.writes.then(() => ((this.auth.user()?.id ?? null) === uid ? write() : false));
+    const run = this.writes.then(async () => {
+      if ((this.auth.user()?.id ?? null) !== uid) return false;
+      if (this.stale) await this.reload();
+      if (this.stale || (this.auth.user()?.id ?? null) !== uid) return false;
+      return this.takeTurn(write);
+    });
     this.writes = run.catch(() => undefined);
     return run;
+  }
+
+  private takeTurn(write: (live: () => boolean) => Promise<boolean>): Promise<boolean> {
+    const turn: WriteTurn = { over: false, at: Date.now() };
+    this.turn = turn;
+    let done = false;
+    const watch = async (): Promise<boolean> => {
+      for (let left = this.writeWaitMs; left > 0; left = turn.at + this.writeWaitMs - Date.now()) {
+        await pause(left);
+        if (done) return false;
+      }
+      turn.over = true;
+      this.stale = true;
+      this.error.set(toErrorKey('hq', 'inventory.write', new Error('TimeoutError: no answer to a stock write')));
+      return false;
+    };
+    const work = write(() => {
+      turn.at = Date.now();
+      return !turn.over;
+    }).finally(() => (done = true));
+    return Promise.race([work, watch()]);
   }
 
   private async loadOnce(): Promise<void> {
@@ -391,8 +458,9 @@ export class HqInventoryService {
     const snap = parsePreviousSnapshot(previous);
     if (!userId || !snap) return false;
     this.error.set(null);
+    const turn = this.turn;
     try {
-      const c = this.sb.client;
+      const c = this.writer(turn);
       const s = await c.from('hq_inventory_snapshots' as never).upsert(
         {
           user_id: userId,
@@ -413,11 +481,11 @@ export class HqInventoryService {
           .insert(snap.items.map((i) => ({ user_id: userId, location: snap.location, ...i })) as never);
         if (ins.error) throw ins.error;
       }
+      // Stored is stored, also when the read after it fails: a "no" here would have it written twice.
       await this.reload();
-      return !this.error();
+      return true;
     } catch (err) {
-      this.error.set(toErrorKey('hq', 'inventory.restore', err));
-      return false;
+      return this.writeFailed(turn, 'restore', err);
     }
   }
 
@@ -440,7 +508,8 @@ export class HqInventoryService {
   }
 
   private async addStockNow(location: string, item: string, qty: number, unit: 'pcs' | 'scu', classRef: string | null, origin: 'pledge' | 'ingame' | null, quality: number | null | undefined): Promise<boolean> {
-    if (!(await this.ready())) return false;
+    const turn = this.turn;
+    if (!(await this.ready()) || turn.over) return false;
     const loc = location.trim();
     const have = this.itemOf(loc, item, classRef);
     // One row holds one unit: an exact SCU amount must not land in a row counted in pieces. (A piece
@@ -460,12 +529,14 @@ export class HqInventoryService {
   }
 
   private async removeStockNow(location: string, item: string, qty: number, classRef: string | null, quality: number | null | undefined): Promise<boolean> {
-    if (!(await this.ready())) return false;
+    const turn = this.turn;
+    if (!(await this.ready()) || turn.over) return false;
     const loc = location.trim();
     const have = this.itemOf(loc, item, classRef);
     const userId = this.auth.user()?.id;
     if (!have || !userId) return false;
     await this.dropFreshAddition(userId, have, qty);
+    if (turn.over) return false;
     return this.writeRow(have, roundQty(have.qty - qty), takeFromStacks(have.qty, have.stacks, Math.min(qty, have.qty), quality), null, 'remove');
   }
 
@@ -496,8 +567,9 @@ export class HqInventoryService {
       return false;
     }
     this.error.set(null);
+    const turn = this.turn;
     try {
-      const c = this.sb.client;
+      const c = this.writer(turn);
       const at = (t: string) => c.from(t as never).delete().eq('user_id', userId).eq('location', have.location).eq('name', have.name);
       const grown: HqStockReservation[] = [];
       const resize = async (r: HqStockReservation) => {
@@ -552,11 +624,11 @@ export class HqInventoryService {
         }
       }
       if (removal && removal.amount > 0) await this.logRemoval(userId, have, removal.amount, removal.kind, removal.quality ?? null);
+      // Stored is stored, also when the read after it fails: a "no" here would have it written twice.
       await this.reload();
-      return !this.error();
+      return true;
     } catch (err) {
-      this.error.set(toErrorKey('hq', `inventory.${op}`, err));
-      return false;
+      return this.writeFailed(turn, op, err);
     }
   }
 
@@ -644,7 +716,8 @@ export class HqInventoryService {
   }
 
   private async undoTakeOutNow(before: HqInventoryItemRow, amount: number): Promise<boolean> {
-    if (!(await this.ready())) return false;
+    const turn = this.turn;
+    if (!(await this.ready()) || turn.over) return false;
     const back = Math.min(amount, before.qty);
     if (!(back > 0)) return false;
     const left = new Map(takeFromStacks(before.qty, before.stacks, back, null).map((s) => [s.quality, s.qty]));
@@ -656,7 +729,7 @@ export class HqInventoryService {
       const origin = (before as unknown as { origin?: 'pledge' | 'ingame' | null }).origin ?? null;
       if (!(await this.addManualNow(before.location, before.name, back, before.unit, before.class_name, origin, null))) return false;
       have = this.rowOf(before);
-      if (!have) return false;
+      if (!have || turn.over) return false;
     }
     const stacks = new Map(this.knownOf(have).map((s) => [s.quality, s.qty]));
     for (const s of this.knownOf(before)) {
@@ -741,18 +814,19 @@ export class HqInventoryService {
     const quality = patch.quality !== undefined ? patch.quality : (cur.quality ?? null);
     if (!(amount > 0) || amount > roundQty(this.freeFor(have, quality) + (quality === (cur.quality ?? null) ? cur.amount : 0)) || (!note && !friendId)) return false;
     this.error.set(null);
+    const turn = this.turn;
     try {
-      const { error } = await this.sb.client
+      const { error } = await this.writer(turn)
         .from('hq_inventory_reservations' as never)
         .update({ amount: roundQty(amount), note, friend_id: friendId, quality, expires_at: patch.expiresAt !== undefined ? patch.expiresAt : (cur.expiresAt ?? null) } as never)
         .eq('user_id', userId)
         .eq('id', id);
       if (error) throw error;
+      // Stored is stored, also when the read after it fails: a "no" here would have it written twice.
       await this.reload();
-      return !this.error();
+      return true;
     } catch (err) {
-      this.error.set(toErrorKey('hq', 'inventory.reserve', err));
-      return false;
+      return this.writeFailed(turn, 'reserve', err);
     }
   }
 
@@ -792,10 +866,11 @@ export class HqInventoryService {
     const ql = parseQuality(quality);
     if (!loc || !name || !Number.isFinite(q) || q <= 0 || q > HQ_QTY_MAX) return false;
     const userId = this.auth.user()?.id;
-    if (!userId || (ql !== null && !(await this.ready()))) return false;
+    const turn = this.turn;
+    if (!userId || (ql !== null && !(await this.ready())) || turn.over) return false;
     this.error.set(null);
     try {
-      const c = this.sb.client;
+      const c = this.writer(turn);
       const now = new Date().toISOString();
       const existing = this.snapshots().find((s) => s.location === loc);
       const have = this.items().find((i) => i.location === loc && i.name === name);
@@ -828,13 +903,12 @@ export class HqInventoryService {
       // #354 Ladeprotokoll: what grew is logged as an addition (best effort, never fails the add).
       const grew = roundQty(total - (have?.qty ?? 0));
       if (grew > 0) await this.logRemoval(userId, { location: loc, name, class_name: classRef?.trim().slice(0, 200) || null, unit }, grew, 'add', ql);
+      this.analytics.track('hq:inventory_add', { unit });
+      // Stored is stored, also when the read after it fails: a "no" here would have it added again.
       await this.reload();
-      const ok = !this.error();
-      if (ok) this.analytics.track('hq:inventory_add', { unit });
-      return ok;
+      return true;
     } catch (err) {
-      this.error.set(toErrorKey('hq', 'inventory.add', err));
-      return false;
+      return this.writeFailed(turn, 'add', err);
     }
   }
 }
