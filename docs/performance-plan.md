@@ -531,6 +531,23 @@ Still open:
 - `codex-format.ts` (19 kB) is in the initial bundle only for `setNumberLocale`.
 - The shell still loads the QR hand-off (~43 kB), `wish-cart-dialog` (~23 kB) and the
   `item-path` / `wish-removal-dialog` chunk (~96 kB).
-- Codex index: at 390 px a layout shift of 6.0 while the list grows; at 1280 px 12 requests to
-  `codex_items` and 8 to `codex_ships` (not compared for duplicates).
 - Change detection on the codex index and HQ was not profiled.
+
+### Codex index, second look (2026-12-27)
+
+"Before" is `41abc808`, faked answers, 6 s after opening.
+
+| What | Before | After |
+|---|---|---|
+| Layout shift 390 px, reduced motion | 19.3 | 0.2 |
+| Layout shift 1280 px, reduced motion | 3.2 | 0.3 |
+| Layout shift 390 / 1280 px, normal motion | 0.02 / 0.08 | 0.02 / 0.08 |
+| `codex_*` requests | 74 | 69 |
+
+- The shift only met people with reduced motion. `StageHeroDirective` writes its margin and
+  measures again in the same frame, and the reduced motion rule makes every change a 0.01 ms
+  transition: the old margin was measured, and the page height flipped without end. Code that
+  writes a style and measures at once needs `transition-property: none` on that element.
+- `rotationItems()` waits for the build before it asks the memos, which are keyed on it. Three
+  catalogues, the build list and the added ships were read twice.
+- The nine counting requests to `codex_items` are one per category, not duplicates.
