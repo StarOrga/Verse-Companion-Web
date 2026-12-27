@@ -131,7 +131,8 @@ export class ScRowMenuComponent {
     ref.detachments().subscribe(() => {
       this.open.set(false);
       // A scroll closes the menu too and takes the focused entry with it: the keyboard goes back to the row.
-      if (document.activeElement === document.body) this.trigger().nativeElement.focus({ preventScroll: true });
+      const at = document.activeElement;
+      if (at === document.body || ref.overlayElement.contains(at)) this.trigger().nativeElement.focus({ preventScroll: true });
     });
     ref.attach(new TemplatePortal(this.panel(), this.vcr));
     this.ref = ref;
