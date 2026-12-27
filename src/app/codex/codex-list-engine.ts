@@ -28,6 +28,17 @@ export const CARD_PAYLOAD_KEYS: readonly string[] = ['name', 'previewImage', 'ma
 export const OPTIONAL_CARD_PAYLOAD_KEYS: readonly string[] = ['renderImage'];
 
 /**
+ * Keys a `ship-rank` file may lack and still answer: added to the publisher
+ * after files were already out. Such a row reads as a ship without the value.
+ */
+export const OPTIONAL_RANK_PAYLOAD_KEYS: readonly string[] = ['fuel'];
+
+/** The file carries every payload key the read asks for, or may do without it. */
+function answersKeys(snap: ListSnapshot, keys: readonly string[]): boolean {
+  return keys.every((k) => snap.key.has(k) || (snap.name === 'ship-rank' && OPTIONAL_RANK_PAYLOAD_KEYS.includes(k)));
+}
+
+/**
  * Ship-table records that are no ship a player can own or fly (salvage
  * wrecks, orbital sentries, comm probes) — see applyDefaultBrowseFilters.
  */
@@ -370,7 +381,7 @@ export function listFromSnapshot(
   offset: number,
 ): SnapshotListResult | null {
   const keys = payloadKeysOf(filters.payload);
-  if (!keys || !keys.every((k) => snap.key.has(k))) return null;
+  if (!keys || !answersKeys(snap, keys)) return null;
   const rows = matchRows(snap, kind, filters, 'list');
   if (!rows) return null;
   return {
@@ -529,7 +540,7 @@ export function recordsByClassName(
   names: readonly string[],
   keys: readonly string[],
 ): ByClassName | null {
-  if (!slice.col.has('class_name') || !keys.every((k) => slice.key.has(k))) return null;
+  if (!slice.col.has('class_name') || !answersKeys(slice, keys)) return null;
   const whole = isWholeTable(slice);
   const rows = rowsByClassName(slice);
   const known = !whole && all && isWholeTable(all) ? rowsByClassName(all) : null;
@@ -634,7 +645,7 @@ export function germanListFromSnapshot(
   offset: number,
 ): SnapshotListResult | null {
   const keys = payloadKeysOf(filters.payload);
-  if (!keys || !keys.every((k) => snap.key.has(k))) return null;
+  if (!keys || !answersKeys(snap, keys)) return null;
   const c = snap.col.get('class_name');
   const n = snap.col.get('name_localized');
   if (c === undefined || n === undefined) return null;

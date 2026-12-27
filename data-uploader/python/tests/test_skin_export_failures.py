@@ -59,3 +59,42 @@ def test_ships_no_worker_took_are_in_the_verdict(run_main, monkeypatch):
     assert code == 0
     assert result["verdict"]["ships_without_models"] == 2
     assert result["verdict"]["reasons"] == {"not built (no worker left)": ["AEGS_B", "AEGS_C"]}
+
+
+class _NoShipBuilds:
+    """Every ship raises; the standalone packages of the same run still build."""
+
+    def __init__(self, *_a, **_k):
+        self.pkg = self
+        self.store = self
+        self.hits = self.misses = 0
+        self.failed: list = []
+        self.withheld: list = []
+        self.rows: list = []
+
+    def build(self, ref):
+        raise ValueError(f"odd mesh {ref.ship_id}")
+
+    def standalone(self, kind, _names, _limit):
+        return [{"kind": kind}]
+
+    def flush(self):
+        pass
+
+
+def test_packages_are_built_when_every_ship_failed(run_main, monkeypatch):
+    monkeypatch.setattr(app, "_ShipRun", _NoShipBuilds)
+    code, result = run_main("--workers", "1", "--max-workers", "1",
+                            "--package", "--fps", "--items", "--armor")
+    assert code == 0
+    assert result["ships"] == []
+    assert [f["ship_id"] for f in result["failed_ships"]] == ["AEGS_A", "AEGS_B", "AEGS_C"]
+    assert [result[k][0]["kind"] for k in ("fpsPackages", "itemPackages", "armorPackages")] \
+        == ["fps", "items", "armor"]
+
+
+def test_a_run_for_ships_only_still_fails_when_none_was_built(run_main, monkeypatch):
+    monkeypatch.setattr(app, "_ShipRun", _NoShipBuilds)
+    code, result = run_main("--workers", "1", "--max-workers", "1", "--package")
+    assert code == 1
+    assert result is None

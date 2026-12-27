@@ -106,6 +106,7 @@ export class ChannelBuildVotesService {
 
   /** Load once per account; later calls are no-ops (a failed first load is retried with `load()`). */
   ensure(): void {
+    this.account.sync();
     if (this.started) return;
     this.started = true;
     void this.load();

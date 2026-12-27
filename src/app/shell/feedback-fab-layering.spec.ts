@@ -53,7 +53,7 @@ describe('feedback launcher layering', () => {
 
   const FAB_LAYER = 1400;
 
-  function adminFab() {
+  async function adminFab() {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [FeedbackFabComponent],
@@ -63,12 +63,13 @@ describe('feedback launcher layering', () => {
       remove: { imports: [AdminFeedbackComponent] },
       add: { imports: [AdminFeedbackStub] },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(FeedbackFabComponent);
     fixture.detectChanges();
     return fixture;
   }
 
-  function userFab() {
+  async function userFab() {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [UserFeedbackFabComponent],
@@ -92,6 +93,7 @@ describe('feedback launcher layering', () => {
       remove: { imports: [UserFeedbackPanelComponent] },
       add: { imports: [UserFeedbackPanelStub] },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(UserFeedbackFabComponent);
     fixture.detectChanges();
     return fixture;
@@ -107,8 +109,8 @@ describe('feedback launcher layering', () => {
     ['admin', adminFab],
     ['viewer', userFab],
   ] as const) {
-    it(`puts the ${who} launcher above every popup backdrop`, () => {
-      const z = layerOf(build(), '.fab-root');
+    it(`puts the ${who} launcher above every popup backdrop`, async () => {
+      const z = layerOf(await build(), '.fab-root');
 
       expect(z).toBe(FAB_LAYER);
       for (const modalZ of MODAL_BAND) {
@@ -117,8 +119,8 @@ describe('feedback launcher layering', () => {
     });
   }
 
-  it('layers both launchers identically — one corner, one rule', () => {
-    expect(layerOf(adminFab(), '.fab-root')).toBe(layerOf(userFab(), '.fab-root'));
+  it('layers both launchers identically — one corner, one rule', async () => {
+    expect(layerOf(await adminFab(), '.fab-root')).toBe(layerOf(await userFab(), '.fab-root'));
   });
 
   it('still yields to the storage-consent bar, which shares its bottom edge', () => {

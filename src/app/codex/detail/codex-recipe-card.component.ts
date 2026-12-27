@@ -13,8 +13,10 @@ export interface RecipeViewRow {
   name: string;
   /** The slot the material fills, or null when the row names none. */
   role: string | null;
-  /** Formatted amount (SCU), or null when the recipe gives none. */
+  /** Formatted amount, or null when the recipe gives none. */
   qty: string | null;
+  /** What `qty` counts: pieces of an item, else SCU. */
+  unit?: 'scu' | 'count';
   /** Formatted quality floor, or null when the floor rules nothing out. */
   minQuality: string | null;
   /** The ingredient's class name when the caller has it; the material link reads it before the name. */
@@ -61,7 +63,7 @@ export interface RecipeView {
               }
               <span class="compat-meta">
                 @if (i.role; as role) { <span class="chip subtle">{{ role }}</span> }
-                @if (i.qty != null) { <span class="chip">{{ i.qty }} SCU</span> }
+                @if (i.qty != null) { <span class="chip">{{ i.unit === 'count' ? '×' + i.qty : i.qty + ' SCU' }}</span> }
                 @if (i.minQuality != null) { <span class="chip subtle">{{ 'codex.detail.minQuality' | translate: { value: i.minQuality } }}</span> }
               </span>
             </li>

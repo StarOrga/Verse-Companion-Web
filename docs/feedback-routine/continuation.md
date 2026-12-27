@@ -180,7 +180,8 @@ ship, but the admin is *not* sent to look at something that is not there:
 #### Abnahme images: Vorher / Nachher (Feedback am Ort, R3)
 
 For a topic filed from the new panel (it carries `route` and `spot`) the admin
-signs off in the dock's "Alle Themen" sheet with two images side by side. The
+signs off on the topic's card in the panel ("Du bist dran"), where the two images lie
+on top of each other as one before/after slider. The
 routine produces them with `scripts/routine-review-capture.mjs`; it never blocks
 a ship and never writes anything else.
 
@@ -252,17 +253,11 @@ The view matches the author's too: a spot filed since #464 carries the author's 
 **No review shots:** the panel falls back to the author's pictures; which one and how it is cut:
 [`admin-panel.md`](admin-panel.md), "Which picture a topic shows" (#530).
 
-**Enlargeable.** In the dock's "Alle Themen" sheet both images are real anchors to the full image
-(Ctrl/middle click: new tab); a plain click enlarges them in the feedback panel's own image lightbox
-(scrim click / Escape close, ‹ › switch between Vorher and Nachher).
-
-**The card reads first, the images come second.** The Abnahme card names what changed without the
+**What the card says.** The Abnahme card names what changed without the
 thread: the "Geändert: …" sentence of the latest system message that carries one (the review reply
-above, `shipChange` in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`), else the topic summary
-("Anliegen:"), clamped to four lines with "Ganz lesen". The title wraps in full. Then the decision
-(✓ Passt / Nachbessern / Nächste Abnahme), and only below it the two images as small thumbnails
-that enlarge on click. Keep the "Geändert:" sentence one line and specific: it is the card's only
-statement of the change.
+above, `shipChange` in `src/app/admin/feedback/am-ort/admin-turn.logic.ts`), else the topic summary.
+Then the decision (✓ Passt / Nachbessern / Später). Keep the "Geändert:" sentence one line and
+specific: it is the card's only statement of the change.
 
 Incident: #467, 2026-12-13 — the card showed two large stills of the /verse start page and the
 request summary, the title cut after "…sollen b…"; the admin could not tell what had been changed.

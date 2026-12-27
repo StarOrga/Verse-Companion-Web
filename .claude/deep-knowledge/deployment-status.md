@@ -14,7 +14,7 @@ surface flips between deployed / pending / broken.
 - **Implication for tasks:** every push to `main` triggers a Vercel
   build. `curl -sI https://versecompanion-alpha.vercel.app` (200 OK expected) proves the
   **site** is up; for a specific path, probe it directly:
-  `curl -sI https://versecompanion-alpha.vercel.app/desktop`.
+  `curl -sI https://versecompanion-alpha.vercel.app/apps/uploader`.
 - **A 200 OK does NOT prove your change is live.** The site answers 200 the whole
   time it is serving the *previous* build, and a production build can be queued,
   skipped, or fail. Merge → live took 5.3–9.5 min in the four deploys before
@@ -56,10 +56,10 @@ surface flips between deployed / pending / broken.
 
 ## Supabase Postgres
 
-- **Status:** ✅ migrations 00001–00006 applied. `npm run db:push` works
-  cleanly after migration-history was repaired (the cloud DB had stale
-  timestamp-version rows from earlier sessions; `supabase migration
-  repair --status reverted/applied` reconciles them).
+- **Status:** ✅ `npm run db:push` applies `supabase/migrations/` (user-data
+  backup first, `docs/backup.md`). Stale timestamp-version rows in the
+  migration history are reconciled with `supabase migration repair --status
+  reverted/applied`.
 
 ## Data Uploader — Windows binary
 

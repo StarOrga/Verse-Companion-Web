@@ -5,6 +5,7 @@ import {
   overallQuality,
   parseCraftRecipe,
   rangeModifier,
+  withItemIngredients,
 } from './codex-crafting';
 import type { SummaryOccupant } from './ship-summary-panels';
 
@@ -66,6 +67,31 @@ const gun = (): SummaryOccupant => ({
     stats: { SHealthComponentParams: { Health: 1500 } },
   },
   ammoPayload: { impactDamage: { energy: 43.65, physical: null } },
+});
+
+describe('withItemIngredients', () => {
+  const row = (ingredientIndex: number, ingredientClassName: string, quantity: number) => ({
+    blueprintClassName: 'BP', ingredientIndex, ingredientClassName, quantity, minQuality: 0, role: 'FRAME', nameLocalized: null, entityKind: null,
+  });
+
+  it('adds the items the ingredient table lacks, as pieces, and leaves the resources in SCU', () => {
+    const out = withItemIngredients([row(0, 'Agricium', 1.16), row(1, 'Pressurized_Ice', 0.46)], 'BP', PANTHER_BP);
+    expect(out.map((i) => [i.ingredientIndex, i.nameLocalized ?? i.ingredientClassName, i.quantity, i.unit ?? 'scu', i.role])).toEqual([
+      [0, 'Agricium', 1.16, 'scu', 'FRAME'],
+      [1, 'Pressurized_Ice', 0.46, 'scu', 'FRAME'],
+      [2, 'Hadanite', 23, 'count', 'EMITTER'],
+    ]);
+  });
+
+  it('only marks an item row the table already holds', () => {
+    const out = withItemIngredients([row(0, 'Harvestable_Mineral_1H_Hadanite', 23)], 'BP', PANTHER_BP);
+    expect(out.map((i) => i.unit)).toEqual(['count']);
+  });
+
+  it('leaves the rows alone without a readable recipe', () => {
+    const rows = [row(0, 'Agricium', 1.16)];
+    expect(withItemIngredients(rows, 'BP', undefined)).toEqual(rows);
+  });
 });
 
 describe('codex-crafting', () => {

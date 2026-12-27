@@ -4,7 +4,8 @@ import { applyLedger, shouldQuitAfterAutoRun, type AutoRunDecision } from '../sr
 import type { DiscoveredChannel } from '../src/lib/discovery.js';
 import { RetryLimit, withoutGaveUp } from '../src/lib/retry-limit.js';
 import { planSubthemes, SUBTHEME_KEYS, type SubthemePlan } from '../src/lib/subthemes.js';
-import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost, shortNames } from '../src/lib/retry-notice.js';
+import { currentRun, gaveUpText, leftOutPart, noteIncomplete, setLost } from '../src/lib/retry-notice.js';
+import { shortNames } from '../src/lib/short-names.js';
 
 vi.mock('../src/lib/i18n.js', () => ({
   t: (key: string, params: Record<string, unknown> = {}) => {

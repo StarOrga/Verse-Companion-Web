@@ -299,6 +299,7 @@ async function parkItem({ item, reason, attempts }, prs) {
 /** Uncommitted work of a dead run goes to the remote before the worktree does. */
 export function rescueWorktree(dir, runSid, reason) {
   const branch = shOk('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD']);
+  if (!branch) log(`${dir}: branch unreadable, worktree stays`);
   if (!branch || branch === 'HEAD' || !branch.startsWith('feat/feedback-')) return { branch, pushed: false };
   const changes = shOk('git', ['-C', dir, 'status', '--porcelain']);
   if (changes === null) {
@@ -318,8 +319,12 @@ export function rescueWorktree(dir, runSid, reason) {
     }
   }
   const head = shOk('git', ['-C', dir, 'rev-parse', 'HEAD']);
+  if (!head) {
+    log(`HEAD of ${branch} unreadable, worktree stays`);
+    return { branch, pushed: false };
+  }
   const base = shOk('git', ['-C', dir, 'merge-base', 'HEAD', 'origin/main']);
-  if (!head || head === base) return { branch, pushed: true, empty: true };
+  if (head === base) return { branch, pushed: true, empty: true };
   try {
     sh('git', ['-C', dir, 'push', '-u', 'origin', `HEAD:refs/heads/${branch}`]);
     return { branch, pushed: true };
@@ -340,6 +345,11 @@ function removeWorktree(dir, branch) {
   if (branch) shOk('git', ['branch', '-D', branch]);
   return !existsSync(dir);
 }
+/** Rescue what is in the worktree, then remove it, but only when it is known that nothing is lost with it. */
+export function rescueAndRemove(dir, runSid, reason, remove = removeWorktree) {
+  const r = rescueWorktree(dir, runSid, reason);
+  if (r.pushed) remove(dir, r.branch);
+}
 async function cleanWorktrees(runSid, reason) {
   if (!existsSync(WORKTREES)) return;
   const names = readdirSync(WORKTREES).filter((n) => n.startsWith('scfb-'));
@@ -353,8 +363,7 @@ async function cleanWorktrees(runSid, reason) {
       removeWorktree(dir, shOk('git', ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD']));
       continue;
     }
-    const r = rescueWorktree(dir, runSid, reason);
-    if (r.pushed || !r.branch) removeWorktree(dir, r.pushed ? r.branch : null);
+    rescueAndRemove(dir, runSid, reason);
   }
 }
 

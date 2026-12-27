@@ -104,6 +104,7 @@ describe('ShellComponent beta header across main ↔ subpage', () => {
         ],
       },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(ShellComponent);
     const router = TestBed.inject(Router);
     const go = async (url: string) => {

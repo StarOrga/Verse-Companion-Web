@@ -410,6 +410,12 @@ describe('UploadJobStore', () => {
     expect(nextStage(s!)).toBe('bundle');
   });
 
+  it('remembers across a restart that the outlines were left out, not uploaded', () => {
+    const store = new UploadJobStore(fakeIO());
+    store.save({ ...job(), silhouettes: { status: 'done', skipped: true } });
+    expect(store.load()?.silhouettes).toEqual({ status: 'done', skipped: true });
+  });
+
   it('clears stored state', () => {
     const io = fakeIO();
     const store = new UploadJobStore(io);

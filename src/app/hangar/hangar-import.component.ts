@@ -206,7 +206,7 @@ const EXACT_NAME = 4;
        anywhere rather than pushing the badge off the row. */
     .src { font-size: 0.85rem; color: var(--sc-fg-0); overflow-wrap: anywhere; }
     .nick { font-size: max(0.76rem, var(--sc-fs-floor)); color: var(--sc-fg-2); font-style: italic; overflow-wrap: anywhere; }
-    .badge { font-size: max(0.62rem, var(--sc-fs-floor)); padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    .badge { font-size: 13px; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
       border: 1px solid var(--sc-border); color: var(--sc-fg-2); }
     .badge.ok { color: var(--sc-success); border-color: color-mix(in srgb, var(--sc-success) 50%, transparent); }
     .badge.fuzzy { color: #f0b35c; border-color: color-mix(in srgb, #f0b35c 50%, transparent); }

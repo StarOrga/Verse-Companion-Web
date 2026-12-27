@@ -2,7 +2,7 @@
 -- no answer that tells whether an address has applied. begin ... rollback, real roles.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(22);
 delete from public.access_requests; -- rolled back; the caps count the whole table
 
 create function pg_temp.from_ip(p_headers json) returns void language sql as $$
@@ -59,6 +59,28 @@ insert into public.access_requests (email) select 'pgtap-f-' || i || '@example.t
 set local role anon;
 select pg_temp.from_ip('{"cf-connecting-ip": "203.0.113.3"}');
 select throws_ok($$ select pg_temp.apply('pgtap-z@example.test') $$, '53400', null, 'a flood from many addresses still stops');
+
+-- Retention: the hash is gone within two hours (privacy page, legal.privacy.account.p7) --------
+-- The hourly job itself is run here, as scheduled.
+reset role;
+delete from public.access_requests;
+set local role anon;
+select pg_temp.from_ip('{"cf-connecting-ip": "203.0.113.4"}');
+select pg_temp.apply('pgtap-r' || i || '@example.test') from generate_series(1, 5) i;
+reset role;
+update public.access_requests set created_at = now() - interval '61 minutes' where email <> 'pgtap-r5@example.test';
+create function pg_temp.run_job() returns void language plpgsql as $$
+begin
+  execute (select command from cron.job where jobname = 'access-requests-forget-caller' and active);
+end $$;
+select is((select schedule from cron.job where jobname = 'access-requests-forget-caller'), '12 * * * *', 'the clean-up runs every hour');
+select lives_ok($$ select pg_temp.run_job() $$, 'and works');
+select is((select array_agg(email::text order by email) from public.access_requests where caller is not null),
+  array['pgtap-r5@example.test'], 'a hash older than an hour is gone, a younger one still counts');
+select is((select count(*)::int from public.access_requests where status = 'pending'), 5, 'the applications themselves stay');
+set local role anon;
+select is(pg_temp.apply('pgtap-r6@example.test'), 1, 'after the hour the caller may apply again');
+reset role;
 
 select * from finish();
 rollback;

@@ -21,6 +21,7 @@ import { TranslatePipe } from '@ngx-translate/core';
  *  - third parties → the `Content-Security-Policy` in `vercel.json`,
  *  - desktop sync → `hq_live_state` (docs/contracts/hq-live.md) and the `game-telemetry-recordings` bucket,
  *  - duel with a friend → `friend_duel()` over `hq_live_events`, its daily values in `social_duel_daily`, the `play` facet of `social_visibility`,
+ *  - access requests → `access_requests.caller`, emptied by the cron job `access-requests-forget-caller` (20261227000400),
  *  - deletion → `supabase/functions/delete-user` (admin-gated today).
  */
 @Component({
@@ -55,6 +56,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         <p>{{ 'legal.privacy.account.p4' | translate }}</p>
         <p>{{ 'legal.privacy.account.p5' | translate }}</p>
         <p>{{ 'legal.privacy.account.p6' | translate }}</p>
+        <p>{{ 'legal.privacy.account.p7' | translate }}</p>
       </div>
 
       <div class="sc-card">

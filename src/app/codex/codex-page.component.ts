@@ -107,7 +107,7 @@ const TOOL_LABEL: Record<CodexToolView, string> = Object.fromEntries(
           @case ('commodities') { @defer (on immediate) { <sc-commodities [headingLevel]="2" /> } }
           @case ('trade-routes') { @defer (on immediate) { <sc-trade-routes [headingLevel]="2" /> } }
           @case ('keybinds') { @defer (on immediate) { <sc-codex-keybinds [headingLevel]="2" /> } }
-          @default { <sc-codex-browse [headingLevel]="2" [progressive]="opened === 'top'" [fit]="true" /> }
+          @default { <sc-codex-browse [headingLevel]="2" [progressive]="opened === 'top'" [fit]="true" [inView]="part() === 'docked'" /> }
         }
       }
     </section>

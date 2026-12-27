@@ -550,6 +550,8 @@ export interface PowerSheet {
   preset: PowerPreset;
   /** cut COLUMNS — a cooler unit is cut under its own `cooler<n>` key (F1d). */
   cutGroups: ReadonlySet<PowerColumnKey>;
+  /** the pins it was dealt with (F1c), so another loadout can be read under the same dock state. */
+  levels?: PowerLevels | null;
   /** Σ generated segments (F3), null when nothing generates. */
   budgetTotal: number | null;
   /** Σ allocated segments over all groups — never greater than `budgetTotal`. */
@@ -1095,6 +1097,7 @@ export function computePowerSheet(input: PowerSheetInput): PowerSheet {
     mode,
     preset,
     cutGroups,
+    levels,
     budgetTotal,
     budgetUsed,
     budgetMinimum,

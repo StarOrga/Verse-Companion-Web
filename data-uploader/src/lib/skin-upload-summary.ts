@@ -20,6 +20,7 @@
  * failed ships are named separately instead of vanishing into the gap.
  */
 
+import { shortNames } from './short-names.js';
 import { partOutcome, type PartOutcome } from './part-outcome.js';
 
 /**
@@ -53,12 +54,17 @@ export type SkinUploadOutcome<R extends SkinUploadTallyInput = SkinUploadTallyIn
 /** The subset of `SkinUploadResult` the tally reads. */
 export interface SkinUploadTallyInput {
   ok: boolean;
+  ship_id?: string;
+  /** The server refused it for good; the ship counts as failed all the same. */
+  refused?: true;
+  /** It failed on this PC, not on the way to the server; same for the two below. */
+  damaged?: true;
   cached?: boolean;
   empty?: boolean;
   gate?: SkinGateCode;
   /** 3D package and drawings of the ship: they never fail the ship, but they are not on the server either. */
-  package?: { ok: boolean; gate?: SkinGateCode };
-  blueprint?: { ok: boolean; gate?: SkinGateCode };
+  package?: { ok: boolean; gate?: SkinGateCode; refused?: true; damaged?: true; error?: string };
+  blueprint?: { ok: boolean; gate?: SkinGateCode; refused?: true; damaged?: true };
 }
 
 /** One kind of package (FPS weapon, item, armor) uploaded after the ships. */
@@ -67,6 +73,14 @@ export interface StandalonePackageTally {
   total: number;
   live: number;
   gate?: SkinGateCode;
+  /** Class names of the ones the server refused for good. */
+  refused?: string[];
+  /** … with a missing or damaged file on disk; the next build makes them again. */
+  damaged?: string[];
+  /** … that failed on the way for a reason that may pass. */
+  waiting?: string[];
+  /** The refusal was that the server has no storage for packages at all. */
+  noStorage?: boolean;
 }
 
 export interface SkinUploadTally {
@@ -94,6 +108,16 @@ export interface SkinUploadTally {
   blueprintsFailed: number;
   /** Ships the local 3D build lost (crash, error), so they never reached the upload. */
   notBuilt: number;
+  /** Ships and packages among the lost ones that the server refused for good, one entry per lost part. */
+  refused: string[];
+  /** Lost on this PC (a file gone or damaged, a drawing that fails); the next run tries again. */
+  damaged: string[];
+  /** Lost to a failure that may pass (network, 5xx); like `refused`, one entry per lost part. */
+  waiting: string[];
+  /** The server has no storage for packages (`r2_required`). */
+  noStorage: boolean;
+  /** Ships and packages whose model the tools cannot make. Named; nothing waits for them. */
+  withheld: string[];
 }
 
 export function tallySkinUpload(
@@ -101,6 +125,7 @@ export function tallySkinUpload(
   shipsTotal?: number,
   packages: readonly StandalonePackageTally[] = [],
   notBuilt = 0,
+  withheld: readonly string[] = [],
 ): SkinUploadTally {
   let gate: SkinGateCode | null = null;
   let fresh = 0;
@@ -109,10 +134,19 @@ export function tallySkinUpload(
   let failed = 0;
   let packagesFailed = 0;
   let blueprintsFailed = 0;
+  const refused: string[] = [];
+  const damaged: string[] = [];
+  const waiting: string[] = [];
+  let noStorage = false;
   for (const r of results) {
     gate ??= r.gate ?? r.package?.gate ?? r.blueprint?.gate ?? null;
     if (r.package?.ok === false) packagesFailed++;
     if (r.blueprint?.ok === false) blueprintsFailed++;
+    if (r.package?.error === 'r2_required') noStorage = true;
+    for (const part of [r, r.package, r.blueprint]) {
+      if (part?.ok !== false || part.gate) continue;
+      (part.refused ? refused : part.damaged ? damaged : waiting).push(r.ship_id ?? '?');
+    }
     if (!r.ok) failed++;
     else if (r.empty) empty++;
     else if (r.cached) cached++;
@@ -121,13 +155,17 @@ export function tallySkinUpload(
   for (const p of packages) {
     gate ??= p.gate ?? null;
     packagesFailed += p.total - p.live;
+    refused.push(...(p.refused ?? []));
+    damaged.push(...(p.damaged ?? []));
+    waiting.push(...(p.waiting ?? []));
+    noStorage ||= p.noStorage === true;
   }
   const total = results.length;
   const attempted = total - empty;
   const live = fresh + cached;
   const pct = attempted > 0 ? Math.floor((live / attempted) * 100) : 100;
   const notAttempted = Math.max(0, (shipsTotal ?? results.length) - results.length);
-  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt };
+  return { total, attempted, live, fresh, cached, empty, failed, pct, gate, notAttempted, packagesFailed, blueprintsFailed, notBuilt, refused, damaged, waiting, noStorage, withheld: [...withheld] };
 }
 
 /**
@@ -158,12 +196,19 @@ export function skinUploadComplete(tally: SkinUploadTally): boolean {
 
 /**
  * What the run means for the hulls. `packagesNotBuilt` of the tally's lost
- * packages failed in the build, the rest on the way to the server.
+ * packages failed in the build, the rest on the way to the server, for good or not.
+ *
+ * A refusal counts although something else is still waiting for the server, but
+ * not in an outage: with more waiting than refused, giving up would cost what
+ * only needs the server back.
  */
 export function skinsOutcome(tally: SkinUploadTally, packagesNotBuilt: number): PartOutcome {
+  const lost = tally.failed + tally.packagesFailed + tally.blueprintsFailed;
+  const waiting = lost - packagesNotBuilt - tally.refused.length - tally.damaged.length;
   return partOutcome({
-    notBuilt: tally.notBuilt + packagesNotBuilt > 0,
-    notUploaded: !skinUploadComplete({ ...tally, notBuilt: 0, packagesFailed: tally.packagesFailed - packagesNotBuilt }),
+    notBuilt: tally.notBuilt + packagesNotBuilt + tally.damaged.length > 0,
+    refused: tally.refused.length > 0,
+    notUploaded: tally.gate !== null || tally.notAttempted > 0 || waiting > tally.refused.length,
   });
 }
 
@@ -178,9 +223,16 @@ function lostParts(tally: SkinUploadTally): { n: number; key: string }[] {
 }
 
 function lostNotes(tally: SkinUploadTally, t: SkinUploadTranslate): string[] {
-  return lostParts(tally)
+  const notes = lostParts(tally)
     .filter((p) => p.n > 0)
     .map((p) => t(p.key, { n: p.n }));
+  if (tally.withheld.length) notes.push(t('skins.withheld', { names: shortNames(tally.withheld) }));
+  if (tally.noStorage) notes.push(t('skins.noStorage'));
+  const damaged = [...new Set(tally.damaged)];
+  if (damaged.length) notes.push(t('skins.damaged', { names: shortNames(damaged) }));
+  const refused = [...new Set(tally.refused)];
+  if (refused.length) notes.push(t('skins.refused', { names: shortNames(refused) }));
+  return notes;
 }
 
 /** Minimal translate signature — `lib/i18n.t` fits, tests pass a stub. */

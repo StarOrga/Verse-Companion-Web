@@ -487,7 +487,14 @@ type Cell = { kind: 'add' } | { kind: 'ship'; ship: HangarShip } | { kind: 'bp';
         </div>
         @if (cells().length <= 1) {
           <div class="empty-area">
-            @if (tab() === 'hangar') {
+            @if (tab() === 'hangar' && !hangar.loaded()) {
+              @if (hangar.error(); as e) {
+                <p role="alert">{{ e | translate }}</p>
+                <button type="button" scAction tier="secondary" (click)="hangar.loadAll()">{{ 'hq.stock.retry' | translate }}</button>
+              } @else {
+                <p role="status">{{ 'common.loading' | translate }}</p>
+              }
+            } @else if (tab() === 'hangar') {
               <p>{{ 'hq.bestand.deck.emptyHangar' | translate }}</p>
               <button type="button" scAction tier="primary" (click)="add()">{{ 'hq.bestand.addShip' | translate }}</button>
               <a class="second" [routerLink]="importLink">{{ 'hq.bestand.deck.emptyHangarSecond' | translate }}</a>
@@ -948,7 +955,7 @@ export class HqStockComponent implements OnInit {
 
   ngOnInit(): void {
     if (!this.auth.user()) return;
-    void this.inv.load();
+    void this.inv.load({ reuse: true });
     void this.ownership.ensureLoaded();
     void this.wish.ensureLoaded();
     void this.sammlung.load();

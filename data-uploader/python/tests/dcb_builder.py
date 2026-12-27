@@ -14,12 +14,17 @@ math, instance reading, string-table resolution and record_to_dict.
 from __future__ import annotations
 
 import struct
-from typing import Dict, List, Tuple
+import uuid
+from typing import Any, Dict, List, Tuple
 
 # data type / conversion constants mirrored from the reader
+DT_BOOLEAN = 0x0001
 DT_INT32 = 0x0004
 DT_STRING = 0x000A
+DT_SINGLE = 0x000B
+DT_STRONGPOINTER = 0x0110
 CONV_ATTRIBUTE = 0x00
+CONV_COMPLEX_ARRAY = 0x01
 
 
 class _StringTable:
@@ -119,3 +124,70 @@ def build_minimal_v8(record_name: str = "TestThing.Sample",
     out += text2
     out += instance
     return bytes(out)
+
+
+def build_v8(records: List[Tuple[str, str, Dict[str, Any]]]) -> bytes:
+    """A v8 DCB from plain values: ``(record name, file name, value)`` each.
+
+    ``value`` is what `record_to_dict` gives back: a dict with ``_Type_`` becomes
+    an instance behind a strong pointer, a list of dicts an array of them, and
+    str / bool / int / float the matching attribute. Every instance gets its own
+    struct definition, so two objects of one type may carry different fields.
+    """
+    st1, st2 = _StringTable(), _StringTable()
+    structs: List[Tuple[int, int, int, int]] = []  # name, attributes, first attribute, size
+    props: List[Tuple[int, int, int]] = []         # name, data type, conversion
+    instances: List[bytes] = []
+    strong = bytearray()
+
+    def pointer(value: Any) -> bytes:
+        return struct.pack("<ii", *((-1, -1) if value is None else (add(value), 0)))
+
+    def add(value: Dict[str, Any]) -> int:
+        index = len(structs)
+        structs.append((0, 0, 0, 0))
+        instances.append(b"")
+        own: List[Tuple[int, int, int]] = []
+        data = bytearray()
+        for name, v in value.items():
+            if name == "_Type_":
+                continue
+            conv = CONV_ATTRIBUTE
+            if isinstance(v, bool):
+                dtype, raw = DT_BOOLEAN, struct.pack("<B", v)
+            elif isinstance(v, int):
+                dtype, raw = DT_INT32, struct.pack("<i", v)
+            elif isinstance(v, float):
+                dtype, raw = DT_SINGLE, struct.pack("<f", v)
+            elif isinstance(v, str):
+                dtype, raw = DT_STRING, struct.pack("<i", st1.add(v))
+            elif isinstance(v, list):
+                items = b"".join([pointer(x) for x in v])
+                dtype, conv = DT_STRONGPOINTER, CONV_COMPLEX_ARRAY
+                raw = struct.pack("<ii", len(v), len(strong) // 8)
+                strong.extend(items)
+            else:
+                dtype, raw = DT_STRONGPOINTER, pointer(v)
+            own.append((st2.add(name), dtype, conv))
+            data += raw
+        structs[index] = (st2.add(value["_Type_"]), len(own), len(props), len(data))
+        props.extend(own)
+        instances[index] = bytes(data)
+        return index
+
+    rows = []
+    for n, (name, file, value) in enumerate(records):
+        index = add(value)
+        rows.append(struct.pack("<IiiI", st2.add(name), st1.add(file), -1, index)
+                    + uuid.uuid5(uuid.NAMESPACE_OID, f"{n}:{name}").bytes_le
+                    + struct.pack("<HH", 0, structs[index][3]))
+    counts = [len(structs), len(props), 0, len(structs), len(rows)] + [0] * 19
+    counts[20] = len(strong) // 8
+    header = struct.pack("<II4H24I2I", 0, 8, 0, 0, 0, 0, *counts, len(st1.buf), len(st2.buf))
+    return b"".join([
+        header,
+        *(struct.pack("<IiHHI", name, -1, n, first, size) for name, n, first, size in structs),
+        *(struct.pack("<IHHHH", name, 0, dtype, conv, 0) for name, dtype, conv in props),
+        *(struct.pack("<Ii", 1, i) for i in range(len(structs))),
+        *rows, bytes(strong), bytes(st1.buf), bytes(st2.buf), *instances,
+    ])

@@ -1,5 +1,5 @@
-import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { Component, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 
 import { AuthService } from '../auth/auth.service';
@@ -12,16 +12,23 @@ import { AdminFeedbackComponent } from '../admin/feedback/admin-feedback.compone
 import { FeedbackFabComponent } from './feedback-fab.component';
 import { UserFeedbackFabComponent } from './user-feedback-fab.component';
 import { BetaFabComponent } from './corners/beta-fab.component';
+import { fakeSupabase } from '../testing/fake-supabase';
 import { BetaService } from '../core/beta.service';
+import { RouteLoadRecoveryService } from '../core/route-load-recovery.service';
 
 // Both panels are Supabase-backed and only render once the FAB is opened; this
 // spec never opens one, but the stubs keep the imports out of the injector too.
 @Component({ selector: 'sc-admin-feedback', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
-class AdminFeedbackStub {}
+class AdminFeedbackStub {
+  readonly embedded = input(false);
+  readonly large = input(false);
+}
 @Component({ selector: 'sc-user-feedback-panel', standalone: true, changeDetection: ChangeDetectionStrategy.Eager, template: '' })
 class UserFeedbackPanelStub {}
 
 const KEY = 'sc.feedback.fabHidden';
+/** The real one reloads the page after a failed chunk, here the test page itself. */
+const noReload = { provide: RouteLoadRecoveryService, useValue: { recoverFromStaleChunk: () => 'hint', reload: () => undefined } };
 
 /**
  * The Settings opt-out has to reach BOTH launchers — an admin and a viewer see
@@ -31,26 +38,30 @@ const KEY = 'sc.feedback.fabHidden';
 describe('feedback launcher visibility', () => {
   afterEach(() => localStorage.removeItem(KEY));
 
-  function adminFab() {
+  async function adminFab(deferBlockBehavior = DeferBlockBehavior.Playthrough) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
+      deferBlockBehavior,
       imports: [FeedbackFabComponent],
-      providers: [provideTranslateService(), { provide: RoleService, useValue: { isAdmin: signal(true) } }],
+      providers: [noReload, fakeSupabase().provider, provideTranslateService(), { provide: RoleService, useValue: { isAdmin: signal(true) } }],
     });
     TestBed.overrideComponent(FeedbackFabComponent, {
       remove: { imports: [AdminFeedbackComponent] },
       add: { imports: [AdminFeedbackStub] },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(FeedbackFabComponent);
     fixture.detectChanges();
     return fixture;
   }
 
-  function userFab() {
+  async function userFab(deferBlockBehavior = DeferBlockBehavior.Playthrough) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
+      deferBlockBehavior,
       imports: [UserFeedbackFabComponent],
       providers: [
+        noReload,
         provideTranslateService(),
         { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
         { provide: RoleService, useValue: { loaded: signal(true), isAdmin: signal(false) } },
@@ -70,6 +81,7 @@ describe('feedback launcher visibility', () => {
       remove: { imports: [UserFeedbackPanelComponent] },
       add: { imports: [UserFeedbackPanelStub] },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(UserFeedbackFabComponent);
     fixture.detectChanges();
     return fixture;
@@ -79,12 +91,12 @@ describe('feedback launcher visibility', () => {
     return !!fixture.nativeElement.querySelector('button.fab');
   }
 
-  it('renders the admin launcher by default and drops it once hidden', () => {
+  it('renders the admin launcher by default and drops it once hidden', async () => {
     localStorage.removeItem(KEY);
-    expect(hasFab(adminFab()), 'default = shown').toBe(true);
+    expect(hasFab(await adminFab()), 'default = shown').toBe(true);
 
     localStorage.setItem(KEY, '1');
-    const fixture = adminFab();
+    const fixture = await adminFab();
     expect(hasFab(fixture), 'opted out').toBe(false);
 
     // And back again, without a reload — the toggle lives on another page.
@@ -93,17 +105,34 @@ describe('feedback launcher visibility', () => {
     expect(hasFab(fixture)).toBe(true);
   });
 
-  it('renders the user launcher by default and drops it once hidden', () => {
+  it('renders the user launcher by default and drops it once hidden', async () => {
     localStorage.removeItem(KEY);
-    expect(hasFab(userFab()), 'default = shown').toBe(true);
+    expect(hasFab(await userFab()), 'default = shown').toBe(true);
 
     localStorage.setItem(KEY, '1');
-    const fixture = userFab();
+    const fixture = await userFab();
     expect(hasFab(fixture), 'opted out').toBe(false);
 
     TestBed.inject(FeedbackFabPrefsService).setShow(true);
     fixture.detectChanges();
     expect(hasFab(fixture)).toBe(true);
+  });
+
+  // The admin board alone is 210 kB: neither panel may come with the shell (docs/performance-plan.md).
+  it('loads the panels with the first opening, not with the launcher', async () => {
+    localStorage.removeItem(KEY);
+    for (const [mount, panel] of [[adminFab, 'sc-admin-feedback'], [userFab, 'sc-user-feedback-panel']] as const) {
+      for (const [state, shown] of [[DeferBlockState.Complete, panel], [DeferBlockState.Error, 'sc-defer-error']] as const) {
+        const fixture = await mount(DeferBlockBehavior.Manual);
+        expect(await fixture.getDeferBlocks(), panel).toHaveLength(0);
+        fixture.nativeElement.querySelector('button.fab').click();
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector(panel)).toBeNull();
+        const [block] = await fixture.getDeferBlocks();
+        await block.render(state);
+        expect(fixture.nativeElement.querySelector(shown)).not.toBeNull();
+      }
+    }
   });
 
   function betaFab(role: 'admin' | 'collaborator' | 'viewer') {

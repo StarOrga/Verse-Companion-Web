@@ -204,6 +204,16 @@ describe('codex-list-engine', () => {
     });
   });
 
+  it('a rank file from before `fuel` still answers: the ship just has no fuel; any other missing key declines', () => {
+    const rows = [ship('A', { p_career: 'Fighter' })];
+    const old = snap('ship-rank', rows, ['career']);
+    const read = (s: typeof old, payload: string[]) => listFromSnapshot(s, 'ship', { payload }, 10, 0)?.records.map((r) => r['p_fuel']);
+    expect(read(old, ['career', 'fuel'])).toEqual([null]);
+    expect(read(old, ['career', 'hull'])).toBeUndefined();
+    const now = snap('ship-rank', [ship('A', { p_career: 'Fighter', p_fuel: { quantum: 2 } })], ['career', 'fuel']);
+    expect(read(now, ['career', 'fuel'])).toEqual([{ quantum: 2 }]);
+  });
+
   it('picks the ship card file, the rank slice, or none', () => {
     expect(snapshotNameFor('ship', undefined)).toBe('ship');
     expect(snapshotNameFor('ship', ['sizeClass', 'career'])).toBe('ship');

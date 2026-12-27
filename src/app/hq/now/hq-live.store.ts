@@ -13,6 +13,17 @@ export interface LiveSubscription {
   onStatus: (status: LiveStatus) => void;
 }
 
+/** Position in the event log: rows strictly after it are older, or as old with a smaller id. */
+export interface LiveEventCursor {
+  readonly at: string;
+  readonly id: string;
+}
+
+/** A PostgREST filter value in quotes: an event id may hold a comma, a dot or a bracket. */
+function quoted(v: string): string {
+  return `"${v.replace(/["\\]/g, '\\$&')}"`;
+}
+
 /** Thin Supabase access of the live page (the one place that knows table names), swapped out in specs. */
 @Injectable({ providedIn: 'root' })
 export class HqLiveStore {
@@ -24,11 +35,15 @@ export class HqLiveStore {
     return (data as HqLiveStateRow | null) ?? null;
   }
 
-  /** Newest first; `before` = ISO timestamp, only strictly older rows. */
-  async fetchEvents(uid: string, limit: number, before?: string): Promise<HqLiveEventRow[]> {
+  /**
+   * Newest first, ties by id. `before` = the oldest row already read: a burst writes several events with one
+   * timestamp, so a page cut inside it goes on by id (time alone skipped the rest of the burst).
+   */
+  async fetchEvents(uid: string, limit: number, before?: LiveEventCursor): Promise<HqLiveEventRow[]> {
     let q = this.sb.client.from('hq_live_events').select('*').eq('user_id', uid);
-    if (before) q = q.lt('at', before);
-    const { data, error } = await q.order('at', { ascending: false }).limit(limit);
+    // `lte` keeps the read on the (user_id, at) index; the `or` alone would walk every newer row.
+    if (before) q = q.lte('at', before.at).or(`at.lt."${before.at}",id.lt.${quoted(before.id)}`);
+    const { data, error } = await q.order('at', { ascending: false }).order('id', { ascending: false }).limit(limit);
     if (error) throw error;
     return (data ?? []) as HqLiveEventRow[];
   }

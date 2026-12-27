@@ -62,7 +62,7 @@ describe('ShellComponent menu navigation', () => {
 
   afterEach(() => localStorage.removeItem('sc.beta'));
 
-  function setup(admin = false) {
+  async function setup(admin = false) {
     isAdmin = signal(admin);
     loadFailed = signal(false);
     recovering = signal(false);
@@ -130,19 +130,20 @@ describe('ShellComponent menu navigation', () => {
         ],
       },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     return fixture;
   }
 
-  function openMenu(fixture: ReturnType<typeof setup>) {
+  function openMenu(fixture: Awaited<ReturnType<typeof setup>>) {
     const avatar = fixture.nativeElement.querySelector('.avatar-btn') as HTMLButtonElement;
     avatar.click();
     fixture.detectChanges();
   }
 
-  it('renders every account-menu destination as a real anchor with an href', () => {
-    const fixture = setup(true);
+  it('renders every account-menu destination as a real anchor with an href', async () => {
+    const fixture = await setup(true);
     openMenu(fixture);
 
     const hrefs = Array.from(
@@ -154,9 +155,9 @@ describe('ShellComponent menu navigation', () => {
     expect(hrefs).toContain('/admin/api-tokens');
   });
 
-  it('puts the Admin hub into the account menu: red, admin-only in words, next to API-Tokens', () => {
+  it('puts the Admin hub into the account menu: red, admin-only in words, next to API-Tokens', async () => {
     localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
-    const fixture = setup(true);
+    const fixture = await setup(true);
     openMenu(fixture);
     const items = Array.from(
       fixture.nativeElement.querySelectorAll('.dropdown a.dropdown-item'),
@@ -169,21 +170,21 @@ describe('ShellComponent menu navigation', () => {
     expect(hrefs.indexOf('/admin/api-tokens')).toBe(hrefs.indexOf('/admin/hub') + 1);
   });
 
-  it('shows a plain viewer no Admin entry in the account menu', () => {
+  it('shows a plain viewer no Admin entry in the account menu', async () => {
     localStorage.setItem('sc.beta', JSON.stringify({ shell: true }));
-    const fixture = setup(false);
+    const fixture = await setup(false);
     openMenu(fixture);
     expect(fixture.nativeElement.querySelector('.dropdown a[href^="/admin"]')).toBeNull();
   });
 
-  it('leaves the legacy topbar menu without the hub entry (it has its own admin links)', () => {
-    const fixture = setup(true);
+  it('leaves the legacy topbar menu without the hub entry (it has its own admin links)', async () => {
+    const fixture = await setup(true);
     openMenu(fixture);
     expect(fixture.nativeElement.querySelector('.dropdown a[href="/admin/hub"]')).toBeNull();
   });
 
-  it('shows the open-request count on the Social entry and the account icon, in the normal accent', () => {
-    const fixture = setup();
+  it('shows the open-request count on the Social entry and the account icon, in the normal accent', async () => {
+    const fixture = await setup();
     TestBed.inject(FriendsService).graph.update((g) => ({
       ...g,
       incoming: [{ kind: 'incoming', request_id: 'r1', user_id: 'u1', display_name: 'A', username: 'a', since: '2026-11-05' }],
@@ -197,8 +198,8 @@ describe('ShellComponent menu navigation', () => {
     expect(link.getAttribute('aria-label')).toBeTruthy();
   });
 
-  it('renders the Telemetrie header entry as a real anchor for an admin', () => {
-    const fixture = setup(true);
+  it('renders the Telemetrie header entry as a real anchor for an admin', async () => {
+    const fixture = await setup(true);
 
     const link = fixture.nativeElement.querySelector(
       'nav.nav a[href="/admin/telemetry"]',
@@ -208,8 +209,8 @@ describe('ShellComponent menu navigation', () => {
     expect(link!.textContent!.trim().length).toBeGreaterThan(0);
   });
 
-  it('folds the account menu away on a plain left click', () => {
-    const fixture = setup();
+  it('folds the account menu away on a plain left click', async () => {
+    const fixture = await setup();
     openMenu(fixture);
     expect(fixture.componentInstance.menuOpen()).toBe(true);
 
@@ -218,8 +219,8 @@ describe('ShellComponent menu navigation', () => {
     expect(fixture.componentInstance.menuOpen()).toBe(false);
   });
 
-  it('leaves the account menu open for modified and middle clicks', () => {
-    const fixture = setup();
+  it('leaves the account menu open for modified and middle clicks', async () => {
+    const fixture = await setup();
 
     for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
       openMenu(fixture);
@@ -231,8 +232,8 @@ describe('ShellComponent menu navigation', () => {
     }
   });
 
-  it('says so when a route could not be loaded, instead of a silent dead click', () => {
-    const fixture = setup();
+  it('says so when a route could not be loaded, instead of a silent dead click', async () => {
+    const fixture = await setup();
     expect(fixture.nativeElement.querySelector('.route-load-error')).toBeNull();
 
     loadFailed.set(true);
@@ -249,8 +250,8 @@ describe('ShellComponent menu navigation', () => {
     expect(recoveryDismiss).toHaveBeenCalled();
   });
 
-  it('keeps the navigation indicator up while a failed route is being recovered', () => {
-    const fixture = setup();
+  it('keeps the navigation indicator up while a failed route is being recovered', async () => {
+    const fixture = await setup();
     expect(fixture.nativeElement.querySelector('.nav-scan')).toBeNull();
 
     recovering.set(true);

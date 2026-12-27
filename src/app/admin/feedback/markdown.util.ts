@@ -64,9 +64,11 @@ const CODE_MARK_RE = new RegExp(CODE_MARK + '(\\d+)' + CODE_MARK, 'g');
 // Same sentinel char, distinct shape (`L` prefix), for anchors built out of a
 // bare URL. They are shielded for the same reason code spans are: an `_` or a
 // `*` inside a pasted URL must not be read as emphasis once it sits in an href.
-// Explicit `[text](url)` links are deliberately NOT shielded — they keep going
-// through the emphasis passes exactly as they did before.
+// Of an explicit `[text](url)` link only the opening tag is shielded (`T`): its
+// text may carry emphasis, but the `_` in `target="_blank"` and in the href
+// must not pair up with one further along the line.
 const LINK_MARK_RE = new RegExp(CODE_MARK + 'L(\\d+)' + CODE_MARK, 'g');
+const TAG_MARK_RE = new RegExp(CODE_MARK + 'T(\\d+)' + CODE_MARK, 'g');
 
 // A pasted URL, matched on the ALREADY-ESCAPED text: the run can contain
 // entities (`&amp;` in a query string) but never a raw `<`, `>` or `"`. The
@@ -205,9 +207,13 @@ function inline(raw: string, images: FeedbackImage[]): string {
   // sentinel this leaves behind is immune to.
   s = autolink(s, links);
 
+  const tags: string[] = [];
+  s = s.replace(/<a [^>]*>/g, (tag) => `${CODE_MARK}T${tags.push(tag) - 1}${CODE_MARK}`);
   s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   s = s.replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
   s = s.replace(/(^|[^_\w])_([^_]+)_/g, '$1<em>$2</em>');
+
+  s = s.replace(TAG_MARK_RE, (_m, i: string) => tags[+i]);
 
   s = markLongWords(s);
 
@@ -308,13 +314,15 @@ function render(src: string): RenderedFeedbackBody {
 
     if (/^\d+\.\s+/.test(t)) {
       flushPara();
+      // The author's number counts: "2. yes" answers question 2, "24. Dezember" is a date.
+      const first = parseInt(t, 10);
       const items: string[] = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
         items.push(inline(lines[i].trim().replace(/^\d+\.\s+/, ''), images));
         i++;
       }
       const kept = filled(items);
-      if (kept.length) out.push(`<ol>${kept.map((it) => `<li>${it}</li>`).join('')}</ol>`);
+      if (kept.length) out.push(`<ol${first === 1 ? '' : ` start="${first}"`}>${kept.map((it) => `<li>${it}</li>`).join('')}</ol>`);
       continue;
     }
 

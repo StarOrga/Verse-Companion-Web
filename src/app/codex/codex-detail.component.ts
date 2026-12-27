@@ -233,7 +233,7 @@ import { CodexCraftDialogComponent, CraftDialogEntry } from './codex-craft-dialo
 import { dismantleView } from './detail/codex-dismantle';
 import { scrapInfo } from '../hq/data/scrap-info';
 import { CraftRecipe, applyCraftMultipliers, craftMultipliers, parseCraftRecipe } from './codex-crafting';
-import { CraftQualityStore } from './detail/codex-craft-quality.store';
+import { CraftQualityStore, craftKey } from './detail/codex-craft-quality.store';
 import { withReserveShields } from './codex-power';
 import { defaultKpiSheet, defaultPoweredOccupants, isPassiveShieldPort, stockSideOfBuild } from './codex-stock-sheet';
 import { isPassiveShield, withPowerSignature } from './codex-power';
@@ -688,8 +688,8 @@ let shipHardpointsSeq = 0;
                 <sc-codex-loadout-save-bar
                   class="draft-controls"
                   [compact]="true"
-                  [changed]="draftChangedCount()"
-                  [saveable]="saveableEntries().length"
+                  [changed]="draftStore.unsavedCount()"
+                  [saveable]="draftStore.saveableCount()"
                   [saving]="saving()"
                   [error]="saveError()"
                   [inHangar]="true"
@@ -955,7 +955,7 @@ let shipHardpointsSeq = 0;
             [kpiCells]="kpiCells()"
             [activeMissionId]="activeMissionId()"
             [shipCapabilities]="shipCapabilities()"
-            [draftChangedCount]="draftChangedCount()"
+            [draftChangedCount]="draftStore.unsavedCount()"
             [rankResult]="rankResult()"
             [rankLoading]="rankCohortLoading()"
             [rankFailed]="rankCohortFailed()"
@@ -982,7 +982,7 @@ let shipHardpointsSeq = 0;
             [hardpointFrame]="hardpointFrame()"
             [hardpointMarkers]="hardpointMarkers()"
             [shipClassName]="shipClassName()"
-            [saveableCount]="saveableEntries().length"
+            [saveableCount]="draftStore.saveableCount()"
             [saving]="saving()"
             [saveError]="saveError()"
             [inHangar]="personalMode()"
@@ -1525,7 +1525,7 @@ let shipHardpointsSeq = 0;
         [linkCopied]="linkCopied()"
         [signedIn]="!!currentUserId()"
         [inHangar]="inHangar()"
-        [unsavedChanges]="draftChangedCount()"
+        [unsavedChanges]="draftStore.unsavedCount()"
         [readOnly]="draftReadOnly()"
         [saveDraft]="saveDraftForShare"
         [copyHotkey]="holoView() ? 'L' : null"
@@ -3296,6 +3296,7 @@ export class CodexDetailComponent implements OnInit {
         name: this.ingredientName(i),
         role: this.ingredientRole(i) || null,
         qty: i.quantity != null ? this.fmtQty(i.quantity) : null,
+        unit: i.unit,
         minQuality: this.needsQuality(i.minQuality) ? this.fmtQuality(i.minQuality) : null,
       })),
       // #1223: what the item hands back in the fabricator, from the same blueprint row.
@@ -3380,6 +3381,18 @@ export class CodexDetailComponent implements OnInit {
           .catch((err) => logWarn('codex-detail', 'craftable outputs failed to load', err));
       });
     });
+    // Qualities saved per port alone belong to the part shown there once the reader's loadout is on the table.
+    effect(() => {
+      const craftable = this.craftable();
+      if (!this.craftSettled() || craftable.size === 0) return;
+      untracked(() =>
+        this.craftStore.assignPortKeys((port) => {
+          const stock = this.draftStore.stockValueForPath(port);
+          // Not the part of a stranger's shared loadout.
+          return [this.draftReadOnly() ? null : this.draft().get(port), stock].find((cls) => !!cls && craftable.has(cls)) ?? null;
+        }),
+      );
+    });
     effect(() => {
       const q = this.craftQualities();
       const craftable = this.craftable();
@@ -3387,9 +3400,9 @@ export class CodexDetailComponent implements OnInit {
       const occ = this.draftSummaryOccupants();
       untracked(() => {
         for (const o of occ) {
-          if (!o.slotKey || !q.has(o.slotKey)) continue;
           const cls = (o.payload as { className?: string } | null)?.className;
-          const bp = cls ? craftable.get(cls) : undefined;
+          if (!o.slotKey || !cls || !q.has(craftKey(o.slotKey, cls))) continue;
+          const bp = craftable.get(cls);
           if (bp) this.loadCraftRecipe(bp);
         }
       });
@@ -3617,7 +3630,10 @@ export class CodexDetailComponent implements OnInit {
         }
         if (kind === 'ship') {
           this.pinnedConfigId = null;
-          void this.applyLoadoutSource(d.classNameSlug, seq);
+          this.craftSettled.set(false);
+          void this.applyLoadoutSource(d.classNameSlug, seq).then(() => {
+            if (seq === this.loadSeq) this.craftSettled.set(true);
+          });
         }
         if (kind === 'weapon') void this.loadWeaponAmmo(d, seq);
         if (kind === 'item' || kind === 'weapon' || kind === 'ship') void this.loadWhereToBuy(d);
@@ -4432,7 +4448,7 @@ export class CodexDetailComponent implements OnInit {
   readonly saveDraftForShare = async (): Promise<HangarShipConfig | null> => {
     // Codex mode never saves: sharing first takes the draft into HQ as a variant.
     if (!this.personalMode()) return this.adoptAndOpen();
-    if (this.draftStore.saveableEntries().length === 0) return this.activeHangarConfig();
+    if (this.draftStore.saveableCount() === 0) return this.activeHangarConfig();
     return this.draftStore.saveLoadoutDraft();
   };
 
@@ -4780,9 +4796,7 @@ export class CodexDetailComponent implements OnInit {
           slotKey: r.item.port,
         },
       ];
-      if (draftEntry === undefined) {
-        out.push(...this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, r.item.nested ?? [], configurable, draft));
-      }
+      out.push(...this.carriedDraftOccupants(r.section, r.item, draftEntry, r.item.nested ?? [], configurable, draft));
       return out;
     });
   }
@@ -4870,6 +4884,8 @@ export class CodexDetailComponent implements OnInit {
   private readonly craftRecipes = signal<ReadonlyMap<string, CraftRecipe | null>>(new Map());
   private readonly craftRecipeFailed = signal<ReadonlySet<string>>(new Set());
   readonly craftQualities = this.craftStore.qualities;
+  /** The stored, linked or stock loadout of the open ship is on the table. */
+  private readonly craftSettled = signal(false);
   /** The card whose quality dialog is open. */
   readonly craftTarget = signal<{ slotKeys: string[]; className: string; name: string } | null>(null);
 
@@ -4882,8 +4898,8 @@ export class CodexDetailComponent implements OnInit {
     const craftable = this.craftable();
     const recipes = this.craftRecipes();
     return occ.map((o) => {
-      const qualities = o.slotKey ? q.get(o.slotKey) : undefined;
       const cls = (o.payload as { className?: string } | null)?.className;
+      const qualities = o.slotKey ? q.get(craftKey(o.slotKey, cls)) : undefined;
       const bp = cls ? craftable.get(cls) : undefined;
       const recipe = bp ? recipes.get(bp) : undefined;
       return qualities && recipe ? applyCraftMultipliers(o, craftMultipliers(recipe, qualities)) : o;
@@ -5264,9 +5280,7 @@ export class CodexDetailComponent implements OnInit {
           passive: this.passiveByPort(r.section, r.item.port) || this.draftReserveShieldPorts().has(r.item.port),
         });
       }
-      if (draftEntry === undefined) {
-        for (const occ of this.carriedDraftOccupants(r.section, r.item.port, r.item.carried, [], configurable)) push(occ);
-      }
+      for (const occ of this.carriedDraftOccupants(r.section, r.item, draftEntry, [], configurable)) push(occ);
     }
     const grouped = new Map<ShipModuleSection, readonly SummaryOccupant[]>();
     for (const [section, occupants] of out) grouped.set(section, groupOccupants(occupants));
@@ -5550,13 +5564,17 @@ export class CodexDetailComponent implements OnInit {
   /** `carriedOccupants` with the nested draft (`mount.gun`) applied — what the strip and panels aggregate (E9). */
   private carriedDraftOccupants(
     section: ShipModuleSection,
-    topPort: string,
-    carried: ReadonlyMap<string, string>,
+    { port: topPort, carried: stockCarried }: Pick<LoadoutItem, 'port' | 'carried'>,
+    mountDraft: string | null | undefined,
     nested: readonly string[],
     configurable: boolean,
     draft: ReadonlyMap<string, string | null> = this.draft(),
   ): SummaryOccupant[] {
-    if (!configurable) return this.carriedOccupants(section, carried, nested);
+    if (!configurable) return this.carriedOccupants(section, stockCarried, nested);
+    if (mountDraft === null) return [];
+    // A swapped mount leaves its stock guns behind; only what the draft put into it counts.
+    const carried: ReadonlyMap<string, string> = mountDraft === undefined ? stockCarried : new Map();
+    if (mountDraft !== undefined) nested = [];
     const ammo = this.ammoPayloads();
     const payloads = this.loadoutPayloads();
     const items = carriedWithDraft(
@@ -5721,6 +5739,7 @@ export class CodexDetailComponent implements OnInit {
         draftState: overlay.state,
         draftPaths: draftEntry !== undefined ? [l.port] : [],
         deltaPct: overlay.state === 'changed' ? this.headlineStatDeltaPct(item, overlay.item) : null,
+        stockItem: overlay.state === 'changed' ? item : null,
         // Passive generator: desaturated, "nicht am Netz" (MASTER §6, B-C19).
         // `isPassiveShield` reads the resource block — or the port's own
         // `invisible` flag (4263fed1) — so on a schema-2 build (no
@@ -5774,7 +5793,8 @@ export class CodexDetailComponent implements OnInit {
     const to = equippedStats(draftItem)[0];
     if (!from || !to || from.labelKey !== to.labelKey) return null;
     if (from.value === 0 || !Number.isFinite(from.value) || !Number.isFinite(to.value)) return null;
-    const pct = Math.round(((to.value - from.value) / Math.abs(from.value)) * 100);
+    // Not rounded: the row turns it back into the absolute change.
+    const pct = ((to.value - from.value) / Math.abs(from.value)) * 100;
     return pct === 0 ? null : pct;
   }
 

@@ -158,8 +158,8 @@ import { materialIdForIngredient, materialRoute } from './materials/material-pag
                 <div class="ingredient-list">
                   @for (ing of ingredients(); track ing.ingredientIndex) {
                     <div class="ingredient-row" [class.unresolved]="!ing.ingredientClassName">
-                      <!-- Ingredient amounts are SCU in the recipe data (audit L29). -->
-                      <div class="ing-qty"><span class="q">{{ formatQuantity(ing.quantity) }}</span><span class="ing-unit"> {{ 'blueprint.detail.unitScu' | translate }}</span></div>
+                      <!-- Resources are SCU in the recipe data (audit L29), items are pieces. -->
+                      <div class="ing-qty">@if (ing.unit === 'count') {× }<span class="q">{{ formatQuantity(ing.quantity) }}</span>@if (ing.unit !== 'count') {<span class="ing-unit"> {{ 'blueprint.detail.unitScu' | translate }}</span>}</div>
                       <div class="ing-info">
                         @if (ing.ingredientClassName && ing.entityKind) {
                           <a class="ing-name link"

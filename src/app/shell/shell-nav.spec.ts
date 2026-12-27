@@ -53,7 +53,7 @@ describe('ShellComponent navigation', () => {
   let request: Mock;
   const betaState = signal({ verse: false, codex: true });
 
-  function setup() {
+  async function setup() {
     request = vi.fn().mockName('request').mockReturnValue(true);
     TestBed.configureTestingModule({
       imports: [ShellComponent],
@@ -90,13 +90,14 @@ describe('ShellComponent navigation', () => {
         imports: [QuickSearchStub, VerseStatusChipStub, FeedbackFabStub, UserFeedbackFabStub, FooterStub],
       },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     return fixture;
   }
 
-  it('renders the brand logo inside a real anchor pointing at the home route', () => {
-    const fixture = setup();
+  it('renders the brand logo inside a real anchor pointing at the home route', async () => {
+    const fixture = await setup();
     const brand = fixture.nativeElement.querySelector('a.brand') as HTMLAnchorElement | null;
 
     expect(brand, 'brand must be an <a>, not a div/button').toBeTruthy();
@@ -105,8 +106,8 @@ describe('ShellComponent navigation', () => {
     expect(brand!.getAttribute('aria-label')).toBeTruthy();
   });
 
-  it('asks the current page to reload when the logo is left-clicked', () => {
-    const fixture = setup();
+  it('asks the current page to reload when the logo is left-clicked', async () => {
+    const fixture = await setup();
     const brand = fixture.nativeElement.querySelector('a.brand') as HTMLAnchorElement;
 
     click(brand);
@@ -114,8 +115,8 @@ describe('ShellComponent navigation', () => {
     expect(request).toHaveBeenCalledWith('/verse');
   });
 
-  it('asks the current page to reload when the Verse News entry is re-clicked', () => {
-    const fixture = setup();
+  it('asks the current page to reload when the Verse News entry is re-clicked', async () => {
+    const fixture = await setup();
     const newsLink = fixture.nativeElement.querySelector('nav.nav a[href="/verse"]') as HTMLAnchorElement;
 
     click(newsLink);
@@ -123,8 +124,8 @@ describe('ShellComponent navigation', () => {
     expect(request).toHaveBeenCalledWith('/verse');
   });
 
-  it('leaves modified and middle clicks to the browser', () => {
-    const fixture = setup();
+  it('leaves modified and middle clicks to the browser', async () => {
+    const fixture = await setup();
     const brand = fixture.nativeElement.querySelector('a.brand') as HTMLAnchorElement;
 
     click(brand, { ctrlKey: true });
@@ -140,9 +141,9 @@ describe('ShellComponent navigation', () => {
    * the Codex; the hangar is one of its tabs, not a nav slot of its own. Pin
    * the count so a future add has to be deliberate.
    */
-  it('renders exactly three top-level nav entries with the Verse β on: Verse, Codex, HQ', () => {
+  it('renders exactly three top-level nav entries with the Verse β on: Verse, Codex, HQ', async () => {
     betaState.set({ verse: true, codex: true });
-    const fixture = setup();
+    const fixture = await setup();
     betaState.set({ verse: false, codex: true });
     const links = Array.from(
       fixture.nativeElement.querySelectorAll('nav.nav > a'),
@@ -152,9 +153,9 @@ describe('ShellComponent navigation', () => {
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/verse', '/codex', '/hq']);
   });
 
-  it('hides only the HQ entry with the Codex β off', () => {
+  it('hides only the HQ entry with the Codex β off', async () => {
     betaState.set({ verse: true, codex: false });
-    const fixture = setup();
+    const fixture = await setup();
     betaState.set({ verse: false, codex: true });
     const hrefs = (Array.from(fixture.nativeElement.querySelectorAll('nav.nav > a')) as HTMLAnchorElement[])
       .map((a) => a.getAttribute('href'));
@@ -166,8 +167,8 @@ describe('ShellComponent navigation', () => {
    * way into the Starscape gallery — so Starscape keeps its own entry, and on
    * the gallery that entry is the active one, not the Verse tab.
    */
-  it('adds a Starscape entry to the gallery while the briefing β is off', () => {
-    const fixture = setup();
+  it('adds a Starscape entry to the gallery while the briefing β is off', async () => {
+    const fixture = await setup();
     const links = Array.from(fixture.nativeElement.querySelectorAll('nav.nav > a')) as HTMLAnchorElement[];
     expect(links.map((a) => a.getAttribute('href'))).toEqual(['/verse', '/codex', '/hq', '/verse/gallery']);
     expect(links[3].classList.contains('admin-link')).toBe(false);
@@ -180,8 +181,8 @@ describe('ShellComponent navigation', () => {
     expect(isVerseGallery('/verse/news')).toBe(false);
   });
 
-  it('reaches the hangar only through HQ, never as its own top-level entry', () => {
-    const fixture = setup();
+  it('reaches the hangar only through HQ, never as its own top-level entry', async () => {
+    const fixture = await setup();
     expect(fixture.nativeElement.querySelector('nav.nav a[href="/hangar"]')).toBeNull();
     const hq = fixture.nativeElement.querySelector('nav.nav > a[href="/hq"]') as HTMLAnchorElement | null;
     expect(hq).not.toBeNull();
@@ -197,8 +198,8 @@ describe('ShellComponent navigation', () => {
    * round 4). Whichever side of that line the test window is on, the property
    * must exist and must agree with the header's computed position.
    */
-  it('publishes the height the header parks at as --sc-topbar-h', () => {
-    const fixture = setup();
+  it('publishes the height the header parks at as --sc-topbar-h', async () => {
+    const fixture = await setup();
     const bar = fixture.nativeElement.querySelector('.topbar') as HTMLElement;
     const published = document.documentElement.style.getPropertyValue('--sc-topbar-h');
 
@@ -212,8 +213,8 @@ describe('ShellComponent navigation', () => {
     }
   });
 
-  it('takes --sc-topbar-h back down when the shell goes away', () => {
-    const fixture = setup();
+  it('takes --sc-topbar-h back down when the shell goes away', async () => {
+    const fixture = await setup();
     expect(document.documentElement.style.getPropertyValue('--sc-topbar-h')).toMatch(/px$/);
 
     fixture.destroy();
