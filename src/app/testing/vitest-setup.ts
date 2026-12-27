@@ -64,8 +64,10 @@ if (!host[GUARD]) {
 //    talks to the live project: codex-search-engine.spec.ts logged
 //    search_log_miss('gladius') on every run — 1292 fake "misses" by
 //    2026-11-15 — and a read makes a spec depend on live data and spends its
-//    egress. Every way out of the page (fetch, XHR, WebSocket, beacon) refuses
-//    the project host and fails the spec that asked.
+//    egress. Every way out of the page (fetch, XHR, WebSocket, beacon, the
+//    address of a picture) refuses the project host and fails the spec that
+//    asked. What no script can see (a picture in CSS, any other host) fails in
+//    the browser itself: scripts/lib/vitest-sealed-browser.mjs.
 /** Records and refuses a request to the cloud project; false for every other address. */
 function isCloud(method: string, address: string | URL): boolean {
   let host: string;
@@ -116,6 +118,26 @@ if (!fetchHost[FETCH_GUARD]) {
       return new target(...args);
     },
   });
+
+  // Pictures: Angular sets the property, a static template and innerHTML-free code the attribute.
+  const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const cloudPicture = (value: string) =>
+    value.includes('supabase.co') && value.split(/[\s,]+/).some((part) => isCloud('IMAGE', part));
+  for (const [type, names] of [[HTMLImageElement, ['src', 'srcset']], [HTMLSourceElement, ['src', 'srcset']]] as const) {
+    for (const name of names) {
+      const own = Object.getOwnPropertyDescriptor(type.prototype, name)!;
+      Object.defineProperty(type.prototype, name, {
+        ...own,
+        set(this: Element, value: unknown) {
+          own.set!.call(this, cloudPicture(String(value)) ? PIXEL : value);
+        },
+      });
+    }
+    const setAttribute = type.prototype.setAttribute;
+    type.prototype.setAttribute = function (this: Element, name: string, value: string) {
+      setAttribute.call(this, name, /^src(set)?$/i.test(name) && cloudPicture(String(value)) ? PIXEL : value);
+    };
+  }
 }
 
 // 5. The page counts as online. `navigator.onLine` is false on a machine whose only network is loopback (a container, a

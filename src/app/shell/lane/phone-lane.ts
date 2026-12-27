@@ -84,6 +84,7 @@ interface Docked {
 export class PhoneLaneService {
   private readonly docked = new Set<Docked>();
   private shellBar = 0;
+  private frame = 0;
   private onResize: (() => void) | null = null;
 
   /** The fusion bar's phone stack (0 while it is not docked at the bottom). */
@@ -101,7 +102,8 @@ export class PhoneLaneService {
     const d: Docked = { slot, el, shown, ro: null };
     this.docked.add(d);
     if (typeof ResizeObserver === 'function') {
-      d.ro = new ResizeObserver(() => this.publish());
+      // Next frame: the published rows change the layout, inside the callback that is a "ResizeObserver loop".
+      d.ro = new ResizeObserver(() => { this.frame ||= requestAnimationFrame(() => { this.frame = 0; this.publish(); }); });
       d.ro.observe(el);
     }
     if (!this.onResize && typeof window !== 'undefined') {

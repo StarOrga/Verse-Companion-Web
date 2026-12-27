@@ -138,6 +138,9 @@ import { TranslatePipe } from '@ngx-translate/core';
       gap: 6px;
     }
     .link-list a { color: var(--sc-accent); }
+    @media (pointer: coarse) {
+      .link-list a { display: flex; align-items: center; min-height: var(--sc-tap-min); }
+    }
   `],
 })
 export class PrivacyComponent {}

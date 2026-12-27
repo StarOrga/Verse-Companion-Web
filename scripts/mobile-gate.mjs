@@ -50,6 +50,8 @@ import { tmpdir } from 'node:os';
 import testAccount from './lib/test-account.cjs';
 import supabaseGuard from './lib/agent-supabase-guard.cjs';
 import { findPlaywrightChromium } from './lib/playwright-chromium.mjs';
+import { pageOcclusionAudit } from './lib/mobile-gate-occlusion.mjs';
+import { FAKED_PAGES, installFakes } from './lib/mobile-gate-fakes.mjs';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const CONFIG_PATH = join(REPO_ROOT, 'scripts', 'mobile-gate.config.json');
@@ -591,83 +593,6 @@ function pageAudit(opts) {
   return { findings: findings, counts: counts, pageWidth: Math.round(pageW), viewportWidth: vw };
 }
 
-function pageOcclusionAudit(opts) {
-  const findings = [];
-  const dedupe = new Set();
-  const INTERACTIVE =
-    'a[href],button,input:not([type="hidden"]),select,textarea,summary,' +
-    '[role="button"],[role="link"],[role="tab"],[role="switch"],[role="checkbox"],[role="radio"],[role="menuitem"],' +
-    '[tabindex]:not([tabindex="-1"])';
-
-  function cssPath(el) {
-    if (!el || el.nodeType !== 1) return null;
-    const parts = [];
-    let node = el;
-    let depth = 0;
-    while (node && node.nodeType === 1 && depth < 5) {
-      let part = node.tagName.toLowerCase();
-      if (node.id) { parts.unshift(part + '#' + node.id); break; }
-      const cls = (node.getAttribute('class') || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
-      if (cls.length) part += '.' + cls.join('.');
-      parts.unshift(part);
-      node = node.parentElement;
-      depth++;
-    }
-    return parts.join(' > ');
-  }
-  function label(el) {
-    const t = (el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').trim();
-    return t.length > 40 ? t.slice(0, 37) + '…' : t;
-  }
-
-  // An open modal/overlay legitimately covers the page behind it.
-  const overlay = document.querySelector(
-    'dialog[open],[role="dialog"]:not([aria-hidden="true"]),[role="alertdialog"],.cdk-overlay-pane,.cdk-global-scrollblock',
-  );
-  if (overlay) return { findings: findings, skipped: 'overlay-open' };
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const controls = document.querySelectorAll(INTERACTIVE);
-  for (let i = 0; i < controls.length; i++) {
-    const el = controls[i];
-    if (el.disabled) continue;
-    const cs = getComputedStyle(el);
-    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
-    if (el.closest('[aria-hidden="true"],[inert]')) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2) continue;
-    if (r.bottom <= 2 || r.top >= vh - 2 || r.right <= 2 || r.left >= vw - 2) continue;
-    const cx = Math.min(Math.max(r.left + r.width / 2, 2), vw - 2);
-    const cy = Math.min(Math.max(r.top + r.height / 2, 2), vh - 2);
-    if (cy < r.top - 1 || cy > r.bottom + 1) continue; // center scrolled out of view
-    const top = document.elementFromPoint(cx, cy);
-    if (!top || top === el || el.contains(top) || top.contains(el)) continue;
-    let anc = top;
-    let kind = 'overlapping-content';
-    let coverer = top;
-    while (anc && anc !== document.documentElement) {
-      const pos = getComputedStyle(anc).position;
-      if (pos === 'fixed' || pos === 'sticky') { kind = 'fixed-overlay-covers-control'; coverer = anc; break; }
-      anc = anc.parentElement;
-    }
-    const key = kind + '|' + cssPath(el);
-    if (dedupe.has(key)) continue;
-    dedupe.add(key);
-    findings.push({
-      check: kind,
-      message:
-        (kind === 'fixed-overlay-covers-control' ? 'fixed/sticky element ' : 'another element ') +
-        '"' + cssPath(coverer) + '" covers this control at its center point',
-      selector: cssPath(el),
-      text: label(el),
-      detail: cssPath(coverer),
-      scrollY: Math.round(window.scrollY),
-    });
-    if (findings.length >= opts.maxFindingsPerCheck * 2) break;
-  }
-  return { findings: findings, skipped: null };
-}
 /* eslint-enable */
 
 // ---------------------------------------------------------------------------
@@ -866,7 +791,18 @@ async function openFeedbackPanel(cdp, sessionId, cfg) {
   if (!visible) throw new Error('feedback panel did not become visible after the tap');
 }
 
-async function runDevice(cdp, device, routes, baseUrl, cfg, screenshotDir, auth = null) {
+/** Waits for `step.see`, then clicks `step.click`. A step that never comes is a failure: the page shows something else. */
+async function waitFor(cdp, sessionId, step, cfg) {
+  const deadline = Date.now() + Math.min(15000, cfg.timing.navigationTimeoutMs);
+  const selector = JSON.stringify(step.see ?? step.click);
+  while (!(await evaluate(cdp, sessionId, `!!document.querySelector(${selector})`, true))) {
+    if (Date.now() > deadline) throw new Error(`never showed ${selector}`);
+    await sleep(200);
+  }
+  if (step.click) await evaluate(cdp, sessionId, `document.querySelector(${selector}).click()`);
+}
+
+async function runDevice(cdp, device, routes, baseUrl, cfg, screenshotDir, auth = null, faked = []) {
   // One browser context per device: the devices share one Chrome, and in a
   // shared context the first device's sign-in lands in the others' storage —
   // the next device's /login then redirects away before its form exists, and
@@ -915,7 +851,8 @@ async function runDevice(cdp, device, routes, baseUrl, cfg, screenshotDir, auth 
   // their 3 s timeout). The guard answers catalog reads from the cache all of
   // Claude's browsers share and queues the rest. It never fails a request.
   const supabase = testAccount.readSupabaseConfig(REPO_ROOT);
-  const guard = supabase
+  if (faked.length) await installFakes(cdp, sessionId, { baseUrl, supabaseUrl: supabase.url });
+  const guard = supabase && !faked.length
     ? await supabaseGuard.installSupabaseGuardCdp(cdp, sessionId, { supabaseUrl: supabase.url, cwd: REPO_ROOT }).catch(() => null)
     : null;
   await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -1009,7 +946,7 @@ async function runDevice(cdp, device, routes, baseUrl, cfg, screenshotDir, auth 
 
     result.findings = result.findings.filter((f) => !isIgnored(f, cfg));
     if (screenshotDir && result.findings.length) {
-      const name = `${device.id}${route.replace(/[^a-z0-9]+/gi, '_')}.png`.replace(/__+/g, '_');
+      const name = `${device.id}${(label || route).replace(/[^a-z0-9]+/gi, '_')}.png`.replace(/__+/g, '_');
       try {
         const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, sessionId);
         writeFileSync(join(screenshotDir, name), Buffer.from(shot.data, 'base64'));
@@ -1022,6 +959,16 @@ async function runDevice(cdp, device, routes, baseUrl, cfg, screenshotDir, auth 
   };
 
   for (const route of routes) await auditRoute(route);
+
+  for (const page of faked) {
+    await auditRoute(page.route, {
+      label: page.label,
+      prepare: async () => {
+        for (const step of page.steps) await waitFor(cdp, sessionId, step, cfg);
+        await sleep(cfg.timing.settleMs);
+      },
+    });
+  }
 
   // ---- authenticated pass (#516) -----------------------------------------
   // Everything behind the shell's `canActivateChild: [...PRIVATE]` is invisible
@@ -1411,6 +1358,13 @@ async function main() {
     }
   }
 
+  // Runs with every plain run; --routes narrows it by path like the public pass, --quick leaves it out.
+  const wanted = args.opts.routes ? new Set(routes.map(routePath)) : null;
+  const faked = selftest || quick || args.flags.has('no-fakes')
+    ? []
+    : FAKED_PAGES.filter((p) => !wanted || wanted.has(routePath(p.route)));
+  const publicRoutes = wanted && faked.length ? routes.filter((x) => !faked.some((p) => routePath(p.route) === routePath(x))) : routes;
+
   const screenshotDir = args.opts.screenshots ? resolve(REPO_ROOT, args.opts.screenshots) : null;
   if (screenshotDir) mkdirSync(screenshotDir, { recursive: true });
 
@@ -1436,7 +1390,7 @@ async function main() {
     ? ` · +auth (${auth.routes.length} route(s) on every device, ${auth.panelRoutes.length} panel(s) on phones)`
     : '';
   console.log(
-    `[mobile-gate] ${target.baseUrl} (${target.mode}) · ${devices.length} devices × ${routes.length} public route(s)${authSuffix}`,
+    `[mobile-gate] ${target.baseUrl} (${target.mode}) · ${devices.length} devices × ${publicRoutes.length} public route(s) + ${faked.length} faked page(s)${authSuffix}`,
   );
 
   // Every signed-in device is a FRESH browser context: no cohort cache, so each
@@ -1462,8 +1416,8 @@ async function main() {
     for (;;) {
       const device = queue.shift();
       if (!device) return;
-      const res = await runDevice(cdp, device, routes, target.baseUrl, cfg, screenshotDir, auth);
-      results.push(...res);
+      results.push(...(await runDevice(cdp, device, publicRoutes, target.baseUrl, cfg, screenshotDir, auth)));
+      if (faked.length) results.push(...(await runDevice(cdp, device, [], target.baseUrl, cfg, screenshotDir, null, faked)));
     }
   });
   try {
@@ -1474,7 +1428,8 @@ async function main() {
   }
 
   const reportRoutes = [
-    ...routes,
+    ...publicRoutes,
+    ...faked.map((p) => p.label),
     ...(auth ? [...auth.routes, ...auth.panelRoutes.map((r) => `${r} [panel]`), '[auth]'] : []),
   ];
   results.sort(

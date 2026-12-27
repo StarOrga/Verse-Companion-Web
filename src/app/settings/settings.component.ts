@@ -647,6 +647,7 @@ const DELETE_ACCOUNT_ERROR_KEYS: Readonly<Record<string, string>> = {
     /* Admin-only row: the colour says it, never a word (CLAUDE.md). */
     .label.elevated-hot { color: var(--sc-accent-hot); }
     .label.elevated-collab { color: var(--sc-accent-collab); }
+    @media (pointer: coarse) { .value[tabindex] { min-width: 44px; min-height: 44px; align-content: center; } }
     .value.pills {
       display: flex;
       flex-wrap: wrap;
