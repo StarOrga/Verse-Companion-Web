@@ -11051,6 +11051,7 @@
     "selectGroup": "Ganze Gruppe {{name}} wählen",
     "select": "{{name}} wählen",
     "qtyOf": "Menge von {{name}}",
+    "qtyFailed": "Die neue Menge wurde nicht gespeichert, es gilt weiter die alte.",
     "less": "Weniger",
     "more": "Mehr",
     "remove": "{{name}} entfernen",

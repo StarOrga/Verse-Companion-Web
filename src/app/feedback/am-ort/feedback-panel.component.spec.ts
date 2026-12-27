@@ -457,6 +457,18 @@ describe('FeedbackPanelComponent', () => {
     expect([dock.shownView(), dock.detail()?.id]).toEqual(['topics', 'r']);
   });
 
+  it('shows an author why their topic was declined, formatted instead of raw markup', () => {
+    own.set([{ id: 'd', body: 'Werte fehlen', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: '**Gibt es schon** im [Codex](https://example.com/codex)', author_status: 'declined', user_status: 'declined' }]);
+    fixture.componentRef.setInput('admin', false);
+    dock.show('topics');
+    dock.openTopic('d');
+    render();
+    const note = el().querySelector<HTMLElement>('sc-topic-card .md')!;
+    expect(note.querySelector('strong')!.textContent).toBe('Gibt es schon');
+    expect(note.querySelector('a')!.getAttribute('href')).toBe('https://example.com/codex');
+    expect(text()).not.toContain('**');
+  });
+
   it('lets an author answer the question of the team, without the admin way to the board', () => {
     own.set([{ id: 'o', body: 'Werte fehlen', created_at: '2026-11-28T00:00:00Z', updated_at: '2026-11-28T00:00:00Z', decision_note: null, author_status: 'question', user_status: 'waiting' }]);
     fixture.componentRef.setInput('admin', false);

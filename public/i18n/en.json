@@ -11051,6 +11051,7 @@
     "selectGroup": "Select the whole group {{name}}",
     "select": "Select {{name}}",
     "qtyOf": "Quantity of {{name}}",
+    "qtyFailed": "The new quantity was not saved, the old one still applies.",
     "less": "Less",
     "more": "More",
     "remove": "Remove {{name}}",
