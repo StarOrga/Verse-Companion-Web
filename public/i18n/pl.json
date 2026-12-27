@@ -80,9 +80,11 @@
     "deferError": {
       "message": "Nie udało się załadować widoku 3D.",
       "deckPlan": "Nie udało się załadować planu pokładów.",
-      "reload": "Załaduj ponownie"
+      "reload": "Załaduj ponownie",
+      "panel": "Nie udało się załadować tego okna."
     },
-    "infoAbout": "Więcej o: {{label}}"
+    "infoAbout": "Więcej o: {{label}}",
+    "loading": "Wczytywanie …"
   },
   "date": {
     "relative": {
@@ -197,7 +199,8 @@
       "emailInvalid": "Ten adres e-mail jest nieprawidłowy.",
       "linkExpired": "Link wygasł lub został już użyty. Poproś o nowy.",
       "missingFields": "Podaj adres e-mail i hasło."
-    }
+    },
+    "sessionEnded": "Twoja sesja wygasła lub została zakończona gdzie indziej. Zaloguj się, aby wrócić tam, gdzie skończyłeś(-aś)."
   },
   "nav": {
     "codex": "Codex",
@@ -1175,6 +1178,13 @@
         "revokeConfirm": {
           "title": "Przestać udostępniać ten link?",
           "body": "Nikt nie utworzy już kopii loadoutu przez ten link. Odbiorcy, którzy już go śledzą, pozostaną połączeni."
+        },
+        "refreshed": {
+          "updated": "Masz najnowszą wersję.",
+          "own": "Ta konfiguracja należy teraz do ciebie. Nie jest już aktualizowana.",
+          "stopped": "Nie będzie więcej zmian: oryginał został usunięty lub nie jest już ci udostępniany. Twoja kopia zostaje bez zmian.",
+          "gone": "Tej konfiguracji nie ma już w twoim hangarze.",
+          "failed": "Odświeżanie się nie powiodło. Twoja kopia jest bez zmian."
         }
       },
       "components": {
@@ -2319,7 +2329,8 @@
       "best": "Najlepsza wartość",
       "worst": "Najsłabsza wartość",
       "lowerBetterHint": "Im mniej, tym lepiej",
-      "limit": "Osiągnięto limit {{max}} - kolejne przypięcie zastąpi najstarsze."
+      "limit": "Osiągnięto limit {{max}} - kolejne przypięcie zastąpi najstarsze.",
+      "loadFailed": "Nie załadowano: {{names}}."
     },
     "portCategory": {
       "weapons": "Uzbrojenie",
@@ -4754,7 +4765,16 @@
         "invalidBody": "Żądanie było nieprawidłowe. Odśwież stronę."
       }
     },
-    "subtitle": "Konto, język, wygląd i prywatność w jednym miejscu."
+    "subtitle": "Konto, język, wygląd i prywatność w jednym miejscu.",
+    "rsiHandle": {
+      "title": "Handle RSI",
+      "hint": "Pozwala aplikacji VC przypisać postęp wydarzeń do właściwego konta w grze. Opcjonalne; wyczyść pole, aby usunąć.",
+      "placeholder": "Twój_Handle",
+      "saved": "Zapisano handle RSI.",
+      "removed": "Usunięto handle RSI.",
+      "errInvalid": "Nieprawidłowy handle RSI. 3–60 znaków: litery, cyfry, _ i -.",
+      "errLoad": "Nie udało się załadować twojego handle RSI."
+    }
   },
   "admin": {
     "title": "Zarządzanie użytkownikami",
@@ -4773,7 +4793,8 @@
       "status": {
         "allowlisted": "Dodano {{email}} do allowlisty.",
         "approved_existing": "{{email}} miał już konto — zatwierdzono.",
-        "invited": "Dodano {{email}} do allowlisty i zaproszono."
+        "invited": "Dodano {{email}} do allowlisty i zaproszono.",
+        "role_kept": "{{email}} miał już konto. Rola pozostaje {{role}}; możesz ją zmienić na liście osób."
       },
       "unknownError": "Rejestracja nie powiodła się.",
       "err": {
@@ -4900,7 +4921,12 @@
         "templateCustom": "Własny wybór",
         "leastPrivilege": "Przyznaj tylko to, czego klient potrzebuje. Token nigdy nie dostaje później nowych scope'ów — utwórz nowy.",
         "expiryLabel": "Wygasa",
-        "neverWarning": "Token bez wygaśnięcia działa, dopóki go nie unieważnisz. Lepiej wybierz okres ważności i rotuj."
+        "neverWarning": "Token bez wygaśnięcia działa, dopóki go nie unieważnisz. Lepiej wybierz okres ważności i rotuj.",
+        "error": {
+          "duplicateName": "Ta nazwa była już przez ciebie użyta, być może dla unieważnionego tokenu. Wybierz inną.",
+          "expiryNotApplied": "Serwer nie zastosował czasu życia, więc token od razu unieważniono. Spróbuj ponownie po następnej aktualizacji serwera.",
+          "expiryNotAppliedActive": "Serwer nie zastosował czasu życia i nie udało się unieważnić tokenu. Jest na liście: unieważnij go tam."
+        }
       },
       "scopeDescriptions": {
         "news:read": "Odczyt /v1/news",
@@ -5183,7 +5209,8 @@
         "transient": "Baza danych była przez chwilę nieosiągalna. Spróbuj ponownie za minutę.",
         "disabled": "Tłumaczenie przez API Claude jest wyłączone.",
         "month_cap": "Osiągnięto limit miesięczny: przebieg zatrzymany.",
-        "bad_params": "Żądanie było nieprawidłowe."
+        "bad_params": "Żądanie było nieprawidłowe.",
+        "answer_truncated": "Odpowiedź została ucięta, bo teksty są za długie na jeden krok. Koszt został zaksięgowany. Uruchom przebieg ponownie; jeśli znów zatrzyma się w tym miejscu, przetłumacz ten język w pliku."
       },
       "glossary": {
         "title": "Glosariusz",
@@ -5750,7 +5777,10 @@
       "csrf": "To logowanie nie należało do tej sesji Starscape. Zacznij je ponownie z menu w zasobniku.",
       "noToken": "Starscape nie otrzymał logowania. Zacznij je ponownie z menu w zasobniku.",
       "failed": "Nie udało się przekazać logowania do Starscape. Zacznij je ponownie z menu w zasobniku."
-    }
+    },
+    "titleConfirm": "Połączyć Starscape?",
+    "confirmInfo": "Potwierdź tylko, jeśli logowanie w Starscape zostało rozpoczęte przez ciebie (port {{port}}).",
+    "confirm": "Połącz"
   },
   "desktopAuth": {
     "titleConnect": "Połącz Verse Data Uploader",
@@ -5858,7 +5888,8 @@
         "p3": "Do tego dochodzi profil z tym, czego aplikacja potrzebuje: nazwa wyświetlana (początkowo część Twojego adresu e-mail przed @), wybrana przez Ciebie nazwa użytkownika, preferencje języka i kanału gry, opcjonalnie Twój nick RSI i okręt flagowy, a także Twoja rola (viewer, collaborator, admin) i informacja, czy Twoje konto zostało zatwierdzone. Rola i zatwierdzenie decydują o tym, co możesz widzieć i robić.",
         "p4": "Dane funkcji, które tworzysz (statki w hangarze, loadouty, linki do statków, zapisane szkice, ustawienia), są przechowywane na Twoim koncie i dostępne dla Ciebie — wymuszone przez row-level security w bazie danych. Wyjątki: wysłane przez Ciebie opinie widzą opiekunowie, z Twoim kontem jako nadawcą, aby mogli odpowiedzieć; oraz to, co pokazujesz znajomym (zob. „Znajomi i widoczność”).",
         "p5": "Konta są dostępne tylko na zaproszenie. Niezatwierdzone rejestracje nie przejdą dalej niż strona logowania i mogą zostać usunięte wraz z danymi.",
-        "p6": "Jeśli połączysz VC app i włączysz w niej synchronizację na żywo, bieżący stan Twojej gry (na przykład lokalizacja, statek i misja) będzie przechowywany na Twoim koncie. Jeśli dodatkowo udostępnisz w aplikacji wartości z gry, dojdą do tego m.in. paliwo, tarcze, saldo i Twoja nazwa gracza; zapisywany jest zawsze tylko ich najnowszy stan. Jeśli tworzysz kopie zapasowe nagrań telemetrii online, aplikacja najpierw szyfruje je na Twoim komputerze: nie możemy ich odczytać. Wartości z gry i nagrania są opcjonalne, dostępne tylko dla Twojego konta i usuwane razem z nim."
+        "p6": "Jeśli połączysz VC app i włączysz w niej synchronizację na żywo, bieżący stan Twojej gry (na przykład lokalizacja, statek i misja) będzie przechowywany na Twoim koncie. Jeśli dodatkowo udostępnisz w aplikacji wartości z gry, dojdą do tego m.in. paliwo, tarcze, saldo i Twoja nazwa gracza; zapisywany jest zawsze tylko ich najnowszy stan. Jeśli tworzysz kopie zapasowe nagrań telemetrii online, aplikacja najpierw szyfruje je na Twoim komputerze: nie możemy ich odczytać. Wartości z gry i nagrania są opcjonalne, dostępne tylko dla Twojego konta i usuwane razem z nim.",
+        "p7": "Gdy prosisz o dostęp, przez krótki czas przechowujemy przy zgłoszeniu skrót (hash) twojego adresu IP (nie sam adres), aby nikt nie mógł zalewać formularza; jest usuwany najpóźniej po dwóch godzinach."
       },
       "google": {
         "title": "Logowanie przez Google",
@@ -6100,7 +6131,8 @@
       "failed": "Niezapisane",
       "errSave": "Niezapisane: {{count}}. Spróbuj ponownie – to, co już zapisano, nie zostanie dodane drugi raz.",
       "retry": "Spróbuj ponownie ({{count}})",
-      "finishWithout": "Zakończ bez nich"
+      "finishWithout": "Zakończ bez nich",
+      "raise": "W hangarze: {{have}}, zostanie zwiększone do {{qty}}"
     },
     "slots": {
       "primary": "Broń główna",
@@ -6142,7 +6174,8 @@
       "loadError": "Nie udało się wczytać udostępnionego loadoutu"
     },
     "errors": {
-      "adoptFailed": "Nie udało się utworzyć kopii udostępnionego loadoutu."
+      "adoptFailed": "Nie udało się utworzyć kopii udostępnionego loadoutu.",
+      "adoptOwn": "To twój własny link. Ten loadout jest już w twoim hangarze."
     }
   },
   "quickSearch": {
@@ -7430,7 +7463,9 @@
         "noRecipe": "Dla tej receptury nie jest jeszcze znany żaden materiał.",
         "source": "Aplikacja sama zgłasza schematy i materiały do kolekcji i ekwipunku; do tego czasu liczy się to, co tam jest.",
         "loading": "Wczytywanie receptury …"
-      }
+      },
+      "sourcesFailed": "Nie udało się załadować sprzedawców i schematów.",
+      "sourcesRetry": "Załaduj ponownie sprzedawców i schematy dla {{name}}"
     },
     "panel": {
       "plain": {
@@ -7684,7 +7719,8 @@
           "handoutMessage": "Z twojego magazynu zniknie: {{n}}.",
           "newOne": "Nowa rezerwacja",
           "saveEdit": "Zapisz",
-          "editFor": "Rezerwacje: {{name}}"
+          "editFor": "Rezerwacje: {{name}}",
+          "partial": "Zarezerwowano: {{n}} z {{total}}."
         },
         "deleteTitle": "Usunąć wpisy?",
         "deleteMessage": "Wpisy, które znikną z magazynu: {{n}}.",
@@ -7754,7 +7790,8 @@
           "unit": "To miejsce przechowuje ten przedmiot w innej jednostce (sztuki i SCU się nie mieszają).",
           "tooManyReservations": "Razem te dwa wpisy miałyby ponad 50 rezerwacji.",
           "tooManyQualities": "Razem te dwa wpisy miałyby ponad 20 stosów jakości."
-        }
+        },
+        "partial": "Przeniesiono: {{n}} z {{total}}. Reszta nadal jest w starym miejscu."
       },
       "lager": {
         "newEntry": "Nowy przedmiot …",
@@ -8093,6 +8130,10 @@
         "clear": {
           "title": "Wszystko zrobione",
           "sub": "Magazyn jest policzony, a planowanie aktualne."
+        },
+        "failed": {
+          "title": "Nie wszystko udało się załadować",
+          "sub": "Załaduj ponownie zaznaczony obszar, a zobaczysz tu, co dalej."
         }
       },
       "storage": {
@@ -9276,7 +9317,8 @@
       "thumbAria": "Tapeta z mapą gwiazd patcha {{patch}}",
       "download": "Pobierz 4K",
       "share": "Udostępnij",
-      "copied": "Link skopiowany."
+      "copied": "Link skopiowany.",
+      "copyFailed": "Przeglądarka nie pozwoliła na kopiowanie. Spróbuj ponownie."
     },
     "badge": {
       "share": "Udostępnij odznakę",
@@ -9557,7 +9599,8 @@
       "archive": "Archiwizuj",
       "archiveTitle": "Zarchiwizować pomysł?",
       "archiveMessage": "„{{body}}” zniknie z listy graczy."
-    }
+    },
+    "stale": "To ostatni znany stan, ponowne wczytanie się nie powiodło."
   },
   "beta": {
     "aria": "Nowy widok (β)",
@@ -10202,7 +10245,8 @@
       "teamForbidden": "Nie możesz tego zrobić w tej grupie.",
       "teamRateLimited": "Zbyt wiele błędnych kodów. Spróbuj ponownie za 15 minut.",
       "accountSuspended": "Twoje konto jest zawieszone.",
-      "notApproved": "Twoje konto nie zostało jeszcze zatwierdzone."
+      "notApproved": "Twoje konto nie zostało jeszcze zatwierdzone.",
+      "shipUnavailable": "Tego statku nie można teraz dodać do twojego hangaru."
     },
     "compare": {
       "ships": "Statki",
@@ -10322,7 +10366,11 @@
       "steps": "Kroki",
       "closedNote": "Ta misja jest zakończona. Nie możesz już nikogo zaprosić, ale nadal możesz odebrać dostęp.",
       "revokeFriend": "{{name}} nie zobaczy już „{{title}}”, chyba że udostępnisz tę misję także grupie, w której jest {{name}}. Miejsce w załodze zajęte przez {{name}} się zwolni.",
-      "revokeGroup": "Nikt z „{{name}}” nie zobaczy już „{{title}}”, chyba że misja jest im udostępniona także inną drogą. Ich miejsca w załodze się zwolnią."
+      "revokeGroup": "Nikt z „{{name}}” nie zobaczy już „{{title}}”, chyba że misja jest im udostępniona także inną drogą. Ich miejsca w załodze się zwolnią.",
+      "audienceList": "Prywatna lista znajomych",
+      "pickList": "Wybierz listę znajomych",
+      "invitedName": "Zaproszono: {{name}}.",
+      "alreadyName": "{{name}} ma już dostęp do tego zadania."
     },
     "rsvp": {
       "yes": "Tak",

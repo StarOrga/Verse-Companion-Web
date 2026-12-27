@@ -80,9 +80,11 @@
     "deferError": {
       "message": "無法載入 3D 檢視。",
       "deckPlan": "無法載入甲板平面圖。",
-      "reload": "重新載入"
+      "reload": "重新載入",
+      "panel": "無法載入此視窗。"
     },
-    "infoAbout": "關於{{label}}的更多資訊"
+    "infoAbout": "關於{{label}}的更多資訊",
+    "loading": "正在載入 …"
   },
   "date": {
     "relative": {
@@ -197,7 +199,8 @@
       "emailInvalid": "此電子郵件地址無效。",
       "linkExpired": "連結已過期或已被使用過。請重新申請一個。",
       "missingFields": "請輸入電子郵件和密碼。"
-    }
+    },
+    "sessionEnded": "你的工作階段已過期或已在其他地方結束。請登入，從上次的地方繼續。"
   },
   "nav": {
     "codex": "Codex",
@@ -1175,6 +1178,13 @@
         "revokeConfirm": {
           "title": "停止分享此連結？",
           "body": "任何人都無法再透過此連結建立這組配裝的副本。已經跟隨的人仍會保持連線。"
+        },
+        "refreshed": {
+          "updated": "你已是最新版本。",
+          "own": "此配置現在歸你所有，不再更新。",
+          "stopped": "不會再收到變更：原件已刪除或不再與你分享。你的副本維持原樣。",
+          "gone": "此配置已不在你的機庫中。",
+          "failed": "重新整理失敗。你的副本未變更。"
         }
       },
       "components": {
@@ -2319,7 +2329,8 @@
       "best": "最佳值",
       "worst": "最弱值",
       "lowerBetterHint": "越低越好",
-      "limit": "已達 {{max}} 個上限，再釘選一個將取代最舊的項目。"
+      "limit": "已達 {{max}} 個上限，再釘選一個將取代最舊的項目。",
+      "loadFailed": "未載入：{{names}}。"
     },
     "portCategory": {
       "weapons": "武器",
@@ -4754,7 +4765,16 @@
         "invalidBody": "請求無效，請重新載入頁面。"
       }
     },
-    "subtitle": "帳號、語言、外觀與隱私集中在一處。"
+    "subtitle": "帳號、語言、外觀與隱私集中在一處。",
+    "rsiHandle": {
+      "title": "RSI 代號",
+      "hint": "讓 VC 應用程式將活動進度對應到正確的遊戲帳號。選填；清空欄位即可移除。",
+      "placeholder": "你的代號",
+      "saved": "RSI 代號已儲存。",
+      "removed": "RSI 代號已移除。",
+      "errInvalid": "RSI 代號無效。3–60 個字元：字母、數字、_ 和 -。",
+      "errLoad": "無法載入你的 RSI 代號。"
+    }
   },
   "admin": {
     "title": "使用者管理",
@@ -4773,7 +4793,8 @@
       "status": {
         "allowlisted": "已將 {{email}} 加入允許清單。",
         "approved_existing": "{{email}} 已有帳號，已核准。",
-        "invited": "已將 {{email}} 加入允許清單並寄出邀請。"
+        "invited": "已將 {{email}} 加入允許清單並寄出邀請。",
+        "role_kept": "{{email}} 已有帳號。角色仍為 {{role}}；你可以在人員清單中變更。"
       },
       "unknownError": "註冊失敗。",
       "err": {
@@ -4900,7 +4921,12 @@
         "templateCustom": "自訂選擇",
         "leastPrivilege": "只授予用戶端所需的權限。權杖之後不會增加範圍——請新建一個。",
         "expiryLabel": "到期",
-        "neverWarning": "無到期的權杖在你撤銷前一直有效。建議設定有效期並定期輪換。"
+        "neverWarning": "無到期的權杖在你撤銷前一直有效。建議設定有效期並定期輪換。",
+        "error": {
+          "duplicateName": "你已經用過這個名稱，可能是用於某個已撤銷的權杖。請換一個。",
+          "expiryNotApplied": "伺服器未套用有效期限，因此權杖已撤銷。請在下次伺服器更新後再試一次。",
+          "expiryNotAppliedActive": "伺服器未套用有效期限，且權杖無法撤銷。它在清單中：請在那裡撤銷。"
+        }
       },
       "scopeDescriptions": {
         "news:read": "讀取 /v1/news",
@@ -5183,7 +5209,8 @@
         "transient": "資料庫暫時無法連線，請一分鐘後再試。",
         "disabled": "Claude API 翻譯已關閉。",
         "month_cap": "已達月度上限：執行已停止。",
-        "bad_params": "請求無效。"
+        "bad_params": "請求無效。",
+        "answer_truncated": "文字對單一步驟而言太長，回覆遭到截斷。費用已入帳。請重新執行；若仍停在此處，請在檔案中翻譯這個語言。"
       },
       "glossary": {
         "title": "詞彙表",
@@ -5750,7 +5777,10 @@
       "csrf": "此次登入不屬於目前的 Starscape 工作階段。請從系統匣選單重新開始。",
       "noToken": "Starscape 未收到登入資訊。請從系統匣選單重新開始。",
       "failed": "無法將登入資訊交給 Starscape。請從系統匣選單重新開始。"
-    }
+    },
+    "titleConfirm": "要連接 Starscape 嗎？",
+    "confirmInfo": "僅在你親自於 Starscape 中發起登入時才確認（連接埠 {{port}}）。",
+    "confirm": "連接"
   },
   "desktopAuth": {
     "titleConnect": "連結 Verse Data Uploader",
@@ -5858,7 +5888,8 @@
         "p3": "此外還有一筆個人資料紀錄，包含應用程式為你所需的內容：顯示名稱（一開始是你電子郵件地址 @ 之前的部分）、你自己選擇的使用者名稱、你的語言與遊戲頻道偏好、選填的 RSI handle 與你的旗艦，以及你的角色（檢視者、協作者、管理員）和你的帳號是否已核准。角色與核准狀態決定你可以看到與執行什麼。",
         "p4": "你建立的功能資料（機庫艦船、配裝、艦船連結、已儲存的草稿、設定）儲存在你的帳號下，且只有你可以讀取 — 由資料庫的 row-level security 強制執行。例外：你送出的意見回饋維護者可以看到，並以你的帳號作為寄件者，以便他們回覆；以及你向朋友顯示的內容（請見「朋友與可見度」）。",
         "p5": "帳號僅限受邀使用。未經核准的註冊無法越過登入頁面，且可連同其資料一併移除。",
-        "p6": "如果你連接 VC app 並在其中開啟即時同步，你目前的遊戲狀態（例如位置、艦船和任務）會儲存在你的帳號下。如果你同時在應用程式中開放遊戲數值，還會加入燃料、護盾、餘額和你的玩家名稱等數值；這些數值只會儲存最新狀態。如果你將遙測錄製檔備份到線上，應用程式會先在你的電腦上加密：我們無法讀取。遊戲數值與錄製檔皆為選用功能，只有你的帳號可以存取，並會隨帳號一併刪除。"
+        "p6": "如果你連接 VC app 並在其中開啟即時同步，你目前的遊戲狀態（例如位置、艦船和任務）會儲存在你的帳號下。如果你同時在應用程式中開放遊戲數值，還會加入燃料、護盾、餘額和你的玩家名稱等數值；這些數值只會儲存最新狀態。如果你將遙測錄製檔備份到線上，應用程式會先在你的電腦上加密：我們無法讀取。遊戲數值與錄製檔皆為選用功能，只有你的帳號可以存取，並會隨帳號一併刪除。",
+        "p7": "申請存取權時，我們會隨申請短暫儲存你 IP 位址的雜湊值（而非位址本身），以免有人用大量申請塞爆表單；最遲兩小時後刪除。"
       },
       "google": {
         "title": "使用 Google 登入",
@@ -6100,7 +6131,8 @@
       "failed": "未儲存",
       "errSave": "未儲存：{{count}}。請再試一次，已儲存的內容不會重複新增。",
       "retry": "再試一次（{{count}}）",
-      "finishWithout": "不含這些直接完成"
+      "finishWithout": "不含這些直接完成",
+      "raise": "機庫中：{{have}}，將增加到 {{qty}}"
     },
     "slots": {
       "primary": "主武器",
@@ -6142,7 +6174,8 @@
       "loadError": "無法載入已分享的 Loadout"
     },
     "errors": {
-      "adoptFailed": "無法建立已分享 Loadout 的副本。"
+      "adoptFailed": "無法建立已分享 Loadout 的副本。",
+      "adoptOwn": "這是你自己的連結。此配裝已在你的機庫中。"
     }
   },
   "quickSearch": {
@@ -7430,7 +7463,9 @@
         "noRecipe": "此配方的材料尚屬未知。",
         "source": "應用程式會自動將藍圖和材料回報到你的收藏與庫存；在此之前，以那裡列出的為準。",
         "loading": "正在載入配方…"
-      }
+      },
+      "sourcesFailed": "無法載入商人和藍圖。",
+      "sourcesRetry": "重新載入 {{name}} 的商人和藍圖"
     },
     "panel": {
       "plain": {
@@ -7684,7 +7719,8 @@
           "handoutMessage": "{{n}} 件將離開你的倉庫。",
           "newOne": "新增預留",
           "saveEdit": "儲存",
-          "editFor": "{{name}} 的預留"
+          "editFor": "{{name}} 的預留",
+          "partial": "已預留：{{n}}/{{total}}。"
         },
         "deleteTitle": "刪除項目？",
         "deleteMessage": "{{n}} 個項目將從倉庫中移除。",
@@ -7754,7 +7790,8 @@
           "unit": "該地點以另一種單位存放此物品（件與 SCU 不能混用）。",
           "tooManyReservations": "兩個項目合併後保留會超過 50 筆。",
           "tooManyQualities": "兩個項目合併後品質堆疊會超過 20 組。"
-        }
+        },
+        "partial": "已移動：{{n}}/{{total}}。其餘仍在原處。"
       },
       "lager": {
         "newEntry": "新物品 …",
@@ -8093,6 +8130,10 @@
         "clear": {
           "title": "全部完成",
           "sub": "倉庫已清點，規劃為最新。"
+        },
+        "failed": {
+          "title": "部分內容無法載入",
+          "sub": "重新載入標記的區域，這裡就會顯示下一步。"
         }
       },
       "storage": {
@@ -9276,7 +9317,8 @@
       "thumbAria": "版本 {{patch}} 的星圖桌布",
       "download": "下載 4K",
       "share": "分享",
-      "copied": "連結已複製。"
+      "copied": "連結已複製。",
+      "copyFailed": "瀏覽器不允許複製。請再試一次。"
     },
     "badge": {
       "share": "分享徽章",
@@ -9557,7 +9599,8 @@
       "archive": "封存",
       "archiveTitle": "要封存這個構想嗎？",
       "archiveMessage": "「{{body}}」將從玩家的清單中消失。"
-    }
+    },
+    "stale": "這是最後已知的狀態，重新載入失敗。"
   },
   "beta": {
     "aria": "新檢視（β）",
@@ -10202,7 +10245,8 @@
       "teamForbidden": "你在此群組中沒有這項權限。",
       "teamRateLimited": "錯誤的代碼過多。請於 15 分鐘後再試。",
       "accountSuspended": "你的帳號已被停權。",
-      "notApproved": "你的帳號尚未通過審核。"
+      "notApproved": "你的帳號尚未通過審核。",
+      "shipUnavailable": "目前無法將此艦船加入你的機庫。"
     },
     "compare": {
       "ships": "艦船",
@@ -10322,7 +10366,11 @@
       "steps": "步驟",
       "closedNote": "此任務已完成。你無法再邀請任何人，但仍可撤銷存取權。",
       "revokeFriend": "{{name}} 將無法再看到「{{title}}」，除非你也將此任務分享給 {{name}} 所在的群組。{{name}} 占用的船員名額會空出。",
-      "revokeGroup": "「{{name}}」中的所有人將無法再看到「{{title}}」，除非該任務也以其他方式分享給他們。他們的船員名額會空出。"
+      "revokeGroup": "「{{name}}」中的所有人將無法再看到「{{title}}」，除非該任務也以其他方式分享給他們。他們的船員名額會空出。",
+      "audienceList": "私人好友清單",
+      "pickList": "選擇好友清單",
+      "invitedName": "已邀請 {{name}}。",
+      "alreadyName": "{{name}} 已可存取此任務。"
     },
     "rsvp": {
       "yes": "接受",

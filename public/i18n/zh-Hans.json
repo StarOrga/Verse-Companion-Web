@@ -80,9 +80,11 @@
     "deferError": {
       "message": "无法加载 3D 视图。",
       "deckPlan": "无法加载甲板平面图。",
-      "reload": "重新加载"
+      "reload": "重新加载",
+      "panel": "无法加载此窗口。"
     },
-    "infoAbout": "关于{{label}}的更多信息"
+    "infoAbout": "关于{{label}}的更多信息",
+    "loading": "正在加载 …"
   },
   "date": {
     "relative": {
@@ -197,7 +199,8 @@
       "emailInvalid": "此邮箱地址无效。",
       "linkExpired": "链接已过期或已被使用。请重新申请一个。",
       "missingFields": "请输入邮箱和密码。"
-    }
+    },
+    "sessionEnded": "你的会话已过期或已在别处结束。请登录，从上次的位置继续。"
   },
   "nav": {
     "codex": "Codex",
@@ -1175,6 +1178,13 @@
         "revokeConfirm": {
           "title": "停止分享此链接？",
           "body": "任何人都无法再通过此链接创建该装载配置的副本。已经在跟随它的接收者仍保持连接。"
+        },
+        "refreshed": {
+          "updated": "你已是最新版本。",
+          "own": "此配置现在归你所有，不再更新。",
+          "stopped": "不会再收到更改：原件已被删除或不再与你共享。你的副本保持原样。",
+          "gone": "此配置已不在你的机库中。",
+          "failed": "刷新失败。你的副本未更改。"
         }
       },
       "components": {
@@ -2319,7 +2329,8 @@
       "best": "最佳值",
       "worst": "最弱值",
       "lowerBetterHint": "越低越好",
-      "limit": "已达 {{max}} 个上限，再固定一个将替换最早的一个。"
+      "limit": "已达 {{max}} 个上限，再固定一个将替换最早的一个。",
+      "loadFailed": "未加载：{{names}}。"
     },
     "portCategory": {
       "weapons": "武器",
@@ -4754,7 +4765,16 @@
         "invalidBody": "请求无效，请刷新页面。"
       }
     },
-    "subtitle": "账号、语言、外观和隐私集中在一处。"
+    "subtitle": "账号、语言、外观和隐私集中在一处。",
+    "rsiHandle": {
+      "title": "RSI 昵称",
+      "hint": "让 VC 应用将活动进度匹配到正确的游戏账号。可选；清空该栏即可移除。",
+      "placeholder": "你的昵称",
+      "saved": "RSI 昵称已保存。",
+      "removed": "RSI 昵称已移除。",
+      "errInvalid": "RSI 昵称无效。3–60 个字符：字母、数字、_ 和 -。",
+      "errLoad": "无法加载你的 RSI 昵称。"
+    }
   },
   "admin": {
     "title": "用户管理",
@@ -4773,7 +4793,8 @@
       "status": {
         "allowlisted": "{{email}} 已加入白名单。",
         "approved_existing": "{{email}} 已有账号，已批准。",
-        "invited": "{{email}} 已加入白名单并已邀请。"
+        "invited": "{{email}} 已加入白名单并已邀请。",
+        "role_kept": "{{email}} 已有账号。角色仍为 {{role}}；你可以在人员列表中更改。"
       },
       "unknownError": "注册失败。",
       "err": {
@@ -4900,7 +4921,12 @@
         "templateCustom": "自定义选择",
         "leastPrivilege": "只授予客户端所需的权限。令牌之后不会增加作用域——请新建一个。",
         "expiryLabel": "到期",
-        "neverWarning": "无到期的令牌在你撤销前一直有效。建议设定有效期并定期轮换。"
+        "neverWarning": "无到期的令牌在你撤销前一直有效。建议设定有效期并定期轮换。",
+        "error": {
+          "duplicateName": "你已经用过这个名称，可能是用于某个已撤销的令牌。请换一个。",
+          "expiryNotApplied": "服务器未应用有效期，因此令牌已被撤销。请在下次服务器更新后重试。",
+          "expiryNotAppliedActive": "服务器未应用有效期，且令牌无法撤销。它在列表中：请在那里撤销。"
+        }
       },
       "scopeDescriptions": {
         "news:read": "读取 /v1/news",
@@ -5183,7 +5209,8 @@
         "transient": "数据库暂时无法访问，请一分钟后重试。",
         "disabled": "Claude API 翻译已关闭。",
         "month_cap": "已达到月度上限：运行已停止。",
-        "bad_params": "请求无效。"
+        "bad_params": "请求无效。",
+        "answer_truncated": "文本对于单个步骤太长，回复被截断。费用已入账。请重新运行；如果仍在此处停止，请在文件中翻译该语言。"
       },
       "glossary": {
         "title": "术语表",
@@ -5750,7 +5777,10 @@
       "csrf": "此次登录不属于当前的 Starscape 会话。请从托盘菜单重新开始。",
       "noToken": "Starscape 未收到登录信息。请从托盘菜单重新开始。",
       "failed": "无法将登录信息交给 Starscape。请从托盘菜单重新开始。"
-    }
+    },
+    "titleConfirm": "连接 Starscape？",
+    "confirmInfo": "仅当你本人在 Starscape 中发起了登录时才确认（端口 {{port}}）。",
+    "confirm": "连接"
   },
   "desktopAuth": {
     "titleConnect": "连接 Verse Data Uploader",
@@ -5858,7 +5888,8 @@
         "p3": "此外还有一条个人资料记录，包含应用为你所需的内容：显示名称（创建时自动取邮箱地址 @ 之前的部分）、你自选的用户名、语言和游戏渠道偏好、可选的 RSI 昵称和旗舰，以及你的角色（查看者、协作者、管理员）和账号是否已获批准。角色和批准状态决定你能看到和做什么。",
         "p4": "你创建的功能数据（机库舰船、配置、舰船链接、已保存的草稿、设置）存储在你的账号下，仅你可读——由数据库中的行级安全强制执行。例外：你发送的反馈对维护者可见，发送者为你的账号，以便他们回复；以及你向好友展示的内容（见“好友与可见性”）。",
         "p5": "账号仅限受邀使用。未获批准的注册无法越过登录页面，并且可连同其数据一起被删除。",
-        "p6": "如果你连接 VC app 并在其中开启实时同步，你当前的游戏状态（例如位置、舰船和任务）会存储在你的账号下。如果你还在应用中开放了游戏数据，则会额外添加燃料、护盾、余额和玩家名称等数值；这些数值只会存储最新状态。如果你在线备份遥测记录，应用会先在你的电脑上加密：我们无法读取。游戏数据和记录均为可选项，仅你的账号可访问，并会随账号一起删除。"
+        "p6": "如果你连接 VC app 并在其中开启实时同步，你当前的游戏状态（例如位置、舰船和任务）会存储在你的账号下。如果你还在应用中开放了游戏数据，则会额外添加燃料、护盾、余额和玩家名称等数值；这些数值只会存储最新状态。如果你在线备份遥测记录，应用会先在你的电脑上加密：我们无法读取。游戏数据和记录均为可选项，仅你的账号可访问，并会随账号一起删除。",
+        "p7": "申请访问权限时，我们会随申请短暂保存你 IP 地址的哈希值（而非地址本身），以防有人用大量申请淹没表单；最迟两小时后删除。"
       },
       "google": {
         "title": "使用 Google 登录",
@@ -6100,7 +6131,8 @@
       "failed": "未保存",
       "errSave": "未保存：{{count}}。请重试，已保存的内容不会重复添加。",
       "retry": "重试（{{count}}）",
-      "finishWithout": "不含这些直接完成"
+      "finishWithout": "不含这些直接完成",
+      "raise": "机库中：{{have}}，将增加到 {{qty}}"
     },
     "slots": {
       "primary": "主武器",
@@ -6142,7 +6174,8 @@
       "loadError": "无法加载分享的装配"
     },
     "errors": {
-      "adoptFailed": "无法创建该分享装配的副本。"
+      "adoptFailed": "无法创建该分享装配的副本。",
+      "adoptOwn": "这是你自己的链接。该配装已在你的机库中。"
     }
   },
   "quickSearch": {
@@ -7430,7 +7463,9 @@
         "noRecipe": "该配方的材料暂时未知。",
         "source": "应用会自动将蓝图和材料同步到你的收藏和库存；在此之前，以那里列出的为准。",
         "loading": "正在加载配方……"
-      }
+      },
+      "sourcesFailed": "无法加载商人和蓝图。",
+      "sourcesRetry": "重新加载 {{name}} 的商人和蓝图"
     },
     "panel": {
       "plain": {
@@ -7684,7 +7719,8 @@
           "handoutMessage": "{{n}} 将离开你的仓库。",
           "newOne": "新建预留",
           "saveEdit": "保存",
-          "editFor": "{{name}} 的预留"
+          "editFor": "{{name}} 的预留",
+          "partial": "已预留：{{n}}/{{total}}。"
         },
         "deleteTitle": "删除条目？",
         "deleteMessage": "{{n}} 个条目将从仓库中移除。",
@@ -7754,7 +7790,8 @@
           "unit": "该地点以另一种单位存放此物品（件与 SCU 不能混合）。",
           "tooManyReservations": "两个条目合并后预留将超过 50 项。",
           "tooManyQualities": "两个条目合并后品质堆叠将超过 20 组。"
-        }
+        },
+        "partial": "已移动：{{n}}/{{total}}。其余仍在原处。"
       },
       "lager": {
         "newEntry": "新物品 …",
@@ -8093,6 +8130,10 @@
         "clear": {
           "title": "全部完成",
           "sub": "仓库已清点，规划为最新。"
+        },
+        "failed": {
+          "title": "部分内容无法加载",
+          "sub": "重新加载标记的区域，这里就会显示下一步。"
         }
       },
       "storage": {
@@ -9276,7 +9317,8 @@
       "thumbAria": "补丁 {{patch}} 的星图壁纸",
       "download": "下载 4K",
       "share": "分享",
-      "copied": "链接已复制。"
+      "copied": "链接已复制。",
+      "copyFailed": "浏览器不允许复制。请重试。"
     },
     "badge": {
       "share": "分享徽章",
@@ -9557,7 +9599,8 @@
       "archive": "归档",
       "archiveTitle": "归档创意？",
       "archiveMessage": "“{{body}}”将从玩家列表中消失。"
-    }
+    },
+    "stale": "这是最后已知的状态，重新加载失败。"
   },
   "beta": {
     "aria": "新视图（β）",
@@ -10202,7 +10245,8 @@
       "teamForbidden": "你在此群组中无权执行该操作。",
       "teamRateLimited": "错误的验证码过多，请 15 分钟后再试。",
       "accountSuspended": "你的账号已被封禁。",
-      "notApproved": "你的账号尚未通过审核。"
+      "notApproved": "你的账号尚未通过审核。",
+      "shipUnavailable": "目前无法将此飞船添加到你的机库。"
     },
     "compare": {
       "ships": "舰船",
@@ -10322,7 +10366,11 @@
       "steps": "步骤",
       "closedNote": "此出动已完成。你无法再邀请任何人，但仍可撤销访问权限。",
       "revokeFriend": "{{name}} 将无法再看到“{{title}}”，除非你也将此出动分享给 {{name}} 所在的群组。{{name}} 占用的船员位置将空出。",
-      "revokeGroup": "“{{name}}”中的所有人将无法再看到“{{title}}”，除非该出动也通过其他方式分享给了他们。他们的船员位置将空出。"
+      "revokeGroup": "“{{name}}”中的所有人将无法再看到“{{title}}”，除非该出动也通过其他方式分享给了他们。他们的船员位置将空出。",
+      "audienceList": "私人好友列表",
+      "pickList": "选择好友列表",
+      "invitedName": "已邀请 {{name}}。",
+      "alreadyName": "{{name}} 已有权访问此任务。"
     },
     "rsvp": {
       "yes": "接受",
