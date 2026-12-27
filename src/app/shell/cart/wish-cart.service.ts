@@ -163,7 +163,7 @@ export class WishCartService {
   readonly flashed = signal<string | null>(null);
   private flashTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** The i18n key of the last failed removal, shown in the cart and the wishlist popout for a few seconds, else null. */
+  /** The i18n key of the last failed removal or quantity change, shown in the cart and the wishlist popout for a few seconds, else null. */
   readonly error = signal<string | null>(null);
   private errorTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -215,8 +215,17 @@ export class WishCartService {
   async setQty(i: CartItem, qty: number): Promise<boolean> {
     const next = Math.min(999, Math.max(1, Math.round(qty)));
     if (next < i.qty && !i.shipId) return this.lower(i, i.qty - next);
-    if (i.shipId) return this.hangar.updateShip(i.shipId, { qty: next });
-    return this.store.setQty({ kind: i.kind, className: i.className, name: i.name, forClassName: i.forClassName }, next);
+    this.error.set(null);
+    let saved = false;
+    try {
+      saved = i.shipId
+        ? await this.hangar.updateShip(i.shipId, { qty: next })
+        : await this.store.setQty({ kind: i.kind, className: i.className, name: i.name, forClassName: i.forClassName }, next);
+    } catch (err) {
+      logWarn('cart', 'setQty failed', err);
+    }
+    // Neither writer changes its row on a failure: the counter still shows the old quantity. Say so.
+    return saved || this.fail('cart.qtyFailed');
   }
 
   /** Remove positions with an undo window; nothing is written before the toast closes. */

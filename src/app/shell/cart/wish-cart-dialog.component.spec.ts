@@ -149,6 +149,30 @@ describe('WishCartDialogComponent (Warenkorb)', () => {
     expect(full.el.querySelector('a.go')!.textContent).not.toContain('cart.toNachschub');
   });
 
+  it('a quantity that could not be saved keeps the old number in the counter and the selection, and says so', async () => {
+    const { fixture, el, store } = setup(rows);
+    const pick = el.querySelector<HTMLInputElement>('.tile input[type="checkbox"]')!;
+    pick.click();
+    fixture.detectChanges();
+    const cmp = fixture.componentInstance as unknown as { picks: () => ReadonlyMap<string, number> };
+    expect([...cmp.picks().values()]).toEqual([2]);
+
+    store.setQty.mockResolvedValue(false);
+    el.querySelector<HTMLButtonElement>('.tile .qs-more')!.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(el.querySelector('.cart-err')?.textContent).toContain('cart.qtyFailed');
+    });
+    expect([...cmp.picks().values()]).toEqual([2]);
+    expect(el.querySelector('.tile .qs-val')!.textContent).toContain('2');
+
+    store.setQty.mockResolvedValue(true);
+    el.querySelector<HTMLButtonElement>('.tile .qs-more')!.click();
+    await vi.waitFor(() => expect([...cmp.picks().values()]).toEqual([3]));
+    fixture.detectChanges();
+    expect(el.querySelector('.cart-err')).toBeNull();
+  });
+
   it('selecting a craft group picks the blueprint and its material together', () => {
     const { fixture, el } = setup(rows);
     el.querySelector<HTMLInputElement>('section.group.bp .g-head .chk')!.click();

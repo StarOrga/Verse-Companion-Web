@@ -306,9 +306,9 @@ export class WishCartDialogComponent {
     this.cart.remove(items, 'cart.removedGroup', { name: this.groupTitle(g), n: items.length });
   }
 
-  protected bump(i: CartItem, by: number): void {
-    void this.cart.setQty(i, i.qty + by);
-    // A picked position follows its new quantity.
+  protected async bump(i: CartItem, by: number): Promise<void> {
+    // A picked position follows its new quantity, and keeps the old one when it was not saved.
+    if (!(await this.cart.setQty(i, i.qty + by))) return;
     const have = this.picks().get(i.key);
     if (have !== undefined) this.picks.update((m) => new Map(m).set(i.key, Math.min(999, Math.max(1, i.qty + by))));
   }
