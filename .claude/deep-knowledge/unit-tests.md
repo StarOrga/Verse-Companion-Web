@@ -43,6 +43,18 @@ runs every `src/**/*.spec.ts` under Vitest in headless Chromium via Playwright
 - Specs that open a real tab still fail by name (new-tab guard). Under Playwright the page stays
   visible, so the old "every frame-driven spec times out" cascade does not happen any more.
 
+## Timing, clock and time zone
+
+- **No fixed sleep before an expectation.** Wait for the result (`vi.waitFor`, its default limit is only 1 s: give a
+  chain of timers, frames or decodes a `timeout`), or hold the timer: `vi.useFakeTimers({ toFake: ['setTimeout',
+  'clearTimeout'] })` and step it. "Not yet" (`expect(done).toBe(false)` after 100 of 160 ms) needs the held timer.
+- **Frames and `ResizeObserver` reports by hand**: `src/app/testing/frames.ts`. A page in the background gets neither.
+- **Never `skip` because something was slow.** Probe the missing feature itself (a WebGL context), then wait.
+- **Time zone**: CI runs in UTC and hides day errors. `inTimezone('America/Los_Angeles', () => …)` in
+  `src/app/testing/timezone.ts` runs a check elsewhere; a fixture about local days builds its dates with
+  `new Date(y, m, d, h)`, not from a `…Z` string. `TZ=Pacific/Auckland npm test` moves the whole run.
+- **Replay an order**: the run prints its seed, `VITEST_SEED=<seed> npm test -- --include=…` repeats it.
+
 ## Converting old Jasmine code
 
 `node scripts/jasmine-to-vitest.mjs <file|dir>` runs the transformers of Angular's
