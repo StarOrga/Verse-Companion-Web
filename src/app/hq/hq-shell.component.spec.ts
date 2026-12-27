@@ -32,7 +32,10 @@ describe('HqShellComponent', () => {
     const el: HTMLElement = setup().nativeElement;
     const strip = el.querySelector<HTMLElement>('nav.hq-tabs')!;
     strip.style.width = '140px';
-    for (const tab of strip.querySelectorAll<HTMLElement>('.hq-tab')) expect(tab.scrollWidth).toBeLessThanOrEqual(tab.clientWidth);
+    const tabs = strip.querySelectorAll<HTMLElement>('.hq-tab');
+    // styles.scss gives every link on a touch screen this minimum, which allows it to shrink below its label.
+    tabs.forEach((tab) => (tab.style.minWidth = '48px'));
+    for (const tab of tabs) expect(tab.scrollWidth).toBeLessThanOrEqual(tab.clientWidth);
     expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
   });
 
