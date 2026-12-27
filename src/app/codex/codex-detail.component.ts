@@ -4496,7 +4496,7 @@ export class CodexDetailComponent implements OnInit {
       });
       if (!ok) return;
     }
-    this.discardLoadoutDraft();
+    this.draftStore.revertToFactory();
   }
 
   /** #322: a named loadout from this browser goes back on the table as the draft. */
