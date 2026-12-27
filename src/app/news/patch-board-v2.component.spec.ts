@@ -107,7 +107,7 @@ describe('Patch board v2 — Live first', () => {
 
   it('names the announced LIVE day itself west of Greenwich too, not the evening before', async () => {
     await render();
-    TestBed.inject(LocaleService).setRegion('DE');
+    TestBed.inject(LocaleService).setBrowserSignals({ languages: ['de-DE'] });
     fixture.componentRef.setInput('announcedDate', '2026-12-04');
     await inTimezone('America/Los_Angeles', () => {
       expect(fixture.componentInstance.nextWhen()).toBe('Angekündigt für 4. Dez.');
