@@ -13,7 +13,7 @@
  * Flags: --beta (verse+shell+codex beta on), --de (German locale), --secs=N,
  * --profile (CPU profile), --reqs (request list), --warm (load once before).
  * Needs `playwright` (preinstalled in claude.ai cloud sessions; otherwise
- * `npm i -g playwright`). WebGL runs on SwiftShader here, so GPU-heavy numbers
+ * `npm i -g playwright`; CHROME_BIN points it at another Chromium). WebGL runs on SwiftShader here, so GPU-heavy numbers
  * are pessimistic; JS/main-thread numbers are the reliable part.
  */
 const { chromium } = require('playwright');
@@ -33,7 +33,7 @@ const stubImage = fs.readFileSync(path.resolve(__dirname, '../../public/icons/br
 (async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const b = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-precise-memory-info'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-precise-memory-info'] });
   const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, locale: has('--de') ? 'de-DE' : 'en-US' });
   await ctx.addInitScript(([s, beta]) => {
     if (!localStorage.getItem('sc.auth')) localStorage.setItem('sc.auth', s);

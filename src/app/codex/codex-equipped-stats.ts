@@ -1110,8 +1110,8 @@ export function groupIdenticalSlots<T extends GroupableSlot>(slots: T[]): Groupe
   let solo = 0;
   for (const slot of slots) {
     const key = slot.noCollapse
-      ? ` solo|${solo++}`
-      : (slot.groupKey ?? `${slot.className ?? ' empty'}|${slot.size ?? ''}|${slot.grade ?? ''}|${slot.variantKey ?? ''}`);
+      ? `\u0000solo|${solo++}`
+      : (slot.groupKey ?? `${slot.className ?? '\u0000empty'}|${slot.size ?? ''}|${slot.grade ?? ''}|${slot.variantKey ?? ''}`);
     const hit = index.get(key);
     if (hit) {
       hit.count += 1;

@@ -44,7 +44,7 @@ class FooterStub { readonly overlay = input(false); }
  * silently coming back.
  */
 describe('ShellComponent — no standalone header exit-preview control (Defect A)', () => {
-  function setup(opts: { user: unknown; active: boolean }) {
+  async function setup(opts: { user: unknown; active: boolean }) {
     TestBed.configureTestingModule({
       imports: [ShellComponent],
       providers: [
@@ -81,13 +81,14 @@ describe('ShellComponent — no standalone header exit-preview control (Defect A
         imports: [QuickSearchStub, VerseStatusChipStub, FeedbackFabStub, UserFeedbackFabStub, FooterStub],
       },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     return fixture;
   }
 
-  it('never renders .exit-preview-btn or .signin-btn while a preview is active and a real session exists', () => {
-    const fixture = setup({ user: { id: 'u1' }, active: true });
+  it('never renders .exit-preview-btn or .signin-btn while a preview is active and a real session exists', async () => {
+    const fixture = await setup({ user: { id: 'u1' }, active: true });
 
     expect(fixture.nativeElement.querySelector('.exit-preview-btn')).toBeNull();
     expect(fixture.nativeElement.querySelector('.signin-btn')).toBeNull();
@@ -95,8 +96,8 @@ describe('ShellComponent — no standalone header exit-preview control (Defect A
     expect(fixture.nativeElement.querySelector('.avatar-btn')).toBeTruthy();
   });
 
-  it('never renders .exit-preview-btn or .signin-btn even if auth.user() were null (production-impossible edge case)', () => {
-    const fixture = setup({ user: null, active: true });
+  it('never renders .exit-preview-btn or .signin-btn even if auth.user() were null (production-impossible edge case)', async () => {
+    const fixture = await setup({ user: null, active: true });
 
     expect(fixture.nativeElement.querySelector('.exit-preview-btn')).toBeNull();
     expect(fixture.nativeElement.querySelector('.signin-btn')).toBeNull();

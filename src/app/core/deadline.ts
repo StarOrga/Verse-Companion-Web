@@ -18,6 +18,9 @@
 /** Upper bound for one read — above the `authenticated` statement timeout (8 s) plus transfer. */
 export const READ_TIMEOUT_MS = 20_000;
 
+/** How long a read counts as just made, for readers that only need the data to be there (`load({ reuse: true })`). */
+export const REUSE_MS = 10_000;
+
 /**
  * Read-only RPCs the client calls — checked against supabase/migrations on 1b08612.
  * All `stable`.

@@ -191,6 +191,11 @@ export interface HangarShipConfig {
   sharedPatchVersion: string | null;
 }
 
+/** What a refresh of a followed config found; `own` = the copy stopped following (edited in another tab). */
+export type FollowRefresh =
+  | { kind: 'updated' | 'own'; config: HangarShipConfig }
+  | { kind: 'stopped' | 'gone' };
+
 /**
  * A share token that turns into a following {@link HangarShipConfig} copy via
  * {@link HangarService.adoptSharedLoadout}. The `loadout`/`configName`/`role`
