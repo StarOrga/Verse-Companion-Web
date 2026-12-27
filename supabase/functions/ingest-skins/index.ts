@@ -34,7 +34,12 @@
 // references it. Without `sha256` (older uploaders) or without R2, the
 // per-ship path stays — both shapes coexist during the transition.
 //
-// A commit REPLACES the ship: rows and objects it no longer lists are removed.
+// `keep_model: true` (icons of a ship whose hull could not be built): sign echoes
+// `keep_model: true`, and the uploader commits only after that echo, because a
+// function without it would drop the live model. The commit then leaves every
+// live model of the ship, its row and its object alone (keepLiveModels).
+//
+// Otherwise a commit REPLACES the ship: rows and objects it no longer lists are removed.
 // That is how the textured one-glb-per-skin export leaves the public bucket —
 // since uploader 0.37.0 a ship is one geometry-only hull glb plus store icons,
 // and CIG's texture art must not stay downloadable (RSI Fankit & Fandom FAQ).
@@ -84,9 +89,11 @@ import {
   hullSha,
   isHullPath,
   isReservedShipId,
+  keepLiveModels,
   modelPathFor,
   needsVerification,
 } from './_hulls.ts';
+import type { LiveSkinRow } from './_hulls.ts';
 import {
   CLASS_NAME,
   MAX_BYTES,
@@ -161,6 +168,8 @@ interface Body {
   ship_id?: string;
   objects?: { skin_id?: string; ext?: string; sha256?: string }[];
   skins?: SkinRowIn[];
+  /** Sign asks whether this function knows it (echoed), commit then uses it. */
+  keep_model?: boolean;
 }
 
 type R2 = NonNullable<ReturnType<typeof r2FromEnv>>;
@@ -604,7 +613,7 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
       }
       uploads.push({ path: data.path, token: data.token, signedUrl: data.signedUrl });
     }
-    return json({ ok: true, uploads });
+    return json({ ok: true, uploads, ...(body.keep_model === true ? { keep_model: true } : {}) });
   }
 
   // ---- action: commit ----
@@ -612,7 +621,7 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
     const skins = Array.isArray(body.skins) ? body.skins : [];
     if (!skins.length) return json({ error: 'invalid_body', message: 'skins required' }, 400);
 
-    const rows: Record<string, unknown>[] = [];
+    let rows: (Record<string, unknown> & { skin_id: string; model_path: string | null; model_bytes: number | null })[] = [];
     for (const s of skins) {
       const skinId = (s.skin_id ?? '').trim();
       if (!SAFE_ID.test(skinId)) {
@@ -637,7 +646,7 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
     }
     // One upsert cannot affect a (ship_id, skin_id) row twice (21000) — name
     // the ids instead of failing as an anonymous commit_failed 500 (#383).
-    const dupIds = duplicateSkinIds(rows.map((r) => r.skin_id as string));
+    const dupIds = duplicateSkinIds(rows.map((r) => r.skin_id));
     if (dupIds.length) {
       return json({
         error: 'duplicate_skin_id',
@@ -678,9 +687,11 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
     // The shared hulls this ship used before the commit — GC candidates below.
     const { data: before, error: beforeErr } = await adminClient
       .from('ship_skins')
-      .select('model_path')
+      .select('skin_id, model_path, icon_path, model_bytes')
       .eq('ship_id', shipId);
     if (beforeErr) return json({ error: 'commit_failed', message: beforeErr.message }, 500);
+    const kept = body.keep_model === true ? keepLiveModels(rows, (before ?? []) as LiveSkinRow[]) : null;
+    if (kept) rows = kept.rows;
 
     const { error } = await adminClient
       .from('ship_skins')
@@ -689,16 +700,17 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
 
     // Replace semantics: drop what this commit no longer lists. Ids are
     // SAFE_ID-checked, so they can go into the filter list unquoted.
-    const keepIds = rows.map((r) => r.skin_id as string);
+    const keepIds = [...rows.map((r) => r.skin_id), ...(kept?.ids ?? [])];
     const { error: rowErr } = await adminClient
       .from('ship_skins')
       .delete()
       .eq('ship_id', shipId)
       .not('skin_id', 'in', `(${keepIds.join(',')})`);
     if (rowErr) return json({ error: 'prune_failed', message: rowErr.message }, 500);
-    const keepPaths = new Set(
-      rows.flatMap((r) => [r.model_path, r.icon_path]).filter((p): p is string => !!p),
-    );
+    const keepPaths = new Set([
+      ...rows.flatMap((r) => [r.model_path, r.icon_path as string | null]).filter((p): p is string => !!p),
+      ...(kept?.paths ?? []),
+    ]);
     let prunedR2 = 0;
     if (r2) {
       try {
@@ -727,6 +739,8 @@ Deno.serve(withPosthog('ingest-skins', async (req: Request): Promise<Response> =
       }
       // Everything this ship still needs is in R2 now; the Supabase copy goes.
       keepPaths.clear();
+      // … except a kept model from before R2, which lives nowhere else.
+      for (const p of kept?.paths ?? []) keepPaths.add(p);
     }
     const { data: listed, error: listErr } = await adminClient.storage
       .from(BUCKET)

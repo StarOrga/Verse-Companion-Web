@@ -12,6 +12,7 @@ import {
   skinUploadStatus,
   tallySkinUpload,
 } from './skin-upload-summary.js';
+import { shortNames } from './short-names.js';
 import { SKINS_CACHE_PREFIX, skinsCacheLabel } from './skins-cache.js';
 
 /** Short name of a package kind (`fps_weapon` / `item` / `armor`) for the stage meta. */
@@ -192,7 +193,7 @@ export async function buildAndUploadSkins(ctx: StepContext, result: StepExtract)
   // explained the gap was overwritten by the cleanup message moments later.
   // ships.length as the total: when the R2 cost gate stops the run, the
   // ships it never reached are named as "not attempted".
-  const tally = tallySkinUpload(outcome.results, ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt);
+  const tally = tallySkinUpload(outcome.results, ships.length, [...outcome.packages, packagesNotBuilt(lostPackages)], notBuilt, built.withheld);
   setLost('hulls', [
     ...(tally.noStorage ? [t('skins.noStorage')] : []),
     ...(built.failedShips ?? []).map((s) => s.ship_id),
@@ -210,6 +211,8 @@ export async function buildAndUploadSkins(ctx: StepContext, result: StepExtract)
     hint: '',
   });
   const status = skinUploadStatus(tally, t);
+  // They end the same way every time: said once per run, nothing stays open for them.
+  if (tally.withheld.length) view.log(t('skins.withheld', { names: shortNames(tally.withheld) }), 'warn');
   state.skinUploadStatus = status.level === 'warn' ? status.message : null;
   // Success is a check mark with its line as the tooltip; a lost ship stays
   // in the status box, because the operator has to act on it.

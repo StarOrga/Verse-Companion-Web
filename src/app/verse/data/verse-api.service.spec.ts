@@ -149,6 +149,12 @@ describe('VerseApiService', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it('reads the newest seen marks when the list is cut', async () => {
+    const svc = TestBed.inject(VerseApiService);
+    await svc.loadSeen();
+    expect(calls.find((c) => c.method === 'order')?.args).toEqual(['seen_at', { ascending: false }]);
+  });
+
   it('forgets stars and seen marks when another account signs in in the same tab', async () => {
     const payload = { data: { patches: [], total_stars: 5, streak: {}, kartograph: {}, rewards: {} }, error: null };
     rpc.mockResolvedValue(payload);

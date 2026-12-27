@@ -277,6 +277,23 @@ describe('CodexLoadoutDraftStore', () => {
     expect(hangar.updateConfig).toHaveBeenCalledWith('c1', { loadout: [stored[1]] });
   });
 
+  it('a loadout put back to stock slot by slot still counts as unsaved, saveable and discardable', async () => {
+    const stored = [{ portName: PORT, className: 'BEHR_LaserCannon_S3', kind: 'weapon' }];
+    hangar.listConfigs.mockResolvedValue([{ id: 'c1', loadout: stored, isActive: true }]);
+    store.applyStoredLoadout(stored, { configId: 'c1' });
+    store.onRevertPaths([PORT]);
+    expect(store.draftChangedCount()).toBe(0);
+    expect([store.unsavedCount(), store.saveableCount()]).toEqual([1, 1]);
+    // "Verwerfen" drops the way back to stock: the stored part returns.
+    store.discardLoadoutDraft();
+    expect(store.draft().get(PORT)).toBe('BEHR_LaserCannon_S3');
+    // Saved, the factory state is the stored one and nothing is left to save.
+    store.onRevertPaths([PORT]);
+    await store.saveLoadoutDraft();
+    expect(hangar.updateConfig).toHaveBeenCalledWith('c1', { loadout: [] });
+    expect([store.unsavedCount(), store.saveableCount()]).toEqual([0, 0]);
+  });
+
   it('saveLoadoutDraft resolves the written config, or null when nothing was written', async () => {
     expect(await store.saveLoadoutDraft()).toBeNull(); // nothing to save
     hangar.listConfigs.mockResolvedValue([{ id: 'c1', loadout: [], isActive: true }]);

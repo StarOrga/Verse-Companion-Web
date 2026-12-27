@@ -28,6 +28,7 @@ describe('HangarDashboardComponent ship actions', () => {
   let rows: ReturnType<typeof ship>[];
   let answerWrite: (call: FakeCall) => FakeResult;
   let shared: unknown[];
+  let readFails: boolean;
   let listByKind: (kind: string, f: { search: string }) => Promise<unknown>;
 
   beforeEach(() => {
@@ -35,6 +36,7 @@ describe('HangarDashboardComponent ship actions', () => {
     rows = [ship('s1', 'AEGS_Gladius')];
     answerWrite = () => ({ error: forbidden });
     shared = [];
+    readFails = false;
     listByKind = () => Promise.resolve({ rows: [], count: 0 });
   });
   afterEach(() => localStorage.clear());
@@ -43,6 +45,7 @@ describe('HangarDashboardComponent ship actions', () => {
     const fake = fakeSupabase({
       answer: (call) => {
         if (call.op === 'rpc' || call.chain.some(([m]) => ['insert', 'update', 'delete'].includes(m))) return answerWrite(call);
+        if (readFails && call.target === 'hangar_ships') return { error: forbidden };
         if (call.target === 'hangar_ships') return { data: rows };
         if (call.target === 'profiles') return { data: { flagship_ship_class: null } };
         return { data: [] };
@@ -82,6 +85,21 @@ describe('HangarDashboardComponent ship actions', () => {
     await settle();
     return { fixture, el, settle, page: fixture.componentInstance, hangar: TestBed.inject(HangarService) };
   }
+
+  it('does not call the hangar empty when it could not be read', async () => {
+    rows = [];
+    readFails = true;
+    const { el, settle, hangar } = await setup();
+    expect(el.querySelector('.err')).not.toBeNull();
+    expect(el.querySelector('.fleet .empty, .empty-inline')).toBeNull();
+    expect(el.querySelector('.count-chip strong')!.textContent).toBe('–');
+
+    readFails = false;
+    await hangar.loadAll();
+    await settle();
+    expect(el.querySelector('.fleet .empty')).not.toBeNull();
+    expect(el.querySelector('.count-chip strong')!.textContent).toBe('0');
+  });
 
   it('keeps the typed ship name and says why when saving it fails', async () => {
     const { el, settle, page } = await setup();

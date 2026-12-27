@@ -224,6 +224,17 @@ describe('a hull that ran out of time', () => {
   });
 });
 
+describe('a hull the tools cannot make', () => {
+  it('is named and costs neither an attempt nor the extract', async () => {
+    pc.hulls = () => ({ ok: true, withheld: ['IDRIS'] });
+    await pc.full();
+    expect(pc.recorded).toEqual(['silhouettes', 'hulls']);
+    expect(pc.extract).toBe('gone');
+    expect(pc.attempts).toBeNull();
+    expect(pc.log.some((l) => l.includes('nicht baubar') && l.includes('IDRIS'))).toBe(true);
+  });
+});
+
 describe('outlines that could not be built', () => {
   it('keep the extract although every hull landed, until they are given up', async () => {
     pc.outlines = () => ({ ok: true, result: { failed: ['BIG'] } });

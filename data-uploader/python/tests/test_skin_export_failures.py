@@ -69,6 +69,7 @@ class _NoShipBuilds:
         self.store = self
         self.hits = self.misses = 0
         self.failed: list = []
+        self.withheld: list = []
         self.rows: list = []
 
     def build(self, ref):

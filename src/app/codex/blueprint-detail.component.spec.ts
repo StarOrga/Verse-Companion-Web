@@ -196,6 +196,15 @@ describe('BlueprintDetailComponent — quantities', () => {
   });
 
 
+  it('counts an item ingredient in pieces, not SCU', async () => {
+    const fixture = await setup(
+      blueprint([{ ...ingredient(0, 'Harvestable_Mineral_1H_Hadanite', 23), unit: 'count' }]),
+      { blueprint: { detail: { unitScu: 'SCU' } } },
+    );
+    const qty = (fixture.nativeElement as HTMLElement).querySelector('.ingredient-row .ing-qty');
+    expect(qty?.textContent?.replace(/\s+/g, ' ').trim()).toBe('× 23');
+  });
+
   it('prints a stored float32 SCU amount without its noise (Microsatellite: 0.2 Aluminum + 0.2 Silicon)', async () => {
     const fixture = await setup(
       blueprint([

@@ -139,6 +139,8 @@ export class HqLiveService {
   readonly connected = signal(false);
   readonly loaded = signal(false);
   readonly hasMore = signal(true);
+  /** Events held at most; grows with every page the reader asks for. */
+  private kept = MAX_KEPT;
   readonly error = signal<string | null>(null);
   /** The newest event this tab auto-applied (drives the toast); cleared by `dismissToast`. */
   readonly toast = signal<HqLiveEventRow | null>(null);
@@ -170,6 +172,7 @@ export class HqLiveService {
     this.events.set([]);
     this.loaded.set(false);
     this.hasMore.set(true);
+    this.kept = MAX_KEPT;
     this.toast.set(null);
     this.handled.clear();
     if (!uid) return;
@@ -224,8 +227,10 @@ export class HqLiveService {
     const oldest = this.events().at(-1);
     if (!uid || !oldest) return;
     try {
-      const page = await this.store.fetchEvents(uid, LIVE_PAGE_SIZE, oldest.at);
+      const page = await this.store.fetchEvents(uid, LIVE_PAGE_SIZE, { at: oldest.at, id: oldest.id });
       if (this.uid !== uid) return;
+      // Past MAX_KEPT the page just read would fall straight off the end again: "load more" did nothing from there.
+      this.kept = Math.max(this.kept, this.events().length + page.length);
       this.merge(page);
       this.hasMore.set(page.length >= LIVE_PAGE_SIZE);
     } catch (err) {
@@ -237,8 +242,8 @@ export class HqLiveService {
   private merge(rows: readonly HqLiveEventRow[]): void {
     const byId = new Map(this.events().map((e) => [e.id, e]));
     for (const r of rows) byId.set(r.id, { ...byId.get(r.id), ...r });
-    const next = [...byId.values()].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-    this.events.set(next.slice(0, MAX_KEPT));
+    const next = [...byId.values()].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.id < b.id ? 1 : -1));
+    this.events.set(next.slice(0, this.kept));
   }
 
   private ingest(rows: readonly HqLiveEventRow[]): void {

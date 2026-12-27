@@ -43,6 +43,7 @@ describe('tallySkinUpload', () => {
       damaged: [],
       waiting: ['?'],
       noStorage: false,
+      withheld: [],
     });
   });
 
@@ -311,10 +312,27 @@ describe('which run uses up an attempt', () => {
     expect(skinUploadStatus(tally, echo).message).toContain('skins.damaged{"names":"IDRIS, gun"}');
   });
 
+  it('one that failed on this PC, whatever part it was', () => {
+    for (const r of [
+      { ship_id: 'IDRIS', ok: false, damaged: true as const },
+      { ship_id: 'IDRIS', ok: true, blueprint: { ok: false, damaged: true as const } },
+    ]) {
+      const tally = tallySkinUpload([...fresh(1), r], 2);
+      expect(tally).toMatchObject({ damaged: ['IDRIS'], waiting: [] });
+      expect(skinsOutcome(tally, 0)).toBe('warn');
+    }
+  });
+
   it('one against a server without storage for packages, with the reason once', () => {
     const tally = tallySkinUpload([{ ship_id: 'IDRIS', ok: true, package: { ok: false, refused: true, error: 'r2_required' } }], 1);
     expect(skinsOutcome(tally, 0)).toBe('warn');
     expect(skinUploadStatus(tally, echo).message).toContain('skins.noStorage');
+  });
+
+  it('nor one whose only gap is a model the tools cannot make, which it names', () => {
+    const tally = tallySkinUpload(fresh(1), 1, [], 0, ['IDRIS', 'gun']);
+    expect(skinsOutcome(tally, 0)).toBe('ok');
+    expect(skinUploadStatus(tally, echo)).toMatchObject({ level: 'ok', message: expect.stringContaining('skins.withheld{"names":"IDRIS, gun"}') });
   });
 
   it('nor one that sent everything', () => {

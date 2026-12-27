@@ -54,22 +54,30 @@ def _catalog(out: Path, ship_id: str, **hull) -> None:
     (out / ship_id).mkdir(parents=True)
     (out / ship_id / "skins.json").write_text(json.dumps({"format": app.EXPORT_FORMAT, "skins": [
         {"id": "standard", "icon": None, **hull}, {"id": "red", "icon": "icons/red.webp"}]}), encoding="utf-8")
+    (out / ship_id / "icons").mkdir()
+    (out / ship_id / "icons" / "red.webp").write_bytes(b"webp")
 
 
-def test_a_hull_that_failed_for_good_keeps_its_ship_from_being_sent_on_every_run(tmp_path: Path):
-    """Its commit without a model would take the hull that is live off the server."""
+def test_a_hull_that_failed_for_good_is_withheld_on_every_run_and_costs_no_attempt(tmp_path: Path):
     _catalog(tmp_path, "FAILED", model=None, error="converter crashed")
     _catalog(tmp_path, "NO_PAINT", model=None)
     args = SimpleNamespace(skip_existing=True, out=tmp_path, package=False)
     refs = [_ref("FAILED"), _ref("NO_PAINT")]
     results = {i: (app._fully_cached(args, r), None) for i, r in enumerate(refs)}
     assert all(entry for entry, _ in results.values())  # neither goes through the build again
-    assert app._failed_ships(refs, results) == [{"ship_id": "FAILED", "reason": "converter crashed"}]
+    assert app._failed_ships(refs, results) == []
+    assert app._withheld_ships(refs, results) == [{"ship_id": "FAILED", "reason": "converter crashed"}]
+    # A time-out carries the same text, but may build next time.
+    results = {0: ({"ship_id": "FAILED", "hull_error": "timed out"}, {"reason": "timed out", "retry": True})}
+    assert app._withheld_ships(refs[:1], results) == []
+    assert len(app._failed_ships(refs[:1], results)) == 1
 
 
-def test_a_ship_whose_hull_file_is_gone_is_built_again(tmp_path: Path):
+def test_a_ship_whose_hull_or_icon_file_is_gone_is_built_again(tmp_path: Path):
     _catalog(tmp_path, "SHIP", model="models/a.glb")
     assert app._cached_catalog(tmp_path, "SHIP") is None
     (tmp_path / "SHIP" / "models").mkdir()
     (tmp_path / "SHIP" / "models" / "a.glb").write_bytes(b"glb")
     assert app._cached_catalog(tmp_path, "SHIP") is not None
+    (tmp_path / "SHIP" / "icons" / "red.webp").unlink()
+    assert app._cached_catalog(tmp_path, "SHIP") is None

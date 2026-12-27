@@ -215,6 +215,70 @@ describe('CodexHoloShareComponent', () => {
     expect(createShareLink).toHaveBeenCalled();
   });
 
+  describe('refresh of a followed config', () => {
+    const followed = config({ followsOwner: true, ownerName: 'Kestrel', ownerUpdatedAt: '2026-09-01' });
+    const note = () => (fixture.nativeElement as HTMLElement).querySelector('.refresh-note')!;
+    let emitted: HangarShipConfig[];
+
+    async function refresh(): Promise<void> {
+      emitted = [];
+      fixture.componentRef.setInput('config', followed);
+      // The host replaces its copy, as codex-detail does.
+      fixture.componentInstance.configRefreshed.subscribe((c) => {
+        emitted.push(c);
+        fixture.componentRef.setInput('config', c);
+      });
+      await settle();
+      expect(note().textContent!.trim()).toBe('');
+      (fixture.nativeElement.querySelector('.refresh') as HTMLButtonElement).click();
+      await settle();
+    }
+
+    for (const kind of ['stopped', 'gone'] as const) {
+      it(`says "${kind}" and leaves the copy alone`, async () => {
+        setup();
+        refreshFollowedLoadout.mockResolvedValue({ kind });
+        await refresh();
+        expect(note().textContent).toContain(`codex.holo.share.refreshed.${kind}`);
+        expect(note().querySelector('.err')).toBeNull();
+        expect(emitted).toEqual([]);
+      });
+    }
+
+    for (const kind of ['updated', 'own'] as const) {
+      it(`says "${kind}" after the host took over the new copy`, async () => {
+        setup();
+        const next = config({ followsOwner: kind === 'updated', name: 'New' });
+        refreshFollowedLoadout.mockResolvedValue({ kind, config: next });
+        await refresh();
+        expect(emitted).toEqual([next]);
+        expect(note().textContent).toContain(`codex.holo.share.refreshed.${kind}`);
+      });
+    }
+
+    it('names the reason of a failed refresh and lets the reader try again', async () => {
+      setup();
+      refreshFollowedLoadout.mockRejectedValue(new TypeError('Failed to fetch'));
+      await refresh();
+      expect(note().querySelector('.err')?.textContent).toContain('codex.holo.share.refreshed.failed');
+      expect(note().textContent).toContain('errors.network');
+      expect((fixture.nativeElement.querySelector('.refresh') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('drops the answer when another ship is on the table by then', async () => {
+      setup();
+      let answer!: (r: unknown) => void;
+      refreshFollowedLoadout.mockReturnValue(new Promise((r) => (answer = r)));
+      await refresh();
+      fixture.componentRef.setInput('config', config({ id: 'cfg-2', followsOwner: true }));
+      fixture.detectChanges();
+      answer({ kind: 'updated', config: followed });
+      await settle();
+      expect(emitted).toEqual([]);
+      expect(note().textContent!.trim()).toBe('');
+    });
+  });
+
   it('revoke asks first in the app dialog (danger tone) and only then revokes', async () => {
     setup();
     listShareLinks.mockResolvedValue([link({ id: 'r1' })]);
@@ -295,7 +359,7 @@ describe('CodexHoloShareComponent — wave 5 states', () => {
       providers: [
         fakeSupabase().provider,
         provideTranslateService({}),
-        { provide: HangarService, useValue: { createShareLink: async () => null, revokeShareLink: async () => true, refreshFollowedLoadout: async () => null, listShareLinks: async () => [] } },
+        { provide: HangarService, useValue: { createShareLink: async () => null, revokeShareLink: async () => true, refreshFollowedLoadout: async () => ({ kind: 'stopped' }), listShareLinks: async () => [] } },
       ],
     });
     fixture = TestBed.createComponent(CodexHoloShareComponent);

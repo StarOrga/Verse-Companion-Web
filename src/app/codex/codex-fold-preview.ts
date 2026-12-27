@@ -11,7 +11,7 @@
 // the jump range. Anything else falls back to a bare census chip — never an
 // invented figure.
 
-import { alphaDamage, damagePerSecond, EquippedStatFormat } from './codex-equipped-stats';
+import { alphaDamage, damagePerSecond, EquippedStatFormat, formatEquippedStatNumber } from './codex-equipped-stats';
 import { mountShotDamage } from './codex-weapon-ballistics';
 import { cleanLocaleValue, humanizeClassName } from './codex-format';
 import { readCombatMetrics } from './codex-missile';
@@ -223,6 +223,46 @@ function buildAlphaPreview(
   return out;
 }
 
+/** One gun's burst and sustained DPS: the only place this module derives either. */
+function weaponRates(o: Pick<SummaryOccupant, 'payload' | 'ammoPayload'>): { burst: number | null; sustained: number | null } {
+  const alpha = mountShotDamage(o.payload, o.ammoPayload);
+  const rate = fireRateOf(o.ammoPayload) ?? fireRateOf(o.payload);
+  const burst = alpha != null ? damagePerSecond(alpha, rate) : null;
+  return { burst, sustained: sustainedDps(burst, rate, weaponParamsOf(o.payload)).value };
+}
+
+/** Formats whose stored value is not in the unit shown (metres → Gm, N → kN). */
+const SCALED_FORMATS: ReadonlySet<EquippedStatFormat> = new Set<EquippedStatFormat>(['gm', 'kms', 'kn', 'percent']);
+
+/** "+50" / "-44": a figure's change as a whole number in the unit the figure is shown in; '' when that reads 0. */
+export function figureDeltaText(delta: number | null, format: EquippedStatFormat): string {
+  if (delta == null) return '';
+  const shown = formatEquippedStatNumber({ labelKey: '', value: delta, format: SCALED_FORMATS.has(format) ? format : 'int' });
+  return /[1-9]/.test(shown) ? `${delta > 0 ? '+' : ''}${shown}` : '';
+}
+
+/**
+ * What `count` of the STOCK part would show under `unitKey`, the quantity of the
+ * figure beside it: a gun priced in burst DPS is compared in burst DPS even when
+ * the stock gun's own chip would say sustained. `null` when the stock part has
+ * no figure of that quantity.
+ */
+export function stockFigure(
+  section: ShipModuleSection,
+  stock: Pick<SummaryOccupant, 'kind' | 'payload' | 'ammoPayload'>,
+  count: number,
+  unitKey: string,
+  fuelQuantum?: number | null,
+): number | null {
+  if (unitKey === 'codex.equipped.burstDps' || unitKey === 'codex.equipped.sustainedDps') {
+    const rates = weaponRates(stock);
+    const dps = unitKey === 'codex.equipped.burstDps' ? rates.burst : rates.sustained;
+    return dps != null ? dps * count : null;
+  }
+  const chip = buildFoldPreview(section, [{ ...stock, section, count }], fuelQuantum).chips[0];
+  return chip?.unitKey === unitKey ? chip.figure : null;
+}
+
 /**
  * Weapons / remote turrets: sustained DPS per chip (burst while a cycle is
  * unknown), aggregate = Σ Dauer-DPS —
@@ -241,11 +281,7 @@ export function buildWeaponPreview(
   // burst number under the Dauer-DPS label.
   const rows = occupants.map((o) => {
     const count = Math.max(1, o.count || 1);
-    const alpha = mountShotDamage(o.payload, o.ammoPayload);
-    const rate = fireRateOf(o.ammoPayload) ?? fireRateOf(o.payload);
-    const burst = alpha != null ? damagePerSecond(alpha, rate) : null;
-    const sustained = sustainedDps(burst, rate, weaponParamsOf(o.payload)).value;
-    return { o, count, burst, sustained };
+    return { o, count, ...weaponRates(o) };
   });
   const useSustained = rows.some((r) => r.burst != null) && rows.every((r) => r.burst == null || r.sustained != null);
   let sum = 0;

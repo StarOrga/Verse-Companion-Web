@@ -12,6 +12,7 @@ describe('ReleaseSeenService', () => {
   let prefs: ReturnType<typeof signal<Record<string, unknown> | null>>;
   let user: ReturnType<typeof signal<object | null>>;
   let prefSet: Mock;
+  let load: Mock;
 
   const release = (version: string): ReleaseNotes => ({
     generatedFrom: 'CHANGELOG.md',
@@ -22,7 +23,7 @@ describe('ReleaseSeenService', () => {
   function setup(): ReleaseSeenService {
     TestBed.configureTestingModule({
       providers: [
-        { provide: ReleaseNotesService, useValue: { notes, load: () => Promise.resolve(notes()) } },
+        { provide: ReleaseNotesService, useValue: { notes, load } },
         { provide: AccountPrefsService, useValue: { prefs, set: prefSet } },
         { provide: AuthService, useValue: { user } },
       ],
@@ -36,9 +37,37 @@ describe('ReleaseSeenService', () => {
     prefs = signal<Record<string, unknown> | null>(null);
     user = signal<object | null>(null);
     prefSet = vi.fn().mockName('set');
+    load = vi.fn().mockName('load').mockImplementation(async () => notes());
   });
 
-  afterEach(() => localStorage.removeItem(KEY));
+  afterEach(() => {
+    localStorage.removeItem(KEY);
+    document.querySelector('meta[name="app-version"]')?.remove();
+  });
+
+  function stamp(content: string): void {
+    document.querySelector('meta[name="app-version"]')?.remove();
+    const meta = document.createElement('meta');
+    meta.name = 'app-version';
+    meta.content = content;
+    document.head.append(meta);
+  }
+
+  it('takes the release from the stamped page and leaves the 1 MB notes file alone', () => {
+    stamp('v0.2.0');
+    localStorage.setItem(KEY, '0.1.0');
+    const svc = setup();
+    TestBed.flushEffects();
+    expect(svc.latest()).toBe('0.2.0');
+    expect(svc.unseen()).toBe(true);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('asks the notes file in an unstamped build', () => {
+    stamp('dev');
+    setup();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 
   it('counts history as seen on first contact (signed out) and shows no dot', () => {
     notes.set(release('0.2.0'));

@@ -111,6 +111,9 @@ export function reusableShareLink(
               </button>
             </div>
           }
+          <div class="refresh-note" role="status">
+            @if (refreshNote(); as n) { <p class="hint-text state" [class.err]="n.failed">{{ n.key | translate }} @if (n.reason; as r) { {{ r | translate }} }</p> }
+          </div>
 
           <div class="hangar-share">
             <!-- Save & share: saves the draft first, then hands out a link of
@@ -206,6 +209,7 @@ export function reusableShareLink(
     .dot { margin: 0 4px; }
     .refresh { min-height: 40px; padding: 5px 10px; border-radius: var(--holo-r); border: 1px solid var(--sc-accent);
       background: transparent; color: var(--sc-accent); font: inherit; font-size: max(0.74rem, var(--sc-fs-floor)); cursor: pointer; }
+    .refresh-note:empty { position: absolute; } /* no gap while silent, but the live region stays known */
     .refresh:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .hangar-share { display: flex; flex-direction: column; gap: 6px; }
@@ -274,6 +278,8 @@ export class CodexHoloShareComponent {
   readonly linksError = signal<string | null>(null);
   readonly sharing = signal(false);
   readonly refreshing = signal(false);
+  /** What the last refresh of a followed config came to; `reason` is an `errors.*` key. */
+  readonly refreshNote = signal<{ key: string; failed: boolean; reason?: string } | null>(null);
   /** The link that was copied last (confirms on its own row for 2 s). */
   readonly copiedId = signal<string | null>(null);
   /** The clipboard refused the copy — shown for 3 s. */
@@ -301,6 +307,12 @@ export class CodexHoloShareComponent {
         this.copiedId.set(null);
         if (id && !this.readOnly()) void this.loadLinks();
       });
+    });
+    // Keyed on the id alone: a refresh hands in a new object for the same config and its answer has to stay.
+    const subjectId = computed(() => this.config()?.id ?? null);
+    effect(() => {
+      subjectId();
+      untracked(() => this.refreshNote.set(null));
     });
   }
 
@@ -429,11 +441,19 @@ export class CodexHoloShareComponent {
 
   async refresh(): Promise<void> {
     const c = this.config();
-    if (!c) return;
+    if (!c || this.refreshing()) return;
+    this.refreshNote.set(null);
     this.refreshing.set(true);
+    // The popover stays open across hull switches: an answer for ship A must not land on ship B.
+    const current = () => this.config()?.id === c.id;
     try {
-      const updated = await this.hangar.refreshFollowedLoadout(c.id);
-      if (updated) this.configRefreshed.emit(updated);
+      const res = await this.hangar.refreshFollowedLoadout(c.id);
+      if (!current()) return;
+      if ('config' in res) this.configRefreshed.emit(res.config);
+      this.refreshNote.set({ key: `codex.holo.share.refreshed.${res.kind}`, failed: false });
+    } catch (error) {
+      const reason = toErrorKey('hangar', 'refreshFollowedLoadout', error, { configId: c.id });
+      if (current()) this.refreshNote.set({ key: 'codex.holo.share.refreshed.failed', failed: true, reason });
     } finally {
       this.refreshing.set(false);
     }

@@ -263,14 +263,15 @@ def test_a_mesh_the_converter_cannot_read_is_named_every_time_until_a_new_one_ca
     host.install_converter(crash=True)
     for _run in range(2):  # the second one answers from what the first remembered
         lost = host.models()
-        assert [f["ship_id"] for f in lost["failed_ships"]] == [SHIP]
-        assert [f["className"] for f in lost["failed_packages"]] == [ITEM]
-        assert "OverflowException" in lost["failed_packages"][0]["reason"]
+        assert lost["failed_ships"] == [] and lost["failed_packages"] == []
+        assert [f["ship_id"] for f in lost["withheld_ships"]] == [SHIP]
+        assert [f["className"] for f in lost["withheld_packages"]] == [ITEM]
+        assert "OverflowException" in lost["withheld_packages"][0]["reason"]
         assert (host.skins / "_items" / ITEM / "package.retry").exists()
 
     host.install_converter()
     fixed = host.models()
-    assert fixed["failed_ships"] == [] and fixed["failed_packages"] == []
+    assert not any(fixed[k] for k in ("failed_ships", "failed_packages", "withheld_ships", "withheld_packages"))
     assert host.hull().exists() and host.item_model().exists()
 
     # What the host does with a part of the wrong size: take it away and mark the package.

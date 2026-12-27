@@ -1,6 +1,7 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { AccountPrefsService } from '../core/account-prefs.service';
 import { AuthService } from '../auth/auth.service';
+import { readAppRelease } from '../core/analytics.service';
 import { ReleaseNotesService } from './release-notes.service';
 
 const PREF_KEY = 'releaseNotesSeen';
@@ -21,7 +22,10 @@ function readLocal(): string | null {
  * follows the user across browsers, and in localStorage while signed out.
  * A reader with no stored value starts with the CURRENT version counted as
  * seen (written once), so a new account gets no dot for history. Unseen =
- * newest release in release-notes.json differs from the stored version.
+ * the running release differs from the stored version.
+ *
+ * The release comes from the version stamped into index.html (scripts/stamp-index-version.mjs), not from
+ * release-notes.json: the footer asks on every page, and that file is 1 MB (250 kB gzipped) and growing.
  */
 @Injectable({ providedIn: 'root' })
 export class ReleaseSeenService {
@@ -33,8 +37,12 @@ export class ReleaseSeenService {
   /** The reader looked at the newest release in this session. */
   private readonly seenNow = signal(false);
 
-  /** Newest release version, null until release-notes.json has loaded. */
+  /** The stamped release, null in an unstamped build (ng serve: "dev"). */
+  private readonly stamped = /^v(\d+\.\d+\.\d+.*)$/.exec(readAppRelease(inject(DOCUMENT)))?.[1] ?? null;
+
+  /** Newest release version. Unstamped: null until release-notes.json has loaded. */
   readonly latest = computed(() => {
+    if (this.stamped) return this.stamped;
     const n = this.notes.notes();
     return n?.current ?? n?.releases[0]?.version ?? null;
   });
@@ -57,7 +65,7 @@ export class ReleaseSeenService {
   });
 
   constructor() {
-    void this.notes.load();
+    if (!this.stamped) void this.notes.load();
     effect(() => {
       const latest = this.latest();
       const stored = this.stored();

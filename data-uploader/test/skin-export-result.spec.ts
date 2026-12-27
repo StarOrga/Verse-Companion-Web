@@ -37,10 +37,10 @@ describe('startSkinExport', () => {
     spawned.child = child;
     const { promise } = startSkinExport({ p4kPath: 'Data.p4k', outDir: 'out' }, () => {});
     const failed = [{ ship_id: 'DRAK_Cutlass', reason: 'worker died (exit 1)' }];
-    stdout.end(`${JSON.stringify({ type: 'done', result: { ships: [], failed_ships: failed } })}\n`);
+    stdout.end(`${JSON.stringify({ type: 'done', result: { ships: [], failed_ships: failed, withheld_ships: [{ ship_id: 'IDRIS', reason: 'x' }], withheld_packages: [{ kind: 'item', className: 'gun', reason: 'x' }] } })}\n`);
     await new Promise((r) => setTimeout(r, 20));
     child.emit('exit', 0, null);
     child.emit('close', 0, null);
-    expect(await promise).toEqual({ ok: true, ships: [], failedShips: failed, failedPackages: [] });
+    expect(await promise).toEqual({ ok: true, ships: [], failedShips: failed, failedPackages: [], withheld: ['IDRIS', 'gun'] });
   });
 });
