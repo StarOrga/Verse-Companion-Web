@@ -209,6 +209,9 @@ describe('CodexCompareTrayComponent', () => {
       }
       expect(page('gun_a', 'Burst DPS')).toMatch(/^400/);
       expect(row('wp_Burst DPS').labelKey).toBe('codex.stat.burstDps');
+      // The page's own names, and no engine internals such as the round's class name.
+      expect(row('wp_Fire Rate').labelKey).toBe('codex.stat.fireRate');
+      expect(rows.some((r) => /class name/i.test(r.label ?? ''))).toBe(false);
       expect(row('weaponClass').values).toEqual(['Schiff', 'Schiff']);
     });
 
