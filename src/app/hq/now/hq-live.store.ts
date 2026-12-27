@@ -2,6 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseClientProvider } from '../../core/supabase.client';
 import { HqLiveEventRow, HqLiveStateRow } from '../data/hq-db.types';
 
+/** Rows PostgREST answers with at most in one request. */
+const API_ROWS = 1000;
+
 export type LiveStatus = 'SUBSCRIBED' | 'CLOSED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | string;
 
 export interface LiveSubscription {
@@ -45,18 +48,30 @@ export class HqLiveStore {
     return (data ?? []) as HqLiveEventRow[];
   }
 
-  /** Events of these types since `sinceIso`, newest first (the logbook, #896). */
+  /**
+   * The newest `limit` events of these types since `sinceIso`, newest first (the logbook, #896). Read in pages: the API
+   * answers with at most {@link API_ROWS} rows, whatever the limit. An event that arrives between two pages moves the
+   * rest down by one, so a row that comes twice counts once.
+   */
   async fetchEventsOfTypes(uid: string, types: readonly string[], sinceIso: string, limit: number): Promise<HqLiveEventRow[]> {
-    const { data, error } = await this.sb.client
-      .from('hq_live_events')
-      .select('type,at,data')
-      .eq('user_id', uid)
-      .in('type', [...types])
-      .gte('at', sinceIso)
-      .order('at', { ascending: false })
-      .limit(limit);
-    if (error) throw error;
-    return (data ?? []) as HqLiveEventRow[];
+    const byId = new Map<string, HqLiveEventRow>();
+    for (let from = 0; from < limit; from += API_ROWS) {
+      const to = Math.min(from + API_ROWS, limit) - 1;
+      const { data, error } = await this.sb.client
+        .from('hq_live_events')
+        .select('id,type,at,data')
+        .eq('user_id', uid)
+        .in('type', [...types])
+        .gte('at', sinceIso)
+        .order('at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to);
+      if (error) throw error;
+      const rows = (data ?? []) as HqLiveEventRow[];
+      for (const r of rows) byId.set(r.id, r);
+      if (rows.length < to - from + 1) break;
+    }
+    return [...byId.values()];
   }
 
   /** Atomic claim: only one tab/device gets `true` for a not yet applied event. */

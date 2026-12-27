@@ -842,7 +842,9 @@ export class HangarService {
    * to clear it: the slot is only emptied while the server copy still holds
    * that piece, so a stale "remove C54" cannot delete the P4-AR another tab
    * put there since. The set then comes back unchanged and the caller shows
-   * what is really in the slot.
+   * what is really in the slot. `null` means the caller showed the slot EMPTY:
+   * a piece another tab put there since stays as well. Without `expect` the
+   * write is unconditional.
    *
    * A refused write returns null, logs the refusal and leaves the shared
    * `error` alone: both
@@ -853,7 +855,7 @@ export class HangarService {
     id: string,
     slot: string,
     piece: { className: string; kind: string } | null,
-    expect?: string,
+    expect?: string | null,
   ): Promise<HangarRoleLoadout | null> {
     for (let attempt = 0; attempt < 2; attempt++) {
       const read = await this.sb.client
@@ -868,7 +870,7 @@ export class HangarService {
       if (!read.data) return null;
       const row = read.data as HangarRoleLoadoutRow;
       const current = mapHangarRoleLoadout(row);
-      if (expect !== undefined && current.items.find((i) => i.slot === slot)?.className !== expect) {
+      if (expect !== undefined && (current.items.find((i) => i.slot === slot)?.className || null) !== expect) {
         this.refreshCachedLoadout(current);
         return current;
       }

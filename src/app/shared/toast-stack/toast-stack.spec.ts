@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
+import { installResizeDriver } from '../../testing/frames';
 import { ToastSlotDirective, ToastStackService, toastLeaveMs } from './toast-stack';
 
 describe('ToastStackService', () => {
+  afterEach(() => void vi.useRealTimers());
+
   it('stacks later toasts above earlier ones and closes the gap on removal', () => {
     const svc = TestBed.inject(ToastStackService);
     const a = Symbol('a');
@@ -29,21 +32,22 @@ describe('ToastStackService', () => {
       readonly a = signal(true);
       readonly b = signal(true);
     }
+    const resize = installResizeDriver();
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     await fixture.whenStable();
     const b = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#b')!;
     // The heights arrive through the ResizeObserver after layout.
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(b.style.getPropertyValue('--sc-toast-offset')).toBe(`${50 + ToastStackService.GAP_PX}px`);
-    });
-    fixture.componentInstance.a.set(false);
-    fixture.detectChanges();
-    await new Promise((r) => setTimeout(r, 60));
+    resize.notify();
     fixture.detectChanges();
     expect(b.style.getPropertyValue('--sc-toast-offset')).toBe(`${50 + ToastStackService.GAP_PX}px`);
-    await new Promise((r) => setTimeout(r, toastLeaveMs(false) + 40));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fixture.componentInstance.a.set(false);
+    fixture.detectChanges();
+    vi.advanceTimersByTime(toastLeaveMs(false) - 1);
+    fixture.detectChanges();
+    expect(b.style.getPropertyValue('--sc-toast-offset')).toBe(`${50 + ToastStackService.GAP_PX}px`);
+    vi.advanceTimersByTime(1);
     fixture.detectChanges();
     expect(b.style.getPropertyValue('--sc-toast-offset')).toBe('0px');
   });

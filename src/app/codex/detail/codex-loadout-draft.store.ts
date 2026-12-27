@@ -162,12 +162,23 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     return [...touchedSavePaths(new Map(gone.map((p) => [p, null])), this.src.joinablePorts())];
   });
   /**
-   * What the save control counts: the draft's own entries plus the stored parts
-   * put back to stock. Without the latter a loadout reverted slot by slot to the
-   * factory state had "nothing to save" while the config still held every part.
+   * What the save control counts: where the draft differs from the target config,
+   * plus the stored parts put back to stock. Without the latter a loadout reverted
+   * slot by slot to the factory state had "nothing to save" while the config still
+   * held every part. Without a target config it is every change against stock.
    */
-  readonly unsavedCount = computed(() => this.draftChangedCount() + this.revertedStoredPaths().length);
-  readonly saveableCount = computed(() => this.saveableEntries().length + this.revertedStoredPaths().length);
+  readonly unsavedCount = computed(() => {
+    const stored = this.storedDraft();
+    const differing = new Map([...this.draftState()].filter(([path, value]) => stored.get(path) !== value));
+    return draftChangedCount(differing) + this.revertedStoredPaths().length;
+  });
+  readonly saveableCount = computed(() => {
+    const stored = this.storedDraft();
+    const written = this.saveableEntries().filter((e) => stored.get(e.portName) !== e.className).length;
+    // Emptying a slot is saved only as the removal of a stored row.
+    const emptied = [...this.draftState()].filter(([path, value]) => value === null && stored.has(path)).length;
+    return written + emptied + this.revertedStoredPaths().length;
+  });
 
   /** The page hands in its signals once, from its constructor. */
   connect(sources: LoadoutDraftSources): void {
@@ -291,7 +302,11 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     try {
       const [payloads, resolved] = await Promise.all([
         this.svc.getEntityPayloads([className]),
-        this.svc.resolveEntities([className]),
+        // Only the name and maker of the row: without them the swapped-in item still shows its values.
+        this.svc.resolveEntities([className]).catch((err: unknown) => {
+          logWarn('codex', 'draft names failed', err);
+          return new Map<string, ResolvedEntity>();
+        }),
       ]);
       const ammoNames = ammoClassNamesFor([className], (cn) => payloads.get(cn)?.payload);
       extendHydration(this.hydrationEpoch, ammoNames, epoch);
@@ -597,17 +612,26 @@ export class CodexLoadoutDraftStore implements OnDestroy {
     }
   }
 
+  /** Drop the unsaved changes: back to what the target config holds, or to stock without one. */
   discardLoadoutDraft(): void {
     // Discarding drops the pending swaps too — they were never meant to be kept.
     this.cancelAutosaveTimer();
     this.autosavePaths.clear();
     const target = this.targetConfigId;
     const stored = this.storedDraft();
-    if (target && this.draftState().size === 0 && stored.size > 0) {
-      // The change being discarded IS the way back to stock: the stored parts return.
+    if (target && stored.size > 0) {
       this.applyStoredLoadout([...stored].map(([portName, className]) => ({ portName, className: className!, kind: this.kindOfDraftClass(className!) })), { configId: target });
       return;
     }
+    this.revertToFactory();
+  }
+
+  /** Every slot back to stock. The target config keeps its parts until a save. */
+  revertToFactory(): void {
+    this.cancelAutosaveTimer();
+    this.autosavePaths.clear();
+    const target = this.targetConfigId;
+    const stored = this.storedDraft();
     this.reset();
     this.targetConfigId = target;
     this.storedDraft.set(stored);

@@ -2,7 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
-import { onAccountChange } from '../../auth/account-change';
+import { accountScope } from '../../core/account-scope';
 import {
   USER_EVENT_STATUSES,
   emptyState,
@@ -62,7 +62,7 @@ export class UserEventStateService {
   private written = new Map<string, UserEventState>();
 
   constructor() {
-    onAccountChange(() => {
+    accountScope(() => {
       this.inFlight = null;
       this.written.clear();
       this.states.set(new Map());

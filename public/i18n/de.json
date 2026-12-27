@@ -1667,7 +1667,7 @@
         "emFrom": "EM entdeckt ab",
         "irFrom": "IR entdeckt ab",
         "reset": "Zurücksetzen",
-        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}}00a0%"
+        "coolingNote": "{{used}} von {{total}} Kühlleistung · Reserve {{reserve}} %"
       },
       "head": {
         "rankAria": "Rang {{n}} von 100 in der Klasse",
@@ -8133,6 +8133,7 @@
           "expiry": "Gibt sich frei am",
           "until": "bis {{date}}",
           "multi": "Reserviert die freie Menge jedes der {{n}} Behälter.",
+          "partial": "Reserviert: {{n}} von {{total}}.",
           "notify": "Dein Freund sieht diese Reservierung auf seiner Seite.",
           "edit": "Reservierung bearbeiten",
           "release": "Freigeben",
@@ -8185,6 +8186,7 @@
         "partStays": "{{qty}} bleiben in {{place}}.",
         "multi": "{{n}} Einträge ziehen nach {{place}} um, jeder ganz und mit seinen Reservierungen.",
         "alreadyThere": "{{n}} liegen schon in {{place}} und bleiben.",
+        "partial": "Verschoben: {{n}} von {{total}}. Der Rest liegt noch am alten Ort.",
         "multiMerge": "{{n}} davon kommen zu einem Eintrag, der dort schon liegt.",
         "block": {
           "spotGone": "Diesen gespeicherten Spot gibt es nicht mehr. Wähle einen anderen Ort.",
@@ -9580,6 +9582,7 @@
     }
   },
   "starmap": {
+    "stale": "Der letzte Stand bleibt stehen, das Neuladen hat nicht geklappt.",
     "title": "Sternkarte",
     "signedOut": "Melde dich an, um deine Sternkarte zu sehen.",
     "signIn": "Anmelden",
@@ -9721,7 +9724,8 @@
       "thumbAria": "Sternkarten-Wallpaper von Patch {{patch}}",
       "download": "4K herunterladen",
       "share": "Teilen",
-      "copied": "Link kopiert."
+      "copied": "Link kopiert.",
+      "copyFailed": "Der Browser hat das Kopieren nicht erlaubt. Bitte versuch es noch einmal."
     },
     "badge": {
       "share": "Abzeichen teilen",

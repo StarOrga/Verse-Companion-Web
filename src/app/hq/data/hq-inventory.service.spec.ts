@@ -109,7 +109,7 @@ describe('HqInventoryService: every row counts', () => {
   type Row = Record<string, unknown>;
 
   /** A server that answers at most 1000 rows per request, like the real API; `items` is what it holds. */
-  function make(items: Row[], stacks: Row[] = []) {
+  function make(items: Row[], stacks: Row[] = [], user = signal<{ id: string } | null>({ id: 'u1' })) {
     const server = fakeSupabase({
       answer: async (call) => {
         await gate;
@@ -120,7 +120,7 @@ describe('HqInventoryService: every row counts', () => {
             const at = items.findIndex((i) => i['name'] === row['name'] && i['location'] === row['location']);
             if (at >= 0) items[at] = { ...items[at], ...row };
             else items.push(row);
-            return {};
+            return call.target === 'hq_inventory_items' && onWrite ? onWrite() : {};
           }
           if (failReads) return { error: { message: 'boom', code: '500' } };
           const all = [...(call.target === 'hq_inventory_stacks' ? stacks : items)];
@@ -130,17 +130,22 @@ describe('HqInventoryService: every row counts', () => {
         return { data: [] };
       },
     });
+    calls = server.calls;
     TestBed.configureTestingModule({
-      providers: [server.provider, { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } }],
+      providers: [server.provider, { provide: AuthService, useValue: { user } }],
     });
     return TestBed.inject(HqInventoryService);
   }
   const item = (n: number, qty = 5): Row => ({ user_id: 'u1', location: 'Area18', name: `Item ${String(n).padStart(4, '0')}`, qty, unit: 'pcs', class_name: null, updated_at: NOW });
+  let calls: unknown[] = [];
   let gate: Promise<void> = Promise.resolve();
   let failReads = false;
+  /** What happens to a write of an item: stored without an answer that says so, stored but not answered yet, or never answered. */
+  let onWrite: (() => Promise<object>) | null = null;
   beforeEach(() => {
     gate = Promise.resolve();
     failReads = false;
+    onWrite = null;
   });
 
   it('reads past the 1000 rows the API answers at once, items and stacks', async () => {
@@ -170,6 +175,70 @@ describe('HqInventoryService: every row counts', () => {
     expect(items[0]['qty']).toBe(6);
   });
 
+  it('two additions at the same time both count, and a write for an account that is gone does nothing', async () => {
+    const items = [item(1)];
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    const svc = make(items, [], user);
+    await svc.load();
+    expect(await Promise.all([svc.addStock('Area18', 'Item 0001', 1, 'pcs'), svc.addStock('Area18', 'Item 0001', 2, 'pcs')])).toEqual([true, true]);
+    expect(items[0]['qty']).toBe(8);
+    const late = svc.addStock('Area18', 'Item 0001', 1, 'pcs');
+    user.set({ id: 'u2' });
+    expect(await late).toBe(false);
+    expect(items[0]['qty']).toBe(8);
+  });
+
+  it('a write that landed although it reported an error is counted by the next one', async () => {
+    const items = [item(1)];
+    const svc = make(items);
+    await svc.load();
+    onWrite = async () => ({ error: { message: 'Failed to fetch' } });
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(false);
+    expect(svc.error()).not.toBeNull();
+    expect(svc.items()[0].qty).toBe(6);
+    onWrite = null;
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(true);
+    expect(items[0]['qty']).toBe(7);
+  });
+
+  it('stored is stored: a failed read after the write is no reason to add again, and the next write reads first', async () => {
+    const items = [item(1)];
+    const svc = make(items);
+    await svc.load();
+    onWrite = async () => {
+      failReads = true;
+      return {};
+    };
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(true);
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(false);
+    expect(items[0]['qty']).toBe(6);
+    onWrite = null;
+    failReads = false;
+    expect(await svc.addStock('Area18', 'Item 0001', 1, 'pcs')).toBe(true);
+    expect(items[0]['qty']).toBe(7);
+  });
+
+  it('a write without an answer ends in an error, lets the next one through and takes no further step when it wakes up', async () => {
+    const items = [item(1)];
+    const stacks: Row[] = [];
+    const svc = make(items, stacks);
+    await svc.load();
+    svc.writeWaitMs = 60;
+    let wake: (v: object) => void = () => undefined;
+    onWrite = () => new Promise((res) => (wake = res));
+    const hung = svc.addStock('Area18', 'Item 0001', 1, 'pcs', null, null, 700);
+    const next = svc.addStock('Area18', 'Item 0001', 2, 'pcs');
+    expect(await hung).toBe(false);
+    expect(svc.error()).toBe('errors.timeout');
+    onWrite = null;
+    expect(await next).toBe(true);
+    expect(items[0]['qty']).toBe(8);
+    const sent = calls.length;
+    wake({});
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls.length).toBe(sent);
+  });
+
   it('an addition shows its new amount even when an older read was still running', async () => {
     const items = [item(1)];
     const svc = make(items);
@@ -181,5 +250,85 @@ describe('HqInventoryService: every row counts', () => {
     open();
     await Promise.all([older, added]);
     expect(svc.items()[0].qty).toBe(6);
+  });
+});
+
+describe('HqInventoryService.undoTakeOut', () => {
+  type Row = Record<string, unknown>;
+  const key = (r: Row) => `${r['location']}|${r['name']}`;
+
+  /** A small server with the three tables and the database's rule: reservations and stacks never exceed the total. */
+  function make() {
+    const db = {
+      items: [{ location: 'Area18', name: 'Iron', qty: 10, unit: 'scu', class_name: 'iron', origin: 'ingame' }] as Row[],
+      stacks: [{ location: 'Area18', name: 'Iron', quality: 500, qty: 3 }, { location: 'Area18', name: 'Iron', quality: 900, qty: 4 }] as Row[],
+      res: [
+        { id: 'old', location: 'Area18', name: 'Iron', amount: 3, note: 'A', quality: null, friend_id: null, expires_at: null, created_at: '2026-12-01T00:00:00Z' },
+        { id: 'new', location: 'Area18', name: 'Iron', amount: 5, note: 'B', quality: null, friend_id: null, expires_at: null, created_at: '2026-12-02T00:00:00Z' },
+      ] as Row[],
+    };
+    const sum = (l: Row[], k: string, f: string) => l.filter((r) => key(r) === k).reduce((t, r) => t + Number(r[f]), 0);
+    let fresh = 0;
+    const server = fakeSupabase({
+      answer: (call) => {
+        const table = call.target === 'hq_inventory_items' ? 'items' : call.target === 'hq_inventory_stacks' ? 'stacks' : call.target === 'hq_inventory_reservations' ? 'res' : null;
+        if (!table) return { data: [] };
+        const where = call.chain.filter(([m]) => m === 'eq').map(([, a]) => a as [string, unknown]).filter(([c]) => c !== 'user_id');
+        const hit = (r: Row) => where.every(([c, v]) => r[c] === v);
+        const next = { ...db, [table]: db[table].map((r) => ({ ...r })) };
+        const put = (chainArgs(call, 'upsert') ?? chainArgs(call, 'insert'))?.[0] as Row | undefined;
+        const patch = chainArgs(call, 'update')?.[0] as Row | undefined;
+        if (put) {
+          const same = (r: Row) => key(r) === key(put) && (table === 'items' || (table === 'stacks' && r['quality'] === put['quality']));
+          const old = next[table].find(same);
+          if (old) Object.assign(old, put);
+          else next[table].push(table === 'res' ? { id: `r${++fresh}`, ...put } : { ...put });
+        } else if (patch) next[table].filter(hit).forEach((r) => Object.assign(r, patch));
+        else if (chainArgs(call, 'delete')) {
+          const gone = next[table].filter(hit);
+          next[table] = next[table].filter((r) => !hit(r));
+          if (table === 'items') {
+            next.stacks = next.stacks.filter((r) => !gone.some((g) => key(g) === key(r)));
+            next.res = next.res.filter((r) => !gone.some((g) => key(g) === key(r)));
+          }
+        } else return { data: db[table] };
+        for (const i of next.items) {
+          if (sum(next.stacks, key(i), 'qty') > Number(i['qty']) || sum(next.res, key(i), 'amount') > Number(i['qty'])) return { error: { message: 'more than the total', code: '23514' } };
+        }
+        Object.assign(db, next);
+        return { data: [] };
+      },
+    });
+    TestBed.configureTestingModule({ providers: [server.provider, { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } }] });
+    return { svc: TestBed.inject(HqInventoryService), db };
+  }
+  const state = (db: { items: Row[]; stacks: Row[]; res: Row[] }) => ({
+    items: db.items.map((r) => [r['qty'], r['class_name'], r['origin']]),
+    stacks: db.stacks.map((r) => [r['quality'], r['qty']]).sort((a, b) => Number(a[0]) - Number(b[0])),
+    res: db.res.map((r) => [r['note'], r['amount'], r['created_at']]).sort(),
+  });
+
+  for (const amount of [4, 8, 10]) {
+    it(`brings back the amount, its stacks and the cut reservations (${amount} of 10 taken)`, async () => {
+      const { svc, db } = make();
+      await svc.load();
+      const start = state(db);
+      const before = svc.items()[0];
+      expect(await svc.takeOut(before, amount)).toBe(true);
+      expect(state(db)).not.toEqual(start);
+      expect(await svc.undoTakeOut(before, amount)).toBe(true);
+      expect(state(db)).toEqual(start);
+    });
+  }
+
+  it('a reservation that was only cut and has ended since stays ended', async () => {
+    const { svc, db } = make();
+    await svc.load();
+    const before = svc.items()[0];
+    await svc.takeOut(before, 4);
+    await svc.endReservation(before, 1, false);
+    expect(await svc.undoTakeOut(before, 4)).toBe(true);
+    expect(db.res.map((r) => r['note'])).toEqual(['A']);
+    expect(db.items[0]['qty']).toBe(10);
   });
 });

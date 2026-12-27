@@ -70,8 +70,11 @@ describe('AuthService.whenReady', () => {
     const auth = setup(() => Promise.resolve({ data: { session: null } }));
     auth.init();
     await auth.whenReady();
-    const t0 = Date.now();
-    await auth.whenReady();
-    expect(Date.now() - t0).toBeLessThan(50);
+    // Settles in the same turn: any timer, however short, would lose against the macrotask below.
+    const first = await Promise.race([
+      auth.whenReady().then(() => 'ready'),
+      new Promise((r) => setTimeout(() => r('a later turn'))),
+    ]);
+    expect(first).toBe('ready');
   });
 });

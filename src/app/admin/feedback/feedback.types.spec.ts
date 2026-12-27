@@ -1643,7 +1643,8 @@ describe('waitingSince (band order: longest wait first)', () => {
 });
 
 describe('deliveredByDay (the Geliefert feed)', () => {
-  const day = (d: string, h: string) => `2026-09-${d}T${h}:00:00Z`;
+  // Local hours: the feed groups by the reader's own day, and a UTC evening is tomorrow in Auckland.
+  const day = (d: string, h: string) => new Date(2026, 8, Number(d), Number(h)).toISOString();
 
   it('groups finished topics by local day, newest day first, newest topic first', () => {
     const rows = [

@@ -15,6 +15,8 @@ describe('HqStockSearchComponent', () => {
       addStock: vi.fn().mockResolvedValue(true),
       takeOut: vi.fn().mockResolvedValue(true),
       removeStock: vi.fn().mockResolvedValue(true),
+      undoTakeOut: vi.fn().mockResolvedValue(true),
+      error: signal<string | null>(null),
     };
     const offer = vi.fn();
     TestBed.configureTestingModule({
@@ -57,7 +59,20 @@ describe('HqStockSearchComponent', () => {
     });
     await book(1);
     offer.mock.lastCall![0].onUndo();
-    expect(inv.addStock).toHaveBeenCalledWith('Area18', 'Medpen', 1, 'pcs', 'item:medpen');
+    expect(inv.undoTakeOut).toHaveBeenCalledWith(expect.objectContaining({ location: 'Area18', name: 'Medpen', class_name: 'item:medpen', qty: 2 }), 1);
+  });
+
+  it('an undo that fails says so', async () => {
+    const { f, el, inv, offer, type, book } = mount();
+    type('item', 'Medpen');
+    type('ort', 'Area18');
+    await book(1);
+    inv.undoTakeOut.mockResolvedValue(false);
+    inv.error.set('errors.timeout');
+    offer.mock.lastCall![0].onUndo();
+    await f.whenStable();
+    f.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('errors.timeout');
   });
 
   it('putting a known item to a new place keeps its class', async () => {

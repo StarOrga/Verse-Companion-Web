@@ -80,9 +80,11 @@
     "deferError": {
       "message": "3D görünüm yüklenemedi.",
       "deckPlan": "Güverte planı yüklenemedi.",
-      "reload": "Yeniden yükle"
+      "reload": "Yeniden yükle",
+      "panel": "Bu pencere yüklenemedi."
     },
-    "infoAbout": "{{label}} hakkında daha fazla"
+    "infoAbout": "{{label}} hakkında daha fazla",
+    "loading": "Yükleniyor …"
   },
   "date": {
     "relative": {
@@ -197,7 +199,8 @@
       "emailInvalid": "Bu e-posta adresi geçersiz.",
       "linkExpired": "Bağlantının süresi dolmuş veya zaten kullanılmış. Yeni bir tane iste.",
       "missingFields": "E-posta adresini ve şifreni gir."
-    }
+    },
+    "sessionEnded": "Oturumunun süresi doldu veya başka bir yerden sonlandırıldı. Kaldığın yerden devam etmek için giriş yap."
   },
   "nav": {
     "codex": "Codex",
@@ -1175,6 +1178,13 @@
         "revokeConfirm": {
           "title": "Bu bağlantının paylaşımı durdurulsun mu?",
           "body": "Bu bağlantı üzerinden artık kimse loadout'un kopyasını oluşturamaz. Bağlantıyı zaten takip edenlerin bağlantısı sürer."
+        },
+        "refreshed": {
+          "updated": "En son sürüme sahipsin.",
+          "own": "Bu yapılandırma artık senin. Bundan sonra güncellenmeyecek.",
+          "stopped": "Artık değişiklik gelmeyecek: orijinali silindi veya artık seninle paylaşılmıyor. Kopyan olduğu gibi kalır.",
+          "gone": "Bu yapılandırma artık hangarında değil.",
+          "failed": "Yenileme başarısız oldu. Kopyan değişmedi."
         }
       },
       "components": {
@@ -2319,7 +2329,8 @@
       "best": "En iyi değer",
       "worst": "En zayıf değer",
       "lowerBetterHint": "Düşük olan daha iyi",
-      "limit": "{{max}} sınırına ulaşıldı: yeni bir sabitleme en eskisinin yerini alır."
+      "limit": "{{max}} sınırına ulaşıldı: yeni bir sabitleme en eskisinin yerini alır.",
+      "loadFailed": "Yüklenemeyenler: {{names}}."
     },
     "portCategory": {
       "weapons": "Silahlar",
@@ -4754,7 +4765,16 @@
         "invalidBody": "İstek geçersizdi. Lütfen sayfayı yeniden yükle."
       }
     },
-    "subtitle": "Hesap, dil, görünüm ve gizlilik tek yerde."
+    "subtitle": "Hesap, dil, görünüm ve gizlilik tek yerde.",
+    "rsiHandle": {
+      "title": "RSI handle",
+      "hint": "VC uygulamasının etkinlik ilerlemesini doğru oyun hesabıyla eşleştirmesini sağlar. İsteğe bağlı; kaldırmak için alanı boşalt.",
+      "placeholder": "Handle_Adin",
+      "saved": "RSI handle kaydedildi.",
+      "removed": "RSI handle kaldırıldı.",
+      "errInvalid": "Geçersiz RSI handle. 3–60 karakter: harf, rakam, _ ve -.",
+      "errLoad": "RSI handle yüklenemedi."
+    }
   },
   "admin": {
     "title": "Kullanıcı yönetimi",
@@ -4773,7 +4793,8 @@
       "status": {
         "allowlisted": "{{email}} izin listesine eklendi.",
         "approved_existing": "{{email}} zaten bir hesaba sahipti — onaylandı.",
-        "invited": "{{email}} izin listesine eklendi ve davet edildi."
+        "invited": "{{email}} izin listesine eklendi ve davet edildi.",
+        "role_kept": "{{email}} için zaten bir hesap vardı. Rol {{role}} olarak kalıyor; kişiler listesinden değiştirebilirsin."
       },
       "unknownError": "Kayıt başarısız oldu.",
       "err": {
@@ -4900,7 +4921,12 @@
         "templateCustom": "Özel seçim",
         "leastPrivilege": "Yalnızca istemcinin ihtiyacı olanı verin. Bir token sonradan yeni kapsam kazanmaz — yenisini oluşturun.",
         "expiryLabel": "Bitiş",
-        "neverWarning": "Süresiz bir token siz iptal edene kadar geçerli kalır. Bir süre seçip yenilemek daha iyidir."
+        "neverWarning": "Süresiz bir token siz iptal edene kadar geçerli kalır. Bir süre seçip yenilemek daha iyidir.",
+        "error": {
+          "duplicateName": "Bu adı daha önce kullandın, belki iptal edilmiş bir token için. Başka bir ad seç.",
+          "expiryNotApplied": "Sunucu geçerlilik süresini uygulamadı, bu yüzden token hemen iptal edildi. Bir sonraki sunucu güncellemesinden sonra tekrar dene.",
+          "expiryNotAppliedActive": "Sunucu geçerlilik süresini uygulamadı ve token iptal edilemedi. Listede duruyor: oradan iptal et."
+        }
       },
       "scopeDescriptions": {
         "news:read": "/v1/news okur",
@@ -5183,7 +5209,8 @@
         "transient": "Veritabanına kısa süre ulaşılamadı. Lütfen bir dakika sonra tekrar dene.",
         "disabled": "Claude API çevirisi kapalı.",
         "month_cap": "Aylık sınıra ulaşıldı: çalıştırma durdu.",
-        "bad_params": "İstek geçerli değildi."
+        "bad_params": "İstek geçerli değildi.",
+        "answer_truncated": "Metinler tek adım için fazla uzun olduğundan yanıt yarıda kesildi. Maliyet kaydedildi. Çalıştırmayı yeniden başlat; yine burada durursa bu dili dosyada çevir."
       },
       "glossary": {
         "title": "Sözlük",
@@ -5750,7 +5777,10 @@
       "csrf": "Bu oturum açma bu Starscape oturumuna ait değildi. Tepsi menüsünden yeniden başlat.",
       "noToken": "Starscape oturum açmayı almadı. Tepsi menüsünden yeniden başlat.",
       "failed": "Oturum açma Starscape'e aktarılamadı. Tepsi menüsünden yeniden başlat."
-    }
+    },
+    "titleConfirm": "Starscape bağlansın mı?",
+    "confirmInfo": "Yalnızca Starscape'te girişi kendin başlattıysan onayla (port {{port}}).",
+    "confirm": "Bağlan"
   },
   "desktopAuth": {
     "titleConnect": "Verse Data Uploader'ı bağla",
@@ -5858,7 +5888,8 @@
         "p3": "Buna ek olarak, uygulamanın senin için ihtiyaç duyduğu bilgileri içeren bir profil kaydı vardır: bir görünen ad (başlangıçta e-posta adresinin @ öncesi kısmı), kendi seçtiğin kullanıcı adı, dil ve oyun kanalı tercihin, isteğe bağlı olarak RSI handle'ın ve amiral geminin, ayrıca rolün (viewer, collaborator, admin) ve hesabının onaylı olup olmadığı. Rol ve onay, neyi görüp yapabileceğini belirler.",
         "p4": "Oluşturduğun özellik verileri (hangar gemileri, loadout'lar, gemi bağlantıları, kayıtlı taslaklar, ayarlar) hesabın altında saklanır ve senin tarafından okunabilir — veritabanında row-level security ile sağlanır. İstisnalar: gönderdiğin geri bildirimi bakımcılar görür, yanıt verebilsinler diye gönderen olarak hesabınla; ve arkadaşlarına gösterdiklerin (bkz. \"Arkadaşlar ve görünürlük\").",
         "p5": "Hesaplar yalnızca davetle kullanılabilir. Onaylanmamış kayıtlar giriş sayfasını geçemez ve verileriyle birlikte silinebilir.",
-        "p6": "VC app'i bağlayıp orada canlı senkronizasyonu açarsan, güncel oyun durumun (örneğin konum, gemi ve görev) hesabın altında saklanır. Uygulamada oyun değerlerini de paylaşıma açarsan yakıt, kalkan, bakiye ve oyuncu adın gibi değerler eklenir; bunların yalnızca en son durumu saklanır. Telemetri kayıtlarını çevrimiçi yedeklersen, uygulama bunları önce bilgisayarında şifreler: biz okuyamayız. Oyun değerleri ve kayıtlar isteğe bağlıdır, yalnızca hesabın erişebilir ve hesapla birlikte silinir."
+        "p6": "VC app'i bağlayıp orada canlı senkronizasyonu açarsan, güncel oyun durumun (örneğin konum, gemi ve görev) hesabın altında saklanır. Uygulamada oyun değerlerini de paylaşıma açarsan yakıt, kalkan, bakiye ve oyuncu adın gibi değerler eklenir; bunların yalnızca en son durumu saklanır. Telemetri kayıtlarını çevrimiçi yedeklersen, uygulama bunları önce bilgisayarında şifreler: biz okuyamayız. Oyun değerleri ve kayıtlar isteğe bağlıdır, yalnızca hesabın erişebilir ve hesapla birlikte silinir.",
+        "p7": "Erişim istediğinde, kimse formu isteklerle dolduramasın diye isteğinle birlikte IP adresinin bir hash değerini (adresin kendisini değil) kısa süreliğine saklarız; en geç iki saat sonra silinir."
       },
       "google": {
         "title": "Google ile giriş",
@@ -6100,7 +6131,8 @@
       "failed": "Kaydedilmedi",
       "errSave": "Kaydedilmedi: {{count}}. Tekrar dene; zaten kaydedilenler iki kez eklenmez.",
       "retry": "Tekrar dene ({{count}})",
-      "finishWithout": "Bunlar olmadan bitir"
+      "finishWithout": "Bunlar olmadan bitir",
+      "raise": "Hangarda: {{have}}, {{qty}} değerine yükseltilecek"
     },
     "slots": {
       "primary": "Birincil silah",
@@ -6142,7 +6174,8 @@
       "loadError": "Paylaşılan loadout yüklenemedi"
     },
     "errors": {
-      "adoptFailed": "Paylaşılan loadout'un kopyası oluşturulamadı."
+      "adoptFailed": "Paylaşılan loadout'un kopyası oluşturulamadı.",
+      "adoptOwn": "Bu senin kendi bağlantın. Bu loadout zaten hangarında."
     }
   },
   "quickSearch": {
@@ -7430,7 +7463,9 @@
         "noRecipe": "Tarif için henüz bilinen malzeme yok.",
         "source": "Uygulama şemaları ve malzemeleri koleksiyonlarına ve envanterine kendiliğinden bildirir; o zamana kadar orada yazanlar geçerlidir.",
         "loading": "Tarif yükleniyor …"
-      }
+      },
+      "sourcesFailed": "Tüccarlar ve planlar yüklenemedi.",
+      "sourcesRetry": "{{name}} için tüccarları ve planları yeniden yükle"
     },
     "panel": {
       "plain": {
@@ -7684,7 +7719,8 @@
           "handoutMessage": "{{n}} adet depodan çıkıyor.",
           "newOne": "Yeni rezervasyon",
           "saveEdit": "Kaydet",
-          "editFor": "{{name}} rezervasyonları"
+          "editFor": "{{name}} rezervasyonları",
+          "partial": "Ayrılan: {{n}} / {{total}}."
         },
         "deleteTitle": "Kayıtlar silinsin mi?",
         "deleteMessage": "{{n}} kayıt depodan çıkıyor.",
@@ -7754,7 +7790,8 @@
           "unit": "O yerde bu eşya başka birimle tutuluyor (adet ve SCU karışmaz).",
           "tooManyReservations": "İki kayıt birlikte 50'den fazla rezervasyon tutar.",
           "tooManyQualities": "İki kayıt birlikte 20'den fazla kalite yığını tutar."
-        }
+        },
+        "partial": "Taşınan: {{n}} / {{total}}. Kalanı hâlâ eski yerinde."
       },
       "lager": {
         "newEntry": "Yeni eşya …",
@@ -8093,6 +8130,10 @@
         "clear": {
           "title": "Her şey tamam",
           "sub": "Depo sayıldı ve planlama güncel."
+        },
+        "failed": {
+          "title": "Her şey yüklenemedi",
+          "sub": "İşaretli alanı yeniden yükle, sırada ne olduğunu burada görürsün."
         }
       },
       "storage": {
@@ -9276,7 +9317,8 @@
       "thumbAria": "{{patch}} yamasının yıldız haritası duvar kağıdı",
       "download": "4K indir",
       "share": "Paylaş",
-      "copied": "Bağlantı kopyalandı."
+      "copied": "Bağlantı kopyalandı.",
+      "copyFailed": "Tarayıcı kopyalamaya izin vermedi. Lütfen tekrar dene."
     },
     "badge": {
       "share": "Rozeti paylaş",
@@ -9557,7 +9599,8 @@
       "archive": "Arşivle",
       "archiveTitle": "Fikir arşivlensin mi?",
       "archiveMessage": "\"{{body}}\" oyuncuların listesinden kalkar."
-    }
+    },
+    "stale": "Bu bilinen son durum, yeniden yükleme başarısız oldu."
   },
   "beta": {
     "aria": "Yeni görünüm (β)",
@@ -10202,7 +10245,8 @@
       "teamForbidden": "Bu grupta bunu yapmana izin yok.",
       "teamRateLimited": "Çok fazla yanlış kod. 15 dakika sonra tekrar dene.",
       "accountSuspended": "Hesabın askıya alındı.",
-      "notApproved": "Hesabın henüz onaylanmadı."
+      "notApproved": "Hesabın henüz onaylanmadı.",
+      "shipUnavailable": "Bu gemi şu anda hangarına eklenemiyor."
     },
     "compare": {
       "ships": "Gemiler",
@@ -10322,7 +10366,11 @@
       "steps": "Adımlar",
       "closedNote": "Bu görev bitti. Artık kimseyi davet edemezsin ama erişimi kaldırabilirsin.",
       "revokeFriend": "{{name}} artık \"{{title}}\" görevini göremez; görevi {{name}} üyesi olan bir grupla da paylaşmadıysan. {{name}} adlı kişinin mürettebat yeri boşalır.",
-      "revokeGroup": "\"{{name}}\" grubundaki herkes artık \"{{title}}\" görevini göremez; görev onlarla başka bir yoldan da paylaşılmadıysa. Mürettebat yerleri boşalır."
+      "revokeGroup": "\"{{name}}\" grubundaki herkes artık \"{{title}}\" görevini göremez; görev onlarla başka bir yoldan da paylaşılmadıysa. Mürettebat yerleri boşalır.",
+      "audienceList": "Özel bir arkadaş listesi",
+      "pickList": "Arkadaş listesi seç",
+      "invitedName": "{{name}} davet edildi.",
+      "alreadyName": "{{name}} zaten bu göreve erişebiliyor."
     },
     "rsvp": {
       "yes": "Evet",

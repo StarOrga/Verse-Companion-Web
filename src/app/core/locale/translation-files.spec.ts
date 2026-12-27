@@ -56,6 +56,14 @@ describe('UI translation tables', () => {
     expect(Object.keys(TABLES).sort()).toEqual([...APP_LANGUAGES].sort());
   });
 
+  // "Reserve 3500a0%": a no-break space written as \u00a0 that lost its \u on the way into the table.
+  it('prints no broken character escape', () => {
+    const broken = Object.entries(TABLES).flatMap(([lang, table]) =>
+      [...flatten(table)].filter(([, text]) => /00a0|202f|\\u[0-9a-f]{4}/i.test(text)).map(([key]) => `${lang}: ${key}`),
+    );
+    expect(broken).toEqual([]);
+  });
+
   for (const lang of APP_LANGUAGES.filter((l) => l !== 'en' && l !== 'de')) {
     it(`${lang}: only English keys, same interpolations and markup`, () => {
       const table = flatten(TABLES[lang]);

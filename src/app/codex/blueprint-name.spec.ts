@@ -84,4 +84,13 @@ describe('BlueprintNamesService.namesOf', () => {
     expect(out.get('bp_craft_own')).toBe('Eigener Name');
     expect(out.get('bp_craft_missing_thing')).toBe('Missing Thing');
   });
+
+  it('names whose output cannot be read fall back to the class name, the others stay', async () => {
+    const row = (c: string, own: string | null) => ({ class_name: c, name_localized: own, output_class_name: `${c}_Out`, name: null });
+    const { svc, resolveEntities } = setup([row('BP_CRAFT_Own', 'Eigener Name'), row('BP_CRAFT_Some_Gun', null)], new Map());
+    resolveEntities.mockRejectedValue(new Error('timeout'));
+    const out = await svc.namesOf(['BP_CRAFT_Own', 'BP_CRAFT_Some_Gun'], 'b1');
+    expect(out.get('bp_craft_own')).toBe('Eigener Name');
+    expect(out.get('bp_craft_some_gun')).toBe('Some Gun');
+  });
 });

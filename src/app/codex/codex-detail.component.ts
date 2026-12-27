@@ -149,6 +149,7 @@ import {
   equippedStatsNoteKey,
   equippedTypeLabel,
   isWeaponMountPort,
+  separateMixedDrafts,
   weaponStatsUnavailable,
 } from './codex-equipped-stats';
 import {
@@ -3775,8 +3776,13 @@ export class CodexDetailComponent implements OnInit {
     const entries = (d.payload as ShipPayload | undefined)?.defaultLoadout ?? [];
     // Sub-items too — a gun that only exists inside a mount still needs its
     // name, size and manufacturer resolved.
-    const entities = await this.svc.resolveEntities(stockLoadoutClassNames(entries));
-    if (this.isCurrentLoad(seq)) this.loadoutEntities.set(entities);
+    try {
+      const entities = await this.svc.resolveEntities(stockLoadoutClassNames(entries));
+      if (this.isCurrentLoad(seq)) this.loadoutEntities.set(entities);
+    } catch (err) {
+      // Best-effort: the parts read as their class names instead of the page failing to load.
+      logWarn('codex', 'loadout names failed', err);
+    }
   }
 
   /**
@@ -4495,7 +4501,7 @@ export class CodexDetailComponent implements OnInit {
       });
       if (!ok) return;
     }
-    this.discardLoadoutDraft();
+    this.draftStore.revertToFactory();
   }
 
   /** #322: a named loadout from this browser goes back on the table as the draft. */
@@ -5763,7 +5769,7 @@ export class CodexDetailComponent implements OnInit {
     // which is information; an EMPTY block would just be noise.
     return [...buckets.entries()].map(([section, slots]) => ({
       section,
-      slots,
+      slots: separateMixedDrafts(slots),
       notes: this.sectionNotes(section, slots),
     }));
   });

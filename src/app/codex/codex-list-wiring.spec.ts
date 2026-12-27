@@ -580,7 +580,7 @@ describe('CodexService list reads: snapshot first, database as the exact fallbac
     expect(again.rows.map((r) => r.classNameSlug)).toEqual(['FROM_DB']);
     release();
     const reader = TestBed.inject(CodexListSnapshots);
-    for (let i = 0; i < 50 && !(await reader.rows(BUILD_ID, 'weapon', 10)); i++) await new Promise((r) => setTimeout(r, 5));
+    await vi.waitFor(async () => expect(await reader.rows(BUILD_ID, 'weapon', 10)).toBeTruthy(), { timeout: 10_000 });
     const before = entityCalls(sb.calls).length;
     const second = await svc.listByKind('weapon', {});
     expect(second.rows.map((r) => r.classNameSlug)).toEqual(['W_A', 'W_B']);

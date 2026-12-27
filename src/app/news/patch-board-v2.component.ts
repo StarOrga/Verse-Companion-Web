@@ -5,6 +5,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { toDateOrNull } from '../core/locale/date-format';
 import { LocaleService } from '../core/locale/locale.service';
 import { ScActionDirective } from '../shared/action/sc-action.directive';
 import { ScTooltipDirective } from '../shared/tooltip/sc-tooltip.directive';
@@ -691,8 +692,8 @@ export class PatchBoardV2Component implements OnInit, OnDestroy {
     return this.t.instant('news.patchBoard.next.testing', { ring: this.t.instant('news.patch.stage.' + (card.status === 'evocati' ? 'evocati' : 'ptu')) });
   }
   nextWhen(): string {
-    const announced = this.announcedDate();
-    if (announced) return this.t.instant('news.patchBoard.next.announced', { date: this.dateShortMs(Date.parse(announced)) });
+    const announced = toDateOrNull(this.announcedDate());
+    if (announced) return this.t.instant('news.patchBoard.next.announced', { date: this.dateShortMs(announced.getTime()) });
     const est = this.forecast().find((r) => r.key === 'live');
     const noDate = this.t.instant('news.patchBoard.next.noDate');
     return est ? `${noDate} · ${this.t.instant('news.patchBoard.next.estimate', { when: this.until(Date.parse(est.at)) })}` : noDate;

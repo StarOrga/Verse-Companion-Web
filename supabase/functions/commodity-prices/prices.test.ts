@@ -84,7 +84,7 @@ function harness(data: Record<string, unknown> = {}) {
   });
   return {
     calls,
-    resolve: (q: string) => resolve(new URLSearchParams(q)),
+    resolve: (q: string, mayCall?: () => boolean) => resolve(new URLSearchParams(q), mayCall),
     advance: (ms: number) => {
       nowMs += ms;
     },
@@ -233,4 +233,19 @@ test('list=commodities is unchanged and wins over the other parameters', async (
   await h.resolve('list=commodities');
   assert.deepEqual(h.calls, [url]);
   assert.equal((await h.resolve('list=users')).status, 400);
+});
+
+test('the caller limit is asked only for an upstream call; refused = stale prices if any, else 429', async () => {
+  const h = harness({ [ALL_URL]: ALL });
+  let asked = 0;
+  const no = () => { asked++; return false; };
+  assert.deepEqual(await h.resolve('list=prices', no), { status: 429, body: { error: 'rate_limited' }, cacheSeconds: 0 });
+  assert.equal(h.calls.length, 0);
+  // Another caller fills the cache: from then on nobody is asked, whatever ids are named.
+  assert.equal((await h.resolve('list=prices')).status, 200);
+  assert.equal((await h.resolve('ids=5', no)).status, 200);
+  assert.equal(asked, 1);
+  h.advance(CACHE_SECONDS * 1000 + 1);
+  const old = await h.resolve('ids=5', no);
+  assert.deepEqual([old.status, (old.body as { stale?: boolean }).stale, h.calls.length], [200, true, 1]);
 });

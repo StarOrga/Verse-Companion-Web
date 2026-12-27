@@ -11,7 +11,7 @@ runs every `src/**/*.spec.ts` under Vitest in headless Chromium via Playwright
 |---|---|---|
 | Browser | `scripts/run-vitest.mjs` + `scripts/lib/vitest-chrome-bin.mjs` | Sets `CHROME_BIN` (Linux: system Chrome, Windows: Chrome, else Edge); the builder hands it to Playwright, so no Playwright browser download |
 | Runner config | `vitest-base.config.mts` | `restoreMocks` (Jasmine undid spies after each spec, Vitest does not), shuffled test order like Jasmine |
-| Setup | `src/app/testing/vitest-setup.ts` | zone's Vitest patch (`fakeAsync` needs it, the builder does not load it), the new-tab guard, and the cloud guard: every request to `*.supabase.co` (fetch, XHR, WebSocket, beacon) is refused and fails the spec that sent it. Provide `fakeSupabase().provider` |
+| Setup | `src/app/testing/vitest-setup.ts` | zone's Vitest patch (`fakeAsync` needs it, the builder does not load it), the new-tab guard, and the cloud guard: every request to `*.supabase.co` (fetch, XHR, WebSocket, beacon, the address of a picture) is refused and fails the spec that sent it. Every other host fails in the browser itself (`scripts/lib/vitest-sealed-browser.mjs`): a remote picture never loads in a spec, it fires `error`. Provide `fakeSupabase().provider` |
 | Window | `browserViewport: 1280x800`; `useViewport()` in `src/app/testing/viewport.ts` | A spec about another width pins it per describe |
 | Guard | `scripts/vitest-scope.test.mjs` (`npm run test:gate`) | Browser mode, setup file, viewport default, and no Jasmine API left in a spec |
 
@@ -42,6 +42,18 @@ runs every `src/**/*.spec.ts` under Vitest in headless Chromium via Playwright
   `fetch('/i18n/de.json')` from the dev server timed out a whole `beforeAll` (30 s) under full-suite load.
 - Specs that open a real tab still fail by name (new-tab guard). Under Playwright the page stays
   visible, so the old "every frame-driven spec times out" cascade does not happen any more.
+
+## Timing, clock and time zone
+
+- **No fixed sleep before an expectation.** Wait for the result (`vi.waitFor`, its default limit is only 1 s: give a
+  chain of timers, frames or decodes a `timeout`), or hold the timer: `vi.useFakeTimers({ toFake: ['setTimeout',
+  'clearTimeout'] })` and step it. "Not yet" (`expect(done).toBe(false)` after 100 of 160 ms) needs the held timer.
+- **Frames and `ResizeObserver` reports by hand**: `src/app/testing/frames.ts`. A page in the background gets neither.
+- **Never `skip` because something was slow.** Probe the missing feature itself (a WebGL context), then wait.
+- **Time zone**: CI runs in UTC and hides day errors. `inTimezone('America/Los_Angeles', () => …)` in
+  `src/app/testing/timezone.ts` runs a check elsewhere; a fixture about local days builds its dates with
+  `new Date(y, m, d, h)`, not from a `…Z` string. `TZ=Pacific/Auckland npm test` moves the whole run.
+- **Replay an order**: the run prints its seed, `VITEST_SEED=<seed> npm test -- --include=…` repeats it.
 
 ## Converting old Jasmine code
 

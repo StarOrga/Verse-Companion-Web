@@ -357,6 +357,7 @@ import { ScActionDirective } from '../shared/action/sc-action.directive';
     .edge-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
     @media (pointer: coarse) {
+      .edge-link { display: inline-block; min-height: 44px; align-content: center; }
       .edge-actions { width: 100%; }
     }
     @media (max-width: 560px) {

@@ -297,14 +297,14 @@ export class AddToSetComponent {
 
   /**
    * The equip-mode write: merged against the server's copy of the set. The
-   * piece the popover showed in the slot rides along as `expect`, so a newer
-   * one another tab put there is not overwritten blind — the popover then
+   * piece the popover showed in the slot (`null` = shown empty) rides along as
+   * `expect`, so a newer one another tab put there is not overwritten blind — the popover then
    * says so and shows the fresh set.
    */
   async equip(slot: string): Promise<void> {
     const set = this.chosenSet();
     if (!set || this.busy() || this.svc.viewingPastPatch()) return;
-    const shown = set.items.find((i) => i.slot === slot)?.className ?? undefined;
+    const shown = set.items.find((i) => i.slot === slot)?.className || null;
     this.busy.set(slot);
     this.writeFailed.set(false);
     this.conflict.set(false);

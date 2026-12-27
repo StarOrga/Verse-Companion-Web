@@ -18,24 +18,26 @@ class HostComponent {
 }
 
 describe('SetSlotClearer', () => {
-  let writes: { id: string; slot: string; piece: unknown }[];
+  let writes: { id: string; slot: string; piece: unknown; expect?: string | null }[];
   let release: (() => void) | null;
+  let undone: RoleLoadoutItem[];
 
   beforeEach(() => {
     writes = [];
     release = null;
+    undone = [];
     TestBed.configureTestingModule({
       providers: [
         {
           provide: HangarService,
           useValue: {
-            setRoleLoadoutSlot: (id: string, slot: string, piece: unknown) => {
-              writes.push({ id, slot, piece });
+            setRoleLoadoutSlot: (id: string, slot: string, piece: unknown, expect?: string | null) => {
+              writes.push({ id, slot, piece, expect });
               const done = { id, items: [] };
               if (piece === null && !release) {
                 return new Promise((r) => (release = () => r(done)));
               }
-              return Promise.resolve(done);
+              return Promise.resolve({ id, items: undone });
             },
           },
         },
@@ -57,7 +59,15 @@ describe('SetSlotClearer', () => {
     expect(host.clearer.undoable()).toEqual(expect.objectContaining({ setId: 'set-a', slot: 'Helmet' }));
 
     await host.clearer.undo();
-    expect(writes[1]).toEqual({ id: 'set-a', slot: 'Helmet', piece: { className: 'helm_a', kind: 'item' } });
+    expect(writes[1]).toEqual({ id: 'set-a', slot: 'Helmet', piece: { className: 'helm_a', kind: 'item' }, expect: null });
+  });
+
+  it('an undo keeps the piece another tab put into the emptied slot, and says so', async () => {
+    const host = TestBed.createComponent(HostComponent).componentInstance;
+    await clearHelmet(host);
+    undone = [{ slot: 'Helmet', className: 'helm_b', kind: 'item' }];
+    await host.clearer.undo();
+    expect(host.clearer.conflictSlot()).toBe('Helmet');
   });
 
   it('drops the undo when the shown set changes, so B never gets A\'s piece', async () => {

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { OverlayContainer } from '@angular/cdk/overlay';
+import { Overlay, OverlayContainer, OverlayRef } from '@angular/cdk/overlay';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ScRowMenuComponent, ScRowMenuItem } from './sc-row-menu.component';
 
@@ -59,10 +59,24 @@ describe('ScRowMenuComponent', () => {
     fixture.detectChanges();
     await Promise.resolve();
     expect(document.activeElement).toBe(menuItems()[0]);
+    // A page scroll fires on the document, and that is where the CDK listens; an event sent to window never gets there.
     document.dispatchEvent(new Event('scroll'));
     fixture.detectChanges();
     expect(menuItems().length).toBe(0);
     expect(document.activeElement).toBe(trigger());
+  });
+
+  it('disposes the overlay when a scroll closes the menu, and opens again', () => {
+    const create = vi.spyOn(TestBed.inject(Overlay), 'create');
+    for (let i = 0; i < 2; i++) {
+      trigger().click();
+      fixture.detectChanges();
+      expect(menuItems().length).toBe(3);
+      const dispose = vi.spyOn(create.mock.results[i].value as OverlayRef, 'dispose');
+      document.dispatchEvent(new Event('scroll'));
+      fixture.detectChanges();
+      expect(dispose).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('does not emit for a disabled item and keeps the menu open', () => {

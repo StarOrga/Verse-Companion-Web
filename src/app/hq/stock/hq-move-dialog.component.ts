@@ -32,7 +32,7 @@ export interface MoveEntry {
   template: `
     <sc-popup kind="dialog" [eyebrow]="subtitle()" [title]="'hq.bestand.move.title' | translate" (closed)="onPopupClosed()">
       <div class="pbody">
-        @if (error(); as e) { <p class="dlg-err" role="alert">{{ e | translate }}</p> }
+        @if (error(); as e) { <p class="dlg-err" role="alert">{{ e | translate }}@if (partial(); as p) { {{ 'hq.bestand.move.partial' | translate: p }} }</p> }
         @if (row(); as r) {
           <p class="dlg-msg from">{{ 'hq.bestand.move.from' | translate: { qty: fmt(r.qty), place: label(r.location) } }}</p>
         }
@@ -125,11 +125,16 @@ export class HqMoveDialogComponent {
   });
   protected readonly amountBlock = computed(() => !!this.row() && this.amountText().trim() !== '' && this.amount() === null);
 
-  /** The plans of all entries for the chosen place; entries already there are left out. */
+  /** Entries that moved already: when a later one fails, the next try is about the rest. */
+  private readonly done = signal<ReadonlySet<MoveEntry>>(new Set());
+  private readonly open = computed(() => this.entries().filter((e) => !this.done().has(e)));
+  protected readonly partial = computed(() => (this.done().size ? { n: this.done().size, total: this.entries().length } : null));
+
+  /** The plans of the open entries for the chosen place; entries already there are left out. */
   private readonly plans = computed<(MovePlan | { block: MoveBlock })[]>(() => {
     const to = this.to();
     if (!to) return [];
-    return this.entries()
+    return this.open()
       .filter((e) => e.location !== to)
       .map((e) => this.mover.plan({ ...e, to, amount: this.single() ? this.amount() : null }));
   });
@@ -160,7 +165,7 @@ export class HqMoveDialogComponent {
       if (!p.whole) out.push({ key: 'hq.bestand.move.partStays', params: { qty: this.fmt(p.source?.qty ?? 0), place: this.label(r.location) } });
     } else {
       out.push({ key: 'hq.bestand.move.multi', params: { n: plans.length, place } });
-      const stay = this.entries().length - plans.length;
+      const stay = this.open().length - plans.length;
       if (stay > 0) out.push({ key: 'hq.bestand.move.alreadyThere', params: { n: stay, place } });
       const merged = plans.filter((p) => p.target.existed).length;
       if (merged) out.push({ key: 'hq.bestand.move.multiMerge', params: { n: merged } });
@@ -190,12 +195,13 @@ export class HqMoveDialogComponent {
     this.error.set(null);
     try {
       const amount = this.single() ? this.amount() : null;
-      for (const e of this.entries().filter((x) => x.location !== to)) {
+      for (const e of this.open().filter((x) => x.location !== to)) {
         if (!(await this.mover.move({ ...e, to, amount }))) {
           this.error.set(this.mover.error() ?? 'errors.generic');
           return;
         }
         this.moved.set(true);
+        this.done.update((d) => new Set(d).add(e));
       }
       this.closed.emit(true);
     } finally {

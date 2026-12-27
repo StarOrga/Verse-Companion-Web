@@ -1338,7 +1338,10 @@ describe('CodexHardpointLayoutComponent', () => {
     });
     async function renderDeferred(sections: LayoutSection[]): Promise<HTMLElement> {
       const el = render(sections);
-      await new Promise((r) => setTimeout(r, 30));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(el.querySelector('.sec-ph')).toBeNull();
+      }, { timeout: 5000 });
       await fixture.whenStable();
       fixture.detectChanges();
       return el;

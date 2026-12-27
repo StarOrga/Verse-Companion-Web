@@ -405,10 +405,12 @@ export class HqEinsatzService {
     this.syncing.set(true);
     try {
       const dirty = this.rows().filter((r) => r.dirty).slice(0, PUSH_BATCH);
+      let taken = 0;
       if (dirty.length) {
         const rejected = await this.pushDirty(uid, dirty, () => this.uid === uid);
         if (this.uid !== uid) return;
         const pushed = new Map(dirty.filter((e) => !rejected.includes(e.id)).map((e) => [e.id, e.updatedAt] as const));
+        taken = pushed.size;
         this.rows.update((rows) => markPushed(rows, pushed));
         if (rejected.length) {
           const res = await this.sb.client.from('hq_einsaetze').select('*').in('id', rejected);
@@ -445,6 +447,8 @@ export class HqEinsatzService {
       this.ready.set(true);
       this.persist();
       this.syncError.set(null);
+      // More may wait behind a full batch; a batch the server took nothing of would only come round again.
+      if (dirty.length === PUSH_BATCH && taken) this.schedule();
     } catch (err) {
       logWarn('hq', 'einsatz sync failed', err);
       this.syncError.set(toErrorKey('hq', 'syncEinsatz', err));

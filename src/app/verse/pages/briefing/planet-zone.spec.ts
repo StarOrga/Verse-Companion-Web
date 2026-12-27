@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { Component, signal } from '@angular/core';
-import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../core/analytics.service';
@@ -260,6 +260,28 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     admin.set(false);
   });
 
+  it('asks for the votes on the LIVE line again after a change of account', () => {
+    const user = signal<{ id: string } | null>({ id: 'u1' });
+    const ensure = vi.fn();
+    TestBed.overrideProvider(AuthService, { useValue: { isAuthenticated: signal(false), user } });
+    TestBed.overrideProvider(PatchStabilityVotesService, { useValue: { line: () => null, correctionFor: () => null, ensure } });
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    expect(ensure).toHaveBeenCalledWith('4.3');
+    ensure.mockClear();
+    user.set({ id: 'u2' });
+    fixture.detectChanges();
+    expect(ensure).toHaveBeenCalledWith('4.3');
+  });
+
+  // The steps chain a frame, an idle slot and the image decodes, each with a fallback of its own (250 + 600 + 800 ms):
+  // a busy machine uses them up, so no count of short sleeps covers the chain.
+  const arrives = (fixture: ComponentFixture<unknown>, check: () => void) =>
+    vi.waitFor(() => {
+      fixture.detectChanges();
+      check();
+    }, { timeout: 10_000, interval: 25 });
+
   it('builds in steps: the stage first, then doors and beacons, the hub last, and the page keeps its height meanwhile', async () => {
     TestBed.overrideProvider(VERSE_STAGED_BUILD, { useValue: true });
     const fixture = TestBed.createComponent(VerseBriefingComponent);
@@ -268,20 +290,12 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     expect(el.querySelector('.bstage')).not.toBeNull();
     expect(el.querySelector('sc-briefing-transmit, sc-briefing-beacons, sc-briefing-hub')).toBeNull();
     expect(el.querySelector('.hub-hold')).not.toBeNull();
-    for (let i = 0; i < 40 && !el.querySelector('sc-briefing-hub'); i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      fixture.detectChanges();
-    }
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-hub')).not.toBeNull());
     expect(el.querySelector('sc-briefing-transmit')).not.toBeNull();
     expect(el.querySelector('sc-briefing-beacons')).not.toBeNull();
-    expect(el.querySelector('sc-briefing-hub')).not.toBeNull();
     expect(el.querySelector('.hub-hold')).toBeNull();
     // The columns are painted one by one after their images decoded, all three in the end.
-    for (let i = 0; i < 80 && el.querySelector('sc-briefing-hub')?.getAttribute('data-cols') !== '3'; i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      fixture.detectChanges();
-    }
-    expect(el.querySelector('sc-briefing-hub')?.getAttribute('data-cols')).toBe('3');
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-hub')?.getAttribute('data-cols')).toBe('3'));
     // Page 2 must be the end of the document: the hub is a snap area, and a scroll-margin of its own would put
     // its snap position before the end (rest scroll, footer under the window edge). Only the root's scroll-padding offsets it.
     expect(getComputedStyle(el.querySelector('sc-briefing-hub') as Element).scrollMarginTop).toBe('0px');
@@ -297,19 +311,15 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     const fixture = TestBed.createComponent(VerseBriefingComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-beacons')).not.toBeNull());
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 25));
       fixture.detectChanges();
     }
-    expect(el.querySelector('sc-briefing-beacons')).not.toBeNull();
     expect(el.querySelector('sc-briefing-hub')).toBeNull();
     expect(el.querySelector('.hub-hold')).not.toBeNull();
     camera.flying.set(false);
-    for (let i = 0; i < 40 && !el.querySelector('sc-briefing-hub'); i++) {
-      await new Promise((r) => setTimeout(r, 25));
-      fixture.detectChanges();
-    }
-    expect(el.querySelector('sc-briefing-hub')).not.toBeNull();
+    await arrives(fixture, () => expect(el.querySelector('sc-briefing-hub')).not.toBeNull());
     fixture.destroy();
   });
 
@@ -453,6 +463,28 @@ describe('Verse hub — Funkfeuer 2 stage (beta shell)', () => {
     fixture.detectChanges();
     el.querySelectorAll<HTMLButtonElement>('.hrow button.step')[0].click();
     expect(title()).toBe('/verse/news?item=n1');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  it('never switches the hero by itself under reduced motion, the chevrons still do', fakeAsync(() => {
+    const real = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((q: string) =>
+      q.includes('prefers-reduced-motion: reduce')
+        ? ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined } as unknown as MediaQueryList)
+        : real(q));
+    const fixture = TestBed.createComponent(VerseBriefingComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const title = (): string | null | undefined => {
+      fixture.detectChanges();
+      return el.querySelector('.hrow a.tl')?.getAttribute('href');
+    };
+    expect(title()).toBe('/verse/news?item=n1');
+    tick(HERO_MS * 2);
+    expect(title()).toBe('/verse/news?item=n1');
+    el.querySelectorAll<HTMLButtonElement>('.hrow button.step')[1].click();
+    expect(title()).toBe('/verse/patches/4.3');
     fixture.destroy();
     discardPeriodicTasks();
   }));

@@ -84,7 +84,7 @@ describe('AddToSetComponent (L09)', () => {
     fixture.detectChanges();
 
     expect(write).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenCalledWith('set-1', 'secondary', { className: 'behr_rifle_01', kind: 'weapon' }, undefined);
+    expect(write).toHaveBeenCalledWith('set-1', 'secondary', { className: 'behr_rifle_01', kind: 'weapon' }, null);
     expect(fixture.componentInstance.view()).toBe('done');
     expect(el.querySelector('a.ats-link')!.getAttribute('href')).toBe('/hq/locker/set-1');
   });
@@ -99,7 +99,7 @@ describe('AddToSetComponent (L09)', () => {
     });
     await open(fixture);
     expect(write).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenCalledWith('set-1', 'helmet', { className: 'rsi_helmet_01', kind: 'item' }, undefined);
+    expect(write).toHaveBeenCalledWith('set-1', 'helmet', { className: 'rsi_helmet_01', kind: 'item' }, null);
     expect(el.querySelector('a.ats-link')!.getAttribute('href')).toBe('/hq/locker/set-1');
   });
 
@@ -117,6 +117,19 @@ describe('AddToSetComponent (L09)', () => {
     expect(vi.mocked(write).mock.lastCall![3]).toBe('old_helmet');
     expect(fixture.componentInstance.view()).toBe('pickSlot');
     expect(el.querySelector('.ats-note[role="status"]')).not.toBeNull();
+  });
+
+  it('says so when another tab filled the slot shown empty', async () => {
+    const fresh: HangarRoleLoadout = { ...FPS_SET, items: [{ slot: 'helmet', className: 'other_tab_helmet', kind: 'item' }] };
+    const { fixture, el } = await setup({
+      sets: [{ ...FPS_SET, items: [] }],
+      write: vi.fn().mockName('setRoleLoadoutSlot').mockResolvedValue(fresh),
+      piece: { className: 'rsi_helmet_01', kind: 'item', subType: 'Light', attachType: 'Char_Armor_Helmet' },
+    });
+    await open(fixture);
+    expect(el.querySelector('.ats-note[role="status"]')?.textContent).toContain('fps.equip.changedElsewhere');
+    // The fresh set is on screen: the next click replaces that piece knowingly.
+    expect(el.querySelector('.ats-opt[data-slot="helmet"]')?.textContent).toContain('fps.addToSet.replaces');
   });
 
   it('reports a refused write at the control', async () => {

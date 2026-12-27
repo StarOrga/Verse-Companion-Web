@@ -1,4 +1,4 @@
-import { Injectable, Injector, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import { SupabaseClientProvider } from '../../core/supabase.client';
@@ -6,9 +6,8 @@ import { SearchWishlistService } from '../../codex/search/search-wishlist.servic
 import { HangarService } from '../../hangar/hangar.service';
 import { HangarShipOrigin } from '../../hangar/hangar.types';
 import { HqInventoryService } from '../data/hq-inventory.service';
-import { WishlistStore, upcomingClassName } from '../data/wishlist.store';
-import { HqSuppliesService } from '../hq-supplies.service';
-import { followAnnounced, ingameSources, nextShipCopies } from './nachschub.model';
+import { upcomingClassName } from '../data/wishlist.store';
+import { ingameSources, nextShipCopies } from './nachschub.model';
 
 /**
  * The edge rules of the Nachschub concept (W1.7) that need I/O. The pure rules sit in `nachschub.model.ts`.
@@ -17,7 +16,6 @@ import { followAnnounced, ingameSources, nextShipCopies } from './nachschub.mode
  *                                keeps what the player typed (manual). The UI asks first (danger confirm).
  *   addShipCopy(className, ...)  a second copy of a ship is allowed: the one hangar row counts up; the first copy is
  *                                added with its origin (pledge / ingame / loan).
- *   followAnnouncedShips(map)    an announced ship's wish becomes a normal ship wish once the catalogue carries it.
  *   addPledgedAnnounced(name)    a pledged ship the game does not have yet may sit in the Hangar (keyed by folded name).
  *
  * The catalogue never deletes player rows: nothing here (or anywhere) removes a wish, stock row or line because an
@@ -29,9 +27,7 @@ export class NachschubEdgeService {
   private readonly auth = inject(AuthService);
   private readonly inventory = inject(HqInventoryService);
   private readonly hangar = inject(HangarService);
-  private readonly wish = inject(WishlistStore);
   private readonly searchWish = inject(SearchWishlistService);
-  private readonly injector = inject(Injector);
 
   /** i18n key of the last failure, else null. */
   lastError: string | null = null;
@@ -82,31 +78,5 @@ export class NachschubEdgeService {
   /** A pledged announced ship in the Hangar: no catalogue entry needed, keyed by its folded name. */
   addPledgedAnnounced(name: string): Promise<number> {
     return this.addShipCopy(upcomingClassName(name), 'pledge');
-  }
-
-  /**
-   * Announced-ship wishes whose ship the catalogue now has become normal ship wishes (class name known). Returns the
-   * converted class names. `catalogShips` maps folded name -> class name.
-   */
-  async followAnnouncedShips(catalogShips: ReadonlyMap<string, string>): Promise<string[]> {
-    const wished = this.wish.rows().filter((r) => r.kind === 'upcoming');
-    const hits = followAnnounced(wished.map((r) => r.className), catalogShips);
-    const done: string[] = [];
-    for (const h of hits) {
-      const row = wished.find((r) => r.className === h.foldedName);
-      if (!row) continue;
-      const qty = row.qty;
-      const ship = await this.hangar.addShip(h.shipClassName, 'wishlist');
-      if (!ship) continue;
-      if (qty > 1) await this.hangar.updateShip(ship.id, { qty });
-      await this.wish.remove('upcoming', row.className, row.name);
-      // The wish changed its key (upcoming:<folded> -> ship:<Class>): its assignments follow it (M2), or they would be
-      // lines of a wish that no longer exists.
-      const supplies = this.injector.get(HqSuppliesService);
-      const lines = supplies.items().filter((l) => l.source === 'wish' && l.entityKind === 'upcoming' && (l.className ?? '').toLowerCase() === row.className.toLowerCase());
-      if (lines.length) supplies.retarget(lines.map((l) => l.id), 'ship', h.shipClassName);
-      done.push(h.shipClassName);
-    }
-    return done;
   }
 }

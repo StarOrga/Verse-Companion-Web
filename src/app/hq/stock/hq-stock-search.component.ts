@@ -421,6 +421,8 @@ export class HqStockSearchComponent {
     // class counts for no wish and no Operation any more.
     const same = this.inv.items().filter((i) => i.name === name && i.unit === unit && !!i.class_name);
     const cls = (same.find((i) => i.location === location) ?? same[0])?.class_name ?? null;
+    const row = this.inv.items().find((i) => i.name === name && i.location === location);
+    const before = row ? { ...row, class_name: row.class_name ?? cls } : null;
     try {
       const ok = kind === 'add' ? await this.inv.addStock(location, name, qty, unit, cls) : await this.inv.takeOut({ location, name }, qty);
       if (!ok) {
@@ -432,13 +434,23 @@ export class HqStockSearchComponent {
         messageParams: { qty: this.fmt(qty, unit), name, place: formatLocationName(location) },
         commit: () => undefined,
         onUndo: () => {
-          void (kind === 'add' ? this.inv.removeStock(location, name, qty) : this.inv.addStock(location, name, qty, unit, cls));
+          void this.undo(() => (kind === 'add' || !before ? this.inv.removeStock(location, name, qty) : this.inv.undoTakeOut(before, qty)));
         },
       });
     } catch (err) {
       this.errorKey.set(toErrorKey('hqStock', 'save', err));
     } finally {
       this.busy.set(null);
+    }
+  }
+
+  /** The counter-booking of the toast. The toast is gone by then, so a failure is said on the page. */
+  private async undo(book: () => Promise<boolean>): Promise<void> {
+    this.errorKey.set(null);
+    try {
+      if (!(await book())) this.errorKey.set(this.inv.error() ?? toErrorKey('hqStock', 'save', null));
+    } catch (err) {
+      this.errorKey.set(toErrorKey('hqStock', 'save', err));
     }
   }
 }
