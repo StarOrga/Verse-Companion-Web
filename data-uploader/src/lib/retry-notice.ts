@@ -6,9 +6,8 @@
 
 import { t } from './i18n.js';
 import type { DonePart } from './done-parts.js';
+import { shortNames } from './short-names.js';
 import { MAX_AUTO_ATTEMPTS, type GaveUpPart, type LimitedPart } from './retry-limit.js';
-
-const NAMES_SHOWN = 8;
 
 /** Set where a run or a resume starts; everything the operator clicked is manual. */
 export const currentRun = { automatic: false };
@@ -18,12 +17,6 @@ const lost: Record<LimitedPart, string[]> = { hulls: [], silhouettes: [] };
 /** What the last attempt at this part could not build or upload. */
 export function setLost(part: LimitedPart, names: readonly string[]): void {
   lost[part] = [...names];
-}
-
-/** "A, B, C +12" */
-export function shortNames(names: readonly string[]): string {
-  const more = names.length - NAMES_SHOWN;
-  return names.slice(0, NAMES_SHOWN).join(', ') + (more > 0 ? ` +${more}` : '');
 }
 
 /** The warning naming the parts and what failed in them; '' when nothing was given up. */

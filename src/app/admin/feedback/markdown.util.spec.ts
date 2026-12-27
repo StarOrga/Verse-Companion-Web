@@ -1,3 +1,6 @@
+import { SecurityContext } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { DomSanitizer } from '@angular/platform-browser';
 import { renderFeedbackBody } from './markdown.util';
 import { FEEDBACK_LONG_WORD_CHARS } from '../../feedback/feedback-limits';
 
@@ -23,6 +26,20 @@ describe('renderFeedbackBody', () => {
 
   it('renders ordered lists', () => {
     expect(html('1. one\n2. two')).toBe('<ol><li>one</li><li>two</li></ol>');
+  });
+
+  it('keeps the number an ordered list starts with, also in the sanitized DOM', () => {
+    expect(html('2. yes')).toBe('<ol start="2"><li>yes</li></ol>');
+    expect(html('1. a\n\n2. b')).toBe('<ol><li>a</li></ol><ol start="2"><li>b</li></ol>');
+    const safe = TestBed.inject(DomSanitizer).sanitize(SecurityContext.HTML, html('24. Dezember'));
+    expect(safe).toContain('start="24"');
+  });
+
+  it('keeps links whole when the line carries more underscores or a second link', () => {
+    const a = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+    expect(html('[x](https://a.b) and snake_case')).toBe(`<p>${a('https://a.b', 'x')} and snake_case</p>`);
+    expect(html('[x](https://a.b) [y](https://c.d/_e_/f)')).toBe(`<p>${a('https://a.b', 'x')} ${a('https://c.d/_e_/f', 'y')}</p>`);
+    expect(html('[**x** _y_](https://a.b)')).toBe(`<p>${a('https://a.b', '<strong>x</strong> <em>y</em>')}</p>`);
   });
 
   it('renders headings at h3–h5', () => {

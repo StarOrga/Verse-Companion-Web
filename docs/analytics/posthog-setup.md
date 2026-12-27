@@ -51,7 +51,7 @@ npm run analytics:sync                 # event descriptions, after the first eve
 ```
 
 `posthog:apply` is idempotent by name (dashboards, insights, actions; feature flags by key): it looks the object up and PATCHes,
-else POSTs. It creates the three dashboards from `posthog/dashboards.json` (`Läuft es?`, `Wird es genutzt?`, `Was kostet es?`),
+else POSTs. A feature flag that exists is never touched, `posthog-signal` switches `telemetry-saver` at run time. It creates the three dashboards from `posthog/dashboards.json` (`Läuft es?`, `Wird es genutzt?`, `Was kostet es?`),
 the eight flow funnels from `posthog/flows.json` (a missing file only skips those tiles), the workflow actions from
 `posthog/actions.json`, one `Bridge: <new name>` action per renamed event (from `LEGACY_EVENT_NAMES`) and the feature flag
 `telemetry-saver` (inactive). Edit the JSON, re-run — nothing is duplicated; renaming a tile creates a new one (delete the old
@@ -66,7 +66,8 @@ buildPlan(spec, existing = {}) // → [{ method, path, body, kind, name, ref, id
 ```
 
 `spec` = `{ dashboards, feature_flags, flows, actions, legacy }` (`loadSpec()` in `posthog-apply.mjs` assembles it).
-`existing` = `{ dashboards, insights, actions, feature_flags }` as `name → id` maps (`fetchExisting(send)`; omit for "all POST").
+`existing` = `{ dashboards, insights, actions, feature_flags }` as `name → id` maps (`fetchExisting(send)`; omit for "all POST"
+on an empty project; on one that has the flag, pass at least `feature_flags`, or the POST of the flag is refused as a duplicate).
 Bodies hold `$ref:dashboard:<name>` placeholders that `executePlan(plan, send)` fills from earlier responses.
 `node scripts/posthog-apply.mjs --emit-plan` prints the plan as JSON. In a browser tab on `https://eu.posthog.com`
 the transport is:
@@ -100,4 +101,4 @@ found there: `fn` is a HogQL keyword (lambda) and must not be an alias, and `ses
 
 - Three dashboards exist, each tile loads (a HogQL tile on an event that has not arrived yet is simply empty).
 - Admin → Telemetrie shows the six cards; "Daten nicht verfügbar" means the Supabase secret is missing.
-- `telemetry-saver` is listed in Feature flags, inactive.
+- `telemetry-saver` is listed in Feature flags: inactive when new, later on or off as `posthog-signal` set it.

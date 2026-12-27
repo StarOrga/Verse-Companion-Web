@@ -165,6 +165,7 @@ export class ShellChromeService {
   private readonly anchors = signal<readonly HTMLElement[]>([]);
   private readonly filterOwners = signal<readonly { owner: object; read: () => BarFilters }[]>([]);
   private readonly hqPageState = signal<HqPageId | null>(null);
+  private readonly codexKindState = signal<string | null>(null);
   private readonly pageSearchOwners = signal<readonly { owner: object; apply: (term: string) => void }[]>([]);
 
   /** The newest page that filters itself by the bar's typed term, or null (the bar then only searches the Codex). */
@@ -264,6 +265,17 @@ export class ShellChromeService {
       released = true;
       this.pinCount.update((n) => Math.max(0, n - 1));
     };
+  }
+
+  /**
+   * The kind of the Codex list in view ('weapon', 'upcoming' …), or null. Not in the router's URL: the list
+   * is the lower part of /codex, and scrolling there or switching its kind is no navigation.
+   */
+  readonly codexKind = this.codexKindState.asReadonly();
+
+  /** The Codex list reports its kind while the reader is in it (null when he leaves). */
+  setCodexKind(kind: string | null): void {
+    this.codexKindState.set(kind);
   }
 
   /** The HQ landing reports the page in view (null when it leaves). */

@@ -108,6 +108,8 @@ class _PackageBuilder:
         self.rows: list[dict] = []
         # Packages whose build raised; the host must not take the run for complete.
         self.failed: list[dict] = []
+        # Packages whose model the converter cannot make: named, not tried for.
+        self.withheld: list[dict] = []
         # The hull exporter hands over its raw, un-rigged hull: its node tree
         # places the ship's ports and (with --interior) it IS the interior's
         # source — without it the same hull is converted twice more.
@@ -183,7 +185,7 @@ class _PackageBuilder:
                     f"with geometry; locators {loc.get('checked', 0)} checked, "
                     f"max {loc.get('max_error_m')} m)")
         entry = {k: v for k, v in row.items() if k != "parts"}
-        missing = self.store.unfinished[unfinished:]
+        missing = _distinct(self.store.unfinished[unfinished:])
         _mark_incomplete(self.out / ship_id, missing)
         if missing:
             return {**entry, "error": f"{len(missing)} part(s) not built", "failed": True}
@@ -231,7 +233,7 @@ class _PackageBuilder:
         skipped: list[str] = []
         for i, cls in enumerate(classes):
             progress(f"{kind}-packages", current=i + 1, total=len(classes))
-            unfinished = len(self.store.unfinished)
+            unfinished, broken = len(self.store.unfinished), len(self.store.broken)
             try:
                 res = build(cls)
             except Exception as exc:  # noqa: BLE001 — one class never costs the run
@@ -244,12 +246,17 @@ class _PackageBuilder:
                 # Throttled: rewriting the ~17 MB index after every class was
                 # most of this loop's time (`parts.INDEX_SAVE_INTERVAL_S`).
                 self.store.checkpoint()
-            missing = self.store.unfinished[unfinished:]
+            missing = _distinct(self.store.unfinished[unfinished:])
+            lost, cause = self.failed, f"part(s) not built: {', '.join(missing)}"
+            if not missing and res is not None and res.manifest["root"] is None:
+                # The converter cannot make the model itself. Sent anyway, the empty
+                # package would replace one with a model that is live now.
+                missing = _distinct(self.store.broken[broken:])
+                lost, cause = self.withheld, f"no model: {'; '.join(missing)}"
             built = res.manifest["entity"]["className"] if res is not None else cls
             _mark_incomplete(self.out / folder / built, missing)
             if missing:
-                self.failed.append({"kind": kind, "className": cls,
-                                    "reason": f"part(s) not built: {', '.join(missing)}"[:300]})
+                lost.append({"kind": kind, "className": cls, "reason": cause[:300]})
             if res is None and missing:
                 continue
             if res is None:
@@ -291,6 +298,14 @@ class _PackageBuilder:
         return package_summary([r["parts"] for r in self.rows if "parts" in r],
                                sum(1 for r in self.rows if "ship_id" in r), len(self.rows),
                                self.store.dir, self.store.hits, self.store.misses)
+
+
+def _distinct(names: list) -> list:
+    """Each name once, in order: a mesh is asked for as node tree and as part."""
+    first: Dict[str, str] = {}
+    for name in names:
+        first.setdefault(name.lower(), name)
+    return list(first.values())
 
 
 def skipped_summary(kind: str, skipped: list, shown: int = 8) -> str:
@@ -480,7 +495,7 @@ class _ShipRun:
                                          and not _package_done(cfg.out_dir / ref.ship_id)):
                 log("info", f"{ref.ship_id}: cached — skipping build")
                 count(ref.ship_id, _cached_model_count(prev))
-                return _cached_entry(cfg.out_dir, ref.ship_id), None
+                return _cached_entry(cfg.out_dir, ref.ship_id, prev), None
         spec = self.disco.discover(ref)
         if args.limit_skins:
             spec.paints = spec.paints[: args.limit_skins]
@@ -509,6 +524,9 @@ class _ShipRun:
             "export_dir": str((cfg.out_dir / ref.ship_id).resolve()),
             "skins": skins,
         }
+        hull_error = _hull_error(result["skins"])
+        if hull_error:
+            entry["hull_error"] = hull_error
         if pkg and args.package:
             model = next((s.get("model") for s in result["skins"] if s.get("model")), None)
             entry["package"] = pkg.build(
@@ -566,6 +584,10 @@ def _cached_catalog(out: Path, ship_id: str,
     # A hull lost to a timeout or a full disk is tried again, not remembered.
     if any(s.get("retry") or timed_out(s.get("error")) for s in prev.get("skins", [])):
         return None
+    # A hull or icon that is gone from the disk cannot be uploaded: build it again.
+    if any(s.get(kind) and not (out / ship_id / s[kind]).is_file()
+           for s in prev.get("skins", []) for kind in ("model", "icon")):
+        return None
     # A hull left over budget by an older over-budget search goes back through
     # the build; its hull_src still matches, so this skip and the hull reuse
     # in hull3d are the two places that must let it through.
@@ -600,9 +622,20 @@ def _cached_model_count(prev: dict) -> int:
     return sum(1 for s in prev.get("skins", []) if s.get("model") or s.get("has_model"))
 
 
-def _cached_entry(out: Path, ship_id: str) -> dict:
-    return {"ship_id": ship_id, "export_dir": str((out / ship_id).resolve()),
-            "skins": [], "cached": True}
+def _hull_error(skins: List[dict]) -> Optional[str]:
+    """Why the ship has no hull although its build tried; None = it has one, or
+    there was nothing to build one from. Sent without it, the commit would take
+    the hull that is live now off the server."""
+    if any(s.get("model") for s in skins):
+        return None
+    return next((str(s["error"]) for s in skins if s.get("error")), None)
+
+
+def _cached_entry(out: Path, ship_id: str, prev: dict) -> dict:
+    entry = {"ship_id": ship_id, "export_dir": str((out / ship_id).resolve()),
+             "skins": [], "cached": True}
+    error = _hull_error(prev.get("skins", []))
+    return {**entry, "hull_error": error} if error else entry
 
 
 def _fully_cached(args, ref: ShipRef) -> Optional[dict]:
@@ -619,7 +652,7 @@ def _fully_cached(args, ref: ShipRef) -> Optional[dict]:
     # cap and hid every later line (3D cache, package summary). The caller
     # logs one summary instead.
     count(ref.ship_id, _cached_model_count(prev))
-    return _cached_entry(args.out.resolve(), ref.ship_id)
+    return _cached_entry(args.out.resolve(), ref.ship_id, prev)
 
 
 # ---- parallel workers ------------------------------------------------------
@@ -823,6 +856,19 @@ def _failed_ships(refs: List[ShipRef],
     return out
 
 
+def _withheld_ships(refs: List[ShipRef],
+                    results: Dict[int, Tuple[Optional[dict], Optional[dict]]]) -> List[dict]:
+    """Ships whose hull the tools cannot make, now or remembered from an earlier
+    run. Trying again ends the same way, so the host names them without counting
+    an attempt, and sends their icons only where the live hull survives that."""
+    out: List[dict] = []
+    for i, ref in enumerate(refs):
+        entry, why = results.get(i, (None, None))
+        if entry and entry.get("hull_error") and not (why or {}).get("retry"):
+            out.append({"ship_id": ref.ship_id, "reason": str(entry["hull_error"])[:300]})
+    return out
+
+
 def main() -> int:
     ap = _parser()
     args = ap.parse_args()
@@ -934,7 +980,11 @@ def main() -> int:
             head = ", ".join(f"{f['ship_id']} ({f['reason']})" for f in failed[:20])
             log("warn", f"{len(failed)} ship(s) were not built: {head}"
                         + (f" … +{len(failed) - 20}" if len(failed) > 20 else ""))
-        if refs and not ships_out:
+        # The other packages of this run do not depend on a ship: build them even
+        # when every ship failed, and report the ships as `failed_ships`.
+        others = bool(failed) and (args.fps or args.items or args.armor)
+        withheld = _withheld_ships(refs, results)
+        if refs and not ships_out and not others:
             error(f"no ships exported ({len(failed)} ship(s) failed to build)" if failed
                   else "no ships exported (no hull mesh found for any requested ship)")
             return 1
@@ -960,7 +1010,7 @@ def main() -> int:
                 head = ", ".join(ids[:5]) + (f" … +{len(ids) - 5}" if len(ids) > 5 else "")
                 log("warn", f"  {len(ids)}x {reason}: {head}")
         run_result: Dict[str, Any] = {"ships": ships_out, "verdict": verdict,
-                                      "failed_ships": failed}
+                                      "failed_ships": failed, "withheld_ships": withheld}
         if run is not None and run.pkg and args.fps:
             run_result["fpsPackages"] = run.pkg.standalone("fps", args.weapon, args.max_packages)
         if run is not None and run.pkg and args.items:
@@ -969,6 +1019,7 @@ def main() -> int:
             run_result["armorPackages"] = run.pkg.standalone("armor", args.armor_class, args.max_packages)
         if run is not None and run.pkg:
             run_result["failed_packages"] = run.pkg.failed
+            run_result["withheld_packages"] = run.pkg.withheld
             run.pkg.store.flush()  # rows of in-process ships since the last checkpoint
         if args.package or args.fps or args.items:
             if run is not None and run.pkg:

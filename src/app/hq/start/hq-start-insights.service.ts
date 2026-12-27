@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { toErrorKey } from '../../core/describe-error';
 import type { HqLiveEventRow, HqStats } from '../data/hq-db.types';
+import { onAccountChange } from '../../auth/account-change';
 import { HqStatsService } from '../data/hq-stats.service';
 import { HqAppConnectionService } from '../now/hq-app-connection.service';
 import { HqLiveStore } from '../now/hq-live.store';
@@ -11,7 +12,8 @@ import { HqInsight, hqInsights, inventoryStays, jumpShips } from './hq-insights'
 const DAY_MS = 86_400_000;
 /** The banner's period: the same 30 days the Statistik page opens on and the logbook covers. */
 export const INSIGHT_DAYS = 30;
-const EVENT_LIMIT = 2000;
+/** The API answers at most 1000 rows: a higher limit would never look reached, and a cut read would pass as whole. */
+const EVENT_LIMIT = 1000;
 /**
  * The one event whose payload names a place (`inventory.opened` `{ location }`). Its own read, so it neither opens
  * nor stretches a logbook session and never crowds the logbook's events out of their limit.
@@ -61,6 +63,18 @@ export class HqStartInsightsService {
   });
 
   private seq = 0;
+
+  constructor() {
+    onAccountChange(() => {
+      this.seq++;
+      this.loadedAt.set(null);
+      this.stats.set(null);
+      this.events.set([]);
+      this.opens.set([]);
+      this.error.set(null);
+      this.loading.set(false);
+    });
+  }
 
   async load(): Promise<void> {
     const uid = this.auth.user()?.id;

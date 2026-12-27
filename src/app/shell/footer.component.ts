@@ -364,6 +364,18 @@ import { BRAND_NAME } from '../core/brand';
       }
       .overlay .legal-links { white-space: nowrap; }
     }
+    /* The legal links end before the corner launchers, which are fixed over the end of every page. Up to 800px the
+       footer already ends above the feedback launcher, but the dial stands one lane higher; beyond that the links
+       share the launcher's line, with a share button beside it on a detail page. */
+    @media (min-width: 641px) and (max-width: 800px) {
+      .site-footer:not(.overlay) .whatsnew { padding-inline-end: calc(var(--sc-fab-clear-inline) - var(--sc-page-gutter)); }
+    }
+    @media (min-width: 801px) {
+      .site-footer:not(.overlay) .whatsnew {
+        padding-inline-end: max(0px, calc(var(--sc-fab-clear-inline) + var(--_share, 0px) - max(0px, (100vw - var(--sc-page-max)) / 2) - var(--sc-page-gutter)));
+      }
+      :host-context(html[data-sc-share-dock]) .whatsnew { --_share: calc(max(44px, var(--sc-tap-min)) + var(--sc-space-2)); }
+    }
     /* Tablet portrait / narrow window: three blocks in one nowrap row squeeze
        the disclaimer into a sliver. The links block wraps under the other two
        instead, and the gap tightens with it. */

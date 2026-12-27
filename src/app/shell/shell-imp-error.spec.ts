@@ -37,7 +37,7 @@ describe('ShellComponent — preview write-failed notice', () => {
   let clearEnterFailed: Mock;
   let enterFailed: ReturnType<typeof signal<boolean>>;
 
-  function setup() {
+  async function setup() {
     enterFailed = signal(false);
     clearEnterFailed = vi.fn().mockName('clearEnterFailed').mockImplementation(() => enterFailed.set(false));
     TestBed.configureTestingModule({
@@ -75,18 +75,19 @@ describe('ShellComponent — preview write-failed notice', () => {
         imports: [QuickSearchStub, VerseStatusChipStub, FeedbackFabStub, UserFeedbackFabStub, FooterStub],
       },
     });
+    await TestBed.compileComponents(); // @defer dependencies resolve asynchronously
     const fixture = TestBed.createComponent(ShellComponent);
     fixture.detectChanges();
     return fixture;
   }
 
-  it('renders nothing when enterFailed() is false', () => {
-    const fixture = setup();
+  it('renders nothing when enterFailed() is false', async () => {
+    const fixture = await setup();
     expect(fixture.nativeElement.querySelector('.imp-enter-error')).toBeNull();
   });
 
-  it('renders the notice when enterFailed() is true, and dismiss clears it', () => {
-    const fixture = setup();
+  it('renders the notice when enterFailed() is true, and dismiss clears it', async () => {
+    const fixture = await setup();
     enterFailed.set(true);
     fixture.detectChanges();
 

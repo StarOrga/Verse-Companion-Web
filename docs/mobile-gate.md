@@ -20,8 +20,8 @@ turns the judgement into assertions that run at the latest at ship time.
 ## Running it
 
 ```bash
-npm run gate:mobile             # public routes + the five faked pages (below), 4 devices
-npm run gate:mobile:auth        # + the 9 signed-in routes and the FAB panels
+npm run gate:mobile             # 3 public routes + the five faked pages (below), 4 devices
+npm run gate:mobile:auth        # + the 14 signed-in routes and the FAB panels
 npm run gate:mobile:quick       # 2 devices, public routes (fast inner loop)
 npm run gate:mobile:selftest    # prove the checks themselves still work
 
@@ -274,11 +274,11 @@ login form** — not by forging a Supabase session in `localStorage`, because a
 forged session would skip exactly the sign-in code that could be broken on a
 phone — and then audits:
 
-- every route in `auth.routes` — which is most of the app: `/news`, `/codex`,
-  `/codex#more` (the index section; `/codex/index` redirects there), `/codex/keybinds`, `/codex/ship/…`, `/starscape`, `/hq`, `/hq/hangar`,
-  `/release-notes` and `/admin/feedback` all sit behind the shell's guard — and
+- every route in `auth.routes` — which is most of the app: `/verse` and its subpages, `/codex`,
+  `/codex/keybinds`, `/codex/ship/…`, `/hq`, `/hq/hangar`, `/release-notes` and `/admin/feedback`
+  all sit behind the shell's guard — and
 - the feedback panel opened on top of each route in `auth.panelRoutes`
-  (default: `/news`), reported as `/news [panel]`.
+  (default: `/verse/news`), reported as `/verse/news [panel]`.
 
 ```bash
 npm run test-account          # once: is the account stored and approved?
@@ -329,7 +329,7 @@ at all. It does not pretend otherwise: the header lists them under `UNCHECKED`
 and the verdict reads
 
 ```
-  RESULT: GREEN for the 2 route(s) audited — 9 route(s) went UNCHECKED (see above).
+  RESULT: GREEN for the 3 route(s) audited — 14 route(s) went UNCHECKED (see above).
 ```
 
 rather than a bare GREEN. Treat that as "the public surface is fine and the

@@ -124,7 +124,7 @@ describe('blueprint upload', () => {
     const d = deps(BOTH_NEW);
     d.draw.mockRejectedValueOnce(new Error('bad glb'));
     const r = await uploadBlueprint({ shipId: 'SHIP_A', dir, force: false }, d);
-    expect(r).toMatchObject({ ok: false, error: 'bad glb' });
+    expect(r).toMatchObject({ ok: false, error: 'bad glb', damaged: true });
     expect(await exists(join(dir, BLUEPRINT_MARKER))).toBe(false);
   });
 

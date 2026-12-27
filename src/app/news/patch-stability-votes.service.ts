@@ -81,6 +81,7 @@ export class PatchStabilityVotesService {
 
   /** Load `line` unless it is already the loaded (or failed) line — chips ask on every render, only the first asks the server. */
   ensure(line: string): void {
+    this.account.sync();
     if (this._line() !== line) void this.load(line);
   }
 

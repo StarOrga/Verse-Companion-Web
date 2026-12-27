@@ -30,7 +30,13 @@ import { HqStockComponent } from './hq-stock.component';
 describe('HqStockComponent · Frachtdeck', () => {
   afterEach(() => TestBed.inject(UndoToastService).flush());
 
-  function mount(params: Record<string, string> = {}, opts: { empty?: boolean } = {}) {
+  const hangarState = { loaded: signal(true), error: signal<string | null>(null), loadAll: vi.fn() };
+  beforeEach(() => {
+    hangarState.loaded.set(true);
+    hangarState.error.set(null);
+  });
+
+  function mount(params: Record<string, string> = {}, opts: { empty?: boolean; noShips?: boolean } = {}) {
     const items = opts.empty
       ? []
       : [
@@ -73,7 +79,7 @@ describe('HqStockComponent · Frachtdeck', () => {
         { provide: SupabaseClientProvider, useValue: { client: {} } },
         { provide: AccountPrefsService, useValue: { prefs: signal(null), set: () => undefined } },
         { provide: AuthService, useValue: { user: signal({ id: 'u1' }) } },
-        { provide: HangarService, useValue: { ships: signal(ships), roleLoadouts: signal(opts.empty ? [] : [{ id: 'set1', name: 'Bergbau', role: 'mining', items: [] }]), isFlagship: () => false, error: signal(null) } },
+        { provide: HangarService, useValue: { ships: signal(opts.noShips ? [] : ships), roleLoadouts: signal(opts.empty ? [] : [{ id: 'set1', name: 'Bergbau', role: 'mining', items: [] }]), isFlagship: () => false, error: hangarState.error, loaded: hangarState.loaded, loadAll: hangarState.loadAll } },
         { provide: HqOwnershipService, useValue: { configs: signal([]), ensureLoaded: () => Promise.resolve(), configsForShip: (id: string) => (id === 'sh1' ? [{ id: 'c1' }, { id: 'c2' }] : []) } },
         { provide: HqInventoryService, useValue: inv },
         { provide: WishlistStore, useValue: { totalQty: () => 0, qtyOf: () => 0, ensureLoaded: () => Promise.resolve(), error: signal(null) } },
@@ -111,6 +117,22 @@ describe('HqStockComponent · Frachtdeck', () => {
   }
 
   const chip = (el: HTMLElement, key: string) => [...el.querySelectorAll<HTMLElement>('.bar .chip')].find((c) => c.textContent?.includes(key));
+
+  it('calls the hangar empty only once it was read; a failed read gets its reason and a retry', () => {
+    hangarState.loaded.set(false);
+    const { fixture } = mount({ bestand: 'hangar' }, { noShips: true });
+    const area = () => (fixture.nativeElement as HTMLElement).querySelector('.empty-area')!;
+    expect(area().textContent).toContain('common.loading');
+    expect(area().textContent).not.toContain('emptyHangar');
+    hangarState.error.set('errors.server');
+    fixture.detectChanges();
+    expect(area().querySelector('[role=alert]')?.textContent).toBe('errors.server');
+    area().querySelector('button')!.click();
+    expect(hangarState.loadAll).toHaveBeenCalled();
+    hangarState.loaded.set(true);
+    fixture.detectChanges();
+    expect(area().textContent).toContain('hq.bestand.deck.emptyHangar');
+  });
 
   it('four tabs as anchors in the order Alles · Inventar · Hangar · Sammlung, with the search icons and no counts (F1, F2)', () => {
     const { el } = mount();
@@ -298,7 +320,7 @@ describe('HqStockComponent · Frachtdeck', () => {
       expect(line.querySelector('.pl')?.textContent).toBe('Moved from Lorville to Höhle 7');
       expect(line.querySelector('.again')).toBeNull();
       // The place filter finds the line under the place it left and under the place it went to, not under a third.
-      for (const [ort, n] of [['Lorville', 1], ['spot:s1', 1], ['Area18', 0]] as const) {
+      for (const [ort, n] of [['Lorville', 1], ['lorville', 1], ['spot:s1', 1], ['Area18', 0]] as const) {
         qp.next(convertToParamMap({ ort }));
         fixture.detectChanges();
         expand();

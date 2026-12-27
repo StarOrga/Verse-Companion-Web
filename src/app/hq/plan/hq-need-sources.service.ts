@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { type BlueprintDetail, CodexService, pickLocalized } from '../../codex/codex.service';
+import { type BlueprintDetail, CodexService, type ResolvedEntity, pickLocalized } from '../../codex/codex.service';
 import { humanizeClassName } from '../../codex/codex-format';
 import { BuyOption, UexShopService } from '../../codex/uex-shop.service';
 import { logWarn } from '../../core/log';
@@ -11,6 +11,8 @@ import { slug } from './map/hq-route';
 
 /** Shop lookups at once: each can hit several UEX lists on a cold tab. */
 const IN_FLIGHT = 3;
+/** A read that failed, told apart from one that found nothing. */
+const FAILED = Symbol('failed');
 
 /** One place an item can be bought. */
 export interface NeedSource extends SourceHit {
@@ -18,7 +20,8 @@ export interface NeedSource extends SourceHit {
 }
 
 export interface NeedSources {
-  state: 'loading' | 'ready';
+  /** `failed`: UEX or the Codex could not be read, which is not the same as "no shop known". */
+  state: 'loading' | 'ready' | 'failed';
   /** Codex kind of the item once it is resolved, for its link. */
   kind: string | null;
   /** Cheapest first, one per place. */
@@ -82,8 +85,8 @@ export function sourcesByDistance(options: readonly NeedSource[], here: MapPlace
 
 /**
  * Where a Nachschub line can be bought (D43, the source the map was waiting for): the item's English
- * name from the Codex, matched against UEX shop prices. Results stay for the tab's lifetime; a
- * failed lookup reads as "no shop known", never as an error.
+ * name from the Codex, matched against UEX shop prices. Answers stay for the tab's lifetime; a
+ * failed lookup is `failed` and asked again by the next `ensure`.
  */
 @Injectable({ providedIn: 'root' })
 export class HqNeedSourcesService {
@@ -93,14 +96,14 @@ export class HqNeedSourcesService {
   private readonly state = signal<ReadonlyMap<string, NeedSources>>(new Map());
   readonly sources = this.state.asReadonly();
 
-  /** Starts the lookup of every class name not asked for yet. */
+  /** Starts the lookup of every class name without an answer: not asked for yet, or failed the last time. */
   ensure(classNames: readonly string[]): void {
     const known = this.state();
-    const fresh = [...new Set(classNames.filter((c) => c && !known.has(c)))];
+    const fresh = [...new Set(classNames.filter((c) => c && (known.get(c)?.state ?? 'failed') === 'failed'))];
     if (fresh.length === 0) return;
     this.state.update((m) => {
       const next = new Map(m);
-      for (const c of fresh) next.set(c, { state: 'loading', kind: null, options: [] });
+      for (const c of fresh) next.set(c, { ...(known.get(c) ?? { kind: null, options: [] }), state: 'loading' });
       return next;
     });
     void this.lookup(fresh);
@@ -112,37 +115,46 @@ export class HqNeedSourcesService {
       entities = await this.codex.resolveEntities([...classNames]);
     } catch (err) {
       logWarn('hq', 'need sources: entities failed', err);
+      for (const c of classNames) this.set(c, { ...(this.state().get(c) ?? { kind: null, options: [] }), state: 'failed' });
+      return;
     }
     const queue = [...classNames];
     const worker = async (): Promise<void> => {
       for (let c = queue.shift(); c; c = queue.shift()) {
         const e = entities.get(c);
-        let options: readonly BuyOption[] = [];
-        if (e) {
-          const name = (e.name ? pickLocalized(e.name, 'en') : '') || e.nameLocalized || c;
-          options = await this.shopsOf(e.kind, name);
-        }
-        const recipe = e && e.kind !== 'ship' && e.kind !== 'blueprint' ? await this.recipeOf(c) : null;
-        this.set(c, { state: 'ready', kind: e?.kind ?? null, options: toNeedSources(options), craftable: recipe !== null, recipe });
+        const kind = e?.kind ?? null;
+        const [shops, recipe] = await Promise.all([e ? this.shopsOf(e, c) : [], e && kind !== 'ship' && kind !== 'blueprint' ? this.recipeOf(c) : null]);
+        const before = this.state().get(c);
+        this.set(c, {
+          state: shops === FAILED || recipe === FAILED ? 'failed' : 'ready',
+          kind,
+          options: shops === FAILED ? (before?.options ?? []) : toNeedSources(shops),
+          craftable: recipe === FAILED ? before?.craftable : recipe !== null,
+          recipe: recipe === FAILED ? before?.recipe : recipe,
+        });
       }
     };
     await Promise.all(Array.from({ length: IN_FLIGHT }, worker));
   }
 
-  /** Every shop that sells it. A failed lookup reads as "no shop known"; the UEX service has logged it. */
-  private shopsOf(kind: string, name: string): Promise<BuyOption[]> {
-    const read = kind === 'ship' ? this.uex.whereToBuyShip({ name }, Infinity) : this.uex.whereToBuyEntity(kind, name);
-    return read.catch(() => []);
+  /** Every shop that sells it; the UEX service has logged a failure. A ship goes by its GUID, UEX may write its name differently. */
+  private async shopsOf(e: ResolvedEntity, className: string): Promise<readonly BuyOption[] | typeof FAILED> {
+    const name = (e.name ? pickLocalized(e.name, 'en') : '') || e.nameLocalized || className;
+    try {
+      return await (e.kind === 'ship' ? this.uex.whereToBuyShip({ guid: e.guid ?? null, name }, Infinity) : this.uex.whereToBuyEntity(e.kind, name));
+    } catch {
+      return FAILED;
+    }
   }
 
-  /** The blueprint that produces this class, with its ingredients. A failed lookup reads as "none". */
-  private async recipeOf(className: string): Promise<CraftRecipe | null> {
+  /** The blueprint that produces this class, with its ingredients; null = there is none. */
+  private async recipeOf(className: string): Promise<CraftRecipe | null | typeof FAILED> {
     try {
       const detail = await this.codex.getCraftingRecipe(className);
       return detail ? toCraftRecipe(detail) : null;
     } catch (err) {
       logWarn('hq', 'need sources: recipe lookup failed', err);
-      return null;
+      return FAILED;
     }
   }
 

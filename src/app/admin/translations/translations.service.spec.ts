@@ -19,6 +19,15 @@ describe('TranslationsService', () => {
     expect(chainArgs(calls[0], 'eq')).toEqual(['month', '2026-10-01']);
   });
 
+  it('sums a month with more than 1 000 ledger rows in full', async () => {
+    const svc = setup((c) => {
+      const [from, to] = chainArgs(c, 'range') as [number, number];
+      return { data: Array.from({ length: 1500 }, () => ({ usd: '0.01' })).slice(from, to + 1) };
+    });
+    expect(await svc.monthSpend(new Date('2026-10-29T12:00:00Z'))).toBe(15);
+    expect(calls.length).toBe(2);
+  });
+
   it('loads the singleton settings as numbers', async () => {
     const svc = setup(() => ({ data: { enabled: true, upload_cap_usd: '20', monthly_cap_usd: '190' } }));
     expect(await svc.getSettings()).toEqual({ enabled: true, upload_cap_usd: 20, monthly_cap_usd: 190 });

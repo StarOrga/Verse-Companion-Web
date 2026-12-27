@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <line class="base" x1="0" y1="31.5" x2="100" y2="31.5" />
+      <line class="base" x1="0" [attr.y1]="zero()" x2="100" [attr.y2]="zero()" />
       @if (kind() === 'bars') {
         @for (b of bars(); track $index) {
           <rect class="bar" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" />
@@ -43,6 +43,10 @@ export class HqSparkComponent {
 
   private readonly max = computed(() => Math.max(1, ...this.values(), ...(this.values2() ?? [])));
 
+  /** Below zero only for a result (income minus costs): the baseline then stands at zero, not at the bottom. */
+  private readonly min = computed(() => Math.min(0, ...this.values(), ...(this.values2() ?? [])));
+  protected readonly zero = computed(() => (this.min() < 0 ? this.y(0).toFixed(2) : '31.5'));
+
   readonly bars = computed(() => {
     const v = this.values();
     const n = Math.max(1, v.length);
@@ -57,9 +61,13 @@ export class HqSparkComponent {
   readonly line = computed(() => this.points(this.values()));
   readonly line2 = computed(() => (this.values2() ? this.points(this.values2()!) : ''));
 
+  private y(x: number): number {
+    return 30 - ((x - this.min()) / (this.max() - this.min())) * 28;
+  }
+
   private points(v: readonly number[]): string {
     if (!v.length) return '';
     const step = v.length > 1 ? 100 / (v.length - 1) : 0;
-    return v.map((x, i) => `${(i * step).toFixed(2)},${(30 - (Math.max(0, x) / this.max()) * 28).toFixed(2)}`).join(' ');
+    return v.map((x, i) => `${(i * step).toFixed(2)},${this.y(x).toFixed(2)}`).join(' ');
   }
 }

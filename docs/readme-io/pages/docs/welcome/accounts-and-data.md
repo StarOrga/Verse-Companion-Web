@@ -11,7 +11,8 @@ account gets you and what the project keeps. The binding version is the
 
 | Surface | Signed out | Signed in |
 |---|---|---|
-| Verse News, Starscape, Codex, release notes | ✅ full read access | ✅ |
+| About, legal pages, shared loadout links | ✅ | ✅ |
+| Verse News, Starscape, Codex, release notes | — | ✅ |
 | Saved posts, news filters | — | ✅ |
 | Hangar, configurations, role sets, flagship | — | ✅ |
 | Settings (callsign, language, region) | — | ✅ |
@@ -31,7 +32,8 @@ the same account when the e-mail matches:
   the name in the account menu until you pick your own username and never
   loads the picture. Nothing about your hangar or usage goes back to Google.
 
-There is no sign-up form, no magic link and no other social login.
+Without an invite, the login page takes an application that an admin reviews.
+There is no magic link and no other social login.
 
 Verse Companion never asks for your RSI account credentials and has no way to act
 on your RSI account.
@@ -95,8 +97,8 @@ configurations, uploads and bundles — through the database cascade. It is
 irreversible.
 
 **Settings → Delete account** performs it directly, but the underlying
-`delete-user` function currently only accepts admin callers, so for a viewer or
-collaborator account the button fails. Ask a maintainer (see
+`delete-user` function only accepts admin callers, so the button is shown to
+admins only. With a viewer or collaborator account, ask a maintainer (see
 [Support](doc:support)) and the deletion is carried out for you.
 
 ## Reporting a privacy or security issue

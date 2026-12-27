@@ -4,8 +4,8 @@ excerpt: Comm-Link, Spectrum, YouTube and patch notes in one auto-refreshing fee
 ---
 
 **Verse News** is the app's landing page: one feed that merges every public RSI
-channel worth watching, refreshed automatically every 5 minutes. It is
-readable without an account.
+channel worth watching, refreshed automatically every 5 minutes. It needs a
+signed-in account.
 
 ## The page
 
@@ -20,7 +20,7 @@ you leave again with **Zurück**.
 **The build verdict.** One sentence docked into the stage: which Alpha line is
 live, and how many days until the next main patch is due (or how far it is
 overdue), plus the median interval that estimate rests on. **Patch-Zentrale**
-opens the full patch board at `/news/patches` — everything below under
+opens the full patch board at `/verse/patches` — everything below under
 *Patch notes* lives there, not on the landing page.
 
 **The stream.** Everything else, flat and newest first, each tile carrying its
@@ -54,7 +54,7 @@ still one click away on YouTube.
 
 ## Patch notes
 
-Everything in this section lives on the **patch board** at `/news/patches`,
+Everything in this section lives on the **patch board** at `/verse/patches`,
 reachable from the build verdict on the landing page. It is the one place where
 release cadence is the subject rather than a footnote.
 

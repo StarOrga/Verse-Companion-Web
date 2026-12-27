@@ -140,7 +140,13 @@ interface PinnedRef {
                   @if (atLimit()) { <span class="lg">{{ 'codex.compare.limit' | translate: { max: max } }}</span> }
                 </p>
               }
-              @if (tableRows().length === 0) {
+              @if (unread().length) {
+                <p class="unread" role="alert">
+                  <span>{{ 'codex.compare.loadFailed' | translate: { names: unreadNames() } }}</span>
+                  <button type="button" scAction tier="secondary" class="retry" (click)="retry()">{{ 'codex.error.retry' | translate }}</button>
+                </p>
+              }
+              @if (tableRows().length === 0 && (!unread().length || columns().length > 1)) {
                 <p class="muted">{{ 'codex.compare.noCommon' | translate }}</p>
               } @else if (diffOnly() && groupedRows().length === 0) {
                 <p class="muted">{{ 'codex.compare.noCommon' | translate }}</p>
@@ -206,6 +212,7 @@ interface PinnedRef {
 
     .panel { min-width: 0; }
     .muted { color: var(--sc-fg-2); margin: 0; font-size: 0.84rem; }
+    .unread { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sc-space-2) var(--sc-space-3); margin: var(--sc-space-2) 0; color: var(--sc-fg-1); font-size: 0.84rem; }
     .cmp { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
     .cmp th, .cmp td { padding: 6px 10px; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--sc-border) 60%, transparent); white-space: nowrap; }
     .cmp thead th { position: sticky; top: 0; background: var(--sc-bg-2); }
@@ -273,7 +280,7 @@ export class CodexCompareTrayComponent {
   readonly diffOnly = signal(false);
   /** One read per pin (null = read, nothing found): the chips need the names, the table the stats. */
   private readonly loaded = signal<ReadonlyMap<string, CodexDetail | null>>(new Map());
-  /** Pins whose last read failed: the table shows without them, the next pin change or opening reads them again. */
+  /** Pins whose last read failed: the comparison names them and offers a retry; the next pin change or opening reads them again too. */
   private readonly failed = signal<ReadonlySet<string>>(new Set());
   private readonly pending = new Set<string>();
   private readonly details = computed(() =>
@@ -281,6 +288,9 @@ export class CodexCompareTrayComponent {
       .map((r) => this.loaded().get(r.key))
       .filter((d): d is CodexDetail => !!d),
   );
+  /** Pinned entries the comparison has to go without. */
+  readonly unread = computed(() => this.refs().filter((r) => this.failed().has(r.key)));
+  readonly unreadNames = computed(() => this.unread().map((r) => this.chipName(r)).join(', '));
   readonly loading = computed(() => this.refs().some((r) => !this.loaded().has(r.key) && !this.failed().has(r.key)));
 
   /** The most entries the tray holds; pinning one more replaces the oldest. */
@@ -326,11 +336,15 @@ export class CodexCompareTrayComponent {
       const detail = await this.svc.getDetail(r.kind, r.className);
       this.loaded.update((m) => new Map(m).set(r.key, detail));
     } catch {
-      // Unreadable pin: its chip keeps the readable class name, the table leaves the column out.
+      // Unreadable pin: its chip keeps the readable class name, the table leaves the column out and says so.
       this.setFailed(r.key, true);
     } finally {
       this.pending.delete(r.key);
     }
+  }
+
+  retry(): void {
+    for (const r of this.unread()) if (!this.pending.has(r.key)) void this.loadDetail(r);
   }
 
   private setFailed(key: string, failed: boolean): void {

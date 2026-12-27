@@ -32,15 +32,18 @@ export async function readListPage(
   const names = allowed ? added.filter((n) => allowed.has(n)) : [...added];
   if (!names.length || cursor.added === null) return plainPage(list, filters, new Set(names), cursor.rest, pageSize);
 
-  const [fresh, rest] = await Promise.all([
-    list({ ...filters, classNameIn: names, limit: pageSize, offset: cursor.added }),
-    plainPage(list, filters, new Set(names), 0, pageSize),
-  ]);
+  const freshPage = (offset: number): Promise<CodexListResult> => list({ ...filters, classNameIn: names, limit: pageSize, offset });
+  let at = cursor.added;
+  const [first, rest] = await Promise.all([freshPage(at), plainPage(list, filters, new Set(names), 0, pageSize)]);
+  let fresh = first;
+  // A search the database cannot run whole takes rows out after the page was read, and out of `count` as well: the
+  // offset still moves by whole pages, and what is left is the count without the rows this page brought.
+  const left = (): boolean => at + fresh.rows.length < fresh.count;
+  while (!fresh.rows.length && left()) fresh = await freshPage((at += pageSize));
   const order = new Map(names.map((n, i) => [n, i]));
   const rank = (slug: string): number => order.get(slug) ?? names.length;
   const rows = [...fresh.rows].sort((a, b) => rank(a.classNameSlug) - rank(b.classNameSlug));
-  const read = cursor.added + rows.length;
-  if (rows.length > 0 && read < fresh.count) return { rows, count: rest.count, next: { added: read, rest: 0 } };
+  if (left()) return { rows, count: rest.count, next: { added: at + pageSize, rest: 0 } };
   return { rows: [...rows, ...rest.rows], count: rest.count, next: rest.next };
 }
 

@@ -103,7 +103,7 @@ const SEARCH_DEBOUNCE_MS = 250;
         @if (section() !== 'locker') {
         <div phActions class="counts">
           <div class="count-chip">
-            <strong>{{ hangar.ownedCount() }}</strong>
+            <strong>{{ hangar.loaded() || hangar.ownedCount() ? hangar.ownedCount() : '–' }}</strong>
             <span>{{ 'hangar.counts.owned' | translate }}</span>
           </div>
           <!-- One wishlist: wished ships, announced ones included, live in the popup's wish tab (gw-up = one). -->
@@ -205,10 +205,13 @@ const SEARCH_DEBOUNCE_MS = 250;
             }
           </div>
         } @else if (hangar.ships().length === 0) {
-          <div class="sc-card empty">
-            <strong>{{ 'hangar.fleet.emptyTitle' | translate }}</strong>
-            <p>{{ 'hangar.fleet.emptyHint' | translate }}</p>
-          </div>
+          <!-- A failed load is not an empty hangar: then only the error above speaks. -->
+          @if (hangar.loaded()) {
+            <div class="sc-card empty">
+              <strong>{{ 'hangar.fleet.emptyTitle' | translate }}</strong>
+              <p>{{ 'hangar.fleet.emptyHint' | translate }}</p>
+            </div>
+          }
         } @else {
           <div class="grid">
             @for (s of fleet(); track s.id) {
@@ -325,7 +328,11 @@ const SEARCH_DEBOUNCE_MS = 250;
           </div>
         </div>
         @if (hangar.roleLoadouts().length === 0) {
-          <p class="sc-card hint empty-inline">{{ 'hangar.roleLoadouts.empty' | translate }}</p>
+          @if (hangar.loaded()) {
+            <p class="sc-card hint empty-inline">{{ 'hangar.roleLoadouts.empty' | translate }}</p>
+          } @else if (hangar.loading()) {
+            <p class="hint" role="status">{{ 'common.loading' | translate }}</p>
+          }
         } @else {
           <!--
             The hangar keeps the LIST and the housekeeping (create, rename,

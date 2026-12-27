@@ -12,7 +12,7 @@ import { HqInventoryService } from '../data/hq-inventory.service';
 import { HQ_POPUP_CONTENT_STYLES } from '../plan/hq-popup-content.styles';
 import { type IndexedReservation, defaultAmount, expiryToField, freeForQuality, indexedReservations, reserveTarget } from './hq-reserve';
 import { parseAmount } from './hq-stock-counter';
-import type { DeckCrate } from './hq-stock-deck';
+import { type DeckCrate, buildCrates } from './hq-stock-deck';
 
 /**
  * "Reservieren" (D2 / I8, screens a3-s6/a3-s7): the friend (from the friend list) OR a free text, the amount (default =
@@ -157,9 +157,17 @@ export class HqReserveDialogComponent {
   protected readonly editId = signal<string | null>(null);
   protected readonly editing = computed(() => this.editId() !== null);
 
+  /** The containers as the stock holds them now: the input is a picture from when the dialog opened, and every reservation made or ended here changes what is free. */
+  private readonly live = computed<readonly DeckCrate[]>(() =>
+    this.crates().map((c) => {
+      const row = this.inv.items().find((i) => i.location === c.location && i.name === c.name);
+      const now = row ? buildCrates([row], new Map())[0] : undefined;
+      return now ? { ...c, ...now, kind: c.kind, sub: c.sub } : c;
+    }),
+  );
   protected readonly single = computed(() => this.crates().length === 1);
   /** The one container (single mode) as the dialog sees it live. */
-  protected readonly crate = computed<DeckCrate | null>(() => (this.single() ? this.crates()[0] : null));
+  protected readonly crate = computed<DeckCrate | null>(() => (this.single() ? this.live()[0] : null));
   protected readonly row = computed(() => {
     const c = this.crate();
     return c ? this.inv.items().find((i) => i.location === c.location && i.name === c.name) : undefined;
@@ -198,7 +206,7 @@ export class HqReserveDialogComponent {
   protected readonly canSave = computed(() => {
     if (!this.friendId() && !this.note().trim()) return false;
     if (this.single()) return this.amount() !== null && this.amount()! <= this.free() + 1e-9;
-    return this.crates().some((c) => c.available > 0);
+    return this.live().some((c) => c.available > 0);
   });
 
   constructor() {
@@ -289,7 +297,7 @@ export class HqReserveDialogComponent {
           ? await this.inv.updateReservation(ref, this.editId()!, { amount, ...target })
           : await this.inv.reserve(ref, amount, target));
       } else {
-        for (const c of this.crates()) {
+        for (const c of this.live()) {
           if (c.available <= 0) continue;
           if (!(await this.inv.reserve({ location: c.location, name: c.name }, c.available, target))) failed = true;
         }

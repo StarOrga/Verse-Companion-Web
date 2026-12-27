@@ -128,6 +128,18 @@ describe('AddToSetComponent (L09)', () => {
     expect(el.querySelector('.ats-err[role="alert"]')).not.toBeNull();
   });
 
+  it('writes nothing when the popover was closed while the sets were loading', async () => {
+    const { fixture, write } = await setup({
+      sets: [FPS_SET],
+      piece: { className: 'rsi_helmet_01', kind: 'item', subType: 'Light', attachType: 'Char_Armor_Helmet' },
+    });
+    const trigger = fixture.nativeElement.querySelector('.ats-trigger') as HTMLButtonElement;
+    trigger.click();
+    trigger.click();
+    await fixture.whenStable();
+    expect(write).not.toHaveBeenCalled();
+  });
+
   it('closes on Escape inside the popover', async () => {
     const { fixture, el } = await setup({ sets: [] });
     await open(fixture);

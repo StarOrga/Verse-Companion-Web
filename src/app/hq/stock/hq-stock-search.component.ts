@@ -40,11 +40,11 @@ type Field = 'item' | 'ort';
           <span class="sc-sr-only">{{ 'hq.bestand.lager.item' | translate }}</span>
           <input #qi type="search" [value]="item()" (input)="item.set(qi.value); openList('item')" (focus)="openList('item')" (blur)="closeList()"
                  (keydown)="listKey($event, 'item')" [placeholder]="'hq.bestand.lager.item' | translate" autocomplete="off"
-                 role="combobox" [attr.aria-expanded]="list() === 'item' && itemSug().length > 0" aria-controls="hq-ss-item-list" />
+                 role="combobox" [attr.aria-expanded]="list() === 'item' && itemSug().length > 0" aria-controls="hq-ss-item-list" [attr.aria-activedescendant]="list() === 'item' && active() >= 0 ? 'hq-ss-item-' + active() : null" />
           @if (list() === 'item' && itemSug().length) {
             <ul class="sug" id="hq-ss-item-list" role="listbox">
               @for (s of itemSug(); track s; let i = $index) {
-                <li role="option" [attr.aria-selected]="active() === i" (pointerdown)="$event.preventDefault(); item.set(s); list.set(null)">{{ s }}</li>
+                <li role="option" [id]="'hq-ss-item-' + i" [attr.aria-selected]="active() === i" (pointerdown)="$event.preventDefault(); item.set(s); list.set(null)">{{ s }}</li>
               }
             </ul>
           }
@@ -53,11 +53,11 @@ type Field = 'item' | 'ort';
           <span class="sc-sr-only">{{ 'hq.bestand.lager.ort' | translate }}</span>
           <input #oi type="search" [value]="ort()" (input)="ort.set(oi.value); openList('ort')" (focus)="openList('ort')" (blur)="closeList()"
                  (keydown)="listKey($event, 'ort')" [placeholder]="'hq.bestand.lager.ort' | translate" autocomplete="off"
-                 role="combobox" [attr.aria-expanded]="list() === 'ort' && ortSug().length > 0" aria-controls="hq-ss-ort-list" />
+                 role="combobox" [attr.aria-expanded]="list() === 'ort' && ortSug().length > 0" aria-controls="hq-ss-ort-list" [attr.aria-activedescendant]="list() === 'ort' && active() >= 0 ? 'hq-ss-ort-' + active() : null" />
           @if (list() === 'ort' && ortSug().length) {
             <ul class="sug" id="hq-ss-ort-list" role="listbox">
               @for (s of ortSug(); track s; let i = $index) {
-                <li role="option" [attr.aria-selected]="active() === i" (pointerdown)="$event.preventDefault(); ort.set(s); list.set(null)">{{ s }}</li>
+                <li role="option" [id]="'hq-ss-ort-' + i" [attr.aria-selected]="active() === i" (pointerdown)="$event.preventDefault(); ort.set(s); list.set(null)">{{ s }}</li>
               }
             </ul>
           }
@@ -383,7 +383,7 @@ export class HqStockSearchComponent {
     this.list.set(null);
   }
 
-  /** Arrows move through the suggestions, Enter / Tab take the active one, Escape closes (round 2: Tab takes a visible one). */
+  /** Arrows move through the suggestions, Enter / Tab take the active one, Escape closes (round 2: Tab takes a visible one, but only for typed text: tabbing past an empty field fills in nothing). */
   protected listKey(e: KeyboardEvent, f: Field): void {
     const sug = f === 'item' ? this.itemSug() : this.ortSug();
     if (this.list() !== f || !sug.length) return;
@@ -391,7 +391,7 @@ export class HqStockSearchComponent {
       e.preventDefault();
       const d = e.key === 'ArrowDown' ? 1 : -1;
       this.active.set((this.active() + d + sug.length) % sug.length);
-    } else if ((e.key === 'Enter' || e.key === 'Tab') && (this.active() >= 0 || e.key === 'Tab')) {
+    } else if ((e.key === 'Enter' || e.key === 'Tab') && (this.active() >= 0 || (e.key === 'Tab' && !!(f === 'item' ? this.item : this.ort)().trim()))) {
       const pick = sug[Math.max(0, this.active())];
       if (e.key === 'Enter') e.preventDefault();
       (f === 'item' ? this.item : this.ort).set(pick);
@@ -417,8 +417,12 @@ export class HqStockSearchComponent {
   private async write(kind: 'add' | 'out', location: string, name: string, qty: number, unit: 'pcs' | 'scu', busyKey: string): Promise<void> {
     this.busy.set(busyKey);
     this.errorKey.set(null);
+    // Read before the write: a row taken out whole is gone when the undo writes it again, and an entry without its
+    // class counts for no wish and no Operation any more.
+    const same = this.inv.items().filter((i) => i.name === name && i.unit === unit && !!i.class_name);
+    const cls = (same.find((i) => i.location === location) ?? same[0])?.class_name ?? null;
     try {
-      const ok = kind === 'add' ? await this.inv.addStock(location, name, qty, unit) : await this.inv.takeOut({ location, name }, qty);
+      const ok = kind === 'add' ? await this.inv.addStock(location, name, qty, unit, cls) : await this.inv.takeOut({ location, name }, qty);
       if (!ok) {
         this.errorKey.set(toErrorKey('hqStock', 'save', null));
         return;
@@ -428,7 +432,7 @@ export class HqStockSearchComponent {
         messageParams: { qty: this.fmt(qty, unit), name, place: formatLocationName(location) },
         commit: () => undefined,
         onUndo: () => {
-          void (kind === 'add' ? this.inv.removeStock(location, name, qty) : this.inv.addStock(location, name, qty, unit));
+          void (kind === 'add' ? this.inv.removeStock(location, name, qty) : this.inv.addStock(location, name, qty, unit, cls));
         },
       });
     } catch (err) {
