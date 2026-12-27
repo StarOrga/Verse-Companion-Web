@@ -12,7 +12,14 @@ const TEAM_ONLY = new Set([
 ]);
 const LEAK = /\b(json|jsonResp)\(\{[^\n]*(\w+\.message|String\((e|err|error)\))/;
 
-test('no public or signed-in function answers with a raw error text', () => {
+let cannotRead = false;
+try {
+  readdirSync(ROOT);
+} catch {
+  cannotRead = true;
+}
+
+test('no public or signed-in function answers with a raw error text', { skip: cannotRead && 'Deno run without --allow-read' }, () => {
   const leaks = readdirSync(ROOT)
     .filter((d) => !TEAM_ONLY.has(d) && existsSync(`${ROOT}/${d}/index.ts`))
     .flatMap((d) => readFileSync(`${ROOT}/${d}/index.ts`, 'utf8').split('\n')
