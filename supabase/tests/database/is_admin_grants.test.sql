@@ -5,7 +5,7 @@
 -- visitor could probe arbitrary account ids for admin rights. The no-argument
 -- is_admin() — "am I an admin?", used by RLS policies — stays callable.
 --
--- 20261227000100_api_token_expiry.sql: is_admin(uuid) follows the same rule as
+-- 20261227000100_is_admin_standing.sql: is_admin(uuid) follows the same rule as
 -- is_admin() — approved and not suspended — because the public API asks it
 -- whether a token's owner may still hold tokens.
 begin;

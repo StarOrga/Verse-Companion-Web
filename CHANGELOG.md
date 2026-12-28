@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.326.3] - 2026-12-28
+
+### Added
+- API tokens: rights sorted by category with ready-made templates, a lifetime from 7 days to one year (90 days by default), and `GET /v1/whoami` to see what a token may do. Tokens stop working once they expire or their owner is no longer an admin. The API docs now point to UEX, the Star Citizen Wiki, starcitizen.tools and FleetYards for their own data. → /admin/api-tokens
+
+## [0.326.2] - 2026-12-28
+
+### Removed
+- The unused server function behind the old P4K web upload. Nothing visible changes.
+
 ## [0.326.1] - 2026-12-26
 
 ### Changed

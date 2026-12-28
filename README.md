@@ -1,6 +1,6 @@
 # Verse Companion
 
-**Version: 0.326.1**
+**Version: 0.326.3**
 
 > Verse Companion – unofficial fan tool for Star Citizen. Your terminal to the verse: Verse News, codex, hangar and loadout tools.
 > Built with Angular 22 PWA · Supabase (Auth + Postgres + Storage + Edge Functions) · Vercel.
@@ -35,7 +35,7 @@ npm run lint          # ESLint via angular-eslint (ng lint)
 
 - **Cloud project:** `hcnqhvzlavdycidqyaai.supabase.co` (region `eu-central-1`, free tier).
 - **Schema:** `supabase/migrations/` — applied via the Supabase MCP / `npm run db:push`.
-- **Edge Functions:** `supabase/functions/` — about 35 functions, e.g. `fetch-verse-news` (RSI news proxy), `process-p4k` (upload analyzer), `ingest-*` (catalog / telemetry / skins), `translate-orchestrator`, `api` (public API). List the directory for the full set.
+- **Edge Functions:** `supabase/functions/` — about 35 functions, e.g. `fetch-verse-news` (RSI news proxy), `ingest-*` (catalog / telemetry / skins), `translate-orchestrator`, `api` (public API). List the directory for the full set.
 - **Storage:** bucket `p4k-uploads` — per-user folder layout, RLS scoped to `auth.uid()`.
 
 Local stack (optional, Docker required):
@@ -61,7 +61,7 @@ src/app/
   auth/            Sign-in, OAuth, route guards, HTTP interceptor (adds bearer to edge-function calls)
   shell/           Authenticated top-bar layout
   news/            Verse News feature (proxy via fetch-verse-news)
-  p4k/             P4K upload + history (proxy via process-p4k)
+  p4k/             P4K upload history
 public/i18n/       en.json, de.json — ngx-translate
 supabase/
   migrations/      timestamped SQL files, 190+ and growing (`npm run db:push` applies them)

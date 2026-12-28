@@ -1,7 +1,23 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.326.0",
+  "current": "0.326.1",
   "releases": [
+    {
+      "version": "0.326.1",
+      "date": "2026-12-26",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Backup of user data: the setup needs three values instead of five and works from a phone, and a check run shows that database and files can be read without storing anything."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.326.0",
       "date": "2026-12-26",
