@@ -1,26 +1,26 @@
 import { Injectable, NgZone, computed, inject, signal } from '@angular/core';
-import { FEEDBACK_KEY, isFeedbackKey } from '../core/feedback-press.util';
+import { isFeedbackChord, isFeedbackKey } from '../core/feedback-press.util';
 import { FeedbackSpotService } from './feedback-spot.service';
 
 /**
- * F2 must be held this long, alone, before the panel dissolves, so a quick F2+click does not
- * flash it. F2 types nothing, so the wait can be short (Shift needed 400 ms for capital letters).
+ * Ctrl+Alt must be held this long before the panel dissolves, so a quick Ctrl+Alt+click does not
+ * flash it. The chord types nothing, so the wait can be short (Shift needed 400 ms for capitals).
  */
 export const PEEK_DELAY_MS = 150;
 
 /**
  * Hold-to-dissolve (feedback #313): while the admin panel is open with a
- * composer and the admin HOLDS F2, the panel fades out and lets pointer
- * events through, so the page behind can be hovered and F2+clicked as a
- * reference. Released key, click, blur or any other key brings it back.
+ * composer and the admin HOLDS Ctrl+Alt, the panel fades out and lets pointer
+ * events through, so the page behind can be hovered and Ctrl+Alt+clicked as a
+ * reference. Either key released, click, blur or any other key brings it back.
  *
- * Only F2, the capture gesture's key (`FEEDBACK_KEY`, admin feedback #540): holding a
- * modifier leaves the panel alone. Any other key pressed while F2 is held brings the
- * panel back (a chorded click does not capture either) until F2 is pressed afresh. The panel
- * stays mounted (focus and draft are untouched); only opacity and pointer-events change.
+ * Only the capture gesture's chord (`isFeedbackChord`, admin feedback #540): one modifier
+ * alone leaves the panel alone, and so does AltGr, which types @ and €. Any other key pressed
+ * on top brings the panel back until the chord is pressed afresh. The panel stays mounted
+ * (focus and draft are untouched); only opacity and pointer-events change.
  *
  * Only from outside (admin feedback #327): with the pointer over the
- * launcher, F2 does nothing — the admin is working in the panel, not
+ * launcher, the chord does nothing — the admin is working in the panel, not
  * looking past it. The last pointer position decides; before any pointer has
  * moved (keyboard-only use) focus inside the launcher keeps it in place.
  */
@@ -100,7 +100,7 @@ export class FeedbackPeekService {
   }
 
   onKeyDown(e: KeyboardEvent): void {
-    // Any other key is not the gesture: restore, until a fresh press of F2.
+    // Any other key is not the gesture: restore, until the chord is pressed afresh.
     if (!isFeedbackKey(e)) {
       this.end();
       return;
@@ -111,7 +111,8 @@ export class FeedbackPeekService {
   }
 
   onKeyUp(e: KeyboardEvent): void {
-    if (e.key === FEEDBACK_KEY) this.end();
+    // The flags of a keyup say what is still held after it.
+    if (!isFeedbackChord(e)) this.end();
   }
 
   private arm(): void {
