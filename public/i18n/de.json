@@ -9284,6 +9284,7 @@
     "chart": {
       "aria": "Sternkarte deiner Orte",
       "systems": "Sternsystem",
+      "gate": "Sprungpunkt {{system}}",
       "stop": "Halt {{n}}",
       "places": "Deine Orte",
       "all": "Alle Orte zeigen",

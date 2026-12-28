@@ -9284,6 +9284,7 @@
     "chart": {
       "aria": "Star chart of your places",
       "systems": "Star system",
+      "gate": "{{system}} jump point",
       "stop": "Stop {{n}}",
       "places": "Your places",
       "all": "Show all places",

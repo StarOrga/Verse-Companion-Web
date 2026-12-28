@@ -1,4 +1,5 @@
-import { type ChartMode, type ChartWindow, CHART_SYSTEMS, ChartLens, bodyById, chartBodyOf, discsOf, legPoints, mixPose, poseFor, poseGap, systemById } from './hq-chart.scene';
+import { type ChartMode, type ChartWindow, CHART_SYSTEMS, ChartLens, bodyById, chartBodyOf, chartSiteOf, discsOf, legPoints, mixPose, poseFor, poseGap, systemById } from './hq-chart.scene';
+import { WORLD_BAKE } from '../world/hq-world.shaders';
 import { HqChartEngine, isSoftwareRenderer, projectSpot, viewToBody } from './hq-chart.engine';
 
 const DESKTOP: ChartWindow = { x: 80, y: 160, w: 860, h: 420 };
@@ -7,6 +8,33 @@ const stanton = systemById('stanton');
 const focus = chartBodyOf('Stanton', 'ArcCorp')!;
 
 describe('HQ star chart: scene', () => {
+  it('shows every jump point and Lagrange station inside the opening', () => {
+    for (const sys of CHART_SYSTEMS) {
+      const lens = new ChartLens(poseFor('overview', sys, null, DESKTOP), DESKTOP);
+      for (const x of sys.sites) {
+        const p = lens.at(x.x, x.y, x.z);
+        expect(p.x > DESKTOP.x - 8 && p.x < DESKTOP.x + DESKTOP.w + 8 && p.y > DESKTOP.y - 8 && p.y < DESKTOP.y + DESKTOP.h + 8, `${sys.id}/${x.name}`).toBe(true);
+      }
+    }
+    const ids = systemById('stanton').sites.map((x) => x.name);
+    for (const n of ['HUR-L1', 'HUR-L5', 'CRU-L1', 'ARC-L3', 'MIC-L2', 'Pyro', 'Terra', 'Nyx']) expect(ids).toContain(n);
+  });
+
+  it('finds a station or jump point by its code, its full name or its game id', () => {
+    expect(chartSiteOf('Stanton', 'HUR-L1 Green Glade Station')?.name).toBe('HUR-L1');
+    expect(chartSiteOf('RR_CRU_L4')?.name).toBe('CRU-L4');
+    expect(chartSiteOf('Pyro', 'Checkmate')?.system).toBe(systemById('pyro').id);
+    expect(chartSiteOf('Stanton', 'Area18')).toBeNull();
+    for (const sys of CHART_SYSTEMS) for (const x of sys.sites) if (x.near) expect(x.near.system).toBe(sys.id);
+  });
+
+  // A loop the Direct3D compiler can unroll costs it 30 s on a Windows PC; until then no planet is drawn.
+  it('no shader loop has a start the compiler knows', () => {
+    const loops = WORLD_BAKE.match(/for \(int \w+ = [^;]+;/g) ?? [];
+    expect(loops.length).toBeGreaterThan(3);
+    for (const l of loops) expect(l).toMatch(/= zero( - 1)?;$/);
+  });
+
   it('finds the body a place stands on by any of its names, and an unknown one on none', () => {
     expect(chartBodyOf('Stanton', 'New Babbage')?.name).toBe('microTech');
     expect(chartBodyOf('Stanton', 'ArcCorp', 'Area18')?.name).toBe('ArcCorp');

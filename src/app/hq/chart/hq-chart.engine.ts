@@ -1,7 +1,7 @@
 import { DEEP_SPACE, type Rgb, type SurfaceSpot, WORLD_KINDS, WORLD_LOOKS, type WorldId } from '../world/hq-world.model';
 import { WORLD_BAKE, WORLD_VERTEX, WORLD_VIEW } from '../world/hq-world.shaders';
 import { type ChartDisc, ChartLens, type ChartSystem, legPoints } from './hq-chart.scene';
-import type { ChartBody, ChartWindow } from './hq-chart.scene';
+import type { ChartBody, ChartSpot, ChartWindow } from './hq-chart.scene';
 import { DUST_FRAGMENT, DUST_VERTEX, LINE_FRAGMENT, LINE_VERTEX, STAR_FRAGMENT } from './hq-chart.shaders';
 
 /** One picture of the chart, all lengths in CSS px of the canvas. */
@@ -14,7 +14,7 @@ export interface ChartFrame {
   readonly win: ChartWindow;
   readonly discs: readonly ChartDisc[];
   /** Legs of the route in order. */
-  readonly route: readonly (readonly [ChartBody, ChartBody])[];
+  readonly route: readonly (readonly [ChartSpot, ChartSpot])[];
   /** The body the page is about: gets the fine map. */
   readonly focus: string | null;
   /** Which surface point of a body looks at the reader. */

@@ -1,6 +1,15 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { type ChartBody, type ChartDisc, type ChartLens, type ChartMode, type ChartSlot, type ChartWindow, systemById } from './hq-chart.scene';
+import { type ChartBody, type ChartDisc, type ChartLens, type ChartMode, type ChartSite, type ChartSlot, type ChartSpot, type ChartWindow, systemById } from './hq-chart.scene';
 import { HqPlacesService } from './hq-places.service';
+
+interface Placed {
+  readonly body: ChartBody | null;
+  readonly site: ChartSite | null;
+}
+/** The chart can show it: on a body, or as a station or jump point of its own. */
+const onChart = (p: Placed | null | undefined): boolean => !!(p?.body || p?.site);
+/** Where the route touches a place. */
+const spot = (p: Placed | null | undefined): ChartSpot | null => p?.site ?? p?.body ?? null;
 
 /** What the stage tells the window for every picture it draws. */
 export interface ChartShot {
@@ -23,14 +32,16 @@ export class HqChartService {
   /** The system on screen: the picked one, else the one of the place that matters. */
   readonly system = computed(() => {
     const known = this.places.places();
-    const lead = this.places.selected() ?? known.find((p) => p.body);
+    const lead = this.places.selected() ?? known.find(onChart);
     return systemById(this.pickedSystem() ?? lead?.system);
   });
-  /** Systems with something of the reader's in them, for the switch. */
-  readonly systems = computed(() => [...new Set(this.places.places().filter((p) => p.body).map((p) => p.system as string))]);
+  /** Systems with something of the reader's in them, and the one a jump point led to, for the switch. */
+  readonly systems = computed(() => [...new Set([...this.places.places().filter(onChart).map((p) => p.system as string), ...[this.pickedSystem()].filter((s) => s !== null)])]);
   /** The body the page is about. */
   readonly focus = computed<ChartBody | null>(() => {
     const list = [this.places.selected(), this.places.current(), ...this.places.places()];
+    // At a jump point no planet is the subject: the close view shows the whole system.
+    if (this.mode() === 'close' && !this.places.selected() && this.places.current()?.site?.kind === 'gate') return null;
     const own = list.find((p) => p?.body && p.system === this.system().id)?.body;
     // The horizon of Statistics needs a planet even before anything is known: the largest one.
     return own ?? (this.mode() === 'limb' ? [...this.system().bodies].sort((x, y) => y.size - x.size)[0] : null);
@@ -40,10 +51,10 @@ export class HqChartService {
     const list = [this.places.selected(), this.places.current(), ...this.places.places()];
     return list.find((p) => p?.body && p.body.id === this.focus()?.id) ?? null;
   });
-  readonly route = computed<readonly (readonly [ChartBody, ChartBody])[]>(() => {
+  readonly route = computed<readonly (readonly [ChartSpot, ChartSpot])[]>(() => {
     const map = this.places.byKey();
-    const bodies = [this.places.current()?.body ?? null, ...this.places.stops().map((s) => (s.place ? (map.get(s.place)?.body ?? null) : null))].filter((b): b is ChartBody => !!b);
-    const legs: [ChartBody, ChartBody][] = [];
+    const bodies = [spot(this.places.current()), ...this.places.stops().map((s) => (s.place ? spot(map.get(s.place)) : null))].filter((b): b is ChartSpot => !!b);
+    const legs: [ChartSpot, ChartSpot][] = [];
     for (let i = 1; i < bodies.length; i++) {
       const [a, b] = [bodies[i - 1], bodies[i]];
       if (a.id !== b.id && a.system === this.system().id && b.system === a.system) legs.push([a, b]);
@@ -92,7 +103,7 @@ export class HqChartService {
   show(key: string | null): void {
     this.places.select(key);
     const p = this.places.selected();
-    if (p?.body) this.pickedSystem.set(p.system);
+    if (p && onChart(p)) this.pickedSystem.set(p.system);
   }
 
   watch(fn: (s: ChartShot) => void): () => void {

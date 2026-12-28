@@ -43,7 +43,7 @@ const ITEMS = 12;
       </header>
       <div class="body scroll" tabindex="-1">
         @if (p.here) { <p class="tag live"><i></i>{{ (p.here === 'live' ? 'hq.now.anchor.label' : 'hq.now.anchor.lastSeen') | translate }}</p> }
-        @if (!p.body) { <p class="quiet">{{ 'hq.chart.off' | translate }}</p> }
+        @if (!p.body && !p.site) { <p class="quiet">{{ 'hq.chart.off' | translate }}</p> }
         @if (p.stops.length) {
           <section>
             <h3>{{ 'hq.chart.todo' | translate }}</h3>

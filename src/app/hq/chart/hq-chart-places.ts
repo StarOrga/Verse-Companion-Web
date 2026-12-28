@@ -4,7 +4,7 @@ import type { RefineryTimer } from '../plan/hq-crew-orders.util';
 import { isStale } from '../stock/hq-stock-model';
 import { placeInfo, placeSub } from '../stock/hq-stock-places';
 import { spotPlaceOf } from '../stock/hq-spot-places';
-import { type ChartBody, chartBodyOf } from './hq-chart.scene';
+import { type ChartBody, type ChartSite, chartBodyOf, chartSiteOf } from './hq-chart.scene';
 
 /**
  * The join of the HQ star chart: a PLACE exists once and collects what lies there, what is to do there, what is being
@@ -30,6 +30,8 @@ export interface ChartPlace {
   readonly system: string | null;
   /** Null = known by name only: listed, not drawn. */
   readonly body: ChartBody | null;
+  /** The station or jump point it is, when it stands apart from every body; then the chart shows it there. */
+  readonly site: ChartSite | null;
   /** The stored location id of the stock rows (the filter value of Storage); null without stock. */
   readonly location: string | null;
   /** Largest amounts first. */
@@ -87,14 +89,16 @@ export function buildPlaces(src: ChartSources): { places: ChartPlace[]; stops: C
     const known = map.get(key);
     if (known) {
       known.body ??= chartBodyOf(system, ...path, location);
+      known.site ??= chartSiteOf(system, ...path, location);
       return known;
     }
     const info = placeInfo(location);
     const sys = capital(info.system ?? system);
     const body = chartBodyOf(sys, ...path, info.body, info.name) ?? chartBodyOf(sys, location);
+    const site = chartSiteOf(sys, ...path, info.body, info.name) ?? chartSiteOf(sys, location);
     const sub = body && fold(body.name) !== fold(info.name) ? body.name : placeSub(info);
     const made: Draft = {
-      key, name: info.name, sub: sub && fold(sub) !== fold(info.name) ? sub : sys, system: body?.system ?? sys, body, location: null,
+      key, name: info.name, sub: sub && fold(sub) !== fold(info.name) ? sub : sys, system: body?.system ?? site?.system ?? sys, body, site, location: null,
       items: [], takenAt: null, stale: false, stops: [], refinery: [], here: null,
     };
     map.set(key, made);
