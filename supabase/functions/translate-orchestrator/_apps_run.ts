@@ -12,6 +12,7 @@ import {
   appCostUsd, appEstimateUsd, appMaxTokens, appRequestParams, appSystem, appUserMessage, parseAppAnswer, parseAppRequest,
 } from './_apps.ts';
 import { DEFAULT_REST_MODEL } from './_chunk.ts';
+import { billedModel } from './_cost.ts';
 import { makeDb } from './_db.ts';
 import { TranslateError } from './_errors.ts';
 import { monthOf } from './_job.ts';
@@ -70,7 +71,7 @@ export async function appTranslate(admin: any, body: unknown, actor: string | nu
   const res = await call(
     'translate-orchestrator', apiKey, appRequestParams(model, maxTokens, system, user), CALL_TIMEOUT_MS,
   );
-  const usd = Math.round(appCostUsd(res.model ?? model, res.usage ?? {}) * 10_000) / 10_000;
+  const usd = Math.round(appCostUsd(billedModel(res.model, model) ?? model, res.usage ?? {}) * 10_000) / 10_000;
   if (usd > 0) {
     await bookSpend(admin, { job_id: null, kind: 'app', lang: req.lang, product: req.product, month, usd });
   }
