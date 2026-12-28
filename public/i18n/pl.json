@@ -5871,7 +5871,7 @@
       "summary": {
         "title": "W skrócie",
         "noAds": "Bez reklam, bez sieci reklamowych.",
-        "signIn": "Zalogować się można na dokładnie dwa sposoby: adresem e-mail i hasłem albo kontem Google. Opcja z Google jest dobrowolna i przekazuje dane do Google.",
+        "signIn": "Zalogować się można na dokładnie trzy sposoby: adresem e-mail i hasłem, kontem Google albo kontem Discord. Google i Discord są dobrowolne i otrzymują przy tym dane.",
         "noTracking": "Bez trackerów reklamowych. Analityka produktu przez PostHog (UE) działa tylko za Twoją zgodą — domyślnie jest wyłączona. Nasz własny serwer zgłasza błędy i czasy działania bez żadnych danych osobowych.",
         "minimal": "Tylko dane potrzebne funkcjom — nic nie jest sprzedawane ani udostępniane w celach marketingowych.",
         "euHosting": "Dane aplikacji są przechowywane w UE (Supabase, region eu-central-1 / Frankfurt)."
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Dane konta i aplikacji",
-        "p1": "Konto jest potrzebne tylko do funkcji osobistych (hangar, loadouty, ustawienia, opinie). Newsy, Codex i informacje o wydaniach działają bez niego. Zalogować się można na dokładnie dwa sposoby: adresem e-mail i hasłem albo przyciskiem „Kontynuuj z Google”. Aplikacja nie używa innych metod — żadnych magic linków, kodów SMS ani innych logowań społecznościowych — i nie ma formularza rejestracji: konta powstają dzięki zaproszeniu, które administrator wysyła na Twój adres e-mail.",
+        "p1": "Konto jest potrzebne tylko do funkcji osobistych (hangar, loadouty, ustawienia, opinie). Newsy, Codex i informacje o wydaniach działają bez niego. Zalogować się można na dokładnie trzy sposoby: adresem e-mail i hasłem, przyciskiem „Kontynuuj z Google” albo przyciskiem „Kontynuuj z Discord”. Aplikacja nie używa innych metod — żadnych magic linków, kodów SMS ani innych logowań społecznościowych — i nie ma formularza rejestracji: konta powstają dzięki zaproszeniu, które administrator wysyła na Twój adres e-mail.",
         "p2": "Do logowania nasz dostawca backendu Supabase przechowuje o Tobie wpis uwierzytelniania w regionie UE eu-central-1 (Frankfurt): Twój adres e-mail, przy logowaniu hasłem solony hash hasła (nigdy hasło jawnym tekstem), powiązane metody logowania oraz znaczniki czasu, takie jak zaproszenie, utworzenie i ostatnie logowanie.",
         "p3": "Do tego dochodzi profil z tym, czego aplikacja potrzebuje: nazwa wyświetlana (początkowo część Twojego adresu e-mail przed @), wybrana przez Ciebie nazwa użytkownika, preferencje języka i kanału gry, opcjonalnie Twój nick RSI i okręt flagowy, a także Twoja rola (viewer, collaborator, admin) i informacja, czy Twoje konto zostało zatwierdzone. Rola i zatwierdzenie decydują o tym, co możesz widzieć i robić.",
         "p4": "Dane funkcji, które tworzysz (statki w hangarze, loadouty, linki do statków, zapisane szkice, ustawienia), są przechowywane na Twoim koncie i dostępne dla Ciebie — wymuszone przez row-level security w bazie danych. Wyjątki: wysłane przez Ciebie opinie widzą opiekunowie, z Twoim kontem jako nadawcą, aby mogli odpowiedzieć; oraz to, co pokazujesz znajomym (zob. „Znajomi i widoczność”).",
@@ -5899,6 +5899,14 @@
         "policyLink": "Polityka prywatności Google (policies.google.com/privacy)",
         "p4": "Podstawą prawną tej opcji jest Twoja zgoda (art. 6 ust. 1 lit. a RODO): przy każdym logowaniu decydujesz od nowa, czy z niej korzystasz. Jeśli chcesz usunąć istniejące powiązanie z Google, skontaktuj się z opiekunami drogami podanymi w nocie prawnej."
       },
+      "discord": {
+        "title": "Logowanie przez Discord",
+        "p1": "Opcja z Discord jest dobrowolna — e-mailem i hasłem wejdziesz na konto bez Discord. Gdy klikniesz „Kontynuuj z Discord”, aplikacja przekieruje Cię na stronę logowania Discord (discord.com). Discord dowiaduje się wtedy, że logujesz się do Verse Companion, wraz z danymi technicznymi towarzyszącymi każdej wizycie (adres IP, przeglądarka, czas). Dostawcą jest Discord Netherlands B.V. (Holandia) lub Discord Inc. (USA).",
+        "p2": "Po udanym logowaniu Discord przekazuje nam dane, które Supabase zapisuje we wpisie uwierzytelniania Twojego konta: identyfikator konta Discord, adres e-mail, imię i nazwisko zapisane w Discord oraz adres Twojego zdjęcia profilowego Discord. Prawie nic z tego nie jest wyświetlane — Twoje imię pojawia się w menu konta, i tylko dopóki nie ustawisz własnej nazwy użytkownika; aplikacja nigdy nie ładuje zdjęcia profilowego, pokazuje tylko pierwszą literę jako inicjał.",
+        "p3": "Do Discord nie wraca nic poza samym logowaniem — żadnych danych o hangarze, Codexie ani użytkowaniu. To, co Discord robi z danymi logowania po swojej stronie, regulują własne zasady prywatności Discord:",
+        "policyLink": "Polityka prywatności Discord (discord.com/privacy)",
+        "p4": "Podstawą prawną tej opcji jest Twoja zgoda (art. 6 ust. 1 lit. a RODO): przy każdym logowaniu decydujesz od nowa, czy z niej korzystasz. Jeśli chcesz usunąć istniejące powiązanie z Discord, skontaktuj się z opiekunami drogami podanymi w nocie prawnej."
+      },
       "local": {
         "title": "Pliki cookie, pamięć lokalna i sesja",
         "p1": "Verse Companion nie ustawia plików cookie — ani własnych, ani od sieci reklamowych. Zamiast tego aplikacja używa pamięci lokalnej Twojej przeglądarki, dla tych wpisów:",
@@ -5911,7 +5919,7 @@
           "preferences": "Kategoria „Preferencje” — stan dla wygody, jak filtry newsów, zapisane artykuły, ulubione statki i ostatnio otwierane strony wyszukiwania. Zapisywane tylko za Twoją zgodą; wycofanie zgody natychmiast usuwa te wpisy.",
           "statistics": "Kategoria „Statystyka” — stan anonimowej analityki produktu (PostHog). Powstaje tylko za Twoją zgodą; wycofanie zgody natychmiast go usuwa."
         },
-        "p2": "Podczas logowania przez Google w pamięci sesji pojawia się na krótko dodatkowy wpis (sc.oauth-redirect-qs), abyś po powrocie trafił na stronę, z której przyszedłeś. Znika najpóźniej po zamknięciu karty.",
+        "p2": "Podczas logowania przez Google lub Discord w pamięci sesji pojawia się na krótko dodatkowy wpis (sc.oauth-redirect-qs), abyś po powrocie trafił na stronę, z której przyszedłeś. Znika najpóźniej po zamknięciu karty.",
         "p3": "Jeśli wyraźnie autoryzujesz jedno z naszych narzędzi desktopowych (Verse Data Uploader, Starscape), przeglądarka przekazuje token dostępu Twojej sesji programowi działającemu lokalnie na Twoim komputerze (127.0.0.1) — nie osobie trzeciej i nigdy przez pasek adresu.",
         "p4": "Jako instalowalna aplikacja webowa (PWA) service worker buforuje na Twoim urządzeniu pliki statyczne, aby przyspieszyć ładowanie i umożliwić pracę offline — ta pamięć podręczna nie zawiera danych osobowych i można ją usunąć przez odinstalowanie aplikacji lub wyczyszczenie danych witryny."
       },
@@ -5921,6 +5929,7 @@
         "supabase": "Supabase (baza danych, uwierzytelnianie, przechowywanie plików) — region UE eu-central-1 (Frankfurt); przetwarza dane Twojego konta i aplikacji na nasze zlecenie.",
         "vercel": "Vercel Inc. (hosting, CDN) — dostarczanie statycznej aplikacji.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — tylko jeśli świadomie logujesz się przez Google; szczegóły w sekcji „Logowanie przez Google”.",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — tylko jeśli świadomie logujesz się przez Discord; szczegóły w sekcji „Logowanie przez Discord”.",
         "posthog": "PostHog (analityka produktu i diagnostyka błędów) — chmura UE; żądania przechodzą przez własny adres tej strony (/ingest). Tylko po Twojej zgodzie rejestruje zdarzenia użycia, czasy ładowania stron, martwe kliknięcia i mapy cieplne oraz błędy. Sesje, w których wystąpi błąd, są nagrywane do odtworzenia z zamaskowanymi wszystkimi polami wprowadzania. Jeśli jesteś zalogowany, PostHog widzi pseudonimowy identyfikator (solony hash ID Twojego konta) i Twoją rolę (viewer, collaborator lub admin) — nigdy adresu e-mail ani imienia.",
         "posthogServer": "PostHog (po stronie serwera) — nasze własne funkcje serwerowe zgłaszają błędy i czasy działania do PostHog (chmura UE), bez adresu IP, ID użytkownika ani treści. Nie zależy to od Twojej zgody, ponieważ nie dotyczy danych osobowych. Aplikacje desktopowe zgłaszają awarie (oraz statystyki użycia, jeśli zezwolisz w aplikacji) tą samą drogą — tylko z wcześniej zahaszowanym identyfikatorem instalacji, nigdy z Twoim kontem.",
         "fonts": "Google Fonts — pliki czcionek są ładowane z serwerów Google; Google może przy tym widzieć Twój adres IP.",

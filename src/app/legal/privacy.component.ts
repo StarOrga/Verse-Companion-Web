@@ -13,7 +13,7 @@ import { TranslatePipe } from '@ngx-translate/core';
  *
  * Every claim here is derived from the code, so this page has to be
  * re-checked whenever auth or storage changes. The current mapping:
- *  - sign-in methods → `AuthService` (password + Google OAuth, nothing else),
+ *  - sign-in methods → `AuthService` (password + Google and Discord OAuth, nothing else),
  *  - account fields → `profiles` (00001 / invite-only / username+lang /
  *    flagship migrations) plus Supabase's own `auth.users` record,
  *  - browser storage → `SupabaseClientProvider` (`storageKey: 'sc.auth'`)
@@ -84,6 +84,21 @@ import { TranslatePipe } from '@ngx-translate/core';
       </div>
 
       <div class="sc-card">
+        <h2>{{ 'legal.privacy.discord.title' | translate }}</h2>
+        <p>{{ 'legal.privacy.discord.p1' | translate }}</p>
+        <p>{{ 'legal.privacy.discord.p2' | translate }}</p>
+        <p>{{ 'legal.privacy.discord.p3' | translate }}</p>
+        <ul class="link-list">
+          <li>
+            <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer">
+              {{ 'legal.privacy.discord.policyLink' | translate }}
+            </a>
+          </li>
+        </ul>
+        <p>{{ 'legal.privacy.discord.p4' | translate }}</p>
+      </div>
+
+      <div class="sc-card">
         <h2>{{ 'legal.privacy.local.title' | translate }}</h2>
         <p>{{ 'legal.privacy.local.p1' | translate }}</p>
         <ul class="list">
@@ -101,7 +116,7 @@ import { TranslatePipe } from '@ngx-translate/core';
         <h2>{{ 'legal.privacy.thirdParty.title' | translate }}</h2>
         <p>{{ 'legal.privacy.thirdParty.p1' | translate }}</p>
         <ul class="list">
-          @for (item of ['supabase', 'vercel', 'google', 'posthog', 'posthogServer', 'fonts', 'rsiMedia', 'gameApis'];
+          @for (item of ['supabase', 'vercel', 'google', 'discord', 'posthog', 'posthogServer', 'fonts', 'rsiMedia', 'gameApis'];
                 track item) {
             <li>{{ 'legal.privacy.thirdParty.' + item | translate }}</li>
           }

@@ -5871,7 +5871,7 @@
       "summary": {
         "title": "En resumen",
         "noAds": "Sin publicidad, sin redes publicitarias.",
-        "signIn": "Hay exactamente dos formas de iniciar sesión: correo electrónico y contraseña, o tu cuenta de Google. La vía de Google es opcional y sí envía datos a Google.",
+        "signIn": "Hay exactamente tres formas de iniciar sesión: correo electrónico y contraseña, tu cuenta de Google o tu cuenta de Discord. Google y Discord son opcionales y sí reciben datos.",
         "noTracking": "Sin rastreadores publicitarios. La analítica de producto con PostHog (UE) solo funciona si la permites; está desactivada por defecto. Nuestro propio servidor reporta sus errores y tiempos de ejecución sin ningún dato personal.",
         "minimal": "Solo los datos que necesitan las funciones; nada se vende ni se comparte con fines de marketing.",
         "euHosting": "Los datos de la aplicación se almacenan en la UE (Supabase, región eu-central-1 / Fráncfort)."
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Datos de la cuenta y de la aplicación",
-        "p1": "Solo necesitas una cuenta para las funciones personales (hangar, loadouts, ajustes, comentarios). Las noticias, el Codex y las notas de versión funcionan sin ella. Hay exactamente dos formas de iniciar sesión: correo electrónico más contraseña, o el botón \"Continuar con Google\". La app no usa ningún otro método (ni enlaces mágicos, ni códigos SMS, ni más inicios de sesión social) y no hay formulario de registro: las cuentas se crean mediante una invitación que un administrador envía a tu correo electrónico.",
+        "p1": "Solo necesitas una cuenta para las funciones personales (hangar, loadouts, ajustes, comentarios). Las noticias, el Codex y las notas de versión funcionan sin ella. Hay exactamente tres formas de iniciar sesión: correo electrónico más contraseña, el botón \"Continuar con Google\" o el botón \"Continuar con Discord\". La app no usa ningún otro método (ni enlaces mágicos, ni códigos SMS, ni más inicios de sesión social) y no hay formulario de registro: las cuentas se crean mediante una invitación que un administrador envía a tu correo electrónico.",
         "p2": "Para el inicio de sesión, nuestro proveedor de backend Supabase guarda un registro de autenticación tuyo en la región de la UE eu-central-1 (Fráncfort): tu correo electrónico, un hash de contraseña con sal si usas contraseña (nunca la contraseña en texto plano), los métodos de inicio de sesión vinculados y marcas de tiempo como la invitación, la creación y el último inicio de sesión.",
         "p3": "Además hay un registro de perfil con lo que la app necesita para ti: un nombre para mostrar (al crearlo, la parte de tu correo antes de la @), el nombre de usuario que eliges tú, tu preferencia de idioma y de canal del juego, opcionalmente tu handle de RSI y tu nave insignia, además de tu rol (espectador, colaborador, admin) y si tu cuenta está aprobada. El rol y la aprobación deciden qué puedes ver y hacer.",
         "p4": "Los datos de funciones que creas (naves del hangar, loadouts, enlaces de naves, borradores guardados, ajustes) se guardan bajo tu cuenta y solo tú puedes leerlos, lo cual se aplica mediante seguridad a nivel de fila en la base de datos. Excepciones: los comentarios que envías los ven los mantenedores, con tu cuenta como remitente para poder responderte; y lo que muestras a tus amigos (consulta \"Amigos y visibilidad\").",
@@ -5899,6 +5899,14 @@
         "policyLink": "Política de privacidad de Google (policies.google.com/privacy)",
         "p4": "La base legal de esta vía es tu consentimiento (art. 6.1.a del RGPD): decides de nuevo en cada inicio de sesión si la usas. Si quieres eliminar un vínculo existente con Google, contacta a los mantenedores por las vías del aviso legal del sitio."
       },
+      "discord": {
+        "title": "Inicio de sesión con Discord",
+        "p1": "La vía de Discord es opcional: con correo y contraseña entras sin Discord. Cuando tocas \"Continuar con Discord\", la app te envía a la página de inicio de sesión de Discord (discord.com). Así, Discord se entera de que inicias sesión en Verse Companion, junto con los datos técnicos que lleva cada visita a una página (dirección IP, navegador, hora). El proveedor es Discord Netherlands B.V. (Países Bajos) o Discord Inc. (EE. UU.).",
+        "p2": "Tras un inicio de sesión exitoso, Discord nos devuelve datos que Supabase guarda en el registro de autenticación de tu cuenta: el identificador de tu cuenta de Discord, tu correo electrónico, el nombre que tienes registrado en Discord y la URL de tu foto de perfil de Discord. Casi nada de esto se muestra: tu nombre aparece en el menú de la cuenta, y solo mientras no hayas definido tu propio nombre de usuario; la app nunca carga tu foto de perfil, solo muestra la primera letra como inicial.",
+        "p3": "Nada vuelve a Discord más allá del propio inicio de sesión: ni datos de hangar, del Codex o de uso. Lo que Discord haga por su parte con los datos del inicio de sesión se rige por la política de privacidad de Discord:",
+        "policyLink": "Política de privacidad de Discord (discord.com/privacy)",
+        "p4": "La base legal de esta vía es tu consentimiento (art. 6.1.a del RGPD): decides de nuevo en cada inicio de sesión si la usas. Si quieres eliminar un vínculo existente con Discord, contacta a los mantenedores por las vías del aviso legal del sitio."
+      },
       "local": {
         "title": "Cookies, almacenamiento local y tu sesión",
         "p1": "Verse Companion no establece cookies, ni propias ni de redes publicitarias. En su lugar, la app usa el almacenamiento local de tu navegador, para estas entradas:",
@@ -5911,7 +5919,7 @@
           "preferences": "Categoría \"Preferencias\" — estado de comodidad como filtros de noticias, artículos guardados, naves favoritas y páginas de búsqueda abiertas recientemente. Solo se escribe si lo permites; al retirar tu consentimiento esas entradas se eliminan de inmediato.",
           "statistics": "Categoría \"Estadísticas\" — el estado de la analítica de producto anónima (PostHog). Solo se crea si lo permites; al retirar tu consentimiento se elimina de inmediato."
         },
-        "p2": "Durante un inicio de sesión con Google hay brevemente una entrada adicional en el almacenamiento de sesión (sc.oauth-redirect-qs) para que vuelvas a la página de la que vienes. Desaparece, a más tardar, al cerrar la pestaña.",
+        "p2": "Durante un inicio de sesión con Google o Discord hay brevemente una entrada adicional en el almacenamiento de sesión (sc.oauth-redirect-qs) para que vuelvas a la página de la que vienes. Desaparece, a más tardar, al cerrar la pestaña.",
         "p3": "Si autorizas explícitamente una de nuestras herramientas de escritorio (Verse Data Uploader, Starscape), el navegador entrega el token de acceso de tu sesión al programa que se ejecuta localmente en tu computadora (127.0.0.1): no a un tercero, y nunca a través de la barra de direcciones.",
         "p4": "Como app web instalable (PWA), un service worker guarda en caché archivos estáticos en tu dispositivo para cargar más rápido y usarla sin conexión; esta caché no contiene datos personales y se puede eliminar desinstalando la app o borrando los datos del sitio."
       },
@@ -5921,6 +5929,7 @@
         "supabase": "Supabase (base de datos, autenticación, almacenamiento de archivos) — región de la UE eu-central-1 (Fráncfort); procesa los datos de tu cuenta y de la aplicación por encargo nuestro.",
         "vercel": "Vercel Inc. (alojamiento, CDN) — entrega de la app estática.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — solo si decides iniciar sesión con Google; los detalles están en la sección \"Inicio de sesión con Google\".",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — solo si decides iniciar sesión con Discord; los detalles están en la sección \"Inicio de sesión con Discord\".",
         "posthog": "PostHog (analítica de producto y diagnóstico de errores) — nube de la UE; las solicitudes pasan por la propia dirección de este sitio (/ingest). Solo con tu consentimiento registra eventos de uso, tiempos de carga de páginas, clics muertos y mapas de calor, y errores. Las sesiones en las que ocurre un error se graban para reproducción con todas las entradas enmascaradas. Si has iniciado sesión, PostHog ve un ID seudónimo (un hash con sal de tu ID de cuenta) y tu rol (espectador, colaborador o admin), nunca tu correo electrónico ni tu nombre.",
         "posthogServer": "PostHog (del lado del servidor) — nuestras propias funciones de servidor reportan sus errores y tiempos de ejecución a PostHog (nube de la UE), sin dirección IP, ID de usuario ni contenido. Esto no depende de tu consentimiento porque no interviene ningún dato personal. Las apps de escritorio reenvían sus informes de fallos (y los conteos de uso, si lo permites en la app) por la misma vía, vinculados solo a un identificador de instalación ya convertido en hash, nunca a tu cuenta.",
         "fonts": "Google Fonts — los archivos de fuentes se cargan desde servidores de Google; Google puede ver tu dirección IP.",

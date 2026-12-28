@@ -5871,7 +5871,7 @@
       "summary": {
         "title": "En bref",
         "noAds": "Pas de publicité, pas de réseaux publicitaires.",
-        "signIn": "Il y a exactement deux façons de te connecter : adresse e-mail et mot de passe, ou ton compte Google. La voie Google est facultative et transmet bien des données à Google.",
+        "signIn": "Il y a exactement trois façons de te connecter : adresse e-mail et mot de passe, ton compte Google ou ton compte Discord. Google et Discord sont facultatifs et reçoivent bien des données.",
         "noTracking": "Aucun traceur publicitaire. L'analyse produit via PostHog (UE) ne fonctionne que si tu l'autorises — désactivée par défaut. Notre propre serveur signale ses erreurs et temps d'exécution sans aucune donnée personnelle.",
         "minimal": "Uniquement les données nécessaires aux fonctions — rien n'est vendu ni partagé à des fins marketing.",
         "euHosting": "Les données de l'application sont stockées dans l'UE (Supabase, région eu-central-1 / Francfort)."
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Données de compte et d'application",
-        "p1": "Tu n'as besoin d'un compte que pour les fonctions personnelles (hangar, loadouts, paramètres, retours). Les actualités, le codex et les notes de version fonctionnent sans. Il y a exactement deux façons de te connecter : adresse e-mail plus mot de passe, ou le bouton « Continuer avec Google ». L'application n'utilise aucune autre méthode — ni liens magiques, ni codes SMS, ni autres connexions sociales — et il n'y a pas de formulaire d'inscription : les comptes sont créés par une invitation qu'un administrateur envoie à ton adresse e-mail.",
+        "p1": "Tu n'as besoin d'un compte que pour les fonctions personnelles (hangar, loadouts, paramètres, retours). Les actualités, le codex et les notes de version fonctionnent sans. Il y a exactement trois façons de te connecter : adresse e-mail plus mot de passe, le bouton « Continuer avec Google » ou le bouton « Continuer avec Discord ». L'application n'utilise aucune autre méthode — ni liens magiques, ni codes SMS, ni autres connexions sociales — et il n'y a pas de formulaire d'inscription : les comptes sont créés par une invitation qu'un administrateur envoie à ton adresse e-mail.",
         "p2": "Pour la connexion, notre prestataire backend Supabase conserve à ton sujet un enregistrement d'authentification dans la région UE eu-central-1 (Francfort) : ton adresse e-mail, un hash de mot de passe salé si tu utilises la connexion par mot de passe (jamais le mot de passe en clair), les méthodes de connexion associées et des horodatages tels que l'invitation, la création et la dernière connexion.",
         "p3": "S'y ajoute un enregistrement de profil avec ce dont l'application a besoin pour toi : un nom d'affichage (au départ la partie de ton adresse e-mail avant le @), le nom d'utilisateur que tu choisis toi-même, ta langue et ta préférence de canal de jeu, éventuellement ton pseudo RSI et ton vaisseau amiral, ainsi que ton rôle (viewer, collaborator, admin) et si ton compte est validé. Le rôle et la validation déterminent ce que tu peux voir et faire.",
         "p4": "Les données de fonctions que tu crées (vaisseaux du hangar, loadouts, liens de vaisseaux, brouillons enregistrés, paramètres) sont stockées sous ton compte et lisibles par toi — garanti par la sécurité au niveau des lignes dans la base de données. Exceptions : les retours que tu envoies sont visibles par les mainteneurs, avec ton compte comme expéditeur pour qu'ils puissent répondre ; et ce que tu montres à tes amis (voir « Amis et visibilité »).",
@@ -5899,6 +5899,14 @@
         "policyLink": "Politique de confidentialité de Google (policies.google.com/privacy)",
         "p4": "La base juridique de cette voie est ton consentement (art. 6, par. 1, point a du RGPD) : tu décides à chaque connexion de l'utiliser ou non. Si tu veux supprimer un lien Google existant, contacte les mainteneurs via les moyens indiqués dans les mentions légales."
       },
+      "discord": {
+        "title": "Connexion avec Discord",
+        "p1": "La voie Discord est facultative — avec e-mail et mot de passe, tu accèdes à ton compte sans Discord. Quand tu appuies sur « Continuer avec Discord », l'application te redirige vers la page de connexion de Discord (discord.com). Discord apprend ainsi que tu te connectes à Verse Companion, avec les données techniques que porte chaque visite de page (adresse IP, navigateur, heure). Le prestataire est Discord Netherlands B.V. (Pays-Bas) ou Discord Inc. (États-Unis).",
+        "p2": "Après une connexion réussie, Discord nous renvoie des données que Supabase enregistre dans l'enregistrement d'authentification de ton compte : l'identifiant de ton compte Discord, ton adresse e-mail, le nom enregistré chez Discord et l'URL de ta photo de profil Discord. Presque rien n'en est affiché — ton nom apparaît dans le menu du compte, et seulement tant que tu n'as pas défini ton propre nom d'utilisateur ; l'application ne charge jamais ta photo de profil, elle n'affiche que la première lettre comme initiale.",
+        "p3": "Rien ne retourne à Discord au-delà de la connexion elle-même — ni données de hangar, de codex ou d'utilisation. Ce que Discord fait des données de connexion de son côté relève de la politique de confidentialité de Discord :",
+        "policyLink": "Politique de confidentialité de Discord (discord.com/privacy)",
+        "p4": "La base juridique de cette voie est ton consentement (art. 6, par. 1, point a du RGPD) : tu décides à chaque connexion de l'utiliser ou non. Si tu veux supprimer un lien Discord existant, contacte les mainteneurs via les moyens indiqués dans les mentions légales."
+      },
       "local": {
         "title": "Cookies, stockage local et session",
         "p1": "Verse Companion ne dépose aucun cookie — ni les siens, ni ceux de réseaux publicitaires. L'application utilise à la place le stockage local de ton navigateur, pour ces entrées :",
@@ -5911,7 +5919,7 @@
           "preferences": "Catégorie « Préférences » — état de confort comme les filtres d'actualités, articles enregistrés, vaisseaux favoris et pages de recherche récemment ouvertes. N'est écrit que si tu l'autorises ; un retrait du consentement supprime ces entrées immédiatement.",
           "statistics": "Catégorie « Statistiques » — l'état de l'analyse produit anonyme (PostHog). N'est créé que si tu l'autorises ; un retrait du consentement le supprime immédiatement."
         },
-        "p2": "Pendant une connexion Google, une entrée supplémentaire existe brièvement dans le stockage de session (sc.oauth-redirect-qs) pour que tu retombes sur la page d'où tu viens. Elle disparaît au plus tard à la fermeture de l'onglet.",
+        "p2": "Pendant une connexion avec Google ou Discord, une entrée supplémentaire existe brièvement dans le stockage de session (sc.oauth-redirect-qs) pour que tu retombes sur la page d'où tu viens. Elle disparaît au plus tard à la fermeture de l'onglet.",
         "p3": "Si tu autorises explicitement l'un de nos outils de bureau (Verse Data Uploader, Starscape), le navigateur transmet le jeton d'accès de ta session au programme qui tourne localement sur ta machine (127.0.0.1) — pas à un tiers, et jamais via la barre d'adresse.",
         "p4": "En tant qu'application web installable (PWA), un service worker met en cache des fichiers statiques sur ton appareil pour un chargement plus rapide et une utilisation hors ligne — ce cache ne contient aucune donnée personnelle et se supprime en désinstallant l'application ou en effaçant les données du site."
       },
@@ -5921,6 +5929,7 @@
         "supabase": "Supabase (base de données, authentification, stockage de fichiers) — région UE eu-central-1 (Francfort) ; traite tes données de compte et d'application pour notre compte.",
         "vercel": "Vercel Inc. (hébergement, CDN) — diffusion de l'application statique.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — uniquement si tu choisis de te connecter avec Google ; détails dans la section « Connexion avec Google ».",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — uniquement si tu choisis de te connecter avec Discord ; détails dans la section « Connexion avec Discord ».",
         "posthog": "PostHog (analyse produit et diagnostic d'erreurs) — cloud UE ; les requêtes passent par l'adresse propre de ce site (/ingest). Uniquement avec ton accord, il enregistre des événements d'utilisation, temps de chargement des pages, clics morts et cartes de chaleur, ainsi que les erreurs. Les sessions où une erreur survient sont enregistrées pour relecture, toutes les saisies étant masquées. Si tu es connecté, PostHog voit un identifiant pseudonyme (un hash salé de l'ID de ton compte) et ton rôle (viewer, collaborator ou admin) — jamais ton adresse e-mail ni ton nom.",
         "posthogServer": "PostHog (côté serveur) — nos propres fonctions serveur signalent leurs erreurs et temps d'exécution à PostHog (cloud UE), sans adresse IP, ID utilisateur ni contenu. Cela ne dépend pas de ton consentement car aucune donnée personnelle n'est concernée. Les applications de bureau transmettent leurs rapports de plantage (et, si tu l'autorises dans l'application, des statistiques d'utilisation) par la même voie — liés uniquement à un identifiant d'installation déjà haché, jamais à ton compte.",
         "fonts": "Google Fonts — les fichiers de police sont chargés depuis les serveurs de Google ; Google peut voir ton adresse IP.",

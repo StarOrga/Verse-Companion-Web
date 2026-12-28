@@ -5871,7 +5871,7 @@
       "summary": {
         "title": "In short",
         "noAds": "No advertising, no ad networks.",
-        "signIn": "There are exactly two ways to sign in: e-mail address and password, or your Google account. The Google route is optional and does send data to Google.",
+        "signIn": "There are exactly three ways to sign in: e-mail address and password, your Google account, or your Discord account. Google and Discord are optional and do receive data.",
         "noTracking": "No advertising trackers. Product analytics via PostHog (EU) only run if you allow them — off by default. Our own server reports its errors and run times without any personal data.",
         "minimal": "Only the data the features need — nothing is sold or shared for marketing.",
         "euHosting": "Application data is stored in the EU (Supabase, region eu-central-1 / Frankfurt)."
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Account and application data",
-        "p1": "You only need an account for the personal features (hangar, loadouts, settings, feedback). News, codex and release notes work without one. There are exactly two ways to sign in: e-mail address plus password, or the \"Continue with Google\" button. The app uses no other method — no magic links, no SMS codes, no further social logins — and there is no sign-up form: accounts are created by an invitation an administrator sends to your e-mail address.",
+        "p1": "You only need an account for the personal features (hangar, loadouts, settings, feedback). News, codex and release notes work without one. There are exactly three ways to sign in: e-mail address plus password, the \"Continue with Google\" button, or the \"Continue with Discord\" button. The app uses no other method — no magic links, no SMS codes, no further social logins — and there is no sign-up form: accounts are created by an invitation an administrator sends to your e-mail address.",
         "p2": "For sign-in, our backend provider Supabase keeps an auth record about you in the EU region eu-central-1 (Frankfurt): your e-mail address, a salted password hash when you use password sign-in (never the plaintext password), the linked sign-in methods, and timestamps such as invitation, creation and last sign-in.",
         "p3": "On top of that there is a profile record with what the app needs for you: a display name (initially the part of your e-mail address before the @), the username you pick yourself, your language and game-channel preference, optionally your RSI handle and your flagship, plus your role (viewer, collaborator, admin) and whether your account is approved. Role and approval decide what you may see and do.",
         "p4": "Feature data you create (hangar ships, loadouts, ship links, saved drafts, settings) is stored under your account and readable by you — enforced with row-level security in the database. Exceptions: feedback you send is visible to the maintainers, with your account as the sender so they can reply; and what you show to friends (see \"Friends and visibility\").",
@@ -5899,6 +5899,14 @@
         "policyLink": "Google's privacy policy (policies.google.com/privacy)",
         "p4": "The legal basis for this route is your consent (Art. 6(1)(a) GDPR): you decide anew at every sign-in whether to use it. If you want to get rid of an existing Google link, contact the maintainers via the routes in the site notice."
       },
+      "discord": {
+        "title": "Signing in with Discord",
+        "p1": "The Discord route is optional — e-mail and password get you in without Discord. When you tap \"Continue with Discord\", the app sends you to Discord's sign-in page (discord.com). Discord thereby learns that you are signing in to Verse Companion, along with the technical data every page visit carries (IP address, browser, time). The provider is Discord Netherlands B.V. (Netherlands) or Discord Inc. (USA).",
+        "p2": "After a successful sign-in, Discord returns data to us that Supabase stores in your account's auth record: your Discord account id, your e-mail address, the name you have on file with Discord, and the URL of your Discord profile picture. Almost none of it is displayed — your name appears in the account menu, and only for as long as you have not set your own username; the app never loads your profile picture, it only shows the first letter as an initial.",
+        "p3": "Nothing flows back to Discord beyond the sign-in itself — no hangar, codex or usage data. What Discord does with the sign-in data on its side is governed by Discord's own privacy policy:",
+        "policyLink": "Discord's privacy policy (discord.com/privacy)",
+        "p4": "The legal basis for this route is your consent (Art. 6(1)(a) GDPR): you decide anew at every sign-in whether to use it. If you want to get rid of an existing Discord link, contact the maintainers via the routes in the site notice."
+      },
       "local": {
         "title": "Cookies, local storage and your session",
         "p1": "Verse Companion sets no cookies — neither its own nor any from ad networks. Instead the app uses your browser's local storage, for these entries:",
@@ -5911,7 +5919,7 @@
           "preferences": "\"Preferences\" category — convenience state such as news filters, saved articles, favorited ships and recently opened search pages. Only written if you allow it; withdrawing your consent deletes those entries immediately.",
           "statistics": "\"Statistics\" category — the state of the anonymous product analytics (PostHog). Only created if you allow it; withdrawing your consent deletes it immediately."
         },
-        "p2": "During a Google sign-in there is briefly one extra entry in session storage (sc.oauth-redirect-qs) so that you land back on the page you came from. It disappears when the tab closes at the latest.",
+        "p2": "During a sign-in with Google or Discord there is briefly one extra entry in session storage (sc.oauth-redirect-qs) so that you land back on the page you came from. It disappears when the tab closes at the latest.",
         "p3": "If you explicitly authorize one of our desktop tools (Verse Data Uploader, Starscape), the browser hands your session's access token to the program running locally on your machine (127.0.0.1) — not to a third party, and never via the address bar.",
         "p4": "As an installable web app (PWA), a service worker caches static assets on your device for faster loading and offline use — this cache contains no personal data and can be cleared by uninstalling the app or clearing site data."
       },
@@ -5921,6 +5929,7 @@
         "supabase": "Supabase (database, authentication, file storage) — EU region eu-central-1 (Frankfurt); processes your account and application data on our behalf.",
         "vercel": "Vercel Inc. (hosting, CDN) — delivery of the static app.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — only if you choose to sign in with Google; details in the \"Signing in with Google\" section.",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — only if you choose to sign in with Discord; details in the \"Signing in with Discord\" section.",
         "posthog": "PostHog (product analytics and error diagnostics) — EU cloud; requests go through this site's own address (/ingest). Only after you consent it captures usage events, page load times, dead clicks and heatmaps, and errors. Sessions in which an error occurs are recorded for replay with all inputs masked. If you are signed in, PostHog sees a pseudonymous ID (a salted hash of your account ID) and your role (viewer, collaborator or admin) — never your e-mail address or name.",
         "posthogServer": "PostHog (server side) — our own server functions report their errors and run times to PostHog (EU cloud), without IP address, user ID or content. This does not depend on your consent because no personal data is involved. The desktop apps forward their crash reports (and usage counts, if you allow it in the app) the same way — tied only to a pre-hashed installation identifier, never to your account.",
         "fonts": "Google Fonts — font files are loaded from Google servers; Google may see your IP address.",

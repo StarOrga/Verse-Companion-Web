@@ -5871,7 +5871,7 @@
       "summary": {
         "title": "In breve",
         "noAds": "Nessuna pubblicità, nessuna rete pubblicitaria.",
-        "signIn": "Puoi accedere in esattamente due modi: indirizzo e-mail e password, oppure il tuo account Google. La via Google è facoltativa e invia dati a Google.",
+        "signIn": "Puoi accedere in esattamente tre modi: indirizzo e-mail e password, il tuo account Google oppure il tuo account Discord. Google e Discord sono facoltativi e ricevono dati.",
         "noTracking": "Nessun tracker pubblicitario. L'analisi del prodotto tramite PostHog (UE) funziona solo se la consenti — di default è disattivata. Il nostro server riporta errori e tempi di esecuzione senza alcun riferimento personale.",
         "minimal": "Solo i dati necessari alle funzioni — nulla viene venduto o condiviso per scopi di marketing.",
         "euHosting": "I dati dell'applicazione sono archiviati nell'UE (Supabase, regione eu-central-1 / Francoforte)."
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Dati dell'account e dell'applicazione",
-        "p1": "Un account serve solo per le funzioni personali (hangar, loadout, impostazioni, feedback). Notizie, codex e note di rilascio funzionano senza. Per accedere ci sono esattamente due modi: indirizzo e-mail più password, oppure il pulsante \"Continua con Google\". L'app non usa altri metodi — niente magic link, codici SMS o altri social login — e non esiste un modulo di registrazione: gli account nascono da un invito che un amministratore invia al tuo indirizzo e-mail.",
+        "p1": "Un account serve solo per le funzioni personali (hangar, loadout, impostazioni, feedback). Notizie, codex e note di rilascio funzionano senza. Per accedere ci sono esattamente tre modi: indirizzo e-mail più password, il pulsante \"Continua con Google\" oppure il pulsante \"Continua con Discord\". L'app non usa altri metodi — niente magic link, codici SMS o altri social login — e non esiste un modulo di registrazione: gli account nascono da un invito che un amministratore invia al tuo indirizzo e-mail.",
         "p2": "Per l'accesso, il nostro provider backend Supabase conserva un record di autenticazione su di te nella regione UE eu-central-1 (Francoforte): il tuo indirizzo e-mail, un hash della password con salt se usi l'accesso con password (mai la password in chiaro), i metodi di accesso collegati e marcature temporali come invito, creazione e ultimo accesso.",
         "p3": "Inoltre c'è un record di profilo con ciò che l'app richiede per te: un nome visualizzato (inizialmente la parte del tuo indirizzo e-mail prima della @), il nome utente scelto da te, la preferenza di lingua e di canale di gioco, facoltativamente il tuo handle RSI e la tua nave ammiraglia, oltre al tuo ruolo (viewer, collaborator, admin) e all'eventuale approvazione del tuo account. Ruolo e approvazione decidono cosa puoi vedere e fare.",
         "p4": "I dati delle funzioni che crei (navi dell'hangar, loadout, link alle navi, bozze salvate, impostazioni) sono archiviati sotto il tuo account e leggibili da te — garantito dalla row-level security nel database. Eccezioni: il feedback che invii è visibile ai maintainer, con il tuo account come mittente così possono risponderti; e ciò che mostri agli amici (vedi \"Amici e visibilità\").",
@@ -5899,6 +5899,14 @@
         "policyLink": "Informativa sulla privacy di Google (policies.google.com/privacy)",
         "p4": "La base giuridica per questa via è il tuo consenso (art. 6, par. 1, lett. a GDPR): a ogni accesso decidi di nuovo se usarla. Se vuoi eliminare un collegamento Google esistente, contatta i maintainer tramite i recapiti nelle note legali."
       },
+      "discord": {
+        "title": "Accesso con Discord",
+        "p1": "La via Discord è facoltativa — con e-mail e password entri senza Discord. Quando tocchi \"Continua con Discord\", l'app ti indirizza alla pagina di accesso di Discord (discord.com). Discord viene così a sapere che stai accedendo a Verse Companion, insieme ai dati tecnici che ogni visita a una pagina comporta (indirizzo IP, browser, ora). Il provider è Discord Netherlands B.V. (Paesi Bassi) o Discord Inc. (USA).",
+        "p2": "Dopo un accesso riuscito, Discord ci restituisce dati che Supabase salva nel record di autenticazione del tuo account: l'identificativo del tuo account Discord, il tuo indirizzo e-mail, il nome registrato presso Discord e l'URL della tua immagine del profilo Discord. Quasi nulla viene mostrato — il tuo nome appare nel menu dell'account, e solo finché non hai impostato un nome utente tuo; l'app non carica mai la tua immagine del profilo, mostra solo la prima lettera come iniziale.",
+        "p3": "A Discord non torna nulla oltre al processo di accesso stesso — nessun dato di hangar, codex o utilizzo. Ciò che Discord fa dei dati di accesso dal suo lato è regolato dall'informativa sulla privacy di Discord:",
+        "policyLink": "Informativa sulla privacy di Discord (discord.com/privacy)",
+        "p4": "La base giuridica per questa via è il tuo consenso (art. 6, par. 1, lett. a GDPR): a ogni accesso decidi di nuovo se usarla. Se vuoi eliminare un collegamento Discord esistente, contatta i maintainer tramite i recapiti nelle note legali."
+      },
       "local": {
         "title": "Cookie, archiviazione locale e sessione",
         "p1": "Verse Companion non imposta cookie — né propri né di reti pubblicitarie. L'app usa invece l'archiviazione locale del tuo browser, per queste voci:",
@@ -5911,7 +5919,7 @@
           "preferences": "Categoria \"Preferenze\" — stato di comodità come filtri delle notizie, articoli salvati, navi preferite e pagine di ricerca aperte di recente. Viene scritta solo se la consenti; revocando il consenso queste voci vengono eliminate subito.",
           "statistics": "Categoria \"Statistiche\" — lo stato dell'analisi anonima del prodotto (PostHog). Viene creato solo se lo consenti; revocando il consenso viene eliminato subito."
         },
-        "p2": "Durante un accesso con Google c'è brevemente una voce aggiuntiva nella session storage (sc.oauth-redirect-qs), così al ritorno torni alla pagina da cui sei partito. Scompare al più tardi alla chiusura della scheda.",
+        "p2": "Durante un accesso con Google o Discord c'è brevemente una voce aggiuntiva nella session storage (sc.oauth-redirect-qs), così al ritorno torni alla pagina da cui sei partito. Scompare al più tardi alla chiusura della scheda.",
         "p3": "Se autorizzi esplicitamente uno dei nostri strumenti desktop (Verse Data Uploader, Starscape), il browser consegna il token di accesso della tua sessione al programma in esecuzione in locale sul tuo computer (127.0.0.1) — non a terzi, e mai tramite la barra degli indirizzi.",
         "p4": "Come web app installabile (PWA), un service worker memorizza in cache sul tuo dispositivo file statici per un caricamento più rapido e l'uso offline — questa cache non contiene dati personali e si rimuove disinstallando l'app o cancellando i dati del sito."
       },
@@ -5921,6 +5929,7 @@
         "supabase": "Supabase (database, autenticazione, archiviazione file) — regione UE eu-central-1 (Francoforte); tratta i dati del tuo account e dell'applicazione per nostro conto.",
         "vercel": "Vercel Inc. (hosting, CDN) — erogazione dell'app statica.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — solo se scegli di accedere con Google; dettagli nella sezione \"Accesso con Google\".",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — solo se scegli di accedere con Discord; dettagli nella sezione \"Accesso con Discord\".",
         "posthog": "PostHog (analisi del prodotto e diagnostica degli errori) — cloud UE; le richieste passano dall'indirizzo di questo stesso sito (/ingest). Solo dopo il tuo consenso registra eventi di utilizzo, tempi di caricamento delle pagine, clic morti e heatmap, ed errori. Le sessioni in cui si verifica un errore vengono registrate per la riproduzione con tutti gli input mascherati. Se hai effettuato l'accesso, PostHog vede un ID pseudonimo (un hash con salt dell'ID del tuo account) e il tuo ruolo (viewer, collaborator o admin) — mai il tuo indirizzo e-mail o nome.",
         "posthogServer": "PostHog (lato server) — le nostre funzioni server riportano errori e tempi di esecuzione a PostHog (cloud UE), senza indirizzo IP, ID utente o contenuti. Non dipende dal tuo consenso perché non sono coinvolti dati personali. Le app desktop inoltrano i report di crash (e, se lo consenti nell'app, i conteggi di utilizzo) allo stesso modo — legati solo a un identificativo dell'installazione già sottoposto a hash, mai al tuo account.",
         "fonts": "Google Fonts — i file dei font vengono caricati dai server di Google; Google può vedere il tuo indirizzo IP.",

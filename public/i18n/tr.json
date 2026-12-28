@@ -5871,7 +5871,7 @@
       "summary": {
         "title": "Kısaca",
         "noAds": "Reklam yok, reklam ağı yok.",
-        "signIn": "Giriş yapmanın tam olarak iki yolu var: e-posta adresi ve parola ya da Google hesabın. Google yolu isteğe bağlıdır ve Google'a veri gönderir.",
+        "signIn": "Giriş yapmanın tam olarak üç yolu var: e-posta adresi ve parola, Google hesabın ya da Discord hesabın. Google ve Discord isteğe bağlıdır ve bu sırada veri alır.",
         "noTracking": "Reklam izleyicisi yok. PostHog (AB) ile ürün analitiği yalnızca izin verirsen çalışır — varsayılan olarak kapalı. Kendi sunucumuz hatalarını ve çalışma sürelerini kişisel veri içermeden bildirir.",
         "minimal": "Yalnızca özelliklerin ihtiyaç duyduğu veriler — hiçbir şey satılmaz veya pazarlama amacıyla paylaşılmaz.",
         "euHosting": "Uygulama verileri AB'de saklanır (Supabase, eu-central-1 / Frankfurt bölgesi)."
@@ -5883,7 +5883,7 @@
       },
       "account": {
         "title": "Hesap ve uygulama verileri",
-        "p1": "Hesaba yalnızca kişisel özellikler (hangar, loadout'lar, ayarlar, geri bildirim) için ihtiyacın var. Haberler, codex ve sürüm notları hesapsız çalışır. Giriş yapmanın tam olarak iki yolu var: e-posta adresi artı parola ya da \"Google ile devam et\" düğmesi. Uygulama başka yöntem kullanmaz — sihirli bağlantı, SMS kodu, başka sosyal girişler yok — ve kayıt formu da yok: hesaplar, bir yöneticinin e-posta adresine gönderdiği davetle oluşur.",
+        "p1": "Hesaba yalnızca kişisel özellikler (hangar, loadout'lar, ayarlar, geri bildirim) için ihtiyacın var. Haberler, codex ve sürüm notları hesapsız çalışır. Giriş yapmanın tam olarak üç yolu var: e-posta adresi artı parola, \"Google ile devam et\" düğmesi ya da \"Discord ile devam et\" düğmesi. Uygulama başka yöntem kullanmaz — sihirli bağlantı, SMS kodu, başka sosyal girişler yok — ve kayıt formu da yok: hesaplar, bir yöneticinin e-posta adresine gönderdiği davetle oluşur.",
         "p2": "Giriş için arka uç sağlayıcımız Supabase, AB bölgesi eu-central-1'de (Frankfurt) hakkında bir auth kaydı tutar: e-posta adresin, parola girişi kullanıyorsan tuzlanmış bir parola karması (asla düz metin parola değil), bağlı giriş yöntemleri ve davet, oluşturma ve son giriş gibi zaman damgaları.",
         "p3": "Buna ek olarak, uygulamanın senin için ihtiyaç duyduğu bilgileri içeren bir profil kaydı vardır: bir görünen ad (başlangıçta e-posta adresinin @ öncesi kısmı), kendi seçtiğin kullanıcı adı, dil ve oyun kanalı tercihin, isteğe bağlı olarak RSI handle'ın ve amiral geminin, ayrıca rolün (viewer, collaborator, admin) ve hesabının onaylı olup olmadığı. Rol ve onay, neyi görüp yapabileceğini belirler.",
         "p4": "Oluşturduğun özellik verileri (hangar gemileri, loadout'lar, gemi bağlantıları, kayıtlı taslaklar, ayarlar) hesabın altında saklanır ve senin tarafından okunabilir — veritabanında row-level security ile sağlanır. İstisnalar: gönderdiğin geri bildirimi bakımcılar görür, yanıt verebilsinler diye gönderen olarak hesabınla; ve arkadaşlarına gösterdiklerin (bkz. \"Arkadaşlar ve görünürlük\").",
@@ -5899,6 +5899,14 @@
         "policyLink": "Google gizlilik politikası (policies.google.com/privacy)",
         "p4": "Bu yolun yasal dayanağı rızandır (GDPR madde 6/1-a): kullanıp kullanmayacağına her girişte yeniden sen karar verirsin. Mevcut bir Google bağlantısından kurtulmak istersen, künyedeki iletişim yollarından bakımcılara ulaş."
       },
+      "discord": {
+        "title": "Discord ile giriş",
+        "p1": "Discord yolu isteğe bağlıdır — e-posta ve parolayla Discord olmadan da hesabına girebilirsin. \"Discord ile devam et\"e dokunduğunda uygulama seni Discord'un giriş sayfasına (discord.com) yönlendirir. Discord böylece Verse Companion'a giriş yaptığını ve her sayfa ziyaretinin taşıdığı teknik verileri (IP adresi, tarayıcı, zaman) öğrenir. Sağlayıcı Discord Netherlands B.V. (Hollanda) veya Discord Inc.'dir (ABD).",
+        "p2": "Başarılı girişten sonra Discord bize, Supabase'in hesabının auth kaydında sakladığı verileri döndürür: Discord hesap kimliğin, e-posta adresin, Discord'da kayıtlı adın ve Discord profil resminin adresi. Bunların neredeyse hiçbiri gösterilmez — adın hesap menüsünde görünür, o da yalnızca kendi kullanıcı adını belirlemediğin sürece; uygulama profil resmini hiç yüklemez, yalnızca ilk harfi baş harf olarak gösterir.",
+        "p3": "Girişin kendisinin ötesinde Discord'a hiçbir şey geri akmaz — hangar, codex veya kullanım verisi yok. Discord'un giriş verileriyle kendi tarafında ne yaptığı, Discord'un kendi gizlilik politikasına tabidir:",
+        "policyLink": "Discord gizlilik politikası (discord.com/privacy)",
+        "p4": "Bu yolun yasal dayanağı rızandır (GDPR madde 6/1-a): kullanıp kullanmayacağına her girişte yeniden sen karar verirsin. Mevcut bir Discord bağlantısından kurtulmak istersen, künyedeki iletişim yollarından bakımcılara ulaş."
+      },
       "local": {
         "title": "Çerezler, yerel depolama ve oturumun",
         "p1": "Verse Companion çerez kullanmaz — ne kendisinin ne de reklam ağlarının. Bunun yerine uygulama tarayıcının yerel depolamasını şu girdiler için kullanır:",
@@ -5911,7 +5919,7 @@
           "preferences": "\"Tercihler\" kategorisi — haber filtreleri, kaydedilen makaleler, favori gemiler ve aramada en son açılan sayfalar gibi kolaylık durumu. Yalnızca izin verirsen yazılır; rızanı geri çekmek bu girdileri hemen siler.",
           "statistics": "\"İstatistik\" kategorisi — anonim ürün analitiğinin (PostHog) durumu. Yalnızca izin verirsen oluşur; rızanı geri çekmek onu hemen siler."
         },
-        "p2": "Google girişi sırasında oturum depolamasında kısa süreliğine fazladan bir girdi (sc.oauth-redirect-qs) bulunur; böylece geldiğin sayfaya geri dönersin. En geç sekme kapandığında silinir.",
+        "p2": "Google veya Discord ile giriş sırasında oturum depolamasında kısa süreliğine fazladan bir girdi (sc.oauth-redirect-qs) bulunur; böylece geldiğin sayfaya geri dönersin. En geç sekme kapandığında silinir.",
         "p3": "Masaüstü araçlarımızdan birini (Verse Data Uploader, Starscape) açıkça yetkilendirirsen, tarayıcı oturumunun erişim token'ını makinende yerel olarak çalışan programa (127.0.0.1) iletir — üçüncü bir tarafa değil ve asla adres çubuğu üzerinden değil.",
         "p4": "Yüklenebilir bir web uygulaması (PWA) olarak, bir service worker daha hızlı yükleme ve çevrimdışı kullanım için statik dosyaları cihazında önbelleğe alır — bu önbellek kişisel veri içermez ve uygulamayı kaldırarak ya da site verilerini silerek temizlenebilir."
       },
@@ -5921,6 +5929,7 @@
         "supabase": "Supabase (veritabanı, kimlik doğrulama, dosya depolama) — AB bölgesi eu-central-1 (Frankfurt); hesap ve uygulama verilerini bizim adımıza işler.",
         "vercel": "Vercel Inc. (barındırma, CDN) — statik uygulamanın sunulması.",
         "google": "Google Sign-In (Google Ireland Limited / Google LLC) — yalnızca bilerek Google ile giriş yaparsan; ayrıntılar \"Google ile giriş\" bölümünde.",
+        "discord": "Discord (Discord Netherlands B.V. / Discord Inc.) — yalnızca bilerek Discord ile giriş yaparsan; ayrıntılar \"Discord ile giriş\" bölümünde.",
         "posthog": "PostHog (ürün analitiği ve hata tanılama) — AB bulutu; istekler bu sitenin kendi adresi (/ingest) üzerinden geçer. Yalnızca onayından sonra kullanım olaylarını, sayfa yükleme sürelerini, ölü tıklamaları, ısı haritalarını ve hataları kaydeder. Hata oluşan oturumlar, tüm girdiler maskelenmiş olarak yeniden oynatma için kaydedilir. Giriş yaptıysan PostHog takma adlı bir kimlik (hesap kimliğinin tuzlanmış karması) ve rolünü (viewer, collaborator veya admin) görür — asla e-posta adresini veya adını değil.",
         "posthogServer": "PostHog (sunucu tarafı) — kendi sunucu fonksiyonlarımız hatalarını ve çalışma sürelerini IP adresi, kullanıcı kimliği veya içerik olmadan PostHog'a (AB bulutu) bildirir. Kişisel veri söz konusu olmadığından bu, rızana bağlı değildir. Masaüstü uygulamaları çökme raporlarını (ve uygulamada izin verirsen kullanım sayılarını) aynı yoldan iletir — yalnızca önceden karması alınmış bir kurulum kimliğine bağlı, asla hesabına değil.",
         "fonts": "Google Fonts — yazı tipi dosyaları Google sunucularından yüklenir; Google bu sırada IP adresini görebilir.",
