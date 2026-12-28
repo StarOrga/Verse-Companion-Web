@@ -79,7 +79,7 @@ export interface OpenBubble {
  *
  * UNSENT TEXT IS CARRIED, NEVER A DRAFT (#480). The text bubble's composer
  * writes to one `user:pin:<uuid>` scope per bubble session. Re-aiming (the
- * crosshair, F2+click, „Melden“) moves that same scope to the new spot
+ * crosshair, Ctrl+Alt+click, „Melden“) moves that same scope to the new spot
  * and another page docks the bubble — the text goes along. Closing the bubble
  * (✕, Escape, a click beside it, folding the dock, opening a topic or a view of
  * the panel) drops the text and offers an undo toast; only once that window
@@ -145,7 +145,7 @@ export class FeedbackDockService {
   /**
    * Bumped by every pick: the bubble puts the caret in its text box — also when it was
    * already open (a re-aim keeps the composer mounted) and also when the picked
-   * element, a link above all, pulls focus back after the F2+click (#487).
+   * element, a link above all, pulls focus back after the Ctrl+Alt+click (#487).
    */
   readonly focusTick = signal(0);
   /**
@@ -528,7 +528,7 @@ export class FeedbackDockService {
    * (#490, design-system.md rule 11).
    *
    * `via`: the crosshair, „Ganze Seite“ / „Melden“ (the page as a whole), or an
-   * F2+click straight on the page (the capture gesture, no crosshair
+   * Ctrl+Alt+click straight on the page (the capture gesture, no crosshair
    * step). `anchor`: where the bubble points; defaults to the element, „Melden“
    * passes its own button so the bubble rises out of the dock. A pick of the
    * whole page (`via: 'page'`) stands the bubble on the dock (`docked`). An
@@ -650,7 +650,7 @@ export class FeedbackDockService {
   /**
    * „Melden“ (#463): the text box for the page as a whole, open and focused at
    * once. Pointing at a spot stays one step away: the crosshair button beside
-   * it, or F2+click on the spot.
+   * it, or Ctrl+Alt+click on the spot.
    */
   report(label: string, anchor: Element | null): Promise<void> {
     const main = document.querySelector('main, [role="main"]') ?? document.body;

@@ -238,25 +238,27 @@ number is assigned once, at insert, and never changes.
 ### Pointing at a part of the page (feedback #243)
 
 **Admins point by clicking** (continuation of 2026-10-26): `<sc-feedback-capture>`
-in the shell catches an admin's **click while F2 is held** anywhere, links
-included (admin feedback #540). Every browser modifier has a click action of its
+in the shell catches an admin's **Ctrl+Alt+click** (⌘+⌥+click on a Mac, where
+Ctrl+click is the context menu) anywhere, links
+included (admin feedback #540). Each modifier alone has a click action of its
 own and was dropped for it: Ctrl opens a new tab (#482), Alt downloads a link as
 an HTML file (#496), Shift opens a new window and extends the text selection
 (#540). They all stay the browser's and the page's (Shift+click steps the
-gallery view switch back), and a chord with one of them is ignored. A letter key
+gallery view switch back), and Ctrl+Alt with Shift on top is ignored. A letter key
 was no way out: every letter starts the type-to-search of the Codex pages and
 the Verse hub, and types into the search field that holds the caret after a page
-load or into the bubble's own text box. F2 types nothing and has no action in
-the browser, so the gesture also re-aims while the caret is in the bubble. On a
-laptop whose F keys are media keys it needs Fn; „Zeigen“ in the dock does the
-same without a key.
+load or into the bubble's own text box. F2 did none of that, but the hand
+resting on the keyboard had to leave it to reach the key. Ctrl and Alt lie under
+that hand and type nothing, so the gesture also re-aims while the caret is in
+the bubble. AltGr counts as Ctrl+Alt in a click on Windows, so AltGr+click
+points too. „Zeigen“ in the dock does the same without a key.
 
-`trackFeedbackKey` (`src/app/core/feedback-press.util.ts`) follows the key in
-one place, only while the capture is armed, and lets go on blur and on a tab
-change, so a missed release never swallows a click. While an iframe (a video)
-has the focus the page sees no key. The capture cancels the mousedown and the
-click. Holding F2 alone for 150 ms dissolves the open
-admin panel so the page behind can be hovered. The
+`isFeedbackChord` (`src/app/core/feedback-press.util.ts`) reads the modifiers off
+the click itself, so no key is tracked and none can get stuck. The capture
+cancels the mousedown (no text selection, no drag) and the click (no tab, no
+download), and the release of Alt that ends the gesture, so the focus does not
+jump to the browser's menu button. Holding Ctrl+Alt for 150 ms dissolves the open
+admin panel so the page behind can be hovered; AltGr does not. The
 click's own action is cancelled, the element flashes, and
 `<section label> › <role> „<name>“` becomes the first line of the draft — with
 the panel open, minimized or shut (a shut admin panel opens with the line seeded
@@ -267,7 +269,7 @@ Code: `src/app/feedback/feedback-capture.{component,util}.ts`.
 (`[scDialog]` with `aria-modal`) makes the rest of the page inert, but the
 feedback tool — `FEEDBACK_TOOL_UI` in `src/app/core/feedback-press.util.ts`: the
 "Feedback am Ort" dock, the old admin panel, the capture flash — is skipped
-(`ModalInertService`), so the admin can F2+click into the open gallery image
+(`ModalInertService`), so the admin can Ctrl+Alt+click into the open gallery image
 and write about it; the dock layers sit above every popup. A modal the
 feedback tool opened itself (a confirm from a topic card) still makes the tool
 inert. In full screen (the Fullscreen API shows only the fullscreen element)

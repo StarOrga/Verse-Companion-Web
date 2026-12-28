@@ -6276,8 +6276,8 @@
     "details": "Dettagli"
   },
   "feedbackCapture": {
-    "hint": "Suggerimento per admin: un clic tenendo premuto F2 prende l’elemento come riferimento, anche a pannello chiuso.",
-    "hintDock": "Suggerimento: un clic su un altro punto tenendo premuto F2 apre lì un nuovo argomento.",
+    "hint": "Suggerimento per admin: Ctrl+Alt+clic prende l’elemento come riferimento, anche a pannello chiuso.",
+    "hintDock": "Suggerimento: Ctrl+Alt+clic su un altro punto apre lì un nuovo argomento.",
     "element": "{{role}} «{{name}}»",
     "role": {
       "link": "Link",
@@ -10259,7 +10259,7 @@
     }
   },
   "feedbackDock": {
-    "aimSpot": "Indica un punto · oppure tieni premuto F2 e fai clic sul punto",
+    "aimSpot": "Indica un punto · oppure Ctrl+Alt+clic sul punto",
     "panel": {
       "comment": "Commenta",
       "commentPlaceholder": "Cosa deve sapere la routine al riguardo?",
