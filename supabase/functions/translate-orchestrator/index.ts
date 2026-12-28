@@ -9,6 +9,8 @@
 //   POST { op: 'learn', lang }                       admin, starts a learning pass
 // import_seed / sync_sources / learn only start a pass (translation_passes); later ticks run it in slices.
 //   POST { op: 'draft_outreach', source_id }         admin, maintainer message DRAFT (never sent)
+//   POST { op: 'app_translate', product, lang, items } admin, one synchronous slice of our own app strings
+//                                                    (_apps.ts); booked as ledger kind 'app' under the same monthly cap
 //
 // AUTH (verify_jwt = false in config.toml; checked here):
 //   * service-role key       -> every op
@@ -44,6 +46,7 @@ import { makeLearnDb } from './_learn_db.ts';
 import { withPosthog } from '../_shared/posthog.ts';
 import { classifyToken, publicTickClaim } from './_auth.ts';
 import { claimRun } from '../_shared/claim-run.ts';
+import { appTranslate } from './_apps_run.ts';
 
 function logWarn(msg: string, data?: Record<string, unknown>): void {
   console.warn(`translate-orchestrator: ${msg}`, data ? JSON.stringify(data) : '');
@@ -117,6 +120,17 @@ Deno.serve(withPosthog('translate-orchestrator', async (req) => {
     }
   }
   if (!allowed) return json({ error: 'unauthorized' }, 401);
+
+  // Our own apps need no R2 (no build, no overlay): answered before the storage check.
+  if (op === 'app_translate') {
+    try {
+      return json({ ok: true, ...(await appTranslate(admin, body, actor, (Deno.env.get('TRANSLATE_ANTHROPIC_API_KEY') ?? '').trim())) });
+    } catch (e) {
+      const res = failureResponse(e, op, CORS);
+      if (res.status >= 500) logWarn('app_translate failed', { error: errMessage(e) });
+      return res;
+    }
+  }
 
   const r2 = r2FromEnv((k) => Deno.env.get(k));
   if (!r2) return json({ error: 'translate.r2_not_configured' }, 503);

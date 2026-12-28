@@ -4,6 +4,11 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.326.4] - 2026-12-28
+
+### Added
+- AI translation: a product switch (ingame, Verse Companion Web, Verse Companion App, Data Uploader, browser extension, Starscape). Our own apps show their coverage per language, start an AI run per language and export the finished file, all under the one monthly limit. → /admin/translations
+
 ## [0.326.3] - 2026-12-28
 
 ### Added
