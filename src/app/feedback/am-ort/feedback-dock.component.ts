@@ -44,7 +44,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
  * The unfold is a clip-path reveal of the always-rendered bar, so the launcher
  * never jumps (the tray is `inert` while folded).
  *
- * F2+click (#540) anywhere on the page
+ * Ctrl+Alt+click (#540) anywhere on the page
  * opens a bubble at that element straight away (no crosshair step): the dock
  * hands `sc-feedback-capture` its sink while it is active.
  *
@@ -77,7 +77,7 @@ import { boardTopics, ownTopics, withOwnQuestions } from './panel-topics';
       @let view = dock.shownView();
       <div class="wrap" [class.open]="dock.expanded()" [class.has-panel]="!!view" [class.is-large]="dock.large()" (keydown.escape)="onEscape($event)">
         @if (view) {
-          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins'" [admin]="admin()"
+          <sc-feedback-panel class="panel" animate.enter="panel-in" [class.is-line]="view === 'pins' || dock.aside()" [admin]="admin()"
                              scDialog [scDialogModal]="false" scDialogInitialFocus="container" (scDialogEscape)="dock.back()"
                              role="dialog" [attr.aria-label]="'feedbackDock.title' | translate" />
         }
@@ -277,7 +277,7 @@ export class FeedbackDockComponent {
       if (!this.gate.active()) untracked(() => this.dock.minimize());
     });
 
-    // F2+click on the page opens a bubble right there (sc-feedback-capture
+    // Ctrl+Alt+click on the page opens a bubble right there (sc-feedback-capture
     // owns the gesture rules, #540).
     const sink = (el: Element) => {
       const label = pinLabel(el, this.spots.spots(), (key, params) => this.translate.instant(key, params) as string);

@@ -4,6 +4,16 @@ All notable changes to SC Companion are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.326.6] - 2026-12-28
+
+### Added
+- Feedback: an opened topic has a link "Go there" under its title. It opens the page, scrolls to the spot the topic is about and lets it blink, while the topic stays open to accept, reject or correct.
+
+## [0.326.5] - 2026-12-28
+
+### Changed
+- Feedback: point at a spot with Ctrl+Alt+click instead of F2+click. Both keys lie under the resting left hand, and the click opens no tab, no download and no selection.
+
 ## [0.326.4] - 2026-12-28
 
 ### Added

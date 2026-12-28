@@ -12,10 +12,16 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { USER_EVENTS } from '../../core/fragment-scroll';
 import { ScTooltipDirective } from '../../shared/tooltip/sc-tooltip.directive';
+import type { FeedbackSpot } from '../feedback-context';
 import { DockPin, DockPinTone, pinTone } from './dock-pins';
 import { FeedbackDockService } from './feedback-dock.service';
-import { besideOthers, pinPoint, pinSize, pinViewport, placePin, rectOf } from './pin-placement';
+import { besideOthers, locateSpot, pinPoint, pinSize, pinViewport, placePin, rectOf } from './pin-placement';
+import { SPOT_FLASH_MS, SPOT_WAIT_MS, SpotJump, bringIntoView, coversSpot, inView, visibleBox } from './spot-jump';
+
+/** A spot that will not come into view (a closed drawer) is not pulled at forever. */
+const MAX_PULLS = 5;
 
 interface AnchoredPin {
   pin: DockPin;
@@ -33,8 +39,8 @@ interface TopPin {
 
 /**
  * The pins on the page (A7, A8, A9) — drawn only while the dock is open. In the
- * pins view the page steps back behind them and they stand larger; a page link
- * of the panel lands here too: its spot scrolls into view and its pin pulses.
+ * pins view the page steps back behind them and they stand larger; „Hingehen“
+ * on a card lands here too: its spot scrolls into view and blinks, its pin pulses.
  *
  * An anchored pin sits on its element's top-right corner and follows it on
  * scroll and resize (fixed positioning, re-measured once per frame while
@@ -48,6 +54,9 @@ interface TopPin {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (pinsView()) { <div class="dim" animate.enter="dim-in" aria-hidden="true"></div> }
+    @if (flash(); as f) {
+      <div class="spot" [style.left.px]="f.x" [style.top.px]="f.y" [style.width.px]="f.w" [style.height.px]="f.h" aria-hidden="true"></div>
+    }
     @if (visible()) {
       @for (a of anchored(); track a.pin.id) {
         <button type="button" class="pin" [class]="'pin t-' + a.tone" [class.is-big]="pinsView()" [class.is-hit]="hit() === a.pin.id"
@@ -87,6 +96,11 @@ interface TopPin {
     .pin.is-big { width: 36px; height: 36px; font-size: 15px; }
     .is-hit { animation: pin-hit 0.9s ease-out 2; }
     @keyframes pin-hit { 0% { outline: 0 solid color-mix(in srgb, var(--sc-accent) 70%, transparent); } 100% { outline: 20px solid transparent; } }
+    /* ds-new: the spot a topic is about blinks twice after „Hingehen“, in the look of the capture flash; StarUI candidate "spot flash". */
+    .spot { position: fixed; z-index: 1345; box-sizing: border-box; pointer-events: none; border: 2px solid var(--sc-accent); border-radius: 4px;
+      background: color-mix(in srgb, var(--sc-accent) 14%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-accent) 28%, transparent);
+      animation: spot-blink 1s ease-in-out 2 both; }
+    @keyframes spot-blink { 0%, 100% { opacity: 0; } 25%, 65% { opacity: 1; } }
     /* ds-ok: in the pins view the page steps back so the pins read as the content. */
     .dim { position: fixed; inset: 0; z-index: 1340; background: color-mix(in srgb, var(--sc-bg-0) 42%, transparent); pointer-events: none; }
     .dim-in { animation: dim-in 0.2s ease; }
@@ -116,7 +130,7 @@ interface TopPin {
       .pin:not(.static)::after { content: ''; position: absolute; inset: -8px; }
       .gone { min-height: 44px; }
     }
-    @media (prefers-reduced-motion: reduce) { .pin { transition: none; } .is-hit, .dim-in { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .pin { transition: none; } .is-hit, .dim-in, .spot { animation: none; } }
   `],
 })
 export class FeedbackPinsLayerComponent {
@@ -129,6 +143,15 @@ export class FeedbackPinsLayerComponent {
   readonly pinsView = computed(() => this.dock.shownView() === 'pins');
   /** The pin pointed out after a jump to its page. */
   readonly hit = signal<string | null>(null);
+  /** The spot pointed out after a jump: looked up again on every tick, so a re-rendered element keeps its frame. */
+  private readonly flashing = signal<FeedbackSpot | null>(null);
+  readonly flash = computed(() => {
+    this.tick();
+    const el = locateSpot(this.flashing(), document);
+    return el && visibleBox(rectOf(el), pinViewport(document), 4);
+  });
+  /** Something to place: pins, or a spot a jump is looking for (a finished topic has no pin). */
+  private readonly live = computed(() => this.visible() || !!this.dock.arrivedJump());
   /** Bumped on scroll / resize / DOM change: every placement is re-read from it. */
   private readonly tick = signal(0);
 
@@ -174,7 +197,7 @@ export class FeedbackPinsLayerComponent {
     };
     const zone = inject(NgZone);
     effect(() => {
-      if (!this.visible()) return stop();
+      if (!this.live()) return stop();
       // Outside the zone: the frame's signal bump re-renders the pins; a zone listener ran a
       // whole-app change detection on every scroll event and DOM change on top of it.
       untracked(() => zone.runOutsideAngular(() => {
@@ -192,43 +215,72 @@ export class FeedbackPinsLayerComponent {
       if (frame) cancelAnimationFrame(frame);
     });
 
-    // A page link of the panel: once the page shows the spot, scroll there and point its pin out.
-    // Until then every re-render of the page asks again; the strip at the top is the late answer.
-    let giveUp = 0;
-    let fade = 0;
-    const settle = (id: string) => {
-      this.dock.pendingSpot.set(null);
-      this.hit.set(id);
-      clearTimeout(fade);
-      fade = window.setTimeout(() => this.hit.set(null), 2000);
+    this.followJumps(zone);
+  }
+
+  /**
+   * „Hingehen“ on a card (#549): once its page is there, wait (bounded) for the spot, scroll to it and
+   * point it out. While it is pointed out a page still growing above it is scrolled after, until the
+   * reader moves on their own. Leaving the page ends the jump in the dock service, and with it all of this.
+   */
+  private followJumps(zone: NgZone): void {
+    let active: SpotJump | null = null;
+    let settled = false;
+    let hold = false;
+    let pulls = 0;
+    let timer = 0;
+    // Outside the zone: a pending wait must not hold the app's stability back.
+    const later = (run: () => void, ms: number) => zone.runOutsideAngular(() => window.setTimeout(run, ms));
+    const letGo = () => {
+      hold = false;
+      for (const ev of USER_EVENTS) window.removeEventListener(ev, letGo);
     };
-    effect(() => {
-      const id = this.dock.pendingSpot();
-      this.tick();
-      if (!id) {
-        clearTimeout(giveUp);
-        giveUp = 0;
+    const reset = () => {
+      clearTimeout(timer);
+      letGo();
+      this.hit.set(null);
+      this.flashing.set(null);
+      settled = false;
+      pulls = 0;
+    };
+    const settle = (jump: SpotJump, el: Element | null) => {
+      settled = true;
+      clearTimeout(timer);
+      timer = later(() => this.dock.endJump(), SPOT_FLASH_MS);
+      this.hit.set(`topic:${jump.topicId}`);
+      if (!el) {
+        if (jump.spot) this.dock.lostSpot.set(jump.topicId);
         return;
       }
-      const pin = this.dock.shownPins().find((p) => p.topicId === id);
-      if (!pin) return;
+      if (!inView(el, document)) bringIntoView(el, document);
+      const panel = document.querySelector('sc-feedback-panel');
+      if (panel && coversSpot(rectOf(panel), rectOf(el), pinViewport(document))) this.dock.stepAside();
+      this.flashing.set(jump.spot);
+      hold = true;
+      for (const ev of USER_EVENTS) window.addEventListener(ev, letGo, { passive: true });
+    };
+    effect(() => {
+      const jump = this.dock.arrivedJump();
+      this.tick();
       untracked(() => {
-        const where = placePin(pin.spot, document);
-        if (where.kind === 'anchored') {
-          const r = where.el.getBoundingClientRect();
-          const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if ((r.top < 0 || r.bottom > window.innerHeight) && r.height < window.innerHeight) {
-            where.el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
-          }
-          settle(pin.id);
-        } else if (!giveUp) {
-          giveUp = window.setTimeout(() => settle(pin.id), where.reason === 'none' ? 0 : 4000);
+        if (jump !== active) {
+          reset();
+          active = jump;
+          if (jump) timer = later(() => settle(jump, locateSpot(jump.spot, document)), jump.spot ? SPOT_WAIT_MS : 0);
+        }
+        if (!jump?.spot) return;
+        const el = locateSpot(jump.spot, document);
+        if (!el) return;
+        if (!settled) settle(jump, el);
+        else if (hold && pulls < MAX_PULLS && !inView(el, document)) {
+          pulls++;
+          bringIntoView(el, document);
         }
       });
     });
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(giveUp);
-      clearTimeout(fade);
+      clearTimeout(timer);
+      letGo();
     });
   }
 }

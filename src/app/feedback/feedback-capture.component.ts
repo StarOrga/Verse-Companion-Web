@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, effect, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { RoleService } from '../auth/role.service';
-import { trackFeedbackKey } from '../core/feedback-press.util';
 import { followFullscreen } from '../core/fullscreen-follow';
 import { FeedbackAreaService } from './feedback-area.service';
 import { captureLine, inPage, isCaptureClick, meaningfulElement, nameOf, regionsFor, roleOf, spotFor } from './feedback-capture.util';
@@ -12,9 +11,8 @@ import { FeedbackSpotService } from './feedback-spot.service';
 export const CAPTURE_FLASH_MS = 1100;
 
 /**
- * Admin click capture (feedback #243): a click while F2 is held (#540;
- * every browser modifier has a click action of its own, see `FEEDBACK_KEY`)
- * anywhere on the page cancels the click, describes the
+ * Admin click capture (feedback #243): Ctrl+Alt+click (#540; why this chord:
+ * `isFeedbackChord`) anywhere on the page cancels the click, describes the
  * element ("<area> › Button „Name“") and puts that as the first line of the
  * feedback draft, opening the panel if it is shut. Nothing is armed for
  * anybody who is not an admin.
@@ -76,6 +74,8 @@ export class FeedbackCaptureComponent {
 
   readonly box = signal<{ top: number; left: number; width: number; height: number; dock: boolean } | null>(null);
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** A capture just happened and its Alt is still down. */
+  private altHeld = false;
 
   constructor() {
     effect((onCleanup) => {
@@ -86,15 +86,26 @@ export class FeedbackCaptureComponent {
       const onDown = (ev: MouseEvent) => {
         if (isCaptureClick(ev, this.targetOf(ev))) ev.preventDefault();
       };
-      const stopKey = trackFeedbackKey();
+      // On Windows the release of Alt can move the focus to the browser's menu button, away from
+      // the bubble's text box. Only the release that ends a gesture is cancelled, no other Alt.
+      const onKeyUp = (ev: KeyboardEvent) => {
+        if (!this.altHeld) return;
+        if (ev.key === 'Alt') ev.preventDefault();
+        this.altHeld = ev.altKey;
+      };
+      const onBlur = () => (this.altHeld = false);
       document.addEventListener('click', onClick, true);
       document.addEventListener('mousedown', onDown, true);
+      document.addEventListener('keyup', onKeyUp, true);
+      window.addEventListener('blur', onBlur);
       const stopPeek = this.peek.listen();
       onCleanup(() => {
         document.removeEventListener('click', onClick, true);
         document.removeEventListener('mousedown', onDown, true);
+        document.removeEventListener('keyup', onKeyUp, true);
+        window.removeEventListener('blur', onBlur);
+        onBlur();
         stopPeek();
-        stopKey();
         this.spots.captureActive.set(false);
       });
     });
@@ -117,6 +128,7 @@ export class FeedbackCaptureComponent {
     if (!target || !isCaptureClick(ev, target)) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();
+    this.altHeld = true;
     const el = meaningfulElement(target);
     const sink = this.spots.captureSink();
     if (sink) {

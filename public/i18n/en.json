@@ -6677,8 +6677,8 @@
     "details": "Details"
   },
   "feedbackCapture": {
-    "hint": "Admin tip: a click while holding F2 takes the clicked element as the reference – even with the panel closed.",
-    "hintDock": "Tip: a click on another spot while holding F2 opens a new topic right there.",
+    "hint": "Admin tip: Ctrl+Alt+click takes the clicked element as the reference – even with the panel closed.",
+    "hintDock": "Tip: Ctrl+Alt+click on another spot opens a new topic right there.",
     "element": "{{role}} “{{name}}”",
     "role": {
       "link": "Link",
@@ -11306,7 +11306,7 @@
     "title": "Feedback",
     "report": "Report",
     "reportNow": "Report something, no spot · Alt+Shift+F",
-    "aimSpot": "Point at a spot · or hold F2 and click the spot",
+    "aimSpot": "Point at a spot · or Ctrl+Alt+click the spot",
     "waiting": "{{count}} waiting for you",
     "adminOnly": "(admin only)",
     "minimize": "Minimise feedback",
@@ -11407,7 +11407,9 @@
       "withdraw": "Withdraw",
       "grow": "Enlarge card",
       "shrink": "Shrink card",
-      "toSpot": "Open the page and show its pin",
+      "goTo": "Go there",
+      "toSpot": "Open the page and flash the spot",
+      "backToTopic": "Back to the topic",
       "here": "this page",
       "noPage": "No spot",
       "oneTopic": "1 topic",

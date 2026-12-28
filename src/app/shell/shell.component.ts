@@ -553,7 +553,7 @@ import { avatarUrlOf } from './avatar-url';
     }
     <sc-star-toast />
     <sc-undo-toast />
-    <!-- Admin F2+click capture: points the feedback draft at the clicked element (#243). -->
+    <!-- Admin Ctrl+Alt+click capture: points the feedback draft at the clicked element (#243). -->
     <sc-feedback-capture />
     <!-- Reference spots on the page's sections while a user's own panel is open (#243). -->
     <sc-feedback-spots />

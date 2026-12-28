@@ -48,8 +48,8 @@ interface DockedPlacement {
 const OWN_OVERLAYS = `${DOCK_UI}, .cdk-overlay-container, .sc-dialog, sc-confirm-dialog, sc-tooltip`;
 
 /**
- * Does a press beside the open bubble close it? Only a plain left press (#479): an
- * F2+click is the capture gesture, whose click then RE-AIMS this bubble — closing
+ * Does a press beside the open bubble close it? Only a plain left press (#479): a
+ * Ctrl+Alt+click is the capture gesture, whose click then RE-AIMS this bubble — closing
  * it first dropped the unsent text and the new bubble started empty. A middle press or
  * Ctrl/⌘+click on a link opens a tab, a right press a context menu: neither leaves the bubble.
  */
@@ -316,7 +316,7 @@ export class FeedbackBubbleComponent {
 
     // A click beside the bubble closes it (unsent text → undo toast, #480). Pointerdown,
     // so the click that follows still reaches what was clicked. Not the capture gesture
-    // (F2+click, #479): its click re-aims this bubble, text and all (dock.pick).
+    // (Ctrl+Alt+click, #479): its click re-aims this bubble, text and all (dock.pick).
     const onDown = (e: PointerEvent) => {
       if (!this.bubble()) return;
       const target = e.target as Element | null;
@@ -326,7 +326,7 @@ export class FeedbackBubbleComponent {
     document.addEventListener('pointerdown', onDown, true);
 
     // Every pick puts the caret in the text box (#487): a re-aim keeps the composer mounted, and a picked
-    // link can take focus back after the F2+click — the hold brings it home for a moment.
+    // link can take focus back after the Ctrl+Alt+click — the hold brings it home for a moment.
     effect(() => {
       if (!this.dock.focusTick()) return;
       untracked(() => afterNextRender(() => {

@@ -1,7 +1,93 @@
 {
   "generatedFrom": "CHANGELOG.md",
-  "current": "0.326.1",
+  "current": "0.326.6",
   "releases": [
+    {
+      "version": "0.326.6",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: an opened topic has a link \"Go there\" under its title. It opens the page, scrolls to the spot the topic is about and lets it blink, while the topic stays open to accept, reject or correct.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.326.5",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Changed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "Feedback: point at a spot with Ctrl+Alt+click instead of F2+click. Both keys lie under the resting left hand, and the click opens no tab, no download and no selection.",
+              "area": "feedback"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.326.4",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "AI translation: a product switch (ingame, Verse Companion Web, Verse Companion App, Data Uploader, browser extension, Starscape). Our own apps show their coverage per language, start an AI run per language and export the finished file, all under the one monthly limit.",
+              "area": "translations",
+              "link": "/admin/translations"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.326.3",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Added",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "API tokens: rights sorted by category with ready-made templates, a lifetime from 7 days to one year (90 days by default), and GET /v1/whoami to see what a token may do. Tokens stop working once they expire or their owner is no longer an admin. The API docs now point to UEX, the Star Citizen Wiki, starcitizen.tools and FleetYards for their own data.",
+              "topic": "API tokens",
+              "link": "/admin/api-tokens"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "0.326.2",
+      "date": "2026-12-28",
+      "sections": [
+        {
+          "category": "Removed",
+          "label": "",
+          "items": [
+            {
+              "title": "",
+              "text": "The unused server function behind the old P4K web upload. Nothing visible changes."
+            }
+          ]
+        }
+      ]
+    },
     {
       "version": "0.326.1",
       "date": "2026-12-26",

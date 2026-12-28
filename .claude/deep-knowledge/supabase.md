@@ -585,6 +585,31 @@ cycle (9th to 9th, 31 days for Dec 2026); "projected" = used / days elapsed × d
 |------|---------|---------------|----------------------|-------------------------------|-----------|----------------|-----------------------|-----|
 | 2026-12-14 | 5.5 / 31 | 0.375 GB → 2.1 GB (42 %) | 0.101 GB → 0.57 GB (57 %) | 377 MB (75 %, flat: no new `codex_payloads` since 2026-11-16) | 35 MB | 0.023 GB | 3 425 → 19 k | 4 |
 | 2026-12-21 | 12.6 / 31 | 1.131 GB → 2.78 GB (56 %; +56 % a day vs last week) | 0.367 GB → 0.90 GB (90 %) | **508 MB dashboard / 494 MB `pg_database_size` (over quota)** | 44 MB | 0.05 GB | 22 353 → 55 k | 4 |
+| 2026-12-28 | 19.8 / 31 | **not read** (dashboard signed out); 4 246 API requests in 24 h, no large reads; if the week ran at ≤ 40 MB a day: ≤ 1.4 GB → ≤ 1.9 GB (38 %) | **estimate** 0.53 GB → 0.79 GB (79 %): 21.5 MB + ~2 MB (Hatchit) in the last 24 h, down from 37 MB a day last week | 371 MB (74 %, prune ran again after #1474) | 32 MB | not read | est. ~24.7 k → ~28 k (324 in 24 h) | not read |
+
+2026-12-28 findings (no threshold crossed, nothing shipped but these numbers):
+
+- The dashboard session in Chrome was signed out, and the Management API token is refused by the
+  dashboard's usage endpoint (`/platform/organizations/<id>/usage`: 401 "Unsupported access token"),
+  so egress, storage and MAU are not measured this week. The logs API returned only the last ~24 h,
+  and an interval longer than 24 h returns an empty result: query day by day.
+- Database back under quota: `codex-build-retention` succeeds again, `codex_payloads` 146 MB,
+  `codex_items_rows` 49 MB, `net._http_response` 13 MB. All 40 cron jobs succeeded on their last run.
+- Log bytes of the last 24 h (`sum(length(event_message)) + sum(length(toJSONString(log_attributes)))`):
+  edge_logs 16.9 MB (4 246 rows, ~4 KB each), postgres_logs 3.7 MB, function logs 1.2 MB.
+- **Idle translator tick = about a quarter of the log volume.** `translate-orchestrator-tick`
+  (every 10 min, ungated) made 144 runs with no open job or pass and still sent 8 PostgREST calls
+  each (`claim_run`, settings, two `translation_jobs` lists, passes, languages, `lock_claim`,
+  `lock_release`): ~1 150 edge rows + 145 function rows ≈ 5 MB a day ≈ 0.16 GB a cycle (16 % of the
+  log quota). It cannot simply take the fast lane's `translation_work_pending()` gate: the
+  10-minute tick also polls waiting batches (`submitted`/`probe`, `judge`, `running`) and resumes
+  learning batches per approved language (`resumeLearning`, `_machine.ts` `tickAll`). A gate needs a
+  predicate that also knows those two; not built in this run (no threshold crossed).
+- The only burst (1 394 requests, 11:13–11:28 UTC) was one Android phone browsing ship loadouts:
+  `class_name=eq.` / `in.(…)` lookups, small.
+- Vercel Hobby (30 days, `npx vercel billing usage`): fast data transfer 3.43 of 100 GB, CDN
+  requests 110 k of 1 M, function invocations 9.7 k, active CPU 0.35 of 4 h. GitHub Actions: public
+  repo, net $0 (790 runs since 2026-12-21, 650 the week before).
 
 2026-12-21 findings:
 
